@@ -34,7 +34,7 @@
       </trans-unit>
       <trans-unit id="WantsToInOwnWindows">
         <source>{agent}, connected through Passenger's MCP server, wants to {what} (its {tool} tool), the app being Passenger's own windows, where its input does what yours would.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{agent}, über den MCP-Server von Passenger verbunden, möchte: {what} (mit seinem Tool {tool}). Die App sind dabei die Fenster von Passenger selbst, in denen seine Eingaben dasselbe bewirken wie Ihre.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{agent}, über den MCP-Server von Passenger verbunden, möchte: {what} (mit seinem Tool {tool}). Die App sind dabei die Fenster von Passenger selbst, in denen seine Eingaben dasselbe bewirken wie deine.</target>
         <note>What an agent's call giving input to Passenger's own windows would do; {agent} is the agent's name, {what} what the tool does as its title says it in English, {tool} the tool's name.</note>
       </trans-unit>
       <trans-unit id="AllowOnceSays">
@@ -54,7 +54,7 @@
       </trans-unit>
       <trans-unit id="AsksEveryTool">
         <source>{agent}, connected through Passenger's MCP server, asks to use the tools below without your leave at each call: to edit and refactor files, build, run, debug and evaluate code, commit, run commands, and click or type in the apps it runs and in Passenger's own windows, where its input does what yours would.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{agent}, über den MCP-Server von Passenger verbunden, bittet darum, die unten aufgeführten Tools ohne Ihre Zustimmung bei jedem Aufruf zu verwenden: Dateien bearbeiten und umgestalten, Code erstellen, ausführen, debuggen und auswerten, committen, Befehle ausführen sowie in den Apps, die er ausführt, und in den Fenstern von Passenger klicken oder tippen, wo seine Eingaben dasselbe bewirken wie Ihre.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{agent}, über den MCP-Server von Passenger verbunden, bittet darum, die unten aufgeführten Tools ohne deine Zustimmung bei jedem Aufruf zu verwenden: Dateien bearbeiten und umgestalten, Code erstellen, ausführen, debuggen und auswerten, committen, Befehle ausführen sowie in den Apps, die er ausführt, und in den Fenstern von Passenger klicken oder tippen, wo seine Eingaben dasselbe bewirken wie deine.</target>
         <note>What an agent's request for every tool asks; {agent} is the agent's name. The tools' names follow it.</note>
       </trans-unit>
       <trans-unit id="EveryToolSays">
@@ -89,7 +89,7 @@
       </trans-unit>
       <trans-unit id="AdmissionSays">
         <source>It asked through Passenger's MCP server. Allowed, it can read and search {where}, see the window, save files, stop what runs and step through what is debugged; Passenger asks you before each other kind of change, such as an edit, a build, a run, a breakpoint or code run in the debugged program, which you allow once or for its session, or every tool at once when it asks. Enable MCP Server in Settings lets agents in without asking, and Settings' Agents page lists the folders allowed always, each to take back.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Anfrage kam über den MCP-Server von Passenger. Wenn Sie zulassen, kann der Agent {where} lesen und durchsuchen, das Fenster sehen, Dateien speichern, laufende Programme beenden und das debuggte Programm schrittweise durchlaufen; vor jeder anderen Art von Änderung, etwa einer Bearbeitung, einem Build, einer Ausführung, einem Haltepunkt oder Code, der im debuggten Programm ausgeführt wird, fragt Passenger Sie, und Sie lassen sie einmal oder für seine Sitzung zu, oder alle Tools auf einmal, wenn er darum bittet. „MCP-Server aktivieren“ in den Einstellungen lässt Agenten ohne Nachfrage zu, und die Seite „Agenten“ der Einstellungen listet die immer zugelassenen Ordner auf, jeden einzeln widerrufbar.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Anfrage kam über den MCP-Server von Passenger. Wenn du zulässt, kann der Agent {where} lesen und durchsuchen, das Fenster sehen, Dateien speichern, laufende Programme beenden und das debuggte Programm schrittweise durchlaufen; vor jeder anderen Art von Änderung, etwa einer Bearbeitung, einem Build, einer Ausführung, einem Haltepunkt oder Code, der im debuggten Programm ausgeführt wird, fragt Passenger dich, und du lässt sie einmal oder für seine Sitzung zu, oder alle Tools auf einmal, wenn er darum bittet. „MCP-Server aktivieren“ in den Einstellungen lässt Agenten ohne Nachfrage zu, und die Seite „Agenten“ der Einstellungen listet die immer zugelassenen Ordner auf, jeden einzeln widerrufbar.</target>
         <note>What an agent let into the window may do; {where} is the folder's name, or this window.</note>
       </trans-unit>
       <trans-unit id="CannotReachWindow">
@@ -99,7 +99,7 @@
       </trans-unit>
       <trans-unit id="WaitsToLetIn">
         <source>{agent} waits for you: let it in?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{agent} wartet auf Sie: zulassen?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} wartet auf dich: zulassen?</target>
         <note>The status bar while an agent's call waits on the person's answer whether it may work in the window.</note>
       </trans-unit>
       <trans-unit id="OpenHere">
@@ -114,22 +114,22 @@
       </trans-unit>
       <trans-unit id="WaitsToOpen">
         <source>{agent} waits for you: open {name} here?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{agent} wartet auf Sie: {name} hier öffnen?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} wartet auf dich: {name} hier öffnen?</target>
         <note>The status bar while an agent's call waits on the person's answer whether it may open another folder or solution in the window.</note>
       </trans-unit>
       <trans-unit id="WaitsToAllow">
         <source>{agent} waits for you: allow {tool}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{agent} wartet auf Sie: {tool} zulassen?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} wartet auf dich: {tool} zulassen?</target>
         <note>The status bar while an agent's call waits on the person's answer whether it may use a tool; {tool} is the tool's name.</note>
       </trans-unit>
       <trans-unit id="WaitsToAllowInOwnWindows">
         <source>{agent} waits for you: allow {tool} in Passenger's windows?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{agent} wartet auf Sie: {tool} in den Fenstern von Passenger zulassen?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} wartet auf dich: {tool} in den Fenstern von Passenger zulassen?</target>
         <note>The status bar while an agent's call giving input to Passenger's own windows waits on the person's answer; {tool} is the tool's name.</note>
       </trans-unit>
       <trans-unit id="WaitsToAllowEveryTool">
         <source>{agent} waits for you: allow every tool?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{agent} wartet auf Sie: alle Tools zulassen?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} wartet auf dich: alle Tools zulassen?</target>
         <note>The status bar while an agent's request to use every tool that changes something waits on the person's answer.</note>
       </trans-unit>
       <trans-unit id="AgentWorking">
@@ -144,7 +144,7 @@
       </trans-unit>
       <trans-unit id="AgentAskingTip">
         <source>An agent's call waits for your answer to the question this window asks: click to see it. Unanswered, the agent is told so once the time is up</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Aufruf eines Agenten wartet auf Ihre Antwort auf die Frage dieses Fensters: Klicken Sie, um sie zu sehen. Bleibt sie unbeantwortet, erfährt der Agent dies, sobald die Zeit abgelaufen ist</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Aufruf eines Agenten wartet auf deine Antwort auf die Frage dieses Fensters: Klicke, um sie zu sehen. Bleibt sie unbeantwortet, erfährt der Agent dies, sobald die Zeit abgelaufen ist</target>
         <note>The tip of the status bar's agent words while an agent's call waits on a question.</note>
       </trans-unit>
       <trans-unit id="AgentUsingTip">

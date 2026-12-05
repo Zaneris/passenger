@@ -674,7 +674,7 @@
       </trans-unit>
       <trans-unit id="SourceNamesNothing">
         <source>it names nothing: give a folder, a GitHub repository (owner/name) or an https address</source>
-        <target state="translated" state-qualifier="leveraged-mt">es nennt nichts: Geben Sie einen Ordner, ein GitHub-Repository (owner/name) oder eine https-Adresse an</target>
+        <target state="translated" state-qualifier="leveraged-mt">es nennt nichts: Gib einen Ordner, ein GitHub-Repository (owner/name) oder eine https-Adresse an</target>
         <note>Why some words name no theme source (a folder, a GitHub repository or an address): they are empty.</note>
       </trans-unit>
       <trans-unit id="SourceNamesNone">
@@ -889,12 +889,12 @@
       </trans-unit>
       <trans-unit id="NoLongerKeptChoose">
         <source>{name} is no longer kept: choose it again from VS Code themes in {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} ist nicht mehr gespeichert: Wählen Sie es in {place} unter VS Code-Designs erneut aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ist nicht mehr gespeichert: Wähle es in {place} unter VS Code-Designs erneut aus</target>
         <note>Why a chosen VS Code theme is not drawn: its kept copy is gone; {place} is where Settings chooses one (Appearance).</note>
       </trans-unit>
       <trans-unit id="NoLongerKeptAdd">
         <source>{name} is no longer kept: add its file again in {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} ist nicht mehr gespeichert: Fügen Sie seine Datei in {place} erneut hinzu</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ist nicht mehr gespeichert: Füge seine Datei in {place} erneut hinzu</target>
         <note>Why a theme added from a file is not drawn: its kept copy is gone; {place} is where Settings adds one (Appearance).</note>
       </trans-unit>
       <trans-unit id="NotFetched">

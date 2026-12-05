@@ -3,13 +3,16 @@
 Passenger's words in Deutsch: how the language is written, and the word each term takes. Read README.md, beside this file, first.
 
 ## Tone and conventions
-**Address: Sie.** Visual Studio, VS Code and Microsoft's developer tools speak to the reader as *Sie*, so where Passenger
-addresses the person ("until you trust it") it is *Sie*, *Ihr*, *Ihnen*; never *du*. Most of Passenger's words address
-nobody and need no pronoun.
+**Address: du.** Passenger speaks to the reader as German developers speak to one another: *du*, written lowercase
+(*du*, *dein*, *dir*, *dich*), never *Sie*. It is a colleague's word, not a formal letter's, and a capital *Sie* or
+*Ihr* is then only ever the third person (*Sie wurde gelöscht*, the file). An instruction is the imperative, with the
+*-e* where the verb takes one (*Wähle*, *Öffne*, *Speichere*, *Füge … hinzu*) and a strong verb's own (*Gib … ein*,
+*Sieh*, *Lies*, *Nimm*, *Lass*); a question asks *du* (*Möchtest du die Änderungen verwerfen?*); a clause conjugates
+for it (*bis du ihm vertraust*). Most of Passenger's words address nobody and need no pronoun.
 
-**Titles** (menus, actions, buttons, tool windows, dialog titles) are an infinitive phrase with the verb last, as
+**Titles** (menus, actions, buttons, tool windows, dialog titles) stay an infinitive phrase with the verb last, as
 Microsoft's German does: *Datei öffnen*, *Projektmappe erstellen*, *Verwendungen suchen*; never an imperative
-(*Öffnen Sie*). German capitalizes its nouns and nothing else: no English Title Case.
+(*Öffne*), which is a sentence's. German capitalizes its nouns and nothing else: no English Title Case.
 
 **Compounds** are written solid, or with a hyphen where one part is a name, an abbreviation or an English word:
 *Haltepunkt*, *MCP-Server*, *NuGet-Paket*, *Git-Repository*, *C#-Datei*, *DB-Deck*.

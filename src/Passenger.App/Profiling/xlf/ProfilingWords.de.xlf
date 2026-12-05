@@ -4,12 +4,12 @@
     <body>
       <trans-unit id="NothingRunning">
         <source>Nothing is running to profile: Run or Debug a configuration first, or Profile one</source>
-        <target state="translated" state-qualifier="leveraged-mt">Es läuft nichts, wofür ein Profil erstellt werden kann: Starten Sie zuerst eine Konfiguration mit „Ausführen“ oder „Debuggen“ oder eine mit „Profil erstellen“</target>
+        <target state="translated" state-qualifier="leveraged-mt">Es läuft nichts, wofür ein Profil erstellt werden kann: Starte zuerst eine Konfiguration mit „Ausführen“ oder „Debuggen“ oder eine mit „Profil erstellen“</target>
         <note>Attach Profiler found no program of the folder's running.</note>
       </trans-unit>
       <trans-unit id="NoneChosen">
         <source>Attach Profiler chose no program: Run or Debug a configuration first, or start a .NET program in a container</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Programm zum Anhängen des Profilers gewählt: Starten Sie zuerst eine Konfiguration mit „Ausführen“ oder „Debuggen“, oder starten Sie ein .NET-Programm in einem Container</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kein Programm zum Anhängen des Profilers gewählt: Starte zuerst eine Konfiguration mit „Ausführen“ oder „Debuggen“, oder starte ein .NET-Programm in einem Container</target>
         <note>Attach Profiler's choice among the containers' programs was closed with none chosen.</note>
       </trans-unit>
       <trans-unit id="NoneProfiling">
@@ -34,12 +34,12 @@
       </trans-unit>
       <trans-unit id="GoesOn">
         <source>{program} goes on after its snapshot: Kill it first, or Attach Profiler to profile it again</source>
-        <target state="translated" state-qualifier="leveraged-mt">{program} läuft nach der Momentaufnahme weiter: Beenden Sie das Programm zuerst mit „Beenden erzwingen“, oder hängen Sie den Profiler mit „Profiler an laufendes Programm anhängen“ erneut an</target>
+        <target state="translated" state-qualifier="leveraged-mt">{program} läuft nach der Momentaufnahme weiter: Beende das Programm zuerst mit „Beenden erzwingen“, oder hänge den Profiler mit „Profiler an laufendes Programm anhängen“ erneut an</target>
         <note>Profile refused: the program it started last still runs after its snapshot.</note>
       </trans-unit>
       <trans-unit id="RunConsoleTaken">
         <source>Run's program uses the Run console: stop it first, or Attach Profiler to profile it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Programm aus „Ausführen“ belegt die Konsole des Fensters „Ausführen“: Beenden Sie es zuerst, oder verwenden Sie „Profiler an laufendes Programm anhängen“, um ein Profil dafür zu erstellen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Das Programm aus „Ausführen“ belegt die Konsole des Fensters „Ausführen“: Beende es zuerst, oder verwende „Profiler an laufendes Programm anhängen“, um ein Profil dafür zu erstellen</target>
         <note>Profile refused: the Run console is another program's.</note>
       </trans-unit>
       <trans-unit id="Starting">
@@ -69,7 +69,7 @@
       </trans-unit>
       <trans-unit id="ProfilingFromNow">
         <source>Profiling {program} from now: Get Snapshot when it has done what is to be measured</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ab jetzt wird ein Profil für {program} erstellt: Klicken Sie auf „Momentaufnahme erstellen“, sobald das Programm getan hat, was gemessen werden soll</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ab jetzt wird ein Profil für {program} erstellt: Klicke auf „Momentaufnahme erstellen“, sobald das Programm getan hat, was gemessen werden soll</target>
         <note>Attach Profiler began recording a running program.</note>
       </trans-unit>
       <trans-unit id="FramesAlone">
@@ -94,7 +94,7 @@
       </trans-unit>
       <trans-unit id="WatchYetToStart">
         <source>{program} runs under dotnet watch, which has yet to start {app}: Attach Profiler once it runs</source>
-        <target state="translated" state-qualifier="leveraged-mt">{program} läuft unter dotnet watch, das {app} noch nicht gestartet hat: Verwenden Sie „Profiler an laufendes Programm anhängen“, sobald {app} läuft</target>
+        <target state="translated" state-qualifier="leveraged-mt">{program} läuft unter dotnet watch, das {app} noch nicht gestartet hat: Verwende „Profiler an laufendes Programm anhängen“, sobald {app} läuft</target>
         <note>Attach Profiler refused: dotnet watch has not started the program yet.</note>
       </trans-unit>
       <trans-unit id="Recording">
@@ -531,7 +531,7 @@
       </trans-unit>
       <trans-unit id="ProfilingUntilSnapshot">
         <source>Profiling {name}: Get Snapshot once it has done what is to be measured</source>
-        <target state="translated" state-qualifier="leveraged-mt">Profil für {name} wird erstellt: Klicken Sie auf „Momentaufnahme erstellen“, sobald das Programm getan hat, was gemessen werden soll</target>
+        <target state="translated" state-qualifier="leveraged-mt">Profil für {name} wird erstellt: Klicke auf „Momentaufnahme erstellen“, sobald das Programm getan hat, was gemessen werden soll</target>
         <note>The Profiler window's middle while a program is profiled.</note>
       </trans-unit>
       <trans-unit id="ReadingStretch">
@@ -661,12 +661,12 @@
       </trans-unit>
       <trans-unit id="AvaloniaFramesInContainer">
         <source>No Avalonia frames in this run: it ran in container {container}, where Passenger puts no inspector to record an Avalonia app's frames, layout and rendering. Profile the app on this machine (Profile, or Attach Profiler to what Run or Debug started there) for them.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Avalonia-Frames in dieser Ausführung: Sie lief im Container {container}, in dem Passenger keinen Inspektor einsetzt, um die Frames, das Layout und das Rendern einer Avalonia-App aufzuzeichnen. Erstellen Sie ein Profil der App auf diesem Computer („Profil erstellen“ oder „Profiler an laufendes Programm anhängen“ für das, was „Ausführen“ oder „Debuggen“ dort gestartet hat), um sie zu erhalten.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Keine Avalonia-Frames in dieser Ausführung: Sie lief im Container {container}, in dem Passenger keinen Inspektor einsetzt, um die Frames, das Layout und das Rendern einer Avalonia-App aufzuzeichnen. Erstelle ein Profil der App auf diesem Computer („Profil erstellen“ oder „Profiler an laufendes Programm anhängen“ für das, was „Ausführen“ oder „Debuggen“ dort gestartet hat), um sie zu erhalten.</target>
         <note>The Frames page of a run in a container. {container} is the container's name; Profile and Attach Profiler are commands' titles.</note>
       </trans-unit>
       <trans-unit id="AvaloniaFramesSummary">
         <source>{frames, plural, one {{frames, number} frame} other {{frames, number} frames}}: {median} ms on the UI thread at the median, {longest} ms at the longest (frame {number}); measuring {measuring} ms, arranging {arranging} ms, rendering {rendering} ms, the compositor {compositor} ms in all. Choose a frame for its own.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{frames, plural, one {{frames, number} Frame} other {{frames, number} Frames}}: im Median {median} ms im UI-Thread, höchstens {longest} ms (Frame {number}); Messen {measuring} ms, Anordnen {arranging} ms, Rendern {rendering} ms, Compositor {compositor} ms insgesamt. Wählen Sie einen Frame, um seine eigenen Zeiten zu sehen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{frames, plural, one {{frames, number} Frame} other {{frames, number} Frames}}: im Median {median} ms im UI-Thread, höchstens {longest} ms (Frame {number}); Messen {measuring} ms, Anordnen {arranging} ms, Rendern {rendering} ms, Compositor {compositor} ms insgesamt. Wähle einen Frame, um seine eigenen Zeiten zu sehen.</target>
         <note>The Avalonia Frames page's line over its table: the frames' times. {number} is the longest frame's number; the other arguments are milliseconds, written.</note>
       </trans-unit>
       <trans-unit id="AvaloniaFrameSummary">
@@ -701,7 +701,7 @@
       </trans-unit>
       <trans-unit id="GameFramesSummary">
         <source>{engine}, {frames, plural, one {{frames, number} frame} other {{frames, number} frames}}: {median} ms at the median, {longest} ms at the longest (frame {number}); physics {physics} ms, GDScript's own {script} ms, C# {sharp} ms (sampled), Godot's own {godot} ms in all.{drawn, select, headless { It ran headless, so Godot drew nothing: no render stages.} unstaged { Godot's renderer told no stages of these frames.} other {}} Choose a frame for its own.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{engine}, {frames, plural, one {{frames, number} Frame} other {{frames, number} Frames}}: im Median {median} ms, höchstens {longest} ms (Frame {number}); Physik {physics} ms, GDScript selbst {script} ms, C# {sharp} ms (Stichproben), Godot selbst {godot} ms insgesamt.{drawn, select, headless { Das Spiel lief headless, daher hat Godot nichts gezeichnet: keine Renderphasen.} unstaged { Der Renderer von Godot hat keine Phasen dieser Frames gemeldet.} other {}} Wählen Sie einen Frame, um seine eigenen Zeiten zu sehen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{engine}, {frames, plural, one {{frames, number} Frame} other {{frames, number} Frames}}: im Median {median} ms, höchstens {longest} ms (Frame {number}); Physik {physics} ms, GDScript selbst {script} ms, C# {sharp} ms (Stichproben), Godot selbst {godot} ms insgesamt.{drawn, select, headless { Das Spiel lief headless, daher hat Godot nichts gezeichnet: keine Renderphasen.} unstaged { Der Renderer von Godot hat keine Phasen dieser Frames gemeldet.} other {}} Wähle einen Frame, um seine eigenen Zeiten zu sehen.</target>
         <note>The Godot Frames page's line over its table: {engine} names the engine and its version (Godot 4.7.2), then the frames' times in milliseconds, written; {drawn} is headless where the game drew nothing, unstaged where Godot's renderer told no stages of these frames.</note>
       </trans-unit>
       <trans-unit id="EngineCalledCSharp">

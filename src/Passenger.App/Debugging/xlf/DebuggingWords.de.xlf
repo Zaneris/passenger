@@ -34,7 +34,7 @@
       </trans-unit>
       <trans-unit id="CannotLetGo">
         <source>{name} cannot be let go: Hot Reload changed its code, after which its runtime lets no debugger go; restart it to run it without the debugger</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} kann nicht getrennt werden: Hot Reload hat den Code des Programms geändert, wonach seine Runtime keinen Debugger mehr freigibt; starten Sie es neu, um es ohne Debugger auszuführen</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} kann nicht getrennt werden: Hot Reload hat den Code des Programms geändert, wonach seine Runtime keinen Debugger mehr freigibt; starte es neu, um es ohne Debugger auszuführen</target>
         <note>Detach, or a tab's close, of a program Hot Reload changed, whose runtime would hold it for good once let go.</note>
       </trans-unit>
       <trans-unit id="FolderClosed">
@@ -394,7 +394,7 @@
       </trans-unit>
       <trans-unit id="ServerRestartedSinceLaunch">
         <source>The C# language server restarted since the program was launched: restart to apply changes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der C#-Sprachserver wurde seit dem Start des Programms neu gestartet: Starten Sie neu, um Änderungen anzuwenden</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der C#-Sprachserver wurde seit dem Start des Programms neu gestartet: Starte neu, um Änderungen anzuwenden</target>
         <note>Apply Changes refused: the server holding the program's Hot Reload session restarted.</note>
       </trans-unit>
       <trans-unit id="DebuggerCouldNotSay">
@@ -434,7 +434,7 @@
       </trans-unit>
       <trans-unit id="RuntimeRefusedUpdate">
         <source>The runtime refused the update to {module}: restart to apply changes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Runtime hat das Update für {module} abgelehnt: Starten Sie neu, um Änderungen anzuwenden</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Runtime hat das Update für {module} abgelehnt: Starte neu, um Änderungen anzuwenden</target>
         <note>Apply Changes: the runtime refused a module's update without saying why.</note>
       </trans-unit>
       <trans-unit id="CSharpApplied">
@@ -524,7 +524,7 @@
       </trans-unit>
       <trans-unit id="SeveralNamed">
         <source>Reattach to Process: {count, number} programs are named {program}; choose one</source>
-        <target state="translated" state-qualifier="leveraged-mt">Erneut an Prozess anhängen: {count, number} Programme heißen {program}; wählen Sie eines aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">Erneut an Prozess anhängen: {count, number} Programme heißen {program}; wähle eines aus</target>
         <note>Reattach to Process found several programs of the name, and opens Attach to Process to choose.</note>
       </trans-unit>
       <trans-unit id="SavedForWatch">
@@ -539,12 +539,12 @@
       </trans-unit>
       <trans-unit id="RunsWithoutHotReload">
         <source>This program runs without Hot Reload: Run it with Hot Reload on ({settings}), or Debug it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dieses Programm läuft ohne Hot Reload: Führen Sie es mit aktiviertem Hot Reload aus ({settings}), oder debuggen Sie es</target>
+        <target state="translated" state-qualifier="leveraged-mt">Dieses Programm läuft ohne Hot Reload: Führe es mit aktiviertem Hot Reload aus ({settings}), oder debugge es</target>
         <note>Apply Hot Reload Changes refused: what Run runs takes no Hot Reload; {settings} is the Settings page that turns it on.</note>
       </trans-unit>
       <trans-unit id="NothingRunsForHotReload">
         <source>Nothing runs: Debug the program, or Run it with Hot Reload on ({settings})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Es läuft nichts: Debuggen Sie das Programm, oder führen Sie es mit aktiviertem Hot Reload aus ({settings})</target>
+        <target state="translated" state-qualifier="leveraged-mt">Es läuft nichts: Debugge das Programm, oder führe es mit aktiviertem Hot Reload aus ({settings})</target>
         <note>Apply Hot Reload Changes refused: nothing runs; {settings} is the Settings page that turns Hot Reload on.</note>
       </trans-unit>
       <trans-unit id="WatchApplied">
@@ -664,7 +664,7 @@
       </trans-unit>
       <trans-unit id="SmartStepIntoChoose">
         <source>Smart Step Into: choose a call with the arrow keys or {next}, {take} to step into it, {leave} to leave</source>
-        <target state="translated" state-qualifier="leveraged-mt">Intelligenter Einzelschritt: Wählen Sie einen Aufruf mit den Pfeiltasten oder {next}, {take}, um hineinzuspringen, {leave} zum Verlassen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Intelligenter Einzelschritt: Wähle einen Aufruf mit den Pfeiltasten oder {next}, {take}, um hineinzuspringen, {leave} zum Verlassen</target>
         <note>The status bar while Smart Step Into's calls are marked: the keys that choose one ({next}), step into it ({take}) and leave ({leave}).</note>
       </trans-unit>
       <trans-unit id="SetNextStatementFailed">
@@ -734,7 +734,7 @@
       </trans-unit>
       <trans-unit id="ThrownUncaughtByCode">
         <source>{type} (thrown, not caught in your code)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{type} (ausgelöst, nicht in Ihrem Code abgefangen)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{type} (ausgelöst, nicht in deinem Code abgefangen)</target>
         <note>The status bar and the line an exception was thrown at: an exception none of the person's own code catches, though the runtime or a library may, {type} its type's name.</note>
       </trans-unit>
       <trans-unit id="ValueChangedSaid">
@@ -1044,12 +1044,12 @@
       </trans-unit>
       <trans-unit id="LineNotBuilt">
         <source>Its line was written after the program being debugged was built: restart debugging to build it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Zeile wurde geschrieben, nachdem das debuggte Programm erstellt wurde: Starten Sie das Debuggen neu, um sie zu erstellen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Zeile wurde geschrieben, nachdem das debuggte Programm erstellt wurde: Starte das Debuggen neu, um sie zu erstellen</target>
         <note>Why a breakpoint will not be hit: its line is newer than the program's build.</note>
       </trans-unit>
       <trans-unit id="LineNotLoaded">
         <source>Its line was written after the game loaded its script: save it with Hot Reload on, and the game reloads it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Zeile wurde geschrieben, nachdem das Spiel sein Skript geladen hat: Speichern Sie das Skript mit aktiviertem Hot Reload, und das Spiel lädt es neu</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Zeile wurde geschrieben, nachdem das Spiel sein Skript geladen hat: Speichere das Skript mit aktiviertem Hot Reload, und das Spiel lädt es neu</target>
         <note>Why a GDScript breakpoint will not be hit: its line is newer than the script the game loaded.</note>
       </trans-unit>
       <trans-unit id="NoInspectedApp">
@@ -1356,7 +1356,7 @@
       </trans-unit>
       <trans-unit id="NothingCalledBeforeStop">
         <source>No call of your code ran from here to the stop at {place}: the recording keeps calls, not each line</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Aufruf Ihres Codes lief von hier bis zum Halt bei {place}: Die Aufzeichnung hält Aufrufe fest, nicht jede Zeile</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kein Aufruf deines Codes lief von hier bis zum Halt bei {place}: Die Aufzeichnung hält Aufrufe fest, nicht jede Zeile</target>
         <note>Over a method's start shown by Step Back where the program's stop came next in the same method ({place}: the stop's file and line, Program.cs:2), no call of the person's code made between them, so the step back went from the stop straight to the method's start.</note>
       </trans-unit>
       <trans-unit id="RecordingKeepsCalls">
@@ -1471,12 +1471,12 @@
       </trans-unit>
       <trans-unit id="NoBrowserProxy">
         <source>{project}'s restore brought no .NET browser debug proxy ({file}, in {pack}): restore it, then debug again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Wiederherstellung von {project} lieferte keinen Browser-Debugproxy von .NET ({file}, in {pack}): Stellen Sie es wieder her, und debuggen Sie erneut</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Wiederherstellung von {project} lieferte keinen Browser-Debugproxy von .NET ({file}, in {pack}): Stelle es wieder her, und debugge erneut</target>
         <note>Why no browser debugs a Blazor app's WebAssembly code: its restore lacks .NET's debug proxy ({file}) of the package {pack}.</note>
       </trans-unit>
       <trans-unit id="DidYouMean">
         <source>{message} Did you mean {nearest}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{message} Meinten Sie {nearest}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{message} Meintest du {nearest}?</target>
         <note>A failed binding's message from its framework ({message}), with the nearest members its source's type has ({nearest}, one or another).</note>
       </trans-unit>
       <trans-unit id="BindingStopped">
@@ -1516,7 +1516,7 @@
       </trans-unit>
       <trans-unit id="BrowserReload">
         <source>Hot Reload of a Blazor app's WebAssembly half comes through dotnet watch's browser refresh, not the debugger in the browser: Run the app with Hot Reload to have its page take changes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hot Reload für den WebAssembly-Teil einer Blazor-App erfolgt über die Browseraktualisierung von dotnet watch, nicht über den Debugger im Browser: Führen Sie die App mit Hot Reload aus, damit ihre Seite Änderungen übernimmt</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload für den WebAssembly-Teil einer Blazor-App erfolgt über die Browseraktualisierung von dotnet watch, nicht über den Debugger im Browser: Führe die App mit Hot Reload aus, damit ihre Seite Änderungen übernimmt</target>
         <note>Why Apply Hot Reload Changes cannot reach a Blazor app's code debugged in the browser.</note>
       </trans-unit>
       <trans-unit id="StillTakingHold">
@@ -1721,7 +1721,7 @@
       </trans-unit>
       <trans-unit id="RestartAppAsked">
         <source>Do you want to restart your app?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Möchten Sie Ihre App neu starten?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Möchtest du deine App neu starten?</target>
         <note>Hot Reload's question when it cannot apply an edit, as dotnet watch asks it.</note>
       </trans-unit>
       <trans-unit id="RestartAskedAfter">
@@ -1780,7 +1780,7 @@
       </trans-unit>
       <trans-unit id="XamlUnplaced">
         <source>{project}'s build records no element's place in its XAML (XamlDebuggingInformation is off, as in a Release build), so WPF tells of none and no XAML breakpoint can stop: debug a Debug build</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Build von {project} zeichnet keine Elementpositionen in seinem XAML auf (XamlDebuggingInformation ist deaktiviert, wie in einem Release-Build), daher meldet WPF keine, und kein XAML-Haltepunkt kann anhalten: Debuggen Sie einen Debug-Build</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Build von {project} zeichnet keine Elementpositionen in seinem XAML auf (XamlDebuggingInformation ist deaktiviert, wie in einem Release-Build), daher meldet WPF keine, und kein XAML-Haltepunkt kann anhalten: Debugge einen Debug-Build</target>
         <note>Why a WPF program's XAML breakpoints cannot stop, on each of them: its build, {project}'s, records no element's place in its XAML.</note>
       </trans-unit>
       <trans-unit id="AttachedConsole">
@@ -1795,7 +1795,7 @@
       </trans-unit>
       <trans-unit id="ResourceNeedsRestartLine">
         <source>Hot Reload: This resource needs restart; restart it through its owner</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: Diese Ressource muss neu gestartet werden; starten Sie sie über ihren Besitzer neu</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: Diese Ressource muss neu gestartet werden; starte sie über ihren Besitzer neu</target>
         <note>A Debug console's line where an edit needs an AppHost resource restarted, which its AppHost does.</note>
       </trans-unit>
       <trans-unit id="AttachedThroughStarter">
@@ -1870,12 +1870,12 @@
       </trans-unit>
       <trans-unit id="BrowserUnkeptKeyGone">
         <source>Hot Reload: the browser is not kept up: the key {program}'s build made for its browser tools is gone ({key}): build {program} again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: Der Browser wird nicht aktualisiert: Der Schlüssel, den der Build von {program} für seine Browsertools erstellt hat, ist nicht mehr vorhanden ({key}): Erstellen Sie {program} erneut</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: Der Browser wird nicht aktualisiert: Der Schlüssel, den der Build von {program} für seine Browsertools erstellt hat, ist nicht mehr vorhanden ({key}): Erstelle {program} erneut</target>
         <note>A Debug console's line where a web app's pages cannot be kept up with its edits: {key} is the key file's path.</note>
       </trans-unit>
       <trans-unit id="ScopedCssNotTaken">
         <source>Hot Reload: {library}'s scoped CSS is not in {app}'s pages, as {app}'s build took in none of it: build {app} again to have it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: Das bereichsbezogene CSS von {library} ist nicht in den Seiten von {app}, da der Build von {app} nichts davon übernommen hat: Erstellen Sie {app} erneut, um es zu erhalten</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: Das bereichsbezogene CSS von {library} ist nicht in den Seiten von {app}, da der Build von {app} nichts davon übernommen hat: Erstelle {app} erneut, um es zu erhalten</target>
         <note>A Debug console's line where an edited component's styles cannot reach the app's pages: {library} names the project whose styles changed.</note>
       </trans-unit>
       <trans-unit id="ScopedCssUnbundled">

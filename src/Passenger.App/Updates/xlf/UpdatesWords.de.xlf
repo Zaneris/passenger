@@ -89,12 +89,12 @@
       </trans-unit>
       <trans-unit id="Portable">
         <source>This copy of Passenger is portable, keeping its state in {data}, so it never replaces itself: put the release's {asset} in its place, keeping its {folder} folder.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Diese Passenger-Kopie ist portabel und speichert ihren Zustand in {data}, daher ersetzt sie sich nie selbst: Setzen Sie {asset} des Releases an ihre Stelle und behalten Sie ihren Ordner {folder}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Diese Passenger-Kopie ist portabel und speichert ihren Zustand in {data}, daher ersetzt sie sich nie selbst: Setze {asset} des Releases an ihre Stelle und behalte ihren Ordner {folder}.</target>
         <note>Why this copy does not install a newer release itself: it is portable; {data} is where it keeps its state, {asset} the release's portable package, {folder} the name of its state folder.</note>
       </trans-unit>
       <trans-unit id="PortableBuild">
         <source>This copy of Passenger is portable, keeping its state in {data}, so it never replaces itself: put the release's portable build in its place, keeping its {folder} folder.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Diese Passenger-Kopie ist portabel und speichert ihren Zustand in {data}, daher ersetzt sie sich nie selbst: Setzen Sie den portablen Build des Releases an ihre Stelle und behalten Sie ihren Ordner {folder}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Diese Passenger-Kopie ist portabel und speichert ihren Zustand in {data}, daher ersetzt sie sich nie selbst: Setze den portablen Build des Releases an ihre Stelle und behalte ihren Ordner {folder}.</target>
         <note>Why this copy does not install a newer release itself: it is portable, and this system has no portable package's name; {data} is where it keeps its state, {folder} the name of its state folder.</note>
       </trans-unit>
       <trans-unit id="PackagedCommand">
@@ -189,7 +189,7 @@
       </trans-unit>
       <trans-unit id="UnpackedByHand">
         <source>This copy of Passenger runs from {folder}, where its archive was unpacked, so it is updated by hand: a newer archive unpacked in its place, or this one installed by its install.sh, after which it updates itself.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Diese Passenger-Kopie läuft aus {folder}, wo ihr Archiv entpackt wurde, daher wird sie manuell aktualisiert: Entpacken Sie ein neueres Archiv an ihrer Stelle, oder installieren Sie diese Kopie mit ihrem install.sh; danach aktualisiert sie sich selbst.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Diese Passenger-Kopie läuft aus {folder}, wo ihr Archiv entpackt wurde, daher wird sie manuell aktualisiert: Entpacke ein neueres Archiv an ihrer Stelle, oder installiere diese Kopie mit ihrem install.sh; danach aktualisiert sie sich selbst.</target>
         <note>Why this copy does not install a newer release itself on Linux: it runs where its archive was unpacked ({folder}).</note>
       </trans-unit>
       <trans-unit id="AsksPassword">
@@ -239,17 +239,17 @@
       </trans-unit>
       <trans-unit id="NoPasswordGiven">
         <source>no administrator's password was given to pkexec. To install it, run {command}</source>
-        <target state="translated" state-qualifier="leveraged-mt">pkexec wurde kein Administratorkennwort übergeben. Führen Sie zum Installieren Folgendes aus: {command}</target>
+        <target state="translated" state-qualifier="leveraged-mt">pkexec wurde kein Administratorkennwort übergeben. Führe zum Installieren Folgendes aus: {command}</target>
         <note>Why an update was not installed for everyone on Linux: nobody gave pkexec an administrator's password; {command} installs it by hand.</note>
       </trans-unit>
       <trans-unit id="PkexecFailed">
         <source>pkexec could not ask for an administrator's password ({said}). To install it, run {command}</source>
-        <target state="translated" state-qualifier="leveraged-mt">pkexec konnte nicht nach einem Administratorkennwort fragen ({said}). Führen Sie zum Installieren Folgendes aus: {command}</target>
+        <target state="translated" state-qualifier="leveraged-mt">pkexec konnte nicht nach einem Administratorkennwort fragen ({said}). Führe zum Installieren Folgendes aus: {command}</target>
         <note>Why an update was not installed for everyone on Linux: pkexec could not ask for an administrator's password ({said}, what it said); {command} installs it by hand.</note>
       </trans-unit>
       <trans-unit id="InstallScriptFailed">
         <source>install.sh failed ({said}). To install it, run {command}</source>
-        <target state="translated" state-qualifier="leveraged-mt">install.sh ist fehlgeschlagen ({said}). Führen Sie zum Installieren Folgendes aus: {command}</target>
+        <target state="translated" state-qualifier="leveraged-mt">install.sh ist fehlgeschlagen ({said}). Führe zum Installieren Folgendes aus: {command}</target>
         <note>Why an update was not installed for everyone on Linux: its install.sh failed ({said}, what it said); {command} installs it by hand.</note>
       </trans-unit>
       <trans-unit id="FeedOffersOther">
@@ -359,7 +359,7 @@
       </trans-unit>
       <trans-unit id="ReadyRestart">
         <source>Passenger {version} is ready: restart to update</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} ist bereit: Starten Sie zum Aktualisieren neu</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {version} ist bereit: Starte zum Aktualisieren neu</target>
         <note>Check for Updates found a release already downloaded and checked; {version} is its version.</note>
       </trans-unit>
       <trans-unit id="AvailableDownloading">
@@ -374,7 +374,7 @@
       </trans-unit>
       <trans-unit id="SecurityInstallSoon">
         <source>{security}. Install it soon</source>
-        <target state="translated" state-qualifier="leveraged-mt">{security}. Installieren Sie es bald</target>
+        <target state="translated" state-qualifier="leveraged-mt">{security}. Installiere es bald</target>
         <note>The status bar on a security update out; {security} says it is one (Passenger 1.2.3 is a security update: what it fixes).</note>
       </trans-unit>
       <trans-unit id="OpenItsReleasePage">
@@ -429,7 +429,7 @@
       </trans-unit>
       <trans-unit id="InstallAsSoonAsYouCan">
         <source>Install it as soon as you can.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Installieren Sie es so bald wie möglich.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Installiere es so bald wie möglich.</target>
         <note>A line of a security update's tip, below what it fixes.</note>
       </trans-unit>
       <trans-unit id="DownloadAsset">
@@ -474,7 +474,7 @@
       </trans-unit>
       <trans-unit id="RestartOnceReady">
         <source>Restart into it once it is ready.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Starten Sie damit neu, sobald es bereit ist.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Starte damit neu, sobald es bereit ist.</target>
         <note>A line of a security update's tip while it downloads.</note>
       </trans-unit>
       <trans-unit id="DownloadingFromGitHub">
@@ -499,7 +499,7 @@
       </trans-unit>
       <trans-unit id="RestartNowRatherThanLater">
         <source>Restart into it now rather than later.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Starten Sie lieber jetzt als später neu.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Starte lieber jetzt als später neu.</target>
         <note>A line of a security update's tip once it is ready.</note>
       </trans-unit>
       <trans-unit id="ReadyInstallsAsItCloses">
@@ -542,7 +542,7 @@ To install it, run this in a terminal, then start Passenger again:
 {command}
 Click to copy the command.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger {version} ist heruntergeladen und geprüft, aber dieser Benutzer kann nicht in {folder} schreiben, wo es für alle installiert ist.
-Führen Sie zum Installieren Folgendes in einem Terminal aus und starten Sie Passenger dann neu:
+Führe zum Installieren Folgendes in einem Terminal aus und starte Passenger dann neu:
 {command}
 Klicken, um den Befehl zu kopieren.</target>
         <note>The update notice's tip once a release is downloaded that the person installs by a command; {version} is its version, {folder} where Passenger is installed, {command} the command.</note>
@@ -564,7 +564,7 @@ Klicken, um den Befehl zu kopieren.</target>
       </trans-unit>
       <trans-unit id="QuitThenRestart">
         <source>Quit {count, plural, one {it} other {each}} (an agent's own Passenger, --mcp, ends with that agent's session), then click here to restart to update.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Beenden Sie {count, plural, one {es} other {jedes davon}} (die eigene Passenger-Instanz eines Agenten, --mcp, endet mit dessen Sitzung) und klicken Sie dann hier, um zum Aktualisieren neu zu starten.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Beende {count, plural, one {es} other {jedes davon}} (die eigene Passenger-Instanz eines Agenten, --mcp, endet mit dessen Sitzung) und klicke dann hier, um zum Aktualisieren neu zu starten.</target>
         <note>The last line of the update notice's tip while programs hold the install back; {count} is how many.</note>
       </trans-unit>
       <trans-unit id="NotInstalledNotice">
@@ -574,7 +574,7 @@ Klicken, um den Befehl zu kopieren.</target>
       </trans-unit>
       <trans-unit id="CopiedCommand">
         <source>Copied the command that installs Passenger {version}: paste it into a terminal</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Befehl zum Installieren von Passenger {version} wurde kopiert: Fügen Sie ihn in ein Terminal ein</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Befehl zum Installieren von Passenger {version} wurde kopiert: Füge ihn in ein Terminal ein</target>
         <note>The status bar once the update notice's click copied the command that installs a release; {version} is its version.</note>
       </trans-unit>
       <trans-unit id="WhatsNewIn">

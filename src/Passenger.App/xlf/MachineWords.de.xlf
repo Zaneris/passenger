@@ -44,7 +44,7 @@
       </trans-unit>
       <trans-unit id="AlsoAddToPath">
         <source>Also add it to your shell's PATH: Passenger {change}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Auch zum PATH Ihrer Shell hinzufügen: Passenger {change}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Auch zum PATH deiner Shell hinzufügen: Passenger {change}</target>
         <note>The check box under Install .NET SDK's question that also puts the SDK on the shell's PATH; {change} says the change (adds a line to the end of ~/.zprofile).</note>
       </trans-unit>
       <trans-unit id="AskingToInstallSdk">
@@ -59,7 +59,7 @@
       </trans-unit>
       <trans-unit id="InstallSdkSays">
         <source>Passenger downloads the .NET SDK {version}{withRuntime, select, true { (with the .NET runtime {runtime})} other {}}{sized, select, true {, {size},} other {}} from Microsoft ({host}), checks it against the SHA-512 Microsoft publishes, and installs it into {folder}, for you alone: no administrator rights are needed. Passenger, its terminal and the programs it starts use it at once{replacing, select, true { in place of the one in {found}} other {}}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger lädt das .NET SDK {version}{withRuntime, select, true { (mit der .NET-Runtime {runtime})} other {}}{sized, select, true {, {size},} other {}} von Microsoft ({host}) herunter, prüft es anhand des von Microsoft veröffentlichten SHA-512-Werts und installiert es nur für Sie in {folder}: Administratorrechte sind nicht erforderlich. Passenger, sein Terminal und die Programme, die es startet, verwenden es sofort{replacing, select, true { anstelle des SDK in {found}} other {}}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger lädt das .NET SDK {version}{withRuntime, select, true { (mit der .NET-Runtime {runtime})} other {}}{sized, select, true {, {size},} other {}} von Microsoft ({host}) herunter, prüft es anhand des von Microsoft veröffentlichten SHA-512-Werts und installiert es nur für dich in {folder}: Administratorrechte sind nicht erforderlich. Passenger, sein Terminal und die Programme, die es startet, verwenden es sofort{replacing, select, true { anstelle des SDK in {found}} other {}}.</target>
         <note>Install .NET SDK's question: the SDK, the runtime it carries (withRuntime true) and its download's size (sized true), the host it comes from, the folder it goes into, and the installation it takes the place of (replacing true, {found} its folder).</note>
       </trans-unit>
       <trans-unit id="Install">
@@ -109,7 +109,7 @@
       </trans-unit>
       <trans-unit id="WaitsToInstall">
         <source>{agent} waits for you: install the .NET SDK {version}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{agent} wartet auf Sie: .NET SDK {version} installieren?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} wartet auf dich: .NET SDK {version} installieren?</target>
         <note>The status bar while an agent's question to install a .NET SDK waits for the person; {agent} is the agent's name, or An agent, at the sentence's start.</note>
       </trans-unit>
       <trans-unit id="InstallNotAllowed">
@@ -124,12 +124,12 @@
       </trans-unit>
       <trans-unit id="AskingToAddToPath">
         <source>Asking to add .NET to your shell's PATH</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rückfrage zum Hinzufügen von .NET zum PATH Ihrer Shell</target>
+        <target state="translated" state-qualifier="leveraged-mt">Rückfrage zum Hinzufügen von .NET zum PATH deiner Shell</target>
         <note>Add .NET to the Shell's PATH's work while its question waits.</note>
       </trans-unit>
       <trans-unit id="AddToPathAsked">
         <source>Add .NET to your shell's PATH?</source>
-        <target state="translated" state-qualifier="leveraged-mt">.NET zum PATH Ihrer Shell hinzufügen?</target>
+        <target state="translated" state-qualifier="leveraged-mt">.NET zum PATH deiner Shell hinzufügen?</target>
         <note>The title of Add .NET to the Shell's PATH's question.</note>
       </trans-unit>
       <trans-unit id="AddToPathSays">
@@ -144,17 +144,17 @@
       </trans-unit>
       <trans-unit id="PathLeft">
         <source>Your shell's PATH was left as it was</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der PATH Ihrer Shell wurde nicht geändert</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der PATH deiner Shell wurde nicht geändert</target>
         <note>What Add .NET to the Shell's PATH came to where the person said no, or the change failed.</note>
       </trans-unit>
       <trans-unit id="OnPath">
         <source>{folder} is on your shell's PATH; {path}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{folder} ist im PATH Ihrer Shell; {path}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} ist im PATH deiner Shell; {path}</target>
         <note>What Add .NET to the Shell's PATH came to: the installation's folder, and how it is on the PATH.</note>
       </trans-unit>
       <trans-unit id="PathUnchanged">
         <source>Your shell's PATH could not be changed: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der PATH Ihrer Shell konnte nicht geändert werden: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der PATH deiner Shell konnte nicht geändert werden: {why}</target>
         <note>The status bar where the change putting .NET on the shell's PATH failed: why, as the system words it.</note>
       </trans-unit>
       <trans-unit id="PathByFile">
@@ -164,7 +164,7 @@
       </trans-unit>
       <trans-unit id="PathByUser">
         <source>programs started from now on find it on your Path</source>
-        <target state="translated" state-qualifier="leveraged-mt">ab jetzt gestartete Programme finden es in Ihrem Path</target>
+        <target state="translated" state-qualifier="leveraged-mt">ab jetzt gestartete Programme finden es in deinem Path</target>
         <note>How .NET is on the PATH on Windows: the user's own Path.</note>
       </trans-unit>
       <trans-unit id="AskingToAddCommand">
@@ -189,7 +189,7 @@
       </trans-unit>
       <trans-unit id="CommandPathAlready">
         <source>{folder} is on your shell's PATH already.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{folder} ist bereits im PATH Ihrer Shell.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} ist bereits im PATH deiner Shell.</target>
         <note>In Add the passenger-ide Command's question: its folder is on the shell's PATH already.</note>
       </trans-unit>
       <trans-unit id="AddCommand">
@@ -229,7 +229,7 @@
       </trans-unit>
       <trans-unit id="RemoveCommandSays">
         <source>Passenger removes {link}, which leads to {leads, select, this {this Passenger} other {another Passenger}}. {folder} stays on your shell's PATH, where other programs' commands may be.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger entfernt den Link {link}, der auf {leads, select, this {diese Passenger-Instanz} other {eine andere Passenger-Instanz}} verweist. {folder} bleibt im PATH Ihrer Shell, da dort Befehle anderer Programme liegen können.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger entfernt den Link {link}, der auf {leads, select, this {diese Passenger-Instanz} other {eine andere Passenger-Instanz}} verweist. {folder} bleibt im PATH deiner Shell, da dort Befehle anderer Programme liegen können.</target>
         <note>Remove the passenger-ide Command's question: the link it removes, whether it leads to this Passenger (this) or another, and the folder it leaves on the PATH.</note>
       </trans-unit>
       <trans-unit id="RemoveCommand">

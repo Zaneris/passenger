@@ -64,12 +64,12 @@
       </trans-unit>
       <trans-unit id="NoCode">
         <source>Its line has no code to stop at in the program as built: put the breakpoint on a line with a statement</source>
-        <target state="translated" state-qualifier="leveraged-mt">Seine Zeile enthält im erstellten Programm keinen Code, an dem angehalten werden kann: Setzen Sie den Haltepunkt in eine Zeile mit einer Anweisung</target>
+        <target state="translated" state-qualifier="leveraged-mt">Seine Zeile enthält im erstellten Programm keinen Code, an dem angehalten werden kann: Setze den Haltepunkt in eine Zeile mit einer Anweisung</target>
         <note>Why a breakpoint will not be hit: its line has no code in the program as built.</note>
       </trans-unit>
       <trans-unit id="PassedOverByJustMyCode">
         <source>Its method is marked [DebuggerStepThrough], [DebuggerNonUserCode] or [DebuggerHidden], which Just My Code passes over: turn Just My Code off to stop there</source>
-        <target state="translated" state-qualifier="leveraged-mt">Seine Methode ist mit [DebuggerStepThrough], [DebuggerNonUserCode] oder [DebuggerHidden] markiert, was „Nur eigenen Code“ übergeht: Schalten Sie „Nur eigenen Code“ aus, um dort anzuhalten</target>
+        <target state="translated" state-qualifier="leveraged-mt">Seine Methode ist mit [DebuggerStepThrough], [DebuggerNonUserCode] oder [DebuggerHidden] markiert, was „Nur eigenen Code“ übergeht: Schalte „Nur eigenen Code“ aus, um dort anzuhalten</target>
         <note>Why a breakpoint will not be hit: Just My Code passes over its method; the attribute names stay as written.</note>
       </trans-unit>
       <trans-unit id="Decompiling">
@@ -629,7 +629,7 @@
       </trans-unit>
       <trans-unit id="NoTerminalClient">
         <source>the client cannot start a program in a terminal ({console}); use {internal}</source>
-        <target state="translated" state-qualifier="leveraged-mt">der Client kann kein Programm in einem Terminal starten ({console}); verwenden Sie {internal}</target>
+        <target state="translated" state-qualifier="leveraged-mt">der Client kann kein Programm in einem Terminal starten ({console}); verwende {internal}</target>
         <note>Why a launch failed: a terminal was asked of a client that starts none; {console} and {internal} are the protocol's console names.</note>
       </trans-unit>
       <trans-unit id="FailedToLaunch">
@@ -679,7 +679,7 @@
       </trans-unit>
       <trans-unit id="TerminalGaveNoProcess">
         <source>runInTerminal returned no process ID; use internalConsole, or a client that returns one.</source>
-        <target state="translated" state-qualifier="leveraged-mt">runInTerminal hat keine Prozess-ID zurückgegeben; verwenden Sie internalConsole oder einen Client, der eine zurückgibt.</target>
+        <target state="translated" state-qualifier="leveraged-mt">runInTerminal hat keine Prozess-ID zurückgegeben; verwende internalConsole oder einen Client, der eine zurückgibt.</target>
         <note>Why a launch in a terminal failed: the client named no process; runInTerminal and internalConsole are the protocol's names.</note>
       </trans-unit>
       <trans-unit id="AddressOutsideSpace">
@@ -755,7 +755,7 @@
       </trans-unit>
       <trans-unit id="AddressRunsCode">
         <source>Use an address expression that can be read without running the program</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verwenden Sie einen Adressausdruck, der gelesen werden kann, ohne das Programm auszuführen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Verwende einen Adressausdruck, der gelesen werden kann, ohne das Programm auszuführen</target>
         <note>Why the Memory view's address expression has no address: it would run the program's code.</note>
       </trans-unit>
       <trans-unit id="AddressNotReferenced">
@@ -1315,7 +1315,7 @@
       </trans-unit>
       <trans-unit id="NoCodeViewEntry">
         <source>Dll did not contain a CodeView entry, unable to determine PdbId. Are you trying to decompile a Publicized assembly?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die DLL enthielt keinen CodeView-Eintrag, daher kann die PdbId nicht bestimmt werden. Versuchen Sie, eine „Publicized“-Assembly zu dekompilieren?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die DLL enthielt keinen CodeView-Eintrag, daher kann die PdbId nicht bestimmt werden. Versuchst du, eine „Publicized“-Assembly zu dekompilieren?</target>
         <note>Why decompiled code has no symbols: the assembly names no symbols file; CodeView and PdbId stay as written.</note>
       </trans-unit>
       <trans-unit id="ProxySetsNoValues">
@@ -1325,22 +1325,22 @@
       </trans-unit>
       <trans-unit id="GodotSetsNoLocal">
         <source>Godot's debugger sets no local of a frame, only a member or property of an object: set self's members instead</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Debugger von Godot legt keine lokale Variable eines Frames fest, nur einen Member oder eine Eigenschaft eines Objekts: Legen Sie stattdessen die Member von self fest</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Debugger von Godot legt keine lokale Variable eines Frames fest, nur einen Member oder eine Eigenschaft eines Objekts: Lege stattdessen die Member von self fest</target>
         <note>Why a value cannot be set: Godot's debugger sets no local of a GDScript frame; self stays as written.</note>
       </trans-unit>
       <trans-unit id="GodotSetsWhole">
         <source>Godot sets an object's property whole: set the member or property that holds this value</source>
-        <target state="translated" state-qualifier="leveraged-mt">Godot legt die Eigenschaft eines Objekts nur als Ganzes fest: Legen Sie den Member oder die Eigenschaft fest, die diesen Wert enthält</target>
+        <target state="translated" state-qualifier="leveraged-mt">Godot legt die Eigenschaft eines Objekts nur als Ganzes fest: Lege den Member oder die Eigenschaft fest, die diesen Wert enthält</target>
         <note>Why a value cannot be set: it is part of another value (an element, a component), which Godot's debugger sets only whole.</note>
       </trans-unit>
       <trans-unit id="SelfNotSettable">
         <source>self is the object the frame runs in: set its members and properties</source>
-        <target state="translated" state-qualifier="leveraged-mt">self ist das Objekt, in dem der Frame läuft: Legen Sie seine Member und Eigenschaften fest</target>
+        <target state="translated" state-qualifier="leveraged-mt">self ist das Objekt, in dem der Frame läuft: Lege seine Member und Eigenschaften fest</target>
         <note>Why a value cannot be set: a GDScript frame's self is the object itself; self stays as written.</note>
       </trans-unit>
       <trans-unit id="AutoloadNotSettable">
         <source>An autoload is the project's own: set its members and properties</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Autoload gehört dem Projekt selbst: Legen Sie seine Member und Eigenschaften fest</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ein Autoload gehört dem Projekt selbst: Lege seine Member und Eigenschaften fest</target>
         <note>Why a value cannot be set: a Godot project's autoload is the project's own object.</note>
       </trans-unit>
       <trans-unit id="NoOwnerToSet">
@@ -1600,7 +1600,7 @@
       </trans-unit>
       <trans-unit id="LoadedWithoutEnc">
         <source>{module} was loaded without Edit and Continue: debug it with Hot Reload on</source>
-        <target state="translated" state-qualifier="leveraged-mt">{module} wurde ohne „Bearbeiten und Fortfahren“ geladen: Debuggen Sie es mit eingeschaltetem Hot Reload</target>
+        <target state="translated" state-qualifier="leveraged-mt">{module} wurde ohne „Bearbeiten und Fortfahren“ geladen: Debugge es mit eingeschaltetem Hot Reload</target>
         <note>Why Hot Reload cannot change a module of the program: it loaded without Edit and Continue; {module} its name; Hot Reload and Edit and Continue stay as Passenger names them.</note>
       </trans-unit>
       <trans-unit id="AppliedAsItLoads">
@@ -1620,7 +1620,7 @@
       </trans-unit>
       <trans-unit id="UpdateRefused">
         <source>The runtime refused the update to {module} ({why}), and may hold part of it: restart to apply changes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Runtime hat die Aktualisierung von {module} abgelehnt ({why}) und enthält möglicherweise einen Teil davon: Starten Sie neu, um die Änderungen anzuwenden</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Runtime hat die Aktualisierung von {module} abgelehnt ({why}) und enthält möglicherweise einen Teil davon: Starte neu, um die Änderungen anzuwenden</target>
         <note>Why Hot Reload stopped for the session: the runtime refused a change and may hold part of it; {module} the module's name, {why} the runtime's reason.</note>
       </trans-unit>
       <trans-unit id="EventsEnded">
@@ -1650,7 +1650,7 @@
       </trans-unit>
       <trans-unit id="AlreadyDebugging">
         <source>A process is already being debugged: stop it or detach from it first.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Es wird bereits ein Prozess debuggt: Beenden oder trennen Sie ihn zuerst.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Es wird bereits ein Prozess debuggt: Beende oder trenne ihn zuerst.</target>
         <note>Why a launch or attach is refused: the session debugs a program already.</note>
       </trans-unit>
       <trans-unit id="RunningUnread">
@@ -1825,12 +1825,12 @@
       </trans-unit>
       <trans-unit id="PauseToResolve">
         <source>Pause the program to resolve an address</source>
-        <target state="translated" state-qualifier="leveraged-mt">Halten Sie das Programm an, um eine Adresse aufzulösen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Halte das Programm an, um eine Adresse aufzulösen</target>
         <note>Why the Memory view's address is not resolved: the program runs.</note>
       </trans-unit>
       <trans-unit id="PauseToRead">
         <source>Pause the program to read its memory</source>
-        <target state="translated" state-qualifier="leveraged-mt">Halten Sie das Programm an, um seinen Speicher zu lesen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Halte das Programm an, um seinen Speicher zu lesen</target>
         <note>Why the Memory view reads nothing: the program runs.</note>
       </trans-unit>
       <trans-unit id="StartUnwatched">
@@ -1960,7 +1960,7 @@
       </trans-unit>
       <trans-unit id="GodotSetsNoObject">
         <source>Godot's debugger sets no object as a value: set it to null here, or in the script</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Debugger von Godot legt kein Objekt als Wert fest: Legen Sie ihn hier oder im Skript auf null fest</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Debugger von Godot legt kein Objekt als Wert fest: Lege ihn hier oder im Skript auf null fest</target>
         <note>Godot's GDScript debugger: why Set Value is refused: the value is an object.</note>
       </trans-unit>
       <trans-unit id="GodotKeptValue">

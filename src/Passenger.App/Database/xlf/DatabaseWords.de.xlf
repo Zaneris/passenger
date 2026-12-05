@@ -4,7 +4,7 @@
     <body>
       <trans-unit id="ParametersAsked">
         <source>{statements, plural, one {The statement takes} other {The statements take}} {parameters, plural, one {a parameter} other {# parameters}}. Give each a value: a number, text, 'quoted text' or NULL.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{statements, plural, one {Die Anweisung erwartet} other {Die Anweisungen erwarten}} {parameters, plural, one {einen Parameter} other {# Parameter}}. Geben Sie jedem einen Wert: eine Zahl, Text, 'Text in Anführungszeichen' oder NULL.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{statements, plural, one {Die Anweisung erwartet} other {Die Anweisungen erwarten}} {parameters, plural, one {einen Parameter} other {# Parameter}}. Gib jedem einen Wert: eine Zahl, Text, 'Text in Anführungszeichen' oder NULL.</target>
         <note>Run with Parameters: what a query asks before it runs; 'quoted text' and NULL are SQL's own.</note>
       </trans-unit>
       <trans-unit id="DuckDbEngineFor">
@@ -74,7 +74,7 @@
       </trans-unit>
       <trans-unit id="ConnectionChanged">
         <source>The connection changed. Reopen this table from DB Deck.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Verbindung hat sich geändert. Öffnen Sie diese Tabelle erneut aus dem DB-Deck.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Verbindung hat sich geändert. Öffne diese Tabelle erneut aus dem DB-Deck.</target>
         <note>What a table tab says once its connection was edited or removed. DB Deck is the databases' tool window, named as its title is.</note>
       </trans-unit>
       <trans-unit id="RowsShown">
@@ -397,7 +397,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="RefreshToFind">
         <source>Refresh to find this folder's database connections. Nothing connects until you open one.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aktualisieren Sie, um die Datenbankverbindungen dieses Ordners zu finden. Es wird erst eine Verbindung hergestellt, wenn Sie eine öffnen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aktualisiere, um die Datenbankverbindungen dieses Ordners zu finden. Es wird erst eine Verbindung hergestellt, wenn du eine öffnest.</target>
         <note>Under DB Deck's tree before its connections are first found.</note>
       </trans-unit>
       <trans-unit id="MadeByHand">
@@ -527,12 +527,12 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="SecretsRefused">
         <source>{connection}'s secrets are kept for this session alone: the system's credential store refused them, so give them again after Passenger restarts</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Geheimnisse von {connection} werden nur für diese Sitzung gespeichert: Der Anmeldeinformationsspeicher des Systems hat sie abgelehnt, geben Sie sie daher nach einem Neustart von Passenger erneut ein</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Geheimnisse von {connection} werden nur für diese Sitzung gespeichert: Der Anmeldeinformationsspeicher des Systems hat sie abgelehnt, gib sie daher nach einem Neustart von Passenger erneut ein</target>
         <note>A connection's password kept only until Passenger ends, as the system's credential store refused it.</note>
       </trans-unit>
       <trans-unit id="SecretsNoStore">
         <source>{connection}'s secrets are kept for this session alone: this system has no credential store Passenger reaches, so give them again after Passenger restarts</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Geheimnisse von {connection} werden nur für diese Sitzung gespeichert: Dieses System hat keinen Anmeldeinformationsspeicher, den Passenger erreicht, geben Sie sie daher nach einem Neustart von Passenger erneut ein</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Geheimnisse von {connection} werden nur für diese Sitzung gespeichert: Dieses System hat keinen Anmeldeinformationsspeicher, den Passenger erreicht, gib sie daher nach einem Neustart von Passenger erneut ein</target>
         <note>A connection's password kept only until Passenger ends, as the system has no credential store Passenger reaches.</note>
       </trans-unit>
       <trans-unit id="FindingConnections">
@@ -542,12 +542,12 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="NoConnectionsFound">
         <source>No database connections found in this folder's settings or runs. Add one with New Connection…</source>
-        <target state="translated" state-qualifier="leveraged-mt">In den Einstellungen und Ausführungen dieses Ordners wurden keine Datenbankverbindungen gefunden. Fügen Sie eine hinzu über Neue Verbindung…</target>
+        <target state="translated" state-qualifier="leveraged-mt">In den Einstellungen und Ausführungen dieses Ordners wurden keine Datenbankverbindungen gefunden. Füge eine hinzu über Neue Verbindung…</target>
         <note>Under DB Deck's tree once none were found. New Connection… is the toolbar's button, New Database Connection….</note>
       </trans-unit>
       <trans-unit id="ConnectionsFound">
         <source>{count, plural, one {# connection} other {# connections}}. Open one to read its databases.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Verbindung} other {# Verbindungen}}. Öffnen Sie eine, um ihre Datenbanken zu lesen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Verbindung} other {# Verbindungen}}. Öffne eine, um ihre Datenbanken zu lesen.</target>
         <note>Under DB Deck's tree once the folder's connections were found.</note>
       </trans-unit>
       <trans-unit id="ConnectionRead">
@@ -637,7 +637,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="ApproveAwsSignIn">
         <source>Approve the sign-in in your browser: it shows the code {code}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bestätigen Sie die Anmeldung in Ihrem Browser: Er zeigt den Code {code}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Bestätige die Anmeldung in deinem Browser: Er zeigt den Code {code}</target>
         <note>The stage while the person approves an AWS sign-in on the page their browser opened.</note>
       </trans-unit>
       <trans-unit id="SignedInToAws">
@@ -657,7 +657,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="EnterEntraCode">
         <source>Sign in on the page your browser opened: enter the code {code}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Melden Sie sich auf der Seite an, die Ihr Browser geöffnet hat: Geben Sie den Code {code} ein</target>
+        <target state="translated" state-qualifier="leveraged-mt">Melde dich auf der Seite an, die dein Browser geöffnet hat: Gib den Code {code} ein</target>
         <note>The stage while the person signs in to Microsoft Entra ID with a device's code.</note>
       </trans-unit>
       <trans-unit id="SignedInToEntra">
@@ -677,7 +677,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="SignedOutOfEntra">
         <source>Signed out of Microsoft Entra ID as {accounts}: a connection signing in by it asks you to sign in again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Von Microsoft Entra ID als {accounts} abgemeldet: Eine Verbindung, die sich darüber anmeldet, fordert Sie zur erneuten Anmeldung auf</target>
+        <target state="translated" state-qualifier="leveraged-mt">Von Microsoft Entra ID als {accounts} abgemeldet: Eine Verbindung, die sich darüber anmeldet, fordert dich zur erneuten Anmeldung auf</target>
         <note>What Sign Out came to for Microsoft Entra ID: {accounts} lists the accounts Passenger forgot.</note>
       </trans-unit>
       <trans-unit id="NoEntraSignIn">
@@ -687,7 +687,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="SignedOutOfAws">
         <source>Signed out of AWS profile {profile}'s IAM Identity Center session: a connection signing in by it asks you to sign in again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Von der IAM Identity Center-Sitzung des AWS-Profils {profile} abgemeldet: Eine Verbindung, die sich darüber anmeldet, fordert Sie zur erneuten Anmeldung auf</target>
+        <target state="translated" state-qualifier="leveraged-mt">Von der IAM Identity Center-Sitzung des AWS-Profils {profile} abgemeldet: Eine Verbindung, die sich darüber anmeldet, fordert dich zur erneuten Anmeldung auf</target>
         <note>What Sign Out came to for an AWS profile.</note>
       </trans-unit>
       <trans-unit id="NoAwsSignIn">
@@ -807,7 +807,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="ConsoleIdle">
         <source>Run a statement, or the statements chosen, to see what they return here</source>
-        <target state="translated" state-qualifier="leveraged-mt">Führen Sie eine Anweisung oder die ausgewählten Anweisungen aus, um hier zu sehen, was sie zurückgeben</target>
+        <target state="translated" state-qualifier="leveraged-mt">Führe eine Anweisung oder die ausgewählten Anweisungen aus, um hier zu sehen, was sie zurückgeben</target>
         <note>On a query console's bar before anything ran.</note>
       </trans-unit>
       <trans-unit id="StatementFailed">
@@ -1515,7 +1515,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="EntraSignInNote">
         <source>A token of the account is asked of Microsoft Entra ID for each connection, its user the account's name where none is given above. Sign In signs an account in on Entra's page in your browser; its sign-in is kept in the system's credential store, never in a file. The servers listed are those your subscriptions hold.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Für jede Verbindung wird bei Microsoft Entra ID ein Token des Kontos angefordert, als Benutzer der Name des Kontos, sofern oben keiner angegeben ist. „Anmelden“ meldet ein Konto auf der Entra-Seite in Ihrem Browser an; seine Anmeldung wird im Anmeldeinformationsspeicher des Systems gespeichert, nie in einer Datei. Aufgeführt sind die Server Ihrer Abonnements.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Für jede Verbindung wird bei Microsoft Entra ID ein Token des Kontos angefordert, als Benutzer der Name des Kontos, sofern oben keiner angegeben ist. „Anmelden“ meldet ein Konto auf der Entra-Seite in deinem Browser an; seine Anmeldung wird im Anmeldeinformationsspeicher des Systems gespeichert, nie in einer Datei. Aufgeführt sind die Server deiner Abonnements.</target>
         <note>The connection dialog's note under the Entra ID sign-in.</note>
       </trans-unit>
       <trans-unit id="SshHostLabel">
@@ -1545,7 +1545,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="SshNote">
         <source>A host ~/.ssh/config names takes its HostName, Port, User, IdentityFile and ProxyJump; an empty port or user is its, else 22 and your own name. The agent's keys are tried first, and a host key ssh knows is trusted.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Host, den ~/.ssh/config nennt, übernimmt dessen HostName, Port, User, IdentityFile und ProxyJump; ein leerer Port oder Benutzer ist der dortige, sonst 22 und Ihr eigener Name. Die Schlüssel des Agents werden zuerst versucht, und einem Hostschlüssel, den ssh kennt, wird vertraut.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ein Host, den ~/.ssh/config nennt, übernimmt dessen HostName, Port, User, IdentityFile und ProxyJump; ein leerer Port oder Benutzer ist der dortige, sonst 22 und dein eigener Name. Die Schlüssel des Agents werden zuerst versucht, und einem Hostschlüssel, den ssh kennt, wird vertraut.</target>
         <note>The connection dialog's note under the SSH tunnel; HostName, Port, User, IdentityFile and ProxyJump are ssh's own keywords.</note>
       </trans-unit>
       <trans-unit id="Connect">
@@ -1560,7 +1560,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="ChooseSqliteFile">
         <source>Choose an existing SQLite database file</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie eine vorhandene SQLite-Datenbankdatei aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle eine vorhandene SQLite-Datenbankdatei aus</target>
         <note>Why the connection dialog cannot make a SQLite connection with no file.</note>
       </trans-unit>
       <trans-unit id="OpeningTunnel">
@@ -1570,12 +1570,12 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="HostKeyChanged">
         <source>{place} now gives a {kind} host key whose fingerprint is {fingerprint}, not the key trusted or known for it. Trust the new key only if the server's administrator says it changed.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{place} liefert jetzt einen {kind}-Hostschlüssel mit dem Fingerabdruck {fingerprint}, nicht den Schlüssel, dem vertraut wurde oder der dafür bekannt ist. Vertrauen Sie dem neuen Schlüssel nur, wenn der Administrator des Servers sagt, dass er sich geändert hat.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{place} liefert jetzt einen {kind}-Hostschlüssel mit dem Fingerabdruck {fingerprint}, nicht den Schlüssel, dem vertraut wurde oder der dafür bekannt ist. Vertraue dem neuen Schlüssel nur, wenn der Administrator des Servers sagt, dass er sich geändert hat.</target>
         <note>The question as an SSH host gives another key than the one trusted; {kind} is the key's type (ED25519).</note>
       </trans-unit>
       <trans-unit id="HostKeyNew">
         <source>{place} gives its {kind} host key, whose fingerprint is {fingerprint}. Trust it for this connection? Compare it with the fingerprint the server's administrator gives first.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{place} liefert seinen {kind}-Hostschlüssel mit dem Fingerabdruck {fingerprint}. Ihm für diese Verbindung vertrauen? Vergleichen Sie ihn zuerst mit dem Fingerabdruck, den der Administrator des Servers angibt.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{place} liefert seinen {kind}-Hostschlüssel mit dem Fingerabdruck {fingerprint}. Ihm für diese Verbindung vertrauen? Vergleiche ihn zuerst mit dem Fingerabdruck, den der Administrator des Servers angibt.</target>
         <note>The question as an SSH host gives a key no one trusted yet; {kind} is the key's type (ED25519).</note>
       </trans-unit>
       <trans-unit id="TrustHostKey">
@@ -1615,22 +1615,22 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="SignInToList">
         <source>Sign in to list the servers your subscriptions hold.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Melden Sie sich an, um die Server Ihrer Abonnements aufzulisten.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Melde dich an, um die Server deiner Abonnements aufzulisten.</target>
         <note>The connection dialog's Entra ID sign-in with no account signed in.</note>
       </trans-unit>
       <trans-unit id="ListingServers">
         <source>Listing the servers your subscriptions hold…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Server Ihrer Abonnements werden aufgelistet…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Server deiner Abonnements werden aufgelistet…</target>
         <note>The connection dialog's Entra ID sign-in while its servers are listed.</note>
       </trans-unit>
       <trans-unit id="SignInOnPage">
         <source>Sign in on the page your browser opened…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Melden Sie sich auf der Seite an, die Ihr Browser geöffnet hat…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Melde dich auf der Seite an, die dein Browser geöffnet hat…</target>
         <note>The connection dialog's Entra ID sign-in while the person signs in in the browser.</note>
       </trans-unit>
       <trans-unit id="SecretNameOrArnNeeded">
         <source>Enter the secret's name or ARN</source>
-        <target state="translated" state-qualifier="leveraged-mt">Geben Sie den Namen oder ARN des Geheimnisses ein</target>
+        <target state="translated" state-qualifier="leveraged-mt">Gib den Namen oder ARN des Geheimnisses ein</target>
         <note>Why the connection dialog cannot sign in with an AWS secret named by nothing.</note>
       </trans-unit>
       <trans-unit id="SnowflakePlaceholder">
@@ -1710,27 +1710,27 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="EnterAccount">
         <source>Enter the account</source>
-        <target state="translated" state-qualifier="leveraged-mt">Geben Sie das Konto ein</target>
+        <target state="translated" state-qualifier="leveraged-mt">Gib das Konto ein</target>
         <note>Why the connection dialog cannot make a Snowflake connection with no account.</note>
       </trans-unit>
       <trans-unit id="EnterEndpoint">
         <source>Enter the account's endpoint, as https://myaccount.documents.azure.com:443/</source>
-        <target state="translated" state-qualifier="leveraged-mt">Geben Sie den Endpunkt des Kontos ein, etwa https://myaccount.documents.azure.com:443/</target>
+        <target state="translated" state-qualifier="leveraged-mt">Gib den Endpunkt des Kontos ein, etwa https://myaccount.documents.azure.com:443/</target>
         <note>Why the connection dialog cannot make a Cosmos DB connection with no endpoint.</note>
       </trans-unit>
       <trans-unit id="EnterHost">
         <source>Enter the host</source>
-        <target state="translated" state-qualifier="leveraged-mt">Geben Sie den Host ein</target>
+        <target state="translated" state-qualifier="leveraged-mt">Gib den Host ein</target>
         <note>Why the connection dialog cannot make a connection with no host.</note>
       </trans-unit>
       <trans-unit id="EnterHostAndDatabase">
         <source>Enter the host and database name</source>
-        <target state="translated" state-qualifier="leveraged-mt">Geben Sie den Host und den Datenbanknamen ein</target>
+        <target state="translated" state-qualifier="leveraged-mt">Gib den Host und den Datenbanknamen ein</target>
         <note>Why the connection dialog cannot make a SQL connection with no host or database.</note>
       </trans-unit>
       <trans-unit id="EnterPort">
         <source>Enter a whole port number between 1 and 65535</source>
-        <target state="translated" state-qualifier="leveraged-mt">Geben Sie eine ganze Portnummer zwischen 1 und 65535 ein</target>
+        <target state="translated" state-qualifier="leveraged-mt">Gib eine ganze Portnummer zwischen 1 und 65535 ein</target>
         <note>Why the connection dialog cannot make a connection with no port.</note>
       </trans-unit>
       <trans-unit id="SslAsDriver">
@@ -1890,7 +1890,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="ChooseFileForColumns">
         <source>Choose a file to read its columns</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie eine Datei aus, um ihre Spalten zu lesen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle eine Datei aus, um ihre Spalten zu lesen</target>
         <note>The import dialog's columns before a file is chosen.</note>
       </trans-unit>
       <trans-unit id="ReadingFile">
@@ -1970,7 +1970,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="CompareNote">
         <source>The differences are written as a script into the target's console, which runs nothing until you run it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Unterschiede werden als Skript in die Konsole des Ziels geschrieben, die nichts ausführt, bis Sie es ausführen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Unterschiede werden als Skript in die Konsole des Ziels geschrieben, die nichts ausführt, bis du es ausführst.</target>
         <note>The Compare Schemas dialog's note under its fields.</note>
       </trans-unit>
       <trans-unit id="DiagramTitle">
@@ -2095,12 +2095,12 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="RedisNoKey">
         <source>{key} is no key of {database}: read the database again</source>
-        <target state="translated" state-qualifier="leveraged-mt">{key} ist kein Schlüssel von {database}: Lesen Sie die Datenbank erneut</target>
+        <target state="translated" state-qualifier="leveraged-mt">{key} ist kein Schlüssel von {database}: Lies die Datenbank erneut</target>
         <note>A Redis key whose type is none Passenger reads, as another changed it since the database was read; {database} is db0, db1…</note>
       </trans-unit>
       <trans-unit id="RedisKeyGone">
         <source>{key} is no longer a key of {database}: read the database again</source>
-        <target state="translated" state-qualifier="leveraged-mt">{key} ist kein Schlüssel von {database} mehr: Lesen Sie die Datenbank erneut</target>
+        <target state="translated" state-qualifier="leveraged-mt">{key} ist kein Schlüssel von {database} mehr: Lies die Datenbank erneut</target>
         <note>A Redis key gone since its database was read; {database} is db0, db1…</note>
       </trans-unit>
       <trans-unit id="RedisFieldNeedsName">
@@ -2130,7 +2130,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="NoTableInKeyspace">
         <source>{keyspace} has no table or view {table}: read the keyspace again</source>
-        <target state="translated" state-qualifier="leveraged-mt">{keyspace} hat keine Tabelle oder Sicht {table}: Lesen Sie den Keyspace erneut</target>
+        <target state="translated" state-qualifier="leveraged-mt">{keyspace} hat keine Tabelle oder Sicht {table}: Lies den Keyspace erneut</target>
         <note>A Cassandra table or view gone since its keyspace was read.</note>
       </trans-unit>
       <trans-unit id="CosmosNoEndpoint">
@@ -2150,7 +2150,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="CosmosNameContainer">
         <source>Name a container of {database} after FROM ({containers}): SELECT * FROM {first} c</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nennen Sie nach FROM einen Container von {database} ({containers}): SELECT * FROM {first} c</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nenne nach FROM einen Container von {database} ({containers}): SELECT * FROM {first} c</target>
         <note>A Cosmos DB console's query naming no container of several; {containers} lists the first few, the query after the colon stays as written.</note>
       </trans-unit>
       <trans-unit id="ClientCertificateUnread">
@@ -2165,7 +2165,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="ChooseTableColumn">
         <source>Choose a column of this table</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie eine Spalte dieser Tabelle aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle eine Spalte dieser Tabelle aus</target>
         <note>A table's filter or sort naming a column the table does not hold.</note>
       </trans-unit>
       <trans-unit id="SshAgentRefused">
@@ -2270,7 +2270,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="AzureSignedInPage">
         <source>Signed in: Passenger has the sign-in. You can close this page.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Angemeldet: Passenger hat die Anmeldung. Sie können diese Seite schließen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Angemeldet: Passenger hat die Anmeldung. Du kannst diese Seite schließen.</target>
         <note>The page the browser shows once the person signed in to Microsoft Entra ID for DB Deck.</note>
       </trans-unit>
       <trans-unit id="SshNoSignIn">
@@ -2460,7 +2460,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="ChooseDocument">
         <source>Choose a document to see its fields</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie ein Dokument aus, um seine Felder zu sehen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle ein Dokument aus, um seine Felder zu sehen</target>
         <note>A document's tree beside a collection's rows or a console's results, before a row is chosen.</note>
       </trans-unit>
       <trans-unit id="DocumentFields">

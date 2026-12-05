@@ -4,12 +4,12 @@
     <body>
       <trans-unit id="NotText">
         <source>Your user variable {name} holds no text (it is {kind}), so it is left as it is</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ihre Benutzervariable {name} enthält keinen Text (sie ist vom Typ {kind}), daher bleibt sie unverändert</target>
+        <target state="translated" state-qualifier="leveraged-mt">Deine Benutzervariable {name} enthält keinen Text (sie ist vom Typ {kind}), daher bleibt sie unverändert</target>
         <note>Why Passenger did not change a Windows user environment variable (adding a folder to Path); {name} the variable, {kind} the registry's kind of value it holds (DWord).</note>
       </trans-unit>
       <trans-unit id="NotReadBack">
         <source>Your user variable {name} did not read back as written</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ihre Benutzervariable {name} ließ sich nicht so zurücklesen, wie sie geschrieben wurde</target>
+        <target state="translated" state-qualifier="leveraged-mt">Deine Benutzervariable {name} ließ sich nicht so zurücklesen, wie sie geschrieben wurde</target>
         <note>Why changing a Windows user environment variable failed: it read back otherwise; {name} the variable.</note>
       </trans-unit>
     </body>

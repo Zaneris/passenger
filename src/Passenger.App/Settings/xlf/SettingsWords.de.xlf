@@ -14,7 +14,7 @@
       </trans-unit>
       <trans-unit id="LanguageNote">
         <source>The language of Passenger's words: menus, tool windows, dialogs, Settings and what the window says. System follows your system's preferred languages to the first Passenger has, else English. The languages besides English were translated by machine: CONTRIBUTING.md says how to make them better. Words already written in a console or a log keep the language they were written in.{os, select, mac { macOS's own words in Passenger's windows, its Open and Save panels and the items it adds to menus, take a language chosen here at Passenger's next start.} other {}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Sprache der Texte von Passenger: Menüs, Toolfenster, Dialogfelder, Einstellungen und was das Fenster mitteilt. „System“ folgt den bevorzugten Sprachen Ihres Systems bis zur ersten, die Passenger hat, sonst Englisch. Die Sprachen außer Englisch wurden maschinell übersetzt: CONTRIBUTING.md beschreibt, wie man sie verbessert. Texte, die bereits in einer Konsole oder einem Protokoll stehen, behalten die Sprache, in der sie geschrieben wurden.{os, select, mac { Die eigenen Texte von macOS in den Fenstern von Passenger, seine Bereiche „Öffnen“ und „Sichern“ und die Einträge, die es Menüs hinzufügt, übernehmen eine hier gewählte Sprache beim nächsten Start von Passenger.} other {}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Sprache der Texte von Passenger: Menüs, Toolfenster, Dialogfelder, Einstellungen und was das Fenster mitteilt. „System“ folgt den bevorzugten Sprachen deines Systems bis zur ersten, die Passenger hat, sonst Englisch. Die Sprachen außer Englisch wurden maschinell übersetzt: CONTRIBUTING.md beschreibt, wie man sie verbessert. Texte, die bereits in einer Konsole oder einem Protokoll stehen, behalten die Sprache, in der sie geschrieben wurden.{os, select, mac { Die eigenen Texte von macOS in den Fenstern von Passenger, seine Bereiche „Öffnen“ und „Sichern“ und die Einträge, die es Menüs hinzufügt, übernehmen eine hier gewählte Sprache beim nächsten Start von Passenger.} other {}}</target>
         <note>Settings | General: the note under the Language row. {os} is mac on macOS, where its case is a sentence of its own after the note's last (keep its leading space), else other, which adds nothing.</note>
       </trans-unit>
       <trans-unit id="LanguageSystem">
@@ -34,27 +34,27 @@
       </trans-unit>
       <trans-unit id="LanguageNoFont">
         <source>No installed font draws {language}: {install}, then start Passenger again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine installierte Schriftart stellt {language} dar: {install}, und starten Sie Passenger danach neu</target>
+        <target state="translated" state-qualifier="leveraged-mt">Keine installierte Schriftart stellt {language} dar: {install}, und starte Passenger danach neu</target>
         <note>Settings | General | Language: why a language is greyed, its choice's tip; also why an agent or the command line is refused that language. {language} the language's name in this language (Simplified Chinese); {install} what adds a font for it, a clause (install one, as with sudo apt install fonts-noto-cjk).</note>
       </trans-unit>
       <trans-unit id="LanguageFellBack">
         <source>No installed font draws {language}, so Passenger is in {shown}: {install}, then start Passenger again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine installierte Schriftart stellt {language} dar, daher ist Passenger auf {shown}: {install}, und starten Sie Passenger danach neu</target>
+        <target state="translated" state-qualifier="leveraged-mt">Keine installierte Schriftart stellt {language} dar, daher ist Passenger auf {shown}: {install}, und starte Passenger danach neu</target>
         <note>The status bar, once: the language chosen in Settings is one no installed font draws, so Passenger is read in another. {language} the language chosen, named in this language (Simplified Chinese); {shown} the language Passenger is read in instead, named in this language (English); {install} what adds a font for it, a clause (install one, as with sudo apt install fonts-noto-cjk).</note>
       </trans-unit>
       <trans-unit id="FontInstallAsWith">
         <source>install one, as with {command}</source>
-        <target state="translated" state-qualifier="leveraged-mt">installieren Sie eine, etwa mit {command}</target>
+        <target state="translated" state-qualifier="leveraged-mt">installiere eine, etwa mit {command}</target>
         <note>A clause said after "No installed font draws Simplified Chinese:": what adds a font ("one") for the language. {command} the terminal command that installs one, typed as written in every language (sudo apt install fonts-noto-cjk).</note>
       </trans-unit>
       <trans-unit id="FontInstallSuchAs">
         <source>install one, such as your distribution's {family}</source>
-        <target state="translated" state-qualifier="leveraged-mt">installieren Sie eine, etwa {family} Ihrer Distribution</target>
+        <target state="translated" state-qualifier="leveraged-mt">installiere eine, etwa {family} deiner Distribution</target>
         <note>A clause said after "No installed font draws Simplified Chinese:": what adds a font ("one") for the language where Passenger knows no command for this Linux distribution. {family} a font family's name, as written (Noto Sans CJK).</note>
       </trans-unit>
       <trans-unit id="FontInstallFromPackages">
         <source>install one from your distribution's packages</source>
-        <target state="translated" state-qualifier="leveraged-mt">installieren Sie eine aus den Paketen Ihrer Distribution</target>
+        <target state="translated" state-qualifier="leveraged-mt">installiere eine aus den Paketen deiner Distribution</target>
         <note>A clause said after "No installed font draws Simplified Chinese:": what adds a font ("one") for the language where Passenger knows neither a command nor a font family for it.</note>
       </trans-unit>
       <trans-unit id="ChooseLanguageIn">
@@ -134,7 +134,7 @@
       </trans-unit>
       <trans-unit id="ToolWindowLookNote">
         <source>How tool windows are named and gone between: by their icons on the stripes down the window's sides, or by tabs with their names, no stripe standing: a place's windows along its foot, and a hidden one along the window's edge, a click on which opens it over the editors until you work elsewhere. A drag on an icon, a tab or a header moves the window.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wie Toolfenster benannt werden und wie man zwischen ihnen wechselt: über ihre Symbole auf den Leisten an den Seiten des Fensters oder über Registerkarten mit ihren Namen, ohne Leisten: die Fenster eines Bereichs an seinem unteren Rand und ein ausgeblendetes am Rand des Fensters, das sich per Klick über den Editoren öffnet, bis Sie anderswo arbeiten. Ziehen an einem Symbol, einer Registerkarte oder einer Kopfzeile verschiebt das Fenster.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wie Toolfenster benannt werden und wie man zwischen ihnen wechselt: über ihre Symbole auf den Leisten an den Seiten des Fensters oder über Registerkarten mit ihren Namen, ohne Leisten: die Fenster eines Bereichs an seinem unteren Rand und ein ausgeblendetes am Rand des Fensters, das sich per Klick über den Editoren öffnet, bis du anderswo arbeitest. Ziehen an einem Symbol, einer Registerkarte oder einer Kopfzeile verschiebt das Fenster.</target>
         <note>Settings row note: ToolWindowLook.</note>
       </trans-unit>
       <trans-unit id="ClosedToolWindowsLabel">
@@ -294,7 +294,7 @@
       </trans-unit>
       <trans-unit id="EditorFontSizeNote">
         <source>The code's size in points. Until you set one, the theme's size, else 13; {place} goes back to it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Größe des Codes in Punkt. Solange Sie keine festlegen, die Größe des Designs, sonst 13; {place} kehrt zu ihr zurück.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Größe des Codes in Punkt. Solange du keine festlegst, die Größe des Designs, sonst 13; {place} kehrt zu ihr zurück.</target>
         <note>Settings row note: EditorFontSize; {place} is where Reset Font Size is in the menus (View | Active Editor | Reset Font Size).</note>
       </trans-unit>
       <trans-unit id="EditorLineSpacingLabel">
@@ -364,7 +364,7 @@
       </trans-unit>
       <trans-unit id="TabStepsOverClosersNote">
         <source>Typing an opening bracket or quote writes its closer after the caret; with the caret still right before it, Tab steps over it. Before a closer you typed yourself, or once the caret has left the pair, Tab indents as ever.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eine öffnende Klammer oder ein öffnendes Anführungszeichen schreibt beim Eingeben das schließende Zeichen hinter den Cursor; steht der Cursor noch direkt davor, springt Tab darüber. Vor einem schließenden Zeichen, das Sie selbst eingegeben haben, oder sobald der Cursor das Paar verlassen hat, rückt Tab wie gewohnt ein.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Eine öffnende Klammer oder ein öffnendes Anführungszeichen schreibt beim Eingeben das schließende Zeichen hinter den Cursor; steht der Cursor noch direkt davor, springt Tab darüber. Vor einem schließenden Zeichen, das du selbst eingegeben hast, oder sobald der Cursor das Paar verlassen hat, rückt Tab wie gewohnt ein.</target>
         <note>Settings row note: TabStepsOverClosers.</note>
       </trans-unit>
       <trans-unit id="CompletionParenthesesLabel">
@@ -794,7 +794,7 @@
       </trans-unit>
       <trans-unit id="JustMyCodeNote">
         <source>Steps and stops keep to your own code, passing over libraries and .NET's own. Off, Step Into goes into a library's code and a stop there shows it: its source where its symbols carry it or its Source Link points to it, else decompiled, which for a large assembly takes a while the first time. The Debug window's Just My Code turns it on and off while a program runs. On at first.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schritte und Halte bleiben in Ihrem eigenen Code und übergehen Bibliotheken und den Code von .NET selbst. Ausgeschaltet geht „Einzelschritt“ in den Code einer Bibliothek, und ein Halt dort zeigt ihn: seine Quelle, wo seine Symbole sie enthalten oder sein Source Link auf sie verweist, sonst dekompiliert, was bei einer großen Assembly beim ersten Mal eine Weile dauert. „Nur eigenen Code“ im Fenster „Debuggen“ schaltet dies ein und aus, während ein Programm läuft. Anfangs eingeschaltet.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Schritte und Halte bleiben in deinem eigenen Code und übergehen Bibliotheken und den Code von .NET selbst. Ausgeschaltet geht „Einzelschritt“ in den Code einer Bibliothek, und ein Halt dort zeigt ihn: seine Quelle, wo seine Symbole sie enthalten oder sein Source Link auf sie verweist, sonst dekompiliert, was bei einer großen Assembly beim ersten Mal eine Weile dauert. „Nur eigenen Code“ im Fenster „Debuggen“ schaltet dies ein und aus, während ein Programm läuft. Anfangs eingeschaltet.</target>
         <note>Settings row note: JustMyCode.</note>
       </trans-unit>
       <trans-unit id="RecordCallsLabel">
@@ -804,7 +804,7 @@
       </trans-unit>
       <trans-unit id="RecordCallsNote">
         <source>Each program you debug records the calls of your own code from its start, with their arguments, returns and exceptions, so that at any stop, an unhandled exception's included, Step Back goes back through what led there. It costs your code about a quarter of a microsecond a recorded call, and a tenth of that for a call past the limit below; turn it off where that counts. Only a program Passenger starts here records: not one attached to, run on a device or in a container, or loading a profiler of its own. A program started with it off records nothing until Restart to Record starts it again. On at first.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Jedes Programm, das Sie debuggen, zeichnet ab seinem Start die Aufrufe Ihres eigenen Codes auf, mit Argumenten, Rückgaben und Ausnahmen, sodass „Schritt zurück“ bei jedem Halt, auch bei einer nicht behandelten Ausnahme, durch das geht, was dorthin führte. Das kostet Ihren Code etwa eine Viertelmikrosekunde je aufgezeichnetem Aufruf und ein Zehntel davon je Aufruf über dem Limit unten; schalten Sie es ab, wo das zählt. Nur ein Programm, das Passenger hier startet, zeichnet auf: keines, an das angehängt wurde, keines auf einem Gerät oder in einem Container und keines, das einen eigenen Profiler lädt. Ein Programm, das ohne Aufzeichnung gestartet wurde, zeichnet nichts auf, bis „Zum Aufzeichnen neu starten“ es erneut startet. Anfangs eingeschaltet.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Jedes Programm, das du debuggst, zeichnet ab seinem Start die Aufrufe deines eigenen Codes auf, mit Argumenten, Rückgaben und Ausnahmen, sodass „Schritt zurück“ bei jedem Halt, auch bei einer nicht behandelten Ausnahme, durch das geht, was dorthin führte. Das kostet deinen Code etwa eine Viertelmikrosekunde je aufgezeichnetem Aufruf und ein Zehntel davon je Aufruf über dem Limit unten; schalte es ab, wo das zählt. Nur ein Programm, das Passenger hier startet, zeichnet auf: keines, an das angehängt wurde, keines auf einem Gerät oder in einem Container und keines, das einen eigenen Profiler lädt. Ein Programm, das ohne Aufzeichnung gestartet wurde, zeichnet nichts auf, bis „Zum Aufzeichnen neu starten“ es erneut startet. Anfangs eingeschaltet.</target>
         <note>Settings row note: RecordCalls. Step Back and Restart to Record are actions' titles; the limit is the Calls recorded per method row below it.</note>
       </trans-unit>
       <trans-unit id="RecordedCallsASecondLabel">
@@ -849,7 +849,7 @@
       </trans-unit>
       <trans-unit id="AskBeforeRerunNote">
         <source>Run, Debug or Profile of a configuration that runs stops what runs of it, then starts it again. On, you are asked first: Stop and Rerun, Stop alone, or Cancel, which leaves it running. The question's Don't ask again turns this off; off, it starts again at once. An agent's start never asks.</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Ausführen“, „Debuggen“ oder „Profil erstellen“ einer laufenden Konfiguration beendet, was davon läuft, und startet sie dann erneut. Eingeschaltet werden Sie zuerst gefragt: „Neu starten“, nur „Beenden“ oder „Abbrechen“, was sie weiterlaufen lässt. „Nicht mehr fragen“ in der Frage schaltet dies aus; ausgeschaltet startet sie sofort erneut. Der Start durch einen Agenten fragt nie.</target>
+        <target state="translated" state-qualifier="leveraged-mt">„Ausführen“, „Debuggen“ oder „Profil erstellen“ einer laufenden Konfiguration beendet, was davon läuft, und startet sie dann erneut. Eingeschaltet wirst du zuerst gefragt: „Neu starten“, nur „Beenden“ oder „Abbrechen“, was sie weiterlaufen lässt. „Nicht mehr fragen“ in der Frage schaltet dies aus; ausgeschaltet startet sie sofort erneut. Der Start durch einen Agenten fragt nie.</target>
         <note>Settings row note: AskBeforeRerun.</note>
       </trans-unit>
       <trans-unit id="ConsoleBufferKbLabel">
@@ -984,7 +984,7 @@
       </trans-unit>
       <trans-unit id="GodotLiveValuesNote">
         <source>While a Godot game runs, each member of a script's class shows its value at the end of its line, read from the game once a second for the lines shown, from the node chosen in the Live Visual Tree where several run the script. Hovering a value shows its last minute.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Während ein Godot-Spiel läuft, zeigt jedes Member der Klasse eines Skripts seinen Wert am Ende seiner Zeile, einmal pro Sekunde für die angezeigten Zeilen aus dem Spiel gelesen, aus dem im Fenster „Visuelle Livestruktur“ ausgewählten Knoten, wo mehrere das Skript ausführen. Wenn Sie auf einen Wert zeigen, sehen Sie seine letzte Minute.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Während ein Godot-Spiel läuft, zeigt jedes Member der Klasse eines Skripts seinen Wert am Ende seiner Zeile, einmal pro Sekunde für die angezeigten Zeilen aus dem Spiel gelesen, aus dem im Fenster „Visuelle Livestruktur“ ausgewählten Knoten, wo mehrere das Skript ausführen. Wenn du auf einen Wert zeigst, siehst du seine letzte Minute.</target>
         <note>Settings row note: GodotLiveValues.</note>
       </trans-unit>
       <trans-unit id="GodotTestsWindowedLabel">
@@ -1049,7 +1049,7 @@
       </trans-unit>
       <trans-unit id="McpServerNote">
         <source>Agents started with passenger --mcp-attach can use this window without asking to: read and change files, build, run and debug, use Git, NuGet and the terminal. Off, the window asks before letting each agent in. Either way, the window asks before each call of a tool that changes anything beyond saving, stopping and stepping, unless you allowed that tool, or every tool at the agent's request, for the agent's session.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Agenten, die mit passenger --mcp-attach gestartet wurden, können dieses Fenster ohne Nachfrage verwenden: Dateien lesen und ändern, erstellen, ausführen und debuggen, Git, NuGet und das Terminal verwenden. Ausgeschaltet fragt das Fenster, bevor es einen Agenten hereinlässt. In beiden Fällen fragt das Fenster vor jedem Aufruf eines Tools, das mehr als Speichern, Beenden und Schrittausführung ändert, es sei denn, Sie haben dieses Tool oder auf Wunsch des Agenten jedes Tool für die Sitzung des Agenten zugelassen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Agenten, die mit passenger --mcp-attach gestartet wurden, können dieses Fenster ohne Nachfrage verwenden: Dateien lesen und ändern, erstellen, ausführen und debuggen, Git, NuGet und das Terminal verwenden. Ausgeschaltet fragt das Fenster, bevor es einen Agenten hereinlässt. In beiden Fällen fragt das Fenster vor jedem Aufruf eines Tools, das mehr als Speichern, Beenden und Schrittausführung ändert, es sei denn, du hast dieses Tool oder auf Wunsch des Agenten jedes Tool für die Sitzung des Agenten zugelassen.</target>
         <note>Settings row note: McpServer.</note>
       </trans-unit>
       <trans-unit id="TraceProtocolsLabel">
@@ -1099,7 +1099,7 @@
       </trans-unit>
       <trans-unit id="ChangesAtCheckoutNote">
         <source>What checking out a branch or a commit does with changes not yet committed: you are asked, or they are brought along, or stashed, then unstashed as the branch they were left on is checked out again, or left in the stash list. Where the branch checked out changes a file they change too, git cannot bring them, and you are asked. The question's Don't ask again sets this. An agent's checkout brings them unless it asks for a stash.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Was das Auschecken eines Branches oder Commits mit noch nicht committeten Änderungen tut: Sie werden gefragt, oder sie werden mitgenommen, oder gestasht und wieder angewendet, wenn der Branch, auf dem sie zurückgelassen wurden, erneut ausgecheckt wird, oder in der Stash-Liste belassen. Wo der ausgecheckte Branch eine Datei ändert, die sie ebenfalls ändern, kann git sie nicht mitnehmen, und Sie werden gefragt. „Nicht mehr fragen“ in der Frage legt dies fest. Das Auschecken durch einen Agenten nimmt sie mit, sofern er nicht um einen Stash bittet.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Was das Auschecken eines Branches oder Commits mit noch nicht committeten Änderungen tut: Du wirst gefragt, oder sie werden mitgenommen, oder gestasht und wieder angewendet, wenn der Branch, auf dem sie zurückgelassen wurden, erneut ausgecheckt wird, oder in der Stash-Liste belassen. Wo der ausgecheckte Branch eine Datei ändert, die sie ebenfalls ändern, kann git sie nicht mitnehmen, und du wirst gefragt. „Nicht mehr fragen“ in der Frage legt dies fest. Das Auschecken durch einen Agenten nimmt sie mit, sofern er nicht um einen Stash bittet.</target>
         <note>Settings row note: ChangesAtCheckout.</note>
       </trans-unit>
       <trans-unit id="SoundCuesNever">
@@ -1164,7 +1164,7 @@
       </trans-unit>
       <trans-unit id="NoShortcutGiven">
         <source>Press the shortcut first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Drücken Sie zuerst das Tastenkürzel</target>
+        <target state="translated" state-qualifier="leveraged-mt">Drücke zuerst das Tastenkürzel</target>
         <note>Why OK is greyed in the dialog that takes a keyboard or mouse shortcut: none is pressed in its field yet.</note>
       </trans-unit>
       <trans-unit id="SecondStrokeOff">
@@ -1199,7 +1199,7 @@
       </trans-unit>
       <trans-unit id="ConfirmBeforeClosingNote">
         <source>Whether Passenger asks you before it quits ({quit} or closing its last window) or before any of its windows closes. The question's Don't ask again sets this back to Never.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ob Passenger Sie fragt, bevor es beendet wird ({quit} oder sein letztes Fenster geschlossen wird) oder bevor eines seiner Fenster geschlossen wird. „Nicht mehr fragen“ in der Frage setzt dies auf „Nie“ zurück.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ob Passenger dich fragt, bevor es beendet wird ({quit} oder sein letztes Fenster geschlossen wird) oder bevor eines seiner Fenster geschlossen wird. „Nicht mehr fragen“ in der Frage setzt dies auf „Nie“ zurück.</target>
         <note>Settings row note: ConfirmBeforeClosing; {quit} is the menu item that quits (Quit Passenger on macOS) or where it is (File | Exit elsewhere).</note>
       </trans-unit>
       <trans-unit id="OpenFilesWithSingleClickNote">
@@ -1244,7 +1244,7 @@
       </trans-unit>
       <trans-unit id="WhenDebuggerStopsNote">
         <source>What a breakpoint, an exception or a step's end does while you are in another program, such as the app you debug: Passenger's window comes to the front, or, where the system keeps that program in front, asks for your attention ({os, select, mac {its Dock icon bounces} other {its taskbar button flashes}}), as Ask for attention always does. An agent's debugging never brings the window forward.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Was ein Haltepunkt, eine Ausnahme oder das Ende eines Schritts tut, während Sie in einem anderen Programm sind, etwa der App, die Sie debuggen: Das Fenster von Passenger kommt in den Vordergrund, oder, wo das System dieses Programm im Vordergrund hält, es fordert Ihre Aufmerksamkeit an ({os, select, mac {sein Dock-Symbol hüpft} other {seine Taskleistenschaltfläche blinkt}}), wie es „Aufmerksamkeit anfordern“ immer tut. Das Debuggen durch einen Agenten bringt das Fenster nie in den Vordergrund.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Was ein Haltepunkt, eine Ausnahme oder das Ende eines Schritts tut, während du in einem anderen Programm bist, etwa der App, die du debuggst: Das Fenster von Passenger kommt in den Vordergrund, oder, wo das System dieses Programm im Vordergrund hält, es fordert deine Aufmerksamkeit an ({os, select, mac {sein Dock-Symbol hüpft} other {seine Taskleistenschaltfläche blinkt}}), wie es „Aufmerksamkeit anfordern“ immer tut. Das Debuggen durch einen Agenten bringt das Fenster nie in den Vordergrund.</target>
         <note>Settings row note: WhenDebuggerStops.</note>
       </trans-unit>
       <trans-unit id="GodotExecutableNote">
@@ -2409,7 +2409,7 @@
       </trans-unit>
       <trans-unit id="ContinuousTestingAsked">
         <source>Passenger can build this repository's tests in a folder of its own as you save, and run again only the tests that run what changed, each line showing whether its tests pass. It takes a little more memory than the tests take, and tests that write to a database, files or containers do so at each save. {place} changes it later.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger kann die Tests dieses Repositorys beim Speichern in einem eigenen Ordner erstellen und nur die Tests erneut ausführen, die das Geänderte ausführen; jede Zeile zeigt dabei, ob ihre Tests bestehen. Das braucht etwas mehr Arbeitsspeicher als die Tests selbst, und Tests, die in eine Datenbank, in Dateien oder in Container schreiben, tun das bei jedem Speichern. Unter {place} können Sie dies später ändern.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger kann die Tests dieses Repositorys beim Speichern in einem eigenen Ordner erstellen und nur die Tests erneut ausführen, die das Geänderte ausführen; jede Zeile zeigt dabei, ob ihre Tests bestehen. Das braucht etwas mehr Arbeitsspeicher als die Tests selbst, und Tests, die in eine Datenbank, in Dateien oder in Container schreiben, tun das bei jedem Speichern. Unter {place} kannst du dies später ändern.</target>
         <note>The first-time question Test Continuously?: its words, {place} the Settings page that changes it (Settings | Build, Run and Debug | Unit Tests).</note>
       </trans-unit>
       <trans-unit id="SaveFormattingTitle">
@@ -2419,7 +2419,7 @@
       </trans-unit>
       <trans-unit id="SaveFormattingAsked">
         <source>Passenger can tidy each C# file as you save it, before writing it, each change one step of Undo; autosave never does. What you choose applies in every folder, and {place} changes it later.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger kann jede C#-Datei beim Speichern aufräumen, bevor sie geschrieben wird, jede Änderung als ein Schritt, der sich rückgängig machen lässt; automatisches Speichern tut das nie. Ihre Wahl gilt in jedem Ordner, und unter {place} können Sie sie später ändern.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger kann jede C#-Datei beim Speichern aufräumen, bevor sie geschrieben wird, jede Änderung als ein Schritt, der sich rückgängig machen lässt; automatisches Speichern tut das nie. Deine Wahl gilt in jedem Ordner, und unter {place} kannst du sie später ändern.</target>
         <note>The first-time question Tidy C# Files as You Save?: its words, {place} the Settings page that changes it (Settings | Editor | Saving).</note>
       </trans-unit>
       <trans-unit id="RunWithHotReloadTitle">
@@ -2429,7 +2429,7 @@
       </trans-unit>
       <trans-unit id="RunWithHotReloadAsked">
         <source>Passenger can run your programs with Hot Reload: a save applies your changes to the program as it runs, without starting it again, and a change it cannot apply starts it again. Debugging applies them as it always does. It applies to Run in every folder, and {place} changes it later.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger kann Ihre Programme mit Hot Reload ausführen: Beim Speichern werden Ihre Änderungen auf das laufende Programm angewendet, ohne es neu zu starten, und eine Änderung, die nicht angewendet werden kann, startet es neu. Beim Debuggen werden sie wie immer angewendet. Dies gilt für „Ausführen“ in jedem Ordner, und unter {place} können Sie es später ändern.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger kann deine Programme mit Hot Reload ausführen: Beim Speichern werden deine Änderungen auf das laufende Programm angewendet, ohne es neu zu starten, und eine Änderung, die nicht angewendet werden kann, startet es neu. Beim Debuggen werden sie wie immer angewendet. Dies gilt für „Ausführen“ in jedem Ordner, und unter {place} kannst du es später ändern.</target>
         <note>The first-time question Run with Hot Reload?: its words, {place} the Settings page that changes it (Settings | Build, Run and Debug | Hot Reload).</note>
       </trans-unit>
       <trans-unit id="RunWithHotReloadYes">
@@ -2439,12 +2439,12 @@
       </trans-unit>
       <trans-unit id="CommitSigningTitle">
         <source>Sign Your Commits?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ihre Commits signieren?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Deine Commits signieren?</target>
         <note>The first-time question asked at the first commit git's configuration signs nothing of: its title.</note>
       </trans-unit>
       <trans-unit id="CommitSigningAsked">
         <source>Git signs none of your commits, and a signature shows a commit is yours.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Git signiert keinen Ihrer Commits, und eine Signatur zeigt, dass ein Commit von Ihnen stammt.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Git signiert keinen deiner Commits, und eine Signatur zeigt, dass ein Commit von dir stammt.</target>
         <note>The first-time question Sign Your Commits?: its words where no key was found.</note>
       </trans-unit>
       <trans-unit id="CommitSigningYes">
@@ -2474,22 +2474,22 @@
       </trans-unit>
       <trans-unit id="OpenFolderToChoose">
         <source>Open a folder to choose this for its repository</source>
-        <target state="translated" state-qualifier="leveraged-mt">Öffnen Sie einen Ordner, um dies für sein Repository festzulegen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Öffne einen Ordner, um dies für sein Repository festzulegen</target>
         <note>Settings: why a first-time question's row (Test continuously) is greyed while the window has no folder open.</note>
       </trans-unit>
       <trans-unit id="CommitSigningWhere">
         <source>your global git config ({file}) or this repository's own (.git/config)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ihrer globalen Git-Konfiguration ({file}) oder der dieses Repositorys (.git/config)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Deiner globalen Git-Konfiguration ({file}) oder der dieses Repositorys (.git/config)</target>
         <note>The first-time question Sign Your Commits?: where Set Up… may set signing, {file} the global git config's path.</note>
       </trans-unit>
       <trans-unit id="CommitSigningNoKey">
         <source>Git signs none of your commits, and a signature shows a commit is yours. Passenger found no SSH or GPG key of yours: make one with ssh-keygen -t ed25519, then Set Up… signs your commits with it, set in {where}, as you choose there.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Git signiert keinen Ihrer Commits, und eine Signatur zeigt, dass ein Commit von Ihnen stammt. Passenger hat keinen SSH- oder GPG-Schlüssel von Ihnen gefunden: Erstellen Sie einen mit ssh-keygen -t ed25519; „Einrichten…“ signiert Ihre Commits dann damit und legt dies in {where} fest, wie Sie es dort wählen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Git signiert keinen deiner Commits, und eine Signatur zeigt, dass ein Commit von dir stammt. Passenger hat keinen SSH- oder GPG-Schlüssel von dir gefunden: Erstelle einen mit ssh-keygen -t ed25519; „Einrichten…“ signiert deine Commits dann damit und legt dies in {where} fest, wie du es dort wählst.</target>
         <note>The first-time question Sign Your Commits?: its words where no key of the person's was found; {where} is CommitSigningWhere.</note>
       </trans-unit>
       <trans-unit id="CommitSigningKey">
         <source>Git signs none of your commits, and a signature shows a commit is yours. Passenger found your {kind, select, ssh {SSH} other {GPG}} key {key}: Set Up… signs your commits with it, set in {where}, as you choose there.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Git signiert keinen Ihrer Commits, und eine Signatur zeigt, dass ein Commit von Ihnen stammt. Passenger hat Ihren {kind, select, ssh {SSH-Schlüssel} other {GPG-Schlüssel}} {key} gefunden: „Einrichten…“ signiert Ihre Commits damit und legt dies in {where} fest, wie Sie es dort wählen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Git signiert keinen deiner Commits, und eine Signatur zeigt, dass ein Commit von dir stammt. Passenger hat deinen {kind, select, ssh {SSH-Schlüssel} other {GPG-Schlüssel}} {key} gefunden: „Einrichten…“ signiert deine Commits damit und legt dies in {where} fest, wie du es dort wählst.</target>
         <note>The first-time question Sign Your Commits?: its words naming the key found, {kind} ssh or gpg, {key} the key as shown; {where} is CommitSigningWhere.</note>
       </trans-unit>
       <trans-unit id="SettingsTitle">
@@ -2519,7 +2519,7 @@
       </trans-unit>
       <trans-unit id="MergeTitleOwnFrame">
         <source>The window draws its own frame, through Avalonia's window decorations for X11; turn this off to have the window manager's title bar over the toolbar.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Fenster zeichnet seinen eigenen Rahmen über die Fensterdekorationen von Avalonia für X11; schalten Sie dies aus, damit die Titelleiste des Fenstermanagers über der Symbolleiste steht.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Das Fenster zeichnet seinen eigenen Rahmen über die Fensterdekorationen von Avalonia für X11; schalte dies aus, damit die Titelleiste des Fenstermanagers über der Symbolleiste steht.</target>
         <note>Settings row note: Merge main menu with window title, where the desktop allows it.</note>
       </trans-unit>
       <trans-unit id="MergeTitleNotInWsl">
@@ -2579,7 +2579,7 @@
       </trans-unit>
       <trans-unit id="ShowInDiscordNote">
         <source>Discord shows Playing Passenger with its icon, what is chosen below and how long the solution has been open, to whoever can see your activity. Passenger tells the Discord app on this computer alone. Off, it tells Discord nothing.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Discord zeigt allen, die Ihre Aktivität sehen können, „Spielt Passenger“ mit seinem Symbol, das unten Gewählte und wie lange die Projektmappe schon geöffnet ist. Passenger informiert nur die Discord-App auf diesem Computer. Ausgeschaltet teilt es Discord nichts mit.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Discord zeigt allen, die deine Aktivität sehen können, „Spielt Passenger“ mit seinem Symbol, das unten Gewählte und wie lange die Projektmappe schon geöffnet ist. Passenger informiert nur die Discord-App auf diesem Computer. Ausgeschaltet teilt es Discord nichts mit.</target>
         <note>Settings row note: Show activity in Discord.</note>
       </trans-unit>
       <trans-unit id="DiscordShowsLabel">
@@ -2594,7 +2594,7 @@
       </trans-unit>
       <trans-unit id="DiscordShowsNote">
         <source>Passenger only: that you are using Passenger, and nothing of your work. The solution: its name too. The solution and the file: the name of the file you are editing as well. Whoever can see your Discord activity sees these names.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur Passenger: dass Sie Passenger verwenden, und nichts von Ihrer Arbeit. Die Projektmappe: zusätzlich ihr Name. Die Projektmappe und die Datei: außerdem der Name der Datei, die Sie bearbeiten. Wer Ihre Discord-Aktivität sehen kann, sieht diese Namen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nur Passenger: dass du Passenger verwendest, und nichts von deiner Arbeit. Die Projektmappe: zusätzlich ihr Name. Die Projektmappe und die Datei: außerdem der Name der Datei, die du bearbeitest. Wer deine Discord-Aktivität sehen kann, sieht diese Namen.</target>
         <note>Settings row note: Discord's Show, naming its choices (DiscordShows…Choice).</note>
       </trans-unit>
       <trans-unit id="DiscordShowsPassengerOnlyChoice">
@@ -2639,7 +2639,7 @@
       </trans-unit>
       <trans-unit id="MasksTip">
         <source>Use * and ? as wildcards and ; to separate patterns</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verwenden Sie * und ? als Platzhalter und ; zum Trennen von Mustern</target>
+        <target state="translated" state-qualifier="leveraged-mt">Verwende * und ? als Platzhalter und ; zum Trennen von Mustern</target>
         <note>Settings | Soft-wrap these files: the tip of the box of file patterns.</note>
       </trans-unit>
       <trans-unit id="SaveWhenIdleLabel">
@@ -3119,7 +3119,7 @@
       </trans-unit>
       <trans-unit id="AgentFoldersNote">
         <source>Always for this folder, in the question a window asks an agent, puts its folder here: agents then join that folder's window without the question. Remove takes it back once you choose OK or Apply, and an agent on its window is asked again at its next call.</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Immer für diesen Ordner“ in der Frage, die ein Fenster zu einem Agenten stellt, trägt seinen Ordner hier ein: Agenten treten dem Fenster dieses Ordners dann ohne die Frage bei. „Entfernen“ nimmt das zurück, sobald Sie „OK“ oder „Übernehmen“ wählen, und ein Agent in seinem Fenster wird bei seinem nächsten Aufruf erneut gefragt.</target>
+        <target state="translated" state-qualifier="leveraged-mt">„Immer für diesen Ordner“ in der Frage, die ein Fenster zu einem Agenten stellt, trägt seinen Ordner hier ein: Agenten treten dem Fenster dieses Ordners dann ohne die Frage bei. „Entfernen“ nimmt das zurück, sobald du „OK“ oder „Übernehmen“ wählst, und ein Agent in seinem Fenster wird bei seinem nächsten Aufruf erneut gefragt.</target>
         <note>Settings row note: Folders agents join unasked.</note>
       </trans-unit>
       <trans-unit id="SetUpAnAgent">
@@ -3129,12 +3129,12 @@
       </trans-unit>
       <trans-unit id="SetUpAnAgentSays">
         <source>Each runs this copy of Passenger, by its own path, with --mcp-attach. An agent has Passenger's tools from its start; its first call joins the window open on the folder it works in, or opens that folder in Passenger, starting it if need be, in a window you see. That window asks you before it lets the agent in and before the agent first makes each kind of change, saving, stopping and stepping aside, and a call waits 2 minutes at most for each answer, telling the agent so.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Jede Einrichtung startet diese Kopie von Passenger über ihren eigenen Pfad mit --mcp-attach. Ein Agent hat die Tools von Passenger von seinem Start an; sein erster Aufruf tritt dem Fenster bei, das den Ordner geöffnet hat, in dem er arbeitet, oder öffnet diesen Ordner in Passenger, das bei Bedarf gestartet wird, in einem Fenster, das Sie sehen. Dieses Fenster fragt Sie, bevor es den Agenten zulässt und bevor der Agent zum ersten Mal eine Art von Änderung vornimmt, abgesehen vom Speichern, Beenden und schrittweisen Durchlaufen, und ein Aufruf wartet auf jede Antwort höchstens 2 Minuten und teilt dies dem Agenten mit.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Jede Einrichtung startet diese Kopie von Passenger über ihren eigenen Pfad mit --mcp-attach. Ein Agent hat die Tools von Passenger von seinem Start an; sein erster Aufruf tritt dem Fenster bei, das den Ordner geöffnet hat, in dem er arbeitet, oder öffnet diesen Ordner in Passenger, das bei Bedarf gestartet wird, in einem Fenster, das du siehst. Dieses Fenster fragt dich, bevor es den Agenten zulässt und bevor der Agent zum ersten Mal eine Art von Änderung vornimmt, abgesehen vom Speichern, Beenden und schrittweisen Durchlaufen, und ein Aufruf wartet auf jede Antwort höchstens 2 Minuten und teilt dies dem Agenten mit.</target>
         <note>Settings | Agents | Set up an agent: the first paragraph under the heading.</note>
       </trans-unit>
       <trans-unit id="SetUpAnAgentAlone">
         <source>For an agent working on its own, put --mcp and the folder in place of --mcp-attach: a Passenger of the agent's own, with no window, which asks nothing.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Für einen Agenten, der allein arbeitet, setzen Sie --mcp und den Ordner anstelle von --mcp-attach: ein eigenes Passenger des Agenten, ohne Fenster, das nichts fragt.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Für einen Agenten, der allein arbeitet, setze --mcp und den Ordner anstelle von --mcp-attach: ein eigenes Passenger des Agenten, ohne Fenster, das nichts fragt.</target>
         <note>Settings | Agents | Set up an agent: the second paragraph under the heading.</note>
       </trans-unit>
       <trans-unit id="SetupWords">
@@ -3149,7 +3149,7 @@
       </trans-unit>
       <trans-unit id="ClaudeCodeNote">
         <source>Run it in {shell} in your project's folder (with --scope user after add, for every project).</source>
-        <target state="translated" state-qualifier="leveraged-mt">Führen Sie ihn in {shell} im Ordner Ihres Projekts aus (mit --scope user nach add für alle Projekte).</target>
+        <target state="translated" state-qualifier="leveraged-mt">Führe ihn in {shell} im Ordner deines Projekts aus (mit --scope user nach add für alle Projekte).</target>
         <note>Settings | Agents | Claude Code: the note over its command, {shell} the shell it is written for (PowerShell, cmd, fish, Nushell) or RunInTerminal.</note>
       </trans-unit>
       <trans-unit id="ClaudeCodeWords">
@@ -3174,7 +3174,7 @@
       </trans-unit>
       <trans-unit id="CodexNote">
         <source>Run it in {shell}. The Codex app shares the CLI's settings.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Führen Sie ihn in {shell} aus. Die Codex-App teilt die Einstellungen der CLI.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Führe ihn in {shell} aus. Die Codex-App teilt die Einstellungen der CLI.</target>
         <note>Settings | Agents | Codex: the note over its command, {shell} the shell it is written for or RunInTerminal.</note>
       </trans-unit>
       <trans-unit id="CodexWords">
@@ -3199,12 +3199,12 @@
       </trans-unit>
       <trans-unit id="ClaudeDesktopNoteNoFolder">
         <source>In Claude's Settings, Developer, Edit Config, then restart Claude. It starts its servers in no folder of yours, so put the folder to work in where {placeholder} is.</source>
-        <target state="translated" state-qualifier="leveraged-mt">In Claude unter Settings, Developer, Edit Config; starten Sie Claude danach neu. Claude startet seine Server in keinem Ihrer Ordner, setzen Sie daher den Ordner, in dem gearbeitet werden soll, dort ein, wo {placeholder} steht.</target>
+        <target state="translated" state-qualifier="leveraged-mt">In Claude unter Settings, Developer, Edit Config; starte Claude danach neu. Claude startet seine Server in keinem deiner Ordner, setze daher den Ordner, in dem gearbeitet werden soll, dort ein, wo {placeholder} steht.</target>
         <note>Settings | Agents | Claude Desktop: the note over its configuration where the window has no folder, {placeholder} the word to replace (FOLDER).</note>
       </trans-unit>
       <trans-unit id="ClaudeDesktopNote">
         <source>In Claude's Settings, Developer, Edit Config, then restart Claude. It starts its servers in no folder of yours, so the folder to work in follows --mcp-attach: this window's.</source>
-        <target state="translated" state-qualifier="leveraged-mt">In Claude unter Settings, Developer, Edit Config; starten Sie Claude danach neu. Claude startet seine Server in keinem Ihrer Ordner, daher folgt der Ordner, in dem gearbeitet wird, auf --mcp-attach: der dieses Fensters.</target>
+        <target state="translated" state-qualifier="leveraged-mt">In Claude unter Settings, Developer, Edit Config; starte Claude danach neu. Claude startet seine Server in keinem deiner Ordner, daher folgt der Ordner, in dem gearbeitet wird, auf --mcp-attach: der dieses Fensters.</target>
         <note>Settings | Agents | Claude Desktop: the note over its configuration where the window has a folder.</note>
       </trans-unit>
       <trans-unit id="ClaudeDesktopWords">
@@ -3214,7 +3214,7 @@
       </trans-unit>
       <trans-unit id="OpenCodeNote">
         <source>OpenCode 1, in opencode.json at your project's root, or ~/.config/opencode/opencode.json for every project. The timeout gives a call 10 minutes, and Passenger tells OpenCode its progress meanwhile.</source>
-        <target state="translated" state-qualifier="leveraged-mt">OpenCode 1, in opencode.json im Stammverzeichnis Ihres Projekts oder in ~/.config/opencode/opencode.json für alle Projekte. Das timeout gibt einem Aufruf 10 Minuten, und Passenger meldet OpenCode währenddessen seinen Fortschritt.</target>
+        <target state="translated" state-qualifier="leveraged-mt">OpenCode 1, in opencode.json im Stammverzeichnis deines Projekts oder in ~/.config/opencode/opencode.json für alle Projekte. Das timeout gibt einem Aufruf 10 Minuten, und Passenger meldet OpenCode währenddessen seinen Fortschritt.</target>
         <note>Settings | Agents | OpenCode: the note over its configuration.</note>
       </trans-unit>
       <trans-unit id="OpenCodeWords">
@@ -3284,7 +3284,7 @@
       </trans-unit>
       <trans-unit id="ShortcutConflict">
         <source>This shortcut is already assigned to other actions. Do you want to remove the other assignments?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Diese Tastenkombination ist bereits anderen Aktionen zugewiesen. Möchten Sie die anderen Zuweisungen entfernen?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Diese Tastenkombination ist bereits anderen Aktionen zugewiesen. Möchtest du die anderen Zuweisungen entfernen?</target>
         <note>Settings | Keymap: the question asked where a shortcut given is already another action's; Remove takes it from them.</note>
       </trans-unit>
       <trans-unit id="EditShortcuts">
@@ -3429,7 +3429,7 @@
       </trans-unit>
       <trans-unit id="ThemeSourcesNote">
         <source>Where themes and code color schemes come from. Passenger reads a source only when you look at its themes, choose one or refresh. A theme you choose is kept, so it works offline; Refresh takes a newer copy.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Woher Designs und Code-Farbschemas kommen. Passenger liest eine Quelle nur, wenn Sie ihre Designs ansehen, eines auswählen oder aktualisieren. Ein ausgewähltes Design wird gespeichert, damit es offline funktioniert; „Aktualisieren“ holt eine neuere Kopie.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Woher Designs und Code-Farbschemas kommen. Passenger liest eine Quelle nur, wenn du ihre Designs ansiehst, eines auswählst oder aktualisierst. Ein ausgewähltes Design wird gespeichert, damit es offline funktioniert; „Aktualisieren“ holt eine neuere Kopie.</target>
         <note>Settings row note: Theme sources.</note>
       </trans-unit>
       <trans-unit id="SourceNotAdded">
@@ -3486,12 +3486,12 @@
       </trans-unit>
       <trans-unit id="TrustedFoldersNote">
         <source>A folder you trust has its code run as Passenger works on it: its MSBuild files, analyzers and generators, restore, its own tools. A folder in a Git repository is trusted with the whole repository, whose build files its projects take in. Clear Trusted to stop trusting a folder, and Forget to be asked again as it next opens. Taken back from a folder open in a window, its language server and project hosts end, and what you started there runs on until it ends.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bei einem Ordner, dem Sie vertrauen, wird sein Code ausgeführt, während Passenger daran arbeitet: seine MSBuild-Dateien, Analysetools und Generatoren, die Wiederherstellung, seine eigenen Tools. Einem Ordner in einem Git-Repository wird mit dem ganzen Repository vertraut, dessen Builddateien seine Projekte übernehmen. Deaktivieren Sie „Vertrauenswürdig“, um einem Ordner nicht mehr zu vertrauen, und wählen Sie „Vergessen“, um beim nächsten Öffnen erneut gefragt zu werden. Wird einem in einem Fenster geöffneten Ordner das Vertrauen entzogen, enden sein Sprachserver und seine Projekthosts, und was Sie dort gestartet haben, läuft weiter, bis es endet.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Bei einem Ordner, dem du vertraust, wird sein Code ausgeführt, während Passenger daran arbeitet: seine MSBuild-Dateien, Analysetools und Generatoren, die Wiederherstellung, seine eigenen Tools. Einem Ordner in einem Git-Repository wird mit dem ganzen Repository vertraut, dessen Builddateien seine Projekte übernehmen. Deaktiviere „Vertrauenswürdig“, um einem Ordner nicht mehr zu vertrauen, und wähle „Vergessen“, um beim nächsten Öffnen erneut gefragt zu werden. Wird einem in einem Fenster geöffneten Ordner das Vertrauen entzogen, enden sein Sprachserver und seine Projekthosts, und was du dort gestartet hast, läuft weiter, bis es endet.</target>
         <note>Settings row note: Folders answered for (Trusted Folders).</note>
       </trans-unit>
       <trans-unit id="NoneAnswered">
         <source>None yet: a folder is asked of as it first opens, and your answer is kept here</source>
-        <target state="translated" state-qualifier="leveraged-mt">Noch keine: Beim ersten Öffnen eines Ordners werden Sie gefragt, und Ihre Antwort wird hier gespeichert</target>
+        <target state="translated" state-qualifier="leveraged-mt">Noch keine: Beim ersten Öffnen eines Ordners wirst du gefragt, und deine Antwort wird hier gespeichert</target>
         <note>Settings | Trusted Folders: what the empty table of folders says.</note>
       </trans-unit>
       <trans-unit id="FolderColumn">
@@ -3516,7 +3516,7 @@
       </trans-unit>
       <trans-unit id="ForgetTip">
         <source>Forget: the folder is asked of again the next time it opens</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vergessen: Beim nächsten Öffnen des Ordners werden Sie erneut gefragt</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vergessen: Beim nächsten Öffnen des Ordners wirst du erneut gefragt</target>
         <note>Settings | Trusted Folders: the tip and name of a folder's × button.</note>
       </trans-unit>
       <trans-unit id="AvailabilityTitle">
@@ -3911,7 +3911,7 @@
       </trans-unit>
       <trans-unit id="ThemeShown">
         <source>{theme} from {extension} {version} is shown; Apply keeps it as your theme</source>
-        <target state="translated" state-qualifier="leveraged-mt">{theme} aus {extension} {version} wird angezeigt; „Übernehmen“ behält es als Ihr Design</target>
+        <target state="translated" state-qualifier="leveraged-mt">{theme} aus {extension} {version} wird angezeigt; „Übernehmen“ behält es als dein Design</target>
         <note>Settings | VS Code themes: a chosen theme shown before Apply, {version} its extension's version.</note>
       </trans-unit>
       <trans-unit id="ChooseThemeIn">

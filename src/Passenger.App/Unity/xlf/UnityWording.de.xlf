@@ -14,17 +14,17 @@
       </trans-unit>
       <trans-unit id="EditorOptimized">
         <source>Switch the Unity Editor's code optimization to Debug (the bug icon at the right of its status bar): Unity then compiles the project's code again for debugging.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Stellen Sie die Codeoptimierung des Unity-Editors auf Debug um (das Käfersymbol rechts in seiner Statusleiste): Unity kompiliert den Code des Projekts dann für das Debuggen neu.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Stelle die Codeoptimierung des Unity-Editors auf Debug um (das Käfersymbol rechts in seiner Statusleiste): Unity kompiliert den Code des Projekts dann für das Debuggen neu.</target>
         <note>The debugger's advice where it attached to a Unity editor whose project code Unity compiled for release, so steps and locals are lost.</note>
       </trans-unit>
       <trans-unit id="PlayerOptimized">
         <source>Build the player with Development Build and Script Debugging on, then attach to it again.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Erstellen Sie den Player mit aktiviertem Development Build und Script Debugging, und hängen Sie den Debugger dann erneut an.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Erstelle den Player mit aktiviertem Development Build und Script Debugging, und hänge den Debugger dann erneut an.</target>
         <note>The debugger's advice where it attached to a Unity player built for release, so steps and locals are lost; Development Build and Script Debugging are Unity's build options.</note>
       </trans-unit>
       <trans-unit id="ReleaseCodeOptimization">
         <source>started with Release code optimization: switch it to Debug to step through the project's code</source>
-        <target state="translated" state-qualifier="leveraged-mt">mit Release-Codeoptimierung gestartet: Stellen Sie sie auf Debug um, um den Code des Projekts schrittweise zu durchlaufen</target>
+        <target state="translated" state-qualifier="leveraged-mt">mit Release-Codeoptimierung gestartet: Stelle sie auf Debug um, um den Code des Projekts schrittweise zu durchlaufen</target>
         <note>What Attach to Process notes of a Unity editor whose command line starts it compiling code for release.</note>
       </trans-unit>
       <trans-unit id="FindingEditor">
@@ -154,7 +154,7 @@
       </trans-unit>
       <trans-unit id="PackageWritten">
         <source>Passenger's package is {updated, select, true {updated} other {installed}} in {folder}: once the Unity Editor compiles it, the editor links to this window, whichever External Script Editor it has; choose Passenger as that (Preferences, External Tools) for its scripts to open here</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Paket von Passenger ist in {folder} {updated, select, true {aktualisiert} other {installiert}}: Sobald der Unity-Editor es kompiliert hat, verknüpft sich der Editor mit diesem Fenster, welcher External Script Editor auch gewählt ist; wählen Sie Passenger als diesen (Preferences, External Tools), damit sich seine Skripts hier öffnen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Das Paket von Passenger ist in {folder} {updated, select, true {aktualisiert} other {installiert}}: Sobald der Unity-Editor es kompiliert hat, verknüpft sich der Editor mit diesem Fenster, welcher External Script Editor auch gewählt ist; wähle Passenger als diesen (Preferences, External Tools), damit sich seine Skripts hier öffnen</target>
         <note>What Install Passenger's Unity Package came to: {updated} true where an earlier copy was updated, {folder} its folder; Preferences, External Tools and External Script Editor are the Unity Editor's own words.</note>
       </trans-unit>
       <trans-unit id="PackageDoes">
@@ -174,7 +174,7 @@
       </trans-unit>
       <trans-unit id="NotRelinked">
         <source>The Unity Editor on {project} did not link to this window again after compiling its code for debugging: look at its console for compile errors</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Unity-Editor für {project} hat sich nach dem Kompilieren seines Codes für das Debuggen nicht erneut mit diesem Fenster verknüpft: Suchen Sie in seiner Konsole nach Kompilierfehlern</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Unity-Editor für {project} hat sich nach dem Kompilieren seines Codes für das Debuggen nicht erneut mit diesem Fenster verknüpft: Suche in seiner Konsole nach Kompilierfehlern</target>
         <note>Why Debug in Unity Editor stopped after switching the editor to Debug code optimization: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="ConsoleShown">
@@ -194,7 +194,7 @@
       </trans-unit>
       <trans-unit id="SceneHasNoProperties">
         <source>A scene has no properties: choose one of its GameObjects</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eine Szene hat keine Eigenschaften: Wählen Sie eines ihrer GameObjects aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">Eine Szene hat keine Eigenschaften: Wähle eines ihrer GameObjects aus</target>
         <note>The Live Visual Tree's details, or an agent's app_details, of a scene of a Unity Editor's Play mode rather than one of its GameObjects.</note>
       </trans-unit>
       <trans-unit id="NoProjectScript">
@@ -229,7 +229,7 @@
       </trans-unit>
       <trans-unit id="NotReloaded">
         <source>The Unity Editor on {project} did not load its code again in time: look at its console</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Unity-Editor für {project} hat seinen Code nicht rechtzeitig neu geladen: Sehen Sie in seiner Konsole nach</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Unity-Editor für {project} hat seinen Code nicht rechtzeitig neu geladen: Sieh in seiner Konsole nach</target>
         <note>What Apply Hot Reload Changes came to where the Unity Editor compiled but did not link again within the limit: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="NotSetFromHere">
@@ -239,7 +239,7 @@
       </trans-unit>
       <trans-unit id="PickInGameView">
         <source>Select Element: click a GameObject in {game}'s Game view, which picks the one drawn there: a UI element of a canvas over the screen first, else what a camera's ray hits or draws</source>
-        <target state="translated" state-qualifier="leveraged-mt">Element auswählen: Klicken Sie auf ein GameObject in der Game-Ansicht von {game}; ausgewählt wird das dort gezeichnete: zuerst ein UI-Element eines Canvas über dem Bildschirm, sonst, was der Strahl einer Kamera trifft oder was sie zeichnet</target>
+        <target state="translated" state-qualifier="leveraged-mt">Element auswählen: Klicke auf ein GameObject in der Game-Ansicht von {game}; ausgewählt wird das dort gezeichnete: zuerst ein UI-Element eines Canvas über dem Bildschirm, sonst, was der Strahl einer Kamera trifft oder was sie zeichnet</target>
         <note>The Live Visual Tree window: Select Element turned on in a Unity Editor's Play mode; {game} its run configuration's name.</note>
       </trans-unit>
       <trans-unit id="PickInBatch">

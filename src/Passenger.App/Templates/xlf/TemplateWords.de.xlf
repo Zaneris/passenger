@@ -324,12 +324,12 @@
       </trans-unit>
       <trans-unit id="ChooseTemplate">
         <source>Choose a template</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie eine Vorlage</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle eine Vorlage</target>
         <note>Why Create is greyed.</note>
       </trans-unit>
       <trans-unit id="ComesWith">
         <source>{template} comes with {pack}, which is not installed: Install it first</source>
-        <target state="translated" state-qualifier="leveraged-mt">{template} gehört zu {pack}, das nicht installiert ist: Installieren Sie es zuerst</target>
+        <target state="translated" state-qualifier="leveraged-mt">{template} gehört zu {pack}, das nicht installiert ist: Installiere es zuerst</target>
         <note>Why Create is greyed; Install is the button.</note>
       </trans-unit>
       <trans-unit id="DirectoryNeeded">
@@ -379,12 +379,12 @@
       </trans-unit>
       <trans-unit id="IntegerNeeded">
         <source>{label}: please enter an integer number</source>
-        <target state="translated" state-qualifier="leveraged-mt">{label}: Geben Sie eine ganze Zahl ein</target>
+        <target state="translated" state-qualifier="leveraged-mt">{label}: Gib eine ganze Zahl ein</target>
         <note>Why Create is greyed: a template's option of a whole number.</note>
       </trans-unit>
       <trans-unit id="FloatNeeded">
         <source>{label}: please enter a float number</source>
-        <target state="translated" state-qualifier="leveraged-mt">{label}: Geben Sie eine Gleitkommazahl ein</target>
+        <target state="translated" state-qualifier="leveraged-mt">{label}: Gib eine Gleitkommazahl ein</target>
         <note>Why Create is greyed: a template's option of a number.</note>
       </trans-unit>
       <trans-unit id="NotCSharpName">

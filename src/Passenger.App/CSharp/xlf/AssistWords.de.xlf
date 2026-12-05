@@ -149,17 +149,17 @@
       </trans-unit>
       <trans-unit id="MoveToFileAbout">
         <source>Specify the name of a new file beside {file} to move {kind} ''{type}'' to</source>
-        <target state="translated" state-qualifier="leveraged-mt">Geben Sie den Namen einer neuen Datei neben {file} an, in die {kind} „{type}“ verschoben werden soll</target>
+        <target state="translated" state-qualifier="leveraged-mt">Gib den Namen einer neuen Datei neben {file} an, in die {kind} „{type}“ verschoben werden soll</target>
         <note>Under Move to Another File's heading: {file} is the type's file (Customer.cs), {kind} its kind as C# writes it (class, record), {type} its name.</note>
       </trans-unit>
       <trans-unit id="MoveToNamespaceAbout">
         <source>Specify the namespace to move {kind} ''{type}'' to; the code that uses it follows</source>
-        <target state="translated" state-qualifier="leveraged-mt">Geben Sie den Namespace an, in den {kind} „{type}“ verschoben werden soll; Code, der den Typ verwendet, wird angepasst</target>
+        <target state="translated" state-qualifier="leveraged-mt">Gib den Namespace an, in den {kind} „{type}“ verschoben werden soll; Code, der den Typ verwendet, wird angepasst</target>
         <note>Under Move to Namespace's heading, for a type in no namespace: {kind} is its kind as C# writes it (class, record), {type} its name.</note>
       </trans-unit>
       <trans-unit id="MoveToNamespaceFromAbout">
         <source>Specify the namespace to move {kind} ''{type}'' to from ''{space}''; the code that uses it follows</source>
-        <target state="translated" state-qualifier="leveraged-mt">Geben Sie den Namespace an, in den {kind} „{type}“ aus „{space}“ verschoben werden soll; Code, der den Typ verwendet, wird angepasst</target>
+        <target state="translated" state-qualifier="leveraged-mt">Gib den Namespace an, in den {kind} „{type}“ aus „{space}“ verschoben werden soll; Code, der den Typ verwendet, wird angepasst</target>
         <note>Under Move to Namespace's heading: {kind} is the type's kind as C# writes it (class, record), {type} its name, {space} the namespace it is in.</note>
       </trans-unit>
       <trans-unit id="TargetFileName">
@@ -184,7 +184,7 @@
       </trans-unit>
       <trans-unit id="ExtractInterfaceAbout">
         <source>Specify the name of the interface to extract from ''{type}'' and the members that you want to move to base type</source>
-        <target state="translated" state-qualifier="leveraged-mt">Geben Sie den Namen der aus „{type}“ zu extrahierenden Schnittstelle und die Member an, die Sie in den Basistyp verschieben möchten</target>
+        <target state="translated" state-qualifier="leveraged-mt">Gib den Namen der aus „{type}“ zu extrahierenden Schnittstelle und die Member an, die du in den Basistyp verschieben möchtest</target>
         <note>Under Extract Interface's heading: {type} is the type's name.</note>
       </trans-unit>
       <trans-unit id="SelectAll">
@@ -224,12 +224,12 @@
       </trans-unit>
       <trans-unit id="PullMembersUpAbout">
         <source>Choose the base type of ''{type}'' and the members that you want to move to base type</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie den Basistyp von „{type}“ und die Member, die Sie in den Basistyp verschieben möchten</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle den Basistyp von „{type}“ und die Member, die du in den Basistyp verschieben möchtest</target>
         <note>Under Pull Members Up's heading: {type} is the type's name.</note>
       </trans-unit>
       <trans-unit id="PushMembersDownAbout">
         <source>Choose inheritors of ''{type}'' and members that you want to push to derived classes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie die abgeleiteten Klassen von „{type}“ und die Member, die Sie in die abgeleiteten Klassen verschieben möchten</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle die abgeleiteten Klassen von „{type}“ und die Member, die du in die abgeleiteten Klassen verschieben möchtest</target>
         <note>Under Push Members Down's heading: {type} is the type's name.</note>
       </trans-unit>
       <trans-unit id="BaseType">
@@ -289,7 +289,7 @@
       </trans-unit>
       <trans-unit id="ChangeSignatureAbout">
         <source>Specify a new name, return type, and parameters, then ensure the signature preview shows the correct signature</source>
-        <target state="translated" state-qualifier="leveraged-mt">Geben Sie einen neuen Namen, Rückgabetyp und neue Parameter an, und prüfen Sie dann, ob die Signaturvorschau die richtige Signatur zeigt</target>
+        <target state="translated" state-qualifier="leveraged-mt">Gib einen neuen Namen, Rückgabetyp und neue Parameter an, und prüfe dann, ob die Signaturvorschau die richtige Signatur zeigt</target>
         <note>Under Change Signature's heading.</note>
       </trans-unit>
       <trans-unit id="AddParameter">
@@ -494,7 +494,7 @@
       </trans-unit>
       <trans-unit id="DeletedHeld">
         <source>{file} was deleted, which the language server still held, so what it worked out may be from the files as they were: nothing was changed; try again in a moment</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} wurde gelöscht, war aber noch im Sprachserver geladen, daher beruht sein Ergebnis möglicherweise auf dem vorherigen Stand der Dateien: Es wurde nichts geändert; versuchen Sie es gleich noch einmal</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} wurde gelöscht, war aber noch im Sprachserver geladen, daher beruht sein Ergebnis möglicherweise auf dem vorherigen Stand der Dateien: Es wurde nichts geändert; versuche es gleich noch einmal</target>
         <note>Why a change was not made: {file} is a file deleted a moment before the server was asked.</note>
       </trans-unit>
       <trans-unit id="ChangedBeforeAsked">
@@ -519,7 +519,7 @@
       </trans-unit>
       <trans-unit id="NotTextRead">
         <source>{file} on disk is not the text the language server read, {placed, select, true {so the places it gave there would be the wrong ones} other {so what it worked out from it may be from the text before}}: nothing was changed; try again once the server has read it</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} auf dem Datenträger entspricht nicht dem Text, den der Sprachserver gelesen hat, {placed, select, true {daher wären die dort angegebenen Stellen falsch} other {daher beruht sein Ergebnis möglicherweise auf dem vorherigen Text}}: Es wurde nichts geändert; versuchen Sie es erneut, sobald der Server die Datei gelesen hat</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} auf dem Datenträger entspricht nicht dem Text, den der Sprachserver gelesen hat, {placed, select, true {daher wären die dort angegebenen Stellen falsch} other {daher beruht sein Ergebnis möglicherweise auf dem vorherigen Text}}: Es wurde nichts geändert; versuche es erneut, sobald der Server die Datei gelesen hat</target>
         <note>Why a change was not made: {file} is a file the server holds otherwise than the disk; {placed} is true where the change edits it.</note>
       </trans-unit>
       <trans-unit id="StillNotTextRead">
@@ -529,12 +529,12 @@
       </trans-unit>
       <trans-unit id="ChangedAsWorkedOut">
         <source>{file} changed on disk as the language server worked this out, so the places it gave there may be where they were before: nothing was changed; try again in a moment</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} wurde auf dem Datenträger geändert, während der Sprachserver dies berechnete, daher liegen die dort angegebenen Stellen möglicherweise noch, wo sie vorher waren: Es wurde nichts geändert; versuchen Sie es gleich noch einmal</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} wurde auf dem Datenträger geändert, während der Sprachserver dies berechnete, daher liegen die dort angegebenen Stellen möglicherweise noch, wo sie vorher waren: Es wurde nichts geändert; versuche es gleich noch einmal</target>
         <note>Why a change was not made: {file} is a file written while the server worked the change out.</note>
       </trans-unit>
       <trans-unit id="BeingWritten">
         <source>{file} is being written ({command}), so the places the language server gave there may be where they were before: nothing was changed; try again once it is written</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} wird gerade geschrieben ({command}), daher liegen die vom Sprachserver dort angegebenen Stellen möglicherweise noch, wo sie vorher waren: Es wurde nichts geändert; versuchen Sie es erneut, sobald die Datei geschrieben ist</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} wird gerade geschrieben ({command}), daher liegen die vom Sprachserver dort angegebenen Stellen möglicherweise noch, wo sie vorher waren: Es wurde nichts geändert; versuche es erneut, sobald die Datei geschrieben ist</target>
         <note>Why a change was not made: {file} is a file another command, {command} (Undo Rename Foo to Bar), is writing.</note>
       </trans-unit>
       <trans-unit id="NotThereTo">
@@ -734,7 +734,7 @@
       </trans-unit>
       <trans-unit id="NotAvailableSelectFirst">
         <source>{action} is not available here: select the code first</source>
-        <target state="translated" state-qualifier="leveraged-mt">„{action}“ ist hier nicht verfügbar: Wählen Sie zuerst den Code aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{action}“ ist hier nicht verfügbar: Wähle zuerst den Code aus</target>
         <note>Why a refactoring by its own keys does nothing: {action} is its title (Extract Method); nothing is selected.</note>
       </trans-unit>
       <trans-unit id="CouldNotRead">
@@ -939,7 +939,7 @@
       </trans-unit>
       <trans-unit id="NoPrettierPackage">
         <source>No prettier package formats {file}: install it in the project, or name one in {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein prettier-Paket formatiert {file}: Installieren Sie es im Projekt, oder geben Sie eines unter {place} an</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kein prettier-Paket formatiert {file}: Installiere es im Projekt, oder gib eines unter {place} an</target>
         <note>Why Reformat with Prettier is greyed: {file} is the file shown, {place} where Settings names a Prettier package.</note>
       </trans-unit>
       <trans-unit id="EslintChecksNot">
@@ -1154,7 +1154,7 @@
       </trans-unit>
       <trans-unit id="UnityNameLeft">
         <source>{file} keeps the name of the object inside it as it was: Unity stores it in binary, which Passenger leaves to Unity, so name it {name} in Unity</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} behält den Namen des Objekts darin unverändert: Unity speichert es binär, was Passenger Unity überlässt; benennen Sie es daher in Unity in {name} um</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} behält den Namen des Objekts darin unverändert: Unity speichert es binär, was Passenger Unity überlässt; benenne es daher in Unity in {name} um</target>
         <note>Why a Unity asset renamed or copied in Passenger, which Unity stores in binary, keeps the name of its main object (a prefab's root): {file} the asset's file name, {name} the name its file now gives.</note>
       </trans-unit>
       <trans-unit id="CouldNotGoWith">
@@ -1481,7 +1481,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       </trans-unit>
       <trans-unit id="NothingToDeleteHere">
         <source>Nothing to delete here: put the caret on a name</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hier gibt es nichts zu löschen: Setzen Sie den Cursor auf einen Namen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hier gibt es nichts zu löschen: Setze den Cursor auf einen Namen</target>
         <note>Why Safe Delete does nothing at the caret: it is on no name.</note>
       </trans-unit>
       <trans-unit id="DeclaredInPlaces">
@@ -2356,7 +2356,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       </trans-unit>
       <trans-unit id="SelectionWouldChange">
         <source>laying out only the selection would change what the script says ({how}); reformat the whole file</source>
-        <target state="translated" state-qualifier="leveraged-mt">nur die Auswahl zu formatieren würde ändern, was das Skript aussagt ({how}); formatieren Sie die ganze Datei neu</target>
+        <target state="translated" state-qualifier="leveraged-mt">nur die Auswahl zu formatieren würde ändern, was das Skript aussagt ({how}); formatiere die ganze Datei neu</target>
         <note>Why Reformat Code on a GDScript's selection was not applied, as a clause: {how} says what would change.</note>
       </trans-unit>
       <trans-unit id="GodotsCode">
@@ -2536,7 +2536,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       </trans-unit>
       <trans-unit id="NothingToRenameProperty">
         <source>Nothing to rename here: put the caret on a property''s name</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hier gibt es nichts umzubenennen: Setzen Sie den Cursor auf den Namen einer Eigenschaft</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hier gibt es nichts umzubenennen: Setze den Cursor auf den Namen einer Eigenschaft</target>
         <note>What Rename says in a JSON file where the caret is on no property's name.</note>
       </trans-unit>
       <trans-unit id="RenamedAndInScripts">
@@ -2551,7 +2551,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       </trans-unit>
       <trans-unit id="PropsEditedMeanwhile">
         <source>{file} was edited meanwhile: add {package}''s version there</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} wurde inzwischen bearbeitet: Fügen Sie die Version von {package} dort hinzu</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} wurde inzwischen bearbeitet: Füge die Version von {package} dort hinzu</target>
         <note>Why completing a package's name did not add its version: Directory.Packages.props ({file}) was edited meanwhile.</note>
       </trans-unit>
       <trans-unit id="VersionAdded">
@@ -2571,12 +2571,12 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       </trans-unit>
       <trans-unit id="NothingToSurroundCode">
         <source>Nothing here to surround: choose code, not a comment or a string</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hier gibt es nichts zu umschließen: Wählen Sie Code aus, keinen Kommentar und keine Zeichenfolge</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hier gibt es nichts zu umschließen: Wähle Code aus, keinen Kommentar und keine Zeichenfolge</target>
         <note>What Surround With says in C# where nothing chosen can be surrounded.</note>
       </trans-unit>
       <trans-unit id="NothingToSurroundElements">
         <source>Nothing here to surround: choose elements, not text, a comment or the root</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hier gibt es nichts zu umschließen: Wählen Sie Elemente aus, keinen Text, keinen Kommentar und nicht das Stammelement</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hier gibt es nichts zu umschließen: Wähle Elemente aus, keinen Text, keinen Kommentar und nicht das Stammelement</target>
         <note>What Surround With says in XAML where nothing chosen can be surrounded.</note>
       </trans-unit>
       <trans-unit id="WrappedCodeEditedMeanwhile">
@@ -2656,7 +2656,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       </trans-unit>
       <trans-unit id="GitReadsAsSaved">
         <source>Git reads the file as saved: save it to see what this line ignores</source>
-        <target state="translated" state-qualifier="leveraged-mt">Git liest die Datei wie gespeichert: Speichern Sie sie, um zu sehen, was diese Zeile ignoriert</target>
+        <target state="translated" state-qualifier="leveraged-mt">Git liest die Datei wie gespeichert: Speichere sie, um zu sehen, was diese Zeile ignoriert</target>
         <note>A .gitignore line's card while the file has changes not saved.</note>
       </trans-unit>
       <trans-unit id="DecidesPaths">
@@ -2801,7 +2801,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       </trans-unit>
       <trans-unit id="AnimationOfLibrary">
         <source>{name} is the animation {animation} of the library {library}, whose name a rename keeps: give it as {prefix}…</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} ist die Animation {animation} der Bibliothek {library}, deren Namen eine Umbenennung beibehält: Geben Sie den Namen so an: {prefix}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ist die Animation {animation} der Bibliothek {library}, deren Namen eine Umbenennung beibehält: Gib den Namen so an: {prefix}…</target>
         <note>Why an animation was not renamed: the new name must keep its library's ({prefix} is how it must begin).</note>
       </trans-unit>
       <trans-unit id="ThereIsAlready">
@@ -2916,12 +2916,12 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       </trans-unit>
       <trans-unit id="ParameterUnsetSecret">
         <source>Parameter ''{name}'' has no value in the AppHost''s configuration, so it asks for one as it runs. Set Parameters:{name} in its user secrets.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Parameter „{name}“ hat in der Konfiguration des AppHosts keinen Wert und fragt daher bei der Ausführung danach. Legen Sie Parameters:{name} in seinen Benutzergeheimnissen fest.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Parameter „{name}“ hat in der Konfiguration des AppHosts keinen Wert und fragt daher bei der Ausführung danach. Lege Parameters:{name} in seinen Benutzergeheimnissen fest.</target>
         <note>A warning on an Aspire AppHost's secret parameter; {name} its name.</note>
       </trans-unit>
       <trans-unit id="ParameterUnsetAspire">
         <source>Parameter ''{name}'' has no value in the AppHost''s configuration, so it asks for one as it runs. Set Parameters:{name} in its Aspire secrets.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Parameter „{name}“ hat in der Konfiguration des AppHosts keinen Wert und fragt daher bei der Ausführung danach. Legen Sie Parameters:{name} in seinen Aspire-Geheimnissen fest.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Parameter „{name}“ hat in der Konfiguration des AppHosts keinen Wert und fragt daher bei der Ausführung danach. Lege Parameters:{name} in seinen Aspire-Geheimnissen fest.</target>
         <note>A warning on a parameter of an Aspire AppHost of another language than C# (TypeScript, Python, Go); {name} its name. Its Aspire secrets: where the aspire CLI keeps its secrets (aspire secret set).</note>
       </trans-unit>
       <trans-unit id="SetInAspireSecrets">
@@ -2931,7 +2931,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       </trans-unit>
       <trans-unit id="ParameterUnsetSettings">
         <source>Parameter ''{name}'' has no value in the AppHost''s configuration, so it asks for one as it runs. Set Parameters:{name} in its appsettings.json.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Parameter „{name}“ hat in der Konfiguration des AppHosts keinen Wert und fragt daher bei der Ausführung danach. Legen Sie Parameters:{name} in seiner appsettings.json fest.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Parameter „{name}“ hat in der Konfiguration des AppHosts keinen Wert und fragt daher bei der Ausführung danach. Lege Parameters:{name} in seiner appsettings.json fest.</target>
         <note>A warning on an Aspire AppHost's parameter; {name} its name.</note>
       </trans-unit>
       <trans-unit id="NoResourceNamed">
@@ -2946,12 +2946,12 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       </trans-unit>
       <trans-unit id="AppHostNamesNoResourceNear">
         <source>No resource of the AppHost is named ''{name}''. Did you mean ''{near}''?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Ressource des AppHosts heißt „{name}“. Meinten Sie „{near}“?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Keine Ressource des AppHosts heißt „{name}“. Meintest du „{near}“?</target>
         <note>A warning on a name an AppHost of another language than C# gives where a resource's name is taken; {name} the name, {near} a resource's name spelled nearly so.</note>
       </trans-unit>
       <trans-unit id="NoResourceNamedNear">
         <source>No resource of the AppHost is named ''{name}'', and the service''s appsettings give no connection string of that name. Did you mean ''{near}''?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Ressource des AppHosts heißt „{name}“, und die appsettings des Dienstes liefern keine Verbindungszeichenfolge dieses Namens. Meinten Sie „{near}“?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Keine Ressource des AppHosts heißt „{name}“, und die appsettings des Dienstes liefern keine Verbindungszeichenfolge dieses Namens. Meintest du „{near}“?</target>
         <note>A warning on a connection string's name a service reads; {name} the name, {near} a resource's name spelled nearly so.</note>
       </trans-unit>
       <trans-unit id="CompletionKindLocal">
@@ -3663,7 +3663,7 @@ Klicken, um die Inkremente am Zeilenende ein- oder auszublenden</target>
       </trans-unit>
       <trans-unit id="FolderUnwritable">
         <source>{folder} is read-only, so MSBuild cannot write the files the project loads with: make it writable, or open a copy of it elsewhere ({error})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{folder} ist schreibgeschützt, daher kann MSBuild die Dateien nicht schreiben, mit denen das Projekt geladen wird: Machen Sie den Ordner beschreibbar, oder öffnen Sie eine Kopie davon an anderer Stelle ({error})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} ist schreibgeschützt, daher kann MSBuild die Dateien nicht schreiben, mit denen das Projekt geladen wird: Mache den Ordner beschreibbar, oder öffne eine Kopie davon an anderer Stelle ({error})</target>
         <note>A project load problem met where MSBuild cannot write: {folder} the folder, {error} the load's own error in MSBuild's words.</note>
       </trans-unit>
     </body>

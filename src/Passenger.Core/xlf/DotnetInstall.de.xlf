@@ -9,7 +9,7 @@
       </trans-unit>
       <trans-unit id="LeftToDelete">
         <source>{why}. These could not be taken out again and are yours to delete: {paths}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{why}. Folgendes konnte nicht wieder entfernt werden und muss von Ihnen gelöscht werden: {paths}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{why}. Folgendes konnte nicht wieder entfernt werden und muss von dir gelöscht werden: {paths}</target>
         <note>Why an SDK's install failed, then what of it could not be taken out again; {why} the failure, {paths} the files and folders left, apart by commas.</note>
       </trans-unit>
       <trans-unit id="Checking">

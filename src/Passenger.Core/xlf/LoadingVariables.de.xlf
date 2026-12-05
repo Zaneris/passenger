@@ -9,12 +9,12 @@
       </trans-unit>
       <trans-unit id="NotFullPath">
         <source>{name} names {path}, which is no full path to a file of the person's own</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} nennt {path}, was kein vollständiger Pfad zu einer Ihrer eigenen Dateien ist</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} nennt {path}, was kein vollständiger Pfad zu einer deiner eigenen Dateien ist</target>
         <note>Why a service is not started: a variable loading code names no full path; {name} the variable, {path} what it names.</note>
       </trans-unit>
       <trans-unit id="LoadsOutside">
         <source>{name} loads {path}, outside the folders only the person and the system write, where another user could have put it</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} lädt {path} von außerhalb der Ordner, in die nur Sie und das System schreiben, wo ein anderer Benutzer die Datei abgelegt haben könnte</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} lädt {path} von außerhalb der Ordner, in die nur du und das System schreiben, wo ein anderer Benutzer die Datei abgelegt haben könnte</target>
         <note>Why a service is not started: a variable loads code from where another user may write; {name} the variable, {path} the file it loads.</note>
       </trans-unit>
     </body>

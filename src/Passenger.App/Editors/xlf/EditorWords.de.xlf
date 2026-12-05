@@ -8,7 +8,7 @@
 Follows the file chosen in the Commit window; pin the tab or edit in it to keep it</source>
         <target state="translated" state-qualifier="leveraged-mt">{path}
 
-Folgt der im Commit-Fenster gewählten Datei; heften Sie die Registerkarte an oder bearbeiten Sie darin, um sie zu behalten</target>
+Folgt der im Commit-Fenster gewählten Datei; hefte die Registerkarte an oder bearbeite darin, um sie zu behalten</target>
         <note>The tip of a diff's tab that follows the Commit window's choice; {path} is its file's path.</note>
       </trans-unit>
       <trans-unit id="UndoNamed">
@@ -53,12 +53,12 @@ Folgt der im Commit-Fenster gewählten Datei; heften Sie die Registerkarte an od
       </trans-unit>
       <trans-unit id="OpenToStart">
         <source>Open a solution, project or folder to start</source>
-        <target state="translated" state-qualifier="leveraged-mt">Öffnen Sie eine Projektmappe, ein Projekt oder einen Ordner, um zu beginnen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Öffne eine Projektmappe, ein Projekt oder einen Ordner, um zu beginnen</target>
         <note>The editors' words while no folder is open, under Passenger's name.</note>
       </trans-unit>
       <trans-unit id="OpenFromExplorer">
         <source>Open a file from the Explorer, or find one by name</source>
-        <target state="translated" state-qualifier="leveraged-mt">Öffnen Sie eine Datei im Explorer oder suchen Sie eine nach ihrem Namen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Öffne eine Datei im Explorer oder suche eine nach ihrem Namen</target>
         <note>The editors' words while a folder is open and no file shows, under its name, above a link to Go to File.</note>
       </trans-unit>
       <trans-unit id="WindowTitle">
@@ -273,7 +273,7 @@ Folgt der im Commit-Fenster gewählten Datei; heften Sie die Registerkarte an od
       </trans-unit>
       <trans-unit id="NoWebKitGtk">
         <source>The HTML preview needs WebKitGTK 4.1, which this system lacks: install it (libwebkit2gtk-4.1-0 on Ubuntu and Debian, webkit2gtk4.1 on Fedora) and open the file again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die HTML-Vorschau benötigt WebKitGTK 4.1, das diesem System fehlt: Installieren Sie es (libwebkit2gtk-4.1-0 unter Ubuntu und Debian, webkit2gtk4.1 unter Fedora) und öffnen Sie die Datei erneut</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die HTML-Vorschau benötigt WebKitGTK 4.1, das diesem System fehlt: Installiere es (libwebkit2gtk-4.1-0 unter Ubuntu und Debian, webkit2gtk4.1 unter Fedora) und öffne die Datei erneut</target>
         <note>An HTML file's preview on a Linux without the web view it needs, in the page's place.</note>
       </trans-unit>
       <trans-unit id="OpenWhereWent">

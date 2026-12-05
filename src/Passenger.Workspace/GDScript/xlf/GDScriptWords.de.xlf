@@ -74,17 +74,17 @@
       </trans-unit>
       <trans-unit id="ChooseExpressionInBody">
         <source>select an expression in a function''s body</source>
-        <target state="translated" state-qualifier="leveraged-mt">wählen Sie einen Ausdruck im Rumpf einer Funktion aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">wähle einen Ausdruck im Rumpf einer Funktion aus</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="ChooseWholeExpression">
         <source>select a whole expression</source>
-        <target state="translated" state-qualifier="leveraged-mt">wählen Sie einen ganzen Ausdruck aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">wähle einen ganzen Ausdruck aus</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="ChooseExpressionInStatement">
         <source>select an expression inside a statement</source>
-        <target state="translated" state-qualifier="leveraged-mt">wählen Sie einen Ausdruck innerhalb einer Anweisung aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">wähle einen Ausdruck innerhalb einer Anweisung aus</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="CannotMoveBefore">
@@ -129,7 +129,7 @@
       </trans-unit>
       <trans-unit id="ChooseLocal">
         <source>put the caret on a local variable</source>
-        <target state="translated" state-qualifier="leveraged-mt">setzen Sie den Cursor auf eine lokale Variable</target>
+        <target state="translated" state-qualifier="leveraged-mt">setze den Cursor auf eine lokale Variable</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="OnlyLocalsInline">
@@ -214,7 +214,7 @@
       </trans-unit>
       <trans-unit id="ReadAsCalled">
         <source>its value would be read as the function is called: choose an expression of constants and literals</source>
-        <target state="translated" state-qualifier="leveraged-mt">sein Wert würde beim Aufruf der Funktion gelesen: Wählen Sie einen Ausdruck aus Konstanten und Literalen</target>
+        <target state="translated" state-qualifier="leveraged-mt">sein Wert würde beim Aufruf der Funktion gelesen: Wähle einen Ausdruck aus Konstanten und Literalen</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="DefaultCannotRead">
@@ -254,12 +254,12 @@
       </trans-unit>
       <trans-unit id="ChooseStatementsInBody">
         <source>select statements in a function''s body</source>
-        <target state="translated" state-qualifier="leveraged-mt">wählen Sie Anweisungen im Rumpf einer Funktion aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">wähle Anweisungen im Rumpf einer Funktion aus</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="ChooseWholeStatements">
         <source>select whole statements</source>
-        <target state="translated" state-qualifier="leveraged-mt">wählen Sie ganze Anweisungen aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">wähle ganze Anweisungen aus</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="StatementsReturn">
@@ -294,12 +294,12 @@
       </trans-unit>
       <trans-unit id="ChooseOwnFunction">
         <source>put the caret on a function of a script''s own class</source>
-        <target state="translated" state-qualifier="leveraged-mt">setzen Sie den Cursor auf eine Funktion der eigenen Klasse eines Skripts</target>
+        <target state="translated" state-qualifier="leveraged-mt">setze den Cursor auf eine Funktion der eigenen Klasse eines Skripts</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="ChooseAnotherScript">
         <source>choose another script</source>
-        <target state="translated" state-qualifier="leveraged-mt">wählen Sie ein anderes Skript aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">wähle ein anderes Skript aus</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="NotAScript">
@@ -504,7 +504,7 @@
       </trans-unit>
       <trans-unit id="ChooseFunction">
         <source>put the caret on a function</source>
-        <target state="translated" state-qualifier="leveraged-mt">setzen Sie den Cursor auf eine Funktion</target>
+        <target state="translated" state-qualifier="leveraged-mt">setze den Cursor auf eine Funktion</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="OnlyExpressionInlines">
@@ -624,7 +624,7 @@
       </trans-unit>
       <trans-unit id="ChooseSignal">
         <source>put the caret on a signal</source>
-        <target state="translated" state-qualifier="leveraged-mt">setzen Sie den Cursor auf ein Signal</target>
+        <target state="translated" state-qualifier="leveraged-mt">setze den Cursor auf ein Signal</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="NewParameterNeedsEmit">

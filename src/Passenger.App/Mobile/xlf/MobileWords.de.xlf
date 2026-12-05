@@ -179,22 +179,22 @@
       </trans-unit>
       <trans-unit id="FrameworksElsewhere">
         <source>{first, select, yes {Its} other {its}} frameworks {frameworks} are set outside the project's own properties: set {moved} there</source>
-        <target state="translated" state-qualifier="leveraged-mt">{first, select, yes {Seine} other {seine}} Frameworks {frameworks} werden außerhalb der eigenen Eigenschaften des Projekts festgelegt: Legen Sie dort {moved} fest</target>
+        <target state="translated" state-qualifier="leveraged-mt">{first, select, yes {Seine} other {seine}} Frameworks {frameworks} werden außerhalb der eigenen Eigenschaften des Projekts festgelegt: Lege dort {moved} fest</target>
         <note>What is left to the person of a mobile project's edit; {first} is yes where it begins the sentence.</note>
       </trans-unit>
       <trans-unit id="MinimumElsewhere">
         <source>{first, select, yes {Its} other {its}} {platform} {property} {version} is set outside the project's own properties: set {least} there</source>
-        <target state="translated" state-qualifier="leveraged-mt">{first, select, yes {Sein} other {sein}} {platform}-{property} {version} wird außerhalb der eigenen Eigenschaften des Projekts festgelegt: Legen Sie dort {least} fest</target>
+        <target state="translated" state-qualifier="leveraged-mt">{first, select, yes {Sein} other {sein}} {platform}-{property} {version} wird außerhalb der eigenen Eigenschaften des Projekts festgelegt: Lege dort {least} fest</target>
         <note>What is left to the person of a mobile head's edit; {first} is yes where it begins the sentence.</note>
       </trans-unit>
       <trans-unit id="KeptWhole">
         <source>{name}'s Mac Catalyst Debug build keeps .NET's own assemblies whole ({setting}): delete its obj and bin folders before its next build, which fails on what a trimmed one left there</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Mac Catalyst-Debugbuild von {name} lässt die eigenen Assemblys von .NET vollständig ({setting}): Löschen Sie vor seinem nächsten Build seine Ordner obj und bin, sonst scheitert dieser an dem, was ein gekürzter Build dort hinterlassen hat</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Mac Catalyst-Debugbuild von {name} lässt die eigenen Assemblys von .NET vollständig ({setting}): Lösche vor seinem nächsten Build seine Ordner obj und bin, sonst scheitert dieser an dem, was ein gekürzter Build dort hinterlassen hat</target>
         <note>What Keep .NET's Assemblies Whole in Debug did, and what to do before the next build.</note>
       </trans-unit>
       <trans-unit id="IntoOwn">
         <source>into {own}, for you alone, as the .NET in {root} installs workloads for each user</source>
-        <target state="translated" state-qualifier="leveraged-mt">in {own}, nur für Sie, da das .NET in {root} Workloads für jeden Benutzer installiert</target>
+        <target state="translated" state-qualifier="leveraged-mt">in {own}, nur für dich, da das .NET in {root} Workloads für jeden Benutzer installiert</target>
         <note>Where a workload install puts the workloads, in an offer or a question, where the .NET installs them for each user.</note>
       </trans-unit>
       <trans-unit id="IntoDotnet">
@@ -259,7 +259,7 @@
       </trans-unit>
       <trans-unit id="SetsLinkItself">
         <source>{name} sets {property} itself: set None there for its Mac Catalyst head's Debug build</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} legt {property} selbst fest: Legen Sie dort None für den Debugbuild seines Mac Catalyst-Ziels fest</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} legt {property} selbst fest: Lege dort None für den Debugbuild seines Mac Catalyst-Ziels fest</target>
         <note>Why Keep .NET's Assemblies Whole in Debug changed nothing: the project sets MtouchLink (the property) itself.</note>
       </trans-unit>
       <trans-unit id="DebugBuildLeft">
@@ -309,7 +309,7 @@
       </trans-unit>
       <trans-unit id="WorkloadsNoRoom">
         <source>The .NET {count, plural, one {workload} other {workloads}} {names} could not be installed: its downloads found no room left in {folder}. Make room there and install again</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Die .NET-Workload} other {Die .NET-Workloads}} {names} {count, plural, one {konnte} other {konnten}} nicht installiert werden: Für die Downloads war in {folder} kein Platz mehr. Schaffen Sie dort Platz und installieren Sie erneut</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Die .NET-Workload} other {Die .NET-Workloads}} {names} {count, plural, one {konnte} other {konnten}} nicht installiert werden: Für die Downloads war in {folder} kein Platz mehr. Schaffe dort Platz und installiere erneut</target>
         <note>What Install Workloads came to when the downloads' folder filled.</note>
       </trans-unit>
       <trans-unit id="WorkloadsNotInstalledWhy">
@@ -359,12 +359,12 @@
       </trans-unit>
       <trans-unit id="AndroidInstallAsked">
         <source>Passenger runs the .NET android workload's installer (InstallAndroidDependencies) on {project}, which downloads {what} and installs the Android SDK's part into {sdk}, for you alone. Installing them means you accept {licences}, Google's {count, plural, one {license} other {licenses}} of the Android SDK, below.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger führt das Installationsprogramm der Android-Workload von .NET (InstallAndroidDependencies) für {project} aus, das {what} herunterlädt und den Teil des Android SDK in {sdk} installiert, nur für Sie. Mit der Installation akzeptieren Sie {licences}, {count, plural, one {die Lizenz} other {die Lizenzen}} von Google für das Android SDK, unten.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger führt das Installationsprogramm der Android-Workload von .NET (InstallAndroidDependencies) für {project} aus, das {what} herunterlädt und den Teil des Android SDK in {sdk} installiert, nur für dich. Mit der Installation akzeptierst du {licences}, {count, plural, one {die Lizenz} other {die Lizenzen}} von Google für das Android SDK, unten.</target>
         <note>Install Android SDK and Java's question, the licences shown under it.</note>
       </trans-unit>
       <trans-unit id="AndroidInstallWithJdkAsked">
         <source>Passenger runs the .NET android workload's installer (InstallAndroidDependencies) on {project}, which downloads {what} and installs the Android SDK's part into {sdk} and the JDK into {jdk}, for you alone. Installing them means you accept {licences}, Google's {count, plural, one {license} other {licenses}} of the Android SDK, below.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger führt das Installationsprogramm der Android-Workload von .NET (InstallAndroidDependencies) für {project} aus, das {what} herunterlädt und den Teil des Android SDK in {sdk} und das JDK in {jdk} installiert, nur für Sie. Mit der Installation akzeptieren Sie {licences}, {count, plural, one {die Lizenz} other {die Lizenzen}} von Google für das Android SDK, unten.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger führt das Installationsprogramm der Android-Workload von .NET (InstallAndroidDependencies) für {project} aus, das {what} herunterlädt und den Teil des Android SDK in {sdk} und das JDK in {jdk} installiert, nur für dich. Mit der Installation akzeptierst du {licences}, {count, plural, one {die Lizenz} other {die Lizenzen}} von Google für das Android SDK, unten.</target>
         <note>Install Android SDK and Java's question where it installs a JDK too, the licences shown under it.</note>
       </trans-unit>
       <trans-unit id="AskingToAcceptLicences">

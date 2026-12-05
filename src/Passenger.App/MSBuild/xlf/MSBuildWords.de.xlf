@@ -209,7 +209,7 @@
       </trans-unit>
       <trans-unit id="DeprecatedUseInstead">
         <source>Package ''{id}'' {version} is deprecated: {why}; use {instead} instead</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Paket „{id}“ {version} ist veraltet: {why}; verwenden Sie stattdessen {instead}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Das Paket „{id}“ {version} ist veraltet: {why}; verwende stattdessen {instead}</target>
         <note>A deprecated package version's mark and card: {id} and {version} are the package's, {why} the reasons its owner gives, {instead} the package (and versions) its owner names to use instead.</note>
       </trans-unit>
     </body>

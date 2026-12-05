@@ -13,8 +13,9 @@ it reaches, in the same change.
 3. **Spanish is neutral**, for every Spanish-speaking country: Microsoft's technical terms and everyday words every
    region reads (*archivo*, *equipo*, *agregar*); never Spain's *fichero* or *ordenador*, nor a region's slang, and no
    *vosotros* forms.
-4. **How the reader is addressed:** German *Sie*, French *vous*, Spanish *usted*, Italian impersonal (*tu* only where a
-   sentence must address the reader, never *Lei*), Portuguese *você*, Chinese 你, Hindi आप, Punjabi ਤੁਸੀਂ.
+4. **How the reader is addressed:** German *du*, written lowercase (*du*, *dein*, *dir*), as German developers write to
+   one another, French *vous*, Spanish *usted*, Italian impersonal (*tu* only where a sentence must address the reader,
+   never *Lei*), Portuguese *você*, Chinese 你, Hindi आप, Punjabi ਤੁਸੀਂ.
 5. **DB Deck**, Passenger's database tool window, is "DB" as the language's usual short form for database and "Deck" as
    a ship's deck: DB-Deck (de), Pont BDD (fr, as *BD* reads as comics), Cubierta BD (es), Ponte DB (it), Convés BD (pt),
    数据库甲板 (zh-Hans), DB डेक (hi), DB ਡੈੱਕ (pa). The same words wherever DB Deck is named.

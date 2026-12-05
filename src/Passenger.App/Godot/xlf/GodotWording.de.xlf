@@ -994,7 +994,7 @@
       </trans-unit>
       <trans-unit id="EditorOpenOn">
         <source>Godot's editor is open on {project}, and writes its own settings as it quits: close it, then {action} in the Tools menu writes them</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Godot-Editor ist für {project} geöffnet und schreibt beim Beenden seine eigenen Einstellungen: Schließen Sie ihn, dann schreibt „{action}“ im Menü „Extras“ sie</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Godot-Editor ist für {project} geöffnet und schreibt beim Beenden seine eigenen Einstellungen: Schließe ihn, dann schreibt „{action}“ im Menü „Extras“ sie</target>
         <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: why it did not write; {project} is the project's folder, {action} the action's title.</note>
       </trans-unit>
       <trans-unit id="AskingToWriteSettings">
@@ -1034,7 +1034,7 @@
       </trans-unit>
       <trans-unit id="ScriptEditorSet">
         <source>Godot {version}'s editor now opens its scripts in Passenger: {settings} set in {file}; restart Godot's editor if it is open, which takes them as it starts</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Editor von Godot {version} öffnet seine Skripts jetzt in Passenger: {settings} in {file} festgelegt; starten Sie den Godot-Editor neu, falls er geöffnet ist, damit er sie beim Start übernimmt</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Editor von Godot {version} öffnet seine Skripts jetzt in Passenger: {settings} in {file} festgelegt; starte den Godot-Editor neu, falls er geöffnet ist, damit er sie beim Start übernimmt</target>
         <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: done; {settings} lists the settings written, {file} the settings file.</note>
       </trans-unit>
       <trans-unit id="AddonInstalledHere">
@@ -1054,7 +1054,7 @@
       </trans-unit>
       <trans-unit id="ByHandQuestion">
         <source>{why}. In Godot's editor, open {place}, turn on Advanced Settings, and set these:</source>
-        <target state="translated" state-qualifier="leveraged-mt">{why}. Öffnen Sie im Godot-Editor {place}, aktivieren Sie Advanced Settings, und legen Sie Folgendes fest:</target>
+        <target state="translated" state-qualifier="leveraged-mt">{why}. Öffne im Godot-Editor {place}, aktiviere Advanced Settings, und lege Folgendes fest:</target>
         <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the question showing the values to set by hand; {why} is why Passenger could not write them; {place} is Godot's Editor | Editor Settings; Advanced Settings is Godot's.</note>
       </trans-unit>
       <trans-unit id="ProjectMenu">
@@ -1104,7 +1104,7 @@
       </trans-unit>
       <trans-unit id="SetByHand">
         <source>Passenger cannot write Godot's editor settings: {why}; set them in Godot's Editor Settings{copied, select, true {, the values copied} other {}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger kann die Editoreinstellungen von Godot nicht schreiben: {why}; legen Sie sie in den Editor Settings von Godot fest{copied, select, true {, die Werte sind kopiert} other {}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger kann die Editoreinstellungen von Godot nicht schreiben: {why}; lege sie in den Editor Settings von Godot fest{copied, select, true {, die Werte sind kopiert} other {}}</target>
         <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: its outcome where the values are set by hand; {why} is why, {copied} whether the person copied the values.</note>
       </trans-unit>
       <trans-unit id="VersionUnknown">
@@ -1299,7 +1299,7 @@
       </trans-unit>
       <trans-unit id="NoSceneRuns">
         <source>No scene of the project runs {file}: attach it to a node in Godot's editor first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Szene des Projekts führt {file} aus: Hängen Sie es zuerst im Godot-Editor an einen Knoten an</target>
+        <target state="translated" state-qualifier="leveraged-mt">Keine Szene des Projekts führt {file} aus: Hänge es zuerst im Godot-Editor an einen Knoten an</target>
         <note>Open in Godot Editor: why it failed; {file} is the script's file.</note>
       </trans-unit>
       <trans-unit id="NoNodeAtPath">
@@ -1319,7 +1319,7 @@
       </trans-unit>
       <trans-unit id="WriteTemplatesQuestion">
         <source>Godot's Attach Script dialog will offer "{template}" for each base class checked: a partial class {shape, select, none {in no namespace} file {in the file-scoped namespace {space}} other {in the namespace {space}}}, indented and braced as the project's .editorconfig says, written into {folder} in the project, which {project} then leaves out of its build. Pick it once there, and Godot keeps it for that base class.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Dialog „Attach Script“ von Godot bietet „{template}“ für jede aktivierte Basisklasse an: eine partielle Klasse {shape, select, none {ohne Namespace} file {im dateibezogenen Namespace {space}} other {im Namespace {space}}}, eingerückt und mit Klammern gesetzt, wie die .editorconfig des Projekts es vorgibt, geschrieben in {folder} im Projekt, das {project} dann von seinem Build ausschließt. Wählen Sie sie dort einmal aus, und Godot behält sie für diese Basisklasse.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Dialog „Attach Script“ von Godot bietet „{template}“ für jede aktivierte Basisklasse an: eine partielle Klasse {shape, select, none {ohne Namespace} file {im dateibezogenen Namespace {space}} other {im Namespace {space}}}, eingerückt und mit Klammern gesetzt, wie die .editorconfig des Projekts es vorgibt, geschrieben in {folder} im Projekt, das {project} dann von seinem Build ausschließt. Wähle sie dort einmal aus, und Godot behält sie für diese Basisklasse.</target>
         <note>Write C# Script Templates for Godot: the question; {template} is the template's name, {shape} the namespace it is written in, {space} the namespace's name, {folder} script_templates, {project} the C# project's file; Attach Script is Godot's dialog.</note>
       </trans-unit>
       <trans-unit id="WriteTemplates">
@@ -1349,7 +1349,7 @@
       </trans-unit>
       <trans-unit id="TemplatesWritten">
         <source>Godot's Attach Script dialog offers {template} for {bases}, {shape, select, none {in no namespace} file {in the file-scoped namespace {space}} other {in the namespace {space}}}: pick it there once, and Godot keeps it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Dialog „Attach Script“ von Godot bietet {template} für {bases} an, {shape, select, none {ohne Namespace} file {im dateibezogenen Namespace {space}} other {im Namespace {space}}}: Wählen Sie sie dort einmal aus, und Godot behält sie</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Dialog „Attach Script“ von Godot bietet {template} für {bases} an, {shape, select, none {ohne Namespace} file {im dateibezogenen Namespace {space}} other {im Namespace {space}}}: Wähle sie dort einmal aus, und Godot behält sie</target>
         <note>Write C# Script Templates for Godot: done; {bases} lists the base classes, {shape} the namespace they are written in, {space} its name.</note>
       </trans-unit>
       <trans-unit id="TemplatesUnfit">
@@ -1614,12 +1614,12 @@
       </trans-unit>
       <trans-unit id="EndedUnkept">
         <source>{game} ended with {count, plural, one {# value} other {# values}} changed and not kept. Keep one where it comes from, or all of them:</source>
-        <target state="translated" state-qualifier="leveraged-mt">{game} wurde mit {count, plural, one {# geändertem und nicht behaltenem Wert} other {# geänderten und nicht behaltenen Werten}} beendet. Behalten Sie einen dort, woher er stammt, oder alle:</target>
+        <target state="translated" state-qualifier="leveraged-mt">{game} wurde mit {count, plural, one {# geändertem und nicht behaltenem Wert} other {# geänderten und nicht behaltenen Werten}} beendet. Behalte einen dort, woher er stammt, oder alle:</target>
         <note>Keeping values set in a running Godot game: over the list of a game's values not kept.</note>
       </trans-unit>
       <trans-unit id="EndedUnkeptNext">
         <source>{game} ended with {count, plural, one {# value} other {# values}} changed and not kept. Keep one where it comes from, or all of them: {next} come next.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{game} wurde mit {count, plural, one {# geändertem und nicht behaltenem Wert} other {# geänderten und nicht behaltenen Werten}} beendet. Behalten Sie einen dort, woher er stammt, oder alle: Als Nächstes folgen die von {next}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{game} wurde mit {count, plural, one {# geändertem und nicht behaltenem Wert} other {# geänderten und nicht behaltenen Werten}} beendet. Behalte einen dort, woher er stammt, oder alle: Als Nächstes folgen die von {next}.</target>
         <note>Keeping values set in a running Godot game: over the list of a game's values not kept; {next} lists the other games' values waiting (Main's and Level's).</note>
       </trans-unit>
       <trans-unit id="KeepLink">
@@ -1829,7 +1829,7 @@
       </trans-unit>
       <trans-unit id="LoopRunsHoldIt">
         <source>{game}'s loop runs: hold it to step it a frame</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Schleife von {game} läuft: Halten Sie sie an, um einen Frame weiterzugehen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Schleife von {game} läuft: Halte sie an, um einen Frame weiterzugehen</target>
         <note>Why Next Frame did nothing.</note>
       </trans-unit>
       <trans-unit id="HelperNoFrame">
@@ -1864,7 +1864,7 @@
       </trans-unit>
       <trans-unit id="HeadlessOnXvfb">
         <source>{game} runs headless, and Godot draws nothing for a headless game, so there is no picture of it: an agent's own Passenger draws its games on Linux on an X server of its own that shows nowhere, Xvfb, {xvfb, select, missing {which is not installed here: install it (the xvfb package), then run the game again} other {which did not start here (Passenger's log says why)}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{game} läuft ohne Anzeige (headless), und Godot zeichnet für ein Spiel ohne Anzeige nichts, daher gibt es kein Bild davon: Das eigene Passenger eines Agenten zeichnet seine Spiele unter Linux auf einem eigenen X-Server, der nirgends angezeigt wird, Xvfb, {xvfb, select, missing {der hier nicht installiert ist: Installieren Sie ihn (das Paket xvfb), und führen Sie das Spiel dann erneut aus} other {der hier nicht gestartet ist (das Protokoll von Passenger sagt, warum)}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{game} läuft ohne Anzeige (headless), und Godot zeichnet für ein Spiel ohne Anzeige nichts, daher gibt es kein Bild davon: Das eigene Passenger eines Agenten zeichnet seine Spiele unter Linux auf einem eigenen X-Server, der nirgends angezeigt wird, Xvfb, {xvfb, select, missing {der hier nicht installiert ist: Installiere ihn (das Paket xvfb), und führe das Spiel dann erneut aus} other {der hier nicht gestartet ist (das Protokoll von Passenger sagt, warum)}}</target>
         <note>Why a Godot game has no picture, for an agent's Passenger on Linux; Xvfb is the X server's name.</note>
       </trans-unit>
       <trans-unit id="HeadlessUnseen">
@@ -1874,7 +1874,7 @@
       </trans-unit>
       <trans-unit id="HeadlessByArgument">
         <source>{game} runs headless (--headless among its arguments), and Godot draws nothing for a headless game, so there is no picture of it: run it without --headless to take one</source>
-        <target state="translated" state-qualifier="leveraged-mt">{game} läuft ohne Anzeige (--headless unter seinen Argumenten), und Godot zeichnet für ein Spiel ohne Anzeige nichts, daher gibt es kein Bild davon: Führen Sie es ohne --headless aus, um eines aufzunehmen</target>
+        <target state="translated" state-qualifier="leveraged-mt">{game} läuft ohne Anzeige (--headless unter seinen Argumenten), und Godot zeichnet für ein Spiel ohne Anzeige nichts, daher gibt es kein Bild davon: Führe es ohne --headless aus, um eines aufzunehmen</target>
         <note>Why a Godot game has no picture; --headless is Godot's argument.</note>
       </trans-unit>
       <trans-unit id="OrGdscript">
@@ -2099,7 +2099,7 @@
       </trans-unit>
       <trans-unit id="NoGameDebugged">
         <source>No game is being debugged: Debug a Godot game, or the Unity Editor as it plays, its tab chosen in the Debug window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Es wird kein Spiel debuggt: Debuggen Sie ein Godot-Spiel oder den Unity-Editor im Play-Modus, dessen Registerkarte im Fenster „Debuggen“ ausgewählt ist</target>
+        <target state="translated" state-qualifier="leveraged-mt">Es wird kein Spiel debuggt: Debugge ein Godot-Spiel oder den Unity-Editor im Play-Modus, dessen Registerkarte im Fenster „Debuggen“ ausgewählt ist</target>
         <note>Why Mute Game Audio is greyed: no Godot game, nor a Unity Editor's Play mode, is being debugged.</note>
       </trans-unit>
       <trans-unit id="MutingGame">
@@ -2204,7 +2204,7 @@
       </trans-unit>
       <trans-unit id="NodesRunClass">
         <source>{count, plural, one {# node} other {# nodes}} run {class}: choose one in the Live Visual Tree</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Knoten führt} other {# Knoten führen}} {class} aus: Wählen Sie einen in der visuellen Livestruktur aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Knoten führt} other {# Knoten führen}} {class} aus: Wähle einen in der visuellen Livestruktur aus</target>
         <note>A hint beside a GDScript class running in several nodes of a game; {class} is the class's name.</note>
       </trans-unit>
       <trans-unit id="ChosenOfNodes">
@@ -2354,7 +2354,7 @@
       </trans-unit>
       <trans-unit id="NoGodotToAnswer">
         <source>no Godot was found to answer for it: install Godot, then choose its executable in {place}, set {variable} to it, or put it on the PATH</source>
-        <target state="translated" state-qualifier="leveraged-mt">es wurde kein Godot gefunden, das dafür zuständig ist: Installieren Sie Godot, und wählen Sie dann seine ausführbare Datei unter {place} aus, setzen Sie {variable} darauf, oder fügen Sie es dem PATH hinzu</target>
+        <target state="translated" state-qualifier="leveraged-mt">es wurde kein Godot gefunden, das dafür zuständig ist: Installiere Godot, und wähle dann seine ausführbare Datei unter {place} aus, setze {variable} darauf, oder füge es dem PATH hinzu</target>
         <note>Why a GDScript file has no language server; {place} is a place in Settings, {variable} an environment variable's name.</note>
       </trans-unit>
       <trans-unit id="NoGodotLabel">

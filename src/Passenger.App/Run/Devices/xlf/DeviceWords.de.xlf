@@ -154,7 +154,7 @@
       </trans-unit>
       <trans-unit id="TargetGone">
         <source>{target}, where {project} was chosen to run, is not connected now: choose another where it runs</source>
-        <target state="translated" state-qualifier="leveraged-mt">{target}, auf dem {project} laufen sollte, ist jetzt nicht verbunden: Wählen Sie ein anderes Ziel</target>
+        <target state="translated" state-qualifier="leveraged-mt">{target}, auf dem {project} laufen sollte, ist jetzt nicht verbunden: Wähle ein anderes Ziel</target>
         <note>A project's chosen device, emulator or simulator is no longer listed; {target} is its name, {project} the project.</note>
       </trans-unit>
       <trans-unit id="NotRunning">

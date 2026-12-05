@@ -124,7 +124,7 @@
       </trans-unit>
       <trans-unit id="CentralBelow">
         <source>{id}'s central version {central} is below {version}, and the folder takes no VersionOverride: move the central version</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die zentrale Version {central} von {id} liegt unter {version}, und der Ordner nimmt kein VersionOverride: Verschieben Sie die zentrale Version</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die zentrale Version {central} von {id} liegt unter {version}, und der Ordner nimmt kein VersionOverride: Verschiebe die zentrale Version</target>
         <note>Why a package's fixed version was not referenced: its central version is lower and overrides are off.</note>
       </trans-unit>
       <trans-unit id="SharedProperty">
@@ -139,7 +139,7 @@
       </trans-unit>
       <trans-unit id="PropertyElsewhere">
         <source>{id}'s version is $({name}), which {file} sets at line {line}, but {why}: move it there</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Version von {id} ist $({name}), das {file} in Zeile {line} festlegt, aber {why}: Verschieben Sie sie dort</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Version von {id} ist $({name}), das {file} in Zeile {line} festlegt, aber {why}: Verschiebe sie dort</target>
         <note>Why Passenger did not move a package's version: the property is set in a file it could not change.</note>
       </trans-unit>
       <trans-unit id="Installing">
@@ -224,7 +224,7 @@
       </trans-unit>
       <trans-unit id="ChangedWhileWaiting">
         <source>Project package files changed while waiting; refresh before updating</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Paketdateien des Projekts haben sich während des Wartens geändert; aktualisieren Sie die Ansicht vor dem Update</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Paketdateien des Projekts haben sich während des Wartens geändert; aktualisiere die Ansicht vor dem Update</target>
         <note>Why a package update stopped: its files changed while it waited.</note>
       </trans-unit>
       <trans-unit id="Stopped">

@@ -109,12 +109,12 @@
       </trans-unit>
       <trans-unit id="StartForShell">
         <source>Start {container} to open a shell in it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Starten Sie {container}, um darin eine Shell zu öffnen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Starte {container}, um darin eine Shell zu öffnen</target>
         <note>Open Shell refused: the container is not running.</note>
       </trans-unit>
       <trans-unit id="NoDockerLogin">
         <source>No docker login for {registry} was found in {file}: run docker login {registry} in a terminal, then publish again</source>
-        <target state="translated" state-qualifier="leveraged-mt">In {file} wurde keine docker-Anmeldung für {registry} gefunden: Führen Sie docker login {registry} in einem Terminal aus und veröffentlichen Sie dann erneut</target>
+        <target state="translated" state-qualifier="leveraged-mt">In {file} wurde keine docker-Anmeldung für {registry} gefunden: Führe docker login {registry} in einem Terminal aus und veröffentliche dann erneut</target>
         <note>A push to a registry found no login in docker's configuration file ({file}).</note>
       </trans-unit>
       <trans-unit id="Emulation">
@@ -124,7 +124,7 @@
       </trans-unit>
       <trans-unit id="ReleaseBuild">
         <source>A Release build: optimized, so under Just My Code none of its code is yours and no breakpoint in it stops</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Releasebuild: optimiert, daher ist mit „Nur eigenen Code“ nichts von seinem Code Ihrer, und kein Haltepunkt darin hält an</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ein Releasebuild: optimiert, daher gilt mit „Nur eigenen Code“ nichts von seinem Code als deiner, und kein Haltepunkt darin hält an</target>
         <note>What a person should know of a program in a container built Release, before attaching.</note>
       </trans-unit>
       <trans-unit id="ToolsFor">
@@ -194,7 +194,7 @@
       </trans-unit>
       <trans-unit id="ChooseToSeeLog">
         <source>Choose a container or a Compose project to see its log and stats</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie einen Container oder ein Compose-Projekt, um sein Protokoll und seine Statistiken zu sehen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle einen Container oder ein Compose-Projekt, um sein Protokoll und seine Statistiken zu sehen</target>
         <note>The Containers window's pane with nothing chosen.</note>
       </trans-unit>
       <trans-unit id="EngineHoldsNothing">
@@ -369,7 +369,7 @@
       </trans-unit>
       <trans-unit id="ComposeNeedsSolution">
         <source>Add Docker Compose needs a solution: open one, and its projects become the compose file's services</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Docker Compose hinzufügen“ benötigt eine Projektmappe: Öffnen Sie eine, und ihre Projekte werden zu den Diensten der Compose-Datei</target>
+        <target state="translated" state-qualifier="leveraged-mt">„Docker Compose hinzufügen“ benötigt eine Projektmappe: Öffne eine, und ihre Projekte werden zu den Diensten der Compose-Datei</target>
         <note>The status bar as Add Docker Compose is asked with no solution open.</note>
       </trans-unit>
       <trans-unit id="ContainersOf">
@@ -604,7 +604,7 @@
       </trans-unit>
       <trans-unit id="ScoutSends">
         <source>Docker Scout makes the image's package list (its SBOM) on this machine and sends it to Docker's Scout service under your Docker login, to match it with known vulnerabilities; an image this machine lacks it reads from its registry first. Passenger sends nothing itself.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Docker Scout erstellt die Paketliste des Images (seine SBOM) auf diesem Computer und sendet sie mit Ihrer Docker-Anmeldung an den Scout-Dienst von Docker, um sie mit bekannten Sicherheitsrisiken abzugleichen; ein Image, das diesem Computer fehlt, liest es zuerst aus seiner Registry. Passenger selbst sendet nichts.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Docker Scout erstellt die Paketliste des Images (seine SBOM) auf diesem Computer und sendet sie mit deiner Docker-Anmeldung an den Scout-Dienst von Docker, um sie mit bekannten Sicherheitsrisiken abzugleichen; ein Image, das diesem Computer fehlt, liest es zuerst aus seiner Registry. Passenger selbst sendet nichts.</target>
         <note>What a check with Docker Scout sends, said before the person asks for one.</note>
       </trans-unit>
       <trans-unit id="EndedForMemory">
@@ -619,7 +619,7 @@
       </trans-unit>
       <trans-unit id="StartToBrowse">
         <source>Start {container} to browse its files</source>
-        <target state="translated" state-qualifier="leveraged-mt">Starten Sie {container}, um seine Dateien zu durchsuchen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Starte {container}, um seine Dateien zu durchsuchen</target>
         <note>Why the Containers window's Files tab lists nothing: the container is not running.</note>
       </trans-unit>
       <trans-unit id="NoLsToList">
@@ -794,12 +794,12 @@
       </trans-unit>
       <trans-unit id="LocalConnectionReached">
         <source>{service} runs {project}, whose {file} gives the connection string {name} at {local}, which in its container is the container itself: set {variable} in the service''s environment to {reached}''s connection string</source>
-        <target state="translated" state-qualifier="leveraged-mt">{service} führt {project} aus, dessen {file} die Verbindungszeichenfolge {name} unter {local} angibt, was in seinem Container der Container selbst ist: Setzen Sie {variable} in der Umgebung des Dienstes auf die Verbindungszeichenfolge von {reached}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{service} führt {project} aus, dessen {file} die Verbindungszeichenfolge {name} unter {local} angibt, was in seinem Container der Container selbst ist: Setze {variable} in der Umgebung des Dienstes auf die Verbindungszeichenfolge von {reached}</target>
         <note>A compose file's warning on a .NET service whose settings give a connection string at this machine's own host: the service of the file it reaches.</note>
       </trans-unit>
       <trans-unit id="LocalConnectionUnreached">
         <source>{service} runs {project}, whose {file} gives the connection string {name} at {local}, which in its container is the container itself: set {variable} in the service''s environment to where it runs (a service of this file by its name, host.docker.internal for this machine)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{service} führt {project} aus, dessen {file} die Verbindungszeichenfolge {name} unter {local} angibt, was in seinem Container der Container selbst ist: Setzen Sie {variable} in der Umgebung des Dienstes auf den Ort, an dem es läuft (ein Dienst dieser Datei über seinen Namen, host.docker.internal für diesen Computer)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{service} führt {project} aus, dessen {file} die Verbindungszeichenfolge {name} unter {local} angibt, was in seinem Container der Container selbst ist: Setze {variable} in der Umgebung des Dienstes auf den Ort, an dem es läuft (ein Dienst dieser Datei über seinen Namen, host.docker.internal für diesen Computer)</target>
         <note>A compose file's warning on a .NET service whose settings give a connection string at this machine's own host, the service it reaches not known.</note>
       </trans-unit>
       <trans-unit id="ConnectionNeverSet">
@@ -814,7 +814,7 @@
       </trans-unit>
       <trans-unit id="ToValueYouFill">
         <source>to a value you fill in</source>
-        <target state="translated" state-qualifier="leveraged-mt">auf einen Wert, den Sie eintragen</target>
+        <target state="translated" state-qualifier="leveraged-mt">auf einen Wert, den du einträgst</target>
         <note>What a compose file's fix sets a connection string's variable to: a value the person types.</note>
       </trans-unit>
       <trans-unit id="ProjectsCount">
@@ -883,7 +883,7 @@
       </trans-unit>
       <trans-unit id="ScoutMissing">
         <source>Docker Scout is not installed: it comes with Docker Desktop, or install the docker-scout CLI plugin (github.com/docker/scout-cli)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Docker Scout ist nicht installiert: Es ist in Docker Desktop enthalten, oder installieren Sie das docker-scout-CLI-Plug-in (github.com/docker/scout-cli)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Docker Scout ist nicht installiert: Es ist in Docker Desktop enthalten, oder installiere das docker-scout-CLI-Plug-in (github.com/docker/scout-cli)</target>
         <note>Why Docker Scout could not check an image: the docker CLI has no scout plugin. docker-scout is the plugin's name.</note>
       </trans-unit>
       <trans-unit id="ScoutCouldNotCheck">
@@ -918,12 +918,12 @@
       </trans-unit>
       <trans-unit id="NoDockerCommand">
         <source>No docker command was found: install Docker Desktop, OrbStack, Colima, Rancher Desktop or Podman</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein docker-Befehl gefunden: Installieren Sie Docker Desktop, OrbStack, Colima, Rancher Desktop oder Podman</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kein docker-Befehl gefunden: Installiere Docker Desktop, OrbStack, Colima, Rancher Desktop oder Podman</target>
         <note>The container engine's problem where no docker command is on the PATH.</note>
       </trans-unit>
       <trans-unit id="NoDockerCommandOrWslc">
         <source>No docker command was found: install Docker Desktop, OrbStack, Colima, Rancher Desktop or Podman, or WSL, whose wslc runs {containers}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein docker-Befehl gefunden: Installieren Sie Docker Desktop, OrbStack, Colima, Rancher Desktop oder Podman oder WSL, dessen wslc {containers} ausführt</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kein docker-Befehl gefunden: Installiere Docker Desktop, OrbStack, Colima, Rancher Desktop oder Podman oder WSL, dessen wslc {containers} ausführt</target>
         <note>The container engine's problem on Windows where neither docker nor wslc is found; {containers} is WSL Containers' name.</note>
       </trans-unit>
       <trans-unit id="NoWslcCommand">
@@ -948,27 +948,27 @@
       </trans-unit>
       <trans-unit id="EngineStartPodmanSocket">
         <source>start its socket (systemctl --user start podman.socket)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Starten Sie seinen Socket (systemctl --user start podman.socket)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Starte seinen Socket (systemctl --user start podman.socket)</target>
         <note>What to do where Podman isn't running on Linux, after EngineNotRunning's colon.</note>
       </trans-unit>
       <trans-unit id="EngineStartPodmanMachine">
         <source>start its machine (podman machine start)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Starten Sie seine Maschine (podman machine start)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Starte seine Maschine (podman machine start)</target>
         <note>What to do where Podman's machine isn't running, after EngineNotRunning's colon.</note>
       </trans-unit>
       <trans-unit id="EngineStartLinux">
         <source>start it (sudo systemctl start docker), or another context's (docker context use)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Starten Sie ihn (sudo systemctl start docker) oder den eines anderen Kontexts (docker context use)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Starte ihn (sudo systemctl start docker) oder den eines anderen Kontexts (docker context use)</target>
         <note>What to do where Docker isn't running on Linux, after EngineNotRunning's colon.</note>
       </trans-unit>
       <trans-unit id="EngineStartElsewhere">
         <source>start it, or choose another context (docker context use)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Starten Sie ihn oder wählen Sie einen anderen Kontext (docker context use)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Starte ihn oder wähle einen anderen Kontext (docker context use)</target>
         <note>What to do where Docker isn't running and no Docker Desktop is installed, after EngineNotRunning's colon.</note>
       </trans-unit>
       <trans-unit id="WindowsContainersOnly">
         <source>Docker runs Windows containers: switch Docker Desktop to Linux containers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Docker führt Windows-Container aus: Stellen Sie Docker Desktop auf Linux-Container um</target>
+        <target state="translated" state-qualifier="leveraged-mt">Docker führt Windows-Container aus: Stelle Docker Desktop auf Linux-Container um</target>
         <note>The container engine's problem where Docker Desktop runs Windows containers.</note>
       </trans-unit>
       <trans-unit id="PodmanSocketDown">
@@ -978,7 +978,7 @@
       </trans-unit>
       <trans-unit id="PodmanNoComposeV2">
         <source>podman compose found no Docker Compose v2 to run: install docker-compose on the PATH or as Docker's CLI plugin (podman-compose does not serve)</source>
-        <target state="translated" state-qualifier="leveraged-mt">podman compose hat kein Docker Compose v2 zum Ausführen gefunden: Installieren Sie docker-compose im PATH oder als CLI-Plug-in von Docker (podman-compose genügt nicht)</target>
+        <target state="translated" state-qualifier="leveraged-mt">podman compose hat kein Docker Compose v2 zum Ausführen gefunden: Installiere docker-compose im PATH oder als CLI-Plug-in von Docker (podman-compose genügt nicht)</target>
         <note>The container engine's problem where Podman's own command finds no Docker Compose v2.</note>
       </trans-unit>
       <trans-unit id="NoComposeV2">

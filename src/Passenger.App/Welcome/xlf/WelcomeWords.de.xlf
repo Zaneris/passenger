@@ -9,7 +9,7 @@
       </trans-unit>
       <trans-unit id="Subtitle">
         <source>Version {version}. Start a new solution, open a solution, project, folder or file, or clone a repository.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Version {version}. Erstellen Sie eine neue Projektmappe, öffnen Sie eine Projektmappe, ein Projekt, einen Ordner oder eine Datei, oder klonen Sie ein Repository.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Version {version}. Erstelle eine neue Projektmappe, öffne eine Projektmappe, ein Projekt, einen Ordner oder eine Datei, oder klone ein Repository.</target>
         <note>The Welcome page's words under its title; {version} is Passenger's.</note>
       </trans-unit>
       <trans-unit id="NewSolution">
@@ -86,7 +86,7 @@
         <source>No recent solutions yet
 The solutions, projects and folders you open are listed here</source>
         <target state="translated" state-qualifier="leveraged-mt">Noch keine zuletzt verwendeten Projektmappen
-Die Projektmappen, Projekte und Ordner, die Sie öffnen, werden hier aufgeführt</target>
+Die Projektmappen, Projekte und Ordner, die du öffnest, werden hier aufgeführt</target>
         <note>The Welcome page's list before anything was opened.</note>
       </trans-unit>
       <trans-unit id="Missing">
@@ -136,12 +136,12 @@ Die Projektmappen, Projekte und Ordner, die Sie öffnen, werden hier aufgeführt
       </trans-unit>
       <trans-unit id="ChooseThemeContrast">
         <source>Your system asks for high contrast, so {contrast} shows while it does. Choose the theme for when it no longer asks, then dark or light. {place} changes either at any time.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ihr System verlangt hohen Kontrast, daher wird {contrast} angezeigt, solange es das tut. Wählen Sie das Design für die Zeit danach, dann dunkel oder hell. {place} ändert beides jederzeit.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Dein System verlangt hohen Kontrast, daher wird {contrast} angezeigt, solange es das tut. Wähle das Design für die Zeit danach, dann dunkel oder hell. {place} ändert beides jederzeit.</target>
         <note>The first start's theme question while the system asks for high contrast; {place} is where Settings changes it.</note>
       </trans-unit>
       <trans-unit id="ChooseTheme">
         <source>Choose a theme to begin, then dark or light. {place} changes either at any time.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie zu Beginn ein Design, dann dunkel oder hell. {place} ändert beides jederzeit.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle zu Beginn ein Design, dann dunkel oder hell. {place} ändert beides jederzeit.</target>
         <note>The first start's theme question; {place} is where Settings changes it.</note>
       </trans-unit>
       <trans-unit id="DarkOrLight">
@@ -166,12 +166,12 @@ Die Projektmappen, Projekte und Ordner, die Sie öffnen, werden hier aufgeführt
       </trans-unit>
       <trans-unit id="YourKeys">
         <source>Your keys</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ihre Tasten</target>
+        <target state="translated" state-qualifier="leveraged-mt">Deine Tasten</target>
         <note>The first start's keymap question's title.</note>
       </trans-unit>
       <trans-unit id="ChooseKeys">
         <source>Choose the keys your hands know. {keymap} changes them and any shortcut at any time, and {typing} turns Vim mode on or off.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie die Tasten, die Ihre Hände kennen. {keymap} ändert sie und jede Tastenkombination jederzeit, und {typing} schaltet den Vim-Modus ein oder aus.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle die Tasten, die deine Hände kennen. {keymap} ändert sie und jede Tastenkombination jederzeit, und {typing} schaltet den Vim-Modus ein oder aus.</target>
         <note>The first start's keymap question; {keymap} and {typing} are where Settings changes them.</note>
       </trans-unit>
       <trans-unit id="VisualStudioMacKeys">

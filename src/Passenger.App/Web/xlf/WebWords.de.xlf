@@ -4,22 +4,22 @@
     <body>
       <trans-unit id="NodeNotFound">
         <source>Node.js was not found on the PATH: install it, or name it in {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Node.js wurde im PATH nicht gefunden: Installieren Sie es, oder geben Sie es unter {place} an</target>
+        <target state="translated" state-qualifier="leveraged-mt">Node.js wurde im PATH nicht gefunden: Installiere es, oder gib es unter {place} an</target>
         <note>Why the web languages' servers, ESLint and Prettier cannot run; {place} is a place in Settings.</note>
       </trans-unit>
       <trans-unit id="NodeNotFoundChosen">
         <source>The folder runs on Node.js, as {chosen} says, and Node.js was not found on the PATH: install it, or name it in {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Ordner läuft unter Node.js, wie {chosen} angibt, und Node.js wurde im PATH nicht gefunden: Installieren Sie es, oder geben Sie es unter {place} an</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Ordner läuft unter Node.js, wie {chosen} angibt, und Node.js wurde im PATH nicht gefunden: Installiere es, oder gib es unter {place} an</target>
         <note>Why the web languages' servers cannot run; {chosen} is what chose the runtime (its package.json), {place} a place in Settings.</note>
       </trans-unit>
       <trans-unit id="RuntimeNotFound">
         <source>{runtime} was not found on the PATH: install it from {site}, or choose another runtime in {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{runtime} wurde im PATH nicht gefunden: Installieren Sie es von {site}, oder wählen Sie unter {place} eine andere Runtime</target>
+        <target state="translated" state-qualifier="leveraged-mt">{runtime} wurde im PATH nicht gefunden: Installiere es von {site}, oder wähle unter {place} eine andere Runtime</target>
         <note>Why the web languages' servers cannot run; {runtime} is Bun or Deno, {site} its web address, {place} a place in Settings.</note>
       </trans-unit>
       <trans-unit id="RuntimeNotFoundChosen">
         <source>The folder runs on {runtime}, as {chosen} says, and {runtime} was not found on the PATH: install it from {site}, or choose another runtime in {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Ordner läuft unter {runtime}, wie {chosen} angibt, und {runtime} wurde im PATH nicht gefunden: Installieren Sie es von {site}, oder wählen Sie unter {place} eine andere Runtime</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Ordner läuft unter {runtime}, wie {chosen} angibt, und {runtime} wurde im PATH nicht gefunden: Installiere es von {site}, oder wähle unter {place} eine andere Runtime</target>
         <note>Why the web languages' servers cannot run; {runtime} is Bun or Deno, {chosen} what chose it (its bun.lock), {site} its web address, {place} a place in Settings.</note>
       </trans-unit>
       <trans-unit id="NoNodeAt">
@@ -39,7 +39,7 @@
       </trans-unit>
       <trans-unit id="NeedsNode">
         <source>{what} needs Node.js {wanted}, and {path} is {version}: update it, or name a later one in {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{what} benötigt Node.js {wanted}, und {path} ist {version}: Aktualisieren Sie es, oder geben Sie unter {place} eine neuere Version an</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what} benötigt Node.js {wanted}, und {path} ist {version}: Aktualisiere es, oder gib unter {place} eine neuere Version an</target>
         <note>Why a server, ESLint or a package's script cannot run; {what} is what needs it (the TypeScript language server), {wanted} the versions it needs (18.0.0 or later), {place} a place in Settings.</note>
       </trans-unit>
       <trans-unit id="OrLater">
@@ -254,7 +254,7 @@
       </trans-unit>
       <trans-unit id="YamlNeedsHooks">
         <source>Passenger's part of the YAML language server needs Node.js's module.registerHooks, which Bun lacks: choose Node.js or Deno in {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Teil von Passenger für den YAML-Sprachserver benötigt module.registerHooks von Node.js, das Bun fehlt: Wählen Sie unter {place} Node.js oder Deno</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Teil von Passenger für den YAML-Sprachserver benötigt module.registerHooks von Node.js, das Bun fehlt: Wähle unter {place} Node.js oder Deno</target>
         <note>Why the YAML server cannot run on Bun; module.registerHooks is Node.js's function, {place} a place in Settings.</note>
       </trans-unit>
       <trans-unit id="EslintCannotCheck">
@@ -309,7 +309,7 @@
       </trans-unit>
       <trans-unit id="NpmHow">
         <source>it comes with Node.js: install Node.js again from https://nodejs.org</source>
-        <target state="translated" state-qualifier="leveraged-mt">es wird mit Node.js geliefert: Installieren Sie Node.js erneut von https://nodejs.org</target>
+        <target state="translated" state-qualifier="leveraged-mt">es wird mit Node.js geliefert: Installiere Node.js erneut von https://nodejs.org</target>
         <note>How to get npm, after why it cannot run.</note>
       </trans-unit>
       <trans-unit id="PnpmHow">
@@ -334,7 +334,7 @@
       </trans-unit>
       <trans-unit id="NoPrettierPackage">
         <source>no prettier package was found for {file}: install it (npm install), or name one in {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">für {file} wurde kein prettier-Paket gefunden: Installieren Sie es (npm install), oder geben Sie unter {place} eines an</target>
+        <target state="translated" state-qualifier="leveraged-mt">für {file} wurde kein prettier-Paket gefunden: Installiere es (npm install), oder gib unter {place} eines an</target>
         <note>Why Prettier did not format a file; {place} is a place in Settings.</note>
       </trans-unit>
       <trans-unit id="PrettierRunnerMissing">

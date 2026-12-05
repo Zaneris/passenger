@@ -4,7 +4,7 @@
     <body>
       <trans-unit id="RemoveRemoteAsks">
         <source>Remove the remote {remote}? {branches, plural, =0 {It has no branches here} one {Its # branch here goes with it} other {Its # branches here go with it}}{tracking, plural, =0 {} one {, and {tracked} tracks nothing from then on} other {, and {tracked} track nothing from then on}}. The repository at {url} keeps everything: adding the remote again and fetching brings its branches back.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Remote {remote} entfernen? {branches, plural, =0 {Hier hat es keine Branches} one {Sein # Branch hier wird mit entfernt} other {Seine # Branches hier werden mit entfernt}}{tracking, plural, =0 {} one {, und {tracked} verfolgt danach nichts mehr} other {, und {tracked} verfolgen danach nichts mehr}}. Das Repository unter {url} behält alles: Wenn Sie das Remote erneut hinzufügen und abrufen, kommen seine Branches zurück.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Remote {remote} entfernen? {branches, plural, =0 {Hier hat es keine Branches} one {Sein # Branch hier wird mit entfernt} other {Seine # Branches hier werden mit entfernt}}{tracking, plural, =0 {} one {, und {tracked} verfolgt danach nichts mehr} other {, und {tracked} verfolgen danach nichts mehr}}. Das Repository unter {url} behält alles: Wenn du das Remote erneut hinzufügst und abrufst, kommen seine Branches zurück.</target>
         <note>Remove Remote's question: {tracked} lists the local branches that track the remote's.</note>
       </trans-unit>
       <trans-unit id="RenamesRemote">
@@ -144,7 +144,7 @@
       </trans-unit>
       <trans-unit id="UnmergedBeforeUpdate">
         <source>Files are in conflict: resolve them, then update</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dateien sind in Konflikt: Lösen Sie sie auf und aktualisieren Sie dann</target>
+        <target state="translated" state-qualifier="leveraged-mt">Dateien sind in Konflikt: Löse sie auf und aktualisiere dann</target>
         <note>Why Update Project is refused: files in conflict.</note>
       </trans-unit>
       <trans-unit id="UpdatingBranch">
@@ -304,7 +304,7 @@
       </trans-unit>
       <trans-unit id="SshNeedsKey">
         <source>Signing with SSH needs a key: choose one, or type its file</source>
-        <target state="translated" state-qualifier="leveraged-mt">Signieren mit SSH erfordert einen Schlüssel: Wählen Sie einen aus, oder geben Sie seine Datei ein</target>
+        <target state="translated" state-qualifier="leveraged-mt">Signieren mit SSH erfordert einen Schlüssel: Wähle einen aus, oder gib seine Datei ein</target>
         <note>Commit Signing refused: no SSH key.</note>
       </trans-unit>
       <trans-unit id="NotSshKey">
@@ -314,7 +314,7 @@
       </trans-unit>
       <trans-unit id="SigningSetUp">
         <source>Commits {global, select, true {for all your repositories} other {for this repository}} are signed with {key}{every, select, true {} other { where Sign is checked}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Commits {global, select, true {für alle Ihre Repositorys} other {für dieses Repository}} werden mit {key} signiert{every, select, true {} other {, wenn „Signieren“ aktiviert ist}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Commits {global, select, true {für alle deine Repositorys} other {für dieses Repository}} werden mit {key} signiert{every, select, true {} other {, wenn „Signieren“ aktiviert ist}}</target>
         <note>What Commit Signing set up; {key} names the key.</note>
       </trans-unit>
       <trans-unit id="SigningNotSetUp">
@@ -429,7 +429,7 @@
       </trans-unit>
       <trans-unit id="UnstashedAgain">
         <source>{why}. Your changes were unstashed again</source>
-        <target state="translated" state-qualifier="leveraged-mt">{why}. Ihre Änderungen wurden wieder aus dem Stash zurückgeholt</target>
+        <target state="translated" state-qualifier="leveraged-mt">{why}. Deine Änderungen wurden wieder aus dem Stash zurückgeholt</target>
         <note>A checkout with the changes stashed first failed ({why}), and the changes were put back.</note>
       </trans-unit>
       <trans-unit id="NotUnstashedAgain">
@@ -449,7 +449,7 @@
       </trans-unit>
       <trans-unit id="RebaseDetached">
         <source>A detached head has no branch to rebase: check out a branch first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein losgelöster HEAD hat keinen Branch für ein Rebase: Checken Sie zuerst einen Branch aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ein losgelöster HEAD hat keinen Branch für ein Rebase: Checke zuerst einen Branch aus</target>
         <note>Why a rebase is refused: no branch is checked out.</note>
       </trans-unit>
       <trans-unit id="RebasedOn">
@@ -849,7 +849,7 @@
       </trans-unit>
       <trans-unit id="InConflictResolveFirst">
         <source>{name} is in conflict: resolve it first</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} steht in Konflikt: Lösen Sie ihn zuerst auf</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} steht in Konflikt: Löse ihn zuerst auf</target>
         <note>Why Stage or Unstage is refused: a chosen file is in conflict.</note>
       </trans-unit>
       <trans-unit id="FilesCount">
@@ -984,7 +984,7 @@
       </trans-unit>
       <trans-unit id="ResolveToContinue">
         <source>Resolve conflicts in order to continue rebase</source>
-        <target state="translated" state-qualifier="leveraged-mt">Lösen Sie die Konflikte auf, um den Rebase fortzusetzen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Löse die Konflikte auf, um den Rebase fortzusetzen</target>
         <note>Why Continue Rebase is refused: conflicts are left.</note>
       </trans-unit>
       <trans-unit id="MoveNotTaken">
@@ -1091,7 +1091,7 @@
         <source>Do you want to remove stash@'{'{index, number}'}'?
 "{message}"
 Undo brings it back while git keeps its commit.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Möchten Sie stash@'{'{index, number}'}' entfernen?
+        <target state="translated" state-qualifier="leveraged-mt">Möchtest du stash@'{'{index, number}'}' entfernen?
 „{message}“
 „Rückgängig“ stellt ihn wieder her, solange git seinen Commit behält.</target>
         <note>The question before a stash is dropped; {message} is the stash's message.</note>
@@ -1113,12 +1113,12 @@ Undo brings it back while git keeps its commit.</source>
       </trans-unit>
       <trans-unit id="YourVersion">
         <source>Your version</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ihre Version</target>
+        <target state="translated" state-qualifier="leveraged-mt">Deine Version</target>
         <note>A diff's right side: the file as it is.</note>
       </trans-unit>
       <trans-unit id="YourVersionReadOnly">
         <source>Your version (read-only)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ihre Version (schreibgeschützt)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Deine Version (schreibgeschützt)</target>
         <note>A diff's right side: the file as it is, not to be edited there.</note>
       </trans-unit>
       <trans-unit id="StageChange">
@@ -1163,7 +1163,7 @@ Undo brings it back while git keeps its commit.</source>
       </trans-unit>
       <trans-unit id="ChangedSinceFound">
         <source>The file changed since its differences were found: roll the change back again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Datei hat sich geändert, seit ihre Unterschiede ermittelt wurden: Setzen Sie die Änderung erneut zurück</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Datei hat sich geändert, seit ihre Unterschiede ermittelt wurden: Setze die Änderung erneut zurück</target>
         <note>Why a change was not rolled back: the file changed meanwhile.</note>
       </trans-unit>
       <trans-unit id="DiffClosed">
@@ -1348,7 +1348,7 @@ Undo brings it back while git keeps its commit.</source>
       </trans-unit>
       <trans-unit id="ExitUnapplied">
         <source>Are you sure you want to exit without applying changes?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Möchten Sie wirklich beenden, ohne die Änderungen zu übernehmen?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Möchtest du wirklich beenden, ohne die Änderungen zu übernehmen?</target>
         <note>Asked before the merge window closes unapplied.</note>
       </trans-unit>
       <trans-unit id="UnprocessedChanges">
@@ -1494,7 +1494,7 @@ Save changes and mark the conflict resolved anyway?</source>
       </trans-unit>
       <trans-unit id="PushKey">
         <source>{file}, which you push to {host} with</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file}, mit dem Sie an {host} pushen</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file}, mit dem du an {host} pushst</target>
         <note>Commit Signing's offered key: the SSH key the person pushes with.</note>
       </trans-unit>
       <trans-unit id="AgentKey">
@@ -1524,7 +1524,7 @@ Save changes and mark the conflict resolved anyway?</source>
       </trans-unit>
       <trans-unit id="AllRepositories">
         <source>All your repositories (your global git config)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle Ihre Repositorys (Ihre globale Git-Konfiguration)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Alle deine Repositorys (deine globale Git-Konfiguration)</target>
         <note>Commit Signing: set in the global git config.</note>
       </trans-unit>
       <trans-unit id="SignEveryCommit">
@@ -1554,27 +1554,27 @@ Save changes and mark the conflict resolved anyway?</source>
       </trans-unit>
       <trans-unit id="NoSshKeyFound">
         <source>No SSH key was found in ~/.ssh or an agent: type a key's file, or make one with ssh-keygen</source>
-        <target state="translated" state-qualifier="leveraged-mt">In ~/.ssh oder einem Agent wurde kein SSH-Schlüssel gefunden: Geben Sie die Datei eines Schlüssels ein, oder erstellen Sie einen mit ssh-keygen</target>
+        <target state="translated" state-qualifier="leveraged-mt">In ~/.ssh oder einem Agent wurde kein SSH-Schlüssel gefunden: Gib die Datei eines Schlüssels ein, oder erstelle einen mit ssh-keygen</target>
         <note>Commit Signing found no SSH key.</note>
       </trans-unit>
       <trans-unit id="NoCertificate">
         <source>gpgsm has no certificate to sign with, or is not installed: type a certificate's id</source>
-        <target state="translated" state-qualifier="leveraged-mt">gpgsm hat kein Zertifikat zum Signieren oder ist nicht installiert: Geben Sie die ID eines Zertifikats ein</target>
+        <target state="translated" state-qualifier="leveraged-mt">gpgsm hat kein Zertifikat zum Signieren oder ist nicht installiert: Gib die ID eines Zertifikats ein</target>
         <note>Commit Signing found no X.509 certificate.</note>
       </trans-unit>
       <trans-unit id="NoGpgKey">
         <source>gpg has no secret key, or is not installed: type a key's id, or leave it empty for the committer's own</source>
-        <target state="translated" state-qualifier="leveraged-mt">gpg hat keinen geheimen Schlüssel oder ist nicht installiert: Geben Sie die ID eines Schlüssels ein, oder lassen Sie das Feld für den eigenen Schlüssel des Committers leer</target>
+        <target state="translated" state-qualifier="leveraged-mt">gpg hat keinen geheimen Schlüssel oder ist nicht installiert: Gib die ID eines Schlüssels ein, oder lass das Feld für den eigenen Schlüssel des Committers leer</target>
         <note>Commit Signing found no GPG key.</note>
       </trans-unit>
       <trans-unit id="KeyListedIn">
         <source>Your public key is listed for your email in {file}, unless git's config names one already, so git shows your own signatures as good.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ihr öffentlicher Schlüssel wird für Ihre E-Mail-Adresse in {file} eingetragen, sofern die Git-Konfiguration nicht bereits eine Datei nennt, damit git Ihre eigenen Signaturen als gültig anzeigt.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Dein öffentlicher Schlüssel wird für deine E-Mail-Adresse in {file} eingetragen, sofern die Git-Konfiguration nicht bereits eine Datei nennt, damit git deine eigenen Signaturen als gültig anzeigt.</target>
         <note>Commit Signing: where an SSH key is listed as the person's; {file} is the global allowed signers file.</note>
       </trans-unit>
       <trans-unit id="KeyListedHere">
         <source>Your public key is listed for your email in the repository's own allowed_signers file (.git/allowed_signers), unless git's config names one already, so git shows your own signatures as good.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ihr öffentlicher Schlüssel wird für Ihre E-Mail-Adresse in der eigenen allowed_signers-Datei des Repositorys (.git/allowed_signers) eingetragen, sofern die Git-Konfiguration nicht bereits eine Datei nennt, damit git Ihre eigenen Signaturen als gültig anzeigt.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Dein öffentlicher Schlüssel wird für deine E-Mail-Adresse in der eigenen allowed_signers-Datei des Repositorys (.git/allowed_signers) eingetragen, sofern die Git-Konfiguration nicht bereits eine Datei nennt, damit git deine eigenen Signaturen als gültig anzeigt.</target>
         <note>Commit Signing: an SSH key listed as the person's in the repository's own file.</note>
       </trans-unit>
       <trans-unit id="CloneTitle">
@@ -1689,7 +1689,7 @@ Save changes and mark the conflict resolved anyway?</source>
       </trans-unit>
       <trans-unit id="ChooseRemoteFirst">
         <source>Choose a remote first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie zuerst ein Remote aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle zuerst ein Remote aus</target>
         <note>Why Edit or Remove Remote is greyed.</note>
       </trans-unit>
       <trans-unit id="AddRemoteTitle">
@@ -1704,7 +1704,7 @@ Save changes and mark the conflict resolved anyway?</source>
       </trans-unit>
       <trans-unit id="UrlMasked">
         <source>It holds a password or token, shown masked: type the whole URL to change it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sie enthält ein Kennwort oder Token, maskiert angezeigt: Geben Sie die ganze URL ein, um sie zu ändern.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Sie enthält ein Kennwort oder Token, maskiert angezeigt: Gib die ganze URL ein, um sie zu ändern.</target>
         <note>Edit Remote's note under a URL with a secret.</note>
       </trans-unit>
       <trans-unit id="FetchNow">
@@ -1744,12 +1744,12 @@ Save changes and mark the conflict resolved anyway?</source>
       </trans-unit>
       <trans-unit id="ChangeNameOrUrl">
         <source>Change its name or its URL first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ändern Sie zuerst seinen Namen oder seine URL</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ändere zuerst seinen Namen oder seine URL</target>
         <note>Why Edit Remote will not save: nothing changed.</note>
       </trans-unit>
       <trans-unit id="NameRemoteAndUrl">
         <source>Name the remote and give its URL.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Benennen Sie das Remote, und geben Sie seine URL an.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Benenne das Remote, und gib seine URL an.</target>
         <note>Add Remote's preview before anything is typed.</note>
       </trans-unit>
       <trans-unit id="NothingYet">
@@ -1764,7 +1764,7 @@ Save changes and mark the conflict resolved anyway?</source>
       </trans-unit>
       <trans-unit id="FetchesNow">
         <source>Fetches its branches now: they come under {place} in the Git log's branches, and nothing of yours changes.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ruft seine Branches jetzt ab: Sie erscheinen unter {place} in den Branches des Git-Verlaufs, und an Ihren Dateien ändert sich nichts.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ruft seine Branches jetzt ab: Sie erscheinen unter {place} in den Branches des Git-Verlaufs, und an deinen Dateien ändert sich nichts.</target>
         <note>Add Remote's preview, fetching; {place} is the remote's group in the Git log's branches (Remote | origin).</note>
       </trans-unit>
       <trans-unit id="FetchesNothingYet">
@@ -1974,17 +1974,17 @@ Save changes and mark the conflict resolved anyway?</source>
       </trans-unit>
       <trans-unit id="ChooseBranch">
         <source>Choose the branch to check out</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie den Branch zum Auschecken aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle den Branch zum Auschecken aus</target>
         <note>Why New Worktree will not create: no branch chosen.</note>
       </trans-unit>
       <trans-unit id="IsBranchAlready">
         <source>{branch} is a branch already: choose it as a branch there is</source>
-        <target state="translated" state-qualifier="leveraged-mt">{branch} ist bereits ein Branch: Wählen Sie ihn als vorhandenen Branch aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} ist bereits ein Branch: Wähle ihn als vorhandenen Branch aus</target>
         <note>Why New Worktree will not create: the new branch's name is taken.</note>
       </trans-unit>
       <trans-unit id="SayStartCommit">
         <source>Say which commit the branch starts from: a hash, a branch or HEAD</source>
-        <target state="translated" state-qualifier="leveraged-mt">Geben Sie an, bei welchem Commit der Branch beginnt: ein Hash, ein Branch oder HEAD</target>
+        <target state="translated" state-qualifier="leveraged-mt">Gib an, bei welchem Commit der Branch beginnt: ein Hash, ein Branch oder HEAD</target>
         <note>Why New Worktree will not create: no commit to start from.</note>
       </trans-unit>
       <trans-unit id="LookingUpCommit">
@@ -1999,12 +1999,12 @@ Save changes and mark the conflict resolved anyway?</source>
       </trans-unit>
       <trans-unit id="SayFolder">
         <source>Say which folder the worktree goes in</source>
-        <target state="translated" state-qualifier="leveraged-mt">Geben Sie an, in welchen Ordner der Worktree kommt</target>
+        <target state="translated" state-qualifier="leveraged-mt">Gib an, in welchen Ordner der Worktree kommt</target>
         <note>Why New Worktree will not create: no folder.</note>
       </trans-unit>
       <trans-unit id="WholePath">
         <source>Give the folder's whole path</source>
-        <target state="translated" state-qualifier="leveraged-mt">Geben Sie den vollständigen Pfad des Ordners an</target>
+        <target state="translated" state-qualifier="leveraged-mt">Gib den vollständigen Pfad des Ordners an</target>
         <note>Why New Worktree will not create: the folder's path is not whole.</note>
       </trans-unit>
       <trans-unit id="HoldsFiles">
@@ -2129,7 +2129,7 @@ Save changes and mark the conflict resolved anyway?</source>
       </trans-unit>
       <trans-unit id="SayCommitToTag">
         <source>Say which commit to tag: a hash, a branch or HEAD</source>
-        <target state="translated" state-qualifier="leveraged-mt">Geben Sie an, welcher Commit getaggt werden soll: ein Hash, ein Branch oder HEAD</target>
+        <target state="translated" state-qualifier="leveraged-mt">Gib an, welcher Commit getaggt werden soll: ein Hash, ein Branch oder HEAD</target>
         <note>Why New Tag will not create: no commit.</note>
       </trans-unit>
       <trans-unit id="LookingUpNameCommit">
@@ -2159,7 +2159,7 @@ Save changes and mark the conflict resolved anyway?</source>
       </trans-unit>
       <trans-unit id="NameTagAndCommit">
         <source>Name the tag, and say which commit it names.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Benennen Sie das Tag, und geben Sie an, welchen Commit es benennt.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Benenne das Tag, und gib an, welchen Commit es benennt.</target>
         <note>New Tag's preview before anything is typed.</note>
       </trans-unit>
       <trans-unit id="MakesTag">
@@ -2179,12 +2179,12 @@ Save changes and mark the conflict resolved anyway?</source>
       </trans-unit>
       <trans-unit id="KeepsMessageSigned">
         <source>Keeps the message, you as its tagger and the time with it; signs it with {key}, so whoever fetches it can check it is yours.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Speichert die Nachricht, Sie als Tagger und die Uhrzeit damit; signiert es mit {key}, damit jeder, der es abruft, prüfen kann, dass es von Ihnen ist.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Speichert die Nachricht, dich als Tagger und die Uhrzeit damit; signiert es mit {key}, damit jeder, der es abruft, prüfen kann, dass es von dir ist.</target>
         <note>New Tag's preview for a signed annotated tag.</note>
       </trans-unit>
       <trans-unit id="KeepsMessage">
         <source>Keeps the message, you as its tagger and the time with it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Speichert die Nachricht, Sie als Tagger und die Uhrzeit damit.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Speichert die Nachricht, dich als Tagger und die Uhrzeit damit.</target>
         <note>New Tag's preview for an annotated tag.</note>
       </trans-unit>
       <trans-unit id="PushesTagTo">
@@ -2269,7 +2269,7 @@ Save changes and mark the conflict resolved anyway?</source>
       </trans-unit>
       <trans-unit id="RebaseAbout">
         <source>Drag a commit to move it, and choose what happens to each: the history it makes shows beside them before anything runs.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ziehen Sie einen Commit, um ihn zu verschieben, und wählen Sie, was mit jedem geschieht: Der entstehende Verlauf wird daneben angezeigt, bevor etwas ausgeführt wird.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ziehe einen Commit, um ihn zu verschieben, und wähle, was mit jedem geschieht: Der entstehende Verlauf wird daneben angezeigt, bevor etwas ausgeführt wird.</target>
         <note>Interactive Rebase's explanation.</note>
       </trans-unit>
       <trans-unit id="NoCommitChosen">
@@ -2454,12 +2454,12 @@ Save changes and mark the conflict resolved anyway?</source>
       </trans-unit>
       <trans-unit id="ChooseFileInExplorer">
         <source>Choose a file in the Explorer</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie im Explorer eine Datei aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle im Explorer eine Datei aus</target>
         <note>Why an action on a file's history (Show History, Compare with…) is greyed in the Explorer: no file is chosen.</note>
       </trans-unit>
       <trans-unit id="ChooseFileOrFolderInExplorer">
         <source>Choose a file or folder in the Explorer</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie im Explorer eine Datei oder einen Ordner aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle im Explorer eine Datei oder einen Ordner aus</target>
         <note>Why Show History is greyed in the Explorer: no file or folder is chosen.</note>
       </trans-unit>
       <trans-unit id="HistoryOfLine">
@@ -2614,7 +2614,7 @@ Save changes and mark the conflict resolved anyway?</source>
       </trans-unit>
       <trans-unit id="UndoPutsYoursBack">
         <source>{said}: Undo puts yours back</source>
-        <target state="translated" state-qualifier="leveraged-mt">{said}: „Rückgängig“ stellt Ihre wieder her</target>
+        <target state="translated" state-qualifier="leveraged-mt">{said}: „Rückgängig“ stellt deine wieder her</target>
         <note>What Get from Branch or Tag came to: what it took and trashed, then that Undo puts the files back.</note>
       </trans-unit>
       <trans-unit id="GitBranchTip">
@@ -2731,7 +2731,7 @@ Klicken, um {branch} im Git-Fenster mit {upstream} zu vergleichen</target>
       </trans-unit>
       <trans-unit id="WorktreeShownElsewhere">
         <source>A window shows {name}: close it there first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Fenster zeigt {name}: Schließen Sie es dort zuerst</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ein Fenster zeigt {name}: Schließe es dort zuerst</target>
         <note>Why Remove Worktree is greyed: a window of Passenger has the worktree open.</note>
       </trans-unit>
       <trans-unit id="Bring">
@@ -2761,7 +2761,7 @@ Klicken, um {branch} im Git-Fenster mit {upstream} zu vergleichen</target>
       </trans-unit>
       <trans-unit id="UncommittedAsked">
         <source>Your changes to {count, plural, one {{name}} other {these # files}} are not committed. Bring them to {to}, stash them, or discard them?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ihre Änderungen an {count, plural, one {{name}} other {diesen # Dateien}} sind nicht committet. Nach {to} mitnehmen, stashen oder verwerfen?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Deine Änderungen an {count, plural, one {{name}} other {diesen # Dateien}} sind nicht committet. Nach {to} mitnehmen, stashen oder verwerfen?</target>
         <note>A checkout's question of uncommitted changes: {name} is the one file's name; {to} the branch checked out.</note>
       </trans-unit>
       <trans-unit id="CannotBringSentence">
@@ -2886,7 +2886,7 @@ Klicken, um {branch} im Git-Fenster mit {upstream} zu vergleichen</target>
       </trans-unit>
       <trans-unit id="ContinueRebaseAsked">
         <source>All conflicts have been resolved. Do you want to continue rebase?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Alle Konflikte wurden aufgelöst. Möchten Sie den Rebase fortsetzen?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Alle Konflikte wurden aufgelöst. Möchtest du den Rebase fortsetzen?</target>
         <note>The question, once a rebase's last conflict is resolved, whether to continue it.</note>
       </trans-unit>
       <trans-unit id="ContinueRebaseAnswer">
@@ -2906,7 +2906,7 @@ Klicken, um {branch} im Git-Fenster mit {upstream} zu vergleichen</target>
       </trans-unit>
       <trans-unit id="OnlyInYours">
         <source>{file} is only in yours, so there is nothing to merge: Accept Yours keeps it, Accept Theirs deletes it</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} gibt es nur in Ihrer Version, daher gibt es nichts zusammenzuführen: „Aktuelle übernehmen“ behält sie, „Eingehende übernehmen“ löscht sie</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} gibt es nur in deiner Version, daher gibt es nichts zusammenzuführen: „Aktuelle übernehmen“ behält sie, „Eingehende übernehmen“ löscht sie</target>
         <note>The status bar as a file in conflict that only your side has is chosen to merge.</note>
       </trans-unit>
       <trans-unit id="OnlyInTheirs">
@@ -3156,7 +3156,7 @@ Klicken, um {branch} im Git-Fenster mit {upstream} zu vergleichen</target>
       </trans-unit>
       <trans-unit id="WaitsForYou">
         <source>{agent} waits for you: {question}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{agent} wartet auf Sie: {question}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} wartet auf dich: {question}</target>
         <note>The status bar while git's question for an agent's call waits for the person: the agent and git's question's title.</note>
       </trans-unit>
       <trans-unit id="ReadingStashes">
@@ -3166,12 +3166,12 @@ Klicken, um {branch} im Git-Fenster mit {upstream} zu vergleichen</target>
       </trans-unit>
       <trans-unit id="HeadAndYours">
         <source>{file}: HEAD and your version</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file}: HEAD und Ihre Version</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: HEAD und deine Version</target>
         <note>The title of a diff of a submodule's change against the last commit.</note>
       </trans-unit>
       <trans-unit id="VersionAndYours">
         <source>{file}: {version} and your version</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file}: {version} und Ihre Version</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file}: {version} und deine Version</target>
         <note>The title of a diff of a file against a branch, tag or revision.</note>
       </trans-unit>
       <trans-unit id="FilesCompared">
@@ -3221,7 +3221,7 @@ Klicken, um {branch} im Git-Fenster mit {upstream} zu vergleichen</target>
       </trans-unit>
       <trans-unit id="ChooseOldestCommit">
         <source>Choose the oldest commit to rebase in the Git log first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie zuerst im Git-Verlauf den ältesten Commit für den Rebase aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle zuerst im Git-Verlauf den ältesten Commit für den Rebase aus</target>
         <note>Why Interactively Rebase from Here is greyed: no commit is chosen in the Git log.</note>
       </trans-unit>
       <trans-unit id="NoDiffHasKeys">
@@ -3311,12 +3311,12 @@ Klicken, um {branch} im Git-Fenster mit {upstream} zu vergleichen</target>
       </trans-unit>
       <trans-unit id="OpenedSinceDiff">
         <source>{file} was opened since its diff was shown: roll the change back there</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} wurde geöffnet, seit sein Diff angezeigt wurde: Setzen Sie die Änderung dort zurück</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} wurde geöffnet, seit sein Diff angezeigt wurde: Setze die Änderung dort zurück</target>
         <note>Why a diff's change was not put back in a file: it was opened since.</note>
       </trans-unit>
       <trans-unit id="ChangedSinceDiff">
         <source>{file} changed on disk since its diff read it: roll the change back again</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} hat sich auf dem Datenträger geändert, seit sein Diff es gelesen hat: Setzen Sie die Änderung erneut zurück</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} hat sich auf dem Datenträger geändert, seit sein Diff es gelesen hat: Setze die Änderung erneut zurück</target>
         <note>Why a diff's change was not put back in a file: it changed on disk since.</note>
       </trans-unit>
       <trans-unit id="OnlyWorkingTreeDiffStages">

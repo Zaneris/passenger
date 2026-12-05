@@ -34,12 +34,12 @@
       </trans-unit>
       <trans-unit id="NoGodotScene">
         <source>No scene of a Godot game is open: open a .tscn, or a script one of its nodes runs</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Szene eines Godot-Spiels ist geöffnet: Öffnen Sie eine .tscn oder ein Skript, das einer ihrer Knoten ausführt</target>
+        <target state="translated" state-qualifier="leveraged-mt">Keine Szene eines Godot-Spiels ist geöffnet: Öffne eine .tscn oder ein Skript, das einer ihrer Knoten ausführt</target>
         <note>The file shown is no Godot scene, nor a script a scene runs, of a Godot project the folder builds a game of.</note>
       </trans-unit>
       <trans-unit id="NoForm">
         <source>No form is open: open a Windows Forms form's or user control's code or its .Designer.cs</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Formular ist geöffnet: Öffnen Sie den Code eines Windows Forms-Formulars oder Benutzersteuerelements oder seine .Designer.cs</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kein Formular ist geöffnet: Öffne den Code eines Windows Forms-Formulars oder Benutzersteuerelements oder seine .Designer.cs</target>
         <note>A form's layout asked for of a file that is no Windows Forms form's.</note>
       </trans-unit>
       <trans-unit id="FormsDrawOnWindows">
@@ -59,7 +59,7 @@
       </trans-unit>
       <trans-unit id="WinUIXamlStopsNowhere">
         <source>WinUI compiles its XAML into the app as code that names none of its lines, so no breakpoint in it can stop: set one in the C# it calls</source>
-        <target state="translated" state-qualifier="leveraged-mt">WinUI kompiliert sein XAML als Code in die App, der keine seiner Zeilen nennt, daher kann kein Haltepunkt darin anhalten: Setzen Sie einen im C#-Code, den es aufruft</target>
+        <target state="translated" state-qualifier="leveraged-mt">WinUI kompiliert sein XAML als Code in die App, der keine seiner Zeilen nennt, daher kann kein Haltepunkt darin anhalten: Setze einen im C#-Code, den es aufruft</target>
         <note>A breakpoint in a debugged WinUI app's XAML file, which the debugger cannot bind.</note>
       </trans-unit>
       <trans-unit id="MauiXamlNotOnWindows">
@@ -69,12 +69,12 @@
       </trans-unit>
       <trans-unit id="NoFormDesign">
         <source>No form's design is shown: open a form's code or its .Designer.cs and show its design</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Formularentwurf wird angezeigt: Öffnen Sie den Code eines Formulars oder seine .Designer.cs, und zeigen Sie seinen Entwurf an</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kein Formularentwurf wird angezeigt: Öffne den Code eines Formulars oder seine .Designer.cs, und zeige seinen Entwurf an</target>
         <note>A design's action asked for while no form's design has the keys, or the Toolbox while none is shown.</note>
       </trans-unit>
       <trans-unit id="NoComponentChosen">
         <source>No component of the form is chosen: click one in its design</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Komponente des Formulars ist ausgewählt: Klicken Sie im Entwurf auf eine</target>
+        <target state="translated" state-qualifier="leveraged-mt">Keine Komponente des Formulars ist ausgewählt: Klicke im Entwurf auf eine</target>
         <note>A design's action on its chosen components while none is chosen.</note>
       </trans-unit>
       <trans-unit id="FormItselfStays">
@@ -114,7 +114,7 @@
       </trans-unit>
       <trans-unit id="DesignChangedMeanwhile">
         <source>The form's code changed while the designer worked: make the change again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Code des Formulars hat sich geändert, während der Designer arbeitete: Führen Sie die Änderung erneut aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Code des Formulars hat sich geändert, während der Designer arbeitete: Führe die Änderung erneut aus</target>
         <note>The form's code changed (or the designer started again) while the designer made an edit, which it then wrote nowhere.</note>
       </trans-unit>
       <trans-unit id="DesignChangesNothing">
@@ -134,7 +134,7 @@
       </trans-unit>
       <trans-unit id="FormNameIsItsClass">
         <source>The form's name is its class's: rename the class in its code</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Name des Formulars ist der seiner Klasse: Benennen Sie die Klasse in ihrem Code um</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Name des Formulars ist der seiner Klasse: Benenne die Klasse in ihrem Code um</target>
         <note>(Name) given to the form itself, whose name is its class's.</note>
       </trans-unit>
       <trans-unit id="NothingToUndo">
@@ -184,7 +184,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="RestoresUntrusted">
         <source>{template} restores the project it makes and cannot be told not to, which would run this folder's MSBuild files: trust the folder first</source>
-        <target state="translated" state-qualifier="leveraged-mt">{template} stellt das erstellte Projekt wieder her und lässt sich nicht davon abhalten, was die MSBuild-Dateien dieses Ordners ausführen würde: Vertrauen Sie dem Ordner zuerst</target>
+        <target state="translated" state-qualifier="leveraged-mt">{template} stellt das erstellte Projekt wieder her und lässt sich nicht davon abhalten, was die MSBuild-Dateien dieses Ordners ausführen würde: Vertraue dem Ordner zuerst</target>
         <note>A project template that restores what it makes, with no option to skip that, refused in a folder not trusted.</note>
       </trans-unit>
       <trans-unit id="TrustIsThePersons">
@@ -244,7 +244,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="CommitWithConflicts">
         <source>Resolve conflicts in order to commit</source>
-        <target state="translated" state-qualifier="leveraged-mt">Lösen Sie die Konflikte auf, um zu committen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Löse die Konflikte auf, um zu committen</target>
         <note>Git has files in conflict, which no commit takes as they are.</note>
       </trans-unit>
       <trans-unit id="NoFilesChosenToCommit">
@@ -349,7 +349,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NothingSelectedToFold">
         <source>Select what to fold first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie zuerst aus, was eingeklappt werden soll</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle zuerst aus, was eingeklappt werden soll</target>
         <note>Collapse Selection with nothing selected.</note>
       </trans-unit>
       <trans-unit id="NoBlockHere">
@@ -449,7 +449,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NothingToRunYet">
         <source>No run configurations: type a command line to run it in the Terminal</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Ausführungskonfigurationen: Geben Sie eine Befehlszeile ein, um sie im Terminal auszuführen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Keine Ausführungskonfigurationen: Gib eine Befehlszeile ein, um sie im Terminal auszuführen</target>
         <note>Run Anything with nothing typed in a folder with no run configuration.</note>
       </trans-unit>
       <trans-unit id="NothingCopied">
@@ -499,7 +499,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NoGameInPane">
         <source>No Godot game draws in the Game window: run one whose configuration starts it there</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Godot-Spiel wird im Fenster „Spiel“ gezeichnet: Führen Sie eines aus, dessen Konfiguration es dort startet</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kein Godot-Spiel wird im Fenster „Spiel“ gezeichnet: Führe eines aus, dessen Konfiguration es dort startet</target>
         <note>No game draws in the Game window for the keys to be handed to.</note>
       </trans-unit>
       <trans-unit id="GameHeadless">
@@ -534,7 +534,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="AgentInstallsAt">
         <source>An agent's own Passenger, which nobody is at, never installs software: ask the person, who does it with the banner over Passenger's window, or {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das eigene Passenger eines Agenten, an dem niemand sitzt, installiert nie Software: Fragen Sie die Person; sie erledigt es über das Banner über dem Passenger-Fenster oder über {place}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Das eigene Passenger eines Agenten, an dem niemand sitzt, installiert nie Software: Frage die Person; sie erledigt es über das Banner über dem Passenger-Fenster oder über {place}</target>
         <note>What an agent's ide_action of Install .NET SDK or Add .NET to the Shell's PATH is refused with; {place} is where Install .NET SDK is in the menus (Tools | Install .NET SDK).</note>
       </trans-unit>
       <trans-unit id="InstallIsThePersons">
@@ -544,7 +544,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="AgentChangesPathAt">
         <source>An agent never changes the person's shell PATH: ask the person, who does it with the banner over Passenger's window, or {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Agent ändert nie den PATH der Shell der Person: Fragen Sie die Person; sie erledigt es über das Banner über dem Passenger-Fenster oder über {place}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ein Agent ändert nie den PATH der Shell der Person: Frage die Person; sie erledigt es über das Banner über dem Passenger-Fenster oder über {place}</target>
         <note>An agent's Add .NET to the Shell's PATH: the person's shell is theirs to change; {place} is where that action is in the menus (Tools | Add .NET to the Shell's PATH).</note>
       </trans-unit>
       <trans-unit id="LooseWithoutSdk">
@@ -604,7 +604,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NoRunToCursorInXaml">
         <source>A line of XAML the program reads as it runs is no place Run to Cursor can stop at: put a breakpoint on it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eine XAML-Zeile, die das Programm zur Laufzeit liest, ist keine Stelle, an der „Ausführen bis Cursor“ anhalten kann: Setzen Sie einen Haltepunkt darauf</target>
+        <target state="translated" state-qualifier="leveraged-mt">Eine XAML-Zeile, die das Programm zur Laufzeit liest, ist keine Stelle, an der „Ausführen bis Cursor“ anhalten kann: Setze einen Haltepunkt darauf</target>
         <note>Run to Cursor asked in a XAML file the debugged program reads as it runs, whose breakpoints stand on the code that loads it rather than a line of its own.</note>
       </trans-unit>
       <trans-unit id="NothingToBuild">
@@ -634,17 +634,17 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NoUnityEditorOn">
         <source>No Unity Editor has {project} open: open the project in Unity first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Unity-Editor hat {project} geöffnet: Öffnen Sie das Projekt zuerst in Unity</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kein Unity-Editor hat {project} geöffnet: Öffne das Projekt zuerst in Unity</target>
         <note>A Unity action asked while no running Unity editor has the folder's project open: {project} the project's name.</note>
       </trans-unit>
       <trans-unit id="UnityEditorSilent">
         <source>The Unity Editor on {project} is not linked to this window: install Passenger's Unity package in the project (Tools), or let its External Script Editor be Visual Studio Code or Visual Studio, whose package's messages Passenger also sends</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Unity-Editor für {project} ist nicht mit diesem Fenster verknüpft: Installieren Sie das Unity-Paket von Passenger im Projekt (Extras), oder wählen Sie Visual Studio Code oder Visual Studio als seinen External Script Editor, deren Paketnachrichten Passenger ebenfalls sendet</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Unity-Editor für {project} ist nicht mit diesem Fenster verknüpft: Installiere das Unity-Paket von Passenger im Projekt (Extras), oder wähle Visual Studio Code oder Visual Studio als seinen External Script Editor, deren Paketnachrichten Passenger ebenfalls sendet</target>
         <note>A Unity action whose editor neither linked through Passenger's package nor answered the Visual Studio Editor package's message; Tools is Passenger's menu, External Script Editor Unity's setting.</note>
       </trans-unit>
       <trans-unit id="UnityStepNeedsPackage">
         <source>The Unity Editor on {project} plays through the Visual Studio Editor package's messages, which run no single frame: install Passenger's Unity package in the project (Tools) to step its Play mode</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Unity-Editor für {project} spielt über die Nachrichten des Pakets Visual Studio Editor, die keinen einzelnen Frame ausführen: Installieren Sie das Unity-Paket von Passenger im Projekt (Extras), um seinen Play-Modus Frame für Frame fortzusetzen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Unity-Editor für {project} spielt über die Nachrichten des Pakets Visual Studio Editor, die keinen einzelnen Frame ausführen: Installiere das Unity-Paket von Passenger im Projekt (Extras), um seinen Play-Modus Frame für Frame fortzusetzen</target>
         <note>Why Next Frame is greyed while the Unity Editor Passenger played is reached only through the Visual Studio Editor package, which pauses and resumes but cannot step a frame; Tools is Passenger's menu.</note>
       </trans-unit>
       <trans-unit id="UnityEditorIsPersons">
@@ -654,7 +654,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NoUnityEditorInstalled">
         <source>Unity {version}, which {project} was last opened with, is not installed where Unity Hub installs editors: install it with Unity Hub</source>
-        <target state="translated" state-qualifier="leveraged-mt">Unity {version}, mit dem {project} zuletzt geöffnet wurde, ist nicht dort installiert, wo Unity Hub Editoren installiert: Installieren Sie es mit Unity Hub</target>
+        <target state="translated" state-qualifier="leveraged-mt">Unity {version}, mit dem {project} zuletzt geöffnet wurde, ist nicht dort installiert, wo Unity Hub Editoren installiert: Installiere es mit Unity Hub</target>
         <note>Open in Unity Editor asked where the project's editor version is not installed: {version} the version (7000.0.0a22), {project} the Unity project's name; Unity Hub is Unity's installer.</note>
       </trans-unit>
       <trans-unit id="UnityEditorUnseen">
@@ -734,7 +734,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="DebuggingEnded">
         <source>Debugging {program} has ended: choose a program that is debugged in the Debug window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Debuggen von {program} ist beendet: Wählen Sie im Fenster „Debuggen“ ein Programm aus, das debuggt wird</target>
+        <target state="translated" state-qualifier="leveraged-mt">Das Debuggen von {program} ist beendet: Wähle im Fenster „Debuggen“ ein Programm aus, das debuggt wird</target>
         <note>A debugger's action asked of the chosen program while one is debugged, its own tab chosen after it ended.</note>
       </trans-unit>
       <trans-unit id="NotPaused">
@@ -759,12 +759,12 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NoReqnrollProject">
         <source>No Reqnroll or SpecFlow project's step definitions are read: open its .feature files, or wait for C# to load</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Schrittdefinitionen keines Reqnroll- oder SpecFlow-Projekts sind gelesen: Öffnen Sie seine .feature-Dateien, oder warten Sie, bis C# geladen ist</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Schrittdefinitionen keines Reqnroll- oder SpecFlow-Projekts sind gelesen: Öffne seine .feature-Dateien, oder warte, bis C# geladen ist</target>
         <note>No project of the folder is a Reqnroll or SpecFlow one whose bindings the C# server has read.</note>
       </trans-unit>
       <trans-unit id="NoFeature">
         <source>The editor shows no .feature file: open the feature to write the step into</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Editor zeigt keine .feature-Datei: Öffnen Sie das Feature, in das der Schritt geschrieben werden soll</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Editor zeigt keine .feature-Datei: Öffne das Feature, in das der Schritt geschrieben werden soll</target>
         <note>A step's phrase asked to be written where the editor shows no .feature file.</note>
       </trans-unit>
       <trans-unit id="NoStepChosen">
@@ -814,7 +814,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NoAspireCli">
         <source>{appHost} runs through the aspire CLI, which is not on the PATH: install Aspire 17 or later</source>
-        <target state="translated" state-qualifier="leveraged-mt">{appHost} läuft über die aspire-CLI, die nicht im PATH ist: Installieren Sie Aspire 17 oder höher</target>
+        <target state="translated" state-qualifier="leveraged-mt">{appHost} läuft über die aspire-CLI, die nicht im PATH ist: Installiere Aspire 17 oder höher</target>
         <note>An AppHost of another language than C#, which only the aspire CLI runs, where none is found.</note>
       </trans-unit>
       <trans-unit id="NoGoDebugger">
@@ -829,7 +829,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="BuiltUnlike">
         <source>{program} runs {project} built as {runs}, while the editor's code is read as the folder builds it, as {read}: Hot Reload would make its changes for code {program} does not run, so it applies none. Choose {runs} for the folder, or start {program} as the folder builds, to apply them</source>
-        <target state="translated" state-qualifier="leveraged-mt">{program} führt {project} aus, erstellt als {runs}, während der Code des Editors so gelesen wird, wie der Ordner ihn erstellt, als {read}: Hot Reload würde seine Änderungen für Code erstellen, den {program} nicht ausführt, daher wendet es keine an. Wählen Sie {runs} für den Ordner, oder starten Sie {program} so, wie der Ordner erstellt, um sie anzuwenden</target>
+        <target state="translated" state-qualifier="leveraged-mt">{program} führt {project} aus, erstellt als {runs}, während der Code des Editors so gelesen wird, wie der Ordner ihn erstellt, als {read}: Hot Reload würde seine Änderungen für Code erstellen, den {program} nicht ausführt, daher wendet es keine an. Wähle {runs} für den Ordner, oder starte {program} so, wie der Ordner erstellt, um sie anzuwenden</target>
         <note>Hot Reload asked of a program whose build (its project, or one it references) is of another configuration or platform than the one the language server reads the code as, the folder's: its edits would be made for other code.</note>
       </trans-unit>
       <trans-unit id="EngineNotRunning">
@@ -864,7 +864,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="WslcNoImageLoad">
         <source>the .NET SDK loads an image into Docker or Podman, not WSL Containers: publish it to a registry, then pull it with wslc</source>
-        <target state="translated" state-qualifier="leveraged-mt">das .NET SDK lädt ein Image in Docker oder Podman, nicht in WSL Containers: Veröffentlichen Sie es in einer Registry, und pullen Sie es dann mit wslc</target>
+        <target state="translated" state-qualifier="leveraged-mt">das .NET SDK lädt ein Image in Docker oder Podman, nicht in WSL Containers: Veröffentliche es in einer Registry, und pulle es dann mit wslc</target>
         <note>A container image published into the engine on WSL Containers: the .NET SDK loads one into Docker or Podman alone.</note>
       </trans-unit>
       <trans-unit id="Profiling">
@@ -879,12 +879,12 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NoDatabaseConnection">
         <source>Choose a database connection first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie zuerst eine Datenbankverbindung aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle zuerst eine Datenbankverbindung aus</target>
         <note>A database action with none of the explorer's connections chosen.</note>
       </trans-unit>
       <trans-unit id="NoDatabaseTable">
         <source>Choose a table or view first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie zuerst eine Tabelle oder Sicht aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle zuerst eine Tabelle oder Sicht aus</target>
         <note>Open Table Data with no table or view chosen in DB Deck, the databases' tool window.</note>
       </trans-unit>
       <trans-unit id="NoDatabaseOperation">
@@ -894,7 +894,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NoSqlFile">
         <source>Open a SQL file or console first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Öffnen Sie zuerst eine SQL-Datei oder Konsole</target>
+        <target state="translated" state-qualifier="leveraged-mt">Öffne zuerst eine SQL-Datei oder Konsole</target>
         <note>Run Statement with no SQL file shown.</note>
       </trans-unit>
       <trans-unit id="NoPlan">
@@ -904,7 +904,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NoSqlConsole">
         <source>Open a query console of a connection first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Öffnen Sie zuerst eine Abfragekonsole einer Verbindung</target>
+        <target state="translated" state-qualifier="leveraged-mt">Öffne zuerst eine Abfragekonsole einer Verbindung</target>
         <note>Query History, Explain Plan or a console's own action with no console of a connection shown.</note>
       </trans-unit>
       <trans-unit id="NoSqlStatement">
@@ -929,7 +929,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NoRowEdits">
         <source>{kind} changes rows by statements, not one by one: change them in a query console</source>
-        <target state="translated" state-qualifier="leveraged-mt">{kind} ändert Zeilen über Anweisungen, nicht einzeln: Ändern Sie sie in einer Abfragekonsole</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind} ändert Zeilen über Anweisungen, nicht einzeln: Ändere sie in einer Abfragekonsole</target>
         <note>A table's changes, or an import, on a database that writes no row by its key.</note>
       </trans-unit>
       <trans-unit id="NoDuckDbEngine">
@@ -954,12 +954,12 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="DuckDbHeldWider">
         <source>{database} is open in another window, reaching files of another folder: close its consoles and tables there first</source>
-        <target state="translated" state-qualifier="leveraged-mt">{database} ist in einem anderen Fenster geöffnet und reicht dort an Dateien eines anderen Ordners: Schließen Sie zuerst dort seine Konsolen und Tabellen</target>
+        <target state="translated" state-qualifier="leveraged-mt">{database} ist in einem anderen Fenster geöffnet und reicht dort an Dateien eines anderen Ordners: Schließe zuerst dort seine Konsolen und Tabellen</target>
         <note>A DuckDB connection in DB Deck, the databases' tool window, not opened because another window of Passenger holds the same DuckDB database open, reaching files of another folder (or of this one where this one is no longer trusted). {database} the database file's name.</note>
       </trans-unit>
       <trans-unit id="DuckDbSettingRefused">
         <source>DuckDB was not opened with its {setting} setting, which Passenger holds itself: take it out of the connection string</source>
-        <target state="translated" state-qualifier="leveraged-mt">DuckDB wurde nicht mit seiner Einstellung {setting} geöffnet, die Passenger selbst festlegt: Entfernen Sie sie aus der Verbindungszeichenfolge</target>
+        <target state="translated" state-qualifier="leveraged-mt">DuckDB wurde nicht mit seiner Einstellung {setting} geöffnet, die Passenger selbst festlegt: Entferne sie aus der Verbindungszeichenfolge</target>
         <note>A DuckDB connection in DB Deck, the databases' tool window, not opened because its connection string gives a setting of DuckDB's that Passenger sets itself, holding what DuckDB may reach. {setting} the setting's name as written (log_query_path).</note>
       </trans-unit>
       <trans-unit id="DuckDbLinkOutside">
@@ -969,7 +969,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="AgentWroteConnection">
         <source>{connection} was found in a file an agent wrote, so it may reach a server the agent chose with your credentials: an agent connects it only once you have connected it in DB Deck yourself</source>
-        <target state="translated" state-qualifier="leveraged-mt">{connection} wurde in einer Datei gefunden, die ein Agent geschrieben hat, und kann daher mit Ihren Anmeldedaten einen vom Agenten gewählten Server erreichen: Ein Agent verbindet sie erst, nachdem Sie sie selbst in DB Deck verbunden haben</target>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} wurde in einer Datei gefunden, die ein Agent geschrieben hat, und kann daher mit deinen Anmeldedaten einen vom Agenten gewählten Server erreichen: Ein Agent verbindet sie erst, nachdem du sie selbst in DB Deck verbunden hast</target>
         <note>An AI agent's connection to a database in DB Deck, the databases' tool window, refused because the connection string was found in a file (appsettings.json, a launch profile, a compose file) an agent's edit wrote, until the person connects it themselves. {connection} the connection's name.</note>
       </trans-unit>
       <trans-unit id="NotSql">
@@ -979,7 +979,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NoRedisKey">
         <source>Choose a Redis key first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie zuerst einen Redis-Schlüssel aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle zuerst einen Redis-Schlüssel aus</target>
         <note>Set Time to Live with no Redis key chosen in the explorer or shown among the editors.</note>
       </trans-unit>
       <trans-unit id="NoTimeToLive">
@@ -989,7 +989,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="KeyGone">
         <source>{key} is gone: read its database again</source>
-        <target state="translated" state-qualifier="leveraged-mt">{key} ist weg: Lesen Sie seine Datenbank erneut</target>
+        <target state="translated" state-qualifier="leveraged-mt">{key} ist weg: Lies seine Datenbank erneut</target>
         <note>A Redis key's time to live set where the key is gone (it expired, or another deleted it).</note>
       </trans-unit>
       <trans-unit id="ItemLacksKey">
@@ -999,17 +999,17 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="ItemChanged">
         <source>An item of {table} changed since it was read, so nothing was written: read the table again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Element von {table} hat sich seit dem Lesen geändert, daher wurde nichts geschrieben: Lesen Sie die Tabelle erneut</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ein Element von {table} hat sich seit dem Lesen geändert, daher wurde nichts geschrieben: Lies die Tabelle erneut</target>
         <note>A DynamoDB table's changes, refused whole as an item they change no longer stands as it was read.</note>
       </trans-unit>
       <trans-unit id="NoAwsProfile">
         <source>No AWS profile {profile} in your AWS credentials or config files</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein AWS-Profil {profile} in Ihren AWS-Anmeldeinformations- oder Konfigurationsdateien</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kein AWS-Profil {profile} in deinen AWS-Anmeldeinformations- oder Konfigurationsdateien</target>
         <note>A DynamoDB connection naming an AWS profile the person's AWS files hold none of.</note>
       </trans-unit>
       <trans-unit id="NoCloudSignIn">
         <source>{kind} on AWS takes no IAM authentication: sign in by a Secrets Manager secret or a password</source>
-        <target state="translated" state-qualifier="leveraged-mt">{kind} auf AWS akzeptiert keine IAM-Authentifizierung: Melden Sie sich über ein Geheimnis aus Secrets Manager oder ein Kennwort an</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind} auf AWS akzeptiert keine IAM-Authentifizierung: Melde dich über ein Geheimnis aus Secrets Manager oder ein Kennwort an</target>
         <note>A kind of database a cloud sign-in does not sign in to.</note>
       </trans-unit>
       <trans-unit id="NoEntraSignIn">
@@ -1019,17 +1019,17 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NoAwsRegion">
         <source>{host} names no AWS region, nor does the profile: give the region in the connection's settings</source>
-        <target state="translated" state-qualifier="leveraged-mt">{host} nennt keine AWS-Region, das Profil auch nicht: Geben Sie die Region in den Einstellungen der Verbindung an</target>
+        <target state="translated" state-qualifier="leveraged-mt">{host} nennt keine AWS-Region, das Profil auch nicht: Gib die Region in den Einstellungen der Verbindung an</target>
         <note>A cloud sign-in that names no region, to a host that names none either.</note>
       </trans-unit>
       <trans-unit id="NoIamUser">
         <source>IAM authentication signs in as the database user the connection names: give its user</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die IAM-Authentifizierung meldet sich als der Datenbankbenutzer an, den die Verbindung nennt: Geben Sie den Benutzer an</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die IAM-Authentifizierung meldet sich als der Datenbankbenutzer an, den die Verbindung nennt: Gib den Benutzer an</target>
         <note>IAM authentication signs in as the connection's own user, which it names none of.</note>
       </trans-unit>
       <trans-unit id="NoRedshiftCluster">
         <source>{host} names no Redshift cluster or workgroup: give its name in the connection's cloud sign-in</source>
-        <target state="translated" state-qualifier="leveraged-mt">{host} nennt keinen Redshift-Cluster und keine Arbeitsgruppe: Geben Sie den Namen in der Cloudanmeldung der Verbindung an</target>
+        <target state="translated" state-qualifier="leveraged-mt">{host} nennt keinen Redshift-Cluster und keine Arbeitsgruppe: Gib den Namen in der Cloudanmeldung der Verbindung an</target>
         <note>Redshift's IAM sign-in to a host that names no cluster or workgroup, with none given.</note>
       </trans-unit>
       <trans-unit id="RedshiftRefusedIam">
@@ -1054,7 +1054,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="AwsSignInNeeded">
         <source>AWS profile {profile} signs in through IAM Identity Center and has no sign-in that holds: choose Sign In… on its connection's menu</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das AWS-Profil {profile} meldet sich über IAM Identity Center an und hat keine gültige Anmeldung: Wählen Sie „Anmelden…“ im Menü seiner Verbindung</target>
+        <target state="translated" state-qualifier="leveraged-mt">Das AWS-Profil {profile} meldet sich über IAM Identity Center an und hat keine gültige Anmeldung: Wähle „Anmelden…“ im Menü seiner Verbindung</target>
         <note>An AWS profile that signs in through IAM Identity Center has no sign-in that holds.</note>
       </trans-unit>
       <trans-unit id="NoSchemaDiagram">
@@ -1069,7 +1069,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="AzureAccountUnchosen">
         <source>Several Microsoft Entra ID accounts are signed in: choose the connection's account in its settings</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mehrere Microsoft Entra ID-Konten sind angemeldet: Wählen Sie das Konto der Verbindung in ihren Einstellungen aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">Mehrere Microsoft Entra ID-Konten sind angemeldet: Wähle das Konto der Verbindung in ihren Einstellungen aus</target>
         <note>A connection that names no Microsoft Entra ID account, with several signed in.</note>
       </trans-unit>
       <trans-unit id="AzureRefused">
@@ -1084,7 +1084,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="KeyChanged">
         <source>{key} changed since it was read, so nothing was written: read it again</source>
-        <target state="translated" state-qualifier="leveraged-mt">{key} hat sich seit dem Lesen geändert, daher wurde nichts geschrieben: Lesen Sie ihn erneut</target>
+        <target state="translated" state-qualifier="leveraged-mt">{key} hat sich seit dem Lesen geändert, daher wurde nichts geschrieben: Lies ihn erneut</target>
         <note>A Redis key's changes, refused whole as a value they change no longer stands as it was read.</note>
       </trans-unit>
       <trans-unit id="StreamEntriesFixed">
@@ -1094,12 +1094,12 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NoCosmosDatabase">
         <source>{connection} names no database: add Database=… to its connection string to query its containers</source>
-        <target state="translated" state-qualifier="leveraged-mt">{connection} nennt keine Datenbank: Fügen Sie Database=… zu ihrer Verbindungszeichenfolge hinzu, um ihre Container abzufragen</target>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} nennt keine Datenbank: Füge Database=… zu ihrer Verbindungszeichenfolge hinzu, um ihre Container abzufragen</target>
         <note>A Cosmos DB console of a connection that names no database, whose containers it would query.</note>
       </trans-unit>
       <trans-unit id="ConsoleOfAnother">
         <source>A {language} file does not run against {kind}: open a console of the connection</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eine {language}-Datei läuft nicht auf {kind}: Öffnen Sie eine Konsole der Verbindung</target>
+        <target state="translated" state-qualifier="leveraged-mt">Eine {language}-Datei läuft nicht auf {kind}: Öffne eine Konsole der Verbindung</target>
         <note>A console's file run against a connection whose queries are in another language: MongoDB's shell or Redis's commands on SQL's databases, or SQL on MongoDB or Redis.</note>
       </trans-unit>
       <trans-unit id="NoSchemaReads">
@@ -1114,12 +1114,12 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NoDefinition">
         <source>The database gives no definition of {name}: read it again in DB Deck</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Datenbank liefert keine Definition von {name}: Lesen Sie sie im DB-Deck erneut</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Datenbank liefert keine Definition von {name}: Lies sie im DB-Deck erneut</target>
         <note>Show DDL, or a script made from it, of an object its database gives no definition of (dropped since it was read). DB Deck is the databases' tool window, named as its title is.</note>
       </trans-unit>
       <trans-unit id="NoDatabaseObject">
         <source>Choose a table, view, routine, trigger, index or column first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie zuerst eine Tabelle, Sicht, Routine, einen Trigger, Index oder eine Spalte aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle zuerst eine Tabelle, Sicht, Routine, einen Trigger, Index oder eine Spalte aus</target>
         <note>Show DDL or a script with no table, view, routine, trigger, index or column chosen in DB Deck, the databases' tool window.</note>
       </trans-unit>
       <trans-unit id="NoPrimaryKey">
@@ -1169,7 +1169,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NoRowChosen">
         <source>Choose a row first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie zuerst eine Zeile aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle zuerst eine Zeile aus</target>
         <note>Delete Rows with no row chosen in a table that may change.</note>
       </trans-unit>
       <trans-unit id="UnderWay">
@@ -1204,7 +1204,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="TransactionOpen">
         <source>Commit or roll back the open transaction first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Committen Sie die geöffnete Transaktion zuerst, oder setzen Sie sie zurück</target>
+        <target state="translated" state-qualifier="leveraged-mt">Committe die geöffnete Transaktion zuerst, oder setze sie zurück</target>
         <note>A change of a console's commit, or of its connection, while its transaction is open.</note>
       </trans-unit>
       <trans-unit id="NoInsertTable">
@@ -1214,22 +1214,22 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NoTableCells">
         <source>Choose a table's cells first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie zuerst Zellen einer Tabelle aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle zuerst Zellen einer Tabelle aus</target>
         <note>Copy As with no table's cells having the keys.</note>
       </trans-unit>
       <trans-unit id="NothingToExport">
         <source>Choose a table or view, or show a table's data or a console's result, first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie zuerst eine Tabelle oder Sicht aus, oder zeigen Sie die Daten einer Tabelle oder das Ergebnis einer Konsole an</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle zuerst eine Tabelle oder Sicht aus, oder zeige die Daten einer Tabelle oder das Ergebnis einer Konsole an</target>
         <note>Export Data with no table or view chosen, no table shown and no result of a console's shown.</note>
       </trans-unit>
       <trans-unit id="NoExportFile">
         <source>Name the file to write</source>
-        <target state="translated" state-qualifier="leveraged-mt">Benennen Sie die zu schreibende Datei</target>
+        <target state="translated" state-qualifier="leveraged-mt">Benenne die zu schreibende Datei</target>
         <note>Export Data with no file named to write.</note>
       </trans-unit>
       <trans-unit id="NoInsertTableNamed">
         <source>Name the table the inserts go into</source>
-        <target state="translated" state-qualifier="leveraged-mt">Benennen Sie die Tabelle, in die die INSERTs gehen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Benenne die Tabelle, in die die INSERTs gehen</target>
         <note>Export Data as SQL inserts with no table named for them to go into.</note>
       </trans-unit>
       <trans-unit id="NoFolderThere">
@@ -1239,12 +1239,12 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="SshHostKeyUnknown">
         <source>{host}'s SSH host key is not trusted yet: edit the connection to see and trust it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dem SSH-Hostschlüssel von {host} wird noch nicht vertraut: Bearbeiten Sie die Verbindung, um ihn zu sehen und ihm zu vertrauen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Dem SSH-Hostschlüssel von {host} wird noch nicht vertraut: Bearbeite die Verbindung, um ihn zu sehen und ihm zu vertrauen</target>
         <note>A connection's SSH tunnel whose bastion gave a host key the person has not trusted.</note>
       </trans-unit>
       <trans-unit id="SshHostKeyChanged">
         <source>{host}'s SSH host key changed to {seen} since it was trusted, so nothing was sent: edit the connection to trust the new key if its administrator changed it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der SSH-Hostschlüssel von {host} hat sich seit dem Vertrauen in {seen} geändert, daher wurde nichts gesendet: Bearbeiten Sie die Verbindung, um dem neuen Schlüssel zu vertrauen, falls der Administrator ihn geändert hat</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der SSH-Hostschlüssel von {host} hat sich seit dem Vertrauen in {seen} geändert, daher wurde nichts gesendet: Bearbeite die Verbindung, um dem neuen Schlüssel zu vertrauen, falls der Administrator ihn geändert hat</target>
         <note>A connection's SSH tunnel whose bastion gave another host key than the one the person trusted.</note>
       </trans-unit>
       <trans-unit id="SshUnreachable">
@@ -1259,27 +1259,27 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NoSshHost">
         <source>Name the SSH host and its user</source>
-        <target state="translated" state-qualifier="leveraged-mt">Benennen Sie den SSH-Host und seinen Benutzer</target>
+        <target state="translated" state-qualifier="leveraged-mt">Benenne den SSH-Host und seinen Benutzer</target>
         <note>A connection through an SSH tunnel with no bastion, or no user on it, named.</note>
       </trans-unit>
       <trans-unit id="NoColumnImported">
         <source>Choose a column of the table for at least one of the file's columns</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie für mindestens eine Spalte der Datei eine Spalte der Tabelle aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle für mindestens eine Spalte der Datei eine Spalte der Tabelle aus</target>
         <note>Import Data with none of the file's columns going into the table.</note>
       </trans-unit>
       <trans-unit id="NoImportFile">
         <source>Name the file to read</source>
-        <target state="translated" state-qualifier="leveraged-mt">Benennen Sie die zu lesende Datei</target>
+        <target state="translated" state-qualifier="leveraged-mt">Benenne die zu lesende Datei</target>
         <note>Import Data with no file named to read.</note>
       </trans-unit>
       <trans-unit id="NoNewTableNamed">
         <source>Name the new table</source>
-        <target state="translated" state-qualifier="leveraged-mt">Benennen Sie die neue Tabelle</target>
+        <target state="translated" state-qualifier="leveraged-mt">Benenne die neue Tabelle</target>
         <note>Import Data into a new table with no name for it.</note>
       </trans-unit>
       <trans-unit id="NothingToImportInto">
         <source>Choose a connection, database, schema or table to import into first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie zuerst eine Verbindung, Datenbank, ein Schema oder eine Tabelle zum Importieren aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle zuerst eine Verbindung, Datenbank, ein Schema oder eine Tabelle zum Importieren aus</target>
         <note>Import Data with nothing chosen to import into: no connection, database, schema or table.</note>
       </trans-unit>
       <trans-unit id="ImportNotRead">
@@ -1294,7 +1294,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NoEfContext">
         <source>List the project's contexts first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Listen Sie zuerst die Kontexte des Projekts auf</target>
+        <target state="translated" state-qualifier="leveraged-mt">Liste zuerst die Kontexte des Projekts auf</target>
         <note>A Migrations action on a context before the project's contexts were listed.</note>
       </trans-unit>
       <trans-unit id="NoDatabaseOf">
@@ -1309,7 +1309,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NoRequestCommand">
         <source>Choose a database command in the Requests window first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie zuerst im Fenster „Anforderungen“ einen Datenbankbefehl aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle zuerst im Fenster „Anforderungen“ einen Datenbankbefehl aus</target>
         <note>A Requests action on a command with none chosen.</note>
       </trans-unit>
       <trans-unit id="NoCommandDatabase">
@@ -1319,12 +1319,12 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NoConnectionReaching">
         <source>No connection in DB Deck reaches {database} at {at}: add one with New Database Connection…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Verbindung im DB-Deck erreicht {database} unter {at}: Fügen Sie eine hinzu über Neue Datenbankverbindung…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Keine Verbindung im DB-Deck erreicht {database} unter {at}: Füge eine hinzu über Neue Datenbankverbindung…</target>
         <note>A command's database that no connection of DB Deck, the databases' tool window named as its title is, reaches.</note>
       </trans-unit>
       <trans-unit id="NoEfConnection">
         <source>Nothing tells {context}'s connection string in the {environment} environment: name it in the startup project's settings or its run's ConnectionStrings__ variables</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nichts nennt die Verbindungszeichenfolge von {context} in der Umgebung {environment}: Nennen Sie sie in den Einstellungen des Startprojekts oder in den ConnectionStrings__-Variablen seiner Ausführung</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nichts nennt die Verbindungszeichenfolge von {context} in der Umgebung {environment}: Nenne sie in den Einstellungen des Startprojekts oder in den ConnectionStrings__-Variablen seiner Ausführung</target>
         <note>A context's database asked for where nothing tells the connection it uses.</note>
       </trans-unit>
       <trans-unit id="NoOutputFolder">
@@ -1334,12 +1334,12 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="PausedInDebugger">
         <source>{program} is paused in the debugger: continue it to {doing, select, profile {profile} heap {take a memory snapshot} snapshot {get its snapshot} metrics {read its metrics} other {go on}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{program} ist im Debugger angehalten: Setzen Sie es fort, um {doing, select, profile {ein Profil zu erstellen} heap {eine Speichermomentaufnahme zu erstellen} snapshot {seine Momentaufnahme abzurufen} metrics {seine Metriken zu lesen} other {weiterzumachen}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{program} ist im Debugger angehalten: Setze es fort, um {doing, select, profile {ein Profil zu erstellen} heap {eine Speichermomentaufnahme zu erstellen} snapshot {seine Momentaufnahme abzurufen} metrics {seine Metriken zu lesen} other {weiterzumachen}}</target>
         <note>Why a program cannot be profiled, its memory snapshot taken or got, or its metrics read (doing: profile, heap, snapshot or metrics), now: the debugger holds it paused, and its runtime answers the profiler only as it runs.</note>
       </trans-unit>
       <trans-unit id="NotChromium">
         <source>{where} names {program}, which is no Chromium browser, and only a Chromium browser debugs them: name Chrome, Edge, Chromium or Brave there to debug them</source>
-        <target state="translated" state-qualifier="leveraged-mt">{where} nennt {program}, das kein Chromium-Browser ist, und nur ein Chromium-Browser debuggt sie: Nennen Sie dort Chrome, Edge, Chromium oder Brave, um sie zu debuggen</target>
+        <target state="translated" state-qualifier="leveraged-mt">{where} nennt {program}, das kein Chromium-Browser ist, und nur ein Chromium-Browser debuggt sie: Nenne dort Chrome, Edge, Chromium oder Brave, um sie zu debuggen</target>
         <note>Why a Blazor app's WebAssembly half is not debugged in the browser a run names (where, a place in words that begins a sentence): program is known to be no Chromium browser, the one kind .NET's browser debug proxy drives.</note>
       </trans-unit>
       <trans-unit id="MetricsWhilePaused">
@@ -1359,12 +1359,12 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="RemovedAloneFromSolution">
         <source>Delete moves several files and folders to the Trash at once, but {name} only leaves the solution, its files staying on disk: choose it alone to remove it</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Löschen“ verschiebt mehrere Dateien und Ordner auf einmal in den Papierkorb, aber {name} verlässt nur die Projektmappe, und seine Dateien bleiben auf dem Datenträger: Wählen Sie es allein aus, um es zu entfernen</target>
+        <target state="translated" state-qualifier="leveraged-mt">„Löschen“ verschiebt mehrere Dateien und Ordner auf einmal in den Papierkorb, aber {name} verlässt nur die Projektmappe, und seine Dateien bleiben auf dem Datenträger: Wähle es allein aus, um es zu entfernen</target>
         <note>A project Delete only takes out of the solution, its files staying on disk, chosen with others, which Delete moves to the Trash at once: Remove takes it chosen alone, asking its own questions.</note>
       </trans-unit>
       <trans-unit id="RemovedAlone">
         <source>Delete moves several files and folders to the Trash at once, but {name} only leaves {from}, its files staying on disk: choose it alone to remove it</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Löschen“ verschiebt mehrere Dateien und Ordner auf einmal in den Papierkorb, aber {name} verlässt nur {from}, und seine Dateien bleiben auf dem Datenträger: Wählen Sie es allein aus, um es zu entfernen</target>
+        <target state="translated" state-qualifier="leveraged-mt">„Löschen“ verschiebt mehrere Dateien und Ordner auf einmal in den Papierkorb, aber {name} verlässt nur {from}, und seine Dateien bleiben auf dem Datenträger: Wähle es allein aus, um es zu entfernen</target>
         <note>A row Delete only takes out of the solution or a project, its files staying on disk, chosen with others, which Delete moves to the Trash at once: Remove takes it chosen alone, asking its own questions.</note>
       </trans-unit>
       <trans-unit id="ReplacesItsFolder">
@@ -1409,12 +1409,12 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="MergeSideReadOnly">
         <source>A merge's sides are read-only: edit the result between them</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Seiten eines Merges sind schreibgeschützt: Bearbeiten Sie das Ergebnis dazwischen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Seiten eines Merges sind schreibgeschützt: Bearbeite das Ergebnis dazwischen</target>
         <note>A merge's own sides, which it takes changes from into the result between them.</note>
       </trans-unit>
       <trans-unit id="PreviewReadOnly">
         <source>The preview is read-only: open its file to change it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Vorschau ist schreibgeschützt: Öffnen Sie ihre Datei, um sie zu ändern</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Vorschau ist schreibgeschützt: Öffne ihre Datei, um sie zu ändern</target>
         <note>A few lines shown of a file (a usage's, a search's match, a place gone to), not the file itself.</note>
       </trans-unit>
       <trans-unit id="TextReadOnly">
@@ -1429,7 +1429,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NothingToRead">
         <source>Nothing here to read as text: put the keys in the editor, the terminal, a diff, the Tests window, Problems or the status bar</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hier gibt es nichts als Text zu lesen: Setzen Sie den Tastaturfokus in den Editor, das Terminal, einen Diff, das Fenster „Tests“, „Probleme“ oder die Statusleiste</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hier gibt es nichts als Text zu lesen: Setze den Tastaturfokus in den Editor, das Terminal, einen Diff, das Fenster „Tests“, „Probleme“ oder die Statusleiste</target>
         <note>Read as Text where the keys are on nothing that says anything as text.</note>
       </trans-unit>
       <trans-unit id="NothingAtCaret">
@@ -1444,7 +1444,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="ChangedSinceRead">
         <source>{file} changed after Passenger read it, so the places found there may be where they were before: nothing was changed; try again in a moment</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} hat sich geändert, nachdem Passenger es gelesen hat, daher könnten die dort gefundenen Stellen noch die früheren sein: Nichts wurde geändert; versuchen Sie es gleich erneut</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} hat sich geändert, nachdem Passenger es gelesen hat, daher könnten die dort gefundenen Stellen noch die früheren sein: Nichts wurde geändert; versuche es gleich erneut</target>
         <note>Why edits found in a file as Passenger read it are not made once the file is another text.</note>
       </trans-unit>
       <trans-unit id="NotRenamed">
@@ -1464,7 +1464,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="HeldInGodot">
         <source>{held}, which only the person may choose to write over: save it in Godot first</source>
-        <target state="translated" state-qualifier="leveraged-mt">{held}, was nur die Person überschreiben darf: Speichern Sie es zuerst in Godot</target>
+        <target state="translated" state-qualifier="leveraged-mt">{held}, was nur die Person überschreiben darf: Speichere es zuerst in Godot</target>
         <note>A change an agent asked for that would write over what the person's Godot editor holds of a file (GodotHolds), which only the person may choose to.</note>
       </trans-unit>
       <trans-unit id="NothingToTidy">
@@ -1504,12 +1504,12 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NoRunTarget">
         <source>{project} runs on a device, an emulator or a simulator: choose one beside the run configuration</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} läuft auf einem Gerät, Emulator oder Simulator: Wählen Sie eines neben der Ausführungskonfiguration aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} läuft auf einem Gerät, Emulator oder Simulator: Wähle eines neben der Ausführungskonfiguration aus</target>
         <note>A project whose app runs on a device, an emulator or a simulator has none chosen to run on.</note>
       </trans-unit>
       <trans-unit id="ChooseRunTarget">
         <source>choose one beside the run configuration</source>
-        <target state="translated" state-qualifier="leveraged-mt">wählen Sie eines neben der Ausführungskonfiguration aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">wähle eines neben der Ausführungskonfiguration aus</target>
         <note>How the person chooses where an app runs, which ends NoRunTarget.</note>
       </trans-unit>
       <trans-unit id="NotYetOn">
@@ -1564,32 +1564,32 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NoAndroidPlatform">
         <source>The Android SDK lacks {package}, the platform the .NET android workload builds against: install it with the SDK's sdkmanager (sdkmanager "{package}") or Android Studio's SDK Manager</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dem Android SDK fehlt {package}, die Plattform, gegen die die .NET-Workload android erstellt: Installieren Sie sie mit dem sdkmanager des SDK (sdkmanager "{package}") oder dem SDK Manager von Android Studio</target>
+        <target state="translated" state-qualifier="leveraged-mt">Dem Android SDK fehlt {package}, die Plattform, gegen die die .NET-Workload android erstellt: Installiere sie mit dem sdkmanager des SDK (sdkmanager "{package}") oder dem SDK Manager von Android Studio</target>
         <note>The Android SDK lacks the platform the workload builds against, named as its sdkmanager names the package.</note>
       </trans-unit>
       <trans-unit id="RestartIsThePersons">
         <source>Only the person restarts Passenger into its update, which closes their windows and ends what runs there: ask them to, with the update's notice in the status bar</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur die Person startet Passenger für das Update neu, was ihre Fenster schließt und beendet, was dort läuft: Bitten Sie sie darum, mit dem Hinweis auf das Update in der Statusleiste</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nur die Person startet Passenger für das Update neu, was ihre Fenster schließt und beendet, was dort läuft: Bitte sie darum, mit dem Hinweis auf das Update in der Statusleiste</target>
         <note>An agent's Restart to Update, by its ide_action or its input into Passenger's window: the person restarts Passenger, which closes their windows.</note>
       </trans-unit>
       <trans-unit id="QuitIsThePersons">
         <source>Only the person quits Passenger or closes its last window, which ends what runs there and installs an update made ready: ask them to</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur die Person beendet Passenger oder schließt sein letztes Fenster, was beendet, was dort läuft, und ein bereitgestelltes Update installiert: Bitten Sie sie darum</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nur die Person beendet Passenger oder schließt sein letztes Fenster, was beendet, was dort läuft, und ein bereitgestelltes Update installiert: Bitte sie darum</target>
         <note>An attached agent's Exit, by its ide_action or its input into Passenger's window, or its close of the person's last window: the person quits Passenger, which ends what runs there.</note>
       </trans-unit>
       <trans-unit id="CloseSolutionIsThePersons">
         <source>Only the person closes the solution, which ends what runs there and leaves its folder: ask them to</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur die Person schließt die Projektmappe, was beendet, was dort läuft, und ihren Ordner verlässt: Bitten Sie sie darum</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nur die Person schließt die Projektmappe, was beendet, was dort läuft, und ihren Ordner verlässt: Bitte sie darum</target>
         <note>An agent's Close Solution, by its ide_action or its input into Passenger's window, attached or in its own Passenger: the person closes the solution, which ends what runs there.</note>
       </trans-unit>
       <trans-unit id="CloseIsThePersons">
         <source>Only the person closes this window, which Passenger asks them about first as Settings says (Confirm before closing): ask them to</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur die Person schließt dieses Fenster, wobei Passenger sie zuerst fragt, wie die Einstellungen es vorgeben („Vor dem Schließen bestätigen“): Bitten Sie sie darum</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nur die Person schließt dieses Fenster, wobei Passenger sie zuerst fragt, wie die Einstellungen es vorgeben („Vor dem Schließen bestätigen“): Bitte sie darum</target>
         <note>An attached agent's input closing a window that Settings' Confirm before closing asks the person about, or answering that question: the person closes it.</note>
       </trans-unit>
       <trans-unit id="ReportIsThePersonsAt">
         <source>Only the person reports a problem, in their own browser, where Passenger opens GitHub's new issue page filled in for them to read and submit: ask them to, with {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur die Person meldet ein Problem, in ihrem eigenen Browser, in dem Passenger die GitHub-Seite für ein neues Issue ausgefüllt öffnet, damit sie sie liest und absendet: Bitten Sie sie darum, über {place}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nur die Person meldet ein Problem, in ihrem eigenen Browser, in dem Passenger die GitHub-Seite für ein neues Issue ausgefüllt öffnet, damit sie sie liest und absendet: Bitte sie darum, über {place}</target>
         <note>An agent's Report a Problem, by its ide_action or its input into Passenger's windows (IDE Internal Errors' Report): the page opens in the person's browser, in front of their windows; {place} is where Report a Problem is in the menus (Help | Report a Problem).</note>
       </trans-unit>
       <trans-unit id="NothingFetched">
@@ -1599,12 +1599,12 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="DiscardIsThePersons">
         <source>Only the person discards their uncommitted changes as a branch is checked out, which cannot be undone: ask them to</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur die Person verwirft ihre nicht committeten Änderungen beim Auschecken eines Branches, was nicht rückgängig gemacht werden kann: Bitten Sie sie darum</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nur die Person verwirft ihre nicht committeten Änderungen beim Auschecken eines Branches, was nicht rückgängig gemacht werden kann: Bitte sie darum</target>
         <note>An agent's input answering whether a checkout discards the uncommitted changes: the person discards them.</note>
       </trans-unit>
       <trans-unit id="AgentInstallsMobile">
         <source>Only the person installs what a mobile project needs (a workload downloads from NuGet, the Android SDK asks them to accept its licenses): ask them to, with the banner over Passenger's window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur die Person installiert, was ein Projekt für Mobilgeräte braucht (eine Workload wird von NuGet heruntergeladen, das Android SDK fordert sie auf, seine Lizenzen anzunehmen): Bitten Sie sie darum, über das Banner über dem Passenger-Fenster</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nur die Person installiert, was ein Projekt für Mobilgeräte braucht (eine Workload wird von NuGet heruntergeladen, das Android SDK fordert sie auf, seine Lizenzen anzunehmen): Bitte sie darum, über das Banner über dem Passenger-Fenster</target>
         <note>An agent's install of what a mobile project needs: the person installs it, accepting what it asks.</note>
       </trans-unit>
       <trans-unit id="NoWorkloadLacking">
@@ -1629,7 +1629,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NoFunc">
         <source>{project} is an Azure Functions app, which Azure Functions Core Tools' func runs, and none is on the PATH: install them (https://learn.microsoft.com/azure/azure-functions/functions-run-local#install-the-azure-functions-core-tools)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} ist eine Azure Functions-App, die func der Azure Functions Core Tools ausführt, und keines ist im PATH: Installieren Sie sie (https://learn.microsoft.com/azure/azure-functions/functions-run-local#install-the-azure-functions-core-tools)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ist eine Azure Functions-App, die func der Azure Functions Core Tools ausführt, und keines ist im PATH: Installiere sie (https://learn.microsoft.com/azure/azure-functions/functions-run-local#install-the-azure-functions-core-tools)</target>
         <note>A Functions app an AppHost asks for, with no Azure Functions Core Tools' func on the PATH to host it.</note>
       </trans-unit>
       <trans-unit id="LoadsOthersCode">
@@ -1644,7 +1644,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NamedByAgent">
         <source>{project} was not started: only an agent's edit of its AppHost names it beside the open folder, which lends it no trust until you save that AppHost yourself</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} wurde nicht gestartet: Nur die Bearbeitung seines AppHost durch einen Agenten nennt es neben dem geöffneten Ordner, was ihm kein Vertrauen verleiht, bis Sie diesen AppHost selbst speichern</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} wurde nicht gestartet: Nur die Bearbeitung seines AppHost durch einen Agenten nennt es neben dem geöffneten Ordner, was ihm kein Vertrauen verleiht, bis du diesen AppHost selbst speicherst</target>
         <note>A service only an agent's edit of an AppHost in the open folder names by path beside it, which lends it no trust (WroteFor), its orchestrator asking to start it.</note>
       </trans-unit>
       <trans-unit id="FunctionsUnprofiled">
@@ -1659,7 +1659,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NoTargets">
         <source>No device, emulator or simulator is listed for this project: connect a device, or make an emulator with Android Studio's Device Manager</source>
-        <target state="translated" state-qualifier="leveraged-mt">Für dieses Projekt ist kein Gerät, Emulator oder Simulator aufgeführt: Schließen Sie ein Gerät an, oder erstellen Sie einen Emulator mit dem Device Manager von Android Studio</target>
+        <target state="translated" state-qualifier="leveraged-mt">Für dieses Projekt ist kein Gerät, Emulator oder Simulator aufgeführt: Schließe ein Gerät an, oder erstelle einen Emulator mit dem Device Manager von Android Studio</target>
         <note>The project has no device chosen to run on, where the chooser lists none.</note>
       </trans-unit>
       <trans-unit id="PackageChangeUnderWay">
@@ -1699,7 +1699,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="UpdatesNotShown">
         <source>Open the Updates tab first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Öffnen Sie zuerst die Registerkarte „Updates“</target>
+        <target state="translated" state-qualifier="leveraged-mt">Öffne zuerst die Registerkarte „Updates“</target>
         <note>An action on the NuGet window's updates while another of its tabs is shown, or it is not built yet.</note>
       </trans-unit>
       <trans-unit id="NoUpdateChosen">
@@ -1799,7 +1799,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NoCloneChosen">
         <source>Choose a group of clones in the Clones window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie im Fenster „Klone“ eine Gruppe von Klonen aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle im Fenster „Klone“ eine Gruppe von Klonen aus</target>
         <note>Compare Clones Side by Side and Extract Method from Clones with no group of clones chosen in the Clones window.</note>
       </trans-unit>
       <trans-unit id="FirstClone">
@@ -1879,7 +1879,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="SnapshotValue">
         <source>This value was read at a past moment, a snapshot's or a recording's, and the program has run on since: run to a breakpoint to change or watch it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dieser Wert wurde zu einem vergangenen Zeitpunkt gelesen, dem einer Momentaufnahme oder Aufzeichnung, und das Programm ist seitdem weitergelaufen: Führen Sie es bis zu einem Haltepunkt aus, um ihn zu ändern oder zu überwachen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Dieser Wert wurde zu einem vergangenen Zeitpunkt gelesen, dem einer Momentaufnahme oder Aufzeichnung, und das Programm ist seitdem weitergelaufen: Führe es bis zu einem Haltepunkt aus, um ihn zu ändern oder zu überwachen</target>
         <note>A value of a snapshot or a recorded moment shown, which no evaluation, setting, watch on it or mark reaches: its program has run on.</note>
       </trans-unit>
       <trans-unit id="NothingRecorded">
@@ -1954,12 +1954,12 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="RecordsBesideProfiler">
         <source>This program loads a .NET profiler of its own (CORECLR_ENABLE_PROFILING in its environment), and .NET loads only one, so its calls are not recorded: debug it without that profiler to record them</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dieses Programm lädt einen eigenen .NET-Profiler (CORECLR_ENABLE_PROFILING in seiner Umgebung), und .NET lädt nur einen, daher werden seine Aufrufe nicht aufgezeichnet: Debuggen Sie es ohne diesen Profiler, um sie aufzuzeichnen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Dieses Programm lädt einen eigenen .NET-Profiler (CORECLR_ENABLE_PROFILING in seiner Umgebung), und .NET lädt nur einen, daher werden seine Aufrufe nicht aufgezeichnet: Debugge es ohne diesen Profiler, um sie aufzuzeichnen</target>
         <note>The Timeline, a step back and Restart to Record where the program debugged names a CLR profiler of its own in its environment (its launch profile's, its run configuration's, or Passenger's own it inherits), which .NET loads in place of Passenger's recorder of calls; CORECLR_ENABLE_PROFILING is the variable's name, kept as written.</note>
       </trans-unit>
       <trans-unit id="RecordsFromItsStart">
         <source>Calls are recorded from a program's start, and only what started this one starts it again: run the tests or play the game again under the debugger, with recording on in Settings</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aufrufe werden ab dem Start eines Programms aufgezeichnet, und nur was dieses gestartet hat, startet es erneut: Führen Sie die Tests erneut im Debugger aus oder spielen Sie das Spiel erneut darin, mit eingeschalteter Aufzeichnung in den Einstellungen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aufrufe werden ab dem Start eines Programms aufgezeichnet, und nur was dieses gestartet hat, startet es erneut: Führe die Tests erneut im Debugger aus oder spiele das Spiel erneut darin, mit eingeschalteter Aufzeichnung in den Einstellungen</target>
         <note>Restart to Record where the program debugged was started by a test run or by Godot's editor's Play, which Passenger does not start again; Settings is Passenger's Settings window, where Debugger | Record calls turns recording on.</note>
       </trans-unit>
       <trans-unit id="StartedUnrecorded">
@@ -1999,7 +1999,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NotAnAddress">
         <source>{written} is no address: write one in hexadecimal after 0x, or an address expression</source>
-        <target state="translated" state-qualifier="leveraged-mt">{written} ist keine Adresse: Schreiben Sie eine hexadezimal nach 0x oder einen Adressausdruck</target>
+        <target state="translated" state-qualifier="leveraged-mt">{written} ist keine Adresse: Schreibe eine hexadezimal nach 0x oder einen Adressausdruck</target>
         <note>What Memory was given to read at that is neither an address nor an expression the debugger resolved to one.</note>
       </trans-unit>
       <trans-unit id="MemoryUnread">
@@ -2044,7 +2044,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="BreakpointKept">
         <source>The debugger always keeps this breakpoint: turn it off instead</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Debugger behält diesen Haltepunkt immer: Deaktivieren Sie ihn stattdessen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Debugger behält diesen Haltepunkt immer: Deaktiviere ihn stattdessen</target>
         <note>Remove on a breakpoint the debugger always keeps (every exception, binding errors, script errors), which is turned off rather than removed.</note>
       </trans-unit>
       <trans-unit id="RecentGone">
@@ -2104,7 +2104,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="UntrustedInRepositoryNamed">
         <source>The folder is not trusted: Passenger runs none of its code until the Git repository it is in, {repository}, is trusted</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Ordner ist nicht vertrauenswürdig: Passenger führt keinen Code daraus aus, bis Sie dem Git-Repository vertrauen, in dem er liegt, {repository}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Ordner ist nicht vertrauenswürdig: Passenger führt keinen Code daraus aus, bis du dem Git-Repository vertraust, in dem er liegt, {repository}</target>
         <note>The banner over a folder not trusted below the top of a Git repository, whose Trust Folder trusts the repository; {repository} is its folder's name.</note>
       </trans-unit>
       <trans-unit id="UntrustedWhileRunning">
@@ -2114,7 +2114,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="CheckedOutInWorktree">
         <source>{branch} is checked out in the worktree {folder}: work on it there</source>
-        <target state="translated" state-qualifier="leveraged-mt">{branch} ist im Worktree {folder} ausgecheckt: Arbeiten Sie dort daran</target>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} ist im Worktree {folder} ausgecheckt: Arbeite dort daran</target>
         <note>A branch checked out in another working tree of the repository, which git checks out in one at a time.</note>
       </trans-unit>
       <trans-unit id="SolutionStillAnalysing">
@@ -2169,22 +2169,22 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NotTakenInAfter">
         <source>{file} is not loaded into {project} yet: the C# language server has not taken it in after {waited}, and would answer without it; try again once it has</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} ist noch nicht in {project} geladen: Der C#-Sprachserver hat die Datei nach {waited} nicht übernommen und würde ohne sie antworten; versuchen Sie es erneut, sobald er es getan hat</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ist noch nicht in {project} geladen: Der C#-Sprachserver hat die Datei nach {waited} nicht übernommen und würde ohne sie antworten; versuche es erneut, sobald er es getan hat</target>
         <note>A C# file come under a project that the language server has not loaded into it; {waited} is how long Passenger waited.</note>
       </trans-unit>
       <trans-unit id="NotOpenInServerYet">
         <source>{what} needs {file} in the C# language server, which has not taken it in yet: try again in a moment</source>
-        <target state="translated" state-qualifier="leveraged-mt">{what} braucht {file} im C#-Sprachserver, der die Datei noch nicht übernommen hat: Versuchen Sie es gleich erneut</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what} braucht {file} im C#-Sprachserver, der die Datei noch nicht übernommen hat: Versuche es gleich erneut</target>
         <note>A command ({what}) asked of a file the C# language server is ready but has not opened yet.</note>
       </trans-unit>
       <trans-unit id="NotLoadedIntoServerYet">
         <source>{what} needs {file} in the C# language server, which has not loaded it into {project} yet: try again once it has</source>
-        <target state="translated" state-qualifier="leveraged-mt">{what} braucht {file} im C#-Sprachserver, der die Datei noch nicht in {project} geladen hat: Versuchen Sie es erneut, sobald er es getan hat</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what} braucht {file} im C#-Sprachserver, der die Datei noch nicht in {project} geladen hat: Versuche es erneut, sobald er es getan hat</target>
         <note>A command ({what}) asked of a file come under a project whose load of it has not ended.</note>
       </trans-unit>
       <trans-unit id="NotLoadedAgainAfter">
         <source>{project} is not loaded again yet: the C# language server has not loaded it as changed after {waited}, and would answer from it as it was; try again once it has</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} ist noch nicht erneut geladen: Der C#-Sprachserver hat es nach {waited} nicht in geänderter Form geladen und würde aus dem früheren Stand antworten; versuchen Sie es erneut, sobald er es getan hat</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ist noch nicht erneut geladen: Der C#-Sprachserver hat es nach {waited} nicht in geänderter Form geladen und würde aus dem früheren Stand antworten; versuche es erneut, sobald er es getan hat</target>
         <note>A project the C# language server was asked to load again that it has not loaded since; {waited} is how long Passenger waited.</note>
       </trans-unit>
       <trans-unit id="UntakenFiles">
@@ -2209,7 +2209,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="SdkAskedNotInstalled">
         <source>The .NET SDK {sdk} that {file} asks for is not installed: install it, or have global.json name one that is</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das .NET SDK {sdk}, das {file} anfordert, ist nicht installiert: Installieren Sie es, oder lassen Sie global.json ein installiertes nennen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Das .NET SDK {sdk}, das {file} anfordert, ist nicht installiert: Installiere es, oder lass global.json ein installiertes nennen</target>
         <note>The .NET SDK the folder's global.json ({file}) asks for is not installed.</note>
       </trans-unit>
       <trans-unit id="OnlyRuntimeInstalled">
@@ -2229,7 +2229,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="ProjectNotLoadedWith">
         <source>{project} did not load into the C# language server, which holds none of its code to answer from: {error}. Mend that and it loads again; diagnostics with no path lists what each project met loading</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} wurde nicht in den C#-Sprachserver geladen, der daher keinen seiner Codes zum Antworten hat: {error}. Beheben Sie das, und es wird erneut geladen; diagnostics ohne Pfad listet, was jedes Projekt beim Laden vorfand</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} wurde nicht in den C#-Sprachserver geladen, der daher keinen seiner Codes zum Antworten hat: {error}. Behebe das, und es wird erneut geladen; diagnostics ohne Pfad listet, was jedes Projekt beim Laden vorfand</target>
         <note>A C# code tool asked about a file of a project the language server met an error loading; diagnostics is the agent's tool.</note>
       </trans-unit>
       <trans-unit id="NoneWhileProjectsUnloaded">
@@ -2239,52 +2239,52 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="StillLoadingAfter">
         <source>The C# language server is still loading the folder's projects after {waited} ({state}), so it has nothing of them to answer from yet: ask again once workspace says languageServer is ready</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der C#-Sprachserver lädt die Projekte des Ordners nach {waited} noch ({state}), daher hat er noch nichts davon zum Antworten: Fragen Sie erneut, sobald workspace languageServer als bereit meldet</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der C#-Sprachserver lädt die Projekte des Ordners nach {waited} noch ({state}), daher hat er noch nichts davon zum Antworten: Frage erneut, sobald workspace languageServer als bereit meldet</target>
         <note>A C# code tool asked while the language server still loads the folder's projects; workspace is the agent's tool, languageServer its field.</note>
       </trans-unit>
       <trans-unit id="StillLoadingStarting">
         <source>The C# language server is still loading the folder's projects after {waited} (starting), so it has nothing of them to answer from yet: ask again once workspace says languageServer is ready</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der C#-Sprachserver lädt die Projekte des Ordners nach {waited} noch (startet), daher hat er noch nichts davon zum Antworten: Fragen Sie erneut, sobald workspace languageServer als bereit meldet</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der C#-Sprachserver lädt die Projekte des Ordners nach {waited} noch (startet), daher hat er noch nichts davon zum Antworten: Frage erneut, sobald workspace languageServer als bereit meldet</target>
         <note>A C# code tool asked while the language server is still starting; workspace is the agent's tool, languageServer its field.</note>
       </trans-unit>
       <trans-unit id="StillStartingAfter">
         <source>The {server} language server is still starting after {waited}, so it has nothing to answer from yet: ask again in a moment</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der {server}-Sprachserver startet nach {waited} noch, daher hat er noch nichts zum Antworten: Fragen Sie gleich erneut</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der {server}-Sprachserver startet nach {waited} noch, daher hat er noch nichts zum Antworten: Frage gleich erneut</target>
         <note>A code tool asked of a file whose language server ({server}, such as YAML) is still starting.</note>
       </trans-unit>
       <trans-unit id="StillComingAfter">
         <source>Passenger waited {waited} for {coming}, which has not come, so the answer would be of the code before it: ask again in a moment</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger hat {waited} auf {coming} gewartet, was nicht gekommen ist, daher würde die Antwort den Code davor betreffen: Fragen Sie gleich erneut</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger hat {waited} auf {coming} gewartet, was nicht gekommen ist, daher würde die Antwort den Code davor betreffen: Frage gleich erneut</target>
         <note>A C# code tool asked while what a restore brought, or a load again ({coming}), is still to reach the language server.</note>
       </trans-unit>
       <trans-unit id="OnlyNativeSdkOn">
         <source>This {system, select, macos {Intel build of Passenger, run by Rosetta, loads projects only with an Intel (x64) .NET SDK, and this Mac's is Apple Silicon's: download Passenger for Apple Silicon, which suits this Mac} other {x64 build of Passenger, run by emulation, loads projects only with an x64 .NET SDK, and this computer's is Arm64's: download Passenger for Arm64, which suits this computer}}, or install the x64 .NET SDK beside it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dieser {system, select, macos {Intel-Build von Passenger, unter Rosetta ausgeführt, lädt Projekte nur mit einem Intel-.NET SDK (x64), und das dieses Mac ist für Apple Silicon: Laden Sie Passenger für Apple Silicon herunter, das zu diesem Mac passt} other {x64-Build von Passenger, per Emulation ausgeführt, lädt Projekte nur mit einem x64-.NET SDK, und das dieses Computers ist für Arm64: Laden Sie Passenger für Arm64 herunter, das zu diesem Computer passt}}, oder installieren Sie das x64-.NET SDK daneben</target>
+        <target state="translated" state-qualifier="leveraged-mt">Dieser {system, select, macos {Intel-Build von Passenger, unter Rosetta ausgeführt, lädt Projekte nur mit einem Intel-.NET SDK (x64), und das dieses Mac ist für Apple Silicon: Lade Passenger für Apple Silicon herunter, das zu diesem Mac passt} other {x64-Build von Passenger, per Emulation ausgeführt, lädt Projekte nur mit einem x64-.NET SDK, und das dieses Computers ist für Arm64: Lade Passenger für Arm64 herunter, das zu diesem Computer passt}}, oder installiere das x64-.NET SDK daneben</target>
         <note>An x64 Passenger the system translates (macos: Rosetta) found only a .NET SDK of the system's own processor, whose MSBuild it cannot load.</note>
       </trans-unit>
       <trans-unit id="TranslatedWithoutDotnet">
         <source>No .NET is installed, and this {system, select, macos {Intel build of Passenger, run by Rosetta, loads projects only with an Intel (x64) .NET SDK: download Passenger for Apple Silicon, which suits this Mac} other {x64 build of Passenger, run by emulation, loads projects only with an x64 .NET SDK: download Passenger for Arm64, which suits this computer}} and installs the .NET SDK for it, or install the x64 .NET SDK yourself</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein .NET ist installiert, und dieser {system, select, macos {Intel-Build von Passenger, unter Rosetta ausgeführt, lädt Projekte nur mit einem Intel-.NET SDK (x64): Laden Sie Passenger für Apple Silicon herunter, das zu diesem Mac passt} other {x64-Build von Passenger, per Emulation ausgeführt, lädt Projekte nur mit einem x64-.NET SDK: Laden Sie Passenger für Arm64 herunter, das zu diesem Computer passt}} und das .NET SDK dafür installiert, oder installieren Sie das x64-.NET SDK selbst</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kein .NET ist installiert, und dieser {system, select, macos {Intel-Build von Passenger, unter Rosetta ausgeführt, lädt Projekte nur mit einem Intel-.NET SDK (x64): Lade Passenger für Apple Silicon herunter, das zu diesem Mac passt} other {x64-Build von Passenger, per Emulation ausgeführt, lädt Projekte nur mit einem x64-.NET SDK: Lade Passenger für Arm64 herunter, das zu diesem Computer passt}} und das .NET SDK dafür installiert, oder installiere das x64-.NET SDK selbst</target>
         <note>An x64 Passenger the system translates (macos: Rosetta) with no .NET at all.</note>
       </trans-unit>
       <trans-unit id="TranslatedWithRuntimeAlone">
         <source>Only the .NET runtime is installed, in {root}, and this {system, select, macos {Intel build of Passenger, run by Rosetta, loads projects only with an Intel (x64) .NET SDK: download Passenger for Apple Silicon, which suits this Mac} other {x64 build of Passenger, run by emulation, loads projects only with an x64 .NET SDK: download Passenger for Arm64, which suits this computer}} and installs the .NET SDK for it, or install the x64 .NET SDK yourself</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nur die .NET-Runtime ist installiert, in {root}, und dieser {system, select, macos {Intel-Build von Passenger, unter Rosetta ausgeführt, lädt Projekte nur mit einem Intel-.NET SDK (x64): Laden Sie Passenger für Apple Silicon herunter, das zu diesem Mac passt} other {x64-Build von Passenger, per Emulation ausgeführt, lädt Projekte nur mit einem x64-.NET SDK: Laden Sie Passenger für Arm64 herunter, das zu diesem Computer passt}} und das .NET SDK dafür installiert, oder installieren Sie das x64-.NET SDK selbst</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nur die .NET-Runtime ist installiert, in {root}, und dieser {system, select, macos {Intel-Build von Passenger, unter Rosetta ausgeführt, lädt Projekte nur mit einem Intel-.NET SDK (x64): Lade Passenger für Apple Silicon herunter, das zu diesem Mac passt} other {x64-Build von Passenger, per Emulation ausgeführt, lädt Projekte nur mit einem x64-.NET SDK: Lade Passenger für Arm64 herunter, das zu diesem Computer passt}} und das .NET SDK dafür installiert, oder installiere das x64-.NET SDK selbst</target>
         <note>An x64 Passenger the system translates (macos: Rosetta) with a .NET runtime alone, in {root}.</note>
       </trans-unit>
       <trans-unit id="InstallsOnlyNativeOn">
         <source>Install .NET SDK installs only {system, select, macos {this Mac's own .NET SDK, Apple Silicon's, which this Intel build of Passenger, run by Rosetta, cannot load: download Passenger for Apple Silicon, which suits this Mac} other {this computer's own .NET SDK, Arm64's, which this x64 build of Passenger, run by emulation, cannot load: download Passenger for Arm64, which suits this computer}}, or install the x64 .NET SDK yourself</source>
-        <target state="translated" state-qualifier="leveraged-mt">„.NET SDK installieren“ installiert nur {system, select, macos {das eigene .NET SDK dieses Mac, das für Apple Silicon, das dieser Intel-Build von Passenger unter Rosetta nicht laden kann: Laden Sie Passenger für Apple Silicon herunter, das zu diesem Mac passt} other {das eigene .NET SDK dieses Computers, das für Arm64, das dieser x64-Build von Passenger per Emulation nicht laden kann: Laden Sie Passenger für Arm64 herunter, das zu diesem Computer passt}}, oder installieren Sie das x64-.NET SDK selbst</target>
+        <target state="translated" state-qualifier="leveraged-mt">„.NET SDK installieren“ installiert nur {system, select, macos {das eigene .NET SDK dieses Mac, das für Apple Silicon, das dieser Intel-Build von Passenger unter Rosetta nicht laden kann: Lade Passenger für Apple Silicon herunter, das zu diesem Mac passt} other {das eigene .NET SDK dieses Computers, das für Arm64, das dieser x64-Build von Passenger per Emulation nicht laden kann: Lade Passenger für Arm64 herunter, das zu diesem Computer passt}}, oder installiere das x64-.NET SDK selbst</target>
         <note>Install .NET SDK in an x64 Passenger the system translates (macos: Rosetta): the SDK it installs is one this Passenger cannot load.</note>
       </trans-unit>
       <trans-unit id="SdkTooOldChosen">
         <source>{project} targets .NET {framework}, which the .NET SDK {sdk} does not build: {file} chose it, asking for {version}; {count, plural, =0 {no .NET SDK installed builds .NET {framework}: install the .NET {framework} SDK, and have global.json ask for it} one {the .NET SDK {builders} installed builds it: have global.json ask for it} other {the .NET SDKs {builders} installed build it: have global.json ask for one of them}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} zielt auf .NET {framework}, das das .NET SDK {sdk} nicht erstellt: {file} hat es gewählt und fordert {version} an; {count, plural, =0 {kein installiertes .NET SDK erstellt .NET {framework}: Installieren Sie das .NET {framework}-SDK, und lassen Sie global.json es anfordern} one {das installierte .NET SDK {builders} erstellt es: Lassen Sie global.json es anfordern} other {die installierten .NET SDKs {builders} erstellen es: Lassen Sie global.json eines davon anfordern}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} zielt auf .NET {framework}, das das .NET SDK {sdk} nicht erstellt: {file} hat es gewählt und fordert {version} an; {count, plural, =0 {kein installiertes .NET SDK erstellt .NET {framework}: Installiere das .NET {framework}-SDK, und lass global.json es anfordern} one {das installierte .NET SDK {builders} erstellt es: Lass global.json es anfordern} other {die installierten .NET SDKs {builders} erstellen es: Lass global.json eines davon anfordern}}</target>
         <note>A project targets a .NET newer than the SDK the folder's global.json ({file}) chose builds; {builders} lists the SDKs installed that build it, {count} counts them.</note>
       </trans-unit>
       <trans-unit id="SdkTooOldChosenRolling">
         <source>{project} targets .NET {framework}, which the .NET SDK {sdk} does not build: {file} chose it, asking for {version} with rollForward {roll}; {count, plural, =0 {no .NET SDK installed builds .NET {framework}: install the .NET {framework} SDK, and have global.json ask for it} one {the .NET SDK {builders} installed builds it: have global.json ask for it} other {the .NET SDKs {builders} installed build it: have global.json ask for one of them}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} zielt auf .NET {framework}, das das .NET SDK {sdk} nicht erstellt: {file} hat es gewählt und fordert {version} mit rollForward {roll} an; {count, plural, =0 {kein installiertes .NET SDK erstellt .NET {framework}: Installieren Sie das .NET {framework}-SDK, und lassen Sie global.json es anfordern} one {das installierte .NET SDK {builders} erstellt es: Lassen Sie global.json es anfordern} other {die installierten .NET SDKs {builders} erstellen es: Lassen Sie global.json eines davon anfordern}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} zielt auf .NET {framework}, das das .NET SDK {sdk} nicht erstellt: {file} hat es gewählt und fordert {version} mit rollForward {roll} an; {count, plural, =0 {kein installiertes .NET SDK erstellt .NET {framework}: Installiere das .NET {framework}-SDK, und lass global.json es anfordern} one {das installierte .NET SDK {builders} erstellt es: Lass global.json es anfordern} other {die installierten .NET SDKs {builders} erstellen es: Lass global.json eines davon anfordern}}</target>
         <note>A project targets a .NET newer than the SDK the folder's global.json ({file}) chose, rolling forward as {roll}, builds; {builders} lists the SDKs installed that build it, {count} counts them.</note>
       </trans-unit>
       <trans-unit id="SdkTooOld">
@@ -2294,12 +2294,12 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="SdkOffPath">
         <source>Passenger uses the .NET SDK {sdk} in {root}, which your shell's PATH does not name, so a terminal outside Passenger finds no dotnet</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger verwendet das .NET SDK {sdk} in {root}, das der PATH Ihrer Shell nicht nennt, daher findet ein Terminal außerhalb von Passenger kein dotnet</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger verwendet das .NET SDK {sdk} in {root}, das der PATH deiner Shell nicht nennt, daher findet ein Terminal außerhalb von Passenger kein dotnet</target>
         <note>The .NET Passenger uses is not on the shell's PATH.</note>
       </trans-unit>
       <trans-unit id="CommandIsThePersonsOf">
         <source>An agent never adds or removes the person's {command} command: ask the person, who does it with {add} or {remove}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Agent fügt den Befehl {command} der Person nie hinzu und entfernt ihn nie: Fragen Sie die Person; sie erledigt es über {add} oder {remove}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ein Agent fügt den Befehl {command} der Person nie hinzu und entfernt ihn nie: Frage die Person; sie erledigt es über {add} oder {remove}</target>
         <note>An agent's Add or Remove of Passenger's shell command ({command}): the person's shell is theirs to change; {add} and {remove} are where Add the Command and Remove the Command are (Tools | Add the passenger-ide Command on macOS, else the actions' titles).</note>
       </trans-unit>
       <trans-unit id="McpServerIsThePersons">
@@ -2324,7 +2324,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="CommandMadeByInstaller">
         <source>On Windows, Passenger's installer puts the {command} command on your Path, and uninstalling takes it off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Unter Windows legt der Installer von Passenger den Befehl {command} in Ihren Path, und das Deinstallieren entfernt ihn</target>
+        <target state="translated" state-qualifier="leveraged-mt">Unter Windows legt der Installer von Passenger den Befehl {command} in deinen Path, und das Deinstallieren entfernt ihn</target>
         <note>Add or Remove of Passenger's shell command ({command}) on Windows, where the installer makes it.</note>
       </trans-unit>
       <trans-unit id="CommandMadeByInstallScript">
@@ -2349,7 +2349,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="CommandOfDiskImageCopy">
         <source>This Passenger runs from {bundle}, on a disk image or a disk it cannot write: drag it onto Applications, then add its {command} command</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dieses Passenger läuft aus {bundle}, auf einem Festplattenimage oder einem Datenträger, auf den es nicht schreiben kann: Ziehen Sie es nach „Programme“, und fügen Sie dann seinen Befehl {command} hinzu</target>
+        <target state="translated" state-qualifier="leveraged-mt">Dieses Passenger läuft aus {bundle}, auf einem Festplattenimage oder einem Datenträger, auf den es nicht schreiben kann: Ziehe es nach „Programme“, und füge dann seinen Befehl {command} hinzu</target>
         <note>Passenger's shell command ({command}) of a Passenger on a disk image, which goes as the image is ejected.</note>
       </trans-unit>
       <trans-unit id="CommandNotCarriedAt">
@@ -2359,7 +2359,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="CommandPlaceOthers">
         <source>{link} is another program's, not Passenger's: move it away, then add the command again</source>
-        <target state="translated" state-qualifier="leveraged-mt">{link} gehört einem anderen Programm, nicht Passenger: Verschieben Sie es, und fügen Sie den Befehl dann erneut hinzu</target>
+        <target state="translated" state-qualifier="leveraged-mt">{link} gehört einem anderen Programm, nicht Passenger: Verschiebe es, und füge den Befehl dann erneut hinzu</target>
         <note>The place of Passenger's shell command held by another program, a folder, or a link to one.</note>
       </trans-unit>
       <trans-unit id="CommandPlaceTaken">
@@ -2384,7 +2384,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="OnShellPathAlready">
         <source>{root} is on your shell's PATH already</source>
-        <target state="translated" state-qualifier="leveraged-mt">{root} ist bereits im PATH Ihrer Shell</target>
+        <target state="translated" state-qualifier="leveraged-mt">{root} ist bereits im PATH deiner Shell</target>
         <note>Add .NET to the Shell's PATH where the shell's PATH has it already.</note>
       </trans-unit>
       <trans-unit id="NoExecutableProjectTo">
@@ -2409,7 +2409,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="GoDotTestAlikeClasses">
         <source>Not run: GoDotTest knows {classes} by one name ({suite}), so it can run neither alone. Rename one, or choose all of their tests together</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nicht ausgeführt: GoDotTest kennt {classes} unter einem Namen ({suite}), daher kann es keine davon allein ausführen. Benennen Sie eine um, oder wählen Sie alle ihre Tests zusammen aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nicht ausgeführt: GoDotTest kennt {classes} unter einem Namen ({suite}), daher kann es keine davon allein ausführen. Benenne eine um, oder wähle alle ihre Tests zusammen aus</target>
         <note>A test chosen of one of the classes GoDotTest cannot tell apart.</note>
       </trans-unit>
       <trans-unit id="TheRunSettingsFile">
@@ -2429,7 +2429,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="XamlUncompiledIn">
         <source>{count, plural, one {{projects}'s build has} other {The builds of {projects} have}} no compiled XAML: Avalonia's XAML compiler did not finish in the build that last compiled {count, plural, one {its} other {their}} C#, and the builds since took that as up to date. Rebuild to compile it</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Der Build von {projects} hat} other {Die Builds von {projects} haben}} kein kompiliertes XAML: Der XAML-Compiler von Avalonia wurde in dem Build nicht fertig, der zuletzt {count, plural, one {seinen} other {ihren}} C#-Code kompiliert hat, und die Builds seitdem hielten das für aktuell. Erstellen Sie neu, um es zu kompilieren</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Der Build von {projects} hat} other {Die Builds von {projects} haben}} kein kompiliertes XAML: Der XAML-Compiler von Avalonia wurde in dem Build nicht fertig, der zuletzt {count, plural, one {seinen} other {ihren}} C#-Code kompiliert hat, und die Builds seitdem hielten das für aktuell. Erstelle neu, um es zu kompilieren</target>
         <note>A build whose projects' assemblies hold Avalonia XAML never compiled; {projects} lists them, {count} counts them.</note>
       </trans-unit>
       <trans-unit id="FolderChangedFromNone">
@@ -2484,27 +2484,27 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="X64OnlyUnrunnableOn">
         <source>{what} can't run on this {machine, select, mac {Mac} other {machine}}: its image is built for x86-64 alone, and {engine} {runs, select, never {runs no x86-64 image here} other {emulates x86-64 here without Rosetta, under which {what} fails as it starts}}{advice, select, desktop {. Choose the Apple Virtualization framework and turn on Use Rosetta for x86_64/amd64 emulation on Apple Silicon in Docker Desktop's settings (General)} podman {. Run it on a Podman machine that uses Rosetta} other {}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{what} kann auf diesem {machine, select, mac {Mac} other {Computer}} nicht ausgeführt werden: Sein Image ist nur für x86-64 erstellt, und {engine} {runs, select, never {führt hier kein x86-64-Image aus} other {emuliert x86-64 hier ohne Rosetta, worunter {what} beim Start fehlschlägt}}{advice, select, desktop {. Wählen Sie das Apple Virtualization Framework, und aktivieren Sie „Use Rosetta for x86_64/amd64 emulation on Apple Silicon“ in den Einstellungen von Docker Desktop (General)} podman {. Führen Sie es auf einem Podman-Computer aus, der Rosetta verwendet} other {}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what} kann auf diesem {machine, select, mac {Mac} other {Computer}} nicht ausgeführt werden: Sein Image ist nur für x86-64 erstellt, und {engine} {runs, select, never {führt hier kein x86-64-Image aus} other {emuliert x86-64 hier ohne Rosetta, worunter {what} beim Start fehlschlägt}}{advice, select, desktop {. Wähle das Apple Virtualization Framework, und aktiviere „Use Rosetta for x86_64/amd64 emulation on Apple Silicon“ in den Einstellungen von Docker Desktop (General)} podman {. Führe es auf einem Podman-Computer aus, der Rosetta verwendet} other {}}</target>
         <note>An image built for x86-64 alone on an Arm container engine ({engine}) that runs none, or emulates x86-64 without Rosetta.</note>
       </trans-unit>
       <trans-unit id="NoEntraAccountSignedIn">
         <source>No Microsoft Entra ID account is signed in: choose Sign In… on the connection's menu</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Microsoft Entra ID-Konto ist angemeldet: Wählen Sie „Anmelden…“ im Menü der Verbindung</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kein Microsoft Entra ID-Konto ist angemeldet: Wähle „Anmelden…“ im Menü der Verbindung</target>
         <note>A connection that signs in by Microsoft Entra ID with no account signed in.</note>
       </trans-unit>
       <trans-unit id="EntraAccountNotSignedIn">
         <source>Microsoft Entra ID account {account} has no sign-in that holds: choose Sign In… on its connection's menu</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Microsoft Entra ID-Konto {account} hat keine gültige Anmeldung: Wählen Sie „Anmelden…“ im Menü seiner Verbindung</target>
+        <target state="translated" state-qualifier="leveraged-mt">Das Microsoft Entra ID-Konto {account} hat keine gültige Anmeldung: Wähle „Anmelden…“ im Menü seiner Verbindung</target>
         <note>A Microsoft Entra ID account a connection signs in as, with no sign-in that holds.</note>
       </trans-unit>
       <trans-unit id="RowGone">
         <source>The row {key} of {table} was deleted since it was read, so nothing was written: read the table again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Zeile {key} von {table} wurde seit dem Lesen gelöscht, daher wurde nichts geschrieben: Lesen Sie die Tabelle erneut</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Zeile {key} von {table} wurde seit dem Lesen gelöscht, daher wurde nichts geschrieben: Lies die Tabelle erneut</target>
         <note>A table's changes reaching a row deleted since it was read.</note>
       </trans-unit>
       <trans-unit id="RowChanged">
         <source>The row {key} of {table} changed since it was read, so nothing was written: read the table again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Zeile {key} von {table} hat sich seit dem Lesen geändert, daher wurde nichts geschrieben: Lesen Sie die Tabelle erneut</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Zeile {key} von {table} hat sich seit dem Lesen geändert, daher wurde nichts geschrieben: Lies die Tabelle erneut</target>
         <note>A table's changes reaching a row changed elsewhere since it was read.</note>
       </trans-unit>
       <trans-unit id="NotAValueOf">
@@ -2579,7 +2579,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="GodotEditorOfPersonBy">
         <source>{tool} acts in the person's own Godot editor, which connects to the Passenger window they use, never to an agent's own: attach to that window (--mcp-attach)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{tool} handelt im eigenen Godot-Editor der Person, der sich mit dem Passenger-Fenster verbindet, das sie verwendet, nie mit dem eigenen eines Agenten: Hängen Sie sich an dieses Fenster an (--mcp-attach)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{tool} handelt im eigenen Godot-Editor der Person, der sich mit dem Passenger-Fenster verbindet, das sie verwendet, nie mit dem eigenen eines Agenten: Hänge dich an dieses Fenster an (--mcp-attach)</target>
         <note>An agent's act in Godot's editor ({tool}) from its own Passenger, which no editor of the person's reaches.</note>
       </trans-unit>
       <trans-unit id="NoGodotAddonIn">
@@ -2589,17 +2589,17 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NoGodotEditorRun">
         <source>No Godot editor on {project} is connected: run {opens} to open one, whose Passenger's addon connects to this window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Godot-Editor für {project} ist verbunden: Führen Sie {opens} aus, um einen zu öffnen, dessen Add-on von Passenger sich mit diesem Fenster verbindet</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kein Godot-Editor für {project} ist verbunden: Führe {opens} aus, um einen zu öffnen, dessen Add-on von Passenger sich mit diesem Fenster verbindet</target>
         <note>An agent's act in Godot's editor on a project whose editor is not connected; {opens} is a run configuration that opens it.</note>
       </trans-unit>
       <trans-unit id="NoGodotEditorOpen">
         <source>No Godot editor on {project} is connected: open the project in Godot's editor, whose Passenger's addon connects to this window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Godot-Editor für {project} ist verbunden: Öffnen Sie das Projekt im Godot-Editor, dessen Add-on von Passenger sich mit diesem Fenster verbindet</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kein Godot-Editor für {project} ist verbunden: Öffne das Projekt im Godot-Editor, dessen Add-on von Passenger sich mit diesem Fenster verbindet</target>
         <note>An agent's act in Godot's editor on a project whose editor is not connected.</note>
       </trans-unit>
       <trans-unit id="GodotProjectsUnnamed">
         <source>The folder holds {count, number} Godot projects ({projects}): name the scene by its path in the folder, such as {first}/main.tscn, so the act goes to that project's Godot editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Ordner enthält {count, number} Godot-Projekte ({projects}): Nennen Sie die Szene über ihren Pfad im Ordner, etwa {first}/main.tscn, damit die Aktion an den Godot-Editor dieses Projekts geht</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Ordner enthält {count, number} Godot-Projekte ({projects}): Nenne die Szene über ihren Pfad im Ordner, etwa {first}/main.tscn, damit die Aktion an den Godot-Editor dieses Projekts geht</target>
         <note>An agent's act in Godot's editor naming no scene by its path, in a folder of several Godot projects.</note>
       </trans-unit>
       <trans-unit id="GodotAddonOlderAt">
@@ -2664,7 +2664,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="X86RuntimeLacking">
         <source>it {runs}, on the x86 .NET in {root}, which has no {named}: install the {named} for x86, from {where}</source>
-        <target state="translated" state-qualifier="leveraged-mt">es {runs}, auf dem x86-.NET in {root}, dem {named} fehlt: Installieren Sie {named} für x86 von {where}</target>
+        <target state="translated" state-qualifier="leveraged-mt">es {runs}, auf dem x86-.NET in {root}, dem {named} fehlt: Installiere {named} für x86 von {where}</target>
         <note>Why a 32-bit program does not run: it runs as one ({runs}) on an x86 .NET that lacks what it runs on.</note>
       </trans-unit>
       <trans-unit id="AndroidBuiltOnlyOn">
@@ -2674,12 +2674,12 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NoAndroidDeviceOrEmulator">
         <source>No Android device is connected and no emulator is made: connect a device with USB debugging on, or make an emulator in Android Studio's Device Manager</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Android-Gerät ist angeschlossen und kein Emulator erstellt: Schließen Sie ein Gerät mit aktiviertem USB-Debugging an, oder erstellen Sie einen Emulator im Device Manager von Android Studio</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kein Android-Gerät ist angeschlossen und kein Emulator erstellt: Schließe ein Gerät mit aktiviertem USB-Debugging an, oder erstelle einen Emulator im Device Manager von Android Studio</target>
         <note>The Android workload listed no device or emulator.</note>
       </trans-unit>
       <trans-unit id="NoAndroidDeviceOrEmulatorMade">
         <source>No Android device is connected and no emulator is made: connect a device with USB debugging on, or make an emulator in Android Studio's Device Manager or with the Android SDK's avdmanager ({avdManager} create avd)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Android-Gerät ist angeschlossen und kein Emulator erstellt: Schließen Sie ein Gerät mit aktiviertem USB-Debugging an, oder erstellen Sie einen Emulator im Device Manager von Android Studio oder mit dem avdmanager des Android SDK ({avdManager} create avd)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kein Android-Gerät ist angeschlossen und kein Emulator erstellt: Schließe ein Gerät mit aktiviertem USB-Debugging an, oder erstelle einen Emulator im Device Manager von Android Studio oder mit dem avdmanager des Android SDK ({avdManager} create avd)</target>
         <note>The Android workload listed no device or emulator, naming the SDK's avdmanager.</note>
       </trans-unit>
       <trans-unit id="GitCannotBringSaying">
@@ -2699,12 +2699,12 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="WorkloadsNeedAdministratorOn">
         <source>The .NET in {root} was installed for every user, so its workloads install only with an administrator's rights: run {command} in a terminal{system, select, windows { run as administrator} other {}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das .NET in {root} wurde für alle Benutzer installiert, daher werden seine Workloads nur mit Administratorrechten installiert: Führen Sie {command} in einem Terminal aus{system, select, windows {, das als Administrator ausgeführt wird} other {}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Das .NET in {root} wurde für alle Benutzer installiert, daher werden seine Workloads nur mit Administratorrechten installiert: Führe {command} in einem Terminal aus{system, select, windows {, das als Administrator ausgeführt wird} other {}}</target>
         <note>Workloads of a .NET installed for every user, which take an administrator's rights to install.</note>
       </trans-unit>
       <trans-unit id="NotLentFrom">
         <source>{project} was not started: its AppHost names it in {place, select, root {the disk's root {folder}} holdsOpen {{folder}, which holds the open folder} home {your home folder {folder}} holdsHome {{folder}, which holds your home folder} other {{folder}}}, to which the open folder lends none of its trust, as that would trust what you never chose: open a folder holding both</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} wurde nicht gestartet: Sein AppHost nennt es in {place, select, root {dem Stammverzeichnis des Datenträgers {folder}} holdsOpen {{folder}, das den geöffneten Ordner enthält} home {Ihrem Basisordner {folder}} holdsHome {{folder}, das Ihren Basisordner enthält} other {{folder}}}, dem der geöffnete Ordner nichts von seinem Vertrauen verleiht, da das etwas vertrauen würde, das Sie nie gewählt haben: Öffnen Sie einen Ordner, der beides enthält</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} wurde nicht gestartet: Sein AppHost nennt es in {place, select, root {dem Stammverzeichnis des Datenträgers {folder}} holdsOpen {{folder}, das den geöffneten Ordner enthält} home {Deinem Basisordner {folder}} holdsHome {{folder}, das deinen Basisordner enthält} other {{folder}}}, dem der geöffnete Ordner nichts von seinem Vertrauen verleiht, da das etwas vertrauen würde, das du nie gewählt hast: Öffne einen Ordner, der beides enthält</target>
         <note>A service an AppHost names in a folder no workspace lends its trust to; place says why it lends none.</note>
       </trans-unit>
       <trans-unit id="NoFunctionsWorkerWithin">
@@ -2749,32 +2749,32 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NoImport">
         <source>{kind} writes each statement alone, so an import refused partway could not write nothing: import with its own tools</source>
-        <target state="translated" state-qualifier="leveraged-mt">{kind} schreibt jede Anweisung einzeln, daher könnte ein teilweise abgelehnter Import nicht ungeschehen bleiben: Importieren Sie mit seinen eigenen Tools</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind} schreibt jede Anweisung einzeln, daher könnte ein teilweise abgelehnter Import nicht ungeschehen bleiben: Importiere mit seinen eigenen Tools</target>
         <note>Import Data into a database with no transaction, where a row refused could not leave the rows before it unwritten.</note>
       </trans-unit>
       <trans-unit id="DocumentChangesPending">
         <source>Submit or revert the changes first: another page's documents may hold other fields</source>
-        <target state="translated" state-qualifier="leveraged-mt">Übermitteln oder verwerfen Sie zuerst die Änderungen: Die Dokumente einer anderen Seite können andere Felder enthalten</target>
+        <target state="translated" state-qualifier="leveraged-mt">Übermittle oder verwirf zuerst die Änderungen: Die Dokumente einer anderen Seite können andere Felder enthalten</target>
         <note>Another page, filter or sort of a document database's table while its changes wait, which stand by the fields of the page shown.</note>
       </trans-unit>
       <trans-unit id="TooManyItemChangesAtOnce">
         <source>DynamoDB writes at most {most} changes in one transaction, and these are {changes}: submit them in parts, so none is written apart from the rest</source>
-        <target state="translated" state-qualifier="leveraged-mt">DynamoDB schreibt höchstens {most} Änderungen in einer Transaktion, und dies sind {changes}: Übermitteln Sie sie in Teilen, damit keine getrennt vom Rest geschrieben wird</target>
+        <target state="translated" state-qualifier="leveraged-mt">DynamoDB schreibt höchstens {most} Änderungen in einer Transaktion, und dies sind {changes}: Übermittle sie in Teilen, damit keine getrennt vom Rest geschrieben wird</target>
         <note>A DynamoDB table's changes past the most one transaction writes, refused before any is written.</note>
       </trans-unit>
       <trans-unit id="MaskedPartChanged">
         <source>Write the value whole: a part of it shown masked was changed</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schreiben Sie den Wert vollständig: Ein maskiert angezeigter Teil davon wurde geändert</target>
+        <target state="translated" state-qualifier="leveraged-mt">Schreibe den Wert vollständig: Ein maskiert angezeigter Teil davon wurde geändert</target>
         <note>A cell written over its text shown masked, a mask added or taken out, so what each hid cannot be put back.</note>
       </trans-unit>
       <trans-unit id="RowsFixed">
         <source>A string's one value is written in place: delete or add a key in a console</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der eine Wert einer Zeichenfolge wird direkt geschrieben: Löschen oder fügen Sie einen Schlüssel in einer Konsole hinzu</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der eine Wert einer Zeichenfolge wird direkt geschrieben: Lösche oder füge einen Schlüssel in einer Konsole hinzu</target>
         <note>Add Row or Delete Rows in a table whose one value is written in place alone: a Redis string's.</note>
       </trans-unit>
       <trans-unit id="NoEfFactoryConnection">
         <source>{context}'s migrations take their connection from its design-time factory, {factory}, which names none Passenger can read: name it there through GetConnectionString or a connection string written whole</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Migrationen von {context} beziehen ihre Verbindung aus seiner Entwurfszeitfactory {factory}, die keine nennt, die Passenger lesen kann: Nennen Sie sie dort über GetConnectionString oder eine vollständig geschriebene Verbindungszeichenfolge</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Migrationen von {context} beziehen ihre Verbindung aus seiner Entwurfszeitfactory {factory}, die keine nennt, die Passenger lesen kann: Nenne sie dort über GetConnectionString oder eine vollständig geschriebene Verbindungszeichenfolge</target>
         <note>A context's database asked for where its design-time factory, which dotnet ef makes it by, makes its connection in a way read from no code.</note>
       </trans-unit>
       <trans-unit id="NoEditBefore">
@@ -2804,7 +2804,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="NotAppliedChangedWhileTakenIn">
         <source>{what} was not applied: {file} changed while the C# language server took in the files just made; try again</source>
-        <target state="translated" state-qualifier="leveraged-mt">{what} wurde nicht angewendet: {file} hat sich geändert, während der C#-Sprachserver die soeben erstellten Dateien übernahm; versuchen Sie es erneut</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what} wurde nicht angewendet: {file} hat sich geändert, während der C#-Sprachserver die soeben erstellten Dateien übernahm; versuche es erneut</target>
         <note>A refactoring not applied because its file was edited while the server read the files it had just made.</note>
       </trans-unit>
       <trans-unit id="NoUpdateReady">
@@ -2834,57 +2834,57 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="UnityEditorProfiled">
         <source>{configuration} plays in the Unity Editor, which Passenger profiles by attaching to it: once it plays, use Attach Profiler</source>
-        <target state="translated" state-qualifier="leveraged-mt">{configuration} spielt im Unity-Editor, für den Passenger ein Profil erstellt, indem es sich an ihn anhängt: Verwenden Sie „Profiler anhängen“, sobald der Play-Modus läuft</target>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} spielt im Unity-Editor, für den Passenger ein Profil erstellt, indem es sich an ihn anhängt: Verwende „Profiler anhängen“, sobald der Play-Modus läuft</target>
         <note>Profile asked of a configuration that plays a Unity project in the Unity Editor: {configuration} its name; Attach Profiler is Passenger's action.</note>
       </trans-unit>
       <trans-unit id="UnityEditorBuildsUnlinked">
         <source>The Unity Editor open on {project} is not linked to this window, so it cannot build the player, and Unity lets no second editor open the project: install Passenger's Unity package in it (Tools), or close the editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Unity-Editor, der {project} geöffnet hat, ist nicht mit diesem Fenster verknüpft, sodass er den Player nicht erstellen kann, und Unity lässt keinen zweiten Editor das Projekt öffnen: Installieren Sie das Unity-Paket von Passenger im Projekt (Extras), oder schließen Sie den Editor</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Unity-Editor, der {project} geöffnet hat, ist nicht mit diesem Fenster verknüpft, sodass er den Player nicht erstellen kann, und Unity lässt keinen zweiten Editor das Projekt öffnen: Installiere das Unity-Paket von Passenger im Projekt (Extras), oder schließe den Editor</target>
         <note>Why a Unity player configuration did not start: an editor has the project open without Passenger's package linked; Tools is Passenger's menu. {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="UnityPackageBuildsPlayer">
         <source>Passenger's Unity package builds {project}'s player, and the project lacks it: install it (Tools, Install Passenger's Unity Package…)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Unity-Paket von Passenger erstellt den Player von {project}, und dem Projekt fehlt es: Installieren Sie es (Extras, Unity-Paket von Passenger installieren…)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Das Unity-Paket von Passenger erstellt den Player von {project}, und dem Projekt fehlt es: Installiere es (Extras, Unity-Paket von Passenger installieren…)</target>
         <note>Why a Unity player configuration did not start with no editor open: the project lacks Passenger's package, whose code Unity runs to build the player; Tools is Passenger's menu, the rest its action's title. {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="UnityPlayerUndebuggable">
         <source>{configuration} built a player on {backend}, which no .NET debugger reaches: choose CoreCLR as its Scripting Backend (Project Settings, Player), or Run it</source>
-        <target state="translated" state-qualifier="leveraged-mt">{configuration} hat einen Player auf {backend} erstellt, den kein .NET-Debugger erreicht: Wählen Sie CoreCLR als sein Scripting Backend (Project Settings, Player), oder führen Sie ihn ohne Debugger aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} hat einen Player auf {backend} erstellt, den kein .NET-Debugger erreicht: Wähle CoreCLR als sein Scripting Backend (Project Settings, Player), oder führe ihn ohne Debugger aus</target>
         <note>Why Debug of a Unity player configuration did not launch: {configuration} the configuration's name, {backend} the scripting backend Unity built it with (IL2CPP); Scripting Backend, Project Settings and Player are Unity's own words.</note>
       </trans-unit>
       <trans-unit id="RunWindowHasProgram">
         <source>A program Passenger started has the Run window: stop it first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein von Passenger gestartetes Programm belegt das Fenster „Ausführen“: Beenden Sie es zuerst</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ein von Passenger gestartetes Programm belegt das Fenster „Ausführen“: Beende es zuerst</target>
         <note>Why the Run window could not show what an engine's editor says (the Unity Editor's console): a program Run started still runs there.</note>
       </trans-unit>
       <trans-unit id="NoUnityEditorLog">
         <source>No Unity Editor on {project} is linked to this window through Passenger's package, and the editor's log file is not there: install Passenger's Unity package in the project (Tools)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Unity-Editor für {project} ist über das Paket von Passenger mit diesem Fenster verknüpft, und die Protokolldatei des Editors ist nicht vorhanden: Installieren Sie das Unity-Paket von Passenger im Projekt (Extras)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kein Unity-Editor für {project} ist über das Paket von Passenger mit diesem Fenster verknüpft, und die Protokolldatei des Editors ist nicht vorhanden: Installiere das Unity-Paket von Passenger im Projekt (Extras)</target>
         <note>Why Show Unity Editor Console found nothing to show: {project} the Unity project's name; Tools is Passenger's menu.</note>
       </trans-unit>
       <trans-unit id="UnityTestsNeedLinkedEditor">
         <source>{project}'s tests run in the Unity Editor open on it, and none is linked to this window: open the project in Unity with Passenger's Unity package in it (Tools)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Tests von {project} laufen im Unity-Editor, der es geöffnet hat, und keiner ist mit diesem Fenster verknüpft: Öffnen Sie das Projekt in Unity mit dem Unity-Paket von Passenger darin (Extras)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Tests von {project} laufen im Unity-Editor, der es geöffnet hat, und keiner ist mit diesem Fenster verknüpft: Öffne das Projekt in Unity mit dem Unity-Paket von Passenger darin (Extras)</target>
         <note>Why the Tests window did not run a Unity project's tests: {project} the Unity project's name; Tools is Passenger's menu.</note>
       </trans-unit>
       <trans-unit id="UnityTestsRunning">
         <source>The Unity Editor on {project} runs tests for Passenger already: wait for them to end</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Unity-Editor für {project} führt bereits Tests für Passenger aus: Warten Sie, bis sie beendet sind</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Unity-Editor für {project} führt bereits Tests für Passenger aus: Warte, bis sie beendet sind</target>
         <note>Why a run of a Unity project's tests did not start: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="CellNotWritten">
         <source>This cell is not written in place: change it in a query console</source>
-        <target state="translated" state-qualifier="leveraged-mt">Diese Zelle wird nicht direkt geschrieben: Ändern Sie sie in einer Abfragekonsole</target>
+        <target state="translated" state-qualifier="leveraged-mt">Diese Zelle wird nicht direkt geschrieben: Ändere sie in einer Abfragekonsole</target>
         <note>Enter, F2 or a double click on a cell of a table in DB Deck, the databases' tool window, that no cell writes, where nothing more says why: a query's result, or a row its key does not find again.</note>
       </trans-unit>
       <trans-unit id="CellOfTypeNotWritten">
         <source>A {type} value is not written in a cell: change it in a query console</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Wert vom Typ {type} wird nicht in einer Zelle geschrieben: Ändern Sie ihn in einer Abfragekonsole</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ein Wert vom Typ {type} wird nicht in einer Zelle geschrieben: Ändere ihn in einer Abfragekonsole</target>
         <note>Enter, F2 or a double click on a cell of a table in DB Deck, the databases' tool window, whose value is of a kind no cell writes (bytes, a date, a vector, an array). {type} the column's type as its database names it (vector(3, float32), integer[], bytea).</note>
       </trans-unit>
       <trans-unit id="KeyCellNotWritten">
         <source>{column} is in the primary key, by which the row is found again: change it in a query console</source>
-        <target state="translated" state-qualifier="leveraged-mt">{column} gehört zum Primärschlüssel, über den die Zeile wiedergefunden wird: Ändern Sie den Wert in einer Abfragekonsole</target>
+        <target state="translated" state-qualifier="leveraged-mt">{column} gehört zum Primärschlüssel, über den die Zeile wiedergefunden wird: Ändere den Wert in einer Abfragekonsole</target>
         <note>Enter, F2 or a double click on a cell of a primary key's column of a table in DB Deck, the databases' tool window. {column} the column's name.</note>
       </trans-unit>
       <trans-unit id="GeneratedCellNotWritten">
@@ -2894,7 +2894,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="DeletedRowNotWritten">
         <source>This row is marked to be deleted: undo that to write in it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Diese Zeile ist zum Löschen markiert: Machen Sie das rückgängig, um in sie zu schreiben</target>
+        <target state="translated" state-qualifier="leveraged-mt">Diese Zeile ist zum Löschen markiert: Mache das rückgängig, um in sie zu schreiben</target>
         <note>Enter, F2 or a double click on a cell of a row of a table in DB Deck, the databases' tool window, marked to be deleted when its changes are submitted.</note>
       </trans-unit>
     </body>

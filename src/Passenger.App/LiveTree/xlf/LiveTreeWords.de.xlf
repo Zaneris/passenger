@@ -109,7 +109,7 @@
       </trans-unit>
       <trans-unit id="SelectElementTip">
         <source>Select Element: point at a control in the app, or a node in the game, and click it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Element auswählen: Zeigen Sie auf ein Steuerelement in der App oder einen Knoten im Spiel, und klicken Sie darauf</target>
+        <target state="translated" state-qualifier="leveraged-mt">Element auswählen: Zeige auf ein Steuerelement in der App oder einen Knoten im Spiel, und klicke darauf</target>
         <note>The Live Visual Tree window: its Select Element button's tip.</note>
       </trans-unit>
       <trans-unit id="RunningGame">
@@ -194,7 +194,7 @@
       </trans-unit>
       <trans-unit id="ChooseControl">
         <source>Choose a control in the tree, or with Select Element in the app.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie ein Steuerelement in der Struktur oder mit „Element auswählen“ in der App aus.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle ein Steuerelement in der Struktur oder mit „Element auswählen“ in der App aus.</target>
         <note>The Live Visual Tree window: the details pane while nothing is chosen.</note>
       </trans-unit>
       <trans-unit id="PropertiesPage">
@@ -304,7 +304,7 @@
       </trans-unit>
       <trans-unit id="PickIn3DNeedsGame">
         <source>Select Element picks among 3D nodes in a Godot game: Run or Debug one</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Element auswählen“ wählt unter den 3D-Knoten eines Godot-Spiels aus: Führen Sie eines aus, oder debuggen Sie es</target>
+        <target state="translated" state-qualifier="leveraged-mt">„Element auswählen“ wählt unter den 3D-Knoten eines Godot-Spiels aus: Führe eines aus, oder debugge es</target>
         <note>The Live Visual Tree window: why Select in 3D is greyed with no game running.</note>
       </trans-unit>
       <trans-unit id="LoopRuns">
@@ -349,12 +349,12 @@
       </trans-unit>
       <trans-unit id="ChooseNode">
         <source>Choose a node in the tree.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie einen Knoten in der Struktur aus.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle einen Knoten in der Struktur aus.</target>
         <note>The Live Visual Tree window: the details pane of a game engine's scene (a Godot game's, a Unity Editor's Play mode) while no node is chosen.</note>
       </trans-unit>
       <trans-unit id="NothingShown">
         <source>Debug an Avalonia, WPF or WinUI app to see its windows and controls here, or run a Godot game to see its nodes.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Debuggen Sie eine Avalonia-, WPF- oder WinUI-App, um hier ihre Fenster und Steuerelemente zu sehen, oder führen Sie ein Godot-Spiel aus, um seine Knoten zu sehen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Debugge eine Avalonia-, WPF- oder WinUI-App, um hier ihre Fenster und Steuerelemente zu sehen, oder führe ein Godot-Spiel aus, um seine Knoten zu sehen.</target>
         <note>The Live Visual Tree window: what it says while it follows no app.</note>
       </trans-unit>
       <trans-unit id="WaitingForMonitors">
@@ -389,7 +389,7 @@
       </trans-unit>
       <trans-unit id="NoGameRunning">
         <source>No game is running: Run or Debug a Godot game, or play the Unity Editor linked here, to pause its loop</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Spiel läuft: Führen Sie ein Godot-Spiel aus oder debuggen Sie es, oder starten Sie den Play-Modus des hier verknüpften Unity-Editors, um seine Schleife anzuhalten</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kein Spiel läuft: Führe ein Godot-Spiel aus oder debugge es, oder starte den Play-Modus des hier verknüpften Unity-Editors, um seine Schleife anzuhalten</target>
         <note>The Live Visual Tree window: why Pause Game Loop is greyed.</note>
       </trans-unit>
       <trans-unit id="PausingLoop">
@@ -484,7 +484,7 @@
       </trans-unit>
       <trans-unit id="PointAtControl">
         <source>Select Element: point at a control in {app} and click it, or press {escape} there</source>
-        <target state="translated" state-qualifier="leveraged-mt">Element auswählen: Zeigen Sie auf ein Steuerelement in {app}, und klicken Sie darauf, oder drücken Sie dort {escape}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Element auswählen: Zeige auf ein Steuerelement in {app}, und klicke darauf, oder drücke dort {escape}</target>
         <note>The Live Visual Tree window: Select Element turned on in an app; {escape} is the Escape key's name.</note>
       </trans-unit>
       <trans-unit id="TellingToPick">
@@ -509,7 +509,7 @@
       </trans-unit>
       <trans-unit id="PickInWindow">
         <source>Select Element: click a node in {game}'s window, which picks among its {among, select, in3D {3D nodes (in a game drawing nothing, those with a collision shape alone)} other {2D nodes and controls}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Element auswählen: Klicken Sie auf einen Knoten im Fenster von {game}; ausgewählt wird unter seinen {among, select, in3D {3D-Knoten (in einem Spiel, das nichts zeichnet, nur denen mit Kollisionsform)} other {2D-Knoten und Steuerelementen}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Element auswählen: Klicke auf einen Knoten im Fenster von {game}; ausgewählt wird unter seinen {among, select, in3D {3D-Knoten (in einem Spiel, das nichts zeichnet, nur denen mit Kollisionsform)} other {2D-Knoten und Steuerelementen}}</target>
         <note>The Live Visual Tree window: Select Element turned on in a game.</note>
       </trans-unit>
       <trans-unit id="NoNodePicked">
@@ -529,7 +529,7 @@
       </trans-unit>
       <trans-unit id="ChangesThroughCode">
         <source>{changes, select, design {Design changes} other {XAML changes}} to {files} reach {app} as code, through the debugger: Run it with Hot Reload on, or Debug it</source>
-        <target state="translated" state-qualifier="leveraged-mt">{changes, select, design {Entwurfsänderungen} other {XAML-Änderungen}} an {files} erreichen {app} als Code, über den Debugger: Führen Sie die App mit aktiviertem Hot Reload aus, oder debuggen Sie sie</target>
+        <target state="translated" state-qualifier="leveraged-mt">{changes, select, design {Entwurfsänderungen} other {XAML-Änderungen}} an {files} erreichen {app} als Code, über den Debugger: Führe die App mit aktiviertem Hot Reload aus, oder debugge sie</target>
         <note>What XAML Hot Reload came to for a running app: {changes} is whether the files are a form designer's or XAML, {files} the files, {app} the app.</note>
       </trans-unit>
       <trans-unit id="ChangesApplyLater">
@@ -579,7 +579,7 @@
       </trans-unit>
       <trans-unit id="NoInspectedApp">
         <source>No Avalonia app with Passenger's inspector in it is running: Run, Debug or Profile one</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Avalonia-App mit dem Inspektor von Passenger läuft: Führen Sie eine aus, debuggen Sie sie, oder erstellen Sie ein Profil dafür</target>
+        <target state="translated" state-qualifier="leveraged-mt">Keine Avalonia-App mit dem Inspektor von Passenger läuft: Führe eine aus, debugge sie, oder erstelle ein Profil dafür</target>
         <note>Why Avalonia's debug overlays cannot be turned on.</note>
       </trans-unit>
       <trans-unit id="NoOverlays">
@@ -639,7 +639,7 @@
       </trans-unit>
       <trans-unit id="MadeTimesChoose">
         <source>{label}: made {count, plural, one {# time} other {# times}}, choose one in the Live Visual Tree</source>
-        <target state="translated" state-qualifier="leveraged-mt">{label}: {count, plural, one {# Mal} other {# Mal}} erstellt, wählen Sie eines in der visuellen Livestruktur aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">{label}: {count, plural, one {# Mal} other {# Mal}} erstellt, wähle eines in der visuellen Livestruktur aus</target>
         <note>After a binding's line: its element is made several times; {label} is the property's name.</note>
       </trans-unit>
       <trans-unit id="BindingFailedAfterLine">
@@ -664,7 +664,7 @@
       </trans-unit>
       <trans-unit id="MadeTimesHover">
         <source>This element is made {count, plural, one {# time} other {# times}}: choose one of them in the Live Visual Tree to see its values</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dieses Element wird {count, plural, one {# Mal} other {# Mal}} erstellt: Wählen Sie eines davon in der visuellen Livestruktur aus, um seine Werte zu sehen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Dieses Element wird {count, plural, one {# Mal} other {# Mal}} erstellt: Wähle eines davon in der visuellen Livestruktur aus, um seine Werte zu sehen</target>
         <note>A binding's card: its element is made several times.</note>
       </trans-unit>
       <trans-unit id="FailedHere">
@@ -754,12 +754,12 @@
       </trans-unit>
       <trans-unit id="BuiltUnknown">
         <source>{file} as {app} was built is not known, so what changed since is not: run it again to take the edit</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} ist in der Form, mit der {app} erstellt wurde, nicht bekannt, also auch nicht, was sich seitdem geändert hat: Führen Sie die App erneut aus, um die Bearbeitung zu übernehmen</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ist in der Form, mit der {app} erstellt wurde, nicht bekannt, also auch nicht, was sich seitdem geändert hat: Führe die App erneut aus, um die Bearbeitung zu übernehmen</target>
         <note>What Hot Reload came to for a form's designer code whose built text is not known; {file} is its name, {app} the app's.</note>
       </trans-unit>
       <trans-unit id="EditCannotReach">
         <source>{file}''s edit cannot reach {app} as it runs: {why}, so restart it to see the change</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Bearbeitung von {file} kann {app} während der Ausführung nicht erreichen: {why}, starten Sie die App daher neu, um die Änderung zu sehen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Bearbeitung von {file} kann {app} während der Ausführung nicht erreichen: {why}, starte die App daher neu, um die Änderung zu sehen</target>
         <note>What Hot Reload came to for a form's designer code it cannot apply; {file} is its name, {app} the app's, {why} why not.</note>
       </trans-unit>
       <trans-unit id="FileAndMade">

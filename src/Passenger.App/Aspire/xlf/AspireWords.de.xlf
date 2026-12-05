@@ -84,7 +84,7 @@
       </trans-unit>
       <trans-unit id="NotRunHere">
         <source>Passenger does not run {apphost}: Run, Debug or Profile its configuration first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger führt {apphost} nicht aus: Führen Sie zuerst seine Konfiguration aus, debuggen Sie sie oder erstellen Sie ein Profil</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger führt {apphost} nicht aus: Führe zuerst seine Konfiguration aus, debugge sie oder erstelle ein Profil</target>
         <note>A service action refused: the AppHost runs outside Passenger.</note>
       </trans-unit>
       <trans-unit id="NoProgramSaid">
@@ -129,7 +129,7 @@
       </trans-unit>
       <trans-unit id="ExitedBeforeReady">
         <source>The AppHost exited before it became ready. Read its AppHost console in the Aspire window.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der AppHost wurde beendet, bevor er bereit war. Lesen Sie seine AppHost-Konsole im Fenster „Aspire“.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der AppHost wurde beendet, bevor er bereit war. Lies seine AppHost-Konsole im Fenster „Aspire“.</target>
         <note>An AppHost's run failed: it ended before its resource service was ready.</note>
       </trans-unit>
       <trans-unit id="LoopbackOnly">
@@ -144,12 +144,12 @@
       </trans-unit>
       <trans-unit id="LaunchBuiltTarget">
         <source>Owned Aspire AppHosts must launch the project's built target; clear Exe path</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eigene Aspire-AppHosts müssen das erstellte Ziel des Projekts starten; leeren Sie den Exe-Pfad</target>
+        <target state="translated" state-qualifier="leveraged-mt">Eigene Aspire-AppHosts müssen das erstellte Ziel des Projekts starten; leere den Exe-Pfad</target>
         <note>An AppHost's run configuration refused: it names a program of its own.</note>
       </trans-unit>
       <trans-unit id="FileFramework">
         <source>Single-file AppHosts use the framework declared in the file; clear Exe path and Target framework</source>
-        <target state="translated" state-qualifier="leveraged-mt">Einzeldatei-AppHosts verwenden das in der Datei deklarierte Framework; leeren Sie den Exe-Pfad und das Zielframework</target>
+        <target state="translated" state-qualifier="leveraged-mt">Einzeldatei-AppHosts verwenden das in der Datei deklarierte Framework; leere den Exe-Pfad und das Zielframework</target>
         <note>A single-file AppHost's run configuration refused: it names a program or a framework.</note>
       </trans-unit>
       <trans-unit id="NoAppHostDirective">
@@ -169,7 +169,7 @@
       </trans-unit>
       <trans-unit id="RunsThroughCli">
         <source>{project} runs through the aspire CLI, which reads its launch profile itself: clear Exe path, Target framework and Launch profile</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} läuft über die aspire-CLI, die sein Startprofil selbst liest: Leeren Sie Exe-Pfad, Zielframework und Startprofil</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} läuft über die aspire-CLI, die sein Startprofil selbst liest: Leere Exe-Pfad, Zielframework und Startprofil</target>
         <note>An AppHost run through the aspire CLI refused: its configuration names what the CLI reads itself.</note>
       </trans-unit>
       <trans-unit id="ProfileNotFound">
@@ -204,22 +204,22 @@
       </trans-unit>
       <trans-unit id="NeedsAzureCli">
         <source>{steps} {count, plural, one {needs} other {need}} the Azure CLI's login, and no az is on PATH: install the Azure CLI, then run az login in the Terminal</source>
-        <target state="translated" state-qualifier="leveraged-mt">{steps} {count, plural, one {benötigt} other {benötigen}} die Anmeldung der Azure CLI, und im PATH ist kein az: Installieren Sie die Azure CLI und führen Sie dann az login im Terminal aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">{steps} {count, plural, one {benötigt} other {benötigen}} die Anmeldung der Azure CLI, und im PATH ist kein az: Installiere die Azure CLI und führe dann az login im Terminal aus</target>
         <note>Deploy steps of an AppHost ({steps}, {count} of them) that need the Azure CLI, which is not installed.</note>
       </trans-unit>
       <trans-unit id="NeedsAzureLogin">
         <source>{steps} {count, plural, one {needs} other {need}} the Azure CLI's login, and az has none here ({profile} lists no account): run az login in the Terminal</source>
-        <target state="translated" state-qualifier="leveraged-mt">{steps} {count, plural, one {benötigt} other {benötigen}} die Anmeldung der Azure CLI, und az hat hier keine ({profile} listet kein Konto): Führen Sie az login im Terminal aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">{steps} {count, plural, one {benötigt} other {benötigen}} die Anmeldung der Azure CLI, und az hat hier keine ({profile} listet kein Konto): Führe az login im Terminal aus</target>
         <note>Deploy steps of an AppHost ({steps}, {count} of them) that need an Azure login; {profile} is the Azure CLI's profile, which lists none.</note>
       </trans-unit>
       <trans-unit id="NeedsHelm">
         <source>{steps} {count, plural, one {needs} other {need}} Helm, and no helm is on PATH: install Helm, then deploy again</source>
-        <target state="translated" state-qualifier="leveraged-mt">{steps} {count, plural, one {benötigt} other {benötigen}} Helm, und im PATH ist kein helm: Installieren Sie Helm und stellen Sie dann erneut bereit</target>
+        <target state="translated" state-qualifier="leveraged-mt">{steps} {count, plural, one {benötigt} other {benötigen}} Helm, und im PATH ist kein helm: Installiere Helm und stelle dann erneut bereit</target>
         <note>Deploy steps of an AppHost ({steps}, {count} of them) that need Helm, which is not installed.</note>
       </trans-unit>
       <trans-unit id="NeedsKubernetesContext">
         <source>{steps} {count, plural, one {needs} other {need}} a Kubernetes context, and {files} sets none: choose one with kubectl config use-context in the Terminal</source>
-        <target state="translated" state-qualifier="leveraged-mt">{steps} {count, plural, one {benötigt} other {benötigen}} einen Kubernetes-Kontext, und {files} legt keinen fest: Wählen Sie einen mit kubectl config use-context im Terminal</target>
+        <target state="translated" state-qualifier="leveraged-mt">{steps} {count, plural, one {benötigt} other {benötigen}} einen Kubernetes-Kontext, und {files} legt keinen fest: Wähle einen mit kubectl config use-context im Terminal</target>
         <note>Deploy steps of an AppHost ({steps}, {count} of them) that need a Kubernetes context; {files} are kubectl's configuration files, which set none.</note>
       </trans-unit>
       <trans-unit id="NeedsEngine">
@@ -249,7 +249,7 @@
       </trans-unit>
       <trans-unit id="CommandNeedsOwnRun">
         <source>Run this AppHost through Passenger to use native command input dialogs</source>
-        <target state="translated" state-qualifier="leveraged-mt">Führen Sie diesen AppHost über Passenger aus, um die nativen Eingabedialoge von Befehlen zu verwenden</target>
+        <target state="translated" state-qualifier="leveraged-mt">Führe diesen AppHost über Passenger aus, um die nativen Eingabedialoge von Befehlen zu verwenden</target>
         <note>The status bar: a resource command asking for input of an AppHost Passenger does not run.</note>
       </trans-unit>
       <trans-unit id="AppHostGone">
@@ -294,7 +294,7 @@
       </trans-unit>
       <trans-unit id="TerminalUnsupported">
         <source>Terminal interactions are not supported in Passenger. Use the Aspire dashboard to open this terminal.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Terminalinteraktionen werden in Passenger nicht unterstützt. Verwenden Sie das Aspire-Dashboard, um dieses Terminal zu öffnen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Terminalinteraktionen werden in Passenger nicht unterstützt. Verwende das Aspire-Dashboard, um dieses Terminal zu öffnen.</target>
         <note>An AppHost's interaction that asks for a terminal, which Passenger does not open.</note>
       </trans-unit>
       <trans-unit id="OpenLink">
@@ -444,7 +444,7 @@
       </trans-unit>
       <trans-unit id="CommandNeedsArguments">
         <source>This command needs an argument form. Use the Aspire CLI; Passenger will not send incomplete arguments.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dieser Befehl benötigt ein Argumentformular. Verwenden Sie die Aspire-CLI; Passenger sendet keine unvollständigen Argumente.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Dieser Befehl benötigt ein Argumentformular. Verwende die Aspire-CLI; Passenger sendet keine unvollständigen Argumente.</target>
         <note>Why a resource's command that asks for arguments is greyed in the Aspire window's menu.</note>
       </trans-unit>
       <trans-unit id="LiveBounded">
@@ -454,7 +454,7 @@
       </trans-unit>
       <trans-unit id="ChooseToChart">
         <source>Choose a resource to chart its metrics</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie eine Ressource, um ihre Metriken darzustellen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle eine Ressource, um ihre Metriken darzustellen</target>
         <note>The Aspire window's Stats tab with no resource chosen.</note>
       </trans-unit>
       <trans-unit id="ContainerGone">
@@ -489,7 +489,7 @@
       </trans-unit>
       <trans-unit id="ChooseAspireTemplates">
         <source>Choose Aspire in New Project and install Aspire.ProjectTemplates, then Add Aspire Orchestration again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie Aspire unter „Neues Projekt“ und installieren Sie Aspire.ProjectTemplates, dann erneut „Aspire-Orchestrierung hinzufügen“</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle Aspire unter „Neues Projekt“ und installiere Aspire.ProjectTemplates, dann erneut „Aspire-Orchestrierung hinzufügen“</target>
         <note>The status bar once Add Aspire Orchestration's Install Templates opened New Project.</note>
       </trans-unit>
       <trans-unit id="PreparingOrchestration">
@@ -504,7 +504,7 @@
       </trans-unit>
       <trans-unit id="EditedWhilePreparing">
         <source>A file was edited while orchestration was being prepared: save it and try again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eine Datei wurde bearbeitet, während die Orchestrierung vorbereitet wurde: Speichern Sie sie und versuchen Sie es erneut</target>
+        <target state="translated" state-qualifier="leveraged-mt">Eine Datei wurde bearbeitet, während die Orchestrierung vorbereitet wurde: Speichere sie und versuche es erneut</target>
         <note>Why Add Aspire Orchestration wrote nothing: a file it writes was edited meanwhile.</note>
       </trans-unit>
       <trans-unit id="OrchestrationNotAdded">
@@ -529,7 +529,7 @@
       </trans-unit>
       <trans-unit id="ChooseResourceDetails">
         <source>Choose a resource to see its state, health, addresses and environment</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie eine Ressource, um ihren Status, ihre Integrität, Adressen und Umgebung zu sehen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle eine Ressource, um ihren Status, ihre Integrität, Adressen und Umgebung zu sehen</target>
         <note>A resource's Details tab in the Aspire window while no resource is chosen.</note>
       </trans-unit>
       <trans-unit id="DetailsType">
@@ -699,7 +699,7 @@
       </trans-unit>
       <trans-unit id="CliNotFound">
         <source>Aspire CLI was not found on PATH. Install Aspire {versions}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Aspire-CLI wurde im PATH nicht gefunden. Installieren Sie Aspire {versions}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Aspire-CLI wurde im PATH nicht gefunden. Installiere Aspire {versions}.</target>
         <note>The Aspire window's status where no aspire program is on the PATH: then the versions it supports (13.x (13.6.0 or newer) or 17.x).</note>
       </trans-unit>
       <trans-unit id="CliVersionUnread">
@@ -729,7 +729,7 @@
       </trans-unit>
       <trans-unit id="ChooseAppHostOrRefresh">
         <source>Choose a running Aspire AppHost, or refresh to discover one.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie einen laufenden Aspire-AppHost oder aktualisieren Sie, um einen zu ermitteln.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle einen laufenden Aspire-AppHost oder aktualisiere, um einen zu ermitteln.</target>
         <note>The Aspire window's status before an AppHost is chosen.</note>
       </trans-unit>
       <trans-unit id="CheckingCli">
@@ -739,7 +739,7 @@
       </trans-unit>
       <trans-unit id="NoRunningAppHosts">
         <source>No running AppHosts. Start an AppHost with Aspire, then refresh AppHosts.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine laufenden AppHosts. Starten Sie einen AppHost mit Aspire und aktualisieren Sie dann die AppHosts.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Keine laufenden AppHosts. Starte einen AppHost mit Aspire und aktualisiere dann die AppHosts.</target>
         <note>The Aspire window's status where the Aspire CLI lists no running AppHost.</note>
       </trans-unit>
       <trans-unit id="RefreshingSnapshot">
@@ -779,22 +779,22 @@
       </trans-unit>
       <trans-unit id="DataUnavailable">
         <source>Aspire data is unavailable. Check the AppHost, advertised command state, CLI installation, and certificate trust, then refresh.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aspire-Daten sind nicht verfügbar. Prüfen Sie den AppHost, den Status angebotener Befehle, die CLI-Installation und das Zertifikatsvertrauen, und aktualisieren Sie dann.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire-Daten sind nicht verfügbar. Prüfe den AppHost, den Status angebotener Befehle, die CLI-Installation und das Zertifikatsvertrauen, und aktualisiere dann.</target>
         <note>The Aspire window's status where reading the AppHost failed in a way it does not say.</note>
       </trans-unit>
       <trans-unit id="ConsoleEnded">
         <source>Live console ended. Refresh to reconnect.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Livekonsole beendet. Aktualisieren Sie, um die Verbindung wiederherzustellen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Livekonsole beendet. Aktualisiere, um die Verbindung wiederherzustellen.</target>
         <note>Under a resource's console in the Aspire window, where its stream ended.</note>
       </trans-unit>
       <trans-unit id="ConsoleStopped">
         <source>Live console stopped. Refresh the resource to reconnect.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Livekonsole angehalten. Aktualisieren Sie die Ressource, um die Verbindung wiederherzustellen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Livekonsole angehalten. Aktualisiere die Ressource, um die Verbindung wiederherzustellen.</target>
         <note>Under a resource's console in the Aspire window, where its stream was stopped.</note>
       </trans-unit>
       <trans-unit id="ConsoleUnavailable">
         <source>Live console unavailable. Refresh the resource and check its connection.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Livekonsole nicht verfügbar. Aktualisieren Sie die Ressource und prüfen Sie ihre Verbindung.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Livekonsole nicht verfügbar. Aktualisiere die Ressource und prüfe ihre Verbindung.</target>
         <note>Under a resource's console in the Aspire window, where its stream failed.</note>
       </trans-unit>
       <trans-unit id="StepsNotAsked">
@@ -904,7 +904,7 @@
       </trans-unit>
       <trans-unit id="ResourceChangedSinceRead">
         <source>The resource changed. Refresh before running its command.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Ressource hat sich geändert. Aktualisieren Sie, bevor Sie ihren Befehl ausführen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Ressource hat sich geändert. Aktualisiere, bevor du ihren Befehl ausführst.</target>
         <note>A resource's command was refused: the resource changed since the Aspire window read it.</note>
       </trans-unit>
       <trans-unit id="CommandNoLongerAdvertised">
@@ -919,12 +919,12 @@
       </trans-unit>
       <trans-unit id="CommandNeedsArgumentForm">
         <source>This command requires an argument form. Run it with the Aspire CLI; no command was sent.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dieser Befehl erfordert ein Argumentformular. Führen Sie ihn mit der Aspire-CLI aus; es wurde kein Befehl gesendet.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Dieser Befehl erfordert ein Argumentformular. Führe ihn mit der Aspire-CLI aus; es wurde kein Befehl gesendet.</target>
         <note>A resource's command was not run: it asks for input in a form, which the Aspire CLI shows.</note>
       </trans-unit>
       <trans-unit id="SnapshotMalformed">
         <source>Aspire returned malformed snapshot JSON. Check CLI version {versions} and refresh.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aspire hat fehlerhaftes JSON für die Momentaufnahme zurückgegeben. Prüfen Sie die CLI-Version {versions} und aktualisieren Sie.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire hat fehlerhaftes JSON für die Momentaufnahme zurückgegeben. Prüfe die CLI-Version {versions} und aktualisiere.</target>
         <note>Aspire's CLI answered with JSON Passenger could not read. {versions} names the Aspire versions Passenger reads.</note>
       </trans-unit>
       <trans-unit id="CliNotOnPath">
@@ -934,12 +934,12 @@
       </trans-unit>
       <trans-unit id="CommandTimedOut">
         <source>Aspire command timed out. Check the AppHost and refresh.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zeitüberschreitung beim Aspire-Befehl. Prüfen Sie den AppHost und aktualisieren Sie.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Zeitüberschreitung beim Aspire-Befehl. Prüfe den AppHost und aktualisiere.</target>
         <note>A command of Aspire's CLI ran past its time.</note>
       </trans-unit>
       <trans-unit id="ResponseTooLarge">
         <source>Aspire response exceeded {size}. Reduce the requested limit.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Aspire-Antwort hat {size} überschritten. Verringern Sie das angeforderte Limit.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Aspire-Antwort hat {size} überschritten. Verringere das angeforderte Limit.</target>
         <note>Aspire's CLI answered with more than Passenger reads; {size} is the most it reads (8 MB).</note>
       </trans-unit>
       <trans-unit id="OutputNotUtf8">
@@ -974,7 +974,7 @@
       </trans-unit>
       <trans-unit id="ContainersElsewhere">
         <source>{apphost}'s orchestrator made {count, plural, one {# container} other {# containers}} on an engine Passenger reaches neither through docker nor through the runtime it was told or would find ({runtimes}), so Passenger cannot list, follow or remove them: set {variable} to the engine docker or podman reaches, or docker's context to DCP's</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Orchestrator von {apphost} hat {count, plural, one {# Container} other {# Container}} auf einer Engine erstellt, die Passenger weder über docker noch über die ihm genannte oder von ihm gefundene Runtime erreicht ({runtimes}), daher kann Passenger sie nicht auflisten, verfolgen oder entfernen: Setzen Sie {variable} auf die Engine, die docker oder podman erreicht, oder den Kontext von docker auf den von DCP</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Orchestrator von {apphost} hat {count, plural, one {# Container} other {# Container}} auf einer Engine erstellt, die Passenger weder über docker noch über die ihm genannte oder von ihm gefundene Runtime erreicht ({runtimes}), daher kann Passenger sie nicht auflisten, verfolgen oder entfernen: Setze {variable} auf die Engine, die docker oder podman erreicht, oder den Kontext von docker auf den von DCP</target>
         <note>An AppHost's console and the status bar: Aspire's orchestrator (DCP) made containers on an engine Passenger cannot reach; {runtimes} the container runtimes it tried, {variable} the environment variable that names the runtime.</note>
       </trans-unit>
       <trans-unit id="InteractionsFailed">
@@ -1034,32 +1034,32 @@
       </trans-unit>
       <trans-unit id="OrchestrationFolderExists">
         <source>{folder} already exists: choose an existing project or move the folder in its way first</source>
-        <target state="translated" state-qualifier="leveraged-mt">{folder} ist bereits vorhanden: Wählen Sie ein vorhandenes Projekt, oder verschieben Sie zuerst den Ordner, der im Weg ist</target>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} ist bereits vorhanden: Wähle ein vorhandenes Projekt, oder verschiebe zuerst den Ordner, der im Weg ist</target>
         <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {folder} the path of the folder a project it would make needs.</note>
       </trans-unit>
       <trans-unit id="ChooseServiceProject">
         <source>choose at least one service project</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie mindestens ein Dienstprojekt</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle mindestens ein Dienstprojekt</target>
         <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". No service project was chosen.</note>
       </trans-unit>
       <trans-unit id="NoServiceProjectChosen">
         <source>Choose at least one service project</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie mindestens ein Dienstprojekt aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle mindestens ein Dienstprojekt aus</target>
         <note>Why Add Aspire Orchestration's Add is greyed: no service project is ticked in its list.</note>
       </trans-unit>
       <trans-unit id="ServicesStillLoading">
         <source>wait until the selected service projects have loaded their target frameworks</source>
-        <target state="translated" state-qualifier="leveraged-mt">Warten Sie, bis die ausgewählten Dienstprojekte ihre Zielframeworks geladen haben</target>
+        <target state="translated" state-qualifier="leveraged-mt">Warte, bis die ausgewählten Dienstprojekte ihre Zielframeworks geladen haben</target>
         <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". A chosen service project is not read yet.</note>
       </trans-unit>
       <trans-unit id="OutsideSolutionFolder">
         <source>{path} is outside the solution's folder: add orchestration for this project by hand</source>
-        <target state="translated" state-qualifier="leveraged-mt">{path} liegt außerhalb des Ordners der Projektmappe: Fügen Sie die Orchestrierung für dieses Projekt von Hand hinzu</target>
+        <target state="translated" state-qualifier="leveraged-mt">{path} liegt außerhalb des Ordners der Projektmappe: Füge die Orchestrierung für dieses Projekt von Hand hinzu</target>
         <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {path} the path of a file it would change.</note>
       </trans-unit>
       <trans-unit id="AppHostFrameworkTooOld">
         <source>the selected AppHost's target framework cannot reference every selected service: choose a newer AppHost</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Zielframework des ausgewählten AppHost kann nicht jeden ausgewählten Dienst referenzieren: Wählen Sie einen neueren AppHost</target>
+        <target state="translated" state-qualifier="leveraged-mt">Das Zielframework des ausgewählten AppHost kann nicht jeden ausgewählten Dienst referenzieren: Wähle einen neueren AppHost</target>
         <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". The AppHost chosen targets a framework too old for a service chosen.</note>
       </trans-unit>
       <trans-unit id="TemplateNoFramework">
@@ -1094,7 +1094,7 @@
       </trans-unit>
       <trans-unit id="ChangedWhilePreparing">
         <source>{path} changed while orchestration was being prepared: try again</source>
-        <target state="translated" state-qualifier="leveraged-mt">{path} wurde geändert, während die Orchestrierung vorbereitet wurde: Versuchen Sie es erneut</target>
+        <target state="translated" state-qualifier="leveraged-mt">{path} wurde geändert, während die Orchestrierung vorbereitet wurde: Versuche es erneut</target>
         <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {path} the path of a file changed on disk meanwhile.</note>
       </trans-unit>
       <trans-unit id="DefaultsFrameworkIncompatible">
@@ -1104,7 +1104,7 @@
       </trans-unit>
       <trans-unit id="DefaultsLackAddServiceDefaults">
         <source>the selected ServiceDefaults project does not declare AddServiceDefaults: choose an Aspire ServiceDefaults project</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das ausgewählte ServiceDefaults-Projekt deklariert AddServiceDefaults nicht: Wählen Sie ein Aspire-ServiceDefaults-Projekt</target>
+        <target state="translated" state-qualifier="leveraged-mt">Das ausgewählte ServiceDefaults-Projekt deklariert AddServiceDefaults nicht: Wähle ein Aspire-ServiceDefaults-Projekt</target>
         <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". AddServiceDefaults is a C# method's name, as written.</note>
       </trans-unit>
       <trans-unit id="DefaultsLackMapDefaultEndpoints">
@@ -1124,27 +1124,27 @@
       </trans-unit>
       <trans-unit id="AssignBuiltApp">
         <source>{path}: assign the built WebApplication to a local variable before adding orchestration</source>
-        <target state="translated" state-qualifier="leveraged-mt">{path}: Weisen Sie die erstellte WebApplication einer lokalen Variable zu, bevor Sie die Orchestrierung hinzufügen</target>
+        <target state="translated" state-qualifier="leveraged-mt">{path}: Weise die erstellte WebApplication einer lokalen Variable zu, bevor du die Orchestrierung hinzufügst</target>
         <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {path} a service's Program.cs; WebApplication is C#, as written.</note>
       </trans-unit>
       <trans-unit id="ResourceNameNotUnique">
         <source>{project} has no unique Aspire resource name: rename the project or add its resource by hand</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} hat keinen eindeutigen Aspire-Ressourcennamen: Benennen Sie das Projekt um, oder fügen Sie seine Ressource von Hand hinzu</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} hat keinen eindeutigen Aspire-Ressourcennamen: Benenne das Projekt um, oder füge seine Ressource von Hand hinzu</target>
         <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {project} a service project's name.</note>
       </trans-unit>
       <trans-unit id="ResourceNameTaken">
         <source>the AppHost already uses the resource name {name} for another resource: add {project} by hand with a unique name</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der AppHost verwendet den Ressourcennamen {name} bereits für eine andere Ressource: Fügen Sie {project} von Hand mit einem eindeutigen Namen hinzu</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der AppHost verwendet den Ressourcennamen {name} bereits für eine andere Ressource: Füge {project} von Hand mit einem eindeutigen Namen hinzu</target>
         <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {name} an Aspire resource's name; {project} a service project's name.</note>
       </trans-unit>
       <trans-unit id="AppHostCallUnread">
         <source>the arguments of the AppHost's {method} call cannot be read: {call}; write its name and {parameter} as literals in an overload Aspire supports before adding orchestration</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Argumente des {method}-Aufrufs im AppHost können nicht gelesen werden: {call}; schreiben Sie seinen Namen und {parameter} als Literale in einer Überladung, die Aspire unterstützt, bevor Sie die Orchestrierung hinzufügen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Argumente des {method}-Aufrufs im AppHost können nicht gelesen werden: {call}; schreibe seinen Namen und {parameter} als Literale in einer Überladung, die Aspire unterstützt, bevor du die Orchestrierung hinzufügst</target>
         <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {method} a C# method's name (AddProject); {call} the call as the code writes it; {parameter} a parameter's name (projectPath).</note>
       </trans-unit>
       <trans-unit id="SourceNotPlain">
         <source>{path} has syntax errors or directives: add orchestration by hand for this layout</source>
-        <target state="translated" state-qualifier="leveraged-mt">{path} enthält Syntaxfehler oder Direktiven: Fügen Sie die Orchestrierung für dieses Layout von Hand hinzu</target>
+        <target state="translated" state-qualifier="leveraged-mt">{path} enthält Syntaxfehler oder Direktiven: Füge die Orchestrierung für dieses Layout von Hand hinzu</target>
         <note>Why Add Aspire Orchestration added nothing, a clause after "Could not add Aspire orchestration: ". {path} a C# file's path.</note>
       </trans-unit>
       <trans-unit id="BuilderNotOne">
@@ -1204,7 +1204,7 @@
       </trans-unit>
       <trans-unit id="TestsAppHostRunning">
         <source>Stop {apphost} before running another instance of it for integration tests</source>
-        <target state="translated" state-qualifier="leveraged-mt">Beenden Sie {apphost}, bevor Sie eine weitere Instanz davon für Integrationstests ausführen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Beende {apphost}, bevor du eine weitere Instanz davon für Integrationstests ausführst</target>
         <note>Why a test project's Aspire integration tests could not run: their AppHost runs already. {apphost} the AppHost project's name.</note>
       </trans-unit>
       <trans-unit id="JsonNotObject">
@@ -1359,7 +1359,7 @@
       </trans-unit>
       <trans-unit id="FileInputChanged">
         <source>The file input changed. Choose the file again.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Dateieingabe hat sich geändert. Wählen Sie die Datei erneut.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Dateieingabe hat sich geändert. Wähle die Datei erneut.</target>
         <note>Shown in the dialog of an AppHost's question, under its inputs; a sentence. A file chosen was not sent: the question changed meanwhile.</note>
       </trans-unit>
       <trans-unit id="InputTypeUnsupported">
@@ -1369,7 +1369,7 @@
       </trans-unit>
       <trans-unit id="FilesNotAllowed">
         <source>Choose only the files this input allows now.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wählen Sie nur die Dateien, die diese Eingabe jetzt zulässt.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle nur die Dateien, die diese Eingabe jetzt zulässt.</target>
         <note>Shown in the dialog of an AppHost's question, under its inputs; a sentence. More files, or other files, were chosen than the input takes.</note>
       </trans-unit>
       <trans-unit id="InteractionKindUnsupported">
