@@ -561,7 +561,7 @@ scene() {
             home="$aspire_home" solution="$services/GreenhouseServices.slnx" shot "$name" "$theme" --file src/Greenhouse.Api/Program.cs \
                 --caret 32:9 --key F9 --click 16,50 --drag 20,362,900,640 --click-name DebugButton --wait 30000 \
                 --drag 600,600,585,600 --wait 500 --drag 815,640,778,640 --wait 500 --click 921,531 --wait 1500 \
-                --hover 900,120 ;;
+                --drag 700,444,700,372 --wait 1000 --hover 900,120 ;;
         godot-scene)
             # The game's C# beside its scene, whose tree Structure shows with each node's script.
             game_ready
