@@ -50,7 +50,7 @@
       <trans-unit id="SizeAtLeast">
         <source>--size is at least the window's smallest, {smallest}, not ''{text}''</source>
         <target state="translated" state-qualifier="leveraged-mt">--size はウィンドウの最小サイズ {smallest} 以上で、「{text}」ではありません</target>
-        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {smallest} the window's least size as WIDTHxHEIGHT (640x500); {text} the value given.</note>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {smallest} the window's least size as WIDTHxHEIGHT (960x500); {text} the value given.</note>
       </trans-unit>
       <trans-unit id="CropKeepsNothing">
         <source>--crop keeps nothing of the window with a width or height of 0: ''{text}''</source>
