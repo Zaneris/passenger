@@ -1,12 +1,13 @@
 // The site's languages: each one's tag (its folder, as the app's translations name it), its pages' lang and hreflang,
-// its Open Graph locale and its name in itself. English is the pages' own, the rest translations of it.
+// its Open Graph locale, its name in itself, and where its typography asks one, the colon after a label (French's after
+// a no-break space). English is the pages' own, the rest translations of it.
 export const ORIGIN = "https://passenger-ide.net";
 
 export const ENGLISH = { tag: "en", lang: "en", hreflang: "en", locale: "en_US", name: "English" };
 
 export const TRANSLATIONS = [
     { tag: "de", lang: "de", hreflang: "de", locale: "de_DE", name: "Deutsch" },
-    { tag: "fr", lang: "fr", hreflang: "fr", locale: "fr_FR", name: "Français" },
+    { tag: "fr", lang: "fr", hreflang: "fr", locale: "fr_FR", name: "Français", colon: "\u00a0: " },
     { tag: "es", lang: "es", hreflang: "es", locale: "es_ES", name: "Español" },
     { tag: "it", lang: "it", hreflang: "it", locale: "it_IT", name: "Italiano" },
     { tag: "pt", lang: "pt-BR", hreflang: "pt", locale: "pt_BR", name: "Português" },
@@ -23,6 +24,11 @@ export function languageOf(tag) {
         throw new Error(`the site has no language ${tag}`);
     }
     return found;
+}
+
+// The colon after a label, as the language writes it.
+export function colonOf(language) {
+    return language.colon ?? ": ";
 }
 
 // A page's address: the home page its folder's.
