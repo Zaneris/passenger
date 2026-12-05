@@ -30,6 +30,13 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-12-05
 
+- `AspireStandInTests`' `The_Aspire_window_shows_each_resources_row_console_telemetry_and_graph_its_secrets_as_dots`,
+  step 13, CI 47520311184 (Windows report shard 3), at 03d5c5bb6: "Waited 225 s for the Containers window to follow
+  wslc's events". **The test's stand-in**: the window follows the events of the engine it read the AppHost's container
+  from, its first read starting `wslc events` beside `wslc ps`, and the stand-in wslc recorded each call through cmd's
+  `>>`, which Windows refuses while another call has the record open, the line lost; asked once for the stand-in's whole
+  life, the events call went unseen. Two such calls lost the events' line in 38 of 150 rounds on the loaded Windows VM
+  (1 of 150 idle); the stand-in now writes each line until it lands, and the step names the calls it saw (6bcc623df).
 - `AspireCodeHelpTests`' `An_AppHosts_resources_are_navigated_renamed_and_their_parameters_set_where_the_AppHost_reads_them_undoably`,
   step 12, CI 47510526569 (Windows report shard 1), at 7270928a7: "Waited 225 s for mode's mark to come back once Undo
   took its value away: key". **A race in the IDE**: Undo took the AppHost's Aspire secrets and their folder away, and the
