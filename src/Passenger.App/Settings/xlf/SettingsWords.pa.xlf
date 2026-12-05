@@ -3237,6 +3237,16 @@
         <target state="translated" state-qualifier="leveraged-mt">ਸ਼ਾਰਟਕੱਟ ਲੱਭੋ</target>
         <note>Settings | Keymap: the title of Find Actions by Shortcut's popup.</note>
       </trans-unit>
+      <trans-unit id="ActionColumn">
+        <source>Action</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਐਕਸ਼ਨ</target>
+        <note>Settings | Keymap: the title of the actions' list's column of their names.</note>
+      </trans-unit>
+      <trans-unit id="ShortcutsColumn">
+        <source>Shortcuts</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸ਼ਾਰਟਕੱਟ</target>
+        <note>Settings | Keymap: the title of the actions' list's column of their shortcuts.</note>
+      </trans-unit>
       <trans-unit id="KeymapWords">
         <source>keymap keymaps preset keyboard shortcuts keys bindings visual studio vs code vscode intellij idea emacs</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕੀਮੈਪ ਪ੍ਰੀਸੈੱਟ ਕੀਬੋਰਡ ਸ਼ਾਰਟਕੱਟ ਕੁੰਜੀਆਂ ਬਾਈਂਡਿੰਗ</target>

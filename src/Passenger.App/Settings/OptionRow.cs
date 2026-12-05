@@ -178,9 +178,9 @@ public sealed class OptionRow : Panel
             : Math.Min(room, Editor.DesiredSize.Width);
 }
 
-/// <summary>A field and what follows it (a drop-down and its Add from File…, a number box and its unit, an action's keys and
-/// their Edit Shortcuts): the field <see cref="Most"/> wide where there is room, narrower where not, so the two keep to
-/// the room they have; with no most, the field takes all the room the other leaves.</summary>
+/// <summary>A field and what follows it (a drop-down and its Add from File…, a number box and its unit, an account and its
+/// Sign In): the field <see cref="Most"/> wide where there is room, narrower where not, so the two keep to the room they
+/// have; with no most, the field takes all the room the other leaves.</summary>
 public sealed class NarrowingField : Panel
 {
     public static readonly StyledProperty<double> MostProperty = AvaloniaProperty.Register<NarrowingField, double>(nameof(Most), double.PositiveInfinity);

@@ -432,10 +432,15 @@ public sealed partial class SettingsDialog : IdeWindow
         body.Children.Clear();
         ShownWords.Set(heading, TextBlock.TextProperty, Page is { } shown ? NameOf(shown) : null);
         pageTop.Child = Page == KeymapPage ? keymapHeader : null;
-        // Only the rows the search keeps, each made as it is first shown.
+        // Only the rows the search keeps, each made as it is first shown, a list's items (the keymap's actions) under its titles after the options.
+        keymapList.Children.Clear();
         foreach (Option option in options.Where(o => o.Page == Page && o.Kept))
         {
-            body.Children.Add(option.Row);
+            (option.Action is null ? body.Children : keymapList.Children).Add(option.Row);
+        }
+        if (keymapList.Children.Count > 0)
+        {
+            body.Children.Add(keymapTable);
         }
         // A page with nothing of its own to show (a group of pages, or one the search keeps only for what is under it) lists the pages under it.
         if (Page is { } page && body.Children.Count == 0 && page != KeymapPage)
@@ -785,26 +790,28 @@ public sealed partial class SettingsDialog : IdeWindow
     /// as it is first shown, found by a search for any of its words.</summary>
     private void AddPage(string page, Func<Control> content, IReadOnlyList<Words> keywords) => options.Add(new Option(page, NameOf(page), content, keywords) { Lists = true });
 
-    /// <summary>An option's row (<see cref="Add(string, Words, Func{Control}, Words, Words?, string?, EditorConfigOver?, Action{OptionRow}?)"/>)
-    /// of an editor already made.</summary>
-    private Option Add(string page, Words label, Control editor, Words keywords, Words? note = null, string? action = null, EditorConfigOver? over = null) =>
-        Add(page, label, () => editor, keywords, note, action, over);
+    /// <summary>An option's row (<see cref="Add(string, Words, Func{Control}, Words, Words?, EditorConfigOver?)"/>) of an
+    /// editor already made.</summary>
+    private Option Add(string page, Words label, Control editor, Words keywords, Words? note = null, EditorConfigOver? over = null) =>
+        Add(page, label, () => editor, keywords, note, over);
 
     /// <summary>An option's row: its label, what edits it, and a note under the editor when it needs saying what it
-    /// does; a keymap row names its action, and one the folder's .editorconfig files may set the keys it is said over by.
-    /// Found by a search from its words alone, its label's in either language, it is made, then given to
-    /// <paramref name="made"/>, as its page is first shown.</summary>
-    private Option Add(string page, Words label, Func<Control> editor, Words keywords, Words? note = null, string? action = null, EditorConfigOver? over = null,
-        Action<OptionRow>? made = null)
+    /// does; one the folder's .editorconfig files may set the keys it is said over by. Found by a search from its words
+    /// alone, its label's in either language, it is made as its page is first shown.</summary>
+    private Option Add(string page, Words label, Func<Control> editor, Words keywords, Words? note = null, EditorConfigOver? over = null)
     {
         // A row an .editorconfig says over is found by the keys that do, as a person reads them in the file.
         string keys = over is null ? string.Empty : $" editorconfig {string.Join(' ', over.Keys.Concat(over.Aliases))}";
-        Option option = new(page, label, () =>
-        {
-            OptionRow row = Row(label, editor(), note, over);
-            made?.Invoke(row);
-            return row;
-        }, [keywords], action, keys);
+        Option option = new(page, label, () => Row(label, editor(), note, over), [keywords], keys: keys);
+        options.Add(option);
+        return option;
+    }
+
+    /// <summary>An action's row in the Keymap page's list, under its titles after the page's options: found by a search from
+    /// its title and words as an option is, and made as the page is first shown.</summary>
+    private Option AddListed(Words label, Func<Control> row, Words keywords, string action)
+    {
+        Option option = new(KeymapPage, label, row, [keywords], action);
         options.Add(option);
         return option;
     }

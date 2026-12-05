@@ -3237,6 +3237,16 @@
         <target state="translated" state-qualifier="leveraged-mt">查找快捷键</target>
         <note>Settings | Keymap: the title of Find Actions by Shortcut's popup.</note>
       </trans-unit>
+      <trans-unit id="ActionColumn">
+        <source>Action</source>
+        <target state="translated" state-qualifier="leveraged-mt">操作</target>
+        <note>Settings | Keymap: the title of the actions' list's column of their names.</note>
+      </trans-unit>
+      <trans-unit id="ShortcutsColumn">
+        <source>Shortcuts</source>
+        <target state="translated" state-qualifier="leveraged-mt">快捷键</target>
+        <note>Settings | Keymap: the title of the actions' list's column of their shortcuts.</note>
+      </trans-unit>
       <trans-unit id="KeymapWords">
         <source>keymap keymaps preset keyboard shortcuts keys bindings visual studio vs code vscode intellij idea emacs</source>
         <target state="translated" state-qualifier="leveraged-mt">键盘映射 键位 预设 键盘 快捷键 按键 绑定 键绑定</target>

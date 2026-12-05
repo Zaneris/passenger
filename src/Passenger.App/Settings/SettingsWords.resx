@@ -2600,6 +2600,14 @@
     <value>Find Shortcut</value>
     <comment>Settings | Keymap: the title of Find Actions by Shortcut's popup.</comment>
   </data>
+  <data name="ActionColumn" xml:space="preserve">
+    <value>Action</value>
+    <comment>Settings | Keymap: the title of the actions' list's column of their names.</comment>
+  </data>
+  <data name="ShortcutsColumn" xml:space="preserve">
+    <value>Shortcuts</value>
+    <comment>Settings | Keymap: the title of the actions' list's column of their shortcuts.</comment>
+  </data>
   <data name="KeymapWords" xml:space="preserve">
     <value>keymap keymaps preset keyboard shortcuts keys bindings visual studio vs code vscode intellij idea emacs</value>
     <comment>Settings' search: the words that find the keymap's choice at the Keymap page's top, beside the keymaps' names, apart by spaces; add your language's own words for it.</comment>

@@ -1617,7 +1617,7 @@
     <Style Selector="DockPanel.firstStartFoot">
         <Setter Property="Margin" Value="0,32,0,0" />
     </Style>
-    <!-- Back and Keep the Defaults: links in the page's muted words, which the pointer brings up. -->
+    <!-- Back: a link in the page's muted words, which the pointer brings up. -->
     <Style Selector="Button.firstStartQuiet">
         <Setter Property="Foreground" Value="{DynamicResource Passenger.TextMuted}" />
     </Style>
