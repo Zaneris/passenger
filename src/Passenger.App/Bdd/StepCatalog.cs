@@ -41,7 +41,7 @@ public sealed class StepCatalog
         foreach (ProjectStepsFound project in found.Projects)
         {
             read[PathNames.Canonical(project.Project)] = new ProjectSteps(PathNames.Canonical(project.Project), project.SpecFlow,
-                [.. project.Steps.Select(Binding)], [.. project.Hooks.Select(Hook)], [.. project.Transformations.Select(Transformation)]);
+                [.. project.Steps.Select(BindingOf)], [.. project.Hooks.Select(Hook)], [.. project.Transformations.Select(Transformation)]);
         }
         byProject = read;
         readAs = Math.Max(readAs, changes);
@@ -60,7 +60,8 @@ public sealed class StepCatalog
         Changes++;
     }
 
-    private static StepBinding Binding(ProjectStep step)
+    /// <summary>A step definition as the extension read it, its paths canonical.</summary>
+    internal static StepBinding BindingOf(ProjectStep step)
     {
         StepDefinitionFound found = step.Definition;
         return new StepBinding(Enum.TryParse(found.Kind, out BindingKind kind) ? kind : BindingKind.StepDefinition, found.Expression, found.Method, found.Type,

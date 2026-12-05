@@ -88,6 +88,11 @@ public sealed class BddTests : IClassFixture<RestoredFolders>, IDisposable
             t.An_int_a_date_an_enum_a_transformation_a_table_column_and_a_count_of_arguments_its_definition_cannot_take_are_each_marked_saying_what_it_takes();
             OpenWindows.CloseAll();
         });
+        Flow.StepApart<BddArgumentTests>("a regular expression's definition taking more or fewer parameters than it captures is marked on it in its steps' words", () => new BddArgumentTests(folders), t =>
+        {
+            t.A_definition_taking_more_or_fewer_parameters_than_its_expression_captures_is_marked_on_it_in_its_steps_words();
+            OpenWindows.CloseAll();
+        });
         Flow.StepApart<BddArgumentTests>("a date in a project whose features are in Austrian German is read as its run converts it", () => new BddArgumentTests(folders), t =>
         {
             t.A_date_in_a_project_whose_features_are_in_austrian_german_is_read_as_its_run_converts_it();

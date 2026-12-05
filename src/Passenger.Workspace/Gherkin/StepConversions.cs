@@ -78,6 +78,10 @@ public static class StepConversions
         }
     }
 
+    /// <summary>Whether Reqnroll makes a parameter's value from a step's text by .NET's own conversion: a number, a date,
+    /// true or false, an enum's name; never a table, nor the text a doc string is given as.</summary>
+    public static bool MadeFromText(StepParameter parameter) => parameter.IsEnum || parameter.Type == "System.Guid" || Simple.ContainsKey(parameter.Type);
+
     /// <summary>Whether a type is Reqnroll's or SpecFlow's table.</summary>
     public static bool IsTable(string type) => type is "Reqnroll.Table" or "Reqnroll.DataTable" or "TechTalk.SpecFlow.Table";
 
