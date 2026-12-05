@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
+using Passenger.Core;
 
 namespace Passenger.App.Godot;
 
@@ -151,11 +152,7 @@ public abstract partial class GameWindows : IDisposable
         /// <summary>SRCCOPY with CAPTUREBLT: the screen's pixels as shown, windows layered over them included.</summary>
         private const uint CopyFromScreen = 0x00CC0020 | 0x40000000;
 
-        /// <summary>GWLP_HWNDPARENT: a top-level window's owner.</summary>
-        private const int OwnerIndex = -8;
-
-        /// <summary>GWL_EXSTYLE, and its WS_EX_TOPMOST: a window kept over all others.</summary>
-        private const int ExtendedStyle = -20;
+        /// <summary>An extended style's WS_EX_TOPMOST: a window kept over all others.</summary>
         private const nint Topmost = 0x8;
 
         /// <summary>DWMWA_CLOAKED.</summary>
@@ -351,7 +348,7 @@ public abstract partial class GameWindows : IDisposable
             AttachThreadInput(GetWindowThreadProcessId(window, out _), GetWindowThreadProcessId(Host, out _), 0);
             // Just in front of the host: behind the window in front of it, or first of the windows kept under those on top.
             nint front = GetWindow(Host, InFront);
-            nint after = front != 0 && (GetWindowLongPtrW(front, ExtendedStyle) & Topmost) == 0 ? front : 0;
+            nint after = front != 0 && (WindowLongs.Get(front, WindowLongs.ExtendedStyle) & Topmost) == 0 ? front : 0;
             if (front != window && SetWindowPos(window, after, 0, 0, 0, 0, NoMove | NoSize | NoActivate) == 0 && Marshal.GetLastPInvokeError() != InvalidWindow)
             {
                 IdeLog.Write(IdeLog.Ide, string.Create(CultureInfo.InvariantCulture, $"Game window: Windows refused to bring 0x{window:X} in front of 0x{Host:X} (error {Marshal.GetLastPInvokeError()})"));
@@ -362,7 +359,7 @@ public abstract partial class GameWindows : IDisposable
         /// <summary>A game's window given an owner, or none (0), without waiting for its game to answer.</summary>
         private static void SetOwner(nint window, nint owner)
         {
-            if (SetWindowLongPtrW(window, OwnerIndex, owner) == 0 && Marshal.GetLastPInvokeError() is var error and not (0 or InvalidWindow))
+            if (WindowLongs.Set(window, WindowLongs.Owner, owner) == 0 && Marshal.GetLastPInvokeError() is var error and not (0 or InvalidWindow))
             {
                 IdeLog.Write(IdeLog.Ide, string.Create(CultureInfo.InvariantCulture, $"Game window: Windows refused 0x{window:X} the owner 0x{owner:X} (error {error})"));
             }
@@ -488,12 +485,6 @@ public abstract partial class GameWindows : IDisposable
 
         [LibraryImport(Gdi32)]
         private static partial int DeleteDC(nint context);
-
-        [LibraryImport(User32, SetLastError = true)]
-        private static partial nint SetWindowLongPtrW(nint window, int index, nint value);
-
-        [LibraryImport(User32)]
-        private static partial nint GetWindowLongPtrW(nint window, int index);
 
         [LibraryImport(User32)]
         private static partial int IsWindowVisible(nint window);

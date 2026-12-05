@@ -1,6 +1,7 @@
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
+using Passenger.Core;
 
 namespace Passenger.Inspector.WinForms;
 
@@ -23,12 +24,9 @@ internal static partial class ControlDrawing
     [LibraryImport("user32.dll", EntryPoint = "SendMessageW")]
     private static partial nint SendMessage(nint window, int message, nint wParam, nint lParam);
 
-    [LibraryImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
-    private static partial nint GetWindowLongPtr(nint window, int index);
-
     /// <summary>Whether a control's window shows itself, as its own style says: a window never shown (the designer's) holds
     /// controls that show though none of them is visible on any screen.</summary>
-    public static bool Shows(Control control) => control.IsHandleCreated && (GetWindowLongPtr(control.Handle, -16) & Visible) != 0;
+    public static bool Shows(Control control) => control.IsHandleCreated && (WindowLongs.Get(control.Handle, WindowLongs.Style) & Visible) != 0;
 
     /// <summary>A control's client area and all it holds into the picture at <paramref name="at"/>, as its window's corner:
     /// the control's own client area drawn alone (WM_PRINTCLIENT, its frame left out), then what it holds.</summary>

@@ -7,6 +7,7 @@ using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Editors;
+using Passenger.App.Run;
 using Passenger.App.Settings;
 using Passenger.App.State;
 using Passenger.App.ToolWindows;
@@ -64,6 +65,46 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             t => t.A_form_made_localizable_keeps_its_values_in_its_resx_and_a_text_given_in_french_goes_to_its_french_resx());
         Flow.StepApart("a forms design in a folder not trusted runs no designer saying so and draws once the folder is trusted", () => new WinFormsDesignerTests(app),
             t => t.A_forms_design_in_a_folder_not_trusted_runs_no_designer_saying_so_and_draws_once_the_folder_is_trusted());
+        Flow.StepApart("a form of a project built for x86 is drawn from its build by a 32 bit designer", () => new WinFormsDesignerTests(app),
+            t => t.A_form_of_a_project_built_for_x86_is_drawn_from_its_build_by_a_32_bit_designer());
+    }
+
+    /// <summary>A form of a project built for 32-bit x86 is drawn from its build by the designer on the x86 .NET, a 32-bit
+    /// process, as only one loads the build. The project has no apphost, whose x86 pack the run's feed lacks; the step needs
+    /// an x86 .NET running the project's framework (where the apphost finds one, or DOTNET_ROOT_X86 names it).</summary>
+    private void A_form_of_a_project_built_for_x86_is_drawn_from_its_build_by_a_32_bit_designer()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip(OnlyOnWindows);
+            return;
+        }
+        string folder = PathNames.Canonical(TestFolders.Create("winformsdesigner-x86-"));
+        foreach (string file in Directory.GetFiles(Debuggees.Source("FormsTreeApp")))
+        {
+            File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
+        }
+        Restore.Run(WpfApp.Project(folder, "FormsTreeApp", forms: true, "<PlatformTarget>x86</PlatformTarget>", "<UseAppHost>false</UseAppHost>"));
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.Build(BuildKind.Build);
+            Ui.WaitFor(() => !window.IsBuilding, "the x86 project's build", TimeSpan.FromMinutes(4));
+            string built = Path.Combine(folder, "bin", "Debug", $"{WpfApp.Framework}-windows", "FormsTreeApp.dll");
+            Assert.True(File.Exists(built) && X86Programs.Requires(built), $"The build made no assembly requiring a 32-bit process at {built}: {Ui.Said(window)}");
+            string root = X86Programs.Root(new Dictionary<string, string>());
+            IReadOnlyList<(string Installer, string Version)> lacking = File.Exists(Path.Combine(root, Dotnet.HostName))
+                ? X86Programs.Lacking(root, built, new Dictionary<string, string>()) : [(".NET Desktop Runtime (x86)", WpfApp.Framework["net".Length..])];
+            Assert.SkipWhen(lacking.Count > 0, $"The x86 .NET in {root} lacks {string.Join(", ", lacking.Select(l => $"{l.Installer} {l.Version}"))}, which the designer of a project "
+                + "built for x86 runs on: install it there, or name one with DOTNET_ROOT_X86");
+            window.OpenFile(Path.Combine(folder, "MainForm.cs"));
+            FormDesignPane pane = Drawn(window);
+            Assert.False(pane.Design.Outdated(built), $"The design of the x86 project was drawn by a designer not loading its build {built}, which only a 32-bit one can");
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>A form's design in a folder not trusted runs no designer, which would load the project's built controls,

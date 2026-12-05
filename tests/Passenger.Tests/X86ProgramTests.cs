@@ -6,11 +6,14 @@ using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.Debugging;
 using Passenger.App.Editors;
+using Passenger.App.LiveTree;
 using Passenger.App.Run;
 using Passenger.App.Updates;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Inspector;
 using Passenger.Text;
+using Debuggees = Passenger.Tests.Debugging.Helpers.Debuggees;
 
 namespace Passenger.Tests;
 
@@ -89,16 +92,18 @@ public sealed class X86ProgramTests
     }
 
     /// <summary>On Windows a running 32-bit program is listed for Attach and attached to, a 32-bit WPF app debugs, a 32-bit
-    /// program run with Hot Reload runs as x86 under dotnet watch, one whose x86 .NET is missing has it named for the
-    /// person to install before it starts, and a release downloads its 32-bit debugger on a first Debug, as one flow of
-    /// Windows's steps, each in an instance of its own.</summary>
+    /// Windows Forms app shows its controls and draws its picture, a 32-bit program run with Hot Reload runs as x86 under
+    /// dotnet watch, one whose x86 .NET is missing has it named for the person to install before it starts, and a release
+    /// downloads its 32-bit debugger on a first Debug, as one flow of Windows's steps, each in an instance of its own.</summary>
     [AvaloniaFact]
-    public void On_Windows_32_bit_programs_attach_debug_as_wpf_apps_run_under_dotnet_watch_and_name_a_missing_x86_dotnet()
+    public void On_Windows_32_bit_programs_attach_debug_as_wpf_and_windows_forms_apps_run_under_dotnet_watch_and_name_a_missing_x86_dotnet()
     {
         Flow.StepApart<X86ProgramTests>("a running 32 bit program is listed for attach and attached to, stopped at a breakpoint with its locals",
             t => t.A_running_32_bit_program_is_listed_for_attach_and_attached_to_stopped_at_a_breakpoint_with_its_locals());
         Flow.StepApart<X86ProgramTests>("a 32 bit wpf app stops at a breakpoint reads its locals and steps",
             t => t.A_32_bit_wpf_app_stops_at_a_breakpoint_reads_its_locals_and_steps());
+        Flow.StepApart<X86ProgramTests>("a debugged 32 bit windows forms app shows its controls in the live visual tree and draws its picture",
+            t => t.A_debugged_32_bit_windows_forms_app_shows_its_controls_in_the_live_visual_tree_and_draws_its_picture());
         Flow.StepApart<X86ProgramTests>("a 32 bit program run with hot reload runs as x86 under dotnet watch", t => t.A_32_bit_program_run_with_hot_reload_runs_as_x86_under_dotnet_watch());
         Flow.StepApart<X86ProgramTests>("a 32 bit programs missing x86 net is named for the person to install before it starts", t => t.A_32_bit_programs_missing_x86_net_is_named_for_the_person_to_install_before_it_starts());
         Flow.StepApart<X86ProgramTests>("a release downloads its 32 bit debugger on a first debug checked against its sha256sums refusing a wrong sum and ending at stop",
@@ -296,6 +301,62 @@ public sealed class X86ProgramTests
             SteppedToBits(window, WpfStarted, "the x86 WPF app");
             Ui.Run(window, AppActions.Stop);
             Ui.WaitFor(() => !window.Debugger.IsDebugging, () => $"the debugged x86 WPF app to end at Stop: {window.Debugger.Output()}");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>tests/Debuggees/FormsTreeApp built for x86 and debugged: the Live Visual Tree shows its form's controls, and its
+    /// inspector, in the app's 32-bit process, draws the form as the app draws it.</summary>
+    private void A_debugged_32_bit_windows_forms_app_shows_its_controls_in_the_live_visual_tree_and_draws_its_picture()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Windows Forms and x86 programs run only on Windows");
+        }
+        string folder = PathNames.Canonical(TestFolders.Create("x86-forms-"));
+        foreach (string file in Directory.GetFiles(Debuggees.Source("FormsTreeApp")))
+        {
+            File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
+        }
+        // Carrying its x86 runtime, it runs on any Windows, x64 or Arm64, whatever x86 .NET is installed.
+        TestFolders.Write(folder, "FormsTreeApp.csproj", $"""
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <OutputType>WinExe</OutputType>
+                <TargetFramework>{TestProjects.Framework}-windows</TargetFramework>
+                <UseWindowsForms>true</UseWindowsForms>
+                <Nullable>enable</Nullable>
+                <ImplicitUsings>enable</ImplicitUsings>
+                <PlatformTarget>x86</PlatformTarget>
+                <RuntimeIdentifier>win-x86</RuntimeIdentifier>
+                <SelfContained>true</SelfContained>
+              </PropertyGroup>
+            </Project>
+
+            """);
+        TestFolders.Write(folder, "nuget.config", TestRun.FromNuGetOrg);
+        Restore.Run(Path.Combine(folder, "FormsTreeApp.csproj"));
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            Ui.Launched(window, window.DebugAsync(), "the x86 Windows Forms app's debug session's start", TimeSpan.FromMinutes(4));
+            Ui.WaitFor(() => window.LiveTree.Rows.Any(r => r.Element.Name == "Count"), () => $"the Live Visual Tree to show the x86 app's form: {Ui.Said(window)}", TimeSpan.FromMinutes(2));
+            LiveApp live = window.LiveApp ?? throw new Xunit.Sdk.XunitException("The Live Visual Tree shows no app");
+            Picture picture;
+            try
+            {
+                picture = Ui.Await(live.CaptureAsync(window.LiveTree.Rows[0].Element.Id, null, null), "the x86 app's picture of its form");
+            }
+            catch (LiveAppException refused)
+            {
+                throw new Xunit.Sdk.XunitException($"The x86 app's inspector drew no picture of its form: {refused.Why.English}");
+            }
+            Assert.True(picture is { Width: > 100, Height: > 100 } && picture.Png.Length > 4000, $"The x86 app's picture of its form is {picture.Width}x{picture.Height}, {picture.Png.Length} bytes, as a blank one would be");
+            Ui.Run(window, AppActions.Stop);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, () => $"the debugged x86 Windows Forms app to end at Stop: {window.Debugger.Output()}");
         }
         finally
         {

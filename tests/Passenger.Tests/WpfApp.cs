@@ -39,9 +39,10 @@ internal static class WpfApp
 
     /// <summary>The project file of a WPF app of tests/Debuggees (WpfTreeApp), which has none of its own, written into its
     /// folder: a Windows app for the test project's own target, restoring from the run's local feed alone; with
-    /// <paramref name="forms"/>, a Windows Forms app (FormsTreeApp). Its path.</summary>
-    public static string Project(string folder, string name, bool forms = false)
+    /// <paramref name="forms"/>, a Windows Forms app (FormsTreeApp); with <paramref name="properties"/>' lines too. Its path.</summary>
+    public static string Project(string folder, string name, bool forms = false, params string[] properties)
     {
+        string more = string.Concat(properties.Select(p => $"\n    {p}"));
         AddToFeed(Pinned());
         AvaloniaApp.UseFeed(folder);
         string project = Path.Combine(folder, name + ".csproj");
@@ -52,7 +53,7 @@ internal static class WpfApp
                 <TargetFramework>{Framework}-windows</TargetFramework>
                 <{(forms ? "UseWindowsForms" : "UseWPF")}>true</{(forms ? "UseWindowsForms" : "UseWPF")}>
                 <Nullable>enable</Nullable>
-                <ImplicitUsings>enable</ImplicitUsings>
+                <ImplicitUsings>enable</ImplicitUsings>{more}
               </PropertyGroup>
             </Project>
 

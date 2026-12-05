@@ -41,6 +41,7 @@
     <Compile Include="../Passenger.Core/OwnEnvironment.cs" Link="OwnEnvironment.cs" />
     <Compile Include="../Passenger.Core/PathNames.cs" Link="PathNames.cs" />
     <Compile Include="../Passenger.Core/Kernel32.cs" Link="Kernel32.cs" />
+    <Compile Include="../Passenger.Core/WindowLongs.cs" Link="WindowLongs.cs" />
     <!-- How PathNames tells a link apart as a walk meets one, as the rest of Passenger does. -->
     <Compile Include="../Passenger.Core/FileLinks.cs" Link="FileLinks.cs" />
     <Compile Include="../Passenger.Core/PathComparer.cs" Link="PathComparer.cs" />
