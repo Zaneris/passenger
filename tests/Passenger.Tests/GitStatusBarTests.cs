@@ -15,7 +15,7 @@ namespace Passenger.Tests;
 /// as last fetched says both counts and its changed files, each a click to the window that lists them; a save and the
 /// window coming to the front count no commits again, a commit made in a terminal counts them once more; a branch that
 /// tracks none says no commits, and a folder in no working tree says none of it; the branch checked out opens the branch
-/// popup from the bar, going whole where the bar has no room for it.</summary>
+/// popup from the bar, standing whole beside the file's widgets at the window's least width.</summary>
 public sealed class GitStatusBarTests : IDisposable
 {
     private readonly string origin = TestFolders.Create("git-status-origin-");
@@ -35,7 +35,7 @@ public sealed class GitStatusBarTests : IDisposable
     public void The_status_bars_Git_says_the_branch_where_it_stands_against_its_upstream_and_opens_what_it_names()
     {
         Flow.StepApart<GitStatusBarTests>("a branch behind and ahead of its upstream says both and its changed files each a click to their window", t => t.A_branch_behind_and_ahead_of_its_upstream_says_both_and_its_changed_files_each_a_click_to_their_window());
-        Flow.StepApart<GitStatusBarTests>("the status bars branch opens the branch popup whose New Branch checks one out and goes whole at the least width", t => t.The_status_bars_branch_opens_the_branch_popup_whose_New_Branch_checks_one_out_and_goes_whole_at_the_least_width());
+        Flow.StepApart<GitStatusBarTests>("the status bars branch opens the branch popup whose New Branch checks one out and stands whole at the least width", t => t.The_status_bars_branch_opens_the_branch_popup_whose_New_Branch_checks_one_out_and_stands_whole_at_the_least_width());
         Flow.StepApart<GitStatusBarTests>("a folder in no working tree says no Git in the status bar", t => t.A_folder_in_no_working_tree_says_no_Git_in_the_status_bar());
     }
 
@@ -104,8 +104,9 @@ public sealed class GitStatusBarTests : IDisposable
 
     /// <summary>The status bar's branch says the branch checked out, and a click on it opens the branch popup the toolbar's
     /// Git widget opens, over the bar, whose New Branch… makes a branch and checks it out, which both then say; at the
-    /// window's least width it goes whole, nothing in the bar cut or laid over another, and comes back as the window widens.</summary>
-    private void The_status_bars_branch_opens_the_branch_popup_whose_New_Branch_checks_one_out_and_goes_whole_at_the_least_width()
+    /// window's least width it stands whole beside the file's widgets, taking a click, nothing in the bar cut or laid over
+    /// another.</summary>
+    private void The_status_bars_branch_opens_the_branch_popup_whose_New_Branch_checks_one_out_and_stands_whole_at_the_least_width()
     {
         File.WriteAllText(Path.Combine(origin, "Shop.cs"), "class Shop\n{\n}\n");
         TestGit.Init(origin);
@@ -143,12 +144,10 @@ public sealed class GitStatusBarTests : IDisposable
         window.Width = MainWindow.SmallestWidth;
         Ui.Settle();
         Border bar = window.FindControl<Border>("StatusBarFrame")!;
-        Assert.True(ShrinkingRow.HasGone(branch) && !branch.IsHitTestVisible, $"At {MainWindow.SmallestWidth} wide the status bar's branch keeps {branch.Bounds.Width:0.#} units of a bar the file's widgets fill");
+        Assert.True(!ShrinkingRow.HasGone(branch) && branch.IsHitTestVisible && Words(branch) == "feature/stock",
+            $"At {MainWindow.SmallestWidth} wide the status bar's branch is gone or says '{Words(branch)}' beside the file's widgets");
         List<string> faults = LayoutFaults.Of(window, bar, $"At {MainWindow.SmallestWidth} wide the status bar");
         Assert.True(faults.Count == 0, string.Join("\n", faults));
-        window.Width = 1200;
-        Ui.Settle();
-        Assert.True(!ShrinkingRow.HasGone(branch) && branch.IsHitTestVisible && Words(branch) == "feature/stock", "At 1200 wide the status bar's branch stays gone");
         window.Close();
     }
 

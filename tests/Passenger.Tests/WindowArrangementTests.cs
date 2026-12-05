@@ -508,16 +508,16 @@ public sealed class WindowArrangementTests : IDisposable
 
             // The bottom's many windows: each tab whole or behind the strip's last button, none cut.
             dock.Show(ToolWindowIds.Build);
-            window.Width = 900;
+            window.Width = MainWindow.SmallestWidth;
             Ui.Settle();
             Button more = window.DockHost.GetVisualDescendants().OfType<Button>().First(b => ToolTip.GetTip(b) is "Hidden Tool Windows" && b.FindAncestorOfType<Border>() is { } strip
                 && strip.Classes.Contains(StyleClasses.ToolTabStrip) && strip.GetVisualDescendants().OfType<Border>().Any(t => Equals(t.Tag, ToolWindowIds.Build)));
             // Short of room the row fills its width: one tab cut at its end against Hidden Tool Windows, the rest whole or gone.
             Border[] cut = [.. FootTabs(window).Where(t => dock[(string)t.Tag!].Anchor == ToolAnchor.BottomLeft && Seen(t) is not null && !Whole(t))];
             Assert.True(cut.Length == 1 && Math.Abs(Placed(window, cut[0]).X + cut[0].Clip!.Bounds.Width - Placed(window, more).X) < 1,
-                $"At 900 wide the bottom's tabs cut are {string.Join(", ", cut.Select(t => $"{t.Tag} at {Placed(window, t)} drawn {t.Clip?.Bounds}"))}, where one is cut at the row's end against Hidden Tool Windows at {Placed(window, more)}");
+                $"At {MainWindow.SmallestWidth} wide the bottom's tabs cut are {string.Join(", ", cut.Select(t => $"{t.Tag} at {Placed(window, t)} drawn {t.Clip?.Bounds}"))}, where one is cut at the row's end against Hidden Tool Windows at {Placed(window, more)}");
             string[] gone = [.. FootTabs(window).Where(t => dock[(string)t.Tag!].Anchor == ToolAnchor.BottomLeft && !Whole(t)).Select(t => dock[(string)t.Tag!].Title.English)];
-            Assert.True(gone.Length > 0 && Seen(more) is not null, $"At 900 wide the bottom's tabs all fit, or no button lists those gone ({string.Join(", ", gone)})");
+            Assert.True(gone.Length > 0 && Seen(more) is not null, $"At {MainWindow.SmallestWidth} wide the bottom's tabs all fit, or no button lists those gone ({string.Join(", ", gone)})");
             Avalonia.Automation.Peers.AutomationPeer morePeer = Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(more);
             Avalonia.Automation.Peers.AutomationPeer tabPeer = Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(FootTab(window, ToolWindowIds.Build)!);
             Assert.True(more.Focusable && morePeer.GetName() == "Hidden Tool Windows" && tabPeer.GetName() == "Build"

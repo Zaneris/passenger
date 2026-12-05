@@ -955,7 +955,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
 
     /// <summary>The Timeline beside the frames and values where the tab is wide, as a docked window's few rows of height
     /// leave a call's rows no room under the values, and where it is fairly narrow but too short for a row under them (a
-    /// 1000 by 700 window's); under them where it is narrow (a 640-wide window's), as its columns need the width, giving way
+    /// 1000 by 700 window's); under them where it is narrow (a place beside another in the least window), as its columns need the width, giving way
     /// down to its bar to the room a stop's values need (<see cref="ValuesKept"/>) until the person moves the divider; none
     /// where the program neither records nor recorded.</summary>
     private void LaysTimeline()

@@ -2580,7 +2580,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         AssertOffers("RenameOffers.stash", "s_order");
 
         window.OpenFile(project.PathOf("RenameOffers.cs"));
-        window.Width = 860;
+        window.Width = MainWindow.SmallestWidth;
         window.Height = 600;
         window.ShowToolWindow(ToolWindowIds.Problems);
         Ui.Settle();

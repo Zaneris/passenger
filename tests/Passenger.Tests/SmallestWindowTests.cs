@@ -43,9 +43,9 @@ public sealed class SmallestWindowTests
     }
 
     /// <summary>In the pseudo-locale's longer words, with the window at its least width, DB Deck's empty tree, the Welcome
-    /// page's title and a check box's words in Settings at its least width each break
-    /// only between words, as WrappingWords, a last word wider than their room ending in an ellipsis, whole in its tip, where
-    /// it broke inside the word with no hyphen at the room's edge, as a long compound did in German (#2464, #2470, #2472).</summary>
+    /// page's title and a check box's words in Settings at its least width each break only between words, as WrappingWords,
+    /// and in a room narrower than a word that word ends in an ellipsis, whole in its tip, where it broke inside the word
+    /// with no hyphen at the room's edge, as a long compound did in German (#2464, #2470, #2472).</summary>
     private void In_the_pseudo_locale_at_the_smallest_width_wrapping_words_break_only_between_words_one_wider_than_its_room_ending_in_an_ellipsis_whole_in_its_tip()
     {
         string settings = TestFolders.Create("smallest-title-");
@@ -60,12 +60,12 @@ public sealed class SmallestWindowTests
             TextBlock titled = welcome.Welcome.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains(StyleClasses.WelcomeTitle));
             titled.BringIntoView();
             Ui.Settle();
-            BetweenWords(titled, title, "The Welcome page's title");
+            BetweenWords(titled, title, "The Welcome page's title", wider: false);
 
             SettingsDialog dialog = welcome.ShowSettings();
             try
             {
-                dialog.Width = MainWindow.SmallestWidth;
+                dialog.Width = dialog.MinWidth;
                 dialog.Page = SettingsDialog.PostfixPage;
                 Ui.Settle();
                 CheckBox box = dialog.Postfix.AutopopupBox;
@@ -95,7 +95,21 @@ public sealed class SmallestWindowTests
             string said = Passenger.App.Database.DatabaseWords.NoConnections.Shown;
             EmptyState empty = window.DatabaseExplorer.GetVisualDescendants().OfType<EmptyState>().Single();
             Ui.WaitFor(() => empty.Text == said && empty.IsEffectivelyVisible, () => $"DB Deck's tree to say it has no connections, where it says '{empty.Text}'");
-            BetweenWords(empty.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == said), said, "DB Deck's empty tree");
+            BetweenWords(empty.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == said), said, "DB Deck's empty tree", wider: false);
+
+            // No room the least window leaves is narrower than one of these words, as one a person narrows a side to may be.
+            WrappingWords narrow = new() { Text = said, TextAlignment = Avalonia.Media.TextAlignment.Center };
+            Window narrowed = new() { Width = 60, Height = 300, Content = narrow };
+            try
+            {
+                narrowed.Show();
+                Ui.Settle();
+                BetweenWords(narrow, said, "DB Deck's empty tree's words in a room narrower than a word");
+            }
+            finally
+            {
+                narrowed.Close();
+            }
         }
         finally
         {
@@ -303,11 +317,11 @@ public sealed class SmallestWindowTests
         File.WriteAllText(file, "System.Console.WriteLine(1);\n");
         TestGit.Init(folder);
         TestGit.Run(folder, "checkout", "-q", "-b", "feature/JIRA-12345-rework-the-inventory-reconciliation-pipeline");
-        MainWindow window = Ui.OpenFolder(folder, width: 720, height: MainWindow.SmallestHeight, languageServer: false, autosaves: false);
+        MainWindow window = Ui.OpenFolder(folder, width: 1080, height: MainWindow.SmallestHeight, languageServer: false, autosaves: false);
         try
         {
             Ui.WaitFor(() => window.Configurations.Count > 0, "the project's run configuration");
-            foreach (double width in (double[])[720, MainWindow.SmallestWidth])
+            foreach (double width in (double[])[1080, MainWindow.SmallestWidth])
             {
                 window.Width = width;
                 Ui.Settle();
@@ -331,11 +345,9 @@ public sealed class SmallestWindowTests
                 }
             }
 
-            window.Width = 850;
-            Ui.Settle();
             TextBlock project = (TextBlock)Named(window, "ProjectName");
             Button projectButton = (Button)Named(window, "ProjectButton");
-            Assert.True(TrimmedTip.IsCutShort(project), $"The toolbar shows the project's name '{project.Text}' whole at 850 wide, so nothing here is cut short");
+            Assert.True(TrimmedTip.IsCutShort(project), $"The toolbar shows the project's name '{project.Text}' whole at {MainWindow.SmallestWidth} wide, so nothing here is cut short");
             string description = Assert.IsType<string>(ToolTip.GetTip(projectButton));
             Ui.Hover(projectButton);
             Ui.WaitFor(() => ToolTip.GetIsOpen(projectButton), "the project's tip");

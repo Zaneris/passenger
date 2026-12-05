@@ -317,7 +317,7 @@ public sealed class EditorTabsTests : IDisposable
             File.WriteAllText(Path.Combine(folder, file), $"class {Path.GetFileNameWithoutExtension(file)}\n{{\n}}\n");
         }
         MainWindow window = Keeping("One.cs");
-        window.Width = 900;
+        window.Width = MainWindow.SmallestWidth;
         EditorGroup group = window.EditorArea.ActiveGroup;
         Ui.Settle();
         Assert.False(group.HiddenTabsButton.IsVisible, "The list of hidden tabs shows with every tab in sight");

@@ -83,7 +83,7 @@ public sealed class GodotUnseenTests : McpRig
         ];
         (string command, string answers) = await ScreenshotAgent.WriteAsync(agent, calls);
         string picture = Path.Combine(OwnState, "unseen.png");
-        Process passenger = StartPassenger([game, "--agent", command, "--size", "800x500", "--scale", "1", "--screenshot", picture],
+        Process passenger = StartPassenger([game, "--agent", command, "--size", "960x500", "--scale", "1", "--screenshot", picture],
             environment: new() { [McpProxy.StartVariable] = null, [GodotExecutables.Variable] = godot.Executable }, languageServer: false);
         Assert.True(await Waiting.Within(passenger.WaitForExitAsync(Cancel), TimeSpan.FromMinutes(5), Cancel), $"The screenshot whose agent runs the game never ended.{Said()}");
         string answered = File.Exists(answers) ? await File.ReadAllTextAsync(answers, Cancel) : "(no answers)";

@@ -201,7 +201,7 @@ public sealed class ProfilerView : DockPanel
         StackPanel right = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, Margin = new Thickness(Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center, Children = { heap, stop, kill, open } };
         DockPanel bar = new();
         DockPanel.SetDock(right, Dock.Right);
-        // The run's summary follows the pages, wrapping with them where the pane has no room for both on one line, as at 640 wide.
+        // The run's summary follows the pages, wrapping with them where the pane has no room for both on one line.
         pages.Children.Add(status);
         bar.Children.Add(right);
         bar.Children.Add(pages);

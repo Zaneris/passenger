@@ -172,13 +172,13 @@ Then look at it, headless, in both themes, beside the pseudo-locale (from the re
 B=artifacts/bin/Passenger.App/debug/Passenger
 mkdir -p /tmp/shot && cp README.md /tmp/shot/
 $B /tmp/shot --language de --file /tmp/shot/README.md --screenshot de-light.png --size 1400x880 --scale 2 --theme light
-$B /tmp/shot --language de --file /tmp/shot/README.md --screenshot de-narrow.png --size 640x880 --scale 2 --theme dark
+$B /tmp/shot --language de --file /tmp/shot/README.md --screenshot de-narrow.png --size 960x880 --scale 2 --theme dark
 $B /tmp/shot --language de --key "meta+," --screenshot de-settings.png --size 1400x880 --scale 2
 $B /tmp/shot --language de --key "meta+shift+a" --type "debug" --screenshot de-actions.png --size 1400x880 --scale 2
 $B /tmp/shot --language qps-ploc --file /tmp/shot/README.md --screenshot pseudo.png --size 1400x880 --scale 2
 ```
 
-640 wide is the narrowest window, where words are cut first. `meta+,` opens Settings and `meta+shift+a` Find Action
+960 wide is the narrowest window, where words are cut first. `meta+,` opens Settings and `meta+shift+a` Find Action
 on macOS (elsewhere, the keys your keymap gives them). Words cut off, overlapping, or left in English where the
 pseudo-locale shows them accented are the translation's to fix; a layout that cuts the pseudo-locale's words too is
 Passenger's, for an issue.

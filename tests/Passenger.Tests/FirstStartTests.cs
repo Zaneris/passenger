@@ -247,9 +247,10 @@ public sealed class FirstStartTests : IDisposable
         own.Close();
     }
 
-    /// <summary>At the window's smallest size, 640 by 500 at a display scale of 100% and that times the largest scale
-    /// Settings offers, every question is laid out at the smallest width with nothing past it: every tile, the small choice,
-    /// Back and Keep the Defaults whole across it, the tiles' words untrimmed, and the page scrolls down to its end.</summary>
+    /// <summary>At the window's smallest size, 960 by 500 at a display scale of 100% and that times the largest scale
+    /// Settings offers, held to the screen where that is wider, every question is laid out at the window's least width with
+    /// nothing past it: every tile, the small choice, Back and Keep the Defaults whole across it, the tiles' words
+    /// untrimmed, and the page scrolls down to its end.</summary>
     private void At_the_windows_smallest_size_every_question_fits_its_width_and_scrolls_to_its_end(double scale)
     {
         MainWindow window = new()
@@ -263,8 +264,10 @@ public sealed class FirstStartTests : IDisposable
         {
             FirstStartView page = window.ShowFirstStart();
             Ui.Settle();
-            Assert.True(Math.Abs(page.Bounds.Width - MainWindow.SmallestWidth) < 1,
-                $"At a display scale of {scale:P0} the question is laid out {page.Bounds.Width} wide, not at the window's smallest width, {MainWindow.SmallestWidth}");
+            Avalonia.Platform.Screen screen = window.Screens.ScreenFromWindow(window) ?? window.Screens.Primary!;
+            double least = Math.Min(MainWindow.SmallestWidth, Math.Floor(screen.WorkingArea.Width / screen.Scaling / scale));
+            Assert.True(Math.Abs(page.Bounds.Width - least) < 1,
+                $"At a display scale of {scale:P0} the question is laid out {page.Bounds.Width} wide, not at the window's least width on a screen {screen.WorkingArea.Width} wide, {least}");
             Fits(page, $"The theme's question at {scale:P0}");
             Ui.Click(page.Tiles[0]);
             Assert.Equal(FirstStartView.Screen.DarkOrLight, page.Shown);
@@ -282,9 +285,9 @@ public sealed class FirstStartTests : IDisposable
         }
     }
 
-    /// <summary>From the window's smallest size to a large screen's, the theme's pictures grow with the window, all of one
-    /// width and never past the widest a picture holds sharp: within the window's width at the smallest, and above it the
-    /// whole question in the window with nothing to scroll; dark or light's pictures then stand as wide as the theme's.</summary>
+    /// <summary>From the window's smallest size to a large screen's, the theme's pictures are all of one width and never past
+    /// the widest a picture holds sharp: within the window's width at the smallest, and above it growing with the window,
+    /// the whole question in it with nothing to scroll; dark or light's pictures then stand as wide as the theme's.</summary>
     private void The_cards_grow_with_the_window_whole_in_it_and_dark_or_light_takes_the_themes_size()
     {
         MainWindow window = new()
@@ -316,7 +319,8 @@ public sealed class FirstStartTests : IDisposable
                     Assert.True(scroller.Extent.Height <= scroller.Viewport.Height + 0.5,
                         $"In a window of {size} the theme's question is {scroller.Extent.Height} tall in the {scroller.Viewport.Height} it shows, so a theme is out of sight until the page scrolls");
                 }
-                smaller = drawn[0];
+                // The smallest window, too short for the question, lays its cards as wide as its width holds: growth counts from above it.
+                smaller = size.Width > MainWindow.SmallestWidth ? drawn[0] : 0;
             }
             Ui.Click(page.Tiles[0]);
             Assert.Equal(FirstStartView.Screen.DarkOrLight, page.Shown);

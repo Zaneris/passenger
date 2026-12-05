@@ -555,7 +555,7 @@ public sealed class SettingsTests : IDisposable
 
     /// <summary>A display scale is chosen from a list that closes as the pointer chooses one, so the size the window then
     /// takes moves nothing the pointer is on; the list goes down to 75%, where the smallest words still read. At each the
-    /// list's popup and the dialog take the scale, the main window holds its layout's least (640 by 500 units of content
+    /// list's popup and the dialog take the scale, the main window holds its layout's least (960 by 500 units of content
     /// however large they are drawn), and Settings stays on its screen by the windows' one rule; at 75% and 150% Settings,
     /// and Live Templates' Availability opened at that scale, hold their content's least as at 100%.</summary>
     private void A_display_scale_is_chosen_from_a_list_that_closes_and_every_window_holds_its_layout_and_its_screen_at_each()
@@ -835,7 +835,7 @@ public sealed class SettingsTests : IDisposable
         Assert.True(found.Count == 0, string.Join("\n", found.Distinct()));
     }
 
-    /// <summary>In the pseudo-locale's longer words, with the dialog at the window's smallest width, every page cuts no word
+    /// <summary>In the pseudo-locale's longer words, with the dialog at its least width, every page cuts no word
     /// and lays nothing over anything (LayoutFaults), each page's name in the tree reading whole or ending in an ellipsis,
     /// its whole words in its tip as the pointer rests on it, where a long name ran on past the tree's column cut
     /// mid-letter (#2461), a theme's name past its drop-down and Open Project In's last choice past the page's edge.</summary>
@@ -848,13 +848,13 @@ public sealed class SettingsTests : IDisposable
         List<string> cut = [];
         try
         {
-            dialog.Width = MainWindow.SmallestWidth;
+            dialog.Width = dialog.MinWidth;
             Ui.Settle();
             foreach (string page in SettingsDialog.EveryPage)
             {
                 dialog.Page = page;
                 Ui.Settle();
-                found.AddRange(LayoutFaults.Of(dialog, dialog, $"Settings | {page}, in the pseudo-locale at {MainWindow.SmallestWidth} wide,"));
+                found.AddRange(LayoutFaults.Of(dialog, dialog, $"Settings | {page}, in the pseudo-locale at {dialog.MinWidth} wide,"));
                 string whole = SettingsDialog.NameOf(page).Shown;
                 TextBlock name = PageRow(dialog, page).GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == whole);
                 if (!TrimmedTip.IsCutShort(name))
@@ -877,7 +877,7 @@ public sealed class SettingsTests : IDisposable
             UiLanguage.Put(LanguageSetting.InForce(null));
         }
         Assert.True(found.Count == 0, string.Join("\n", found.Distinct()));
-        Assert.True(cut.Count > 0, $"Every page's name in the pseudo-locale reads whole in the tree at {MainWindow.SmallestWidth} wide, so nothing here holds a name cut short to its ellipsis and its tip");
+        Assert.True(cut.Count > 0, $"Every page's name in the pseudo-locale reads whole in the tree at {dialog.MinWidth} wide, so nothing here holds a name cut short to its ellipsis and its tip");
     }
 
     private void The_pages_stand_in_a_tree_and_a_search_keeps_the_pages_and_options_it_matches_under_the_pages_above_them()

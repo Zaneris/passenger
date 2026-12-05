@@ -2146,7 +2146,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
 
         // An attached property's name longer than the frame holds beside the Explorer and the editors leaves the window whole:
         // the Properties window within it, its header and the stripe beside it, the name cut.
-        const string Attached = "ScrollViewer.HorizontalScrollBarVisibilityOfTheContent";
+        const string Attached = "ScrollViewer.HorizontalScrollBarVisibilityOfTheContentAndOfEveryItemTheListHoldsInsideItsOwnScrollingPanel";
         Typing.Replace(window, $"<Button Name=\"Go\" {Fits}=\"Auto\"", $"<Button Name=\"Go\" {Attached}=\"Auto\"");
         Ui.WaitFor(() => values.Shown.Values.Any(v => v.Property == Attached), () => $"the button's {Attached} in the Properties window, not {string.Join(", ", values.Shown.Values.Select(v => v.Property))}");
         Ui.Settle();

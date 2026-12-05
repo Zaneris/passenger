@@ -475,7 +475,7 @@ public sealed class AspireTests : IClassFixture<AspireApp>, IDisposable
         MainWindow window = OpenRunning();
         try
         {
-            window.Width = 900;
+            window.Width = MainWindow.SmallestWidth;
             window.Height = 650;
             Ui.Settle();
             Avalonia.Controls.Primitives.ToggleButton lastTab = window.AspireWindow.GetVisualDescendants()

@@ -68,7 +68,7 @@ public sealed class WindowPlacementTests : IDisposable
         PixelRect area = Area(first);
         PixelPoint moved = area.TopLeft + new PixelPoint(120, 80);
         first.Position = moved;
-        first.Width = 900;
+        first.Width = 1000;
         first.Height = 600;
         Ui.Settle();
         first.WindowState = WindowState.Minimized;
@@ -81,8 +81,8 @@ public sealed class WindowPlacementTests : IDisposable
         MainWindow next = Start();
         try
         {
-            Assert.True(next.WindowState == WindowState.Normal && next.Position == moved && next.ClientSize == new Size(900, 600),
-                $"The window closed minimized from {moved} at 900×600 opened {next.WindowState} at {next.Position} at {next.ClientSize}");
+            Assert.True(next.WindowState == WindowState.Normal && next.Position == moved && next.ClientSize == new Size(1000, 600),
+                $"The window closed minimized from {moved} at 1000×600 opened {next.WindowState} at {next.Position} at {next.ClientSize}");
         }
         finally
         {

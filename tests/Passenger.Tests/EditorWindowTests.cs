@@ -150,7 +150,7 @@ public sealed class EditorWindowTests : IDisposable
     private void A_tab_dragged_out_of_the_main_window_opens_in_a_window_under_the_pointer_and_dragged_back_onto_the_strip_joins_it_again()
     {
         // Small enough that a window the size of its editors fits on the screen beside it.
-        MainWindow window = Open(900, 600, "One.cs", "Two.cs");
+        MainWindow window = Open(MainWindow.SmallestWidth, 600, "One.cs", "Two.cs");
         EditorGroup first = Assert.Single(GroupsIn(window));
         Point from = Ui.Centre(Tab(first, "Two.cs"), window);
         Point outside = new(window.Bounds.Width + 60, 200);

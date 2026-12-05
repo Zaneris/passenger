@@ -723,15 +723,18 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             + "where the steps through code come first, then Step Back and Step Forward and Evaluate, Just My Code apart after them, and the stop's panes take the left half");
         // At the smallest width the tools stand on one line beside the tabs; in the pseudo-locale each fixed column's title is whole (#2493).
         window.Width = MainWindow.SmallestWidth;
+        Passenger.App.Docking.DockLayout laid = window.DockHost.Capture();
         try
         {
             Ui.Settle();
             Panel bar = (Panel)view.Steps.Parent!;
             Assert.True(bar.Children.All(c => c.Bounds.Y == 0) && view.Steps.Bounds.X > 0 && bar.Bounds.Height <= bar.Children.Max(c => c.Bounds.Height) + 0.5
-                && ShrinkingRow.HasGone(view.Steps.Children.Last(c => c.IsVisible)) && view.Steps.Children.Skip(1).Take(2).All(c => !ShrinkingRow.HasGone(c)),
+                && view.Steps.Children.Skip(1).Take(2).All(c => !ShrinkingRow.HasGone(c)),
                 $"At {window.Bounds.Width} wide the Debug window's tools stand at {view.Steps.Bounds} in a bar {bar.Bounds.Height} high, "
-                + "where they stand on one line beside its tabs, Step Over and Step Into kept and the last tools gone whole");
-            // Variables keeps a stop's values in sight, the Timeline under it giving way, until the person moves the divider (#2508).
+                + "where they stand on one line beside its tabs, Step Over and Step Into kept");
+            // Variables keeps a stop's values in sight, the Timeline under it where the tab is tall enough, until the person moves the divider (#2508).
+            window.DockHost.Apply(laid with { BottomHeight = 420 });
+            Ui.Settle();
             PaneSplit split = view.TimelineSplit;
             double least = DebugView.ValuesKept * ListRow.Height;
             double timeline = split.RowDefinitions[2].ActualHeight;
@@ -770,6 +773,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         finally
         {
             UiLanguage.Put(Passenger.App.Settings.LanguageSetting.InForce(null));
+            window.DockHost.Apply(laid);
             window.Width = 1200;
             Ui.Settle();
         }

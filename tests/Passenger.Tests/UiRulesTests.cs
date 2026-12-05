@@ -31,7 +31,7 @@ namespace Passenger.Tests;
 /// (PopupFrame); a menu opening against its widget; the scrollbars, thin and arrowless; the open editor tab's ×; the
 /// focus ring; every list's rows made once (ReusedRows); every Settings page a message names one the dialog lists
 /// (SettingsDialog.PlaceOfPage); every window's icon the icon file's (AppIcon, which Shell.axaml's Window style gives);
-/// and the window at half a 1366-wide screen with nothing cut, a stripe putting what has no room behind More. Each rule
+/// and the window at half a 1920-wide screen with nothing cut, a stripe putting what has no room behind More. Each rule
 /// that a look could break is held under both looks in one window, the look switched in place as Settings switches
 /// it.</summary>
 public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLifetime
@@ -845,7 +845,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     [AvaloniaFact]
     public void A_popup_is_framed_and_kept_inside_the_window_however_it_is_built()
     {
-        MainWindow window = Open(900, 600);
+        MainWindow window = Open(MainWindow.SmallestWidth, 600);
         try
         {
             Ui.Settle();
@@ -1185,9 +1185,9 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
 
     [Gate]
     [AvaloniaFact]
-    public void At_half_a_1366_wide_screen_the_window_cuts_nothing_and_a_stripe_too_short_puts_the_rest_behind_More()
+    public void At_half_a_1920_wide_screen_the_window_cuts_nothing_and_a_stripe_too_short_puts_the_rest_behind_More()
     {
-        MainWindow window = Open(683, 768);
+        MainWindow window = Open(MainWindow.SmallestWidth, 768);
         try
         {
             window.OpenFile(project.PathOf("Program.cs"));
@@ -1202,11 +1202,11 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
 
     private static void HalfScreen(MainWindow window)
     {
-        // Each look from half a 1366-wide screen, as the last left it shorter and narrower.
-        window.Width = 683;
+        // Each look from half a 1920-wide screen, the window's least width, as the last left it shorter.
+        window.Width = MainWindow.SmallestWidth;
         window.Height = 768;
         Ui.Settle();
-        Assert.True(Math.Abs(window.Bounds.Width - 683) < 0.5, $"The window is {window.Bounds.Width:0.#} wide at half a 1366-wide screen: its least width is wider");
+        Assert.True(Math.Abs(window.Bounds.Width - MainWindow.SmallestWidth) < 0.5, $"The window is {window.Bounds.Width:0.#} wide at half a 1920-wide screen: its least width is wider");
         Control end = Named<Control>(window, "ToolbarEnd");
         Control start = Named<Control>(window, "ToolbarStart");
         foreach (Button button in end.GetVisualDescendants().OfType<Button>().Where(b => b.IsVisible))
@@ -1244,8 +1244,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             }
         }
 
-        window.Height = 500;
-        window.Width = MainWindow.SmallestWidth;
+        window.Height = MainWindow.SmallestHeight;
         Ui.Settle();
         StripeButtonsFit(window);
         ToggleButton more = window.DockHost.GetVisualDescendants().OfType<ToggleButton>().First(b => ToolTip.GetTip(b) as string == "More Tool Windows" && b.IsEffectivelyVisible);

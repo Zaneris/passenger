@@ -505,7 +505,7 @@ printf 'int unused = 1;\nSystem.Console.WriteLine("Hello");\n' > "$check/Sample/
 settings=$(mktemp -d /tmp/passenger-package.XXXXXX)
 for run in 1 2; do
     PASSENGER_SETTINGS="$settings" "$check/Passenger.app/Contents/MacOS/Passenger" "$check/Sample" --file Program.cs \
-        --screenshot "$check/run-$run.png" --size 800x600 > "$check/run-$run.log" 2>&1 \
+        --screenshot "$check/run-$run.png" --size 960x600 > "$check/run-$run.log" 2>&1 \
         || { cat "$check/run-$run.log" >&2; fail "the app copied out of the image failed its headless run $run"; }
     loaded=$(grep -c 'C# language server (process [0-9]*) loaded' "$settings/logs/passenger.log" 2>/dev/null || true)
     if [ "${loaded:-0}" -ne "$run" ]; then
