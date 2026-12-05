@@ -1889,7 +1889,7 @@ Enregistrer les modifications et marquer le conflit comme résolu quand même ?
       </trans-unit>
       <trans-unit id="RemoteAhead">
         <source>{there} has {count, plural, one {# commit} other {# commits}} {branch} lacks, as after a rebase or an amend: git refuses Push until {count, plural, one {it is} other {they are}} brought in (merge or rebase onto {there}), and Force Push replaces {count, plural, one {it} other {them}}, only while {there} stands as last fetched.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{there} a {count, plural, one {# commit qui manque} many {# de commits qui manquent} other {# commits qui manquent}} à {branch}, comme après un rebasage ou une modification de commit : git refuse Envoyer tant {count, plural, one {qu’il n’est pas intégré} other {qu’ils ne sont pas intégrés}} (fusion ou rebasage sur {there}), et Forcer l’envoi {count, plural, one {le remplace} other {les remplace}}, uniquement tant que {there} est tel que lors de la dernière récupération.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{there} a {count, plural, one {# commit qui manque} many {# de commits qui manquent} other {# commits qui manquent}} à {branch}, comme après un rebasage ou un amendement : git refuse Envoyer tant {count, plural, one {qu’il n’est pas intégré} other {qu’ils ne sont pas intégrés}} (fusion ou rebasage sur {there}), et Forcer l’envoi {count, plural, one {le remplace} other {les remplace}}, uniquement tant que {there} est tel que lors de la dernière récupération.</target>
         <note>The Push dialog's preview where the remote has commits the branch lacks.</note>
       </trans-unit>
       <trans-unit id="TracksFromNow">

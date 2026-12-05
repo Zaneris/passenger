@@ -604,7 +604,7 @@
       </trans-unit>
       <trans-unit id="RouteTip">
         <source>{route}: {handler}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{route} : {handler}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{route} : {handler}</target>
         <note>A route's tip in the Endpoints and Requests windows: its title as the app declares it (GET /todos/{id}), then the method that handles it (TodoApi.GetTodo), both as written.</note>
       </trans-unit>
       <trans-unit id="RequestFrom">

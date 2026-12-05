@@ -124,7 +124,7 @@
       </trans-unit>
       <trans-unit id="CodeCompletion">
         <source>Code Completion</source>
-        <target state="translated" state-qualifier="leveraged-mt">Saisie semi-automatique</target>
+        <target state="translated" state-qualifier="leveraged-mt">Complétion</target>
         <note>The submenu Code Completion, in the main menu or a context menu.</note>
       </trans-unit>
       <trans-unit id="Folding">

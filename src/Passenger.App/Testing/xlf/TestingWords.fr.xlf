@@ -344,7 +344,7 @@
       </trans-unit>
       <trans-unit id="ContinuousRan">
         <source>Testing continuously: {tally}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tests continus : {tally}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Tests continus : {tally}</target>
         <note>What a continuous testing round came to: {tally} is a run's tally, as Tests passed: 5, failed: 1 of 6 in 339 ms.</note>
       </trans-unit>
       <trans-unit id="TestsRunning">

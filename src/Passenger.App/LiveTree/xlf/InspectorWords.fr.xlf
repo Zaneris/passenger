@@ -519,7 +519,7 @@
       </trans-unit>
       <trans-unit id="ValueChanged">
         <source>Previous Value: {before}, New Value: {after}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Valeur précédente : {before}, nouvelle valeur : {after}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Valeur précédente : {before}, nouvelle valeur : {after}</target>
         <note>The status bar: a property breakpoint's stop, the value it watches before and after the change, {before} and {after} the app's values as written.</note>
       </trans-unit>
       <trans-unit id="ChangedBy">

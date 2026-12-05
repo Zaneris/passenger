@@ -24,12 +24,12 @@
       </trans-unit>
       <trans-unit id="NoPdb">
         <source>This build has no matching portable PDB: build with portable or embedded debug information</source>
-        <target state="translated" state-qualifier="leveraged-mt">Cette génération n’a pas de PDB portable correspondant : générez avec des informations de débogage portables ou incorporées</target>
+        <target state="translated" state-qualifier="leveraged-mt">Cette génération n’a pas de PDB portable correspondant : générez avec des informations de débogage portables ou incorporées</target>
         <note>The window's words where the build's PDB is missing or another kind.</note>
       </trans-unit>
       <trans-unit id="Unread">
         <source>Could not read the compiled code: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Impossible de lire le code compilé : {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Impossible de lire le code compilé : {why}</target>
         <note>A failed read; {why} is the reader's own words.</note>
       </trans-unit>
       <trans-unit id="NoMethods">

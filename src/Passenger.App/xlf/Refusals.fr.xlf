@@ -209,7 +209,7 @@ Les bases de données que ses fichiers désignent</target>
       </trans-unit>
       <trans-unit id="NoMembersListed">
         <source>No completion list of a type's members of that kind is open</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aucune liste de saisie semi-automatique des membres d’un type de ce genre n’est ouverte</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aucune liste de complétion des membres d’un type de ce genre n’est ouverte</target>
         <note>A completion list's filter by the kind of member asked for where none is offered.</note>
       </trans-unit>
       <trans-unit id="NoOverloadsShown">
@@ -379,7 +379,7 @@ Les bases de données que ses fichiers désignent</target>
       </trans-unit>
       <trans-unit id="NoDependencyMapRead">
         <source>The Dependency Map has read nothing yet: Show Dependency Map reads it</source>
-        <target state="translated" state-qualifier="leveraged-mt">La carte des dépendances n’a encore rien lu : Afficher la carte des dépendances la lit</target>
+        <target state="translated" state-qualifier="leveraged-mt">La carte des dépendances n’a encore rien lu : Afficher la carte des dépendances la lit</target>
         <note>Read Dependency Map Again before the Dependency Map has read any level of the code.</note>
       </trans-unit>
       <trans-unit id="NoMemberAbove">
@@ -944,7 +944,7 @@ Les bases de données que ses fichiers désignent</target>
       </trans-unit>
       <trans-unit id="DuckDbFileOutside">
         <source>DuckDB reads and writes files only inside the open folder, once it is trusted, each named by its full path: {file} is not one</source>
-        <target state="translated" state-qualifier="leveraged-mt">DuckDB ne lit et n’écrit des fichiers que dans le dossier ouvert, une fois celui-ci approuvé, chacun désigné par son chemin complet : {file} n’en fait pas partie</target>
+        <target state="translated" state-qualifier="leveraged-mt">DuckDB ne lit et n’écrit des fichiers que dans le dossier ouvert, une fois celui-ci approuvé, chacun désigné par son chemin complet : {file} n’en fait pas partie</target>
         <note>A statement in DB Deck, the databases' tool window, refused because DuckDB, which runs inside Passenger, was asked for a file or address outside the open folder (or a path not written in full, or any file while the folder is not trusted). {file} the file or address as the statement wrote it.</note>
       </trans-unit>
       <trans-unit id="SqliteReachOutside">
@@ -954,12 +954,12 @@ Les bases de données que ses fichiers désignent</target>
       </trans-unit>
       <trans-unit id="DuckDbHeldWider">
         <source>{database} is open in another window, reaching files of another folder: close its consoles and tables there first</source>
-        <target state="translated" state-qualifier="leveraged-mt">{database} est ouverte dans une autre fenêtre, avec accès aux fichiers d’un autre dossier : fermez d’abord ses consoles et ses tables là-bas</target>
+        <target state="translated" state-qualifier="leveraged-mt">{database} est ouverte dans une autre fenêtre, avec accès aux fichiers d’un autre dossier : fermez d’abord ses consoles et ses tables là-bas</target>
         <note>A DuckDB connection in DB Deck, the databases' tool window, not opened because another window of Passenger holds the same DuckDB database open, reaching files of another folder (or of this one where this one is no longer trusted). {database} the database file's name.</note>
       </trans-unit>
       <trans-unit id="DuckDbSettingRefused">
         <source>DuckDB was not opened with its {setting} setting, which Passenger holds itself: take it out of the connection string</source>
-        <target state="translated" state-qualifier="leveraged-mt">DuckDB n’a pas été ouvert avec son paramètre {setting}, que Passenger fixe lui-même : retirez-le de la chaîne de connexion</target>
+        <target state="translated" state-qualifier="leveraged-mt">DuckDB n’a pas été ouvert avec son paramètre {setting}, que Passenger fixe lui-même : retirez-le de la chaîne de connexion</target>
         <note>A DuckDB connection in DB Deck, the databases' tool window, not opened because its connection string gives a setting of DuckDB's that Passenger sets itself, holding what DuckDB may reach. {setting} the setting's name as written (log_query_path).</note>
       </trans-unit>
       <trans-unit id="DuckDbLinkOutside">
@@ -969,7 +969,7 @@ Les bases de données que ses fichiers désignent</target>
       </trans-unit>
       <trans-unit id="AgentWroteConnection">
         <source>{connection} was found in a file an agent wrote, so it may reach a server the agent chose with your credentials: an agent connects it only once you have connected it in DB Deck yourself</source>
-        <target state="translated" state-qualifier="leveraged-mt">{connection} a été trouvée dans un fichier écrit par un agent et peut donc atteindre, avec vos identifiants, un serveur choisi par l’agent : un agent ne la connecte qu’une fois que vous l’avez connectée vous-même dans DB Deck</target>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} a été trouvée dans un fichier écrit par un agent et peut donc atteindre, avec vos identifiants, un serveur choisi par l’agent : un agent ne la connecte qu’une fois que vous l’avez connectée vous-même dans DB Deck</target>
         <note>An AI agent's connection to a database in DB Deck, the databases' tool window, refused because the connection string was found in a file (appsettings.json, a launch profile, a compose file) an agent's edit wrote, until the person connects it themselves. {connection} the connection's name.</note>
       </trans-unit>
       <trans-unit id="NotSql">
@@ -1754,7 +1754,7 @@ Les bases de données que ses fichiers désignent</target>
       </trans-unit>
       <trans-unit id="NoTestSessionAt">
         <source>No unit test session is made yet: {place} makes one of the tests chosen or at the caret</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aucune session de tests unitaires n’est encore créée : {place} en crée une avec les tests choisis ou celui au curseur</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aucune session de tests unitaires n’est encore créée : {place} en crée une avec les tests choisis ou celui au curseur</target>
         <note>Append to Unit Test Session, Run Current Unit Test Session, Show Current Unit Test Session or Rename Unit Test Session before any test session is made; {place} is where New Unit Test Session is in the menus (Tests | New Unit Test Session).</note>
       </trans-unit>
       <trans-unit id="NoSessionShown">
@@ -1884,7 +1884,7 @@ Les bases de données que ses fichiers désignent</target>
       </trans-unit>
       <trans-unit id="NothingRecorded">
         <source>Nothing is recorded before this stop: the program's own code has made no call yet</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rien n’est enregistré avant cet arrêt : le code propre au programme n’a encore fait aucun appel</target>
+        <target state="translated" state-qualifier="leveraged-mt">Rien n’est enregistré avant cet arrêt : le code propre au programme n’a encore fait aucun appel</target>
         <note>A step back with no moment recorded before the stop, in a program that records its calls.</note>
       </trans-unit>
       <trans-unit id="EarliestMoment">
@@ -1904,7 +1904,7 @@ Les bases de données que ses fichiers désignent</target>
       </trans-unit>
       <trans-unit id="NextStatementAtLiveStop">
         <source>Only the live stop takes Set Next Statement: a recorded moment has passed, and the program goes on from where it stopped</source>
-        <target state="translated" state-qualifier="leveraged-mt">Seul l’arrêt actuel accepte Définir l’instruction suivante : un moment enregistré est passé, et le programme reprend là où il s’est arrêté</target>
+        <target state="translated" state-qualifier="leveraged-mt">Seul l’arrêt actuel accepte Définir l’instruction suivante : un moment enregistré est passé, et le programme reprend là où il s’est arrêté</target>
         <note>Set Next Statement asked while a recorded moment of step back debugging is shown in place of the live stop.</note>
       </trans-unit>
       <trans-unit id="NoMomentAhead">
@@ -1924,12 +1924,12 @@ Les bases de données que ses fichiers désignent</target>
       </trans-unit>
       <trans-unit id="ThrowUnrecorded">
         <source>No throw of this exception is recorded: it was thrown outside the program's own code and has not passed through it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aucune levée de cette exception n’est enregistrée : elle a été levée hors du code propre au programme et ne l’a pas traversé</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aucune levée de cette exception n’est enregistrée : elle a été levée hors du code propre au programme et ne l’a pas traversé</target>
         <note>Step Back to the Throw at a stop on an exception the recording holds no throw of (thrown in a library's code and stopped there, before it reached the program's own).</note>
       </trans-unit>
       <trans-unit id="ThrownAtStop">
         <source>The program stopped where this exception was thrown: the stop shows the values it was thrown with</source>
-        <target state="translated" state-qualifier="leveraged-mt">Le programme s’est arrêté là où cette exception a été levée : l’arrêt montre les valeurs avec lesquelles elle a été levée</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le programme s’est arrêté là où cette exception a été levée : l’arrêt montre les valeurs avec lesquelles elle a été levée</target>
         <note>Step Back to the Throw at a stop on an exception thrown in the stopped frame at its statement, so the stop itself stands at the throw, with the frame's values as it was thrown, where the throw's recorded moment keeps only the exception.</note>
       </trans-unit>
       <trans-unit id="RecordsDotnet">
@@ -1949,22 +1949,22 @@ Les bases de données que ses fichiers désignent</target>
       </trans-unit>
       <trans-unit id="RecordsNoFunctionsWorker">
         <source>Calls are not recorded in an Azure Functions app's worker: func starts it with startup hooks of its own in place of Passenger's, which a recorded program needs to start its threads under the debugger</source>
-        <target state="translated" state-qualifier="leveraged-mt">Les appels ne sont pas enregistrés dans le worker d’une application Azure Functions : func le démarre avec ses propres hooks de démarrage à la place de celui de Passenger, dont un programme enregistré a besoin pour démarrer ses threads sous le débogueur</target>
+        <target state="translated" state-qualifier="leveraged-mt">Les appels ne sont pas enregistrés dans le worker d’une application Azure Functions : func le démarre avec ses propres hooks de démarrage à la place de celui de Passenger, dont un programme enregistré a besoin pour démarrer ses threads sous le débogueur</target>
         <note>The Timeline, a step back and Restart to Record where the program debugged is the worker of an Azure Functions app, which Azure Functions Core Tools' func starts (the app's own Debug, or an AppHost's that adds it): func's debug start sets the worker's startup hooks (DOTNET_STARTUP_HOOKS), so Passenger's own hook, without which a recorded program on .NET 9 or 10 may end as the debugger follows a new thread's start, never reaches it. func is the tool's command, kept as written.</note>
       </trans-unit>
       <trans-unit id="RecordsBesideProfiler">
         <source>This program loads a .NET profiler of its own (CORECLR_ENABLE_PROFILING in its environment), and .NET loads only one, so its calls are not recorded: debug it without that profiler to record them</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ce programme charge son propre profileur .NET (CORECLR_ENABLE_PROFILING dans son environnement), et .NET n’en charge qu’un seul, donc ses appels ne sont pas enregistrés : déboguez-le sans ce profileur pour les enregistrer</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ce programme charge son propre profileur .NET (CORECLR_ENABLE_PROFILING dans son environnement), et .NET n’en charge qu’un seul, donc ses appels ne sont pas enregistrés : déboguez-le sans ce profileur pour les enregistrer</target>
         <note>The Timeline, a step back and Restart to Record where the program debugged names a CLR profiler of its own in its environment (its launch profile's, its run configuration's, or Passenger's own it inherits), which .NET loads in place of Passenger's recorder of calls; CORECLR_ENABLE_PROFILING is the variable's name, kept as written.</note>
       </trans-unit>
       <trans-unit id="RecordsFromItsStart">
         <source>Calls are recorded from a program's start, and only what started this one starts it again: run the tests or play the game again under the debugger, with recording on in Settings</source>
-        <target state="translated" state-qualifier="leveraged-mt">Les appels sont enregistrés depuis le démarrage d’un programme, et seul ce qui a démarré celui-ci le redémarre : relancez les tests ou rejouez le jeu sous le débogueur, avec l’enregistrement activé dans les Paramètres</target>
+        <target state="translated" state-qualifier="leveraged-mt">Les appels sont enregistrés depuis le démarrage d’un programme, et seul ce qui a démarré celui-ci le redémarre : relancez les tests ou rejouez le jeu sous le débogueur, avec l’enregistrement activé dans les Paramètres</target>
         <note>Restart to Record where the program debugged was started by a test run or by Godot's editor's Play, which Passenger does not start again; Settings is Passenger's Settings window, where Debugger | Record calls turns recording on.</note>
       </trans-unit>
       <trans-unit id="StartedUnrecorded">
         <source>This run started with recording off in Settings, so it records nothing: Restart to Record starts it again, recording</source>
-        <target state="translated" state-qualifier="leveraged-mt">Cette exécution a démarré avec l’enregistrement désactivé dans les Paramètres, elle n’enregistre donc rien : Redémarrer pour enregistrer la relance en enregistrant</target>
+        <target state="translated" state-qualifier="leveraged-mt">Cette exécution a démarré avec l’enregistrement désactivé dans les Paramètres, elle n’enregistre donc rien : Redémarrer pour enregistrer la relance en enregistrant</target>
         <note>Why a run records nothing where Settings (Debugger | Record calls) was off as it started (the recorder loads only as a program starts); Restart to Record is the action's title.</note>
       </trans-unit>
       <trans-unit id="RecordsAlready">
@@ -2104,12 +2104,12 @@ Les bases de données que ses fichiers désignent</target>
       </trans-unit>
       <trans-unit id="UntrustedInRepositoryNamed">
         <source>The folder is not trusted: Passenger runs none of its code until the Git repository it is in, {repository}, is trusted</source>
-        <target state="translated" state-qualifier="leveraged-mt">Le dossier n’est pas approuvé : Passenger n’exécute pas son code tant que le dépôt Git dans lequel il se trouve, {repository}, ne l’est pas</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le dossier n’est pas approuvé : Passenger n’exécute pas son code tant que le dépôt Git dans lequel il se trouve, {repository}, ne l’est pas</target>
         <note>The banner over a folder not trusted below the top of a Git repository, whose Trust Folder trusts the repository; {repository} is its folder's name.</note>
       </trans-unit>
       <trans-unit id="UntrustedWhileRunning">
         <source>The folder is no longer trusted: {running} {count, plural, one {runs on until it ends} other {run on until they end}} or this window closes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Le dossier n’est plus approuvé : {running} {count, plural, one {continue de s’exécuter jusqu’à sa fin} other {continuent de s’exécuter jusqu’à leur fin}} ou à la fermeture de cette fenêtre</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le dossier n’est plus approuvé : {running} {count, plural, one {continue de s’exécuter jusqu’à sa fin} other {continuent de s’exécuter jusqu’à leur fin}} ou à la fermeture de cette fenêtre</target>
         <note>The banner over a folder no longer trusted while what the person started there runs on; {running} lists those programs, {count} counts them.</note>
       </trans-unit>
       <trans-unit id="CheckedOutInWorktree">
@@ -2874,17 +2874,17 @@ Les bases de données que ses fichiers désignent</target>
       </trans-unit>
       <trans-unit id="CellNotWritten">
         <source>This cell is not written in place: change it in a query console</source>
-        <target state="translated" state-qualifier="leveraged-mt">Cette cellule ne s’écrit pas sur place : modifiez-la dans une console de requêtes</target>
+        <target state="translated" state-qualifier="leveraged-mt">Cette cellule ne s’écrit pas sur place : modifiez-la dans une console de requêtes</target>
         <note>Enter, F2 or a double click on a cell of a table in DB Deck, the databases' tool window, that no cell writes, where nothing more says why: a query's result, or a row its key does not find again.</note>
       </trans-unit>
       <trans-unit id="CellOfTypeNotWritten">
         <source>A {type} value is not written in a cell: change it in a query console</source>
-        <target state="translated" state-qualifier="leveraged-mt">Une valeur {type} ne s’écrit pas dans une cellule : modifiez-la dans une console de requêtes</target>
+        <target state="translated" state-qualifier="leveraged-mt">Une valeur {type} ne s’écrit pas dans une cellule : modifiez-la dans une console de requêtes</target>
         <note>Enter, F2 or a double click on a cell of a table in DB Deck, the databases' tool window, whose value is of a kind no cell writes (bytes, a date, a vector, an array). {type} the column's type as its database names it (vector(3, float32), integer[], bytea).</note>
       </trans-unit>
       <trans-unit id="KeyCellNotWritten">
         <source>{column} is in the primary key, by which the row is found again: change it in a query console</source>
-        <target state="translated" state-qualifier="leveraged-mt">{column} fait partie de la clé primaire, qui permet de retrouver la ligne : modifiez la valeur dans une console de requêtes</target>
+        <target state="translated" state-qualifier="leveraged-mt">{column} fait partie de la clé primaire, qui permet de retrouver la ligne : modifiez la valeur dans une console de requêtes</target>
         <note>Enter, F2 or a double click on a cell of a primary key's column of a table in DB Deck, the databases' tool window. {column} the column's name.</note>
       </trans-unit>
       <trans-unit id="GeneratedCellNotWritten">
@@ -2894,7 +2894,7 @@ Les bases de données que ses fichiers désignent</target>
       </trans-unit>
       <trans-unit id="DeletedRowNotWritten">
         <source>This row is marked to be deleted: undo that to write in it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Cette ligne est marquée pour suppression : annulez-le pour y écrire</target>
+        <target state="translated" state-qualifier="leveraged-mt">Cette ligne est marquée pour suppression : annulez-le pour y écrire</target>
         <note>Enter, F2 or a double click on a cell of a row of a table in DB Deck, the databases' tool window, marked to be deleted when its changes are submitted.</note>
       </trans-unit>
     </body>

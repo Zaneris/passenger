@@ -49,17 +49,17 @@
       </trans-unit>
       <trans-unit id="NoSurface">
         <source>{name} derives from {type}, no control: it has no surface to draw</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} dérive de {type}, qui n’est pas un contrôle : il n’a pas de surface à dessiner</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} dérive de {type}, qui n’est pas un contrôle : il n’a pas de surface à dessiner</target>
         <note>Why a Windows Forms design draws nothing: its class is no control; {name} the class, {type} its base type.</note>
       </trans-unit>
       <trans-unit id="DidNotLoad">
         <source>{type} did not load on the design surface: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{type} ne s’est pas chargé sur l’aire de conception : {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{type} ne s’est pas chargé sur l’aire de conception : {why}</target>
         <note>Why a Windows Forms design was not drawn: {type} the class's base type, {why} what Windows Forms said.</note>
       </trans-unit>
       <trans-unit id="DrawnAsForm">
         <source>{type} is not found until the project is built: drawn as a Form</source>
-        <target state="translated" state-qualifier="leveraged-mt">{type} est introuvable tant que le projet n’est pas généré : dessiné comme un Form</target>
+        <target state="translated" state-qualifier="leveraged-mt">{type} est introuvable tant que le projet n’est pas généré : dessiné comme un Form</target>
         <note>A note on a Windows Forms design whose base type is the project's own and not built yet; {type} that type.</note>
       </trans-unit>
       <trans-unit id="NotFoundUntilBuilt">
@@ -74,12 +74,12 @@
       </trans-unit>
       <trans-unit id="FileUnread">
         <source>{file} could not be read: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Impossible de lire {file} : {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Impossible de lire {file} : {why}</target>
         <note>A note or refusal of a Windows Forms design: a file (the form's .resx, a picture) could not be read; {file} its name, {why} the system's words.</note>
       </trans-unit>
       <trans-unit id="NoPictureRead">
         <source>{file} holds no picture Windows Forms reads: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} ne contient aucune image que Windows Forms sait lire : {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ne contient aucune image que Windows Forms sait lire : {why}</target>
         <note>Why a picture chosen for a Windows Forms design was refused; {file} the file's name, {why} the system's words.</note>
       </trans-unit>
       <trans-unit id="HooksOnlyOwnMethod">
@@ -154,7 +154,7 @@
       </trans-unit>
       <trans-unit id="DesignersRefused">
         <source>Windows Forms' designers refused it: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Les concepteurs de Windows Forms l’ont refusé : {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Les concepteurs de Windows Forms l’ont refusé : {why}</target>
         <note>Why a change of a Windows Forms design was refused; {why} what Windows Forms said.</note>
       </trans-unit>
       <trans-unit id="MakesNo">
@@ -269,7 +269,7 @@
       </trans-unit>
       <trans-unit id="NotAValue">
         <source>''{text}'' is no {type} for {name}: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">« {text} » n’est pas un {type} pour {name} : {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">« {text} » n’est pas un {type} pour {name} : {why}</target>
         <note>Why a value typed for a property of a Windows Forms design was refused; {text} what was typed, {type} the property's type, {name} the property, {why} what Windows Forms said.</note>
       </trans-unit>
       <trans-unit id="NoDefault">
@@ -304,7 +304,7 @@
       </trans-unit>
       <trans-unit id="CodeUnwritten">
         <source>Windows Forms could not write the form's code: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Windows Forms n’a pas pu écrire le code du formulaire : {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Windows Forms n’a pas pu écrire le code du formulaire : {why}</target>
         <note>Why a change of a Windows Forms design wrote no code; {why} what Windows Forms said.</note>
       </trans-unit>
       <trans-unit id="NoInitializeWritten">

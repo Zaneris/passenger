@@ -64,7 +64,7 @@
       </trans-unit>
       <trans-unit id="PropertiesShowHere">
         <source>The properties of what is chosen in a design show here: a form's component, the XAML element at the caret, a scene's node in Structure</source>
-        <target state="translated" state-qualifier="leveraged-mt">Les propriétés de ce qui est choisi dans une conception s’affichent ici : un composant d’un formulaire, l’élément XAML à l’emplacement du curseur, un nœud d’une scène dans Structure</target>
+        <target state="translated" state-qualifier="leveraged-mt">Les propriétés de ce qui est choisi dans une conception s’affichent ici : un composant d’un formulaire, l’élément XAML à l’emplacement du curseur, un nœud d’une scène dans Structure</target>
         <note>The Properties window's words while nothing it shows the properties of is chosen. Structure is the Structure tool window's name.</note>
       </trans-unit>
       <trans-unit id="NothingToOutline">
@@ -429,7 +429,7 @@
       </trans-unit>
       <trans-unit id="NotMeasured">
         <source>not measured: {projects}</source>
-        <target state="translated" state-qualifier="leveraged-mt">projets non mesurés : {projects}</target>
+        <target state="translated" state-qualifier="leveraged-mt">projets non mesurés : {projects}</target>
         <note>The Coverage window's summary goes on to say the projects a run with coverage could not measure, listed as a sentence lists them.</note>
       </trans-unit>
       <trans-unit id="TestedLinesShownHere">
@@ -782,7 +782,7 @@
       </trans-unit>
       <trans-unit id="MomentsLetGo">
         <source>{kept}; {dropped, number} were let go, the oldest of the methods called most first, as a recording keeps {most, number} moments and {size} of values</source>
-        <target state="translated" state-qualifier="leveraged-mt">{kept} ; {dropped, number} ont été abandonnés, en commençant par les plus anciens des méthodes les plus appelées, car un enregistrement conserve {most, number} moments et {size} de valeurs</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kept} ; {dropped, number} ont été abandonnés, en commençant par les plus anciens des méthodes les plus appelées, car un enregistrement conserve {most, number} moments et {size} de valeurs</target>
         <note>What a timeline keeps, then what it let go: {kept} is how many moments it keeps, {size} how much of values a recording keeps. Past them, the methods holding the most moments (a query's lambda called thousands of times) let their oldest go first, so a method called a few times keeps its calls.</note>
       </trans-unit>
       <trans-unit id="TimelineSaid">
@@ -932,7 +932,7 @@
       </trans-unit>
       <trans-unit id="CallHeldTip">
         <source>Held {held} by the debugger as it ran (a stop, a breakpoint's condition or message, an evaluation), left out of the {took} it took</source>
-        <target state="translated" state-qualifier="leveraged-mt">Suspendu {held} par le débogueur pendant son exécution (un arrêt, la condition ou le message d’un point d’arrêt, une évaluation) ; non compté dans les {took} qu’il a pris</target>
+        <target state="translated" state-qualifier="leveraged-mt">Suspendu {held} par le débogueur pendant son exécution (un arrêt, la condition ou le message d’un point d’arrêt, une évaluation) ; non compté dans les {took} qu’il a pris</target>
         <note>The tip of a row of the Debug window's Timeline's calls marked held: how long the debugger held the program while the call ran ({held}: 23.5 ms), at a stop, a breakpoint's condition or log message, or an evaluation, which the call's time ({took}: 0.2 ms) leaves out.</note>
       </trans-unit>
       <trans-unit id="PlotColumn">
@@ -1327,7 +1327,7 @@
       </trans-unit>
       <trans-unit id="NothingStashed">
         <source>Nothing is stashed: changes put away wait here to be popped back later</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rien n’est remisé : les modifications mises de côté attendent ici d’être réappliquées plus tard avec Pop</target>
+        <target state="translated" state-qualifier="leveraged-mt">Rien n’est remisé : les modifications mises de côté attendent ici d’être réappliquées plus tard avec Pop</target>
         <note>The Stashes tab's words while there is no stash, above a link to Stash Changes.</note>
       </trans-unit>
       <trans-unit id="ChooseStashFirst">
@@ -1427,7 +1427,7 @@
       </trans-unit>
       <trans-unit id="Amend">
         <source>Amend</source>
-        <target state="translated" state-qualifier="leveraged-mt">Modifier le commit</target>
+        <target state="translated" state-qualifier="leveraged-mt">Amender</target>
         <note>A check box over the commit message: the commit replaces the last one.</note>
       </trans-unit>
       <trans-unit id="SignOff">

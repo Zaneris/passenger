@@ -2524,7 +2524,7 @@
       </trans-unit>
       <trans-unit id="SceneSetsNothing">
         <source>The scene writes no line for it: there is nothing to reset</source>
-        <target state="translated" state-qualifier="leveraged-mt">La scène n’écrit aucune ligne pour elle : il n’y a rien à réinitialiser</target>
+        <target state="translated" state-qualifier="leveraged-mt">La scène n’écrit aucune ligne pour elle : il n’y a rien à réinitialiser</target>
         <note>Reset greyed in a row's menu of a scene's Properties, saying why: the scene sets nothing of the property (its value is Godot's default, or a scene's it is instanced from).</note>
       </trans-unit>
       <trans-unit id="CannotExport">

@@ -164,7 +164,7 @@
       </trans-unit>
       <trans-unit id="FormatNotWellFormed">
         <source>the file is not well-formed: {problem} on line {line}</source>
-        <target state="translated" state-qualifier="leveraged-mt">le fichier n’est pas bien formé : {problem} à la ligne {line}</target>
+        <target state="translated" state-qualifier="leveraged-mt">le fichier n’est pas bien formé : {problem} à la ligne {line}</target>
         <note>Why Reformat Code left a XAML or XML file as it is, as a clause; its markup has a problem; {problem} the first, {line} its line.</note>
       </trans-unit>
       <trans-unit id="FormatUnread">

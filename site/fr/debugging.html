@@ -153,13 +153,13 @@
 
                 <div class="card">
     <h3>Assez rapide pour un jeu</h3>
-                    <p>L’enregistrement s’exécute dans votre programme et ne l’arrête jamais : il ajoute environ un quart de microseconde à chaque appel de votre code qu’il conserve, si bien qu’une application web répond aussi vite enregistrée que non, et qu’un jeu Godot qui fait 6&nbsp;000 appels par image prend environ un tiers de milliseconde de plus par image. Une boucle critique d’appels minuscules tourne environ 13 fois plus lentement, là où les seuls hooks de .NET la rendent 7 fois plus lente, et le démarrage d’un programme prend plus de temps, car .NET n’exécute aucun de ses codes précompilés pendant l’enregistrement. Les Paramètres désactivent l’enregistrement là où cela compte.</p>
+                    <p>L’enregistrement s’exécute dans votre programme et ne l’arrête jamais : il ajoute environ un quart de microseconde à chaque appel de votre code qu’il conserve, si bien qu’une application web répond aussi vite enregistrée que non, et qu’un jeu Godot qui fait 6&nbsp;000 appels par image prend environ un tiers de milliseconde de plus par image. Une boucle critique d’appels minuscules tourne environ 13 fois plus lentement, là où les seuls hooks de .NET la rendent 7 fois plus lente, et le démarrage d’un programme prend plus de temps, car .NET n’exécute aucun de ses codes précompilés pendant l’enregistrement. Les Paramètres désactivent l’enregistrement là où cela compte.</p>
                 
 </div>
 
                 <div class="card">
     <h3>Dans des limites</h3>
-                    <p>Un enregistrement garde 10&nbsp;000 moments et 64&nbsp;Mo d’appels, partagés par méthode : au-delà, la méthode qui en tient le plus laisse partir ses plus anciens d’abord, si bien qu’une boucle très active laisse vos appels plus rares à portée. Une méthode appelée plus de 10&nbsp;000 fois par seconde n’enregistre plus rien jusqu’à la seconde suivante, et un enregistrement suit 262&nbsp;144 méthodes, en disant quand un programme en a davantage.</p>
+                    <p>Un enregistrement garde 10&nbsp;000 moments et 64&nbsp;Mo d’appels, partagés par méthode : au-delà, la méthode qui en tient le plus laisse partir ses plus anciens d’abord, si bien qu’une boucle très active laisse vos appels plus rares à portée. Une méthode appelée plus de 10&nbsp;000 fois par seconde n’enregistre plus rien jusqu’à la seconde suivante, et un enregistrement suit 262&nbsp;144 méthodes, en disant quand un programme en a davantage.</p>
                 
 </div>
 
@@ -170,7 +170,7 @@
             <h2>Le code à venir, avant qu’il ne s’exécute</h2>
             <div class="feature flip">
                 <div class="text">
-                    <p>À chaque arrêt, l’éditeur grise le code à venir de la méthode arrêtée que les valeurs actuelles n’exécuteront pas : l’autre branche d’un <code>if</code>, les autres cas d’un <code>switch</code>, une boucle qui ne tournera pas, et ce que saute un <code>return</code> anticipé. Les lignes à venir montrent les valeurs que prendront leurs variables locales, comme les lignes passées montrent celles qu’elles ont prises : nombres, chaînes, énumérations et types nullables, dans les méthodes async aussi, et sur la ligne même de l’arrêt après une flèche.</p>
+                    <p>À chaque arrêt, l’éditeur grise le code à venir de la méthode arrêtée que les valeurs actuelles n’exécuteront pas : l’autre branche d’un <code>if</code>, les autres cas d’un <code>switch</code>, une boucle qui ne tournera pas, et ce que saute un <code>return</code> anticipé. Les lignes à venir montrent les valeurs que prendront leurs variables locales, comme les lignes passées montrent celles qu’elles ont prises : nombres, chaînes, énumérations et types nullables, dans les méthodes async aussi, et sur la ligne même de l’arrêt après une flèche.</p>
                     <p>Le débogueur le déduit du code compilé de la méthode et des valeurs de la frame, sans exécuter votre code. Quand une condition appelle une méthode qu’il ne peut pas lire, il s’arrête là et laisse le reste tel quel, plutôt que de deviner. C’est activé par défaut, et les Paramètres le désactivent.</p>
                 </div>
                 <figure class="shot">

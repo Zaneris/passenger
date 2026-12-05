@@ -254,7 +254,7 @@
       </trans-unit>
       <trans-unit id="bbb10a53ea41">
         <source>SQLite, PostgreSQL, SQL Server, MySQL, DuckDB, Snowflake, Azure's and AWS's databases, MongoDB, Redis, DynamoDB and more: browse, query with completion, and edit rows in one transaction.</source>
-        <target state="translated" state-qualifier="leveraged-mt">SQLite, PostgreSQL, SQL Server, MySQL, DuckDB, Snowflake, les bases de données d’Azure et d’AWS, MongoDB, Redis, DynamoDB et bien d’autres : parcourez-les, interrogez-les avec la saisie semi-automatique et modifiez leurs lignes en une seule transaction.</target>
+        <target state="translated" state-qualifier="leveraged-mt">SQLite, PostgreSQL, SQL Server, MySQL, DuckDB, Snowflake, les bases de données d’Azure et d’AWS, MongoDB, Redis, DynamoDB et bien d’autres : parcourez-les, interrogez-les avec la complétion et modifiez leurs lignes en une seule transaction.</target>
         <note>index: p 8</note>
       </trans-unit>
       <trans-unit id="34bc1772e687">
@@ -584,7 +584,7 @@
       </trans-unit>
       <trans-unit id="e8e32c944f47">
         <source>Completion, Go to Declaration, Find Usages and live checks, compiled bindings and .NET 11's C# expressions included, with MAUI's own source generator's warnings on their lines.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Saisie semi-automatique, Atteindre la déclaration, Rechercher les utilisations et vérifications en direct, liaisons compilées et expressions C# de .NET 11 comprises, avec les avertissements du générateur de source de MAUI sur leurs lignes.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Complétion, Atteindre la déclaration, Rechercher les utilisations et vérifications en direct, liaisons compilées et expressions C# de .NET 11 comprises, avec les avertissements du générateur de source de MAUI sur leurs lignes.</target>
         <note>index: p 23</note>
       </trans-unit>
       <trans-unit id="0d1763fcc8bf">
@@ -834,7 +834,7 @@
       </trans-unit>
       <trans-unit id="6b691c909110">
         <source>Completion of controls, properties, values, resources, selectors and binding paths, checked against &lt;code&gt;x:DataType&lt;/code&gt; or WPF's design-time data context, the XAML compiler's errors on their lines, and a missing property, command or converter made from where it is used. A rename reaches across C# and XAML, either way.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Saisie semi-automatique des contrôles, propriétés, valeurs, ressources, sélecteurs et chemins de liaison, vérifiés par rapport à &lt;code&gt;x:DataType&lt;/code&gt; ou au contexte de données au moment de la conception de WPF, les erreurs du compilateur XAML sur leurs lignes, et une propriété, une commande ou un convertisseur manquant créé là où il est utilisé. Un renommage traverse C# et XAML, dans les deux sens.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Complétion des contrôles, propriétés, valeurs, ressources, sélecteurs et chemins de liaison, vérifiés par rapport à &lt;code&gt;x:DataType&lt;/code&gt; ou au contexte de données au moment de la conception de WPF, les erreurs du compilateur XAML sur leurs lignes, et une propriété, une commande ou un convertisseur manquant créé là où il est utilisé. Un renommage traverse C# et XAML, dans les deux sens.</target>
         <note>index: p 49</note>
       </trans-unit>
       <trans-unit id="6f480ffe3a9c">
@@ -844,7 +844,7 @@
       </trans-unit>
       <trans-unit id="325feda2c3ee">
         <source>An Avalonia .axaml file with XAML completion of a binding path, and XAML Preview drawing it beside the editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un fichier Avalonia .axaml avec la saisie semi-automatique XAML d’un chemin de liaison, et l’Aperçu XAML qui le dessine à côté de l’éditeur</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un fichier Avalonia .axaml avec la complétion XAML d’un chemin de liaison, et l’Aperçu XAML qui le dessine à côté de l’éditeur</target>
         <note>index: img alt 6 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="6ce684a20261">
@@ -859,7 +859,7 @@
       </trans-unit>
       <trans-unit id="466711811952">
         <source>Debugging an Avalonia app: an element chosen in the Live Visual Tree, its details in the Properties window under it, and binding values after the XAML's lines</source>
-        <target state="translated" state-qualifier="leveraged-mt">Débogage d’une application Avalonia : un élément choisi dans l’Arborescence d’éléments visuels en direct, ses détails dans la fenêtre Propriétés en dessous, et les valeurs des liaisons après les lignes du XAML</target>
+        <target state="translated" state-qualifier="leveraged-mt">Débogage d’une application Avalonia : un élément choisi dans l’Arborescence d’éléments visuels en direct, ses détails dans la fenêtre Propriétés en dessous, et les valeurs des liaisons après les lignes du XAML</target>
         <note>index: img alt 7 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="37919a30ff7c">
@@ -944,7 +944,7 @@
       </trans-unit>
       <trans-unit id="cd97152321a1">
         <source>The databases your app uses, found in its settings and its Compose or Aspire run: browse their schema, run SQL with completion from the live database, and edit rows you submit in one transaction.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Les bases de données qu’utilise votre application, trouvées dans ses paramètres et dans son exécution Compose ou Aspire : parcourez leur schéma, exécutez du SQL avec une saisie semi-automatique issue de la base en direct, et modifiez des lignes que vous validez en une seule transaction.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Les bases de données qu’utilise votre application, trouvées dans ses paramètres et dans son exécution Compose ou Aspire : parcourez leur schéma, exécutez du SQL avec une complétion issue de la base en direct, et modifiez des lignes que vous validez en une seule transaction.</target>
         <note>index: p 61</note>
       </trans-unit>
       <trans-unit id="4e6ab364d216">
@@ -1164,12 +1164,12 @@
       </trans-unit>
       <trans-unit id="c74c13b66831">
         <source>C# comes from Roslyn: diagnostics, completion, signature help, quick fixes and refactorings such as Change Signature, Extract Interface, Move and Safe Delete, Go to Declaration, Implementation and Base Symbols, Find Usages, hierarchies and decompiled library sources. Problems lists the whole solution's without a build, and Razor and Blazor files get C# and HTML help together. A regex, JSON or SQL in a string is colored as its own language.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Le C# vient de Roslyn : diagnostics, saisie semi-automatique, aide à la signature, correctifs rapides et refactorisations comme Modifier la signature, Extraire l’interface, Déplacer et Suppression sécurisée, Atteindre la déclaration, l’implémentation et les symboles de base, Rechercher les utilisations, hiérarchies et sources de bibliothèques décompilées. Problèmes liste ceux de toute la solution sans génération, et les fichiers Razor et Blazor reçoivent l’aide C# et HTML ensemble. Une regex, du JSON ou du SQL dans une chaîne est coloré dans son propre langage.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le C# vient de Roslyn : diagnostics, complétion, aide à la signature, correctifs rapides et refactorisations comme Modifier la signature, Extraire l’interface, Déplacer et Suppression sécurisée, Atteindre la déclaration, l’implémentation et les symboles de base, Rechercher les utilisations, hiérarchies et sources de bibliothèques décompilées. Problèmes liste ceux de toute la solution sans génération, et les fichiers Razor et Blazor reçoivent l’aide C# et HTML ensemble. Une regex, du JSON ou du SQL dans une chaîne est coloré dans son propre langage.</target>
         <note>index: p 85</note>
       </trans-unit>
       <trans-unit id="f848ce9867a9">
         <source>Passenger's C# editor: completion open after a dot, inlay hints, and the change bars of uncommitted lines</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’éditeur C# de Passenger : saisie semi-automatique ouverte après un point, indicateurs inline et barres de modification des lignes non commitées</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’éditeur C# de Passenger : complétion ouverte après un point, indicateurs inline et barres de modification des lignes non commitées</target>
         <note>index: img alt 11</note>
       </trans-unit>
       <trans-unit id="f5692c7f467d">
@@ -1219,7 +1219,7 @@
       </trans-unit>
       <trans-unit id="bfb05729777e">
         <source>In a &lt;code&gt;.csproj&lt;/code&gt;, &lt;code&gt;.props&lt;/code&gt; or &lt;code&gt;.targets&lt;/code&gt;: completion of elements, properties, items and their values, and of package ids and versions from your feeds, the version going to &lt;code&gt;Directory.Packages.props&lt;/code&gt; under central package management. A property's hover shows its evaluated value and where it was set.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dans un &lt;code&gt;.csproj&lt;/code&gt;, un &lt;code&gt;.props&lt;/code&gt; ou un &lt;code&gt;.targets&lt;/code&gt; : saisie semi-automatique des éléments, propriétés, items et de leurs valeurs, ainsi que des ID et versions de packages depuis vos flux, la version allant dans &lt;code&gt;Directory.Packages.props&lt;/code&gt; avec la gestion centralisée des packages. Le survol d’une propriété montre sa valeur évaluée et l’endroit où elle a été définie.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Dans un &lt;code&gt;.csproj&lt;/code&gt;, un &lt;code&gt;.props&lt;/code&gt; ou un &lt;code&gt;.targets&lt;/code&gt; : complétion des éléments, propriétés, items et de leurs valeurs, ainsi que des ID et versions de packages depuis vos flux, la version allant dans &lt;code&gt;Directory.Packages.props&lt;/code&gt; avec la gestion centralisée des packages. Le survol d’une propriété montre sa valeur évaluée et l’endroit où elle a été définie.</target>
         <note>index: p 89</note>
       </trans-unit>
       <trans-unit id="559f8b969968">
@@ -1234,12 +1234,12 @@
       </trans-unit>
       <trans-unit id="394b57ba2273">
         <source>JavaScript, TypeScript, HTML, CSS, SCSS, Less, JSON, Dockerfiles and YAML through their language servers on Node.js or Bun: completion, checks, navigation and formatting, TypeScript on the project's own version and JSON against its schema. The project's own ESLint, Oxlint and Biome show their problems as you type with their fixes, its Prettier, Oxfmt or Biome formats on Reformat Code and on save, and a class attribute completes from every stylesheet the page uses.</source>
-        <target state="translated" state-qualifier="leveraged-mt">JavaScript, TypeScript, HTML, CSS, SCSS, Less, JSON, Dockerfiles et YAML grâce à leurs serveurs de langage sur Node.js ou Bun : saisie semi-automatique, vérifications, navigation et mise en forme, TypeScript dans la version du projet et JSON par rapport à son schéma. L’ESLint, l’Oxlint et le Biome du projet affichent leurs problèmes au fil de la frappe avec leurs correctifs, son Prettier, son Oxfmt ou son Biome met en forme avec Reformater le code et à l’enregistrement, et un attribut class se complète à partir de chaque feuille de style utilisée par la page.</target>
+        <target state="translated" state-qualifier="leveraged-mt">JavaScript, TypeScript, HTML, CSS, SCSS, Less, JSON, Dockerfiles et YAML grâce à leurs serveurs de langage sur Node.js ou Bun : complétion, vérifications, navigation et mise en forme, TypeScript dans la version du projet et JSON par rapport à son schéma. L’ESLint, l’Oxlint et le Biome du projet affichent leurs problèmes au fil de la frappe avec leurs correctifs, son Prettier, son Oxfmt ou son Biome met en forme avec Reformater le code et à l’enregistrement, et un attribut class se complète à partir de chaque feuille de style utilisée par la page.</target>
         <note>index: p 90</note>
       </trans-unit>
       <trans-unit id="9b7b058b7abc">
         <source>A TypeScript file with completion from its language server</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un fichier TypeScript avec la saisie semi-automatique de son serveur de langage</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un fichier TypeScript avec la complétion de son serveur de langage</target>
         <note>index: img alt 16</note>
       </trans-unit>
       <trans-unit id="13e4be19c919">
@@ -1279,7 +1279,7 @@
       </trans-unit>
       <trans-unit id="c67a784ee20f">
         <source>Turned on in Settings, live, in every editor: normal, insert, replace and visual modes (by characters, lines or a block), counts, motions, marks and search, the operators &lt;code&gt;d c y &amp;lt; &gt; = gq gu gU g~&lt;/code&gt; with text objects, registers with the clipboard as &lt;code&gt;+&lt;/code&gt; and &lt;code&gt;*&lt;/code&gt;, &lt;code&gt;.&lt;/code&gt;, macros, and ex commands from &lt;code&gt;:s&lt;/code&gt; and &lt;code&gt;:g&lt;/code&gt; to &lt;code&gt;:normal&lt;/code&gt;. &lt;code&gt;=&lt;/code&gt; lays code out as Reformat Code does, &lt;code&gt;:action&lt;/code&gt; runs any action of the IDE, and a &lt;code&gt;vimrc&lt;/code&gt; beside the settings keeps your mappings and leader. Completion, refactorings and multiple carets keep working, and each Ctrl key Vim and your keymap both want goes to the one you choose.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Activé dans les Paramètres, en direct, dans chaque éditeur : modes normal, insertion, remplacement et visuel (par caractères, lignes ou bloc), compteurs, mouvements, marques et recherche, les opérateurs &lt;code&gt;d c y &amp;lt; &amp;gt; = gq gu gU g~&lt;/code&gt; avec les objets texte, les registres avec le presse-papiers en &lt;code&gt;+&lt;/code&gt; et &lt;code&gt;*&lt;/code&gt;, &lt;code&gt;.&lt;/code&gt;, les macros et les commandes ex, de &lt;code&gt;:s&lt;/code&gt; et &lt;code&gt;:g&lt;/code&gt; à &lt;code&gt;:normal&lt;/code&gt;. &lt;code&gt;=&lt;/code&gt; met le code en forme comme Reformater le code, &lt;code&gt;:action&lt;/code&gt; exécute n’importe quelle action de l’IDE, et un &lt;code&gt;vimrc&lt;/code&gt; à côté des paramètres garde vos mappages et votre leader. La saisie semi-automatique, les refactorisations et les curseurs multiples continuent de fonctionner, et chaque touche Ctrl que Vim et votre configuration du clavier veulent tous deux va à celui que vous choisissez.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Activé dans les Paramètres, en direct, dans chaque éditeur : modes normal, insertion, remplacement et visuel (par caractères, lignes ou bloc), compteurs, mouvements, marques et recherche, les opérateurs &lt;code&gt;d c y &amp;lt; &amp;gt; = gq gu gU g~&lt;/code&gt; avec les objets texte, les registres avec le presse-papiers en &lt;code&gt;+&lt;/code&gt; et &lt;code&gt;*&lt;/code&gt;, &lt;code&gt;.&lt;/code&gt;, les macros et les commandes ex, de &lt;code&gt;:s&lt;/code&gt; et &lt;code&gt;:g&lt;/code&gt; à &lt;code&gt;:normal&lt;/code&gt;. &lt;code&gt;=&lt;/code&gt; met le code en forme comme Reformater le code, &lt;code&gt;:action&lt;/code&gt; exécute n’importe quelle action de l’IDE, et un &lt;code&gt;vimrc&lt;/code&gt; à côté des paramètres garde vos mappages et votre leader. La complétion, les refactorisations et les curseurs multiples continuent de fonctionner, et chaque touche Ctrl que Vim et votre configuration du clavier veulent tous deux va à celui que vous choisissez.</target>
         <note>index: p 94</note>
       </trans-unit>
       <trans-unit id="84256c6a3d67">
@@ -1609,7 +1609,7 @@
       </trans-unit>
       <trans-unit id="bef7fa38648e">
         <source>Yes, on Windows and macOS: Narrator, NVDA, JAWS and VoiceOver read the code editor and the terminal by character, word and line, and hear completion, status messages and the trees. On Linux, Orca reads the line the caret is on. &lt;a href="/accessibility"&gt;What each system gets&lt;/a&gt;, and what isn't there yet.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Oui, sous Windows et macOS : le Narrateur, NVDA, JAWS et VoiceOver lisent l’éditeur de code et le terminal par caractère, mot et ligne, et annoncent la saisie semi-automatique, les messages d’état et les arborescences. Sous Linux, Orca lit la ligne où se trouve le curseur. &lt;a href="/accessibility"&gt;Ce que reçoit chaque système&lt;/a&gt;, et ce qui manque encore.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Oui, sous Windows et macOS : le Narrateur, NVDA, JAWS et VoiceOver lisent l’éditeur de code et le terminal par caractère, mot et ligne, et annoncent la complétion, les messages d’état et les arborescences. Sous Linux, Orca lit la ligne où se trouve le curseur. &lt;a href="/accessibility"&gt;Ce que reçoit chaque système&lt;/a&gt;, et ce qui manque encore.</target>
         <note>index: p 119</note>
       </trans-unit>
       <trans-unit id="bb9d5de320f0">
@@ -1899,12 +1899,12 @@
       </trans-unit>
       <trans-unit id="557fe004f344">
         <source>Completion</source>
-        <target state="translated" state-qualifier="leveraged-mt">Saisie semi-automatique</target>
+        <target state="translated" state-qualifier="leveraged-mt">Complétion</target>
         <note>accessibility: dt 2</note>
       </trans-unit>
       <trans-unit id="831b4fbc18ad">
         <source>The item chosen as the list opens, narrows and moves (“Completion, Equals, method, item 1 of 4”), and that it closed. Quick Documentation with the list open reads the chosen item's documentation.</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’élément choisi dès que la liste s’ouvre, se restreint et se déplace (« Saisie semi-automatique, Equals, méthode, élément 1 sur 4 »), et sa fermeture. Documentation rapide avec la liste ouverte lit la documentation de l’élément choisi.</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’élément choisi dès que la liste s’ouvre, se restreint et se déplace (« Complétion, Equals, méthode, élément 1 sur 4 »), et sa fermeture. Documentation rapide avec la liste ouverte lit la documentation de l’élément choisi.</target>
         <note>accessibility: dd 2</note>
       </trans-unit>
       <trans-unit id="1170cca0ac8b">
@@ -2479,7 +2479,7 @@
       </trans-unit>
       <trans-unit id="1a7ee2a48d56">
         <source>Language servers for both, BuildKit's own checks, and Compose's own reading as you type: errors on their lines, each &lt;code&gt;${VAR}&lt;/code&gt; followed by what it comes to (a secret as dots), Go to Declaration, Rename and completion of services, volumes and networks, and fixes for a name nothing declares. A connection string a service reads but never gets is warned of, with its fix.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Des serveurs de langage pour les deux, les vérifications propres à BuildKit et la lecture de Compose lui-même au fil de la frappe : erreurs sur leurs lignes, chaque &lt;code&gt;${VAR}&lt;/code&gt; suivie de ce qu’elle donne (un secret en points), Atteindre la déclaration, Renommer et saisie semi-automatique des services, volumes et réseaux, et des correctifs pour un nom que rien ne déclare. Une chaîne de connexion qu’un service lit mais ne reçoit jamais est signalée, avec son correctif.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Des serveurs de langage pour les deux, les vérifications propres à BuildKit et la lecture de Compose lui-même au fil de la frappe : erreurs sur leurs lignes, chaque &lt;code&gt;${VAR}&lt;/code&gt; suivie de ce qu’elle donne (un secret en points), Atteindre la déclaration, Renommer et complétion des services, volumes et réseaux, et des correctifs pour un nom que rien ne déclare. Une chaîne de connexion qu’un service lit mais ne reçoit jamais est signalée, avec son correctif.</target>
         <note>containers: p 12</note>
       </trans-unit>
       <trans-unit id="bcec5bd3ae10">
@@ -2689,7 +2689,7 @@
       </trans-unit>
       <trans-unit id="b38772eee735">
         <source>DB Deck is Passenger's database tools: connect to the databases you use, in the cloud too, browse their schemas, write SQL with completion from the live database, and read and edit their data, without a second tool or a second license. It finds the connections your app already uses. Free and open source, on Windows, macOS and Linux.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Le Pont BDD, ce sont les outils de base de données de Passenger : connectez-vous aux bases que vous utilisez, dans le cloud aussi, parcourez leurs schémas, écrivez du SQL avec une saisie semi-automatique issue de la base en direct, et lisez et modifiez leurs données, sans second outil ni seconde licence. Il trouve les connexions que votre application utilise déjà. Gratuit et open source, sous Windows, macOS et Linux.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le Pont BDD, ce sont les outils de base de données de Passenger : connectez-vous aux bases que vous utilisez, dans le cloud aussi, parcourez leurs schémas, écrivez du SQL avec une complétion issue de la base en direct, et lisez et modifiez leurs données, sans second outil ni seconde licence. Il trouve les connexions que votre application utilise déjà. Gratuit et open source, sous Windows, macOS et Linux.</target>
         <note>databases: p 2</note>
       </trans-unit>
       <trans-unit id="1d2353ad4e50">
@@ -2714,7 +2714,7 @@
       </trans-unit>
       <trans-unit id="39c08d0409f8">
         <source>SQLite, PostgreSQL, SQL Server, MySQL and MariaDB, each with its own dialect's colors, completion and checks.</source>
-        <target state="translated" state-qualifier="leveraged-mt">SQLite, PostgreSQL, SQL Server, MySQL et MariaDB, chacune avec les couleurs, la saisie semi-automatique et les vérifications de son propre dialecte.</target>
+        <target state="translated" state-qualifier="leveraged-mt">SQLite, PostgreSQL, SQL Server, MySQL et MariaDB, chacune avec les couleurs, la complétion et les vérifications de son propre dialecte.</target>
         <note>databases: p 4</note>
       </trans-unit>
       <trans-unit id="94c116ee118a">
@@ -2854,7 +2854,7 @@
       </trans-unit>
       <trans-unit id="9cf6121300fb">
         <source>&lt;strong&gt;SQLite and DuckDB&lt;/strong&gt; run inside Passenger, so they're held to your open folder: no file outside it, none before you trust it, no network and no extension.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;SQLite et DuckDB&lt;/strong&gt; s’exécutent dans Passenger lui-même et restent donc limités à votre dossier ouvert : aucun fichier hors de celui-ci, aucun avant que vous l’approuviez, aucun réseau et aucune extension.</target>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;SQLite et DuckDB&lt;/strong&gt; s’exécutent dans Passenger lui-même et restent donc limités à votre dossier ouvert : aucun fichier hors de celui-ci, aucun avant que vous l’approuviez, aucun réseau et aucune extension.</target>
         <note>databases: li 2</note>
       </trans-unit>
       <trans-unit id="068f70203f04">
@@ -2954,7 +2954,7 @@
       </trans-unit>
       <trans-unit id="75ee2347afbc">
         <source>Recording runs inside your program and never stops it, adding about a quarter of a microsecond to each call of your code it keeps, so a web app answers as fast recorded as not, and a Godot game making 6,000 calls a frame takes about a third of a millisecond more a frame. A hot loop of tiny calls runs about 13 times slower, where .NET's own hooks alone make it 7, and a program's start takes longer, as .NET runs none of its precompiled code while calls are recorded. Settings turns recording off where that counts.</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’enregistrement s’exécute dans votre programme et ne l’arrête jamais : il ajoute environ un quart de microseconde à chaque appel de votre code qu’il conserve, si bien qu’une application web répond aussi vite enregistrée que non, et qu’un jeu Godot qui fait 6&amp;nbsp;000 appels par image prend environ un tiers de milliseconde de plus par image. Une boucle critique d’appels minuscules tourne environ 13 fois plus lentement, là où les seuls hooks de .NET la rendent 7 fois plus lente, et le démarrage d’un programme prend plus de temps, car .NET n’exécute aucun de ses codes précompilés pendant l’enregistrement. Les Paramètres désactivent l’enregistrement là où cela compte.</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’enregistrement s’exécute dans votre programme et ne l’arrête jamais : il ajoute environ un quart de microseconde à chaque appel de votre code qu’il conserve, si bien qu’une application web répond aussi vite enregistrée que non, et qu’un jeu Godot qui fait 6&amp;nbsp;000 appels par image prend environ un tiers de milliseconde de plus par image. Une boucle critique d’appels minuscules tourne environ 13 fois plus lentement, là où les seuls hooks de .NET la rendent 7 fois plus lente, et le démarrage d’un programme prend plus de temps, car .NET n’exécute aucun de ses codes précompilés pendant l’enregistrement. Les Paramètres désactivent l’enregistrement là où cela compte.</target>
         <note>debugging: p 8</note>
       </trans-unit>
       <trans-unit id="25a579abe300">
@@ -2964,12 +2964,12 @@
       </trans-unit>
       <trans-unit id="27928a12fcd4">
         <source>A recording keeps 10,000 moments and 64&amp;nbsp;MB of calls, shared by method: past them, the method holding the most lets its oldest go first, so a busy loop leaves your rarer calls within reach. A method called more than 10,000 times a second records no more until the next, and a recording follows 262,144 methods, saying when a program has more.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un enregistrement garde 10&amp;nbsp;000 moments et 64&amp;nbsp;Mo d’appels, partagés par méthode : au-delà, la méthode qui en tient le plus laisse partir ses plus anciens d’abord, si bien qu’une boucle très active laisse vos appels plus rares à portée. Une méthode appelée plus de 10&amp;nbsp;000 fois par seconde n’enregistre plus rien jusqu’à la seconde suivante, et un enregistrement suit 262&amp;nbsp;144 méthodes, en disant quand un programme en a davantage.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un enregistrement garde 10&amp;nbsp;000 moments et 64&amp;nbsp;Mo d’appels, partagés par méthode : au-delà, la méthode qui en tient le plus laisse partir ses plus anciens d’abord, si bien qu’une boucle très active laisse vos appels plus rares à portée. Une méthode appelée plus de 10&amp;nbsp;000 fois par seconde n’enregistre plus rien jusqu’à la seconde suivante, et un enregistrement suit 262&amp;nbsp;144 méthodes, en disant quand un programme en a davantage.</target>
         <note>debugging: p 9</note>
       </trans-unit>
       <trans-unit id="879c7c277368">
         <source>At every stop, the editor grays the code ahead in the stopped method that the current values say won't run: an &lt;code&gt;if&lt;/code&gt;'s other branch, a &lt;code&gt;switch&lt;/code&gt;'s other cases, a loop that won't turn, and what an early &lt;code&gt;return&lt;/code&gt; skips. The lines ahead show the values their locals will take, as the lines behind show the values they took: numbers, strings, enums and nullables, in async methods too, and on the stop's own line after an arrow.</source>
-        <target state="translated" state-qualifier="leveraged-mt">À chaque arrêt, l’éditeur grise le code à venir de la méthode arrêtée que les valeurs actuelles n’exécuteront pas : l’autre branche d’un &lt;code&gt;if&lt;/code&gt;, les autres cas d’un &lt;code&gt;switch&lt;/code&gt;, une boucle qui ne tournera pas, et ce que saute un &lt;code&gt;return&lt;/code&gt; anticipé. Les lignes à venir montrent les valeurs que prendront leurs variables locales, comme les lignes passées montrent celles qu’elles ont prises : nombres, chaînes, énumérations et types nullables, dans les méthodes async aussi, et sur la ligne même de l’arrêt après une flèche.</target>
+        <target state="translated" state-qualifier="leveraged-mt">À chaque arrêt, l’éditeur grise le code à venir de la méthode arrêtée que les valeurs actuelles n’exécuteront pas : l’autre branche d’un &lt;code&gt;if&lt;/code&gt;, les autres cas d’un &lt;code&gt;switch&lt;/code&gt;, une boucle qui ne tournera pas, et ce que saute un &lt;code&gt;return&lt;/code&gt; anticipé. Les lignes à venir montrent les valeurs que prendront leurs variables locales, comme les lignes passées montrent celles qu’elles ont prises : nombres, chaînes, énumérations et types nullables, dans les méthodes async aussi, et sur la ligne même de l’arrêt après une flèche.</target>
         <note>debugging: p 10</note>
       </trans-unit>
       <trans-unit id="957839c31aa3">
@@ -3319,7 +3319,7 @@
       </trans-unit>
       <trans-unit id="ad51f36ba4dd">
         <source>.NET MAUI's C# expressions and the C# in an &lt;code&gt;x:Code&lt;/code&gt; block get C#'s completion, checks and Go to Declaration, mapped to their places in the XAML, and a rename from the code-behind reaches the block.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Les expressions C# de .NET MAUI et le C# d’un bloc &lt;code&gt;x:Code&lt;/code&gt; reçoivent la saisie semi-automatique, les vérifications et Atteindre la déclaration du C#, rapportées à leur place dans le XAML, et un renommage depuis le code-behind atteint le bloc.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Les expressions C# de .NET MAUI et le C# d’un bloc &lt;code&gt;x:Code&lt;/code&gt; reçoivent la complétion, les vérifications et Atteindre la déclaration du C#, rapportées à leur place dans le XAML, et un renommage depuis le code-behind atteint le bloc.</target>
         <note>designers: p 13</note>
       </trans-unit>
       <trans-unit id="3f395fb4c1b5">
@@ -3349,7 +3349,7 @@
       </trans-unit>
       <trans-unit id="4dc32ee45792">
         <source>Completion and checks for WinUI's controls, properties, events and theme resources, and &lt;code&gt;{x:Bind}&lt;/code&gt; completed and checked against the page's code, as its compiler checks it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Saisie semi-automatique et vérifications pour les contrôles, propriétés, événements et ressources de thème de WinUI, et &lt;code&gt;{x:Bind}&lt;/code&gt; complété et vérifié par rapport au code de la page, comme le vérifie son compilateur.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Complétion et vérifications pour les contrôles, propriétés, événements et ressources de thème de WinUI, et &lt;code&gt;{x:Bind}&lt;/code&gt; complété et vérifié par rapport au code de la page, comme le vérifie son compilateur.</target>
         <note>designers: p 16</note>
       </trans-unit>
       <trans-unit id="084b60df8df9">
@@ -3579,7 +3579,7 @@
       </trans-unit>
       <trans-unit id="0f29201560a2">
         <source>Passenger's port of Godot's parser and analyzer gives Godot's warnings and errors with their fixes, and answers completion, the hover, Find Usages, Rename and the outline, mostly without starting Godot. It marks only what Godot would, in Godot's order.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Le portage par Passenger de l’analyseur syntaxique et sémantique de Godot donne les avertissements et erreurs de Godot avec leurs correctifs, et répond à la saisie semi-automatique, au survol, à Rechercher les utilisations, à Renommer et au plan, le plus souvent sans démarrer Godot. Il ne signale que ce que Godot signalerait, dans l’ordre de Godot.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le portage par Passenger de l’analyseur syntaxique et sémantique de Godot donne les avertissements et erreurs de Godot avec leurs correctifs, et répond à la complétion, au survol, à Rechercher les utilisations, à Renommer et au plan, le plus souvent sans démarrer Godot. Il ne signale que ce que Godot signalerait, dans l’ordre de Godot.</target>
         <note>godot: p 13</note>
       </trans-unit>
       <trans-unit id="8bd593e6c557">
@@ -4099,7 +4099,7 @@
       </trans-unit>
       <trans-unit id="06f6a2581ef4">
         <source>&lt;strong&gt;C# has color but no completion or errors:&lt;/strong&gt; the banner over the window says why, most often that no .NET SDK installed builds the project; Install .NET SDK… installs one.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Le C# est coloré mais sans saisie semi-automatique ni erreurs :&lt;/strong&gt; la bannière au-dessus de la fenêtre dit pourquoi, le plus souvent qu’aucun SDK .NET installé ne génère le projet ; Installer le SDK .NET… en installe un.</target>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Le C# est coloré mais sans complétion ni erreurs :&lt;/strong&gt; la bannière au-dessus de la fenêtre dit pourquoi, le plus souvent qu’aucun SDK .NET installé ne génère le projet ; Installer le SDK .NET… en installe un.</target>
         <note>linux: li 8</note>
       </trans-unit>
       <trans-unit id="828686ef42ad">

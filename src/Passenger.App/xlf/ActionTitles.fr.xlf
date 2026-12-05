@@ -1459,7 +1459,7 @@
       </trans-unit>
       <trans-unit id="Complete">
         <source>Basic Completion</source>
-        <target state="translated" state-qualifier="leveraged-mt">Saisie semi-automatique de base</target>
+        <target state="translated" state-qualifier="leveraged-mt">Complétion de base</target>
         <note>The title of the action app.code.complete, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="QuickFix">
@@ -1569,7 +1569,7 @@
       </trans-unit>
       <trans-unit id="Inline">
         <source>Inline…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Incorporer…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Inliner…</target>
         <note>The title of the action app.code.inline, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ParameterInfo">
@@ -1589,7 +1589,7 @@
       </trans-unit>
       <trans-unit id="CompletionFilter">
         <source>Completion Filter: {kind}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Filtre de saisie semi-automatique : {kind}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Filtre de complétion : {kind}</target>
         <note>The title of each of the completion list's filters by kind of member; {kind} is the kind (Methods, Properties).</note>
       </trans-unit>
       <trans-unit id="SurroundWith">
@@ -1964,7 +1964,7 @@
       </trans-unit>
       <trans-unit id="SmartTypeCompletion">
         <source>Smart Type Completion</source>
-        <target state="translated" state-qualifier="leveraged-mt">Saisie semi-automatique intelligente par type</target>
+        <target state="translated" state-qualifier="leveraged-mt">Complétion intelligente par type</target>
         <note>The title of the action app.code.smartTypeCompletion, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="NewBranch">

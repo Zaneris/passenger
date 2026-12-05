@@ -259,7 +259,7 @@
       </trans-unit>
       <trans-unit id="SuspendsWhere">
         <source>Stops where an exception is thrown {thrown, select, user {in user code} external {in external code} other {in any code}} and {handled, select, user {handled in user code} external {handled in external code} unhandled {left unhandled} handled {handled in any code} userUnhandled {handled in user code or left unhandled} externalUnhandled {handled in external code or left unhandled} other {handled anywhere or left unhandled}}: both must hold.</source>
-        <target state="translated" state-qualifier="leveraged-mt">S’arrête là où une exception est levée {thrown, select, user {dans le code utilisateur} external {dans du code externe} other {dans n’importe quel code}} et {handled, select, user {gérée dans le code utilisateur} external {gérée dans du code externe} unhandled {non gérée} handled {gérée dans n’importe quel code} userUnhandled {gérée dans le code utilisateur ou non gérée} externalUnhandled {gérée dans du code externe ou non gérée} other {gérée n’importe où ou non gérée}} : les deux doivent être vrais.</target>
+        <target state="translated" state-qualifier="leveraged-mt">S’arrête là où une exception est levée {thrown, select, user {dans le code utilisateur} external {dans du code externe} other {dans n’importe quel code}} et {handled, select, user {gérée dans le code utilisateur} external {gérée dans du code externe} unhandled {non gérée} handled {gérée dans n’importe quel code} userUnhandled {gérée dans le code utilisateur ou non gérée} externalUnhandled {gérée dans du code externe ou non gérée} other {gérée n’importe où ou non gérée}} : les deux doivent être vrais.</target>
         <note>Under an exception breakpoint's Suspend If, what its two rows of boxes come to together, as they are ticked: {thrown} where the exception is thrown (user, external, or other for both), {handled} where it is handled (user, external, unhandled, or the two or three of them together).</note>
       </trans-unit>
       <trans-unit id="SuspendIf">
@@ -689,12 +689,12 @@
       </trans-unit>
       <trans-unit id="PausedForOn">
         <source>{name}: paused ({reason}) on {thread}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} : suspendu ({reason}) sur {thread}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} : suspendu ({reason}) sur {thread}</target>
         <note>The status bar: a debugged program paused on a thread other than its main one, {reason} why (StopReason's words), {thread} the thread's name (Auditor, .NET TP Worker, Thread 1234).</note>
       </trans-unit>
       <trans-unit id="PausedShortOf">
         <source>{name}: paused ({reason}) before Run to Cursor reached line {line}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} : suspendu ({reason}) avant qu’« Exécuter jusqu’au curseur » n’atteigne la ligne {line}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} : suspendu ({reason}) avant qu’« Exécuter jusqu’au curseur » n’atteigne la ligne {line}</target>
         <note>The status bar: Run to Cursor set a debugged program going to a line and it paused before it got there (at a breakpoint on its way), {reason} why (StopReason's words), {line} the line it ran for.</note>
       </trans-unit>
       <trans-unit id="StopReason">
@@ -714,7 +714,7 @@
       </trans-unit>
       <trans-unit id="ExceptionSaid">
         <source>{exception}: {message}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{exception} : {message}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{exception} : {message}</target>
         <note>The status bar and the line an exception was thrown at: {exception} the exception's type and how it was thrown (ThrownUnhandled, ThrownCaught), {message} its message as the program wrote it.</note>
       </trans-unit>
       <trans-unit id="ThrownUnhandled">
@@ -834,7 +834,7 @@
       </trans-unit>
       <trans-unit id="RunningRecorded">
         <source>{name}: running, its calls recorded without stopping it</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} : en cours d’exécution, ses appels enregistrés sans l’arrêter</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} : en cours d’exécution, ses appels enregistrés sans l’arrêter</target>
         <note>The status bar: a debugged program running while its calls are recorded, each copied inside the program as it is made, which never stops it.</note>
       </trans-unit>
       <trans-unit id="DebuggingRecorded">
@@ -1371,22 +1371,22 @@
       </trans-unit>
       <trans-unit id="PastStepInto">
         <source>From a past moment: into the call made at the line shown, through the recording, running nothing</source>
-        <target state="translated" state-qualifier="leveraged-mt">Depuis un moment passé : dans l’appel effectué à la ligne affichée, dans l’enregistrement, sans rien exécuter</target>
+        <target state="translated" state-qualifier="leveraged-mt">Depuis un moment passé : dans l’appel effectué à la ligne affichée, dans l’enregistrement, sans rien exécuter</target>
         <note>Under Step Into's name and keys in its tip while a recorded moment of step back debugging is shown in place of the live stop.</note>
       </trans-unit>
       <trans-unit id="PastSmartStepInto">
         <source>From a past moment: the calls recorded at the line shown, to choose one to step into, running nothing</source>
-        <target state="translated" state-qualifier="leveraged-mt">Depuis un moment passé : les appels enregistrés à la ligne affichée, pour choisir celui où entrer, sans rien exécuter</target>
+        <target state="translated" state-qualifier="leveraged-mt">Depuis un moment passé : les appels enregistrés à la ligne affichée, pour choisir celui où entrer, sans rien exécuter</target>
         <note>Under Smart Step Into's name and keys in its tip while a recorded moment of step back debugging is shown in place of the live stop.</note>
       </trans-unit>
       <trans-unit id="PastStepOut">
         <source>From a past moment: out to the line that called the method shown, through the recording, running nothing</source>
-        <target state="translated" state-qualifier="leveraged-mt">Depuis un moment passé : jusqu’à la ligne qui a appelé la méthode affichée, dans l’enregistrement, sans rien exécuter</target>
+        <target state="translated" state-qualifier="leveraged-mt">Depuis un moment passé : jusqu’à la ligne qui a appelé la méthode affichée, dans l’enregistrement, sans rien exécuter</target>
         <note>Under Step Out's name and keys in its tip while a recorded moment of step back debugging is shown in place of the live stop.</note>
       </trans-unit>
       <trans-unit id="PastRunToCursor">
         <source>From a past moment: to the next moment recorded at the caret's line, running nothing</source>
-        <target state="translated" state-qualifier="leveraged-mt">Depuis un moment passé : jusqu’au prochain moment enregistré à la ligne du curseur, sans rien exécuter</target>
+        <target state="translated" state-qualifier="leveraged-mt">Depuis un moment passé : jusqu’au prochain moment enregistré à la ligne du curseur, sans rien exécuter</target>
         <note>Under Run to Cursor's name and keys in its tip while a recorded moment of step back debugging is shown in place of the live stop.</note>
       </trans-unit>
       <trans-unit id="ResumesFromLiveStop">
@@ -1401,7 +1401,7 @@
       </trans-unit>
       <trans-unit id="LocalsNotRecorded">
         <source>Locals weren't recorded: a moment keeps a call's arguments and what it returned</source>
-        <target state="translated" state-qualifier="leveraged-mt">Les variables locales n’ont pas été enregistrées : un moment garde les arguments d’un appel et ce qu’il a renvoyé</target>
+        <target state="translated" state-qualifier="leveraged-mt">Les variables locales n’ont pas été enregistrées : un moment garde les arguments d’un appel et ce qu’il a renvoyé</target>
         <note>A muted line over Variables while a recorded moment of step back debugging is shown: why its frame shows no locals.</note>
       </trans-unit>
       <trans-unit id="MomentBeforeStop">

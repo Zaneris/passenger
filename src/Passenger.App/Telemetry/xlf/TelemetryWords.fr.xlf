@@ -244,12 +244,12 @@
       </trans-unit>
       <trans-unit id="MetricTip">
         <source>{meter}: {instrument}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{meter} : {instrument}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{meter} : {instrument}</target>
         <note>A metric's tip in the Metrics pane: the meter that records it and its instrument, both as the program names them.</note>
       </trans-unit>
       <trans-unit id="MetricInUnitTip">
         <source>{meter}: {instrument} ({unit})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{meter} : {instrument} ({unit})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{meter} : {instrument} ({unit})</target>
         <note>A metric's tip in the Metrics pane: the meter that records it, its instrument and its unit as OpenTelemetry names it (ms, By), all as written.</note>
       </trans-unit>
     </body>

@@ -1215,7 +1215,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="NoConnections">
         <source>No database connections: none was found in this folder's settings or runs</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aucune connexion de base de données : aucune n’a été trouvée dans les paramètres ou les exécutions de ce dossier</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aucune connexion de base de données : aucune n’a été trouvée dans les paramètres ou les exécutions de ce dossier</target>
         <note>DB Deck's tree with no connection, above a link to its New Connection.</note>
       </trans-unit>
       <trans-unit id="FindingFolderConnections">

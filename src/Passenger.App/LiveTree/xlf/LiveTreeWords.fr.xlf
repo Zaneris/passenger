@@ -774,7 +774,7 @@
       </trans-unit>
       <trans-unit id="BindingErrorsUntold">
         <source>binding errors past the first {count, number} failed bindings are counted, not listed: {place} says how many</source>
-        <target state="translated" state-qualifier="leveraged-mt">les erreurs de liaison au-delà des {count, number} premières liaisons en échec sont comptées, non listées : {place} en donne le nombre</target>
+        <target state="translated" state-qualifier="leveraged-mt">les erreurs de liaison au-delà des {count, number} premières liaisons en échec sont comptées, non listées : {place} en donne le nombre</target>
         <note>A Run or Debug console's line once an app counts failed bindings past those it lists; {place} is the Problems window's Bindings tab (Problems | Bindings).</note>
       </trans-unit>
       <trans-unit id="BindingStopLine">

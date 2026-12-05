@@ -754,7 +754,7 @@
       </trans-unit>
       <trans-unit id="CodeHelpOfLanguage">
         <source>{said} · Aspire's code help in {language}: resource names completed, checked, followed and renamed, its .NET services' references and its parameters' values</source>
-        <target state="translated" state-qualifier="leveraged-mt">{said} · Aide au code d’Aspire en {language} : noms de ressources complétés, vérifiés, suivis et renommés, références de ses services .NET et valeurs de ses paramètres</target>
+        <target state="translated" state-qualifier="leveraged-mt">{said} · Aide au code d’Aspire en {language} : noms de ressources complétés, vérifiés, suivis et renommés, références de ses services .NET et valeurs de ses paramètres</target>
         <note>The Aspire window's status ({said}: its resources) where the chosen AppHost is of another language than C# ({language}: TypeScript, JavaScript, Python or Go): the code help Passenger gives it, as it gives a C# AppHost.</note>
       </trans-unit>
       <trans-unit id="SnapshotResources">

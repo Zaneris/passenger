@@ -119,7 +119,7 @@
       </trans-unit>
       <trans-unit id="HeaderTip">
         <source>{column}: {type}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{column} : {type}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{column} : {type}</target>
         <note>A table's column header's tip: {column} the column's name, {type} its type as its database names it (vector(3, float32), integer[]).</note>
       </trans-unit>
     </body>

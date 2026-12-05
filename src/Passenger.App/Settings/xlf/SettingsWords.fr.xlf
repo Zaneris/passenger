@@ -169,7 +169,7 @@
       </trans-unit>
       <trans-unit id="PlainFolderIconsNote">
         <source>A folder Passenger draws nothing apart for shows a folder's icon beside its chevron in the Explorer, the Commit window and a container's files. Off, it shows its chevron alone, its name in line with its files'; a folder drawn apart (.git, .github, node_modules, Properties, wwwroot, a solution folder) keeps its own.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un dossier que Passenger n’affiche pas de façon particulière montre une icône de dossier à côté de son chevron dans l’Explorateur, la fenêtre Commit et les fichiers d’un conteneur. Désactivé, il ne montre que son chevron, son nom aligné sur ceux de ses fichiers ; un dossier affiché de façon particulière (.git, .github, node_modules, Properties, wwwroot, un dossier de solution) garde la sienne.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un dossier que Passenger n’affiche pas de façon particulière montre une icône de dossier à côté de son chevron dans l’Explorateur, la fenêtre Commit et les fichiers d’un conteneur. Désactivé, il ne montre que son chevron, son nom aligné sur ceux de ses fichiers ; un dossier affiché de façon particulière (.git, .github, node_modules, Properties, wwwroot, un dossier de solution) garde la sienne.</target>
         <note>Settings row note: PlainFolderIcons.</note>
       </trans-unit>
       <trans-unit id="FilledFolderIconsLabel">
@@ -369,7 +369,7 @@
       </trans-unit>
       <trans-unit id="CompletionParenthesesLabel">
         <source>Add parentheses to a method chosen from completion</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ajouter les parenthèses aux méthodes de la saisie semi-automatique</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ajouter les parenthèses aux méthodes de la complétion</target>
         <note>Settings row label: CompletionParentheses.</note>
       </trans-unit>
       <trans-unit id="FormatOnTypeLabel">
@@ -814,7 +814,7 @@
       </trans-unit>
       <trans-unit id="RecordedCallsASecondNote">
         <source>Past this many calls in a second, a method records no more until the next, so a busy loop leaves room for the rest; the Timeline says how many calls it left out. 0 records every call. 10,000 at first.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Au-delà de ce nombre d'appels en une seconde, une méthode n'enregistre plus rien jusqu'à la suivante, pour qu'une boucle très active laisse de la place au reste ; la Chronologie indique combien d'appels ont été laissés de côté. 0 enregistre chaque appel. 10 000 au départ.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Au-delà de ce nombre d'appels en une seconde, une méthode n'enregistre plus rien jusqu'à la suivante, pour qu'une boucle très active laisse de la place au reste ; la Chronologie indique combien d'appels ont été laissés de côté. 0 enregistre chaque appel. 10 000 au départ.</target>
         <note>Settings row note: RecordedCallsASecond.</note>
       </trans-unit>
       <trans-unit id="SymbolServersLabel">
@@ -939,7 +939,7 @@
       </trans-unit>
       <trans-unit id="DockerHubTagsNote">
         <source>In a Dockerfile, completion after FROM image: lists the image's tags, which the Dockerfile language server asks Docker Hub for, naming the image. Off, it asks Docker Hub nothing and offers no tags.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dans un Dockerfile, la saisie semi-automatique après FROM image: liste les étiquettes de l’image, que le serveur de langage Dockerfile demande à Docker Hub en nommant l’image. Désactivé, il ne demande rien à Docker Hub et ne propose aucune étiquette.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Dans un Dockerfile, la complétion après FROM image: liste les étiquettes de l’image, que le serveur de langage Dockerfile demande à Docker Hub en nommant l’image. Désactivé, il ne demande rien à Docker Hub et ne propose aucune étiquette.</target>
         <note>Settings row note: DockerHubTags.</note>
       </trans-unit>
       <trans-unit id="BuildKitChecksLabel">
@@ -1149,7 +1149,7 @@
       </trans-unit>
       <trans-unit id="PostfixOff">
         <source>Postfix completion is off</source>
-        <target state="translated" state-qualifier="leveraged-mt">La saisie semi-automatique postfixée est désactivée</target>
+        <target state="translated" state-qualifier="leveraged-mt">La complétion postfixée est désactivée</target>
         <note>Why the Postfix Completion page's autopopup box and its templates are greyed.</note>
       </trans-unit>
       <trans-unit id="ToolPackageNotManual">
@@ -2909,7 +2909,7 @@
       </trans-unit>
       <trans-unit id="PostfixPage">
         <source>Postfix Completion</source>
-        <target state="translated" state-qualifier="leveraged-mt">Saisie semi-automatique postfixée</target>
+        <target state="translated" state-qualifier="leveraged-mt">Complétion postfixée</target>
         <note>Settings: the name of the page Editor | Postfix Completion in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="ExplorerPage">
@@ -2929,7 +2929,7 @@
       </trans-unit>
       <trans-unit id="BuildRunDebugPage">
         <source>Build, Run and Debug</source>
-        <target state="translated" state-qualifier="leveraged-mt">Générer, exécuter et déboguer</target>
+        <target state="translated" state-qualifier="leveraged-mt">Générer, exécuter, déboguer</target>
         <note>Settings: the name of the page Build, Run and Debug in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="BuildPage">
@@ -3841,12 +3841,12 @@
       </trans-unit>
       <trans-unit id="EnablePostfix">
         <source>Enable postfix completion</source>
-        <target state="translated" state-qualifier="leveraged-mt">Activer la saisie semi-automatique postfixée</target>
+        <target state="translated" state-qualifier="leveraged-mt">Activer la complétion postfixée</target>
         <note>Settings | Postfix Completion: the check box turning postfix templates on.</note>
       </trans-unit>
       <trans-unit id="PostfixInAutopopup">
         <source>Show postfix templates in completion autopopup</source>
-        <target state="translated" state-qualifier="leveraged-mt">Afficher les modèles postfixés quand la saisie semi-automatique s’ouvre d’elle-même</target>
+        <target state="translated" state-qualifier="leveraged-mt">Afficher les modèles postfixés quand la complétion s’ouvre d’elle-même</target>
         <note>Settings | Postfix Completion: the check box showing postfix templates in the completion list as it opens itself.</note>
       </trans-unit>
       <trans-unit id="PostfixBefore">

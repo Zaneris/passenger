@@ -3659,7 +3659,7 @@
       </trans-unit>
       <trans-unit id="NoServiceProject">
         <source>None: as Compose says</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aucun : comme l’indique Compose</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aucun : comme l’indique Compose</target>
         <note>The first choice of a Compose service's project drop-down (Edit Configurations' services table): no project of the solution, the service run as its Compose file says.</note>
       </trans-unit>
     </body>

@@ -44,7 +44,7 @@
       </trans-unit>
       <trans-unit id="DesignSaysWhy">
         <source>No design is drawn: the design says why</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aucune conception n’est dessinée : la conception indique pourquoi</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aucune conception n’est dessinée : la conception indique pourquoi</target>
         <note>The Toolbox's and the Properties window's empty state while the form's design beside them draws nothing (its designer does not run here, or not yet), which says why in its own place.</note>
       </trans-unit>
       <trans-unit id="Rests">
@@ -291,7 +291,7 @@
       </trans-unit>
       <trans-unit id="ToolboxTip">
         <source>{name}: {description}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} : {description}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} : {description}</target>
         <note>A Toolbox item's tip: its name, then what its control says it is for ({description}, the control's own words).</note>
       </trans-unit>
     </body>

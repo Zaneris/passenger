@@ -134,12 +134,12 @@
       </trans-unit>
       <trans-unit id="OnlyLocalsInline">
         <source>only a local variable inlines</source>
-        <target state="translated" state-qualifier="leveraged-mt">seule une variable locale peut être incorporée</target>
+        <target state="translated" state-qualifier="leveraged-mt">seule une variable locale peut être inlinée</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="NoValueToInline">
         <source>''{name}'' has no value to inline</source>
-        <target state="translated" state-qualifier="leveraged-mt">« {name} » n’a aucune valeur à incorporer</target>
+        <target state="translated" state-qualifier="leveraged-mt">« {name} » n’a aucune valeur à inliner</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the variable.</note>
       </trans-unit>
       <trans-unit id="AssignedAgain">
@@ -499,7 +499,7 @@
       </trans-unit>
       <trans-unit id="OnlyOneStatementInlines">
         <source>only a function of one statement inlines</source>
-        <target state="translated" state-qualifier="leveraged-mt">seule une fonction d’une seule instruction peut être incorporée</target>
+        <target state="translated" state-qualifier="leveraged-mt">seule une fonction d’une seule instruction peut être inlinée</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="ChooseFunction">
@@ -509,7 +509,7 @@
       </trans-unit>
       <trans-unit id="OnlyExpressionInlines">
         <source>only a function returning an expression, or of one call, inlines</source>
-        <target state="translated" state-qualifier="leveraged-mt">seule une fonction qui renvoie une expression, ou composée d’un seul appel, peut être incorporée</target>
+        <target state="translated" state-qualifier="leveraged-mt">seule une fonction qui renvoie une expression, ou composée d’un seul appel, peut être inlinée</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon.</note>
       </trans-unit>
       <trans-unit id="PlaceCallsOnOther">
@@ -519,7 +519,7 @@
       </trans-unit>
       <trans-unit id="UsedWhereNotInlined">
         <source>''{name}'' is used where it can''t be inlined ({places})</source>
-        <target state="translated" state-qualifier="leveraged-mt">« {name} » est utilisée là où elle ne peut pas être incorporée ({places})</target>
+        <target state="translated" state-qualifier="leveraged-mt">« {name} » est utilisée là où elle ne peut pas être inlinée ({places})</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the function, {places} the uses.</note>
       </trans-unit>
       <trans-unit id="CallsNest">

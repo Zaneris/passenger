@@ -174,17 +174,17 @@
       </trans-unit>
       <trans-unit id="AppUnsaid">
         <source>MSBuild did not say where {name}'s {platform} app is: {said}</source>
-        <target state="translated" state-qualifier="leveraged-mt">MSBuild n’a pas dit où se trouve l’application {platform} de {name} : {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">MSBuild n’a pas dit où se trouve l’application {platform} de {name} : {said}</target>
         <note>MSBuild named no app of the project's build; {platform} is the Apple platform it was built for (iOS, Mac Catalyst), {said} MSBuild's first error or line.</note>
       </trans-unit>
       <trans-unit id="AppUnbuilt">
         <source>Could not run {name}: its {platform} app {bundle} has not been built</source>
-        <target state="translated" state-qualifier="leveraged-mt">Impossible d’exécuter {name} : son application {platform} {bundle} n’a pas été générée</target>
+        <target state="translated" state-qualifier="leveraged-mt">Impossible d’exécuter {name} : son application {platform} {bundle} n’a pas été générée</target>
         <note>An Apple app not built; {platform} is the platform it is built for (iOS, Mac Catalyst), {bundle} its name (Shop.app).</note>
       </trans-unit>
       <trans-unit id="NoBundleIdentifier">
         <source>Could not run {name}: the bundle identifier of its {platform} app {bundle} could not be read from its Info.plist</source>
-        <target state="translated" state-qualifier="leveraged-mt">Impossible d’exécuter {name} : l’identifiant de bundle de son application {platform} {bundle} n’a pas pu être lu dans son Info.plist</target>
+        <target state="translated" state-qualifier="leveraged-mt">Impossible d’exécuter {name} : l’identifiant de bundle de son application {platform} {bundle} n’a pas pu être lu dans son Info.plist</target>
         <note>An Apple app whose bundle identifier, which a simulator starts it by and a sandboxed Mac app's container is named by, could not be read from the built app; {platform} is the platform it is built for (iOS, Mac Catalyst), {bundle} its name (Shop.app).</note>
       </trans-unit>
       <trans-unit id="NoOwnFolder">

@@ -580,7 +580,7 @@ Arrêter les éteint {leaving, select, quit {quand Passenger se ferme} window {q
       </trans-unit>
       <trans-unit id="TrustedRunsParent">
         <source>Trusted, Passenger builds, runs, tests and debugs its code as you work, and starts the tools its files name; {trustParent} trusts every folder in {parent} too.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Approuvé, Passenger génère, exécute, teste et débogue son code pendant que vous travaillez, et lance les outils que ses fichiers désignent ; {trustParent} approuve aussi tous les dossiers de {parent}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Approuvé, Passenger génère, exécute, teste et débogue son code pendant que vous travaillez, et lance les outils que ses fichiers désignent ; {trustParent} approuve aussi tous les dossiers de {parent}.</target>
         <note>The question a folder opened untrusted asks: what Trust lets run, in a sentence, its What runs listing all of it, and what Trust Parent Folder ({trustParent}, its button's words) trusts; {parent} is the folder it is in.</note>
       </trans-unit>
       <trans-unit id="WhatRuns">
@@ -1799,7 +1799,7 @@ Autoriser l’écriture ?</target>
       </trans-unit>
       <trans-unit id="ReplacingForGoodAsked">
         <source>{name} is too large for Undo to keep, and the Trash cannot take it ({why}), so replacing it cannot be undone. Replace it?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} est trop volumineux pour qu’Annuler le conserve, et la Corbeille ne peut pas le recevoir ({why}) : le remplacer est irréversible. Le remplacer ?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} est trop volumineux pour qu’Annuler le conserve, et la Corbeille ne peut pas le recevoir ({why}) : le remplacer est irréversible. Le remplacer ?</target>
         <note>The question before an export replaces a file ({name}) where it or the export is larger than Undo keeps and the file cannot go to the Trash; {why} is the system's words or OtherLinksShareIt. Its button is ReplaceAnswer.</note>
       </trans-unit>
       <trans-unit id="OtherLinksShareIt">
@@ -2593,27 +2593,27 @@ L’encodage « {encoding} » ne prend pas en charge certains caractères du t
       </trans-unit>
       <trans-unit id="AnalysisOffTip">
         <source>Solution-wide analysis is off: click to analyze every file of the solution and list its problems</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’analyse de toute la solution est désactivée : cliquez pour analyser chaque fichier de la solution et lister ses problèmes</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’analyse de toute la solution est désactivée : cliquez pour analyser chaque fichier de la solution et lister ses problèmes</target>
         <note>The tip of the status bar's solution-wide analysis button while the analysis is off.</note>
       </trans-unit>
       <trans-unit id="AnalysisUnderWayErrorsTip">
         <source>Solution-wide analysis is under way, {count, plural, one {# error} other {# errors}} so far: click to list them in Problems as it finds them. Its menu turns it off</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’analyse de toute la solution est en cours, {count, plural, one {# erreur} many {# d’erreurs} other {# erreurs}} jusqu’ici : cliquez pour les lister dans Problèmes à mesure qu’elle les trouve. Son menu la désactive</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’analyse de toute la solution est en cours, {count, plural, one {# erreur} many {# d’erreurs} other {# erreurs}} jusqu’ici : cliquez pour les lister dans Problèmes à mesure qu’elle les trouve. Son menu la désactive</target>
         <note>The tip of the status bar's solution-wide analysis button while it analyses, {count} errors found so far.</note>
       </trans-unit>
       <trans-unit id="AnalysisUnderWayTip">
         <source>Solution-wide analysis is under way: click to list what it finds in Problems as it goes. Its menu turns it off</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’analyse de toute la solution est en cours : cliquez pour lister dans Problèmes ce qu’elle trouve au fur et à mesure. Son menu la désactive</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’analyse de toute la solution est en cours : cliquez pour lister dans Problèmes ce qu’elle trouve au fur et à mesure. Son menu la désactive</target>
         <note>The tip of the status bar's solution-wide analysis button while it analyses and has found no error yet.</note>
       </trans-unit>
       <trans-unit id="AnalysisNoErrorsTip">
         <source>Solution-wide analysis: no errors. Click to open its list in Problems; its menu turns it off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Analyse de toute la solution : aucune erreur. Cliquez pour ouvrir sa liste dans Problèmes ; son menu la désactive</target>
+        <target state="translated" state-qualifier="leveraged-mt">Analyse de toute la solution : aucune erreur. Cliquez pour ouvrir sa liste dans Problèmes ; son menu la désactive</target>
         <note>The tip of the status bar's solution-wide analysis button once it found no error.</note>
       </trans-unit>
       <trans-unit id="AnalysisErrorsTip">
         <source>Solution-wide analysis: {count, plural, one {# error} other {# errors}}. Click to list them in Problems; its menu turns it off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Analyse de toute la solution : {count, plural, one {# erreur} many {# d’erreurs} other {# erreurs}}. Cliquez pour les lister dans Problèmes ; son menu la désactive</target>
+        <target state="translated" state-qualifier="leveraged-mt">Analyse de toute la solution : {count, plural, one {# erreur} many {# d’erreurs} other {# erreurs}}. Cliquez pour les lister dans Problèmes ; son menu la désactive</target>
         <note>The tip of the status bar's solution-wide analysis button once it found {count} errors.</note>
       </trans-unit>
       <trans-unit id="OptionMatchCase">

@@ -104,7 +104,7 @@
       </trans-unit>
       <trans-unit id="Completion">
         <source>Completion</source>
-        <target state="translated" state-qualifier="leveraged-mt">Saisie semi-automatique</target>
+        <target state="translated" state-qualifier="leveraged-mt">Complétion</target>
         <note>What a screen reader calls the list of completions placed at the caret.</note>
       </trans-unit>
       <trans-unit id="Documentation">
@@ -2811,7 +2811,7 @@ Renommer quand même {old} en {name}, en laissant {count, plural, one {cet empla
       </trans-unit>
       <trans-unit id="CompletionNotInserted">
         <source>The completion was not inserted: the code it changes was edited meanwhile</source>
-        <target state="translated" state-qualifier="leveraged-mt">La saisie semi-automatique n’a pas été insérée : le code qu’elle modifie a été modifié entre-temps</target>
+        <target state="translated" state-qualifier="leveraged-mt">La complétion n’a pas été insérée : le code qu’elle modifie a été modifié entre-temps</target>
         <note>Why a completion item chosen was not inserted.</note>
       </trans-unit>
       <trans-unit id="Play">
@@ -2946,7 +2946,7 @@ Renommer quand même {old} en {name}, en laissant {count, plural, one {cet empla
       </trans-unit>
       <trans-unit id="AppHostNamesNoResourceNear">
         <source>No resource of the AppHost is named ''{name}''. Did you mean ''{near}''?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aucune ressource de l’AppHost ne s’appelle « {name} ». Vouliez-vous dire « {near} » ?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aucune ressource de l’AppHost ne s’appelle « {name} ». Vouliez-vous dire « {near} » ?</target>
         <note>A warning on a name an AppHost of another language than C# gives where a resource's name is taken; {name} the name, {near} a resource's name spelled nearly so.</note>
       </trans-unit>
       <trans-unit id="NoResourceNamedNear">
@@ -3091,7 +3091,7 @@ Renommer quand même {old} en {name}, en laissant {count, plural, one {cet empla
       </trans-unit>
       <trans-unit id="CompletionTold">
         <source>Completion, {chosen}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Saisie semi-automatique, {chosen}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Complétion, {chosen}</target>
         <note>What a screen reader is told as the completion list opens; {chosen} its chosen item (Add, method, item 1 of 12).</note>
       </trans-unit>
       <trans-unit id="NoDocumentationFor">

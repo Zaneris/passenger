@@ -634,7 +634,7 @@
       </trans-unit>
       <trans-unit id="SelectionInNoStatement">
         <source>The selection is in no statement: Find Clones of Selection compares statements</source>
-        <target state="translated" state-qualifier="leveraged-mt">La sélection n'est dans aucune instruction : Rechercher les clones de la sélection compare des instructions</target>
+        <target state="translated" state-qualifier="leveraged-mt">La sélection n'est dans aucune instruction : Rechercher les clones de la sélection compare des instructions</target>
         <note>Why Find Clones of Selection found nothing to look for, said in place of the clones.</note>
       </trans-unit>
       <trans-unit id="ClonesTwoOrMore">
