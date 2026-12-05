@@ -415,10 +415,16 @@ internal static class DesignTimeBuilds
     private static string Full(string glob) => Path.GetFullPath(glob);
 
     /// <summary>The errors and warnings each build logged, by its submission, each the built project's: one logged in a
-    /// build of another project the build ran (an MSBuild task's) left the built project unloaded all the same.</summary>
+    /// build of another project the build ran (an MSBuild task's) left the built project unloaded all the same. A target of
+    /// another project the session already built and failed is not run again but taken from its results, said only as
+    /// failed before: its build's errors are then the taker's too, as if it had run there.</summary>
     private sealed class DiagnosticLogger : ILogger
     {
         private readonly ConcurrentDictionary<int, (string Project, List<BuildDiagnostic> Logged)> bySubmission = new();
+
+        /// <summary>The errors each project's build logged, by its node and project context, with the submissions that took a
+        /// target it failed from the session's results.</summary>
+        private readonly Dictionary<(int Node, int Project), (List<Logged> Errors, List<int> Takers)> builds = [];
 
         public LoggerVerbosity Verbosity { get; set; } = LoggerVerbosity.Quiet;
 
@@ -440,8 +446,69 @@ internal static class DesignTimeBuilds
 
         public void Initialize(IEventSource eventSource)
         {
-            eventSource.ErrorRaised += (_, e) => Add(e.BuildEventContext, true, e.Message, e.File, e.LineNumber, e.ColumnNumber, e.ProjectFile);
-            eventSource.WarningRaised += (_, e) => Add(e.BuildEventContext, false, e.Message, e.File, e.LineNumber, e.ColumnNumber, e.ProjectFile);
+            eventSource.ErrorRaised += (_, e) => Error(e.BuildEventContext, new Logged(e.Message, e.File, e.LineNumber, e.ColumnNumber, e.ProjectFile));
+            eventSource.WarningRaised += (_, e) =>
+                Add(e.BuildEventContext?.SubmissionId, false, new Logged(e.Message, e.File, e.LineNumber, e.ColumnNumber, e.ProjectFile));
+            eventSource.MessageRaised += (_, e) =>
+            {
+                if (e is TargetSkippedEventArgs { SkipReason: TargetSkipReason.PreviouslyBuiltUnsuccessfully, BuildEventContext: { } at, OriginalBuildEventContext: { } original }
+                    && original.SubmissionId != at.SubmissionId)
+                {
+                    Took(at.SubmissionId, original);
+                }
+            };
+        }
+
+        /// <summary>An error, its build's and that of each submission that took a target its build failed.</summary>
+        private void Error(BuildEventContext? context, Logged error)
+        {
+            if (context is null)
+            {
+                return;
+            }
+            Add(context.SubmissionId, true, error);
+            int[] takers;
+            lock (builds)
+            {
+                (List<Logged> Errors, List<int> Takers) build = BuildOf(context);
+                build.Errors.Add(error);
+                takers = [.. build.Takers];
+            }
+            foreach (int taker in takers)
+            {
+                Add(taker, true, error);
+            }
+        }
+
+        /// <summary>A submission taking a failed target from the results of the build <paramref name="original"/> names: the
+        /// errors that build logged, and any it logs still, are the submission's too.</summary>
+        private void Took(int submission, BuildEventContext original)
+        {
+            Logged[] errors;
+            lock (builds)
+            {
+                (List<Logged> Errors, List<int> Takers) build = BuildOf(original);
+                if (build.Takers.Contains(submission))
+                {
+                    return;
+                }
+                build.Takers.Add(submission);
+                errors = [.. build.Errors];
+            }
+            foreach (Logged error in errors)
+            {
+                Add(submission, true, error);
+            }
+        }
+
+        private (List<Logged> Errors, List<int> Takers) BuildOf(BuildEventContext context)
+        {
+            if (!builds.TryGetValue((context.NodeId, context.ProjectContextId), out (List<Logged> Errors, List<int> Takers) build))
+            {
+                build = ([], []);
+                builds[(context.NodeId, context.ProjectContextId)] = build;
+            }
+            return build;
         }
 
         /// <summary>A message about a file of the project's own other than its project file (a .feature a generator read)
@@ -471,17 +538,20 @@ internal static class DesignTimeBuilds
             return $"{PathNames.Shown(full, folder)}{place}: {message}";
         }
 
-        private void Add(BuildEventContext? context, bool error, string? message, string? file, int line, int column, string? logger)
+        private void Add(int? submission, bool error, Logged logged)
         {
-            if (context is not null && bySubmission.TryGetValue(context.SubmissionId, out (string Project, List<BuildDiagnostic> Logged) built))
+            if (submission is { } id && bySubmission.TryGetValue(id, out (string Project, List<BuildDiagnostic> Logged) built))
             {
-                BuildDiagnostic diagnostic = new(error, Placed(message, file, line, column, logger, built.Project), built.Project);
+                BuildDiagnostic diagnostic = new(error, Placed(logged.Message, logged.File, logged.Line, logged.Column, logged.Logger, built.Project), built.Project);
                 lock (built.Logged)
                 {
                     built.Logged.Add(diagnostic);
                 }
             }
         }
+
+        /// <summary>An error or warning as MSBuild logged it, by the project file whose build logged it.</summary>
+        private readonly record struct Logged(string? Message, string? File, int Line, int Column, string? Logger);
 
         public void Shutdown()
         {
