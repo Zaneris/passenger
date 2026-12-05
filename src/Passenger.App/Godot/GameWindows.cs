@@ -98,9 +98,13 @@ public abstract partial class GameWindows : IDisposable
     }
 
     /// <summary>A game's window's last picture as it stops, never asked of its game (a stopped game answers nothing): its own,
-    /// as the system composes it, whatever stands over it, else what the screen shows on its place, in the screen's pixels.
-    /// Null where neither can be read so.</summary>
-    public virtual GamePicture? Picture(nint window, PixelRect place) => null;
+    /// as the system composes it, whatever stands over it, else what the screen shows on its place, in the screen's pixels,
+    /// where no other window stands over it there. Null where neither can be read so, <paramref name="whyNone"/> saying why.</summary>
+    public virtual GamePicture? Picture(nint window, PixelRect place, out string? whyNone)
+    {
+        whyNone = "this system gives no picture of a game's window";
+        return null;
+    }
 
     /// <summary>A game's window let go of while its game was stopped (<see cref="Disown"/>) taken back once the game runs on:
     /// once its window answers, owned by the host again, its input kept apart from the host's, and in front of the host,
@@ -153,6 +157,9 @@ public abstract partial class GameWindows : IDisposable
         /// <summary>GWL_EXSTYLE, and its WS_EX_TOPMOST: a window kept over all others.</summary>
         private const int ExtendedStyle = -20;
         private const nint Topmost = 0x8;
+
+        /// <summary>DWMWA_CLOAKED.</summary>
+        private const int CloakedAttribute = 14;
 
         /// <summary>ERROR_INVALID_WINDOW_HANDLE: the window is gone, its game with it.</summary>
         private const int InvalidWindow = 1400;
@@ -250,7 +257,48 @@ public abstract partial class GameWindows : IDisposable
             return false;
         }
 
-        public override GamePicture? Picture(nint window, PixelRect place) => WindowPictures.Of(window, OwnPicture) ?? Screen(place);
+        public override GamePicture? Picture(nint window, PixelRect place, out string? whyNone)
+        {
+            if (WindowPictures.Of(window, OwnPicture, out string? unread) is { } own)
+            {
+                whyNone = null;
+                return own;
+            }
+            // The screen shows what stands over the game's place, which is no picture of the game.
+            if (Over(window, place) is { Count: > 0 } over)
+            {
+                whyNone = $"{unread}, and the screen at its place shows {string.Join("; ", over)} over it";
+                return null;
+            }
+            GamePicture? screen = Screen(place);
+            whyNone = screen is null ? $"{unread}, and the screen at its place could not be read" : null;
+            return screen;
+        }
+
+        /// <summary>The windows shown in front of a game's that stand over a place of the screen, each by its class and title.</summary>
+        private static unsafe List<string> Over(nint game, PixelRect place)
+        {
+            using Physical pixels = new();
+            List<string> over = [];
+            char* name = stackalloc char[128];
+            char* title = stackalloc char[128];
+            for (nint front = GetWindow(game, InFront); front != 0; front = GetWindow(front, InFront))
+            {
+                if (IsWindowVisible(front) != 0 && IsIconic(front) == 0 && !Cloaked(front) && GetWindowRect(front, out Rect at) != 0
+                    && at.Left < place.X + place.Width && at.Right > place.X && at.Top < place.Y + place.Height && at.Bottom > place.Y)
+                {
+                    over.Add($"{new string(name, 0, GetClassNameW(front, name, 128))} \"{new string(title, 0, GetWindowTextW(front, title, 128))}\"");
+                }
+            }
+            return over;
+        }
+
+        /// <summary>Whether the compositor keeps a window from the screen though it counts as shown (one on another virtual desktop, a suspended app's).</summary>
+        private static unsafe bool Cloaked(nint window)
+        {
+            int cloaked = 0;
+            return DwmGetWindowAttribute(window, CloakedAttribute, &cloaked, sizeof(int)) >= 0 && cloaked != 0;
+        }
 
         /// <summary>What the screen shows on a place of it, in its pixels, windows over the game's included.</summary>
         private static unsafe GamePicture? Screen(PixelRect place)
@@ -458,6 +506,18 @@ public abstract partial class GameWindows : IDisposable
 
         [LibraryImport(User32)]
         private static partial int GetWindowRect(nint window, out Rect rect);
+
+        [LibraryImport(User32)]
+        private static partial int IsIconic(nint window);
+
+        [LibraryImport(User32)]
+        private static unsafe partial int GetClassNameW(nint window, char* name, int length);
+
+        [LibraryImport(User32)]
+        private static unsafe partial int GetWindowTextW(nint window, char* title, int length);
+
+        [LibraryImport("dwmapi.dll")]
+        private static unsafe partial int DwmGetWindowAttribute(nint window, int attribute, void* value, int size);
     }
 
     /// <summary>A game's window over Passenger's under X11, through a display connection of its own (a window's id is the

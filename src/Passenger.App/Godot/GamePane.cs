@@ -298,7 +298,12 @@ public sealed partial class GamePane : Border, IOwnKeys
         else
         {
             // Read before the window is let go of, while it still shows over the pane's place, where the screen is read.
-            GamePicture? last = shown && held is { } place ? windows.Picture(window, place) : null;
+            string? whyNone = "its window was not shown over the pane";
+            GamePicture? last = shown && held is { } place ? windows.Picture(window, place, out whyNone) : null;
+            if (last is null)
+            {
+                IdeLog.Write(IdeLog.Ide, $"Game window: no picture of {stopped.Name} stopped: {whyNone}");
+            }
             windows.Disown(window);
             ShowStopped(stopped.Name, last);
         }
@@ -308,13 +313,14 @@ public sealed partial class GamePane : Border, IOwnKeys
     /// <summary>Whether the game's window is let go of: its game stopped in the debugger, or run on and not yet back.</summary>
     private bool LetGo => stoppedBy is not null || returning is not null;
 
-    /// <summary>The game's last picture over its place in the pane, under a banner saying it is stopped in the debugger.</summary>
+    /// <summary>The game's last picture over its place in the pane, under a banner saying it is stopped in the debugger; with
+    /// none, the banner says the system gave no picture of it.</summary>
     private void ShowStopped(string name, GamePicture? last)
     {
         Avalonia.Media.Imaging.Bitmap? was = stoppedPicture.Source as Avalonia.Media.Imaging.Bitmap;
         stoppedPicture.Source = last is null ? null : Bitmap(last);
         was?.Dispose();
-        stoppedBanner.Say(GodotWording.StoppedInDebuggerShown(name));
+        stoppedBanner.Say(last is null ? GodotWording.StoppedInDebuggerUnshown(name) : GodotWording.StoppedInDebuggerShown(name));
         stoppedView.IsVisible = true;
     }
 

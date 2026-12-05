@@ -2137,6 +2137,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{game} está parado no depurador, como apareceu aqui pela última vez, e volta em Continuar.</target>
         <note>The Game window's banner over the last picture of a game stopped at a breakpoint; {game} is the game's name.</note>
       </trans-unit>
+      <trans-unit id="StoppedInDebuggerUnshown">
+        <source>{game} is stopped in the debugger and comes back on Continue. No picture of its window could be read to show here meanwhile.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{game} está parado no depurador e volta em Continuar. Enquanto isso, não foi possível ler nenhuma imagem da janela dele para mostrar aqui.</target>
+        <note>The Game window's banner where a game stopped at a breakpoint left no picture to show, as the system gave none of its window and what stood over it on the screen is not the game; {game} is the game's name.</note>
+      </trans-unit>
       <trans-unit id="HelperNotPlaced">
         <source>{game} was setting up the nodes under its root (running a node's _ready, or a call through them) as Passenger's helper came in, and Godot adds no node to a parent then: the helper comes in on a later call, once the game runs on</source>
         <target state="translated" state-qualifier="leveraged-mt">{game} estava configurando os nós sob a raiz dele (executando o _ready de um nó ou uma chamada por eles) quando o auxiliar do Passenger entrou, e o Godot não adiciona nenhum nó a um pai nesse momento: o auxiliar entra em uma chamada posterior, quando o jogo continuar</target>

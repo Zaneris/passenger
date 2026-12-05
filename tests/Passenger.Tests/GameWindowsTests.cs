@@ -13,9 +13,9 @@ namespace Passenger.Tests;
 /// native window the test makes, as a headless window has no handle; Windows, or Linux with an X11 session (DISPLAY), and a
 /// Godot 4.4 or newer are needed, or the test skips saying why, as it does in Godot's words where none of Godot's renderers
 /// starts; stopped as a debugger's stop holds it, its last picture is read from its window under a window standing over
-/// it and, its window let go of, the host is in front of it and its moves wait for none of it. Godot runs with a window, on
-/// its Compatibility renderer, so run alone, and never on the Mac. Past its one wait for Godot's version it runs on one
-/// thread, the host's, whose messages it handles as it waits.</summary>
+/// it (where Windows refuses that capture, none, saying so) and, its window let go of, the host is in front of it and its
+/// moves wait for none of it. Godot runs with a window, on its Compatibility renderer, so run alone, and never on the Mac.
+/// Past its one wait for Godot's version it runs on one thread, the host's, whose messages it handles as it waits.</summary>
 [Collection(Alone.Name)]
 public sealed partial class GameWindowsTests
 {
@@ -96,18 +96,22 @@ public sealed partial class GameWindowsTests
             stopped.Suspend("the game, as a debugger's stop holds it");
             GamePicture? last;
             string over;
+            string? whyNone;
             using (host.Cover())
             {
                 over = host.InFrontOver(window, grown);
-                last = windows.Picture(window, grown);
+                last = windows.Picture(window, grown, out whyNone);
             }
             windows.Disown(window);
             if (OperatingSystem.IsWindows())
             {
-                // The game's clear colour, green, read from its window at its middle, whatever stands over it.
+                // The game's green from its own window whatever covers it, else none where Windows refuses that capture, saying so.
                 byte[]? middle = last is { } p ? p.Bgra.AsSpan(((p.Height / 2 * p.Width) + (p.Width / 2)) * 4, 3).ToArray() : null;
-                Assert.True(last is not null && last.Width == grown.Width && last.Height == grown.Height && middle is [var blue, var green, var red] && green > red + 60 && green > blue + 30,
-                    $"The stopped game's last picture was not read from its window, so the Game window would show nothing of it, or what stood over it: {(middle is null ? "none read" : $"{last!.Width}x{last.Height} where its window is {grown.Width}x{grown.Height}, its middle {Convert.ToHexString(middle)} (blue, green, red)")}, the windows shown in front of the game's over its place {over}");
+                bool refused = last is null && whyNone is { } unread && unread.StartsWith("Windows refused ", StringComparison.Ordinal)
+                    && unread.Contains("\"Over the game\"", StringComparison.Ordinal);
+                Assert.True(refused || (last is not null && last.Width == grown.Width && last.Height == grown.Height && middle is [var blue, var green, var red] && green > red + 60 && green > blue + 30),
+                    $"The stopped game's last picture was not read from its window, so the Game window would show nothing of it, or what stood over it: {(middle is null ? $"none read ({whyNone})" : $"{last!.Width}x{last.Height} where its window is {grown.Width}x{grown.Height}, its middle {Convert.ToHexString(middle)} (blue, green, red)")}, the windows shown in front of the game's over its place {over}");
+                TestContext.Current.TestOutputHelper?.WriteLine(refused ? $"Windows gave no picture of the stopped game's window here: {whyNone}" : "The stopped game's picture was read from its window");
                 Assert.False(host.Behind(window), "The stopped game's window, let go of, still stood in front of the host, hiding what the Game window shows of it");
             }
             bool freed = false;

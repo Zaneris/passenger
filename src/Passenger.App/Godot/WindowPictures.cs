@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Passenger.Core;
@@ -66,45 +67,42 @@ internal static unsafe partial class WindowPictures
     private const int Multithreaded = 1;
 
     /// <summary>The window's picture, its first frame waited for until <paramref name="limit"/>; null where Windows gives
-    /// none (a Windows before 10 1903, a window it captures nothing of, no Direct3D device).</summary>
-    public static GamePicture? Of(nint window, TimeSpan limit)
+    /// none (a Windows before 10 1903, a window it captures nothing of, no Direct3D device), <paramref name="whyNone"/>
+    /// naming the call that refused it and how, or the wait.</summary>
+    public static GamePicture? Of(nint window, TimeSpan limit, out string? whyNone)
     {
         nint device = 0, context = 0, dxgi = 0, inspectable = 0, direct3D = 0, interop = 0, item = 0, statics = 0, pool = 0, session = 0;
         // A thread of its own apartment (the window's) keeps it; one of none joins the process's many-threaded one for the call.
         bool joined = RoInitialize(Multithreaded) >= 0;
         try
         {
-            if (Device(out device, out context) < 0 || Marshal.QueryInterface(device, in DxgiDevice, out dxgi) < 0
-                || CreateDirect3D11DeviceFromDXGIDevice(dxgi, out inspectable) < 0 || Marshal.QueryInterface(inspectable, in Direct3DDevice, out direct3D) < 0
-                || Factory(ItemClass, ItemInterop, out interop) < 0)
-            {
-                return null;
-            }
             Guid itemId = Item;
-            if (((delegate* unmanaged[Stdcall]<nint, nint, Guid*, nint*, int>)ComCalls.Slot(interop, CreateForWindow))(interop, window, &itemId, &item) < 0)
-            {
-                return null;
-            }
-            Size size;
-            if (((delegate* unmanaged[Stdcall]<nint, Size*, int>)ComCalls.Slot(item, GetSize))(item, &size) < 0 || size.Width <= 0 || size.Height <= 0
-                || Factory(PoolClass, PoolStatics, out statics) < 0
-                || ((delegate* unmanaged[Stdcall]<nint, nint, int, int, Size, nint*, int>)ComCalls.Slot(statics, CreateFreeThreaded))(statics, direct3D, Bgra, 1, size, &pool) < 0
-                || ((delegate* unmanaged[Stdcall]<nint, nint, nint*, int>)ComCalls.Slot(pool, CreateCaptureSession))(pool, item, &session) < 0)
+            Size size = default;
+            whyNone = Refused("D3D11CreateDevice", Device(out device, out context))
+                ?? Refused("the device's IDXGIDevice", Marshal.QueryInterface(device, in DxgiDevice, out dxgi))
+                ?? Refused("CreateDirect3D11DeviceFromDXGIDevice", CreateDirect3D11DeviceFromDXGIDevice(dxgi, out inspectable))
+                ?? Refused("the device's IDirect3DDevice", Marshal.QueryInterface(inspectable, in Direct3DDevice, out direct3D))
+                ?? Refused("GraphicsCaptureItem's activation factory", Factory(ItemClass, ItemInterop, out interop))
+                ?? Refused("CreateForWindow", ((delegate* unmanaged[Stdcall]<nint, nint, Guid*, nint*, int>)ComCalls.Slot(interop, CreateForWindow))(interop, window, &itemId, &item))
+                ?? Refused("the capture item's Size", ((delegate* unmanaged[Stdcall]<nint, Size*, int>)ComCalls.Slot(item, GetSize))(item, &size))
+                ?? (size.Width <= 0 || size.Height <= 0 ? string.Create(CultureInfo.InvariantCulture, $"the capture item is {size.Width}x{size.Height}") : null)
+                ?? Refused("the frame pool's activation factory", Factory(PoolClass, PoolStatics, out statics))
+                ?? Refused("CreateFreeThreaded", ((delegate* unmanaged[Stdcall]<nint, nint, int, int, Size, nint*, int>)ComCalls.Slot(statics, CreateFreeThreaded))(statics, direct3D, Bgra, 1, size, &pool))
+                ?? Refused("CreateCaptureSession", ((delegate* unmanaged[Stdcall]<nint, nint, nint*, int>)ComCalls.Slot(pool, CreateCaptureSession))(pool, item, &session));
+            if (whyNone is not null)
             {
                 return null;
             }
             // Neither the pointer nor the yellow frame of a capture belongs in a game's picture; a Windows lacking either setting keeps its own.
             Put(session, SessionCursor, PutCursorCaptured, false);
             Put(session, SessionBorder, PutBorderRequired, false);
-            if (((delegate* unmanaged[Stdcall]<nint, int>)ComCalls.Slot(session, StartCapture))(session) < 0)
-            {
-                return null;
-            }
-            return First(pool, device, context, Deadline.In(limit));
+            whyNone = Refused("StartCapture", ((delegate* unmanaged[Stdcall]<nint, int>)ComCalls.Slot(session, StartCapture))(session));
+            return whyNone is null ? First(pool, device, context, Deadline.In(limit), limit, out whyNone) : null;
         }
         catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException)
         {
             // A Windows without the compositor's capture: the caller reads the screen.
+            whyNone = $"this Windows lacks the compositor's capture ({error.Message})";
             return null;
         }
         finally
@@ -122,18 +120,25 @@ internal static unsafe partial class WindowPictures
         }
     }
 
-    /// <summary>The pool's first frame copied out, waited for until <paramref name="until"/>; null where none came.</summary>
-    private static GamePicture? First(nint pool, nint device, nint context, Deadline until)
+    /// <summary>Words naming a call that failed and its HRESULT; null where it succeeded.</summary>
+    private static string? Refused(string call, int result) =>
+        result >= 0 ? null : string.Create(CultureInfo.InvariantCulture, $"Windows refused {call} (0x{result:X8})");
+
+    /// <summary>The pool's first frame copied out, waited for until <paramref name="until"/>; null where none came, saying why.</summary>
+    private static GamePicture? First(nint pool, nint device, nint context, Deadline until, TimeSpan limit, out string? whyNone)
     {
         nint frame = 0;
-        while (((delegate* unmanaged[Stdcall]<nint, nint*, int>)ComCalls.Slot(pool, TryGetNextFrame))(pool, &frame) >= 0 && frame == 0)
+        int asked;
+        while ((asked = ((delegate* unmanaged[Stdcall]<nint, nint*, int>)ComCalls.Slot(pool, TryGetNextFrame))(pool, &frame)) >= 0 && frame == 0)
         {
             if (until.Passed)
             {
+                whyNone = string.Create(CultureInfo.InvariantCulture, $"no frame of the window came within {limit.TotalMilliseconds:0} ms");
                 return null;
             }
             Thread.Sleep(2);
         }
+        whyNone = Refused("TryGetNextFrame", asked);
         nint surface = 0, access = 0, texture = 0, staging = 0;
         try
         {

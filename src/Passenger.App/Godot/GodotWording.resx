@@ -1720,6 +1720,10 @@
     <value>{game} is stopped in the debugger, as it last showed here, and comes back on Continue.</value>
     <comment>The Game window's banner over the last picture of a game stopped at a breakpoint; {game} is the game's name.</comment>
   </data>
+  <data name="StoppedInDebuggerUnshown" xml:space="preserve">
+    <value>{game} is stopped in the debugger and comes back on Continue. No picture of its window could be read to show here meanwhile.</value>
+    <comment>The Game window's banner where a game stopped at a breakpoint left no picture to show, as the system gave none of its window and what stood over it on the screen is not the game; {game} is the game's name.</comment>
+  </data>
   <data name="HelperNotPlaced" xml:space="preserve">
     <value>{game} was setting up the nodes under its root (running a node's _ready, or a call through them) as Passenger's helper came in, and Godot adds no node to a parent then: the helper comes in on a later call, once the game runs on</value>
     <comment>Why a running Godot game could not be looked at yet: Passenger's helper node was refused; _ready is Godot's method name, {game} the game's name.</comment>
