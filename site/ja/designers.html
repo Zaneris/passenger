@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Passenger: Windows Forms デザイナーと XAML プレビューを無料で</title>
+    <meta name="description" content="Windows Forms デザイナー、Avalonia、WPF、.NET MAUI の XAML プレビュー、WinUI アプリ、実行中のアプリのライブ ツリーを、無料のオープンソース C# IDE で。"/>
+    <link rel="canonical" href="https://passenger-ide.net/ja/designers"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/designers"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/designers"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/designers"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/designers"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/designers"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/designers"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/designers"/>
+    <link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/designers"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/designers"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/designers"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/designers"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="ja_JP"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/ja/designers"/>
+    <meta property="og:title" content="Passenger: Windows Forms デザイナーと XAML プレビューを無料で"/>
+    <meta property="og:description" content="Windows Forms デザイナー、Avalonia、WPF、.NET MAUI の XAML プレビュー、WinUI アプリ、実行中のアプリのライブ ツリーを、無料のオープンソース C# IDE で。"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/ja/social-4d0c7b5f.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger のデバッガーでブレークポイントに停止した C# コード。値から実行されないとわかるコードが灰色表示され、この先の値が横に表示されています。その隣に「ステップ バック デバッグ。C# と .NET のための無料の IDE。」の文字"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger: Windows Forms デザイナーと XAML プレビューを無料で"/>
+    <meta name="twitter:description" content="Windows Forms デザイナー、Avalonia、WPF、.NET MAUI の XAML プレビュー、WinUI アプリ、実行中のアプリのライブ ツリーを、無料のオープンソース C# IDE で。"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/ja/social-4d0c7b5f.png"/>
+    <meta name="twitter:image:alt" content="Passenger のデバッガーでブレークポイントに停止した C# コード。値から実行されないとわかるコードが灰色表示され、この先の値が横に表示されています。その隣に「ステップ バック デバッグ。C# と .NET のための無料の IDE。」の文字"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">まだリリースはありません: Passenger は開発の初期段階です。最初のリリースまでは、ソースからビルドできます。</span>
+        <span data-word="howToBuild">ビルド方法</span>
+        <span data-word="linuxNoRelease">まだリリースがないため、これらの手順は最初の Linux ビルドが出たときのためのものです。</span>
+        <span data-word="notReleased">未リリース</span>
+        <span data-word="primaryNoRelease">まだリリースはありません。Passenger は現在ソースからビルドできます。</span>
+        <span data-word="released">Passenger {tag}、{date} リリース。</span>
+        <span data-word="releaseNotes">リリース ノート</span>
+        <span data-word="notIn">{tag} にはありません</span>
+        <span data-word="linuxNotIn">{tag} には Linux ビルドがないため、これらの手順はそれが出たときのためのものです。</span>
+        <span data-word="downloadFor">ダウンロード <small>{label} 用</small></span>
+        <span data-word="linuxNext">その後、<a href="/ja/linux">Linux へのインストール方法</a>を参照してください。<a href="#download">ほかのシステム</a>。</span>
+        <span data-word="otherSystems"><a href="#download">ほかのシステムとアーキテクチャ</a></span>
+        <span data-word="armOrX64">Snapdragon など Arm プロセッサ搭載の PC には Arm64、Intel や AMD 搭載の PC には x64。どちらかは [設定] の [システム] の [バージョン情報] でわかります。<a href="#download">ほかのシステム</a></span>
+        <span data-word="copy">コピー</span>
+        <span data-word="copied">コピーしました</span>
+        <span data-word="selectAndCopy">選択してコピー</span>
+        <span data-word="copyCommand">コマンドのコピー</span>
+        <span data-word="copyPath">{label} のパスのコピー</span>
+    </template>
+
+
+</head>
+<body>
+<a class="skip" href="#main">コンテンツへスキップ</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/ja/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
+        <nav aria-label="ページ">
+            <a class="wide" href="/ja/">ホーム</a>
+            <a class="wide" href="#winforms">Windows Forms</a>
+            <a class="wide" href="#xaml">XAML</a>
+            <a class="wide" href="#winui">WinUI</a>
+            <a class="wide" href="#running">実行中のアプリ</a>
+            <a href="/ja/#download">ダウンロード</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">言語: </span><span class="name">日本語</span></summary>
+            <ul>
+                <li><a href="/designers" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/designers" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/designers" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/designers" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/designers" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/designers" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/zh-Hans/designers" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/ja/designers" hreflang="ja" lang="ja" aria-current="true">日本語</a></li>
+                <li><a href="/hi/designers" hreflang="hi" lang="hi">हिन्दी</a></li>
+                <li><a href="/pa/designers" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
+            </ul>
+        </details>
+
+    </div>
+</header>
+
+
+
+
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">デザイナー</p>
+            <h1>アプリのウィンドウとページをデザインし、実行して確認</h1>
+            <p class="lede">Windows Forms 自身が描画する Windows Forms デザイナー、入力に合わせてプレビューされる Avalonia、WPF、.NET MAUI の XAML、コードに照らしてチェックされる WinUI の XAML、そしてライブ ツリーに表示される実行中のアプリのコントロール。ホット リロードが各編集を取り込みます。Windows、macOS、Linux で使える無料のオープンソースです。</p>
+            <div class="actions">
+                <a class="button primary" href="/ja/#download">Passenger をダウンロード</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">0.5.0 の新機能</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/ja/xaml-light.webp" width="2400" height="1500"/>
+        <img src="/images/ja/xaml-dark.webp" width="2400" height="1500" fetchpriority="high" alt="バインド パスの XAML 補完が表示された Avalonia の .axaml ファイルと、エディターの横でそれを描画する XAML プレビュー"/>
+    </picture>
+</figure>
+
+
+        <section id="winforms">
+            <h2>描画されるとおりにデザインする Windows Forms</h2>
+            <p class="intro">Windows では、フォームやユーザー コントロールのデザインがそのコードの横に、コードの代わりに、または非表示で表示され、入力に合わせて Windows Forms がデザイナー コードから描画するため、見たとおりのものが実行されます。</p>
+            <div class="grid">
+                <div class="card">
+    <h3>ドラッグ、配置、ドッキング</h3>
+                    <p>コントロールはツールボックスから取り込めます (Windows Forms 自身のもの、プロジェクトのもの、そのパッケージのもの)。配置、サイズ変更、アンカー、ドッキングができ、移動は Windows Forms のガイド線にスナップし、パネル、分割コンテナー、タブ ページにドロップできます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>SDK のデザイナーと同じように書き込み</h3>
+                    <p>すべての変更は、Windows Forms 自身のシリアライザーと同じようにフォームの <code>.Designer.cs</code> に書き込まれ、ほかには一切触れず、元に戻すの 1 ステップになります。コードを手で編集すると、すぐに描画し直されます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>プロパティとイベント</h3>
+                    <p>各値に合ったエディターを備えたプロパティ グリッド (色やフラグからメニューの項目やリストの列まで)。コードが設定するものは太字で表示されます。ダブルクリックでイベントのハンドラーを書いてそこに移動し、<code>(Name)</code> は C# を通じて名前を変更します。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>リソースと言語</h3>
+                    <p>画像とフォームのローカライズ可能な値はその <code>.resx</code> に保持され (ない場合は作成されます)、別の言語でデザインすると、その言語のファイルだけが書き込まれます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>実行中のアプリへ</h3>
+                    <p>アプリを実行またはデバッグすると、そのフォームがライブ ビジュアル ツリーに表示され、各値のデザイナー コードの行がその横に示されます。ホット リロードは、フォームを作り直さずにデザインの編集を取り込みます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>キーボードから</h3>
+                    <p>デザイナーでできることはすべてキーボードから行え (Tab でコンポーネント間を移動、矢印キーで移動とサイズ変更)、スクリーン リーダーに伝えられます。</p>
+                
+</div>
+
+            </div>
+            <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/winforms-light.webp" width="2400" height="1500"/>
+        <img src="/images/winforms-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Windows で Passenger のデザイナーに表示された Windows Forms のフォーム。Windows Forms 自身が描画し、Water now ボタンがハンドル付きで選択され、デザインの横にツールボックスのコントロール、プロパティ ウィンドウにボタンのプロパティが表示されています"/>
+    </picture>
+</figure>
+
+        </section>
+
+        <section id="xaml">
+            <h2>書くままに XAML を</h2>
+            <p class="intro">Passenger は Avalonia で構築されており、プロジェクト自身のアセンブリと各フレームワーク自身のコンパイラーとプレビューアーにより、C# と同じ支援を XAML にも提供します。</p>
+            <div class="grid two">
+                <div class="card">
+    <h3>入力しながらプレビュー</h3>
+                    <p>XAML プレビューは、Avalonia と .NET MAUI のファイルを Windows、macOS、Linux で、WPF のファイルを Windows で横に描画します。MAUI のページは携帯電話、タブレット、デスクトップとして、ライトでもダークでも表示され、共有ライブラリ内の Avalonia のビューはそれを実行するアプリでプレビューされます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>補完とチェック</h3>
+                    <p>コントロール、プロパティ、リソース、セレクター、バインド パスを補完し、<code>x:DataType</code> に照らしてチェックします。ソース ジェネレーターが作成する型も、変わるたびに解決されます。名前の変更は XAML と C# の間でどちらの方向にも及びます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>XAML の中の C#</h3>
+                    <p>.NET MAUI の C# 式と <code>x:Code</code> ブロック内の C# は、C# の補完、チェック、宣言へ移動を、XAML 内のその位置に対応付けて利用でき、分離コードからの名前の変更はブロックにも及びます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>ファイル内の移動</h3>
+                    <p>ファイル構造は XAML ファイルを要素ツリーとして示し、選択範囲の拡大は XAML 自身の単位で広がり、属性の空の引用符の間で Enter を押すとプロパティ要素になります。</p>
+                
+</div>
+
+            </div>
+            <div class="feature">
+                <div class="text">
+                    <h3>携帯電話の画面で .NET MAUI</h3>
+                    <p>MAUI のページは携帯電話、タブレット、デスクトップとしてプレビューされます。Android デバイスやエミュレーター、iOS シミュレーター、Mac で実行すると、XAML ホット リロードが保存または入力した各編集を C# 式も含めて実行中のアプリに組み込み、MAUI がその場で修正できる場合はページの状態が保たれます。</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/maui-light.webp" width="2400" height="1500"/>
+        <img src="/images/maui-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger の .NET MAUI ページの XAML と、その横で iOS の携帯電話の画面にページを描画する XAML プレビュー。温室の植物がカードで表示され、それぞれ鉢の湿り具合が示され、水が必要なものにはマークが付き、キャレット位置のカードが枠で囲まれています"/>
+    </picture>
+</figure>
+
+            </div>
+        </section>
+
+        <section id="winui">
+            <h2>WinUI アプリ</h2>
+            <div class="grid">
+                <div class="card">
+    <h3>WinUI の XAML</h3>
+                    <p>WinUI のコントロール、プロパティ、イベント、テーマ リソースの補完とチェック、そしてコンパイラーと同じようにページのコードに照らして補完とチェックが行われる <code>{x:Bind}</code>。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>パッケージ化してもしなくても</h3>
+                    <p>パッケージ化されていないアプリもパッケージ アプリも、ホット リロードありで実行とデバッグができ、パッケージ アプリは Windows と同じように登録されて開始されます。[新しいプロジェクト] はどちらの形式でも WinUI アプリを提供します。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>実行中のアプリ</h3>
+                    <p>WinUI 自身の XAML 診断を通じて、その要素は由来する XAML の行とともにライブ ビジュアル ツリーに、失敗したバインドは問題ウィンドウに表示されます。</p>
+                
+</div>
+
+            </div>
+        </section>
+
+        <section id="running">
+            <h2>実行中のアプリを XAML から</h2>
+            <div class="feature flip">
+                <div class="text">
+                    <p>Avalonia、WPF、WinUI、Windows Forms、.NET MAUI のアプリを実行またはデバッグすると、ライブ ビジュアル ツリーがそのコントロールを現在の状態で表示し、プロパティ ウィンドウは選んだものを、デザインのものと同じように表示します。</p>
+                    <p>MAUI や WPF のページの XAML の行または属性のブレークポイントは、その要素が作成される場所、またはそのプロパティが設定される場所で停止し、Avalonia、WPF、WinUI の失敗したバインドは問題ウィンドウの行になります。コーディング エージェントは Passenger の <a href="/ja/agents">MCP サーバー</a>を通じて、テストする人と同じようにアプリを見て使います。</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/live-tree-light.webp" width="2400" height="1500"/>
+        <img src="/images/live-tree-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Avalonia アプリのデバッグ。ライブ ビジュアル ツリーで選択された要素、その下のプロパティ ウィンドウにその詳細、XAML の行の後ろにバインドの値"/>
+    </picture>
+</figure>
+
+            </div>
+        </section>
+
+        <section id="limits">
+            <h2>知っておくと便利なこと</h2>
+            <ul class="limits">
+                <li><strong>フレームワークがある Windows のみ。</strong> Windows Forms デザイナー、WPF のプレビュー、WinUI は、それらのフレームワークが描画する Windows で実行されます。Avalonia と MAUI のプレビューは 3 つのシステムすべてで実行されます。</li>
+                <li><strong>信頼済みフォルダー。</strong> デザイナーやプレビューはプロジェクトのコードを実行するため、ビルドと同様に、フォルダーを信頼するまで待機します。</li>
+                <li><strong>MAUI の <code>x:Code</code>。</strong> MAUI 11.0 自身の XAML ソース ジェネレーターはまだ <code>x:Code</code> を拒否し、Passenger はそれを表示します。そのため MAUI では、後の MAUI がコンパイルするようになるまで、このブロックはビルドされません。</li>
+            </ul>
+        </section>
+    </div>
+</main>
+<footer>
+    <div class="wrap">
+        <p>Passenger は MIT ライセンスの無料オープンソースです。Microsoft とは関係ありません。</p>
+        <p class="machine-made">このページは機械翻訳されています。<a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">改善にご協力ください</a>。</p>
+        <nav aria-label="その他">
+            <a href="/ja/">ホーム</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/ja/debugging">デバッグ</a>
+            <a href="/ja/databases">DB デッキ</a>
+            <a href="/ja/designers">デザイナー</a>
+            <a href="/ja/languages">言語</a>
+            <a href="/ja/godot">Godot</a>
+            <a href="/ja/containers">コンテナーと Aspire</a>
+            <a href="/ja/agents">エージェント</a>
+            <a href="/ja/linux">Linux</a>
+            <a href="/ja/accessibility">アクセシビリティ</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">ライセンス</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">サードパーティの通知</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Passenger: Docker Compose と Aspire で .NET を無料でデバッグ</title>
+    <meta name="description" content="Docker Compose ファイル、Dockerfile、Aspire AppHost のすべての .NET サービスを、無料のオープンソース IDE でデバッグ、ホット リロード、プロファイル。"/>
+    <link rel="canonical" href="https://passenger-ide.net/ja/containers"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/containers"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/containers"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/containers"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/containers"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/containers"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/containers"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/containers"/>
+    <link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/containers"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/containers"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/containers"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/containers"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="ja_JP"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/ja/containers"/>
+    <meta property="og:title" content="Passenger: Docker Compose と Aspire で .NET を無料でデバッグ"/>
+    <meta property="og:description" content="Docker Compose ファイル、Dockerfile、Aspire AppHost のすべての .NET サービスを、無料のオープンソース IDE でデバッグ、ホット リロード、プロファイル。"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/ja/social-4d0c7b5f.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger のデバッガーでブレークポイントに停止した C# コード。値から実行されないとわかるコードが灰色表示され、この先の値が横に表示されています。その隣に「ステップ バック デバッグ。C# と .NET のための無料の IDE。」の文字"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger: Docker Compose と Aspire で .NET を無料でデバッグ"/>
+    <meta name="twitter:description" content="Docker Compose ファイル、Dockerfile、Aspire AppHost のすべての .NET サービスを、無料のオープンソース IDE でデバッグ、ホット リロード、プロファイル。"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/ja/social-4d0c7b5f.png"/>
+    <meta name="twitter:image:alt" content="Passenger のデバッガーでブレークポイントに停止した C# コード。値から実行されないとわかるコードが灰色表示され、この先の値が横に表示されています。その隣に「ステップ バック デバッグ。C# と .NET のための無料の IDE。」の文字"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">まだリリースはありません: Passenger は開発の初期段階です。最初のリリースまでは、ソースからビルドできます。</span>
+        <span data-word="howToBuild">ビルド方法</span>
+        <span data-word="linuxNoRelease">まだリリースがないため、これらの手順は最初の Linux ビルドが出たときのためのものです。</span>
+        <span data-word="notReleased">未リリース</span>
+        <span data-word="primaryNoRelease">まだリリースはありません。Passenger は現在ソースからビルドできます。</span>
+        <span data-word="released">Passenger {tag}、{date} リリース。</span>
+        <span data-word="releaseNotes">リリース ノート</span>
+        <span data-word="notIn">{tag} にはありません</span>
+        <span data-word="linuxNotIn">{tag} には Linux ビルドがないため、これらの手順はそれが出たときのためのものです。</span>
+        <span data-word="downloadFor">ダウンロード <small>{label} 用</small></span>
+        <span data-word="linuxNext">その後、<a href="/ja/linux">Linux へのインストール方法</a>を参照してください。<a href="#download">ほかのシステム</a>。</span>
+        <span data-word="otherSystems"><a href="#download">ほかのシステムとアーキテクチャ</a></span>
+        <span data-word="armOrX64">Snapdragon など Arm プロセッサ搭載の PC には Arm64、Intel や AMD 搭載の PC には x64。どちらかは [設定] の [システム] の [バージョン情報] でわかります。<a href="#download">ほかのシステム</a></span>
+        <span data-word="copy">コピー</span>
+        <span data-word="copied">コピーしました</span>
+        <span data-word="selectAndCopy">選択してコピー</span>
+        <span data-word="copyCommand">コマンドのコピー</span>
+        <span data-word="copyPath">{label} のパスのコピー</span>
+    </template>
+
+
+</head>
+<body>
+<a class="skip" href="#main">コンテンツへスキップ</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/ja/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
+        <nav aria-label="ページ">
+            <a class="wide" href="/ja/">ホーム</a>
+            <a class="wide" href="#compose">Compose</a>
+            <a class="wide" href="#aspire">Aspire</a>
+            <a class="wide" href="/ja/agents">エージェント</a>
+            <a href="/ja/#download">ダウンロード</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">言語: </span><span class="name">日本語</span></summary>
+            <ul>
+                <li><a href="/containers" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/containers" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/containers" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/containers" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/containers" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/containers" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/zh-Hans/containers" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/ja/containers" hreflang="ja" lang="ja" aria-current="true">日本語</a></li>
+                <li><a href="/hi/containers" hreflang="hi" lang="hi">हिन्दी</a></li>
+                <li><a href="/pa/containers" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
+            </ul>
+        </details>
+
+    </div>
+</header>
+
+
+
+
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">コンテナーと Aspire</p>
+            <h1>Docker Compose と Aspire の .NET サービスをデバッグ、プロファイル</h1>
+            <p class="lede">コンテナーは .NET サービスが実行されるもう 1 つの場所です。Passenger は Compose ファイル、Dockerfile、Aspire アプリのサービスを 1 つとして実行し、すべての .NET サービスをそのデバッガー、ホット リロード、プロファイラーの下に置きます。既存のファイル以外に設定は不要で、新しいサービスにはそれらのファイルを [新しいソリューション] が書き込みます。Windows、macOS、Linux で使える無料のオープンソースです。</p>
+            <div class="actions">
+                <a class="button primary" href="/ja/#download">Passenger をダウンロード</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">0.5.0 の新機能</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/ja/aspire-light.webp" width="2400" height="1500"/>
+        <img src="/images/ja/aspire-dark.webp" width="2400" height="1500" fetchpriority="high" alt="Passenger でデバッグ中の Aspire AppHost。API サービスがブレークポイントで停止し、行の後ろに値が表示され、サービスごとにデバッグ タブがあり、Aspire ウィンドウには実行中の両方のサービスと API の詳細が表示されています"/>
+    </picture>
+</figure>
+
+
+        <section id="compose">
+            <h2>Docker Compose と Dockerfile</h2>
+            <p class="intro">Passenger はユーザー自身の <code>docker</code> コマンドと、そのコンテキストが到達するものを通じて動作します: Docker Desktop、Colima、OrbStack、Rancher Desktop、Podman、またはリモート エンジン。</p>
+            <div class="grid two">
+                <div class="card">
+    <h3>コンテナーは実行構成</h3>
+                    <p>オーバーライド付きの各 Compose ファイル、Dockerfile を持つ各プロジェクト、.NET SDK にイメージを要求する各プロジェクト、各 Docker Compose プロジェクト (<code>.dcproj</code>) は、ソリューションを開くと検出されます。<code>Docker</code>、<code>DockerCompose</code>、<code>SdkContainer</code> の起動プロファイルを実行できます。[構成の編集] では、各 .NET サービスについて [実行]、[デバッグ]、[開始しない] を選べます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>高速、またはデプロイ時と同様に</h3>
+                    <p>既定では、Passenger が .NET サービスを自身でビルドし、イメージのランタイム ステージにマウントしたそのビルドから各サービスを実行します: コードの変更でイメージを再ビルドする必要はなく、[再実行] はビルドが変更されたサービスだけを同じポートで再起動します。または、Compose がビルドするとおりにイメージを実行します。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>すべてのサービスを一度にデバッグ</h3>
+                    <p>[デバッグ] は各 .NET サービスをその開始時点で保持し、コンテナー内で Passenger のデバッガーをアタッチしてから続行させるため、<code>Main</code> のブレークポイントでも停止します。それぞれにコンテナーのログをコンソールとするデバッグ タブがあります。[ホット リロードありで実行] は実行中のすべてのサービスに編集を適用し、適用できない編集はそれを含むサービスだけを再ビルドして再起動します。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>1 度に 1 つのサービス</h3>
+                    <p>コンテナー ウィンドウのサービスの行、または Compose ファイル内のその横の実行アイコンから、ほかのサービスを実行したまま、デバッグ、アタッチ、デバッガーなしでの実行、再起動、プロファイルができます。[開始しない] とマークしたサービスは、同じ実行の中で後から開始できます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>コンテナー内のプロセスにアタッチ</h3>
+                    <p>[プロセスにアタッチ] は、実行中のすべてのコンテナー内の .NET プログラム (Passenger が開始していないものも) を、このマシン、すべてのコンテナー、1 つのコンテナーに絞り込んで一覧表示し、選んだものをそこでデバッグします。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>実行されている場所でプロファイル</h3>
+                    <p>CPU トレースとメモリ スナップショットはコンテナー内で取得され、ほかのものと同様に表示されます: その行でのホット スポット、スナップショットの比較。[プロファイル] はサービスを最初の命令から記録し、[プロファイラーのアタッチ] は既に実行中のものを記録します。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>コンテナー ウィンドウ</h3>
+                    <p>Compose プロジェクトとそのサービス、その他すべてのコンテナー、イメージ、ボリューム、ネットワークを、それぞれの状態、正常性、リンクとしてのポートとともに: 開始、停止、再起動、プル、スケール、未使用のものの削除、検査、検索付きのコンテナーのログ、その統計、ファイル、詳細、ターミナル タブのシェル。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Compose アプリのログとトレース</h3>
+                    <p>[ログとトレースを収集する] をオンにすると、サービスの横で Aspire のダッシュボードが実行され、その構造化ログとトレースがコンテナー ウィンドウの [テレメトリ] タブに表示され、リクエストのスパンはサービスをまたいでまとめられます。通常のプロジェクトの実行でも同じ選択ができ、その記録はコンソールの横に表示されます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Dockerfile と Compose ファイルのコード支援</h3>
+                    <p>両方の言語サーバー、BuildKit 自身のチェック、Compose 自身による入力中の読み取り: エラーをその行に表示し、各 <code>${VAR}</code> の後にその展開結果を表示し (シークレットはドット)、サービス、ボリューム、ネットワークの宣言へ移動、名前の変更、補完、何も宣言していない名前の修正。サービスが読み込むのに受け取らない接続文字列は、修正付きで警告されます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Docker サポートと Compose の追加</h3>
+                    <p>プロジェクトの Dockerfile と <code>.dockerignore</code>、または SDK のコンテナー プロパティ、そしてパッケージが必要とするバッキング サービス (Postgres、SQL Server、MongoDB、Redis、RabbitMQ) を含む <code>compose.yaml</code> を、それぞれヘルス チェックと接続文字列付きで。どちらも元に戻すで取り消せます。</p>
+                
+</div>
+
+            </div>
+        </section>
+
+        <section id="aspire">
+            <h2>Aspire AppHost の IDE</h2>
+            <p class="intro">AppHost (プロジェクトまたは単一ファイルの <code>apphost.cs</code>) は実行構成になり、Aspire のオーケストレーターが各プロジェクト リソースの開始を Passenger に要求するため、すべての .NET サービスが Passenger の下で実行されます。</p>
+            <div class="feature">
+                <div class="text">
+                    <h3>各リソースのメトリックをグラフ表示</h3>
+                    <p>Aspire ウィンドウは、各リソースが送るメトリックを、表示中にのみ読み込んでグラフ化し、それが参照するものと待機するものを双方向に示し、AppHost をグラフとして描画します。</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/aspire-metrics-light.webp" width="2400" height="1500"/>
+        <img src="/images/aspire-metrics-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="実行中のリソースのメトリックをグラフ表示する Passenger の Aspire ウィンドウの [統計] タブ"/>
+    </picture>
+</figure>
+
+            </div>
+
+            <div class="grid two">
+                <div class="card">
+    <h3>アプリ全体を実行、デバッグ、リロード、プロファイル</h3>
+                    <p>[デバッグ] はすべてのサービス、またはマークしたものを一度に、それぞれのデバッグ タブでデバッグします。ホット リロードはそれぞれに届き、[プロファイル] は選んだサービスを最初の命令から記録します。[再実行] は変更されたものだけをビルドして再起動し、AppHost 自身のコードが変わった場合は AppHost も対象になります。AppHost が追加する Azure Functions のアプリも一緒にデバッグされます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Aspire ウィンドウ</h3>
+                    <p>AppHost のリソースとその状態、正常性、アドレス、シークレットをマスクした詳細、検索付きの 1 つのログにまとめたコンソール、送られる構造化ログとトレース、そして AppHost 自身のログ。リソースのコマンドはその行から実行でき、AppHost のプロンプトはダイアログとして表示されます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>AppHost 全体のコード支援</h3>
+                    <p>リソース名を補完し、<code>AddDotnetProject</code> と <code>AddProject</code> からそのプロジェクトに移動でき、サービス内の接続文字列の名前からそれを宣言する AppHost の行に移動できます。AppHost が渡さない接続文字列を読み込むサービスには <code>WithReference</code> を追加する修正付きの印が付き、名前の変更ではリソースを読み込まれるすべての場所で変更します。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Aspire 17</h3>
+                    <p>既に実行中のリソースへの再起動なしでのアタッチ、環境ごとのシークレットと未設定のパラメーター、Mermaid としての AppHost のグラフ、そして <code>aspire run</code> で実行される Go、TypeScript、Python で書かれた AppHost (その .NET サービスは C# の AppHost と同様にデバッグとホット リロードが可能)。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>コンテナーも一緒に</h3>
+                    <p>AppHost が作成するコンテナーは、コンテナー ウィンドウでその下に一覧表示され、どのように終了しても実行とともに削除されます。Persistent にしたコンテナーはユーザーのものとして残ります。[追加] の [Aspire オーケストレーション] で、AppHost のないソリューションに AppHost を追加できます。</p>
+                
+</div>
+
+            </div>
+        </section>
+
+        <section id="publish">
+            <h2>出荷し、その中身を知る</h2>
+            <p class="intro">[発行] はサービスや AppHost 全体を実行先に届け、コンテナー ウィンドウはイメージの中身を示します。</p>
+            <div class="grid">
+                <div class="card">
+    <h3>コンテナー イメージ</h3>
+                    <p>[発行] は SDK のコンテナー イメージを複数のタグとプラットフォームでビルドし、エンジンに入れるか、<code>docker</code> がログインしているレジストリにプッシュします。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>AppHost のデプロイ</h3>
+                    <p>[発行] は Aspire AppHost を、その発行元を通じてフォルダーに、または AppHost が宣言するデプロイ ステップに従って届け、クラウドのログインが不足している場所はそれぞれ示されます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>既知の脆弱性</h3>
+                    <p>イメージの既知の脆弱性を、コンテナー ウィンドウと Dockerfile の <code>FROM</code> で、ユーザー自身の Docker Scout を通じて、要求したときにのみ表示します。</p>
+                
+</div>
+
+            </div>
+        </section>
+
+        <section id="data">
+            <h2>サービスがデータベースに要求するもの</h2>
+            <div class="feature flip">
+                <div class="text">
+                    <p>リクエスト ウィンドウは、実行するプログラムと同様に、Compose の実行や AppHost のサービスを追跡します: それらが処理する各リクエスト、それぞれが実行した SQL、N+1 と遅いコマンドの印。移行ウィンドウは、エンジンが公開したポートで、実行が使うデータベースに対して動作し、<a href="/ja/databases">DB デッキ</a>は実行中にその実行が開始するすべてのデータベースを一覧表示し、参照とクエリができます。</p>
+                    <a class="more" href="/ja/#web">リクエスト、SQL、移行</a>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/requests-light.webp" width="2400" height="1500"/>
+        <img src="/images/requests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="実行中の Aspire アプリの ASP.NET Core API を、植物をループする最小 API ハンドラーの下で追跡する Passenger のリクエスト ウィンドウ。各 GET /plants/thirsty リクエストに N+1 の印が付き、繰り返された SQL クエリには ×6 の印とその読み込みと時間が示されています"/>
+    </picture>
+</figure>
+
+            </div>
+        </section>
+
+        <section id="limits">
+            <h2>知っておくと便利なこと</h2>
+            <ul class="limits">
+                <li><strong>Linux コンテナー。</strong> Windows コンテナーには対応していません。Docker Desktop がそれを実行している間は、ステータス バーにそう表示されます。</li>
+                <li><strong>Podman</strong> は、そのソケット上の Docker のコマンドと Compose v2 で、または Docker の Compose v2 を実行する <code>podman compose</code> 単独で動作します。</li>
+                <li><strong>Passenger がデバッグとプロファイルに使うコンテナー ツール</strong>は、初回にコンテナーのシステム (Linux x64 または Arm64、glibc または musl) 向けのものがリリースからダウンロードされ、そのチェックサムで検証されます。</li>
+                <li><strong>Aspire</strong> 13.6 以降 (Aspire 17 を含む)。</li>
+                <li><strong>WSL Containers</strong> は、Docker や Podman と同様に Passenger が対応する Windows のエンジンです。代替環境では確認済みですが、実際の WSL 2 のマシンではまだ確認していません。お使いの場合は、<a href="https://github.com/Zaneris/passenger/issues">動作状況をお知らせください</a>。</li>
+            </ul>
+        </section>
+    </div>
+</main>
+<footer>
+    <div class="wrap">
+        <p>Passenger は MIT ライセンスの無料オープンソースです。Docker は Docker, Inc. の商標です。</p>
+        <p class="machine-made">このページは機械翻訳されています。<a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">改善にご協力ください</a>。</p>
+        <nav aria-label="その他">
+            <a href="/ja/">ホーム</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/ja/debugging">デバッグ</a>
+            <a href="/ja/databases">DB デッキ</a>
+            <a href="/ja/designers">デザイナー</a>
+            <a href="/ja/languages">言語</a>
+            <a href="/ja/godot">Godot</a>
+            <a href="/ja/containers">コンテナーと Aspire</a>
+            <a href="/ja/agents">エージェント</a>
+            <a href="/ja/linux">Linux</a>
+            <a href="/ja/accessibility">アクセシビリティ</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">ライセンス</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">サードパーティの通知</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>

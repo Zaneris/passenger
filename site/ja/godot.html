@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Godot 4 向けの Passenger: 無料の C# と GDScript の IDE</title>
+    <meta name="description" content="C# と GDScript の Godot 4 ゲーム向けの無料オープンソース IDE: シーンに照らしてチェックされる C#、Godot と同じように読み取られる GDScript、そしてコードの中の実行中のゲーム。"/>
+    <link rel="canonical" href="https://passenger-ide.net/ja/godot"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/godot"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/godot"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/godot"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/godot"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/godot"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/godot"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/godot"/>
+    <link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/godot"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/godot"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/godot"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/godot"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="ja_JP"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/ja/godot"/>
+    <meta property="og:title" content="Godot 4 向けの Passenger: 無料の C# と GDScript の IDE"/>
+    <meta property="og:description" content="C# と GDScript の Godot 4 ゲーム向けの無料オープンソース IDE: シーンに照らしてチェックされる C#、Godot と同じように読み取られる GDScript、そしてコードの中の実行中のゲーム。"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/ja/social-4d0c7b5f.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger のデバッガーでブレークポイントに停止した C# コード。値から実行されないとわかるコードが灰色表示され、この先の値が横に表示されています。その隣に「ステップ バック デバッグ。C# と .NET のための無料の IDE。」の文字"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Godot 4 向けの Passenger: 無料の C# と GDScript の IDE"/>
+    <meta name="twitter:description" content="C# と GDScript の Godot 4 ゲーム向けの無料オープンソース IDE: シーンに照らしてチェックされる C#、Godot と同じように読み取られる GDScript、そしてコードの中の実行中のゲーム。"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/ja/social-4d0c7b5f.png"/>
+    <meta name="twitter:image:alt" content="Passenger のデバッガーでブレークポイントに停止した C# コード。値から実行されないとわかるコードが灰色表示され、この先の値が横に表示されています。その隣に「ステップ バック デバッグ。C# と .NET のための無料の IDE。」の文字"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">まだリリースはありません: Passenger は開発の初期段階です。最初のリリースまでは、ソースからビルドできます。</span>
+        <span data-word="howToBuild">ビルド方法</span>
+        <span data-word="linuxNoRelease">まだリリースがないため、これらの手順は最初の Linux ビルドが出たときのためのものです。</span>
+        <span data-word="notReleased">未リリース</span>
+        <span data-word="primaryNoRelease">まだリリースはありません。Passenger は現在ソースからビルドできます。</span>
+        <span data-word="released">Passenger {tag}、{date} リリース。</span>
+        <span data-word="releaseNotes">リリース ノート</span>
+        <span data-word="notIn">{tag} にはありません</span>
+        <span data-word="linuxNotIn">{tag} には Linux ビルドがないため、これらの手順はそれが出たときのためのものです。</span>
+        <span data-word="downloadFor">ダウンロード <small>{label} 用</small></span>
+        <span data-word="linuxNext">その後、<a href="/ja/linux">Linux へのインストール方法</a>を参照してください。<a href="#download">ほかのシステム</a>。</span>
+        <span data-word="otherSystems"><a href="#download">ほかのシステムとアーキテクチャ</a></span>
+        <span data-word="armOrX64">Snapdragon など Arm プロセッサ搭載の PC には Arm64、Intel や AMD 搭載の PC には x64。どちらかは [設定] の [システム] の [バージョン情報] でわかります。<a href="#download">ほかのシステム</a></span>
+        <span data-word="copy">コピー</span>
+        <span data-word="copied">コピーしました</span>
+        <span data-word="selectAndCopy">選択してコピー</span>
+        <span data-word="copyCommand">コマンドのコピー</span>
+        <span data-word="copyPath">{label} のパスのコピー</span>
+    </template>
+
+
+</head>
+<body>
+<a class="skip" href="#main">コンテンツへスキップ</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/ja/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
+        <nav aria-label="ページ">
+            <a class="wide" href="/ja/">ホーム</a>
+            <a class="wide" href="#run">実行とデバッグ</a>
+            <a class="wide" href="#scenes">シーン</a>
+            <a class="wide" href="#gdscript">GDScript</a>
+            <a class="wide" href="#running">実行中のゲーム</a>
+            <a href="/ja/#download">ダウンロード</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">言語: </span><span class="name">日本語</span></summary>
+            <ul>
+                <li><a href="/godot" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/godot" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/godot" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/godot" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/godot" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/godot" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/zh-Hans/godot" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/ja/godot" hreflang="ja" lang="ja" aria-current="true">日本語</a></li>
+                <li><a href="/hi/godot" hreflang="hi" lang="hi">हिन्दी</a></li>
+                <li><a href="/pa/godot" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
+            </ul>
+        </details>
+
+    </div>
+</header>
+
+
+
+
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">Godot</p>
+            <h1>C# と GDScript の Godot 4 ゲーム向けの無料の IDE</h1>
+            <p class="lede">Passenger はゲームの実行、デバッグ、プロファイル、ホット リロードを行い、その C# をシーンに照らしてチェックし、GDScript とシェーダーを Godot と同じように読み取り、実行中のゲームのツリーと値をコードの横に表示します。Godot エディターと並べて、またはそのスクリプト エディターとして動作します。Windows、macOS、Linux で使える無料のオープンソースです。</p>
+            <div class="actions">
+                <a class="button primary" href="/ja/#download">Passenger をダウンロード</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.3.0">0.3.0 の新機能</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/ja/godot-values-light.webp" width="2400" height="1500"/>
+        <img src="/images/ja/godot-values-dark.webp" width="2400" height="1500" fetchpriority="high" alt="Passenger から実行中の Godot 4 ゲーム。C# スクリプトのプロパティとフィールドの現在の値がそれぞれの行の後ろに表示され、ゲームの進行に合わせてタンクのリットル数と日数が変わります"/>
+    </picture>
+</figure>
+
+
+        <section id="run">
+            <h2>ゲームの実行、デバッグ、ホット リロード</h2>
+            <p class="intro">[実行] と [デバッグ] は、設定で指定した Godot または見つかった Godot でゲームを開始します。GDScript のみのゲームも同様です。Passenger は Godot エディターと同じようにそのリモート デバッガーになり、C# は Passenger のデバッガーの下で、GDScript は Passenger の GDScript デバッガーの下で、同時にデバッグされます。</p>
+            <div class="grid">
+                <div class="card">
+    <h3>2 つの言語、1 つの停止</h3>
+                    <p>C# でも GDScript でもブレークポイントでゲームが停止します。Godot の型は、Vector3、Transform2D、Color など、変数とホバーで直感どおりに表示されます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>実行中に変更</h3>
+                    <p>ホット リロードは C# の編集を実行中のゲームに組み込み ([実行] でも)、保存した GDScript はゲーム内で再読み込みされます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>ペイン内のゲーム</h3>
+                    <p>Windows、macOS、X11 上の Linux では、ゲームをコードの横の Passenger のゲーム ウィンドウに描画できます。クリックするとキー入力を受け取り、Ctrl+F11 で取り戻せます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>1 つのシーン、または複数のコピー</h3>
+                    <p>[現在のシーンを実行] はエディターで開いているシーンを再生します。[別のコピーを実行] はマルチプレイヤー ゲーム用に最大 16 個のコピーを再生し、それぞれ単独で再起動や停止ができる専用の実行タブを持ち、1 回の [停止] で終了する 1 つのグループとしてデバッグされます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>新しいゲームからエクスポートまで</h3>
+                    <p>[新しいソリューション] と [新しいプロジェクト] は、すぐに実行できる C# または GDScript の Godot 4 ゲームを作成し、C# のゲームは Godot がビルドして実行する .NET 上に作られます。[発行] は <code>export_presets.cfg</code> のプリセットを通じてそれをエクスポートします。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>プロジェクトを一目で</h3>
+                    <p><code>project.godot</code> は、メイン シーン、自動読み込み、インプット マップ、エクスポート プリセット、プラグインのページとして開きます。プロジェクトの起動プロファイルは構成として実行でき、Chickensoft の <code>%GODOT%</code> のものも同様です。F1 はクラスやメンバーの位置で Godot のドキュメントを開きます。</p>
+                
+</div>
+
+            </div>
+            <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/godot-game-light.webp" width="2400" height="1543"/>
+        <img src="/images/godot-game-dark.webp" width="2400" height="1543" loading="lazy" decoding="async" alt="Passenger のゲーム ウィンドウで C# スクリプトの横に再生中の Godot ゲーム。スクリプトのメンバーはその行で実行中の値を表示し、ゲームの下にライブ ビジュアル ツリーがあります。"/>
+    </picture>
+    <figcaption>Godot のデモ プロジェクトから C# 版の Squash the Creeps (3D)、© Godot Engine contributors、MIT ライセンス。</figcaption>
+</figure>
+
+        </section>
+
+        <section id="scenes">
+            <h2>コードとともに読み取るシーン</h2>
+            <div class="feature">
+                <div class="text">
+                    <h3>C# の横にシーンのツリー</h3>
+                    <p><code>.tscn</code> は、各ノードの型とスクリプトを含む構造ツリーとして開き、そのプロパティをそこで編集できます。シーンは Godot がその内容を読み込めない場所に修正付きの印が付き、スクリプトはそれを実行するシーンを示します。</p>
+                    <h3>シーンを知っている C#</h3>
+                    <p>スクリプトの C# は、それを実行するすべてのシーンに照らしてチェックされます。<code>GetNode&lt;T></code> のパスと型、<code>res://</code> と <code>uid://</code> のパス、<code>[Export]</code> の値を補完してチェックし、Godot が受け取るすべての文字列 (入力アクション、グループ、アニメーション、自動読み込み、シェーダー パラメーター、翻訳、レイヤー、テーマ項目) も補完、チェック、名前の変更ができます。シグナルとそのハンドラーは互いに移動でき、名前の変更はシーンにも及びます。</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/godot-scene-light.webp" width="2400" height="1500"/>
+        <img src="/images/godot-scene-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="シーンの横の Godot ゲームの C# スクリプト。構造ツリーには温室のベンチ、植物、スプリンクラー、タンクが、それぞれの型とスクリプトとともに表示されています"/>
+    </picture>
+</figure>
+
+            </div>
+
+            <div class="grid two">
+                <div class="card">
+    <h3>C# と GDScript をまとめて</h3>
+                    <p>呼び出し、接続、使用箇所、名前の変更は両方の言語をまたいで機能するため、C# のメンバーの GDScript の呼び出し元も見つかり、一緒に名前が変更されます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Godot エディターでの作業を保護</h3>
+                    <p>Godot エディターが未保存で保持しているものは安全です: Passenger はそれを上書きする前に確認し、GDScript の言語サーバーの背後のヘッドレス Godot がプロジェクトを変更することはありません。</p>
+                
+</div>
+
+            </div>
+        </section>
+
+        <section id="gdscript">
+            <h2>Godot と同じように読み取る GDScript とシェーダー</h2>
+            <div class="feature flip">
+                <div class="text">
+                    <h3>独自の GDScript</h3>
+                    <p>Godot のパーサーとアナライザーを Passenger に移植したものが、Godot の警告とエラーを修正とともに示し、補完、ホバー、使用箇所の検索、名前の変更、アウトラインに、ほとんどの場合 Godot を起動せずに応えます。印を付けるのは Godot が付けるものだけで、Godot と同じ順序です。</p>
+                    <p>名前の変更、シグネチャの変更、移動は、シーンの接続や C# の文字列を通じて、すべての呼び出し元に及びます。コードの再フォーマットは Godot のスタイル ガイドに従い、[スクリプトの部分の並べ替え] はスクリプトを順序どおりにします。</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/gdscript-light.webp" width="2400" height="1500"/>
+        <img src="/images/gdscript-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="コード支援を開き、Godot 自身の言葉で Godot の警告に印が付いた、Passenger の GDScript。Godot エディターは実行されていません"/>
+    </picture>
+</figure>
+
+            </div>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>Godot のコンパイラーと同じようにチェックされるシェーダー</h3>
+                    <p><code>.gdshader</code> は、Godot を実行せずにすべてのエラーと警告を一度に表示し、その組み込みを補完してホバーで説明します。シーンのシェーダーもチェックされ、<code>.tres</code>、uid、<code>res://</code> パスも読み取ってチェックします。</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/godot-shader-light.webp" width="2400" height="1500"/>
+        <img src="/images/godot-shader-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger の Godot の .gdshader。Godot の言葉で示された印と、組み込みの説明"/>
+    </picture>
+</figure>
+
+            </div>
+        </section>
+
+        <section id="running">
+            <h2>コードの中の実行中のゲーム</h2>
+            <p class="intro">ゲームの実行中、Passenger は Godot 自身のリモート デバッグ プロトコルでそれを追跡します: そのツリー、値、エラーを、それを生んだコードの横に。</p>
+            <div class="feature flip">
+                <div class="text">
+                    <h3>ライブ ツリー</h3>
+                    <p>ライブ ビジュアル ツリーは、ゲームのノードを現在の状態で、各プロパティを現在の値とともに表示します。色見本、スライダー、ベクトルの要素で調整するとゲームはすぐに取り込み、[保持] でそれをシーンに書き戻します。ゲーム内をクリックしてノードを選択し、ゲームを一時停止したり 1 フレームずつ進めたりできます。</p>
+                    <h3>値とエラーをその行に</h3>
+                    <p>スクリプトのメンバーの値は、ブレークポイントなしで、ゲームの再生中にその行の後ろに表示されます。ゲームで発生したエラーは実行後もその行に固定され、フレーム時間と独自のモニターはライブでグラフ表示されます。</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/godot-live-tree-light.webp" width="2400" height="1500"/>
+        <img src="/images/godot-live-tree-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger で実行中の Godot ゲームのライブ ビジュアル ツリー。シーンのノードが現在の状態で表示され、選択した植物とそのプロパティと値が下のプロパティ ウィンドウに、その横に各メンバーの値が行の後ろに表示された植物の GDScript があります"/>
+    </picture>
+</figure>
+
+            </div>
+
+            <div class="grid two">
+                <div class="card">
+    <h3>Godot エディターとともに</h3>
+                    <p>[ツール] の [Passenger を Godot のスクリプト エディターにする…] で、Godot は各スクリプトを Passenger のその行で開くようになり、[Godot エディターで開く] はその逆を行います。Passenger のアドオンを使うと、Godot の [実行] が開始したゲームを Passenger でデバッグでき、Passenger からエディターでゲームを再生、停止できます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>コーディング エージェント向け</h3>
+                    <p>エージェントは Passenger の MCP サーバーを通じてゲームをプレイしてデバッグします: そのツリー、値、クリック、キー操作、画面にウィンドウを出さないフレームの画像、そして開いている Godot エディターのシーンの変更 (各変更は Godot の元に戻すの 1 ステップ)。</p>
+                
+</div>
+
+            </div>
+        </section>
+
+        <section id="tests">
+            <h2>ゲームのテストを実行してデバッグ</h2>
+            <div class="feature">
+                <div class="text">
+                    <p>GdUnit4、GUT、GoDotTest のテストは単体テスト ウィンドウに表示され、ほかのテストと同様にそこで実行とデバッグができます。</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/godot-tests-light.webp" width="2400" height="1500"/>
+        <img src="/images/godot-tests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger の単体テスト ウィンドウに表示された Godot ゲームのテスト。1 つが失敗してその行が示され、テストのコードが横にあります"/>
+    </picture>
+</figure>
+
+            </div>
+        </section>
+
+        <section id="profile">
+            <h2>1 つのプロファイルで GDScript と C#</h2>
+            <div class="feature flip">
+                <div class="text">
+                    <p>ゲームをプロファイルすると、その呼び出しツリーには両方の言語が含まれます: Godot 自身のプロファイラーが測定した GDScript の関数 (それぞれその行で開けます) と、サンプリングした C# が、1 つのスケールで並びます。[フレーム] ページは各フレームの時間をグラフ化し、最も遅いフレームをその内訳で開き、GDScript または C# の最もコストの高い関数を選択します。ゲームのメモリ スナップショットも取得できます。</p>
+                    <a class="more" href="/ja/#profiling">プロファイラー</a>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/godot-profile-light.webp" width="2400" height="1500"/>
+        <img src="/images/godot-profile-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger でプロファイルした Godot ゲーム。1 つの呼び出しツリーで、C# の温室の Forecast メソッドとその呼び出しが、GDScript の植物の _process 関数と grow 関数の上に、それぞれの時間とともに表示され、GDScript がその行で開かれています"/>
+    </picture>
+</figure>
+
+            </div>
+        </section>
+
+        <section id="limits">
+            <h2>知っておくと便利なこと</h2>
+            <ul class="limits">
+                <li><strong>Godot 4。</strong> GDScript はどの Godot 4 でも使えます。C# には Godot の .NET ビルドが必要です。Passenger は <code>GODOT</code>、PATH、アプリケーション、または [設定] の [言語とフレームワーク] の [Godot] で指定された場所からそれを見つけます。Godot 4.7 と 4.8 のリリース候補でテストしています。</li>
+                <li><strong>ゲーム ウィンドウ</strong>には Godot 4.4 以降 (macOS では 4.5 以降) が必要で、Wayland では XWayland が必要です。それ以外の場合、ゲームは専用のウィンドウに描画します。</li>
+                <li><strong>Godot 4.8 上の GdUnit4:</strong> GdUnit4 のランナーがそこではビルドできないため、エンジンが必要なテストはまだ実行できません。そのようなテストの詳細にはそれぞれ理由が示されます。Godot 4.7 では実行できます。</li>
+                <li><strong><code>.gdshaderinc</code></strong> は、Godot のシェーダー エディターと同様に単独でチェックされます。</li>
+            </ul>
+        </section>
+    </div>
+</main>
+<footer>
+    <div class="wrap">
+        <p>Passenger は MIT ライセンスの無料オープンソースです。Godot Foundation とは関係ありません。</p>
+        <p class="machine-made">このページは機械翻訳されています。<a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">改善にご協力ください</a>。</p>
+        <nav aria-label="その他">
+            <a href="/ja/">ホーム</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/ja/debugging">デバッグ</a>
+            <a href="/ja/databases">DB デッキ</a>
+            <a href="/ja/designers">デザイナー</a>
+            <a href="/ja/languages">言語</a>
+            <a href="/ja/godot">Godot</a>
+            <a href="/ja/containers">コンテナーと Aspire</a>
+            <a href="/ja/agents">エージェント</a>
+            <a href="/ja/linux">Linux</a>
+            <a href="/ja/accessibility">アクセシビリティ</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">ライセンス</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">サードパーティの通知</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>

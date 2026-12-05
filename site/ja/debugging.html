@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Passenger: .NET のステップ バック デバッグを無料で</title>
+    <meta name="description" content=".NET のデバッグ セッションをさかのぼり、停止位置で実行されないコードを確認し、止めずにスナップショットを取得できる、無料のオープンソース C# IDE。"/>
+    <link rel="canonical" href="https://passenger-ide.net/ja/debugging"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/debugging"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/debugging"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/debugging"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/debugging"/>
+    <link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/debugging"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/debugging"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/debugging"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/debugging"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="ja_JP"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/ja/debugging"/>
+    <meta property="og:title" content="Passenger: .NET のステップ バック デバッグを無料で"/>
+    <meta property="og:description" content=".NET のデバッグ セッションをさかのぼり、停止位置で実行されないコードを確認し、止めずにスナップショットを取得できる、無料のオープンソース C# IDE。"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/ja/social-4d0c7b5f.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger のデバッガーでブレークポイントに停止した C# コード。値から実行されないとわかるコードが灰色表示され、この先の値が横に表示されています。その隣に「ステップ バック デバッグ。C# と .NET のための無料の IDE。」の文字"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger: .NET のステップ バック デバッグを無料で"/>
+    <meta name="twitter:description" content=".NET のデバッグ セッションをさかのぼり、停止位置で実行されないコードを確認し、止めずにスナップショットを取得できる、無料のオープンソース C# IDE。"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/ja/social-4d0c7b5f.png"/>
+    <meta name="twitter:image:alt" content="Passenger のデバッガーでブレークポイントに停止した C# コード。値から実行されないとわかるコードが灰色表示され、この先の値が横に表示されています。その隣に「ステップ バック デバッグ。C# と .NET のための無料の IDE。」の文字"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">まだリリースはありません: Passenger は開発の初期段階です。最初のリリースまでは、ソースからビルドできます。</span>
+        <span data-word="howToBuild">ビルド方法</span>
+        <span data-word="linuxNoRelease">まだリリースがないため、これらの手順は最初の Linux ビルドが出たときのためのものです。</span>
+        <span data-word="notReleased">未リリース</span>
+        <span data-word="primaryNoRelease">まだリリースはありません。Passenger は現在ソースからビルドできます。</span>
+        <span data-word="released">Passenger {tag}、{date} リリース。</span>
+        <span data-word="releaseNotes">リリース ノート</span>
+        <span data-word="notIn">{tag} にはありません</span>
+        <span data-word="linuxNotIn">{tag} には Linux ビルドがないため、これらの手順はそれが出たときのためのものです。</span>
+        <span data-word="downloadFor">ダウンロード <small>{label} 用</small></span>
+        <span data-word="linuxNext">その後、<a href="/ja/linux">Linux へのインストール方法</a>を参照してください。<a href="#download">ほかのシステム</a>。</span>
+        <span data-word="otherSystems"><a href="#download">ほかのシステムとアーキテクチャ</a></span>
+        <span data-word="armOrX64">Snapdragon など Arm プロセッサ搭載の PC には Arm64、Intel や AMD 搭載の PC には x64。どちらかは [設定] の [システム] の [バージョン情報] でわかります。<a href="#download">ほかのシステム</a></span>
+        <span data-word="copy">コピー</span>
+        <span data-word="copied">コピーしました</span>
+        <span data-word="selectAndCopy">選択してコピー</span>
+        <span data-word="copyCommand">コマンドのコピー</span>
+        <span data-word="copyPath">{label} のパスのコピー</span>
+    </template>
+
+
+</head>
+<body>
+<a class="skip" href="#main">コンテンツへスキップ</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/ja/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
+        <nav aria-label="ページ">
+            <a class="wide" href="/ja/">ホーム</a>
+            <a class="wide" href="#step-back">ステップ バック</a>
+            <a class="wide" href="#ahead">この先のコード</a>
+            <a class="wide" href="#snapshots">スナップショット</a>
+            <a class="wide" href="#breakpoints">ブレークポイント</a>
+            <a href="/ja/#download">ダウンロード</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">言語: </span><span class="name">日本語</span></summary>
+            <ul>
+                <li><a href="/debugging" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/debugging" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/debugging" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/debugging" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/debugging" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/debugging" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/zh-Hans/debugging" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/ja/debugging" hreflang="ja" lang="ja" aria-current="true">日本語</a></li>
+                <li><a href="/hi/debugging" hreflang="hi" lang="hi">हिन्दी</a></li>
+                <li><a href="/pa/debugging" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
+            </ul>
+        </details>
+
+    </div>
+</header>
+
+
+
+
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">デバッガー</p>
+            <h1>.NET プログラムをさかのぼり、次の行き先を確認</h1>
+            <p class="lede">Passenger 独自のデバッガーは、何もオンにせずに、デバッグするすべてのプログラムを記録するため、どの停止からでもステップ バックでき、停止位置で実行されないコードを灰色表示し、実行中のプログラムの値を止めずに取得できます。自分のマシンでも、コンテナー内でも、携帯電話でも、ブラウザーでも、毎回同じようにコードをデバッグします。Windows、macOS、Linux で使える無料のオープンソースです。</p>
+            <div class="actions">
+                <a class="button primary" href="/ja/#download">Passenger をダウンロード</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">0.5.0 の新機能</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/ja/step-back-light.webp" width="2400" height="1500"/>
+        <img src="/images/ja/step-back-dark.webp" width="2400" height="1500" fetchpriority="high" alt="C# メソッド内のハンドルされない例外で停止した Passenger。例外をスローした行の下に、メッセージ、[例外をスローした呼び出しまでステップ バック]、スタック トレースを含む例外のカードがあり、その下のデバッグ ウィンドウのタイムラインには、メソッドの記録された 3 回の呼び出しが引数と結果とともに、フレームと値の横に一覧表示されています"/>
+    </picture>
+</figure>
+
+
+        <section id="step-back">
+            <h2>ステップ バック デバッグ</h2>
+            <p class="intro">バグの原因は、停止した行の数回前の呼び出しにあることがよくあります。設定も、オンにし忘れる心配もありません: デバッグするすべてのプログラムは実行中に記録されるため、停止したらいつでも、プログラムを再開する代わりにステップ バックできます。ハンドルされない例外からスロー位置へ直接移動することもできます。</p>
+            <div class="feature">
+                <div class="text">
+                    <h3>実行されたものを前後に</h3>
+                    <p>停止中に、[ステップ バック] と [ステップ フォワード] でそこに至るまでを 1 ステップずつ、現在のメソッドの行で過去の停止としてたどれます: メソッドが行った各呼び出しを、それを行った行で、引数と返した値とともに、次にその開始と呼び出し元の行を、プログラムの開始までさかのぼって。[ステップ イン] で呼び出しの中に、[ステップ アウト] で呼び出し元に移動し、フレームとコードの横の値はそのときの状態で表示されます。タイムラインは、実行全体の概要の上に、現在のメソッドのすべての呼び出しを各引数を専用の列にして一覧表示し、任意の数値を呼び出しにわたってグラフ化します。各呼び出しの時間はプログラム自身のもので、デバッガーが保持した時間は除かれます。</p>
+                    <h3>重要な時点</h3>
+                    <p>非同期メソッドは実行されるスレッドをまたいで追跡されるため、<code>await</code> の後の停止からステップ バックすると、そこに至るまでのすべてをたどれます。スローされてキャッチされた例外や、停止せずに通過したブレークポイントも時点になり、非同期反復子の項目やラムダが LINQ に返したものも同様です。</p>
+                    <h3>例外からその原因へ</h3>
+                    <p>例外で停止すると、それをスローした行の下のカードにメッセージ全体が表示され、ハンドルされないものか、どの catch が受け取るかが示され、スタックの各フレームへのリンクがあり、1 クリックでスロー位置、またはスローした呼び出しまでステップ バックできます。</p>
+                </div>
+            </div>
+            <div class="grid">
+                <div class="card">
+    <h3>記録のためにユーザーのコードは何も実行しない</h3>
+                    <p>値はデバッガーが停止時の値を読むのと同じように、プログラムのコードを一切実行せずに読み込まれるため、記録によってプログラムの動作が変わることはありません。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>ゲームにも十分な速さ</h3>
+                    <p>記録はプログラムの中で実行され、プログラムを止めることはなく、保持するコードの呼び出しごとに約 0.25 マイクロ秒を加えるだけです。そのため、Web アプリは記録してもしなくても同じ速さで応答し、1 フレームに 6,000 回の呼び出しを行う Godot ゲームでも 1 フレームあたり約 0.33 ミリ秒増えるだけです。小さな呼び出しを繰り返すホット ループは約 13 倍遅くなりますが、.NET 自身のフックだけでも 7 倍になります。また、呼び出しを記録している間、.NET はプリコンパイルされたコードを実行しないため、プログラムの開始には時間がかかります。それが問題になる場合は、設定で記録をオフにできます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>範囲内で</h3>
+                    <p>記録が保持するのは 10,000 個の時点と 64&nbsp;MB の呼び出しで、メソッドごとに共有されます: それを超えると、最も多くを保持しているメソッドから古いものが先に解放されるため、忙しいループがあっても頻度の低い呼び出しは手の届く範囲に残ります。1 秒に 10,000 回を超えて呼び出されるメソッドは次の秒まで記録を止め、記録が追跡するメソッドは 262,144 個までで、それより多い場合はそう示されます。</p>
+                
+</div>
+
+            </div>
+        </section>
+
+        <section id="ahead">
+            <h2>実行前に見える、この先のコード</h2>
+            <div class="feature flip">
+                <div class="text">
+                    <p>停止するたびに、エディターは停止中のメソッドで、現在の値から実行されないとわかるこの先のコードを灰色表示します: <code>if</code> のもう一方の分岐、<code>switch</code> のほかのケース、回らないループ、早期 <code>return</code> が飛ばすもの。この先の行には、過去の行がローカルの取った値を示すように、ローカルが取る値が表示されます: 数値、文字列、列挙型、null 許容型。非同期メソッドでも、停止した行自体では矢印の後に表示されます。</p>
+                    <p>デバッガーは、ユーザーのコードを一切実行せず、メソッドのコンパイル済みコードとフレームの値からこれを求めます。条件が読み取れないメソッドを呼び出す場合は、推測せずにそこで止めて残りをそのままにします。既定でオンで、設定でオフにできます。</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/ja/debug-ahead-light.webp" width="2400" height="1500"/>
+        <img src="/images/ja/debug-ahead-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="C# メソッドの先頭のブレークポイントで停止した Passenger。停止時の値から実行されないとわかる早期 return と 30 分への制限が灰色表示され、この先の行の後にローカルが取る値 (missing 0.4、minutes 1) が表示されています"/>
+    </picture>
+</figure>
+
+            </div>
+        </section>
+
+        <section id="snapshots">
+            <h2>スナップショット ポイント: 止まらない停止</h2>
+            <p class="intro">リクエストに応答する Web アプリのように一時停止してはいけないプログラムのために: スナップショット ポイントで、デバッガーはスタックとコードの上位フレームの値を取得し、その後プログラムを続行させます。</p>
+            <div class="grid">
+                <div class="card">
+    <h3>後で停止として読む</h3>
+                    <p>[スナップショット] タブは各取得を新しい順に一覧表示し、セッション中もセッション後も保持します。1 つを開くと、フレームと変数で過去の停止として読めます。リスト、ディクショナリ、レコードも含まれます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>保持されるのはコピー中のみ</h3>
+                    <p>プログラムが保持されるのは値をコピーしている間だけで、各取得はその時間を示します: Web アプリの最初の取得では 168&nbsp;ms 保持されました。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>大量発生を防ぐ</h3>
+                    <p>条件とヒット カウントはブレークポイントと同様に機能し、上限 (既定では 1 セッション 100 個) が忙しい行を抑えます。ローカルのプログラム、コンテナー、アタッチしたプログラムで機能します。</p>
+                
+</div>
+
+            </div>
+        </section>
+
+        <section id="breakpoints">
+            <h2>目の前のバグに合ったブレークポイント</h2>
+            <div class="grid two">
+                <div class="card">
+    <h3>すべての種類を、すべてのデバッガーで</h3>
+                    <p>条件、ヒット カウント、ログ メッセージ、別のブレークポイントのヒットを先に待つブレークポイント、ヒットすると消える一時的なもの、宣言または名前で設定する任意のオーバーロードやコンストラクターのメソッド ブレークポイント。ファイルにエクスポートして、別のマシンでインポートできます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>XAML で</h3>
+                    <p>.NET MAUI や WPF のページの XAML の行または属性のブレークポイントは、その要素が作成される場所、またはそのプロパティが設定される場所で停止し、新しい要素が変数に表示されます。Avalonia でも、ブレークポイントを要素に置けます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>意図どおりに動くステップ</h3>
+                    <p>スマート ステップ イン、カーソル行の前まで実行、次のステートメントの設定、そしてブレークポイントやマイ コードのみを無視する強制ステップ イン、強制ステップ オーバー、強制カーソル行の前まで実行。ステップは、その行が画面上にある間はビューを動かしません。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>ライブラリのコードの中へ</h3>
+                    <p>マイ コードのみをオフにすると、ステップはライブラリの中に入り、埋め込みソース、Source Link、または逆コンパイルから表示され、ブレークポイントもそこでバインドされます。シンボルは許可したシンボル サーバーからダウンロードされます (既定ではオフ)。</p>
+                
+</div>
+
+            </div>
+        </section>
+
+        <section id="values">
+            <h2>追跡できる値</h2>
+            <div class="grid two">
+                <div class="card">
+    <h3>読む場所に</h3>
+                    <p>各行が使った値をその後ろに描画し、ステップで変わったものは専用の色で示し、メソッドが返した値と、前回の停止からの各停止の時間を、ウォッチを設定せずに表示します。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>現在の位置</h3>
+                    <p>ユーザーのコード外のフレームは 1 行にまとめられ、停止が発生したスレッドには印が付き、各プログラムのタブは実行中か一時停止中かを示します。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>マークとピン留め</h3>
+                    <p>[オブジェクトのマーク] は値に ID を付け、停止やフレームをまたいで追跡できるようにし、エディターにピン留めした値は停止するたびに更新されます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>バイト単位まで</h3>
+                    <p>メモリ タブは、アドレスまたは変数が指す場所のバイトを、変更に印を付けて、データ インスペクターの横に表示します。モジュール ウィンドウは読み込まれたものを、そのシンボルとバージョンとともに一覧表示します。</p>
+                
+</div>
+
+            </div>
+        </section>
+
+        <section id="everywhere">
+            <h2>.NET が実行されるどこでも 1 つのデバッガー</h2>
+            <p class="intro">Passenger のデバッガーは、ランタイムの ICorDebug と .NET のブラウザー デバッグ プロキシ上に構築された独自のもので、以下のそれぞれで同じように動作します。</p>
+            <div class="grid">
+                <div class="card">
+    <h3>デバッグ中のホット リロード</h3>
+                    <p>一時停止中でも実行中でもコードを編集すると、ホット リロードがそれをプログラムに組み込み、変更されたコードでも停止とローカルは正しく扱われます。適用できない編集は理由とともに一覧表示されます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>コンテナーと Aspire</h3>
+                    <p>Compose ファイル、Dockerfile、Aspire AppHost のすべての .NET サービスを、そのコンテナー内で、それぞれのタブでデバッグします。<a href="/ja/containers">コンテナーと Aspire</a>。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>携帯電話と Mac</h3>
+                    <p>.NET 11 以降の .NET MAUI、Android、iOS のアプリを、デバイス、エミュレーター、iOS シミュレーター、Mac 自体で。そこでもホット リロードが使えます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>ブラウザー</h3>
+                    <p>Blazor WebAssembly のコンポーネントは、サーバーのコードの横のタブで、ブラウザー内で停止します。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>32 ビット プログラム</h3>
+                    <p>Windows の x64 と Arm64 では、x86 プログラムもほかと同様にデバッグでき、ブレークポイント、ステップ、ローカル、ホット リロードも使えます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>コーディング エージェント</h3>
+                    <p>エージェントは Passenger の <a href="/ja/agents">MCP サーバー</a>を通じて、ブレークポイントを設定し、前後にステップし、停止位置で実行されないコードと取得されたスナップショットを読み取ります。</p>
+                
+</div>
+
+            </div>
+        </section>
+
+        <section id="limits">
+            <h2>知っておくと便利なこと</h2>
+            <ul class="limits">
+                <li><strong>最新の .NET。</strong> Passenger がデバッグするのは、.NET 8 以降の .NET の CoreCLR ランタイム上のプログラムと、Blazor の WebAssembly です。.NET Framework と Mono は Passenger の対象外です。</li>
+                <li><strong>記録</strong>が保持するのは、Passenger がこのマシンで開始するプログラムの、マイ コードのみが数えるユーザー自身のコードの呼び出しで、フレームワークが内部で行うすべての呼び出しではありません。実行中にアタッチしたもの、ホット リロードありで実行したもの、コンテナー内、デバイス、シミュレーター、Mac Catalyst で実行したもの、Azure Functions のワーカー、独自の .NET プロファイラーを読み込むものは何も記録せず、タイムラインはその理由を示します。レコーダーが読み込まれなかった場合も同様です。</li>
+                <li><strong>この先のコード</strong>は、停止中のメソッドのステートメントの開始から読み取られ、結果を読み取れない最初の呼び出しより先には進みません。</li>
+                <li><strong>32 ビットのデバッガー</strong>は、初めて 32 ビット プログラムをデバッグするときに 1 回 (約 33&nbsp;MB) ダウンロードされ、リリースのチェックサムで検証されます。</li>
+            </ul>
+        </section>
+    </div>
+</main>
+<footer>
+    <div class="wrap">
+        <p>Passenger は MIT ライセンスの無料オープンソースです。</p>
+        <p class="machine-made">このページは機械翻訳されています。<a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">改善にご協力ください</a>。</p>
+        <nav aria-label="その他">
+            <a href="/ja/">ホーム</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/ja/debugging">デバッグ</a>
+            <a href="/ja/databases">DB デッキ</a>
+            <a href="/ja/designers">デザイナー</a>
+            <a href="/ja/languages">言語</a>
+            <a href="/ja/godot">Godot</a>
+            <a href="/ja/containers">コンテナーと Aspire</a>
+            <a href="/ja/agents">エージェント</a>
+            <a href="/ja/linux">Linux</a>
+            <a href="/ja/accessibility">アクセシビリティ</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">ライセンス</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">サードパーティの通知</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>

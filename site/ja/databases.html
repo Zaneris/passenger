@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>DB デッキ: C# IDE、Passenger の無料のデータベース ツール</title>
+    <meta name="description" content="SQL Server、PostgreSQL、MySQL、SQLite、MongoDB、Redis、DynamoDB など (Azure と AWS のものを含む) を、無料のオープンソース .NET IDE で参照、クエリ、編集。"/>
+    <link rel="canonical" href="https://passenger-ide.net/ja/databases"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/databases"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/databases"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/databases"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/databases"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/databases"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/databases"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/databases"/>
+    <link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/databases"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/databases"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/databases"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/databases"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="ja_JP"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/ja/databases"/>
+    <meta property="og:title" content="DB デッキ: C# IDE、Passenger の無料のデータベース ツール"/>
+    <meta property="og:description" content="SQL Server、PostgreSQL、MySQL、SQLite、MongoDB、Redis、DynamoDB など (Azure と AWS のものを含む) を、無料のオープンソース .NET IDE で参照、クエリ、編集。"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/ja/social-4d0c7b5f.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger のデバッガーでブレークポイントに停止した C# コード。値から実行されないとわかるコードが灰色表示され、この先の値が横に表示されています。その隣に「ステップ バック デバッグ。C# と .NET のための無料の IDE。」の文字"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="DB デッキ: C# IDE、Passenger の無料のデータベース ツール"/>
+    <meta name="twitter:description" content="SQL Server、PostgreSQL、MySQL、SQLite、MongoDB、Redis、DynamoDB など (Azure と AWS のものを含む) を、無料のオープンソース .NET IDE で参照、クエリ、編集。"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/ja/social-4d0c7b5f.png"/>
+    <meta name="twitter:image:alt" content="Passenger のデバッガーでブレークポイントに停止した C# コード。値から実行されないとわかるコードが灰色表示され、この先の値が横に表示されています。その隣に「ステップ バック デバッグ。C# と .NET のための無料の IDE。」の文字"/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">まだリリースはありません: Passenger は開発の初期段階です。最初のリリースまでは、ソースからビルドできます。</span>
+        <span data-word="howToBuild">ビルド方法</span>
+        <span data-word="linuxNoRelease">まだリリースがないため、これらの手順は最初の Linux ビルドが出たときのためのものです。</span>
+        <span data-word="notReleased">未リリース</span>
+        <span data-word="primaryNoRelease">まだリリースはありません。Passenger は現在ソースからビルドできます。</span>
+        <span data-word="released">Passenger {tag}、{date} リリース。</span>
+        <span data-word="releaseNotes">リリース ノート</span>
+        <span data-word="notIn">{tag} にはありません</span>
+        <span data-word="linuxNotIn">{tag} には Linux ビルドがないため、これらの手順はそれが出たときのためのものです。</span>
+        <span data-word="downloadFor">ダウンロード <small>{label} 用</small></span>
+        <span data-word="linuxNext">その後、<a href="/ja/linux">Linux へのインストール方法</a>を参照してください。<a href="#download">ほかのシステム</a>。</span>
+        <span data-word="otherSystems"><a href="#download">ほかのシステムとアーキテクチャ</a></span>
+        <span data-word="armOrX64">Snapdragon など Arm プロセッサ搭載の PC には Arm64、Intel や AMD 搭載の PC には x64。どちらかは [設定] の [システム] の [バージョン情報] でわかります。<a href="#download">ほかのシステム</a></span>
+        <span data-word="copy">コピー</span>
+        <span data-word="copied">コピーしました</span>
+        <span data-word="selectAndCopy">選択してコピー</span>
+        <span data-word="copyCommand">コマンドのコピー</span>
+        <span data-word="copyPath">{label} のパスのコピー</span>
+    </template>
+
+
+</head>
+<body>
+<a class="skip" href="#main">コンテンツへスキップ</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/ja/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
+        <nav aria-label="ページ">
+            <a class="wide" href="/ja/">ホーム</a>
+            <a class="wide" href="#databases">データベース</a>
+            <a class="wide" href="#sql">SQL とデータ</a>
+            <a class="wide" href="#tied">アプリのデータベース</a>
+            <a href="/ja/#download">ダウンロード</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">言語: </span><span class="name">日本語</span></summary>
+            <ul>
+                <li><a href="/databases" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/databases" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/databases" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/databases" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/databases" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/databases" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/zh-Hans/databases" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/ja/databases" hreflang="ja" lang="ja" aria-current="true">日本語</a></li>
+                <li><a href="/hi/databases" hreflang="hi" lang="hi">हिन्दी</a></li>
+                <li><a href="/pa/databases" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
+            </ul>
+        </details>
+
+    </div>
+</header>
+
+
+
+
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">DB デッキ</p>
+            <h1>データベースをコードの横に</h1>
+            <p class="lede">DB デッキは Passenger のデータベース ツールです: 使っているデータベース (クラウドのものも) に接続し、スキーマを参照し、ライブのデータベースからの補完付きで SQL を書き、そのデータを読んで編集できます。別のツールも別のライセンスも不要です。アプリが既に使っている接続を見つけます。Windows、macOS、Linux で使える無料のオープンソースです。</p>
+            <div class="actions">
+                <a class="button primary" href="/ja/#download">Passenger をダウンロード</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">0.5.0 の新機能</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/ja/db-deck-light.webp" width="2400" height="1500"/>
+        <img src="/images/ja/db-deck-dark.webp" width="2400" height="1500" fetchpriority="high" alt="Passenger の DB デッキ。API の SQLite データベースが appsettings.json の接続文字列から見つかり、右のツリーで Plants と Waterings のテーブルとともに開かれ、Plants テーブルの行がエディターのタブの間のグリッドに、追加、削除、フィルター、送信のためのグリッドのツールとともに表示されています"/>
+    </picture>
+</figure>
+
+
+        <section id="databases">
+            <h2>一般的なすべてのデータベース</h2>
+            <p class="intro">それぞれ Passenger が同梱するオープンソースのドライバーを通じて接続し、インストールは不要です。要求するまで何も接続せず、パスワードはファイルではなくシステムの資格情報ストアに保持されます。</p>
+            <div class="grid">
+                <div class="card">
+    <h3>リレーショナル</h3>
+                    <p>SQLite、PostgreSQL、SQL Server、MySQL、MariaDB。それぞれの方言に応じた色分け、補完、チェック。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>分析</h3>
+                    <p>データベース ファイルやフォルダー内の Parquet と CSV のファイルを開く DuckDB、ClickHouse、Snowflake、Amazon Redshift。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Azure</h3>
+                    <p>Azure SQL Database と Managed Instance、Azure Database for PostgreSQL と MySQL。サインインしたサブスクリプションから見つけ、Entra ID で接続します。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>AWS</h3>
+                    <p>PostgreSQL、MySQL、SQL Server の RDS と Aurora。IAM 認証または AWS プロファイルの Secrets Manager シークレットで接続します。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>ドキュメントとキー</h3>
+                    <p>グリッドの横の JSON ツリーとしての Cosmos DB と MongoDB のドキュメント、型ごとの Redis のキーとその有効期間、PartiQL による DynamoDB、CQL による Cassandra。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>安全な経路</h3>
+                    <p>クライアント証明書付きの SSL と、ssh と同様に <code>ssh-agent</code> と <code>~/.ssh/config</code> を読み込む、踏み台経由の SSH トンネル。</p>
+                
+</div>
+
+            </div>
+        </section>
+
+        <section id="sql">
+            <h2>SQL とデータを、きちんと</h2>
+            <div class="grid two">
+                <div class="card">
+    <h3>スキーマを知っているコンソール</h3>
+                    <p>接続ごとのコンソール。入力に合わせてライブのスキーマに照らして補完とチェックを行い、<code>.editorconfig</code> でフォーマットし、パラメーターを尋ね、複数の結果セットを表示し、検索できる履歴を持ちます。<code>.sql</code> ファイルはエクスプローラーから実行できます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>送信して反映する編集</h3>
+                    <p>テーブルの行はファイルの間に開き、並べ替え、フィルター、ページ送りができます。編集、追加、削除した行は、1 つのトランザクションで送信するまで保留され、コンソールは手動または自動でコミットします。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>実行計画とスキーマ</h3>
+                    <p>ツリーとして描画される実行計画、各オブジェクトの DDL の表示と書き込み、ツリー内のトリガー、あるスキーマを別のスキーマに合わせるステートメントを書くスキーマの比較、ズーム、パン、配置ができるエンティティ リレーションシップ図。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>本番環境を保護</h3>
+                    <p>接続を読み取り専用、または本番としてマークすると、データを変更するステートメントの前に確認します。SQL Server の読み込みは、可能な場合はサーバー側でも読み取り専用に保たれます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>データの入出力</h3>
+                    <p>結果やテーブルを CSV、JSON、SQL INSERT としてエクスポートし、CSV や JSON のファイルを列を対応付けてテーブルにインポートし、どれもコピーできます。</p>
+                
+</div>
+
+                <div class="card">
+    <h3>エージェントは読み取り専用</h3>
+                    <p>Passenger の <a href="/ja/agents">MCP サーバー</a>を通じて、コーディング エージェントは接続を一覧表示し、スキーマを読み、クエリを実行できますが、データを変更するステートメントと、エージェントがファイルに書いた接続は、ユーザー自身が接続するまで拒否されます。</p>
+                
+</div>
+
+            </div>
+        </section>
+
+        <section id="tied">
+            <h2>アプリのデータベースを検出</h2>
+            <div class="feature flip">
+                <div class="text">
+                    <p>DB デッキは、プロジェクトが読み込む接続文字列を <code>appsettings.json</code>、ユーザー シークレット、実行構成から、そして Compose や Aspire の実行が開始するすべてのデータベースを実行中に割り当てられたポートで一覧表示し、それらのファイルが変わると再度検出します。</p>
+                    <p>移行のデータベースは移行ウィンドウから開き、リクエスト ウィンドウのリクエストの SQL はその接続のコンソールで開くため、アプリが実行したものを 1 クリックで自分で実行できます。</p>
+                    <a class="more" href="/ja/#web">リクエスト、SQL、移行</a>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/requests-light.webp" width="2400" height="1500"/>
+        <img src="/images/requests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="実行中の ASP.NET Core API を追跡する Passenger のリクエスト ウィンドウ。各 GET /plants/thirsty リクエストに N+1 の印が付き、繰り返された SQL クエリにはその読み込みと時間が示されています"/>
+    </picture>
+</figure>
+
+            </div>
+        </section>
+
+        <section id="limits">
+            <h2>知っておくと便利なこと</h2>
+            <ul class="limits">
+                <li><strong>DuckDB のエンジン</strong>は、初めて DuckDB データベースを開くときに Passenger 自身のリリースから 1 回ダウンロードされ、リリースのチェックサムで検証されます。</li>
+                <li><strong>SQLite と DuckDB</strong> は Passenger の中で実行されるため、開いているフォルダーに制限されます: その外のファイル、信頼する前のファイル、ネットワーク、拡張機能は使えません。</li>
+                <li><strong>クラウドのサインイン</strong>には Azure と AWS 自身のサインイン フローと AWS プロファイルを使います。Passenger はクラウドのコマンド ラインを実行しません。</li>
+            </ul>
+        </section>
+    </div>
+</main>
+<footer>
+    <div class="wrap">
+        <p>Passenger は MIT ライセンスの無料オープンソースです。</p>
+        <p class="machine-made">このページは機械翻訳されています。<a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">改善にご協力ください</a>。</p>
+        <nav aria-label="その他">
+            <a href="/ja/">ホーム</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/ja/debugging">デバッグ</a>
+            <a href="/ja/databases">DB デッキ</a>
+            <a href="/ja/designers">デザイナー</a>
+            <a href="/ja/languages">言語</a>
+            <a href="/ja/godot">Godot</a>
+            <a href="/ja/containers">コンテナーと Aspire</a>
+            <a href="/ja/agents">エージェント</a>
+            <a href="/ja/linux">Linux</a>
+            <a href="/ja/accessibility">アクセシビリティ</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">ライセンス</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">サードパーティの通知</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>
