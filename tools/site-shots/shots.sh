@@ -587,6 +587,7 @@ scene() {
             game_ready
             solution="$game" shot "$name" "$theme" --file Greenhouse.cs --caret 1:1 --key "meta+shift+F12" \
                 --click-name ProfileButton --wait 40000 --click 1002,497 --wait 15000 \
+                --key "meta+shift+A" --type "Hide Side Windows" --key enter --wait 1000 \
                 --drag 700,444,700,160 --wait 1000 --drag 332,316,1147,316 --wait 4000 --click 600,470 \
                 --key end --key up --key right --key down --key down --key down --key up --key up \
                 --wait 500 --key enter --wait 2000 --hover 600,100 ;;
