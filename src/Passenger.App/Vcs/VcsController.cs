@@ -2445,6 +2445,19 @@ public sealed class VcsController : IDisposable
         }
     }
 
+    /// <summary>Back from another program, the open files take what was written to them meanwhile as
+    /// <see cref="ReloadOpenFiles"/> would, but read off the window's thread and only where a file's length or time moved
+    /// (<see cref="OpenDocument.TakeDiskTextAsync"/>): read on that thread, every open file would hold the window as it
+    /// comes back, on Windows long enough for a click on the taskbar to restore it to be refused.</summary>
+    public void TakeOpenFilesFromDisk()
+    {
+        UiThread.Check();
+        foreach (OpenDocument document in documents.Keys.Where(d => d.HoldsText))
+        {
+            IdeErrors.Observe(document.TakeDiskTextAsync(CancellationToken.None));
+        }
+    }
+
     /// <summary>The open files take their text from disk again where something else changed it and they have no
     /// unsaved changes. A preview, with no text, is decoded again only when the folder watcher hears its file change.</summary>
     public void ReloadOpenFiles()

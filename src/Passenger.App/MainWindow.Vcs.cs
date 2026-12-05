@@ -116,7 +116,7 @@ public partial class MainWindow
         // Back from another program, the open files take what it changed on disk, and Git is read again.
         Activated += (_, _) =>
         {
-            session.Vcs.ReloadOpenFiles();
+            session.Vcs.TakeOpenFilesFromDisk();
             IdeErrors.Observe(session.Vcs.RefreshAsync());
         };
     }
