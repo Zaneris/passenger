@@ -30,6 +30,23 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-12-05
 
+- `GodotEditorCompletionTests`' `An_open_godot_editors_unsaved_names_complete_until_it_ends`, step 1, CI 47494119961
+  (Windows report shard 4), at bd51f7654: "The process cannot access the file '…godot-editor-…-editor.log' because it is
+  being used by another process". **The test**: its wait for the editor's input action built its failure's words at every
+  ask, reading the log Godot's editor holds open for writing with a reader that shared no writes, which Windows refuses;
+  it reads the log sharing writes, and builds those words only once the wait has run out (375b06ec0).
+- `BuildRunTests`' `Hot_Reload_and_dotnet_watch_follow_each_save_and_wait_for_a_change_that_builds`, step 1, CI
+  47494119961 (Windows report shard 3), at bd51f7654: "Waited 300 s for the Run window's Rerun to run the program under
+  dotnet watch again", the Run window showing the program ending on "The process cannot access the file '…program.pid'".
+  **The test**: Rerun ran the program again, and its first line's write of its id met the test's poll of that file open
+  sharing reads alone, which on Windows refuses a writer, so the program ended and dotnet watch waited for a change;
+  Processes.ReadId reads sharing writes (051d4ab25).
+- `GameWindowsTests`, CI 47494119961 (Windows report shard 3), at bd51f7654: "its middle F0F0F0 … Static "Over the game"".
+  **The IDE**: where Windows.Graphics.Capture gave no picture of the stopped game's window (the runner's Windows Server
+  2025 with no GPU; the Windows VM's gives the game's green), the screen read stood in and took the window over the
+  game's place, the test's cover, as the game's picture; the screen is now read only where no window stands over the
+  place, else the pane shows none and says so, and the capture's refusal is said with its HRESULT, which the test writes
+  to its output, holding a picture to the game's green or a refusal to being said (459e46b40).
 - `BuildRunTests`' `The_gates_builds_and_runs_hold_as_one_flow`, step 11, CI 47478022144 (macOS gate shard 2), at
   c12b823b4: "The Run window showed 7 rows", and on Windows gate shard 2 "Range: (80 - 86) Actual: 78". **The test**:
   since every console wraps its long lines (5a17d5a07), the step's stack frames, written as the IDE's own lines and so
