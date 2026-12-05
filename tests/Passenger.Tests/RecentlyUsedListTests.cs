@@ -17,19 +17,20 @@ public sealed class RecentlyUsedListTests
 
     private static readonly RecentlyUsed.Program Installed = new("io.github.zaneris.passenger", "\"/opt/passenger/passenger\" %f");
 
-    /// <summary>A text editor's bookmark as GLib writes one.</summary>
-    private const string TextEditors = """
+    /// <summary>A text editor's bookmark as GLib writes one, used a day ago, well within the 30 days the desktop keeps one
+    /// (<c>STAMP</c> its moment).</summary>
+    private const string TextEditorsAt = """
         <?xml version="1.0" encoding="UTF-8"?>
         <xbel version="1.0"
               xmlns:bookmark="http://www.freedesktop.org/standards/desktop-bookmarks"
               xmlns:mime="http://www.freedesktop.org/standards/shared-mime-info"
         >
-          <bookmark href="file:///home/me/notes.txt" added="2026-11-01T10:00:00.000000Z" modified="2026-11-01T10:00:00.000000Z" visited="2026-11-01T10:00:00.000000Z">
+          <bookmark href="file:///home/me/notes.txt" added="STAMP" modified="STAMP" visited="STAMP">
             <info>
               <metadata owner="http://freedesktop.org">
                 <mime:mime-type type="text/plain"/>
                 <bookmark:applications>
-                  <bookmark:application name="org.gnome.TextEditor" exec="&apos;gnome-text-editor %u&apos;" modified="2026-11-01T10:00:00.000000Z" count="1"/>
+                  <bookmark:application name="org.gnome.TextEditor" exec="&apos;gnome-text-editor %u&apos;" modified="STAMP" count="1"/>
                 </bookmark:applications>
               </metadata>
             </info>
@@ -45,7 +46,8 @@ public sealed class RecentlyUsedListTests
             Assert.Skip("freedesktop's recently used list names its files by POSIX paths, which Windows has none of");
         }
         string file = Path.Combine(TestFolders.Create("recently-used-"), "recently-used.xbel");
-        File.WriteAllText(file, TextEditors);
+        string stamp = DateTimeOffset.UtcNow.AddDays(-1).UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.ffffff'Z'", System.Globalization.CultureInfo.InvariantCulture);
+        File.WriteAllText(file, TextEditorsAt.Replace("STAMP", stamp, StringComparison.Ordinal));
         string state = TestFolders.Create("recently-used-state-");
         string solution = TestFolders.Write(PathNames.Canonical(TestFolders.Create("recently-used-game-")), "Game.slnx", "<Solution />\n");
         string shop = PathNames.Canonical(TestFolders.Create("recently-used-shop-"));

@@ -3195,7 +3195,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             window.Perform(AppActions.ShowNuGet);
             // Read as files: the run's own nuget.config above the folder clears the machine's feed from those in effect.
             Ui.Landed(() => window.NuGet.PackageSources.Files.Count > 0, "the package sources read");
-            Ui.Click(((Panel)window.NuGet.Tabs).Children.OfType<ToggleButton>().Single(t => (string?)t.Content == "Sources"), settle: false);
+            Ui.Click(((Passenger.App.ToolWindows.ToolTabs.Strip<string>)window.NuGet.Tabs)["Sources"], settle: false);
             Ui.WaitFor(() => window.NuGet.ShowsSources && window.NuGet.Sources.Files.Any(f => f.Place == Passenger.Packages.ConfigPlace.Machine),
                 () => $"the Sources tab with the machine's nuget.config, where it lists [{string.Join(", ", window.NuGet.Sources.Files.Select(f => $"{f.Path} ({f.Place})"))}]");
             Passenger.Packages.ConfigFile file = window.NuGet.Sources.Files.Single(f => f.Place == Passenger.Packages.ConfigPlace.Machine);

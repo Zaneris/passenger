@@ -449,7 +449,8 @@ public abstract class NuGetFeedsFolder : IDisposable
 
     protected static void ShowSources(NuGetView nuget)
     {
-        ToggleButton tab = ((Panel)nuget.Tabs).Children.OfType<ToggleButton>().Single(t => (string?)t.Content == "Sources");
+        // By its key, wherever the header lays the strip's tabs.
+        ToggleButton tab = ((Passenger.App.ToolWindows.ToolTabs.Strip<string>)nuget.Tabs)["Sources"];
         Ui.Click(tab, settle: false);
         Ui.Landed(() => nuget.ShowsSources && nuget.Sources.Files.Count > 0, "the Sources tab with the folder's nuget.config files");
     }
