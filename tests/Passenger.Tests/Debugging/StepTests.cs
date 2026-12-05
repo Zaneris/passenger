@@ -287,7 +287,7 @@ public class StepTests(ITestOutputHelper testOutputHelper)
     /// <summary>A step over an await stops at its next line though its thread's leaving is told only with the step's
     /// end; a step out of a web app's handler, sync or async, or off a handler a managed loop calls, lets the program
     /// run on so later requests never stop where no breakpoint is; a step off a lambda a library calls lands in its
-    /// next call or the pipeline's next lambda.</summary>
+    /// next call or the pipeline's next lambda, and off a getter it calls from the user's code back in that code.</summary>
     [Fact]
     public async Task A_step_off_a_handler_or_lambda_a_framework_calls_lets_the_program_run_on_and_an_await_stops_at_its_next_line()
     {
@@ -297,6 +297,7 @@ public class StepTests(ITestOutputHelper testOutputHelper)
         await Flow.StepApartAsync<StepTests>("a step out of an async handler whose end calls the next on its thread lets the program run on", () => new StepTests(testOutputHelper), t => t.A_step_out_of_an_async_handler_whose_end_calls_the_next_on_its_thread_lets_the_program_run_on());
         await Flow.StepApartAsync<StepTests>("a step off a handler a managed loop calls lets the program run on so its call for the next input never stops", () => new StepTests(testOutputHelper), t => t.A_step_off_a_handler_a_managed_loop_calls_lets_the_program_run_on_so_its_call_for_the_next_input_never_stops());
         await Flow.StepApartAsync<StepTests>("a step off a lambda a library calls lands in its next call or the pipeline's next lambda", () => new StepTests(testOutputHelper), t => t.A_step_off_a_lambda_a_library_calls_lands_in_its_next_call_or_the_pipelines_next_lambda());
+        await Flow.StepApartAsync<StepTests>("a step off a getter a library calls from the user's code comes back there as the library returns", () => new StepTests(testOutputHelper), t => t.A_step_off_a_getter_a_library_calls_from_the_users_code_comes_back_there_as_the_library_returns());
     }
 
     /// <summary>The engine holds the yield back as the runtime once did under load: the thread runs on past it, its step
@@ -473,6 +474,40 @@ public class StepTests(ITestOutputHelper testOutputHelper)
             Assert.True(landed.Reason == StopReasons.Step && (landing == 0 ? read.Contains("Turns.Run", StringComparison.Ordinal) : (stop == landing || stop == landing - 1) && read == value),
                 $"A step off the lambda at line {line} should have landed in {where}{(landing == 0 ? "" : $" at line {landing}, {name} reading {value}")}; "
                 + $"it stopped for {landed.Reason} at line {stop} in {top.Name}{(name is null ? "" : $", {name} reading {read}")}. The engine's account:\n{StepAccount(host.EngineLog())}");
+        }
+    }
+
+    /// <summary>A record's getter a library's walk calls from the user's code, stepped into from there and stepped off by
+    /// Step Into, then by Step Over: each comes back to that code as the walk returns, as a step out does, listing what the
+    /// walk returned, never lost to the walk's call of the next getter, which runs on as a later turn of what called the
+    /// first would from a getter stopped at by a breakpoint (#2681).</summary>
+    private async Task A_step_off_a_getter_a_library_calls_from_the_users_code_comes_back_there_as_the_library_returns()
+    {
+        string source = Debuggees.Source(Cases, "Program.cs");
+        int written = Debuggees.Line(Cases, "string written = Walker.Write(order);");
+        int getter = Debuggees.Line(Cases, "public sealed record Order(string Id, int Count)");
+        foreach ((string off, Func<DebugSession, int, Task<DebugSession>> step) in new (string, Func<DebugSession, int, Task<DebugSession>>)[]
+        {
+            ("Step Into", (host, thread) => host.StepInAsync(thread)),
+            ("Step Over", (host, thread) => host.StepOverAsync(thread)),
+        })
+        {
+            await using DebugSession host = DebugSession.ForLaunch(testOutputHelper);
+            await host.InitializeAsync().LaunchAsync(Debuggees.Program(Cases), stopAtEntry: false, justMyCode: true, arguments: ["walks"]).WaitForInitializedEvent();
+            await host.BreakpointsAsync([written], source).ConfigurationDoneAsync();
+            int thread = (await host.WaitForStoppedEvent()).ThreadId!.Value;
+            await host.ClearBreakpointsAsync(source);
+            StoppedEvent into = await host.StepInAsync(thread).WaitForStoppedEvent();
+            Assert.Equal((StopReasons.Step, getter), (into.Reason, into.ReadStopInfo().line));
+
+            (StoppedEvent? back, string output) = await step(host, thread).WaitForStopOrEnd();
+            Assert.True(back is { Reason: StopReasons.Step } && back.ReadStopInfo().line == written,
+                $"{off} off the getter stepped into from Walks.Run {(back is null ? $"ran the program to its end:\n{output}" : $"stopped for {back.Reason} at line {back.ReadStopInfo().line}")}, "
+                + $"where it should have come back to Run at line {written} as the walk returned. The engine's account:\n{StepAccount(host.EngineLog())}");
+            DapVariable returned = (await host.LocalsAsync(back!))[0];
+            Assert.Equal(("Write() returned", "\"A-1,6\""), (returned.Name, returned.Value));
+            (StoppedEvent? after, string rest) = await host.ContinueAsync().WaitForStopOrEnd();
+            Assert.True(after is null && rest.Contains("walked A-1,6", StringComparison.Ordinal), $"Let go after {off}, the program did not run on to its end: {rest}");
         }
     }
 

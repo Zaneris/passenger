@@ -676,8 +676,15 @@ public partial class ManagedDebugger
         if (_unwinding is { Guard: { } unwound } following && stepCompleteEventArgs.Stepper == unwound)
         {
             FollowUnwinding(corThread, following);
-            Continue(clearVariables: false);
-            return;
+            if (!following.CarriesStep || following.Guard is not null)
+            {
+                _stepper = following.CarriesStep ? following.Guard : _stepper;
+                Continue(clearVariables: false);
+                return;
+            }
+            // The step the guard carried is back in the user's code: it stops here, as a step out does.
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The step on thread {corThread.Id} is back in the user's code below the frame it went from: it stops here"));
+            _unwinding = null;
         }
         if (_returnGuard is ({ } guard, { } guarded, bool runsOn) && _stepper is { } lost && guarded == lost && stepCompleteEventArgs.Stepper == guard)
         {
@@ -704,9 +711,19 @@ public partial class ManagedDebugger
         }
         if (_unwinding is { } unwinding && unwinding.Thread == corThread.Id && LaterTurn(corThread, unwinding) is { } through)
         {
+            stepCompleteEventArgs.Stepper.TryDeactivate();
+            if (unwinding.Guard is { } carrier && ReturnsWhereSteppedIn(corThread))
+            {
+                _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The step on thread {corThread.Id} reaches the user's code through a new call of {through}, which it had returned from: ")
+                    + "a later turn of what called its frame, which was stepped into from the user's code below, so the step goes on to that code as a step out of it does");
+                unwinding.CarriesStep = true;
+                _stepper = carrier;
+                EndReturnWatch();
+                Continue(clearVariables: true);
+                return;
+            }
             _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The step on thread {corThread.Id} reaches the user's code through a new call of {through}, which it had returned from: ")
                 + "a later turn of what called its frame, not the step's, so the program runs on");
-            stepCompleteEventArgs.Stepper.TryDeactivate();
             _stepper = null;
             EndStepForStop();
             EndReturnWatch();

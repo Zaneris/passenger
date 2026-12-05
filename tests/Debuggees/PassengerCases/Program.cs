@@ -187,6 +187,11 @@ if (args is ["named main"])
 	Threads.Run();
 	return;
 }
+if (args is ["walks"])
+{
+	Walks.Run();
+	return;
+}
 Wrapper.CallWithCatch(() => throw new InvalidOperationException("thrown in user code"));
 Attributed.StepThrough();
 Attributed.NonUser();
@@ -1286,5 +1291,36 @@ internal sealed class UnreadMessageException(string how, string message, Excepti
 			Thread.Sleep(Timeout.Infinite);
 			return how;
 		}
+	}
+}
+
+// A library's walk of a record's properties from the user's code, as a serializer's is: a frame of its own reads each
+// property in turn through a method it calls for each, so a step off the first getter meets that method's call of the next.
+internal static class Walks
+{
+	public static void Run()
+	{
+		Order order = new("A-1", 3);
+		string written = Walker.Write(order);
+		Console.WriteLine($"walked {written}");
+	}
+
+	public sealed record Order(string Id, int Count)
+	{
+		public int Doubled
+		{
+			get
+			{
+				return Count * 2;
+			}
+		}
+	}
+
+	[DebuggerNonUserCode]
+	private static class Walker
+	{
+		public static string Write(Order order) => $"{Read(order, 0)},{Read(order, 1)}";
+
+		private static object Read(Order order, int which) => which == 0 ? order.Id : order.Doubled;
 	}
 }

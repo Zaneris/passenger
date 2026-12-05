@@ -469,6 +469,7 @@ public partial class ManagedDebugger
             throw new DebuggerException(DebuggerWords.FrameLeftForCall);
         }
         ForgetReturnedValues();
+        BeginPersonsStep(thread);
         ICorDebugFunctionBreakpoint breakpoint = plan.Module.Module.GetFunctionFromToken(plan.MethodToken).ILCode.CreateBreakpoint(plan.EntryOffset);
         breakpoint.Activate(true);
         _smartStep = new SmartStep(plan, breakpoint);

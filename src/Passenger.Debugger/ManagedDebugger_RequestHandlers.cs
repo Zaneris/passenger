@@ -557,6 +557,7 @@ public partial class ManagedDebugger
         _forcing = force;
         ForgetReturnedValues();
         _stepBegan = null;
+        BeginPersonsStep(thread);
         if (StepsAfterEvaluation(threadId, type))
         {
             Continue(clearVariables: true);
