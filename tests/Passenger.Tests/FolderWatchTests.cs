@@ -60,10 +60,10 @@ public sealed class FolderWatchTests : IDisposable
     }
 
     /// <summary>Changes the platform's watcher lost (an error, an overflow, nothing heard, Git's watch failing) are
-    /// found again, as the watcher looks again or the window comes in front; Linux's way, a watch for each folder from
-    /// a pool with a limit, leaves build output, dependencies and Git's objects unwatched and says once how to raise
-    /// the limit when it runs out; and the system's watchers are shared and given back as windows come and
-    /// go.</summary>
+    /// found again, as the watcher looks again or the window comes in front, an open file's text read off the window's
+    /// thread; Linux's way, a watch for each folder from a pool with a limit, leaves build output, dependencies and Git's
+    /// objects unwatched and says once how to raise the limit when it runs out; and the system's watchers are shared and
+    /// given back as windows come and go.</summary>
     [AvaloniaFact]
     public void Changes_the_watcher_lost_are_found_and_linuxs_watches_stay_within_their_limit()
     {
@@ -71,6 +71,7 @@ public sealed class FolderWatchTests : IDisposable
         Flow.StepApart<FolderWatchTests>("changes an overflow lost are found by listing again the folders they changed", t => t.Changes_an_overflow_lost_are_found_by_listing_again_the_folders_they_changed(OperatingSystem.IsLinux()));
         Flow.StepApart<FolderWatchTests>("files made and deleted unheard are found once the watcher looks again", t => t.Files_made_and_deleted_unheard_are_found_once_the_watcher_looks_again(OperatingSystem.IsLinux()));
         Flow.StepApart<FolderWatchTests>("files made and deleted while the watcher heard nothing are found once the window comes in front", t => t.Files_made_and_deleted_while_the_watcher_heard_nothing_are_found_once_the_window_comes_in_front(OperatingSystem.IsLinux()));
+        Flow.StepApart<FolderWatchTests>("an open file written while the window was behind is taken as it comes back reading nothing on its thread", t => t.An_open_file_written_while_the_window_was_behind_is_taken_as_it_comes_back_reading_nothing_on_its_thread());
         Flow.StepApart<FolderWatchTests>("a branch switched while Git's watcher heard nothing is read once its watch fails", t => t.A_branch_switched_while_gits_watcher_heard_nothing_is_read_once_its_watch_fails(OperatingSystem.IsLinux()));
         Flow.StepApart<FolderWatchTests>("watching each folder as on Linux leaves build output dependencies and Git's objects unwatched and follows new folders", t => t.Watching_each_folder_as_on_Linux_leaves_build_output_dependencies_and_gits_objects_unwatched_and_follows_new_folders());
         Flow.StepApart<FolderWatchTests>("running out of inotify watches is one IDE error saying how to raise the limit", t => t.Running_out_of_inotify_watches_is_one_ide_error_saying_how_to_raise_the_limit());
@@ -780,6 +781,68 @@ public sealed class FolderWatchTests : IDisposable
         window.Close();
 
         bool Listed(Passenger.Vcs.ChangeKind kind, string relative) => window.Vcs.Changes.Any(c => c.Kind == kind && PathNames.Same(c.Path, Path.Combine(folder, relative)));
+    }
+
+    /// <summary>An open file another program wrote in place while the window was behind it, which moves no folder's stamp
+    /// and which the watcher never heard, is taken as the window comes back in front, nothing left unsaved; and coming back
+    /// costs the window's thread what it costs with a small file open where a large one is open too, as the open files are
+    /// read off it. Read there, every open file held the window as it came back, on Windows long enough for a click on the
+    /// taskbar to restore it to be refused.</summary>
+    private void An_open_file_written_while_the_window_was_behind_is_taken_as_it_comes_back_reading_nothing_on_its_thread()
+    {
+        const int Large = 2 * 1024 * 1024;
+        const string Filler = "a line of filler, the same on every line of the file\n";
+        string filler = string.Concat(Enumerable.Repeat(Filler, Large / Filler.Length + 1));
+        Write("Small.txt", "small\n");
+        Write("Large.txt", filler);
+        MainWindow window = Open(languageServer: false);
+        int activated = 0;
+        window.Activated += (_, _) => activated++;
+        try
+        {
+            window.OpenFile(Path.Combine(folder, "Small.txt"));
+            Ui.Settle();
+            long few = ComingBack();
+            window.OpenFile(Path.Combine(folder, "Large.txt"));
+            OpenDocument large = window.EditorArea.Active!;
+            window.OpenFile(Path.Combine(folder, "Small.txt"));
+            Ui.Settle();
+            long many = ComingBack();
+            TestContext.Current.TestOutputHelper?.WriteLine($"Coming back in front allocated {few:N0} bytes on the window's thread with Small.txt open, {many:N0} with Large.txt too");
+            Assert.True(many < few + Large,
+                $"Coming back in front with a 2 MB file open allocated {many / 1024} KB on the window's thread, with a small one alone {few / 1024} KB: the open files are read there, holding the window as it comes back");
+
+            window.Hide();
+            using (window.FolderWatcher!.Deaf())
+            {
+                File.WriteAllText(Path.Combine(folder, "Large.txt"), "written while behind\n" + filler);
+                window.Show();
+                window.Activate();
+                Ui.WaitFor(() => large.Text.Snapshot.ToString().StartsWith("written while behind\n", StringComparison.Ordinal),
+                    () => $"the open Large.txt, written in place while the window was behind and unheard, to take the disk's text as the window came back; it begins [{large.Text.Snapshot.GetLineText(0)}]");
+            }
+            Assert.False(large.IsModified, "Large.txt, taken from disk as the window came back, shows as unsaved");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        // The least the window's thread allocated of three times it came back in front, from then until settled.
+        long ComingBack()
+        {
+            long least = long.MaxValue;
+            for (int i = 0; i < 3; i++)
+            {
+                int before = activated;
+                long start = GC.GetAllocatedBytesForCurrentThread();
+                window.Activate();
+                Ui.Settle();
+                least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - start);
+                Assert.True(activated > before, "The window was not taken as coming in front");
+            }
+            return least;
+        }
     }
 
     /// <summary>While macOS's watcher hands nothing over, as under a load of changes it falls minutes behind without a word,

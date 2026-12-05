@@ -68,7 +68,7 @@ public sealed partial class VcsTests : IDisposable
     [AvaloniaFact]
     public void Branches_updates_and_stashes_bring_their_files_in_with_the_open_files_saved_first_and_reloaded()
     {
-        Flow.StepApart<VcsTests>("a new branch from the toolbar is checked out and going back or coming back in front reloads the open file", t => t.A_new_branch_from_the_toolbar_is_checked_out_and_going_back_or_coming_back_in_front_reloads_the_open_file());
+        Flow.StepApart<VcsTests>("a new branch from the toolbar is checked out and going back reloads the open file", t => t.A_new_branch_from_the_toolbar_is_checked_out_and_going_back_reloads_the_open_file());
         Flow.StepApart<VcsTests>("update project brings in the upstreams commit and the open file shows it", t => t.Update_project_brings_in_the_upstreams_commit_and_the_open_file_shows_it());
         Flow.StepApart<VcsTests>("stashing puts every change away unsaved and new files too and unstashing brings them back", t => t.Stashing_puts_every_change_away_unsaved_and_new_files_too_and_unstashing_brings_them_back());
         Flow.StepApart<VcsTests>("open files are saved before a checkout or a rollback and take what git puts there with no question", t => t.Open_files_are_saved_before_a_checkout_or_a_rollback_and_take_what_git_puts_there_with_no_question());
@@ -681,7 +681,7 @@ public sealed partial class VcsTests : IDisposable
         window.Close();
     }
 
-    private void A_new_branch_from_the_toolbar_is_checked_out_and_going_back_or_coming_back_in_front_reloads_the_open_file()
+    private void A_new_branch_from_the_toolbar_is_checked_out_and_going_back_reloads_the_open_file()
     {
         MainWindow window = Open();
         Assert.Equal("main", window.Vcs.Branch);
@@ -702,17 +702,6 @@ public sealed partial class VcsTests : IDisposable
         Assert.True(checkedOut.Succeeded, checkedOut.Message);
         Assert.Equal("main", window.Vcs.Branch);
         Assert.Equal(Original, Text(window));
-        Assert.False(window.EditorArea.Active!.IsModified);
-
-        // Written while the window was behind another program, unheard by the watcher: taken as the window comes back.
-        window.Hide();
-        using (window.FolderWatcher?.Deaf())
-        {
-            File.WriteAllText(Path.Combine(folder, "Shop.cs"), Original.Replace("count++", "count += 3", StringComparison.Ordinal));
-            window.Show();
-            window.Activate();
-            Ui.Landed(() => Text(window).Contains("count += 3", StringComparison.Ordinal), "the text written while the window was behind another, taken as it came back in front");
-        }
         Assert.False(window.EditorArea.Active!.IsModified);
         window.Close();
     }

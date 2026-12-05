@@ -1783,8 +1783,8 @@ public sealed class VcsController : IDisposable
 
     /// <summary>Back from another program, the open files take what was written to them meanwhile as
     /// <see cref="ReloadOpenFiles"/> would, but read off the window's thread and only where a file's length or time moved
-    /// (<see cref="OpenDocument.TakeDiskTextAsync"/>): read on it, every tab held the window as it came back, long enough
-    /// for Windows to refuse a taskbar click to restore it.</summary>
+    /// (<see cref="OpenDocument.TakeDiskTextAsync"/>): read on that thread, every open file would hold the window as it
+    /// comes back, on Windows long enough for a click on the taskbar to restore it to be refused.</summary>
     public void TakeOpenFilesFromDisk()
     {
         UiThread.Check();
