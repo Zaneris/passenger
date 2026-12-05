@@ -558,15 +558,25 @@ Arresta li rimuove {leaving, select, quit {all’uscita da Passenger} window {al
         <target state="translated" state-qualifier="leveraged-mt">Considerare attendibile il codice in {name}?</target>
         <note>The title of the question a folder opened untrusted asks; {name} is the folder's.</note>
       </trans-unit>
+      <trans-unit id="TrustedRuns">
+        <source>Trusted, Passenger builds, runs, tests and debugs its code as you work, and starts the tools its files name.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Se attendibile, Passenger compila, esegue, testa ed esegue il debug del suo codice mentre si lavora, e avvia gli strumenti indicati dai suoi file.</target>
+        <note>The question a folder opened untrusted asks: what Trust lets run, in a sentence, its What runs listing all of it.</note>
+      </trans-unit>
+      <trans-unit id="TrustedRunsParent">
+        <source>Trusted, Passenger builds, runs, tests and debugs its code as you work, and starts the tools its files name; {trustParent} trusts every folder in {parent} too.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Se attendibile, Passenger compila, esegue, testa ed esegue il debug del suo codice mentre si lavora, e avvia gli strumenti indicati dai suoi file; {trustParent} considera attendibili anche tutte le cartelle in {parent}.</target>
+        <note>The question a folder opened untrusted asks: what Trust lets run, in a sentence, its What runs listing all of it, and what Trust Parent Folder ({trustParent}, its button's words) trusts; {parent} is the folder it is in.</note>
+      </trans-unit>
+      <trans-unit id="WhatRuns">
+        <source>What runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">Cosa viene eseguito</target>
+        <note>The link in the question a folder opened untrusted asks that shows and hides the list of what trusting the folder runs.</note>
+      </trans-unit>
       <trans-unit id="UntrustedReads">
         <source>Untrusted, you read and edit its files, and none of its code runs until you trust it.</source>
         <target state="translated" state-qualifier="leveraged-mt">Se non attendibile, i suoi file si possono leggere e modificare, e nessuna parte del suo codice viene eseguita finché non viene considerata attendibile.</target>
         <note>The question a folder opened untrusted asks: what Open Without Trusting leaves you.</note>
-      </trans-unit>
-      <trans-unit id="UntrustedReadsParent">
-        <source>Untrusted, you read and edit its files, and none of its code runs until you trust it. {trustParent} trusts every folder in {parent} too.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Se non attendibile, i suoi file si possono leggere e modificare, e nessuna parte del suo codice viene eseguita finché non viene considerata attendibile. {trustParent} considera attendibili anche tutte le cartelle in {parent}.</target>
-        <note>The question a folder opened untrusted asks: what Open Without Trusting leaves you, and what Trust Parent Folder ({trustParent}, its button's words) trusts; {parent} is the folder it is in.</note>
       </trans-unit>
       <trans-unit id="TrustInRepository">
         <source>You opened {repository}/{folder}: trusting it trusts the Git repository it is in, {repository}, whose build files (Directory.Build.props, Directory.Packages.props) {name}'s projects take in.</source>

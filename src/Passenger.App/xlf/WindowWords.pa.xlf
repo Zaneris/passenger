@@ -558,15 +558,25 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
         <target state="translated" state-qualifier="leveraged-mt">{name} ਦੇ ਕੋਡ 'ਤੇ ਭਰੋਸਾ ਕਰਨਾ ਹੈ?</target>
         <note>The title of the question a folder opened untrusted asks; {name} is the folder's.</note>
       </trans-unit>
+      <trans-unit id="TrustedRuns">
+        <source>Trusted, Passenger builds, runs, tests and debugs its code as you work, and starts the tools its files name.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਭਰੋਸੇਯੋਗ ਹੋਣ 'ਤੇ, Passenger ਤੁਹਾਡੇ ਕੰਮ ਕਰਦਿਆਂ ਇਸ ਦਾ ਕੋਡ ਬਿਲਡ, ਰਨ, ਟੈਸਟ ਅਤੇ ਡੀਬੱਗ ਕਰਦਾ ਹੈ, ਅਤੇ ਉਹ ਟੂਲ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ ਜਿਨ੍ਹਾਂ ਦਾ ਨਾਂ ਇਸ ਦੀਆਂ ਫ਼ਾਈਲਾਂ ਦਿੰਦੀਆਂ ਹਨ।</target>
+        <note>The question a folder opened untrusted asks: what Trust lets run, in a sentence, its What runs listing all of it.</note>
+      </trans-unit>
+      <trans-unit id="TrustedRunsParent">
+        <source>Trusted, Passenger builds, runs, tests and debugs its code as you work, and starts the tools its files name; {trustParent} trusts every folder in {parent} too.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਭਰੋਸੇਯੋਗ ਹੋਣ 'ਤੇ, Passenger ਤੁਹਾਡੇ ਕੰਮ ਕਰਦਿਆਂ ਇਸ ਦਾ ਕੋਡ ਬਿਲਡ, ਰਨ, ਟੈਸਟ ਅਤੇ ਡੀਬੱਗ ਕਰਦਾ ਹੈ, ਅਤੇ ਉਹ ਟੂਲ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ ਜਿਨ੍ਹਾਂ ਦਾ ਨਾਂ ਇਸ ਦੀਆਂ ਫ਼ਾਈਲਾਂ ਦਿੰਦੀਆਂ ਹਨ; “{trustParent}” {parent} ਦੇ ਹਰ ਫੋਲਡਰ 'ਤੇ ਵੀ ਭਰੋਸਾ ਕਰਦਾ ਹੈ।</target>
+        <note>The question a folder opened untrusted asks: what Trust lets run, in a sentence, its What runs listing all of it, and what Trust Parent Folder ({trustParent}, its button's words) trusts; {parent} is the folder it is in.</note>
+      </trans-unit>
+      <trans-unit id="WhatRuns">
+        <source>What runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੀ ਚੱਲਦਾ ਹੈ</target>
+        <note>The link in the question a folder opened untrusted asks that shows and hides the list of what trusting the folder runs.</note>
+      </trans-unit>
       <trans-unit id="UntrustedReads">
         <source>Untrusted, you read and edit its files, and none of its code runs until you trust it.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਗ਼ੈਰ-ਭਰੋਸੇਯੋਗ ਰਹਿੰਦਿਆਂ ਤੁਸੀਂ ਇਸ ਦੀਆਂ ਫ਼ਾਈਲਾਂ ਪੜ੍ਹ ਅਤੇ ਸੋਧ ਸਕਦੇ ਹੋ, ਅਤੇ ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਇਸ 'ਤੇ ਭਰੋਸਾ ਨਹੀਂ ਕਰਦੇ, ਇਸ ਦਾ ਕੋਈ ਕੋਡ ਨਹੀਂ ਚੱਲਦਾ।</target>
         <note>The question a folder opened untrusted asks: what Open Without Trusting leaves you.</note>
-      </trans-unit>
-      <trans-unit id="UntrustedReadsParent">
-        <source>Untrusted, you read and edit its files, and none of its code runs until you trust it. {trustParent} trusts every folder in {parent} too.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਗ਼ੈਰ-ਭਰੋਸੇਯੋਗ ਰਹਿੰਦਿਆਂ ਤੁਸੀਂ ਇਸ ਦੀਆਂ ਫ਼ਾਈਲਾਂ ਪੜ੍ਹ ਅਤੇ ਸੋਧ ਸਕਦੇ ਹੋ, ਅਤੇ ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਇਸ 'ਤੇ ਭਰੋਸਾ ਨਹੀਂ ਕਰਦੇ, ਇਸ ਦਾ ਕੋਈ ਕੋਡ ਨਹੀਂ ਚੱਲਦਾ। “{trustParent}” {parent} ਦੇ ਹਰ ਫੋਲਡਰ 'ਤੇ ਵੀ ਭਰੋਸਾ ਕਰਦਾ ਹੈ।</target>
-        <note>The question a folder opened untrusted asks: what Open Without Trusting leaves you, and what Trust Parent Folder ({trustParent}, its button's words) trusts; {parent} is the folder it is in.</note>
       </trans-unit>
       <trans-unit id="TrustInRepository">
         <source>You opened {repository}/{folder}: trusting it trusts the Git repository it is in, {repository}, whose build files (Directory.Build.props, Directory.Packages.props) {name}'s projects take in.</source>

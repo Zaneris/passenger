@@ -452,13 +452,21 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
     <value>Trust the code in {name}?</value>
     <comment>The title of the question a folder opened untrusted asks; {name} is the folder's.</comment>
   </data>
+  <data name="TrustedRuns" xml:space="preserve">
+    <value>Trusted, Passenger builds, runs, tests and debugs its code as you work, and starts the tools its files name.</value>
+    <comment>The question a folder opened untrusted asks: what Trust lets run, in a sentence, its What runs listing all of it.</comment>
+  </data>
+  <data name="TrustedRunsParent" xml:space="preserve">
+    <value>Trusted, Passenger builds, runs, tests and debugs its code as you work, and starts the tools its files name; {trustParent} trusts every folder in {parent} too.</value>
+    <comment>The question a folder opened untrusted asks: what Trust lets run, in a sentence, its What runs listing all of it, and what Trust Parent Folder ({trustParent}, its button's words) trusts; {parent} is the folder it is in.</comment>
+  </data>
+  <data name="WhatRuns" xml:space="preserve">
+    <value>What runs</value>
+    <comment>The link in the question a folder opened untrusted asks that shows and hides the list of what trusting the folder runs.</comment>
+  </data>
   <data name="UntrustedReads" xml:space="preserve">
     <value>Untrusted, you read and edit its files, and none of its code runs until you trust it.</value>
     <comment>The question a folder opened untrusted asks: what Open Without Trusting leaves you.</comment>
-  </data>
-  <data name="UntrustedReadsParent" xml:space="preserve">
-    <value>Untrusted, you read and edit its files, and none of its code runs until you trust it. {trustParent} trusts every folder in {parent} too.</value>
-    <comment>The question a folder opened untrusted asks: what Open Without Trusting leaves you, and what Trust Parent Folder ({trustParent}, its button's words) trusts; {parent} is the folder it is in.</comment>
   </data>
   <data name="TrustInRepository" xml:space="preserve">
     <value>You opened {repository}/{folder}: trusting it trusts the Git repository it is in, {repository}, whose build files (Directory.Build.props, Directory.Packages.props) {name}'s projects take in.</value>

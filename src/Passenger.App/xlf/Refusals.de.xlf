@@ -157,10 +157,30 @@
         <target state="translated" state-qualifier="leveraged-mt">Der geöffnete Ordner enthält kein Windows Forms-, Avalonia-, WPF-, .NET MAUI- oder Godot-Projekt zum Entwerfen</target>
         <note>The Properties window asked for in a folder with no project whose forms, XAML or scenes Passenger designs.</note>
       </trans-unit>
-      <trans-unit id="TrustLets">
-        <source>Trusted, Passenger runs its code as it works: design-time builds and restore as it opens, the analyzers and source generators its projects name, builds, runs, tests, debugging and profiling, dotnet format, the Avalonia, MAUI and WPF previewers and the Windows Forms designer, an HTML page's preview and its scripts, Godot's headless editor, the .NET SDK its global.json names, its own TypeScript, ESLint, Prettier, Oxlint, Oxfmt and Biome, the programs its Git configuration names, and the databases its files name.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vertraut, führt Passenger beim Arbeiten den Code des Ordners aus: Entwurfszeitbuilds und Wiederherstellung beim Öffnen, die Analysetools und Quellgeneratoren, die seine Projekte nennen, Builds, Ausführungen, Tests, Debuggen und Profiling, dotnet format, die Vorschauen für Avalonia, MAUI und WPF und den Windows Forms-Designer, die Vorschau einer HTML-Seite samt ihren Skripts, den Headless-Editor von Godot, das .NET SDK, das seine global.json nennt, sein eigenes TypeScript, ESLint, Prettier, Oxlint, Oxfmt und Biome, die Programme, die seine Git-Konfiguration nennt, sowie die Datenbanken, die seine Dateien nennen.</target>
-        <note>What trusting a folder lets Passenger run, as the trust question says it: everything a folder not trusted holds back.</note>
+      <trans-unit id="TrustRuns">
+        <source>Design-time builds and restore, as it opens
+The analyzers and source generators its projects name
+Builds, runs, tests, debugging and profiling
+dotnet format
+The Avalonia, MAUI and WPF previewers, and the Windows Forms designer
+An HTML page's preview and its scripts
+Godot's headless editor
+The .NET SDK its global.json names
+Its own TypeScript, ESLint, Prettier, Oxlint, Oxfmt and Biome
+The programs its Git configuration names
+The databases its files name</source>
+        <target state="translated" state-qualifier="leveraged-mt">Entwurfszeitbuilds und Wiederherstellung beim Öffnen
+Die Analysetools und Quellgeneratoren, die seine Projekte nennen
+Builds, Ausführungen, Tests, Debuggen und Profiling
+dotnet format
+Die Vorschauen für Avalonia, MAUI und WPF sowie der Windows Forms-Designer
+Die Vorschau einer HTML-Seite samt ihren Skripts
+Der Headless-Editor von Godot
+Das .NET SDK, das seine global.json nennt
+Sein eigenes TypeScript, ESLint, Prettier, Oxlint, Oxfmt und Biome
+Die Programme, die seine Git-Konfiguration nennt
+Die Datenbanken, die seine Dateien nennen</target>
+        <note>What trusting a folder lets Passenger run, one a line, as the trust question's What runs lists it: everything a folder not trusted holds back.</note>
       </trans-unit>
       <trans-unit id="RestoresUntrusted">
         <source>{template} restores the project it makes and cannot be told not to, which would run this folder's MSBuild files: trust the folder first</source>

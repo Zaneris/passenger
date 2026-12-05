@@ -135,9 +135,19 @@
     <value>The open folder holds no Windows Forms, Avalonia, WPF, .NET MAUI or Godot project to design</value>
     <comment>The Properties window asked for in a folder with no project whose forms, XAML or scenes Passenger designs.</comment>
   </data>
-  <data name="TrustLets" xml:space="preserve">
-    <value>Trusted, Passenger runs its code as it works: design-time builds and restore as it opens, the analyzers and source generators its projects name, builds, runs, tests, debugging and profiling, dotnet format, the Avalonia, MAUI and WPF previewers and the Windows Forms designer, an HTML page's preview and its scripts, Godot's headless editor, the .NET SDK its global.json names, its own TypeScript, ESLint, Prettier, Oxlint, Oxfmt and Biome, the programs its Git configuration names, and the databases its files name.</value>
-    <comment>What trusting a folder lets Passenger run, as the trust question says it: everything a folder not trusted holds back.</comment>
+  <data name="TrustRuns" xml:space="preserve">
+    <value>Design-time builds and restore, as it opens
+The analyzers and source generators its projects name
+Builds, runs, tests, debugging and profiling
+dotnet format
+The Avalonia, MAUI and WPF previewers, and the Windows Forms designer
+An HTML page's preview and its scripts
+Godot's headless editor
+The .NET SDK its global.json names
+Its own TypeScript, ESLint, Prettier, Oxlint, Oxfmt and Biome
+The programs its Git configuration names
+The databases its files name</value>
+    <comment>What trusting a folder lets Passenger run, one a line, as the trust question's What runs lists it: everything a folder not trusted holds back.</comment>
   </data>
   <data name="RestoresUntrusted" xml:space="preserve">
     <value>{template} restores the project it makes and cannot be told not to, which would run this folder's MSBuild files: trust the folder first</value>

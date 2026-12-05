@@ -157,10 +157,30 @@
         <target state="translated" state-qualifier="leveraged-mt">ਖੁੱਲ੍ਹੇ ਫੋਲਡਰ ਵਿੱਚ ਡਿਜ਼ਾਈਨ ਕਰਨ ਲਈ ਕੋਈ Windows Forms, Avalonia, WPF, .NET MAUI ਜਾਂ Godot ਪ੍ਰੋਜੈਕਟ ਨਹੀਂ ਹੈ</target>
         <note>The Properties window asked for in a folder with no project whose forms, XAML or scenes Passenger designs.</note>
       </trans-unit>
-      <trans-unit id="TrustLets">
-        <source>Trusted, Passenger runs its code as it works: design-time builds and restore as it opens, the analyzers and source generators its projects name, builds, runs, tests, debugging and profiling, dotnet format, the Avalonia, MAUI and WPF previewers and the Windows Forms designer, an HTML page's preview and its scripts, Godot's headless editor, the .NET SDK its global.json names, its own TypeScript, ESLint, Prettier, Oxlint, Oxfmt and Biome, the programs its Git configuration names, and the databases its files name.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਭਰੋਸੇਯੋਗ ਹੋਣ 'ਤੇ, Passenger ਕੰਮ ਕਰਦੇ ਹੋਏ ਇਸ ਦਾ ਕੋਡ ਚਲਾਉਂਦਾ ਹੈ: ਖੁੱਲ੍ਹਦੇ ਸਮੇਂ ਡਿਜ਼ਾਈਨ-ਟਾਈਮ ਬਿਲਡ ਅਤੇ ਰੀਸਟੋਰ, ਇਸ ਦੇ ਪ੍ਰੋਜੈਕਟ ਜਿਨ੍ਹਾਂ analyzer ਅਤੇ ਸੋਰਸ ਜੈਨਰੇਟਰਾਂ ਦਾ ਨਾਂ ਦਿੰਦੇ ਹਨ, ਬਿਲਡ, ਰਨ, ਟੈਸਟ, ਡੀਬੱਗਿੰਗ ਅਤੇ ਪ੍ਰੋਫ਼ਾਈਲਿੰਗ, dotnet format, Avalonia, MAUI ਅਤੇ WPF ਦੇ ਪ੍ਰੀਵਿਊ ਅਤੇ Windows Forms ਡਿਜ਼ਾਈਨਰ, ਕਿਸੇ HTML ਪੰਨੇ ਦਾ ਪ੍ਰੀਵਿਊ ਅਤੇ ਉਸ ਦੀਆਂ ਸਕ੍ਰਿਪਟਾਂ, Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ, ਇਸ ਦੀ global.json ਜਿਸ .NET SDK ਦਾ ਨਾਂ ਦਿੰਦੀ ਹੈ, ਇਸ ਦਾ ਆਪਣਾ TypeScript, ESLint, Prettier, Oxlint, Oxfmt ਅਤੇ Biome, ਉਹ ਪ੍ਰੋਗਰਾਮ ਜਿਨ੍ਹਾਂ ਦਾ ਨਾਂ ਇਸ ਦੀ Git ਕੌਨਫਿਗਰੇਸ਼ਨ ਦਿੰਦੀ ਹੈ, ਅਤੇ ਉਹ ਡਾਟਾਬੇਸ ਜਿਨ੍ਹਾਂ ਦਾ ਨਾਂ ਇਸ ਦੀਆਂ ਫ਼ਾਈਲਾਂ ਦਿੰਦੀਆਂ ਹਨ।</target>
-        <note>What trusting a folder lets Passenger run, as the trust question says it: everything a folder not trusted holds back.</note>
+      <trans-unit id="TrustRuns">
+        <source>Design-time builds and restore, as it opens
+The analyzers and source generators its projects name
+Builds, runs, tests, debugging and profiling
+dotnet format
+The Avalonia, MAUI and WPF previewers, and the Windows Forms designer
+An HTML page's preview and its scripts
+Godot's headless editor
+The .NET SDK its global.json names
+Its own TypeScript, ESLint, Prettier, Oxlint, Oxfmt and Biome
+The programs its Git configuration names
+The databases its files name</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਖੁੱਲ੍ਹਦੇ ਸਮੇਂ ਡਿਜ਼ਾਈਨ-ਟਾਈਮ ਬਿਲਡ ਅਤੇ ਰੀਸਟੋਰ
+ਇਸ ਦੇ ਪ੍ਰੋਜੈਕਟ ਜਿਨ੍ਹਾਂ analyzer ਅਤੇ ਸੋਰਸ ਜੈਨਰੇਟਰਾਂ ਦਾ ਨਾਂ ਦਿੰਦੇ ਹਨ
+ਬਿਲਡ, ਰਨ, ਟੈਸਟ, ਡੀਬੱਗਿੰਗ ਅਤੇ ਪ੍ਰੋਫ਼ਾਈਲਿੰਗ
+dotnet format
+Avalonia, MAUI ਅਤੇ WPF ਦੇ ਪ੍ਰੀਵਿਊ, ਅਤੇ Windows Forms ਡਿਜ਼ਾਈਨਰ
+ਕਿਸੇ HTML ਪੰਨੇ ਦਾ ਪ੍ਰੀਵਿਊ ਅਤੇ ਉਸ ਦੀਆਂ ਸਕ੍ਰਿਪਟਾਂ
+Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
+ਇਸ ਦੀ global.json ਜਿਸ .NET SDK ਦਾ ਨਾਂ ਦਿੰਦੀ ਹੈ
+ਇਸ ਦਾ ਆਪਣਾ TypeScript, ESLint, Prettier, Oxlint, Oxfmt ਅਤੇ Biome
+ਉਹ ਪ੍ਰੋਗਰਾਮ ਜਿਨ੍ਹਾਂ ਦਾ ਨਾਂ ਇਸ ਦੀ Git ਕੌਨਫਿਗਰੇਸ਼ਨ ਦਿੰਦੀ ਹੈ
+ਉਹ ਡਾਟਾਬੇਸ ਜਿਨ੍ਹਾਂ ਦਾ ਨਾਂ ਇਸ ਦੀਆਂ ਫ਼ਾਈਲਾਂ ਦਿੰਦੀਆਂ ਹਨ</target>
+        <note>What trusting a folder lets Passenger run, one a line, as the trust question's What runs lists it: everything a folder not trusted holds back.</note>
       </trans-unit>
       <trans-unit id="RestoresUntrusted">
         <source>{template} restores the project it makes and cannot be told not to, which would run this folder's MSBuild files: trust the folder first</source>

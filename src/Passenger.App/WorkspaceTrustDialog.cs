@@ -5,8 +5,9 @@ using Passenger.Editor;
 namespace Passenger.App;
 
 /// <summary>The question a folder opened untrusted asks once (<see cref="Passenger.Core.WorkspaceTrust"/>): whether the
-/// person trusts its code, naming the folder and what trusting lets it run, with Trust, Trust Parent Folder and Open
-/// Without Trusting. A folder below the top of a Git repository asks of the repository, which Trust trusts
+/// person trusts its code, naming the folder, with a sentence each for trusting it and not, every tool trusting lets run
+/// listed under What runs, which opens and closes, and Trust, Trust Parent Folder and Open Without Trusting. A folder below
+/// the top of a Git repository asks of the repository, which Trust trusts
 /// (<see cref="Passenger.Core.WorkspaceTrust.FolderToTrust"/>), saying why. Trust wears the accent, yet no key answers it:
 /// Enter is no answer, and Escape opens the folder without trusting it. Closed unanswered, the folder stays untrusted and
 /// is asked of at its next open.</summary>
@@ -32,12 +33,20 @@ public sealed class WorkspaceTrustDialog : IdeWindow
         {
             said.Add(DialogFooter.Paragraph(InRepository(folder, Trusting)));
         }
-        said.Add(DialogFooter.Paragraph(Refusals.TrustLets));
         said.Add(DialogFooter.Paragraph(Above is not null
-            ? WindowWords.UntrustedReadsParent(WindowWords.TrustParent, Path.GetFileName(Above))
-            : WindowWords.UntrustedReads));
+            ? WindowWords.TrustedRunsParent(WindowWords.TrustParent, Path.GetFileName(Above))
+            : WindowWords.TrustedRuns));
+        TextBlock runs = DialogFooter.Paragraph(Refusals.TrustRuns);
+        // In from the link, under its words, as what it opens.
+        runs.Margin = ListRow.Indent(1);
+        WhatRuns.Rows.Children.Add(runs);
+        said.Add(new StackPanel { Spacing = Gaps.Tight, Children = { WhatRuns.Opener, WhatRuns.Rows } });
+        said.Add(DialogFooter.Paragraph(WindowWords.UntrustedReads));
         DialogFooter.Question(this, WindowWords.TrustAsked(name), said, DialogFooter.Answers(trust, parent, untrusted));
     }
+
+    /// <summary>What runs: every tool trusting the folder lets run, a line each, shown while it is open.</summary>
+    public FormFold WhatRuns { get; } = new() { Said = WindowWords.WhatRuns };
 
     /// <summary>What the question says of a folder opened below the top of the Git repository it trusts.</summary>
     public static Words InRepository(string folder, string repository) =>
