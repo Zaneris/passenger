@@ -243,7 +243,8 @@ public sealed partial class CodeEditor
     }
 
     /// <summary>The width a row's text may take: the view's, less room for the caret and the wrap's sign at a row's end, and
-    /// for a fold's chip and its label where the rows keep it (<see cref="WrapsShortOfFoldLabels"/>), at most half of it.</summary>
+    /// for what is said after a line (a fold's chip and its label) where the rows keep it (<see cref="WrapsShortOfFoldLabels"/>),
+    /// at most half of it.</summary>
     private double WrapWidth
     {
         get

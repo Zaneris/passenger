@@ -296,22 +296,9 @@ public sealed class TestsView : DockPanel
     /// <summary>The details' editor over their text so far, from its top.</summary>
     private CodeEditor MakeDetails()
     {
-        details = new CodeEditor
-        {
-            Document = detailsText,
-            IsReadOnly = true,
-            ReadOnlyWhy = Refusals.OutputReadOnly,
-            LineCommentPrefix = null,
-            ShowLineNumbers = false,
-            ShowErrorStripe = false,
-            Highlighter = Links,
-            Links = Links.On,
-            Margin = new Thickness(Gaps.Small, Gaps.Tight, 0, 0),
-            // A long frame wraps short of its folded run's chip and what the run says, which then show whole beside it.
-            SoftWrap = true,
-            WrapsShortOfFoldLabels = true,
-        };
-        OutputView.FollowSize(details);
+        details = OutputView.ConsoleEditor(detailsText, Links);
+        details.Links = Links.On;
+        details.Margin = new Thickness(Gaps.Small, Gaps.Tight, 0, 0);
         details.LinkClicked += (_, link) => LinkClicked?.Invoke(this, (LinkTarget)link.Target);
         // A frame's file found or gone on the disk makes it the person's code or none of it.
         Links.Changed += (_, _) => UiThread.Post(ShowStack);

@@ -1,15 +1,17 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Passenger.App.Godot;
 using Passenger.App.Run;
 using Passenger.App.ToolWindows;
+using Passenger.Editor;
 using Passenger.Text;
 
 namespace Passenger.Tests;
 
 /// <summary>A Godot game that raises an error every frame, a long session's worth of them: what a burst of them costs
-/// the window's thread stays what it cost after a hundred in Problems' Godot tab, and the console that folds them folds
-/// an error whole wherever its reads end.</summary>
+/// the window's thread stays what it cost after a hundred in Problems' Godot tab, the console that folds them folds an
+/// error whole wherever its reads end, and says how often a long one came again whole at its end.</summary>
 public sealed class GodotErrorFloodTests
 {
     /// <summary>A burst of a game's errors costs Problems no more after thousands than after a hundred, and an error
@@ -22,6 +24,9 @@ public sealed class GodotErrorFloodTests
         OpenWindows.CloseAll();
         Flow.Step(nameof(An_error_cut_between_two_reads_shows_and_folds_whole_and_a_start_with_no_rest_shows_as_the_console_speaks),
             An_error_cut_between_two_reads_shows_and_folds_whole_and_a_start_with_no_rest_shows_as_the_console_speaks);
+        OpenWindows.CloseAll();
+        Flow.Step(nameof(An_error_that_came_again_says_how_often_whole_after_its_line_however_far_the_line_reaches),
+            An_error_that_came_again_says_how_often_whole_after_its_line_however_far_the_line_reaches);
     }
 
     private void A_burst_of_a_games_errors_costs_Problems_no_more_after_thousands_before_it_than_after_a_hundred()
@@ -66,6 +71,45 @@ public sealed class GodotErrorFloodTests
             console.Flush();
             console.Append("Process finished\n");
             Assert.Equal(Whole + "SCRIPT E\nProcess finished\n", console.Document.Snapshot.ToString());
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>An error whose first line reaches the console's edge says how often it came again and when it last came whole
+    /// after that line, inside the console: the line wraps short of what is said after it, as a failed test's details wrap
+    /// a frame short of its folded frames' words, where it ran to the edge and the words past it were cut off (#2648).</summary>
+    private void An_error_that_came_again_says_how_often_whole_after_its_line_however_far_the_line_reaches()
+    {
+        OutputView console = new() { Fold = new GodotConsoleFold() };
+        Window window = new() { Width = 520, Height = 400, Content = console };
+        window.Show();
+        try
+        {
+            Ui.Settle();
+            CodeEditor editor = console.Editor;
+            // How many characters a row holds before what is said after a line takes any room: a row of a word it breaks.
+            console.Sink.Write($"{new string('x', 400)}\n", ConsoleStream.Output);
+            console.Flush();
+            Ui.Settle();
+            int row = Enumerable.Range(1, 400).First(at => editor.PointOf(at).Y > editor.PointOf(0).Y);
+            console.Clear();
+            string error = $"ERROR: {new string('y', row - 8)}\n   at: res://main.gd:7\n";
+            console.Sink.Write(error, ConsoleStream.Error);
+            console.Flush();
+            console.Sink.Write(error, ConsoleStream.Error);
+            console.Flush();
+            Ui.Settle();
+
+            LineAnnotation said = Assert.Single(console.FoldNotes);
+            Rect? box = null;
+            Ui.WaitFor(() => (box = editor.AnnotationBox(said.Line, said.Text.Shown)) is not null, () => $"'{said.Text.English}' drawn after the error's first line");
+            double end = editor.PointOf(editor.Document.Snapshot.GetLine(said.Line).End).X;
+            Assert.True(box!.Value.Right <= editor.Bounds.Width && box.Value.Left > end && box.Value.Left - end < 2 * editor.LineHeight,
+                $"'{said.Text.English}' stood from {box.Value.Left:0} to {box.Value.Right:0} in a console {editor.Bounds.Width:0} wide, the error's line ending at {end:0}: "
+                + "past the console's edge, or far from the line");
         }
         finally
         {

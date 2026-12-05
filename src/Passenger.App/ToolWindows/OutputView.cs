@@ -35,10 +35,26 @@ public sealed class OutputView : DockPanel, IOwnKeys
     /// <summary>Puts a text size in force for every console's text.</summary>
     public static void UseSize(Application app, double size) => app.Resources[SizeKey] = size;
 
-    /// <summary>Has an editor showing a console's text (a program's output, a log, a test's details) take the consoles' size
-    /// in force.</summary>
-    public static void FollowSize(CodeEditor editor) =>
+    /// <summary>An editor showing a console's text (a program's output, a log, a test's details), each made alike: read-only,
+    /// in the consoles' size in force, its long lines wrapped short of what is said after a line (a folded run of frames,
+    /// how often an entry came again), which so shows whole at the line's end however narrow the console.</summary>
+    public static CodeEditor ConsoleEditor(TextDocument document, IHighlighter colours)
+    {
+        CodeEditor editor = new()
+        {
+            Document = document,
+            IsReadOnly = true,
+            ReadOnlyWhy = Refusals.OutputReadOnly,
+            LineCommentPrefix = null,
+            ShowLineNumbers = false,
+            ShowErrorStripe = false,
+            SoftWrap = true,
+            WrapsShortOfFoldLabels = true,
+            Highlighter = colours,
+        };
         editor.Bind(CodeEditor.FontSizeProperty, editor.GetResourceObservable(SizeKey, found => found is double size ? size : TypeRamp.Code), Avalonia.Data.BindingPriority.Style);
+        return editor;
+    }
 
     private readonly ConsoleRuns? runs;
     private readonly Button? rerun;
@@ -130,18 +146,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
     /// <summary>Makes the editor over the text so far, its caret at the end, which it follows as the output grows.</summary>
     private CodeEditor MakeEditor()
     {
-        CodeEditor made = new()
-        {
-            Document = Document,
-            IsReadOnly = true,
-            ReadOnlyWhy = Refusals.OutputReadOnly,
-            LineCommentPrefix = null,
-            ShowLineNumbers = false,
-            ShowErrorStripe = false,
-            SoftWrap = true,
-            Highlighter = colours,
-        };
-        FollowSize(made);
+        CodeEditor made = ConsoleEditor(Document, colours);
         editor = made;
         made.Decorations.SetLineAnnotations(foldNotes);
         made.Links = Links.On;
@@ -749,6 +754,11 @@ public sealed class OutputView : DockPanel, IOwnKeys
         notes.Sort((a, b) => a.Line.CompareTo(b.Line));
         foldNotes = notes;
         editor?.Decorations.SetLineAnnotations(notes);
+        if (!standing)
+        {
+            // The rows may have wrapped again short of the counts' room, the line at the top kept there.
+            editor?.ScrollToEnd();
+        }
         if (filtered is not null)
         {
             ShowFiltered(true, rebuild);
@@ -793,18 +803,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
         }
         if (filtered is null)
         {
-            filtered = new CodeEditor
-            {
-                Document = new TextDocument(),
-                IsReadOnly = true,
-                ReadOnlyWhy = Refusals.OutputReadOnly,
-                LineCommentPrefix = null,
-                ShowLineNumbers = false,
-                ShowErrorStripe = false,
-                SoftWrap = true,
-                Highlighter = new FoldColours(this),
-            };
-            FollowSize(filtered);
+            filtered = ConsoleEditor(new TextDocument(), new FoldColours(this));
             filtered.Links = Links.On;
             filtered.LinkClicked += (_, link) => LinkClicked?.Invoke(this, (LinkTarget)link.Target);
             body.Children.Insert(0, filtered);
