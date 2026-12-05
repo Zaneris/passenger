@@ -64,6 +64,14 @@ public sealed class SolutionFoldersTests : IDisposable
 
     public void Dispose() => TestFolders.Delete(folder);
 
+    /// <summary>The icon a key draws, as a row finds it in the application's resources.</summary>
+    private static object Found(string key)
+    {
+        Application app = Application.Current!;
+        return app.TryFindResource(key, app.ActualThemeVariant, out object? icon) && icon is not null ? icon
+            : throw new InvalidOperationException($"No icon is found for {key}");
+    }
+
     /// <summary>A solution folder is listed with its own icon and files, and a folder or project added, renamed or
     /// removed changes only its own lines of an .sln or .slnx, every other byte kept, its references following and Undo
     /// taking it all, as one flow, each step the check one test made in an instance of its own.</summary>
@@ -88,14 +96,25 @@ public sealed class SolutionFoldersTests : IDisposable
         MainWindow window = Open();
         ExplorerTree tree = window.ExplorerView.Tree;
         ExplorerNode items = Row(window, NodeKind.SolutionFolder, "Solution Items");
-        Assert.True(items.IconKey == IconKeys.SolutionFolder, "A closed solution folder is drawn as a folder on disk is, so it passes for one");
+        Assert.True(ReferenceEquals(Found(items.IconKey), Found(IconKeys.SolutionFolder)), "A closed solution folder is drawn as a folder on disk is, so it passes for one");
         Assert.Equal(TokenKeys.File_SolutionFolder, items.IconBrushKey);
 
         Ui.ClickRow(window, items);
         Ui.Press(window, "RIGHT");
         Ui.ClickRow(window, Row(window, NodeKind.SolutionFolder, "src"));
         Ui.Press(window, "RIGHT");
-        Assert.True(items.IconKey == IconKeys.SolutionFolderOpen, "An open solution folder still shows the closed one's icon");
+        Assert.True(ReferenceEquals(Found(items.IconKey), Found(IconKeys.SolutionFolderOpen)), "An open solution folder still shows the closed one's icon");
+        try
+        {
+            window.ApplySettings(window.Settings with { FilledFolderIcons = true });
+            Ui.Settle();
+            Assert.True(ReferenceEquals(Found(items.IconKey), Found(IconKeys.FolderOpen)),
+                "With plain folders' icons filled, an open solution folder is still drawn filled, so it passes for a folder on disk");
+        }
+        finally
+        {
+            window.ApplySettings(window.Settings with { FilledFolderIcons = false });
+        }
         // Declared project first, README.md before .editorconfig, _shared last: sorted by kind, then name, punctuation first.
         List<ExplorerNode> own = [.. tree.Rows.Where(r => r.Kind is NodeKind.Solution or NodeKind.SolutionFolder or NodeKind.Project || r.IsSolutionItem)];
         Assert.Equal(

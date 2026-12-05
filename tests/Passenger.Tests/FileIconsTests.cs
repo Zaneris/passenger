@@ -62,6 +62,7 @@ public sealed class FileIconsTests : IDisposable
         Flow.StepApart<FileIconsTests>("a themes icon saturation brightness and tint reach every icon", t => t.A_themes_icon_saturation_brightness_and_tint_reach_every_icon());
         Flow.StepApart<FileIconsTests>("a themes own icons replace those it names and leave the rest", t => t.A_themes_own_icons_replace_those_it_names_and_leave_the_rest());
         Flow.StepApart<FileIconsTests>("a plain folder shows its chevron alone while Settings says so", t => t.A_plain_folder_shows_its_chevron_alone_while_Settings_says_so());
+        Flow.StepApart<FileIconsTests>("a plain folder is drawn filled in the Explorer and the Commit window while Settings fills plain folders icons", t => t.A_plain_folder_is_drawn_filled_in_the_Explorer_and_the_Commit_window_while_Settings_fills_plain_folders_icons());
         Flow.StepApart<FileIconsTests>("a themes file icon theme draws the files and folders it names and leaves the rest to Passenger", t => t.A_themes_file_icon_theme_draws_the_files_and_folders_it_names_and_leaves_the_rest_to_Passenger());
     }
 
@@ -194,6 +195,58 @@ public sealed class FileIconsTests : IDisposable
             window.Close();
         }
     }
+
+    /// <summary>With Settings' Fill icons on plain folders on, a plain folder is drawn in the filled folder, closed and open,
+    /// inking more of its place than the outline did, in the Explorer and among the Commit window's folders, while a folder
+    /// Passenger draws apart keeps its own; with plain folders' icons off it shows its chevron alone, and off again the
+    /// outline comes back.</summary>
+    private void A_plain_folder_is_drawn_filled_in_the_Explorer_and_the_Commit_window_while_Settings_fills_plain_folders_icons()
+    {
+        Write("src/Order.cs", "class Order { }\n");
+        MainWindow window = OpenFiles();
+        try
+        {
+            Geometry github = Drawn(window, ".github").Data ?? throw new InvalidOperationException(".github draws no icon");
+            Assert.True(ReferenceEquals(Resource(IconKeys.Explorer), Drawn(window, "src").Data), "A plain folder is not drawn in the outlined folder at first");
+            int outlined = Inked(window, "src");
+            window.ApplySettings(window.Settings with { FilledFolderIcons = true });
+            Ui.Settle();
+            Assert.True(ReferenceEquals(Resource(IconKeys.SolutionFolder), Drawn(window, "src").Data), "With plain folders' icons filled, the closed folder src is not drawn filled");
+            Assert.True(Inked(window, "src") > outlined, $"The filled folder src inks {Inked(window, "src")} pixels of its place, no more than the outline's {outlined}");
+            Assert.True(ReferenceEquals(github, Drawn(window, ".github").Data), ".github, which Passenger draws apart, lost its own icon with plain folders' icons filled");
+            Ui.ClickRow(window, window.ExplorerView.Tree.Rows.First(r => r.Name == "src"));
+            Ui.Press(window, "RIGHT");
+            Assert.True(ReferenceEquals(Resource(IconKeys.SolutionFolderOpen), Drawn(window, "src").Data), "With plain folders' icons filled, the open folder src is not drawn filled");
+
+            Ui.Landed(() => window.Vcs is { } vcs && vcs.Changes.Any(c => c.Name == "Order.cs"), "src/Order.cs listed as changed");
+            Assert.Null(window.Actions.Run(AppActions.GroupByDirectory)?.Shown);
+            Ui.Settle();
+            window.DockHost.Show(ToolWindowIds.Commit);
+            Ui.Landed(() => CommitFolderIcon(window) is { DataKey: { } key } && (ReferenceEquals(Resource(key), Resource(IconKeys.SolutionFolder)) || ReferenceEquals(Resource(key), Resource(IconKeys.SolutionFolderOpen))),
+                "the Commit window's folder src drawn filled");
+
+            window.DockHost.Show(ToolWindowIds.Explorer);
+            window.ApplySettings(window.Settings with { PlainFolderIcons = false });
+            Ui.Settle();
+            Assert.True(Inked(window, "src") == 0, $"The plain folder src still draws {Inked(window, "src")} pixels of an icon with plain folders' icons off and filled");
+            window.ApplySettings(window.Settings with { PlainFolderIcons = true, FilledFolderIcons = false });
+            Ui.Settle();
+            Assert.True(ReferenceEquals(Resource(IconKeys.FolderOpen), Drawn(window, "src").Data), "The open folder src is not drawn outlined again once Settings no longer fills plain folders' icons");
+            window.DockHost.Show(ToolWindowIds.Commit);
+            Ui.Settle();
+            Assert.True(CommitFolderIcon(window) is { DataKey: { } outline } && (ReferenceEquals(Resource(outline), Resource(IconKeys.Explorer)) || ReferenceEquals(Resource(outline), Resource(IconKeys.FolderOpen))),
+                "The Commit window's folder src is not drawn outlined again once Settings no longer fills plain folders' icons");
+        }
+        finally
+        {
+            window.ApplySettings(new AppSettings());
+            window.Close();
+        }
+    }
+
+    /// <summary>The icon of the Commit window's folder src, keyed as the Explorer keys it, open or closed.</summary>
+    private static RowIcon? CommitFolderIcon(MainWindow window) =>
+        Icons(window.CommitView).FirstOrDefault(i => i.IsEffectivelyVisible && (i.DataKey == FileIcons.FolderKey("src", open: false) || i.DataKey == FileIcons.FolderKey("src", open: true)));
 
     /// <summary>How many pixels of the lower half of a row's icon's place differ from the row's ground at its far end.</summary>
     private static int Inked(MainWindow window, string name)

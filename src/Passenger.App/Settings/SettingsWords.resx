@@ -145,8 +145,16 @@
     <comment>Settings row label: PlainFolderIcons.</comment>
   </data>
   <data name="PlainFolderIconsNote" xml:space="preserve">
-    <value>A folder Passenger draws nothing apart for shows a folder's icon beside its chevron in the Explorer and the Commit window. Off, it shows its chevron alone, its name in line with its files'; a folder drawn apart (.git, .github, node_modules, Properties, wwwroot, a solution folder) keeps its own.</value>
+    <value>A folder Passenger draws nothing apart for shows a folder's icon beside its chevron in the Explorer, the Commit window and a container's files. Off, it shows its chevron alone, its name in line with its files'; a folder drawn apart (.git, .github, node_modules, Properties, wwwroot, a solution folder) keeps its own.</value>
     <comment>Settings row note: PlainFolderIcons.</comment>
+  </data>
+  <data name="FilledFolderIconsLabel" xml:space="preserve">
+    <value>Fill icons on plain folders</value>
+    <comment>Settings row label: FilledFolderIcons.</comment>
+  </data>
+  <data name="FilledFolderIconsNote" xml:space="preserve">
+    <value>A plain folder's icon is drawn filled rather than outlined in the Explorer, the Commit window and a container's files, and a solution folder's, filled otherwise, outlined, so neither passes for the other. A theme's file icon theme draws its own folders.</value>
+    <comment>Settings row note: FilledFolderIcons.</comment>
   </data>
   <data name="StatePaletteLabel" xml:space="preserve">
     <value>Colors of states</value>
@@ -892,6 +900,10 @@
     <value>Vim mode is off</value>
     <comment>Why a Vim row is greyed.</comment>
   </data>
+  <data name="PlainFolderIconsOff" xml:space="preserve">
+    <value>Show icons on plain folders is off</value>
+    <comment>Why the row Fill icons on plain folders is greyed: plain folders show their chevrons alone.</comment>
+  </data>
   <data name="SignpostsOff" xml:space="preserve">
     <value>Signposts are off</value>
     <comment>Why a signpost's row is greyed.</comment>
@@ -1143,6 +1155,10 @@
   <data name="PlainFolderIconsWords" xml:space="preserve">
     <value>folder folders icon icons plain generic chevron explorer tree commit quiet minimal</value>
     <comment>Settings' search: the words that find the row “Show icons on plain folders”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="FilledFolderIconsWords" xml:space="preserve">
+    <value>folder folders icon icons filled fill solid outline outlined plain solution explorer tree commit container</value>
+    <comment>Settings' search: the words that find the row “Fill icons on plain folders”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="StatePaletteWords" xml:space="preserve">
     <value>colour color blind blindness deuteranopia protanopia tritanopia red green palette diff test passed failed added changed conflict git accessibility</value>

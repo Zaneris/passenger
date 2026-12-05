@@ -168,9 +168,19 @@
         <note>Settings row label: PlainFolderIcons.</note>
       </trans-unit>
       <trans-unit id="PlainFolderIconsNote">
-        <source>A folder Passenger draws nothing apart for shows a folder's icon beside its chevron in the Explorer and the Commit window. Off, it shows its chevron alone, its name in line with its files'; a folder drawn apart (.git, .github, node_modules, Properties, wwwroot, a solution folder) keeps its own.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Uma pasta para a qual o Passenger não desenha nada à parte mostra um ícone de pasta ao lado da seta no Explorador e na janela Commit. Desativado, ela mostra apenas a seta, com o nome alinhado aos dos arquivos; uma pasta desenhada à parte (.git, .github, node_modules, Properties, wwwroot, uma pasta de solução) mantém o próprio ícone.</target>
+        <source>A folder Passenger draws nothing apart for shows a folder's icon beside its chevron in the Explorer, the Commit window and a container's files. Off, it shows its chevron alone, its name in line with its files'; a folder drawn apart (.git, .github, node_modules, Properties, wwwroot, a solution folder) keeps its own.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Uma pasta para a qual o Passenger não desenha nada à parte mostra um ícone de pasta ao lado da seta no Explorador, na janela Commit e nos arquivos de um contêiner. Desativado, ela mostra apenas a seta, com o nome alinhado aos dos arquivos; uma pasta desenhada à parte (.git, .github, node_modules, Properties, wwwroot, uma pasta de solução) mantém o próprio ícone.</target>
         <note>Settings row note: PlainFolderIcons.</note>
+      </trans-unit>
+      <trans-unit id="FilledFolderIconsLabel">
+        <source>Fill icons on plain folders</source>
+        <target state="translated" state-qualifier="leveraged-mt">Preencher os ícones das pastas comuns</target>
+        <note>Settings row label: FilledFolderIcons.</note>
+      </trans-unit>
+      <trans-unit id="FilledFolderIconsNote">
+        <source>A plain folder's icon is drawn filled rather than outlined in the Explorer, the Commit window and a container's files, and a solution folder's, filled otherwise, outlined, so neither passes for the other. A theme's file icon theme draws its own folders.</source>
+        <target state="translated" state-qualifier="leveraged-mt">O ícone de uma pasta comum é desenhado preenchido em vez de contornado no Explorador, na janela Commit e nos arquivos de um contêiner, e o de uma pasta de solução, preenchido nos outros casos, contornado, para que nenhuma passe pela outra. O tema de ícones de arquivo de um tema desenha as próprias pastas.</target>
+        <note>Settings row note: FilledFolderIcons.</note>
       </trans-unit>
       <trans-unit id="StatePaletteLabel">
         <source>Colors of states</source>
@@ -1102,6 +1112,11 @@
         <target state="translated" state-qualifier="leveraged-mt">O modo Vim está desativado</target>
         <note>Why a Vim row is greyed.</note>
       </trans-unit>
+      <trans-unit id="PlainFolderIconsOff">
+        <source>Show icons on plain folders is off</source>
+        <target state="translated" state-qualifier="leveraged-mt">“Mostrar ícones em pastas comuns” está desativado</target>
+        <note>Why the row Fill icons on plain folders is greyed: plain folders show their chevrons alone.</note>
+      </trans-unit>
       <trans-unit id="SignpostsOff">
         <source>Signposts are off</source>
         <target state="translated" state-qualifier="leveraged-mt">As sinalizações estão desativadas</target>
@@ -1416,6 +1431,11 @@
         <source>folder folders icon icons plain generic chevron explorer tree commit quiet minimal</source>
         <target state="translated" state-qualifier="leveraged-mt">pasta pastas ícone ícones comum comuns genérico seta explorador árvore commit discreto minimalista</target>
         <note>Settings' search: the words that find the row “Show icons on plain folders”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="FilledFolderIconsWords">
+        <source>folder folders icon icons filled fill solid outline outlined plain solution explorer tree commit container</source>
+        <target state="translated" state-qualifier="leveraged-mt">pasta pastas ícone ícones preenchido preencher sólido contorno comum solução explorador árvore commit contêiner</target>
+        <note>Settings' search: the words that find the row “Fill icons on plain folders”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="StatePaletteWords">
         <source>colour color blind blindness deuteranopia protanopia tritanopia red green palette diff test passed failed added changed conflict git accessibility</source>
