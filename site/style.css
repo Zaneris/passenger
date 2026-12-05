@@ -136,8 +136,7 @@ html:not([lang="en"]) .top nav { gap: 16px; }
     .top nav { gap: 14px; }
 }
 
-/* An English page's offer of itself in the visitor's language (the site's script): a bar laid over the page just below the
-   top bar (60px and its border), moving nothing, scrolled away under it with the page. */
+/* An English page's offer of the visitor's language: a bar just under the top bar that moves nothing. */
 .offer { position: absolute; top: 61px; left: 0; right: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--border); font-size: 15px; }
 .offer .wrap { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .offer .wrap > svg { flex: none; color: var(--muted); }
