@@ -21,9 +21,9 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
 
     /// <summary>An agent's languages beyond C# as one flow, each step one test's check in an instance of its own: a C#
     /// file nested past what Passenger reads left out, Avalonia's and WPF's XAML read, navigated, renamed and
-    /// refactored, Aspire resources gone to, set and renamed, a project file's evaluated values, a web app's routes, a
-    /// Markdown outline, a configuration key's value and a Razor component by symbol, a multi-targeted project's
-    /// framework chosen, and an escaped item going to its file.</summary>
+    /// refactored, Aspire resources gone to, set and renamed, a project file's evaluated values, Git's and
+    /// EditorConfig's files as their cards say, a web app's routes, a Markdown outline, a configuration key's value and
+    /// a Razor component by symbol, a multi-targeted project's framework chosen and an escaped item's file.</summary>
     [Fact]
     public async Task An_agent_reads_navigates_and_renames_XAML_Aspire_project_files_and_Razor_through_Passengers_own_readers()
     {
@@ -32,6 +32,7 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
         await Flow.StepApartAsync("an agent goes to sets and renames aspire resources as the window does", () => new McpLanguagesTests(restored), t => t.An_agent_goes_to_sets_and_renames_aspire_resources_as_the_window_does());
         await Flow.StepApartAsync("an agent reads navigates renames and refactors wpf xaml through passengers own xaml", () => new McpLanguagesTests(restored), t => t.An_agent_reads_navigates_renames_and_refactors_wpf_xaml_through_passengers_own_xaml());
         await Flow.StepApartAsync("an agent reads a project files evaluated values and goes where each name is defined", () => new McpLanguagesTests(restored), t => t.An_agent_reads_a_project_files_evaluated_values_and_goes_where_each_name_is_defined());
+        await Flow.StepApartAsync("an agent reads an editorconfig a gitattributes and a gitignore as their hover cards say", () => new McpLanguagesTests(restored), t => t.An_agent_reads_an_editorconfig_a_gitattributes_and_a_gitignore_as_their_hover_cards_say());
         await Flow.StepApartAsync("an agent lists a web apps routes read from its code", () => new McpLanguagesTests(restored), t => t.An_agent_lists_a_web_apps_routes_read_from_its_code());
         await Flow.StepApartAsync("an agents outline of a markdown file is its headings nested by level", () => new McpLanguagesTests(restored), t => t.An_agents_outline_of_a_markdown_file_is_its_headings_nested_by_level());
         await Flow.StepApartAsync("an agent goes to a configuration keys value and names a razor component and its members by symbol", () => new McpLanguagesTests(restored), t => t.An_agent_goes_to_a_configuration_keys_value_and_names_a_razor_component_and_its_members_by_symbol());
@@ -877,8 +878,7 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
     /// <summary>An agent's symbol_info in an .editorconfig, a .gitattributes and a .gitignore says what the window's hover
     /// card says of a key, an attribute and a line, definition from an .editorconfig section lists the files its glob
     /// matches as Go to Declaration does, and a tool these files have no answer for says what they have.</summary>
-    [Fact]
-    public async Task An_agent_reads_an_editorconfig_a_gitattributes_and_a_gitignore_as_their_hover_cards_say()
+    private async Task An_agent_reads_an_editorconfig_a_gitattributes_and_a_gitignore_as_their_hover_cards_say()
     {
         const string EditorConfig = "root = true\n\n[*.md]\nindent_style = space\n";
         const string Attributes = "*.sh text eol=lf\n";
