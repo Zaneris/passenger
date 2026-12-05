@@ -1465,10 +1465,17 @@ public sealed partial class VcsTests : IDisposable
         string other = TestFolders.Create("git-other-");
         TestGit.Run(upstream, "init", "-q", "--bare");
         TestGit.Run(other, "init", "-q", "--bare");
-        Git("remote", "add", "upstream", upstream);
         Git("switch", "-q", "-c", "feature");
         MainWindow window = Open();
         Assert.Equal("feature", window.Vcs.Branch);
+
+        // With no remote yet nothing in the dialog clears the way, so it says why from the first.
+        PushDialog none = PushAsked(window);
+        Assert.Equal("The repository has no remote: Manage Remotes…, in the Git menu, adds one", none.Problem);
+        Assert.False(none.PushButton.IsEnabled || none.TrackBox.IsEnabled, "Push or its track box was offered with no remote to push to");
+        none.Close();
+        Ui.PumpUntil(() => window.PushWindow is null, "the Push dialog to close");
+        Git("remote", "add", "upstream", upstream);
 
         PushDialog first = PushAsked(window);
         Assert.Equal("upstream", first.RemoteBox.SelectedItem);
