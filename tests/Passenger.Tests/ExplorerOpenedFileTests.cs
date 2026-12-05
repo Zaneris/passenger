@@ -79,7 +79,7 @@ public sealed class ExplorerOpenedFileTests : IDisposable
         Row(window, order);
         Assert.True(NameOf(window, order).HasErrors, "Order.cs's row holds the error but its name draws no wave");
 
-        Ui.Press(window, "meta Z");
+        Ui.Press(window, Ui.Shortcut(Passenger.Editor.EditorActions.Undo));
         Ui.WaitFor(() => !document.Markers.Any(m => m.Kind == MarkerKind.Error), "the error undone unmarked");
         Ui.Settle();
         Assert.True(!Waved(window).Any(), $"With its error undone the Explorer still waves [{string.Join(", ", Waved(window))}]");

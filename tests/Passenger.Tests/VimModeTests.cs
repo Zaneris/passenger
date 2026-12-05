@@ -304,7 +304,7 @@ public sealed class VimModeTests : IDisposable
             Assert.Matches(@"^1 more line; after #\d+  \d+ seconds? ago$", StatusWords(window));
             // The window's own undo takes marks as u does: one on a line it takes away goes with it.
             Keys(window, "ggoX<Esc>ma");
-            Ui.Press(window, "meta Z");
+            Ui.Press(window, Ui.Shortcut(Passenger.Editor.EditorActions.Undo));
             Ui.WaitFor(() => Text(editor) == "alpha\nalpha\nomega\n", () => $"the window's undo left \"{Text(editor)}\"");
             Keys(window, "`a");
             Assert.Equal("E20: Mark not set", StatusWords(window));
@@ -312,7 +312,7 @@ public sealed class VimModeTests : IDisposable
             Keys(window, "gg2|ddu");
             Assert.Equal(("NORMAL", "1:1"), Status(window));
             Keys(window, "gg2|dd");
-            Ui.Press(window, "meta Z");
+            Ui.Press(window, Ui.Shortcut(Passenger.Editor.EditorActions.Undo));
             Ui.WaitFor(() => Text(editor) == "alpha\nalpha\nomega\n", () => $"the window's undo left \"{Text(editor)}\"");
             Assert.Equal(("NORMAL", "1:1"), Status(window));
             Keys(window, "gg3|oX<Esc>u");

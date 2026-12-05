@@ -119,7 +119,8 @@ public sealed class SmallestWindowTests
             {
                 return;
             }
-            Ui.Hover(words);
+            // On its first line, which shows where words cut below their room (an empty state's) hide the rest.
+            Ui.Hover(words, new Point(words.Bounds.Width / 2, words.TextLayout.TextLines[0].Height / 2));
             Ui.WaitFor(() => ToolTip.GetIsOpen(words), $"the tip of {what}, cut short");
             Assert.True(Ui.TipWords(words).Text == TrimmedTip.Parted(said), $"The tip of {what} says '{Ui.TipWords(words).Text}', not '{said}' whole");
         }

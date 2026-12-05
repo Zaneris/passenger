@@ -573,7 +573,10 @@ public sealed class AccessibilityTests : IDisposable
             AutomationPeer[] met = [.. Walk(ControlAutomationPeer.CreatePeerForElement(settings))];
             Assert.True(met.Any(peer => peer.GetAutomationControlType() == AutomationControlType.ComboBox && peer.GetName() == "Theme"),
                 $"Settings' Theme box goes unnamed, among: {Heard(met.Where(peer => peer.GetAutomationControlType() == AutomationControlType.ComboBox))}");
-            // macOS's menu is the system's, so its page holds no check box to ask of.
+            // On the Layout page, where macOS's menu, the system's, holds no check box to ask of.
+            settings.Page = SettingsDialog.LayoutPage;
+            Ui.Settle();
+            met = [.. Walk(ControlAutomationPeer.CreatePeerForElement(settings))];
             Assert.True(OperatingSystem.IsMacOS() || met.Any(peer => peer.GetAutomationControlType() == AutomationControlType.CheckBox && peer.GetName() == "Show main menu as a menu bar"),
                 $"Settings' check box goes unnamed, among: {Heard(met.Where(peer => peer.GetAutomationControlType() == AutomationControlType.CheckBox))}");
             settings.Close();
