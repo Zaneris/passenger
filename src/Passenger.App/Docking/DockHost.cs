@@ -347,6 +347,10 @@ public sealed class DockHost : Grid
     /// <see cref="EditorTabClosed"/>.</summary>
     public (Action<ToolWindow, bool> Show, Action<ToolWindow> Close)? EditorTabs { get; set; }
 
+    /// <summary>A window as its editor tab shows it, under its header (its title, its own tools, Options) with Dock in
+    /// Hide's place, which puts it back in its place; the tab's own × closes it.</summary>
+    public Control InEditorTab(ToolWindow window) => new ToolPane(this) { InEditor = window };
+
     /// <summary>A window's editor tab closed among the editors: the window is hidden, its icon kept. One closed as the window
     /// stopped serving the folder stays shown in its layout, to come back.</summary>
     public void EditorTabClosed(ToolWindow window)

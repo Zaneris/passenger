@@ -375,6 +375,17 @@ public sealed class WindowArrangementTests : IDisposable
                 Assert.True(dock[ToolWindowIds.Tests].Content.IsEffectivelyVisible && EditorTab(window, "Unit Tests") is not null,
                     "Unit Tests' view is not shown among the editors under a tab of its name");
                 Assert.Contains(window.EditorArea.ActiveGroup.Tabs, t => t.Document.Name == "One.cs");
+                // Under its header as in its place, and no file: Problems' File tab keeps the file shown before it.
+                string fileTab = (string)window.ProblemsWindow.Tabs.GetVisualDescendants().OfType<ToggleButton>().First(b => b.Content is string title && title.StartsWith("File", StringComparison.Ordinal)).Content!;
+                Button? docks = window.EditorArea.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => ToolTip.GetTip(b) is "Dock" && b.IsEffectivelyVisible);
+                Assert.True(window.EditorArea.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Classes.Contains(StyleClasses.ToolTitle) && t.Text == "Unit Tests" && t.IsEffectivelyVisible)
+                    && docks is not null && fileTab.StartsWith("File: One.cs", StringComparison.Ordinal),
+                    $"Unit Tests' editor tab shows {(docks is null ? "no Dock" : "Dock")} in a header naming it, Problems' File tab saying \"{fileTab}\"");
+                Ui.Click(docks!);
+                Assert.True(dock[ToolWindowIds.Tests] is { Mode: ToolMode.Docked, IsShown: true } && EditorTab(window, "Unit Tests") is null,
+                    $"Dock in Unit Tests' editor tab left it {dock[ToolWindowIds.Tests].Mode}, its tab {(EditorTab(window, "Unit Tests") is null ? "gone" : "still there")}");
+                dock.SetMode(dock[ToolWindowIds.Tests], ToolMode.Editor);
+                Ui.Settle();
             }
             finally
             {

@@ -10,7 +10,7 @@ using Passenger.Editor;
 
 namespace Passenger.App.Docking;
 
-/// <summary>A tool window's tab, made one way atop its pane among titled tabs (<see cref="ToolPane"/>) and along an edge
+/// <summary>A tool window's tab, made one way at its place's foot among titled tabs (<see cref="ToolPane"/>) and along an edge
 /// (<see cref="EdgeTabs"/>): its icon and its title as the window names itself now, the title run down a side where the
 /// tab does, the chosen mark beside its ground, and a button of the title to a screen reader that Enter and Space press.
 /// What a press and a drag of it do is its place's. UiRulesTests fails a window's tab made elsewhere.</summary>

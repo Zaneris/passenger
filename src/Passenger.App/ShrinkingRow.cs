@@ -13,7 +13,8 @@ namespace Passenger.App;
 /// name), the main toolbar (the branch's name before the project's) or a tool window's header (its view switch or tabs
 /// before its title). Its words end in an ellipsis (Shell.axaml), so none is cut mid-letter. A child that goes whole
 /// (<see cref="GoesWholeProperty"/>) goes only where the row cannot hold every child at its least, a tab but the open
-/// one in a row of tabs (<see cref="HoldsTabs"/>), and <see cref="Lister"/> then shows at its end. A child that grows
+/// one in a row of tabs where it cannot hold each whole (<see cref="HoldsTabs"/>), and <see cref="Lister"/> then shows at
+/// its end. A child that grows
 /// lays the row out again, full or measured with no bound (<see cref="RoomGiven"/>).</summary>
 public sealed class ShrinkingRow : Panel
 {
@@ -53,9 +54,9 @@ public sealed class ShrinkingRow : Panel
     public double LeastFirstWhole { get; private set; }
 
     /// <summary>Whether its children are tabs, one open (a toggle checked, or one a list's presenter holds): where the row
-    /// cannot hold them all at their least, those with no room go whole as a row of tabs short of room does
-    /// (<see cref="TabsInSight"/>), the open one staying and those in sight staying as another opens, and the row fills its
-    /// room, the next cut at its end against its <see cref="Lister"/>.</summary>
+    /// cannot hold them all whole, those with no room go whole as a row of tabs short of room does (<see cref="TabsInSight"/>),
+    /// the open one staying whole and those in sight staying as another opens, and the row fills its room, the next cut at
+    /// its end against its <see cref="Lister"/>; the open one narrows only once it stands alone.</summary>
     public bool HoldsTabs
     {
         get => holdsTabs;
@@ -157,7 +158,7 @@ public sealed class ShrinkingRow : Panel
         if (holdsTabs)
         {
             int[] tabs = [.. Enumerable.Range(0, going.Length).Where(i => Children[i].IsVisible)];
-            TabsInSight.Fitted fitted = sight.Fit([.. tabs.Select(i => (object)Children[i])], [.. tabs.Select(i => LeastOf(Children[i], i) + Spacing)],
+            TabsInSight.Fitted fitted = sight.Fit([.. tabs.Select(i => (object)Children[i])], [.. tabs.Select(i => widths[i] + Spacing)],
                 Array.FindIndex(tabs, i => IsOpenTab(Children[i])), availableSize.Width + Spacing, lister is null ? 0 : listerWidth + Spacing, fills: true);
             for (int k = 0; k < tabs.Length; k++)
             {

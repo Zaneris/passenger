@@ -34,7 +34,7 @@ public partial class MainWindow
     {
         if (!toolTabs.TryGetValue(window, out ToolTab? tab))
         {
-            tab = new ToolTab(window, closed =>
+            tab = new ToolTab(window, Dock.InEditorTab, closed =>
             {
                 if (toolTabs.GetValueOrDefault(closed.Window) == closed)
                 {

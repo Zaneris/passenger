@@ -144,9 +144,9 @@ public sealed class ToolHeaderTests : IDisposable
     }
 
     /// <summary>Under the pseudo-locale, whose words run longer than English's, the Explorer's view switch, the Terminal's
-    /// tabs and New Session, the NuGet and Git windows' tabs (and the Debug window's sessions, where it has one), each window
-    /// docked on the left at the side's default width: its title is cut where the room is short, none of its tools has gone,
-    /// and each of its tabs is drawn or, gone for want of room, listed by Hidden Tabs, whose menu opens it.</summary>
+    /// tabs and New Session, the NuGet, Git and Problems windows' tabs (and the Debug window's sessions, where it has one),
+    /// each window docked on the left at the side's default width: its title is cut where the room is short, none of its
+    /// tools has gone, and each of its tabs is drawn whole or, gone for want of room, listed by Hidden Tabs, which opens it.</summary>
     private void In_a_longer_language_a_tool_windows_title_gives_way_before_its_own_tools_and_its_tabs_stay_within_reach_at_its_places_default_width()
     {
         MainWindow window = Open();
@@ -158,7 +158,7 @@ public sealed class ToolHeaderTests : IDisposable
             List<string> wrong = [];
             List<string> held = [];
             List<string> folded = [];
-            foreach (ToolWindow tool in dock.Windows.Where(w => w.Id is ToolWindowIds.Explorer or ToolWindowIds.Terminal or ToolWindowIds.Debug or ToolWindowIds.NuGet or ToolWindowIds.Git).ToList())
+            foreach (ToolWindow tool in dock.Windows.Where(w => w.Id is ToolWindowIds.Explorer or ToolWindowIds.Terminal or ToolWindowIds.Debug or ToolWindowIds.NuGet or ToolWindowIds.Git or ToolWindowIds.Problems).ToList())
             {
                 if (tool.Anchor != ToolAnchor.LeftTop)
                 {
@@ -247,7 +247,9 @@ public sealed class ToolHeaderTests : IDisposable
     private static List<string> TabsOutOfReach(MainWindow window, string id, Control tools, List<string> folded)
     {
         List<string> wrong = [];
-        ToggleButton[] tabs = [.. tools.GetVisualDescendants().OfType<ToggleButton>().Where(t => t.Classes.Contains(StyleClasses.PanelTab))];
+        // Those its window shows (Problems' Hot Reload, say, only while it has something to say).
+        ToggleButton[] tabs = [.. tools.GetVisualDescendants().OfType<ToggleButton>().Where(t => t.Classes.Contains(StyleClasses.PanelTab)
+            && t.GetVisualAncestors().TakeWhile(a => a != tools).Prepend(t).All(v => v.IsVisible))];
         if (tabs.Length == 0)
         {
             return wrong;
@@ -260,6 +262,12 @@ public sealed class ToolHeaderTests : IDisposable
         foreach (ToggleButton tab in tabs.Except(gone).Where(t => t.Bounds.Width < 0.5 || t.Opacity < 1))
         {
             wrong.Add($"{id}'s tab '{Said(tab)}' is neither drawn nor gone behind Hidden Tabs");
+        }
+        // A tab short of room goes whole, the open one staying whole while another stands beside it.
+        ToggleButton[] standing = [.. tabs.Except(gone).Where(t => t.Bounds.Width >= 0.5)];
+        foreach (ToggleButton tab in standing.Where(t => t.GetVisualDescendants().OfType<TextBlock>().Any(text => text.IsEffectivelyVisible && !Whole(text)) && (t.IsChecked != true || standing.Length > 1)))
+        {
+            wrong.Add($"{id}'s tab '{Said(tab)}' is drawn cut, where a tab short of room goes whole behind Hidden Tabs");
         }
         bool listing = hidden.Opacity > 0 && hidden.Bounds.Width > 0.5 && hidden.IsHitTestVisible;
         if (listing != gone.Length > 0)

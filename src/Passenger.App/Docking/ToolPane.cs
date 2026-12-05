@@ -14,8 +14,8 @@ namespace Passenger.App.Docking;
 
 /// <summary>One place's window: its header (title, its own action's button, a tree's Expand All and Collapse All, Move
 /// to and Hide in a menu, a hide button) over its content. The header drags the window elsewhere. In a narrow one, it
-/// gives way as it is read, from its end back: what follows the title narrows first (a view switch's words, its tabs,
-/// then those going behind Hidden Tabs, <see cref="ToolWindows.ToolTabs.Row"/>); then Close and Hide go, Options holding
+/// gives way as it is read, from its end back: what follows the title narrows first (a view switch's words, its tabs
+/// going behind Hidden Tabs but the open one, <see cref="ToolWindows.ToolTabs.Row"/>); then Close and Hide go, Options holding
 /// both, before the title gives a letter; then the title narrows down to a few letters, then what follows it goes whole,
 /// then the window's own buttons go: nothing is cut or drawn over another (<see cref="ToolbarRow"/>), and the place is
 /// never narrower than that (<see cref="LeastWidth"/>).</summary>
@@ -295,6 +295,22 @@ internal sealed class ToolPane : DockPanel
         {
             dock.IsVisible = value;
             hide.IsVisible = !value;
+        }
+    }
+
+    /// <summary>The window it shows in that window's editor tab, while that shows it (<see cref="ToolMode.Editor"/>): its
+    /// header offers Dock, as its Options menu does, which puts the window in its place; the tab's × closes it.</summary>
+    public ToolWindow? InEditor
+    {
+        get;
+        init
+        {
+            field = value;
+            dock.IsVisible = value is not null;
+            hide.IsVisible = value is null;
+            // A tab's view comes and goes with its group's frame, taking the window's view each time it shows.
+            AttachedToVisualTree += (_, _) => Show(value);
+            DetachedFromVisualTree += (_, _) => Show(null);
         }
     }
 

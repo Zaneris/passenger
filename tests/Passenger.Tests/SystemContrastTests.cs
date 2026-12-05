@@ -10,9 +10,10 @@ using Passenger.App.Settings;
 namespace Passenger.Tests;
 
 /// <summary>The system's high contrast, stood in for (<see cref="SystemContrast.StandIn"/>), as a person meets it: High
-/// Contrast shows in the chosen theme's place, in the system's dark or light, Settings saying why its Theme row has no
-/// effect; Use High Contrast turned off brings the chosen theme back while the system still asks; and the chosen theme
-/// comes back once the system no longer asks.</summary>
+/// Contrast's colours show in the chosen theme's place, in the system's dark or light (the chosen one where it says none),
+/// the chosen theme's layout and look standing, Settings saying why its Theme row has no effect; Use High Contrast turned
+/// off brings the chosen theme back while the system still asks; and the chosen theme comes back once the system no
+/// longer asks.</summary>
 [SameOnEverySystem]
 public sealed class SystemContrastTests : IDisposable
 {
@@ -49,6 +50,8 @@ public sealed class SystemContrastTests : IDisposable
                 Assert.True(Application.Current!.RequestedThemeVariant == ThemeVariant.Light && Token(window, TokenKeys.Editor_Background) == highLight,
                     $"With a light high contrast asked, the window shows {Token(window, TokenKeys.Editor_Background)} in {Application.Current.RequestedThemeVariant}, not High Contrast's light ground {highLight}");
                 Assert.Equal(Cubicle, window.Settings.Look);
+                Assert.True(window.DockHost.TitledTabs && window.DockHost[ToolWindowIds.Explorer].Anchor == Passenger.App.Docking.ToolAnchor.RightTop,
+                    $"High Contrast took Cubicle's look and layout: titled tabs {window.DockHost.TitledTabs}, the Explorer in {window.DockHost[ToolWindowIds.Explorer].Anchor}");
                 SettingsDialog dialog = window.ShowSettings();
                 Ui.Settle();
                 Assert.False(Declared.Look.Row!.When!.Holds(dialog.Working), "Settings does not say the Theme row stands aside while the system asks for high contrast");
@@ -70,6 +73,12 @@ public sealed class SystemContrastTests : IDisposable
             {
                 Ui.Settle();
                 Assert.True(Token(window, TokenKeys.Editor_Background) == highDark, "A dark high contrast asked did not show High Contrast's dark ground");
+            }
+            using (SystemContrast.StandIn(new ContrastAsked(true, null)))
+            {
+                Ui.Settle();
+                Assert.True(Application.Current.RequestedThemeVariant == ThemeVariant.Dark && Token(window, TokenKeys.Editor_Background) == highDark,
+                    $"A high contrast asked in neither dark nor light showed {Application.Current.RequestedThemeVariant}, not the Dark the person chose");
             }
         }
         finally

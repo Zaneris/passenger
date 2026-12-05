@@ -152,10 +152,10 @@ internal static class LayoutFaults
 
     /// <summary>How far a control (a field, a button) stands past a side of what shows it, where nothing brings it into view:
     /// the nearest scroller holding it, unless that scrolls sideways, else the window's own edge (a fixed-width field in a
-    /// dialog narrower than it); null where it stands inside.</summary>
+    /// dialog narrower than it), as far as it is drawn (<see cref="ClippedTo"/>); null where it stands inside.</summary>
     private static double? PastEdge(Visual window, Control control)
     {
-        Rect placed = Placed(window, control);
+        Rect placed = ClippedTo(window, control);
         for (Visual? up = control.GetVisualParent(); up is not null; up = up.GetVisualParent())
         {
             if (up is ScrollContentPresenter scroller && ScrollsSideways(scroller))
@@ -183,7 +183,7 @@ internal static class LayoutFaults
             return null;
         }
         double left = text.TranslatePoint(new Point(text.Padding.Left + lines.Min(l => l.Start), 0), window)?.X ?? 0;
-        double right = text.TranslatePoint(new Point(text.Padding.Left + lines.Max(l => l.Start + l.Width), 0), window)?.X ?? 0;
+        double right = Math.Min(text.TranslatePoint(new Point(text.Padding.Left + lines.Max(l => l.Start + l.Width), 0), window)?.X ?? 0, ClippedTo(window, text).Right);
         double past = Math.Max(right - window.Bounds.Width, -left);
         return past > 1 ? past : null;
     }
@@ -251,6 +251,21 @@ internal static class LayoutFaults
             if (up != control && up.ClipToBounds)
             {
                 seen = seen.Intersect(Placed(window, up));
+            }
+        }
+        return seen;
+    }
+
+    /// <summary>A control's place cut to the clip it or one of its ancestors draws within (a tab cut at its row's end, laid
+    /// out whole and drawn as far as the room goes).</summary>
+    private static Rect ClippedTo(Visual window, Visual control)
+    {
+        Rect seen = Placed(window, control);
+        for (Visual? up = control; up is not null && up != window; up = up.GetVisualParent())
+        {
+            if (up.Clip is { } clip)
+            {
+                seen = seen.Intersect(clip.Bounds.Translate((Vector)Placed(window, up).Position));
             }
         }
         return seen;

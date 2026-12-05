@@ -123,7 +123,8 @@ public partial class MainWindow
         {
             problemsFile.PropertyChanged -= OnProblemsFileChanged;
         }
-        problemsFile = Editors.Active;
+        // A tool window's editor tab is no file: the File tab keeps the one it listed while that is still open.
+        problemsFile = Editors.Active is { Tool: not null } ? (problemsFile is { } listed && Editors.TabDocuments.Contains(listed) ? listed : null) : Editors.Active;
         if (problemsFile is not null)
         {
             problemsFile.PropertyChanged += OnProblemsFileChanged;
