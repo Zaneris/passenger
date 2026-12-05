@@ -156,6 +156,9 @@ public sealed class HistoryTab : DockPanel
     /// <summary>Chooses the row of a change set, once the history has it.</summary>
     public void SelectSet(long set) => list.SelectedItem = rows.FirstOrDefault(r => r.Set == set);
 
+    /// <summary>Chooses a file of a folder's chosen change set, as a click on it does.</summary>
+    public void SelectFile(HistoryDifference file) => fileList!.SelectedItem = file;
+
     /// <summary>The tab closed: it stops following the history, and lets go of the file it borrowed.</summary>
     public void Close()
     {
@@ -332,13 +335,12 @@ public sealed class HistoryTab : DockPanel
         }
         if (lent is { } taken)
         {
-            borrowed?.Hold.Dispose();
+            Forget();
             borrowed = (path, taken.Document, taken.Hold);
         }
         else if (document is null)
         {
-            borrowed?.Hold.Dispose();
-            borrowed = null;
+            Forget();
         }
     }
 
@@ -351,11 +353,13 @@ public sealed class HistoryTab : DockPanel
         Forget();
     }
 
-    /// <summary>Lets go of the file the diff borrowed, which closes unless a tab has it.</summary>
+    /// <summary>Lets go of the file the diff borrowed, which closes unless a tab has it, once it is borrowed no more: its
+    /// close is then no file shown going (<see cref="OnFileClosed"/>).</summary>
     private void Forget()
     {
-        borrowed?.Hold.Dispose();
+        IDisposable? hold = borrowed?.Hold;
         borrowed = null;
+        hold?.Dispose();
     }
 
     /// <summary>The file the diff shows closed for good (deleted, the folder left): the diff goes with it.</summary>
