@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Passenger.Core;
 using Passenger.Editor;
 
@@ -14,6 +15,18 @@ public abstract class DropDown : ComboBox
 {
     /// <summary>A drop-down's choices, each given its words (<see cref="ShownWords"/>).</summary>
     public static ComboBoxItem[] Choices(IEnumerable<Words> choices) => [.. choices.Select(c => new ComboBoxItem { [ShownWords.ContentProperty] = c })];
+
+    /// <summary>Every drop-down, Passenger's own or not, keeps what its open list asks to be brought into view to that list:
+    /// an item of the list (in the window's overlay) asks as it takes the keys while the list opens, and carried on to the
+    /// list or page the box stands in, that request scrolled it toward the item, handing a row's box to another row and
+    /// closing it.</summary>
+    public static void Install() => RequestBringIntoViewEvent.AddClassHandler<ComboBox>((box, e) =>
+    {
+        if (e.TargetObject is Visual asking && asking != box && !box.IsVisualAncestorOf(asking))
+        {
+            e.Handled = true;
+        }
+    });
 
     /// <summary>Styled as the drop-down it is.</summary>
     protected override Type StyleKeyOverride => typeof(ComboBox);
