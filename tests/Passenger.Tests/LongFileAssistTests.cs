@@ -15,8 +15,9 @@ namespace Passenger.Tests;
 /// <summary>The language server's help in a file of 20,000 lines costs a key what the key changed, never the file: its
 /// colours, squiggles, hints and completion as you type, held to what the UI thread allocates and what reaches the server;
 /// and an answer as large as the solution (usages by the thousand) is read off the UI thread. The files are the project's
-/// from the start, so the class's windows share one warm server, which compiles them once (<see cref="SharedProject"/>);
-/// each test still opens its own window on them as written. Allocations counted, so run alone.</summary>
+/// from the start, committed to a Git repository as a person's are, so the class's windows share one warm server, which
+/// compiles them once (<see cref="SharedProject"/>); each test still opens its own window on them as written. Allocations
+/// counted, so run alone.</summary>
 [Collection(Alone.Name)]
 public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Project>
 {
@@ -78,8 +79,9 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
 
     /// <summary>A statement's ';' typed in a file of 20,000 lines lays the statement out as it does in a short file whose
     /// screen shows the same code, and costs the UI thread what it does there: the key, from its change, its syntax read
-    /// from the file's own parse off the UI thread, and each frame until its layout is made, a statement's few edits. The
-    /// least of three rounds, each taken back by one Undo; what the window allocates is the count, never a time.</summary>
+    /// from the file's own parse off the UI thread, and each frame until its layout is made, a statement's few edits, the
+    /// file's Git blame carried through them for its signposts' authors. The least of three rounds, each taken back by one
+    /// Undo; what the window allocates is the count, never a time.</summary>
     private void A_statements_semicolon_in_a_file_of_twenty_thousand_lines_is_laid_out_at_a_short_files_cost()
     {
         MainWindow window = project.Open("Brief.cs");
@@ -97,10 +99,13 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
 
     /// <summary>What a statement's ';' typed on a new line of its own in Last() allocates on the UI thread from its change
     /// to the end of its handling, and the most a frame does from then until it is laid out, each frame the headless input
-    /// draws as it settles after the key taking its share of what that ran; the least of three rounds.</summary>
+    /// draws as it settles after the key taking its share of what that ran; the least of three rounds. The file's blame
+    /// lands first, and each round's carries the typed line as not committed yet, the line above as committed.</summary>
     private (long Key, long Frame) LaidOut(MainWindow window, string file)
     {
         window.OpenFile(project.PathOf(file));
+        OpenDocument document = window.EditorArea.Active!;
+        Ui.WaitFor(() => window.Vcs.BlameOf(document) is { Count: > 0 }, $"{file}'s Git blame, which its signposts' authors read");
         Ui.Settle();
         CodeEditor editor = window.EditorArea.CodeEditor;
         string Line() => editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line);
@@ -138,6 +143,11 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
                 frame = Math.Max(frame, GC.GetAllocatedBytesForCurrentThread() - before);
             }
             Assert.True(Line() == "        int n = 1;", $"The ';' in {file} did not lay out its statement: '{Line()}'");
+            int typed = editor.CaretPosition.Line;
+            IReadOnlyList<Passenger.Vcs.BlameLine> blame = window.Vcs.BlameOf(document) ?? [];
+            string Blamed(int line) => line >= blame.Count ? "no line" : blame[line].IsCommitted ? blame[line].Author : "not committed";
+            Assert.True(Blamed(typed) == "not committed" && Blamed(typed - 1) == "Passenger Tests",
+                $"The blame carried through the ';' in {file} reads line {typed + 1} as {Blamed(typed)} and the line above as {Blamed(typed - 1)}");
             least = (Math.Min(least.Key, key), Math.Min(least.Frame, frame));
             Ui.Run(window, EditorActions.Undo);
         }
@@ -541,8 +551,16 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
             File.WriteAllText(PathOf("Warned.cs"), Warned);
             File.WriteAllText(PathOf("FewWarned.cs"), FewWarned);
             File.WriteAllText(PathOf("FewLocals.cs"), FewLocals);
+            File.WriteAllText(PathOf(".gitignore"), "bin/\nobj/\n");
             // The server's first load makes bin, which a reset would take for a file the test added: made now, the folder stays as reset.
             Directory.CreateDirectory(PathOf("bin"));
+        }
+
+        /// <summary>The files committed as written, then the project restored and taken as the one every test starts on.</summary>
+        public override async ValueTask InitializeAsync()
+        {
+            await TestFolders.PrepareAsync(() => TestGit.InitAsync(Folder), Folder);
+            await PrepareAsync();
         }
 
         /// <summary>A method of two parameters and members calling it, each in one of its own, the first

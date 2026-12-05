@@ -966,13 +966,14 @@ public sealed class VcsController : IDisposable
     /// <summary>Each commit's block named at its first line; a change not committed yet says so.</summary>
     private static List<string?> Labels(IReadOnlyList<BlameLine> lines)
     {
-        List<string?> labels = [];
-        for (int i = 0; i < lines.Count; i++)
+        List<string?> labels = new(lines.Count);
+        BlameLine? above = null;
+        foreach (BlameLine line in lines)
         {
-            BlameLine line = lines[i];
-            bool first = i == 0 || lines[i - 1].Hash != line.Hash;
-            string author = line.Author.Length > 14 ? line.Author[..14] : line.Author;
-            labels.Add(!first ? null : line.IsCommitted ? $"{Moments.Words(line.Time, MomentParts.Day).Shown} {author}" : VcsWords.NotCommittedYet.Shown);
+            labels.Add(above is not null && above.Hash == line.Hash ? null
+                : line.IsCommitted ? $"{Moments.Words(line.Time, MomentParts.Day).Shown} {(line.Author.Length > 14 ? line.Author[..14] : line.Author)}"
+                : VcsWords.NotCommittedYet.Shown);
+            above = line;
         }
         return labels;
     }

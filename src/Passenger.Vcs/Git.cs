@@ -164,7 +164,7 @@ public sealed record BranchInfo(GitRef Ref, string Hash, bool IsCurrent, string?
 /// who made it and when, and its subject.</summary>
 public sealed record BlameLine(string Hash, string Author, DateTimeOffset Time, string Summary)
 {
-    public bool IsCommitted => Hash.Any(c => c != '0');
+    public bool IsCommitted => Hash.AsSpan().ContainsAnyExcept('0');
 
     public string Short => GitHashes.Short(Hash);
 }
