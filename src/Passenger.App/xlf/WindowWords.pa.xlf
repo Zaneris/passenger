@@ -573,15 +573,25 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
         <target state="translated" state-qualifier="leveraged-mt">{name} ਦੇ ਕੋਡ 'ਤੇ ਭਰੋਸਾ ਕਰਨਾ ਹੈ?</target>
         <note>The title of the question a folder opened untrusted asks; {name} is the folder's.</note>
       </trans-unit>
+      <trans-unit id="TrustedRuns">
+        <source>Trusted, Passenger builds, runs, tests and debugs its code as you work, and starts the tools its files name.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਭਰੋਸੇਯੋਗ ਹੋਣ 'ਤੇ, Passenger ਤੁਹਾਡੇ ਕੰਮ ਕਰਦਿਆਂ ਇਸ ਦਾ ਕੋਡ ਬਿਲਡ, ਰਨ, ਟੈਸਟ ਅਤੇ ਡੀਬੱਗ ਕਰਦਾ ਹੈ, ਅਤੇ ਉਹ ਟੂਲ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ ਜਿਨ੍ਹਾਂ ਦਾ ਨਾਂ ਇਸ ਦੀਆਂ ਫ਼ਾਈਲਾਂ ਦਿੰਦੀਆਂ ਹਨ।</target>
+        <note>The question a folder opened untrusted asks: what Trust lets run, in a sentence, its What runs listing all of it.</note>
+      </trans-unit>
+      <trans-unit id="TrustedRunsParent">
+        <source>Trusted, Passenger builds, runs, tests and debugs its code as you work, and starts the tools its files name; {trustParent} trusts every folder in {parent} too.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਭਰੋਸੇਯੋਗ ਹੋਣ 'ਤੇ, Passenger ਤੁਹਾਡੇ ਕੰਮ ਕਰਦਿਆਂ ਇਸ ਦਾ ਕੋਡ ਬਿਲਡ, ਰਨ, ਟੈਸਟ ਅਤੇ ਡੀਬੱਗ ਕਰਦਾ ਹੈ, ਅਤੇ ਉਹ ਟੂਲ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ ਜਿਨ੍ਹਾਂ ਦਾ ਨਾਂ ਇਸ ਦੀਆਂ ਫ਼ਾਈਲਾਂ ਦਿੰਦੀਆਂ ਹਨ; “{trustParent}” {parent} ਦੇ ਹਰ ਫੋਲਡਰ 'ਤੇ ਵੀ ਭਰੋਸਾ ਕਰਦਾ ਹੈ।</target>
+        <note>The question a folder opened untrusted asks: what Trust lets run, in a sentence, its What runs listing all of it, and what Trust Parent Folder ({trustParent}, its button's words) trusts; {parent} is the folder it is in.</note>
+      </trans-unit>
+      <trans-unit id="WhatRuns">
+        <source>What runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੀ ਚੱਲਦਾ ਹੈ</target>
+        <note>The link in the question a folder opened untrusted asks that shows and hides the list of what trusting the folder runs.</note>
+      </trans-unit>
       <trans-unit id="UntrustedReads">
         <source>Untrusted, you read and edit its files, and none of its code runs until you trust it.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਗ਼ੈਰ-ਭਰੋਸੇਯੋਗ ਰਹਿੰਦਿਆਂ ਤੁਸੀਂ ਇਸ ਦੀਆਂ ਫ਼ਾਈਲਾਂ ਪੜ੍ਹ ਅਤੇ ਸੋਧ ਸਕਦੇ ਹੋ, ਅਤੇ ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਇਸ 'ਤੇ ਭਰੋਸਾ ਨਹੀਂ ਕਰਦੇ, ਇਸ ਦਾ ਕੋਈ ਕੋਡ ਨਹੀਂ ਚੱਲਦਾ।</target>
         <note>The question a folder opened untrusted asks: what Open Without Trusting leaves you.</note>
-      </trans-unit>
-      <trans-unit id="UntrustedReadsParent">
-        <source>Untrusted, you read and edit its files, and none of its code runs until you trust it. {trustParent} trusts every folder in {parent} too.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਗ਼ੈਰ-ਭਰੋਸੇਯੋਗ ਰਹਿੰਦਿਆਂ ਤੁਸੀਂ ਇਸ ਦੀਆਂ ਫ਼ਾਈਲਾਂ ਪੜ੍ਹ ਅਤੇ ਸੋਧ ਸਕਦੇ ਹੋ, ਅਤੇ ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਇਸ 'ਤੇ ਭਰੋਸਾ ਨਹੀਂ ਕਰਦੇ, ਇਸ ਦਾ ਕੋਈ ਕੋਡ ਨਹੀਂ ਚੱਲਦਾ। “{trustParent}” {parent} ਦੇ ਹਰ ਫੋਲਡਰ 'ਤੇ ਵੀ ਭਰੋਸਾ ਕਰਦਾ ਹੈ।</target>
-        <note>The question a folder opened untrusted asks: what Open Without Trusting leaves you, and what Trust Parent Folder ({trustParent}, its button's words) trusts; {parent} is the folder it is in.</note>
       </trans-unit>
       <trans-unit id="TrustInRepository">
         <source>You opened {repository}/{folder}: trusting it trusts the Git repository it is in, {repository}, whose build files (Directory.Build.props, Directory.Packages.props) {name}'s projects take in.</source>
@@ -2587,28 +2597,28 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
         <note>Vim mode's mode in the status bar with the keys of a command typed so far (NORMAL 2d).</note>
       </trans-unit>
       <trans-unit id="AnalysisOffTip">
-        <source>Solution-wide analysis is off: click to analyze every file of the solution</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਪੂਰੇ ਸੋਲਿਊਸ਼ਨ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ ਬੰਦ ਹੈ: ਸੋਲਿਊਸ਼ਨ ਦੀ ਹਰ ਫ਼ਾਈਲ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ ਕਰਨ ਲਈ ਕਲਿੱਕ ਕਰੋ</target>
+        <source>Solution-wide analysis is off: click to analyze every file of the solution and list its problems</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੂਰੇ ਸੋਲਿਊਸ਼ਨ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ ਬੰਦ ਹੈ: ਸੋਲਿਊਸ਼ਨ ਦੀ ਹਰ ਫ਼ਾਈਲ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ ਕਰਨ ਅਤੇ ਉਸ ਦੀਆਂ ਸਮੱਸਿਆਵਾਂ ਸੂਚੀਬੱਧ ਕਰਨ ਲਈ ਕਲਿੱਕ ਕਰੋ</target>
         <note>The tip of the status bar's solution-wide analysis button while the analysis is off.</note>
       </trans-unit>
       <trans-unit id="AnalysisUnderWayErrorsTip">
-        <source>Solution-wide analysis is under way, {count, plural, one {# error} other {# errors}} so far: Problems lists them as it finds them. Click to turn it off</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਪੂਰੇ ਸੋਲਿਊਸ਼ਨ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ ਚੱਲ ਰਿਹਾ ਹੈ, ਹੁਣ ਤੱਕ {count, plural, one {# ਗਲਤੀ} other {# ਗਲਤੀਆਂ}}: ਸਮੱਸਿਆਵਾਂ ਉਨ੍ਹਾਂ ਨੂੰ ਮਿਲਦੇ ਹੀ ਸੂਚੀਬੱਧ ਕਰਦਾ ਹੈ। ਬੰਦ ਕਰਨ ਲਈ ਕਲਿੱਕ ਕਰੋ</target>
+        <source>Solution-wide analysis is under way, {count, plural, one {# error} other {# errors}} so far: click to list them in Problems as it finds them. Its menu turns it off</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੂਰੇ ਸੋਲਿਊਸ਼ਨ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ ਚੱਲ ਰਿਹਾ ਹੈ, ਹੁਣ ਤੱਕ {count, plural, one {# ਗਲਤੀ} other {# ਗਲਤੀਆਂ}}: ਮਿਲਦੇ ਹੀ ਉਨ੍ਹਾਂ ਨੂੰ ਸਮੱਸਿਆਵਾਂ ਵਿੱਚ ਸੂਚੀਬੱਧ ਕਰਨ ਲਈ ਕਲਿੱਕ ਕਰੋ। ਇਸ ਦਾ ਮੀਨੂ ਇਸ ਨੂੰ ਬੰਦ ਕਰਦਾ ਹੈ</target>
         <note>The tip of the status bar's solution-wide analysis button while it analyses, {count} errors found so far.</note>
       </trans-unit>
       <trans-unit id="AnalysisUnderWayTip">
-        <source>Solution-wide analysis is under way: Problems lists what it finds as it goes. Click to turn it off</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਪੂਰੇ ਸੋਲਿਊਸ਼ਨ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ ਚੱਲ ਰਿਹਾ ਹੈ: ਸਮੱਸਿਆਵਾਂ ਜੋ ਮਿਲਦਾ ਹੈ ਉਸ ਨੂੰ ਨਾਲ-ਨਾਲ ਸੂਚੀਬੱਧ ਕਰਦਾ ਹੈ। ਬੰਦ ਕਰਨ ਲਈ ਕਲਿੱਕ ਕਰੋ</target>
+        <source>Solution-wide analysis is under way: click to list what it finds in Problems as it goes. Its menu turns it off</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੂਰੇ ਸੋਲਿਊਸ਼ਨ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ ਚੱਲ ਰਿਹਾ ਹੈ: ਜੋ ਮਿਲਦਾ ਹੈ ਉਸ ਨੂੰ ਨਾਲ-ਨਾਲ ਸਮੱਸਿਆਵਾਂ ਵਿੱਚ ਸੂਚੀਬੱਧ ਕਰਨ ਲਈ ਕਲਿੱਕ ਕਰੋ। ਇਸ ਦਾ ਮੀਨੂ ਇਸ ਨੂੰ ਬੰਦ ਕਰਦਾ ਹੈ</target>
         <note>The tip of the status bar's solution-wide analysis button while it analyses and has found no error yet.</note>
       </trans-unit>
       <trans-unit id="AnalysisNoErrorsTip">
-        <source>Solution-wide analysis: no errors. Click to turn it off</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਪੂਰੇ ਸੋਲਿਊਸ਼ਨ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ: ਕੋਈ ਗਲਤੀ ਨਹੀਂ। ਬੰਦ ਕਰਨ ਲਈ ਕਲਿੱਕ ਕਰੋ</target>
+        <source>Solution-wide analysis: no errors. Click to open its list in Problems; its menu turns it off</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੂਰੇ ਸੋਲਿਊਸ਼ਨ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ: ਕੋਈ ਗਲਤੀ ਨਹੀਂ। ਸਮੱਸਿਆਵਾਂ ਵਿੱਚ ਇਸ ਦੀ ਸੂਚੀ ਖੋਲ੍ਹਣ ਲਈ ਕਲਿੱਕ ਕਰੋ; ਇਸ ਦਾ ਮੀਨੂ ਇਸ ਨੂੰ ਬੰਦ ਕਰਦਾ ਹੈ</target>
         <note>The tip of the status bar's solution-wide analysis button once it found no error.</note>
       </trans-unit>
       <trans-unit id="AnalysisErrorsTip">
-        <source>Solution-wide analysis: {count, plural, one {# error} other {# errors}}; Problems lists them. Click to turn it off</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਪੂਰੇ ਸੋਲਿਊਸ਼ਨ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ: {count, plural, one {# ਗਲਤੀ} other {# ਗਲਤੀਆਂ}}; ਸਮੱਸਿਆਵਾਂ ਉਨ੍ਹਾਂ ਨੂੰ ਸੂਚੀਬੱਧ ਕਰਦਾ ਹੈ। ਬੰਦ ਕਰਨ ਲਈ ਕਲਿੱਕ ਕਰੋ</target>
+        <source>Solution-wide analysis: {count, plural, one {# error} other {# errors}}. Click to list them in Problems; its menu turns it off</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪੂਰੇ ਸੋਲਿਊਸ਼ਨ ਦਾ ਵਿਸ਼ਲੇਸ਼ਣ: {count, plural, one {# ਗਲਤੀ} other {# ਗਲਤੀਆਂ}}। ਉਨ੍ਹਾਂ ਨੂੰ ਸਮੱਸਿਆਵਾਂ ਵਿੱਚ ਸੂਚੀਬੱਧ ਕਰਨ ਲਈ ਕਲਿੱਕ ਕਰੋ; ਇਸ ਦਾ ਮੀਨੂ ਇਸ ਨੂੰ ਬੰਦ ਕਰਦਾ ਹੈ</target>
         <note>The tip of the status bar's solution-wide analysis button once it found {count} errors.</note>
       </trans-unit>
       <trans-unit id="OptionMatchCase">

@@ -133,7 +133,18 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         Assert.Equal(["Sample", "Bad.cs", "Caller.cs"], problems.Rows.Where(r => r.Problem is null).Select(r => r.Label));
         ListedAsAfresh(problems, "once the open file was mended");
 
-        window.Perform(AppActions.ToggleSolutionAnalysis);
+        // The status bar's solution error count shows the errors it counts; its menu turns the analysis off.
+        problems.Shown = ProblemsTab.File;
+        window.DockHost.Hide(ToolWindowIds.Problems);
+        Avalonia.Controls.Button count = Avalonia.Controls.ControlExtensions.FindControl<Avalonia.Controls.Button>(window, "AnalysisButton")!;
+        Ui.Click(count);
+        Assert.True(problems.Shown == ProblemsTab.Solution && window.DockHost.IsShown(ToolWindowIds.Problems) && window.Settings.SolutionWideAnalysis,
+            $"A click on the status bar's solution error count left Problems {(window.DockHost.IsShown(ToolWindowIds.Problems) ? "shown" : "hidden")} on its {problems.Shown} tab, "
+            + $"the analysis {(window.Settings.SolutionWideAnalysis ? "on" : "turned off")}, where a person looks for the errors it counts");
+        Ui.RightClick(count);
+        Assert.True(window.OpenContextMenu?.Items.OfType<Avalonia.Controls.MenuItem>().SingleOrDefault() is { IsChecked: true },
+            "The solution error count's menu does not offer the analysis ticked as on");
+        Ui.Choose(window.OpenContextMenu, "Toggle Solution-Wide Analysis");
         Assert.Null(problems.SolutionProblems);
         Assert.Equal(ProblemsTab.File, problems.Shown);
         window.Close();

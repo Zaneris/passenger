@@ -112,6 +112,19 @@ public sealed class KeymapChoiceTests : IDisposable
             SettingsDialog dialog = Settings(window);
             Assert.Equal(VisualStudio, dialog.KeymapChoice.SelectedItem);
             Assert.Equal([Shortcut.Parse($"{Cmd} shift T").Display()], dialog.ShortcutsShown(AppActions.GoToFile));
+            // Each action a list's row a row high, its shortcuts in their column beside its name, in view at the dialog's narrowest too.
+            double width = dialog.Width;
+            dialog.Width = dialog.MinWidth;
+            Ui.Settle();
+            Panel row = (Panel)dialog.KeymapRow(AppActions.GoToFile);
+            Border key = row.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains(StyleClasses.Box));
+            Rect keyAt = new(key.TranslatePoint(default, row) ?? default, key.Bounds.Size);
+            double nameEnds = row.Children[0].Bounds.Right;
+            Assert.True(Math.Abs(row.Bounds.Height - ListRow.Height) < 0.5 && keyAt.X >= nameEnds && keyAt.Right <= row.Bounds.Width + 0.5,
+                $"Go to File's row on the Keymap page at {dialog.Width} wide is {row.Bounds.Height:0.#} high, its name ending at {nameEnds:0.#} and its shortcut from "
+                + $"{keyAt.X:0.#} to {keyAt.Right:0.#} in a row {row.Bounds.Width:0.#} wide, where it is a list's row with its shortcut beside its name, whole");
+            dialog.Width = width;
+            Ui.Settle();
             Choose(dialog, VSCode);
             Assert.Equal([Shortcut.Parse($"{Cmd} P").Display()], dialog.ShortcutsShown(AppActions.GoToFile));
             Assert.Equal([Shortcut.Parse($"{Cmd} BACK_SLASH").Display()], dialog.ShortcutsShown(AppActions.SplitRight));

@@ -430,7 +430,13 @@ public sealed class SolutionViewTests : IDisposable
         string models = Path.Combine(folder, "Shop.App", "Models");
         MainWindow window = Open();
 
-        Ui.ChooseFromRowMenu(window, Show(window, models), "Edit", "Copy");
+        // A row's everyday acts stand at its menu's top with their keys, where each applies, the rest in submenus.
+        string[] everyday = ["Cut", "Copy", "Paste", "Delete…", "Rename…"];
+        OnTopWithKeys(window, Show(window, Path.Combine(models, "Order.cs")), everyday);
+        OnTopWithKeys(window, Show(window, models), everyday);
+        OnTopWithKeys(window, Row(window, NodeKind.Project, "Shop.App"), ["Paste", "Remove…", "Rename…"]);
+
+        Ui.ChooseFromRowMenu(window, Show(window, models), "Copy");
         Assert.False(Show(window, models).IsCut, "A copied folder is dimmed as a cut one is");
         Ui.ClickRow(window, Row(window, NodeKind.Project, "Shop.Core"));
         Ui.Run(window, EditorActions.Paste);
@@ -441,7 +447,7 @@ public sealed class SolutionViewTests : IDisposable
         Assert.Equal(Order, File.ReadAllText(Path.Combine(models, "Order.cs")));
         Assert.Same(Row(window, NodeKind.Folder, "Models", copy), window.ExplorerView.Selected);
 
-        Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Project, "Shop.App"), "Edit", "Paste");
+        Ui.ChooseFromRowMenu(window, Row(window, NodeKind.Project, "Shop.App"), "Paste");
         NamePopup popup = Assert.IsType<NamePopup>(window.Popup);
         Assert.Equal("Models", popup.Text);
         Ui.Press(window, "ENTER");
@@ -1186,14 +1192,14 @@ public sealed class SolutionViewTests : IDisposable
         foreach ((string path, string why) in (ReadOnlySpan<(string, string)>)[(webRoot, served), (Path.Combine(web, "Properties"), profiles), (Path.Combine(core, "Properties"), profiles)])
         {
             Ui.RightClick(Ui.Row(window.ExplorerView, Show(window, path)));
-            MenuItem[] edit = [.. MenuItemOf(window, "Edit").Items.OfType<MenuItem>()];
+            MenuItem[] edit = [.. (window.ExplorerView.OpenMenu ?? throw new InvalidOperationException("No menu opened on the row")).Items.OfType<MenuItem>()];
             window.ExplorerView.OpenMenu?.Close();
             Ui.Settle();
             foreach (string item in (string[])["Cut", "Delete…", "Rename…"])
             {
                 MenuItem? shown = edit.FirstOrDefault(i => (string?)i.Header == item);
                 Assert.True(shown is { IsEnabled: false } && Equals(ToolTip.GetTip(shown), why),
-                    $"{path}'s Edit menu shows {item} {(shown is null ? "not at all" : shown.IsEnabled ? "enabled" : $"greyed saying '{ToolTip.GetTip(shown)}'")}, not greyed saying '{why}'");
+                    $"{path}'s menu shows {item} {(shown is null ? "not at all" : shown.IsEnabled ? "enabled" : $"greyed saying '{ToolTip.GetTip(shown)}'")}, not greyed saying '{why}'");
             }
 
             // Copy between the keys refused, which it takes, so each refusal is its own word in the status bar.
@@ -1480,6 +1486,20 @@ public sealed class SolutionViewTests : IDisposable
     {
         Application app = Application.Current!;
         return app.TryFindResource(key, app.ActualThemeVariant, out object? value) && value is not null ? value : throw new InvalidOperationException($"The theme has no {key}");
+    }
+
+    /// <summary>Holds a row's menu to these items at its top, each with its keys, and to no Edit submenu over them.</summary>
+    private static void OnTopWithKeys(MainWindow window, ExplorerNode row, string[] items)
+    {
+        Ui.RightClick(Ui.Row(window.ExplorerView, row));
+        ContextMenu menu = window.ExplorerView.OpenMenu ?? throw new InvalidOperationException($"A right-click on {row.Name} opened no menu");
+        (string? Header, string? Keys, bool Sub)[] top = [.. menu.Items.OfType<MenuItem>().Select(i => (i.Header as string,
+            i.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(t => t.Name == "PART_InputGestureText")?.Text, i.ItemCount > 0))];
+        menu.Close();
+        Ui.Settle();
+        string listed = string.Join(", ", top.Select(i => $"{i.Header}{(i.Sub ? " ›" : string.IsNullOrEmpty(i.Keys) ? "" : $" {i.Keys}")}"));
+        Assert.True(items.All(item => top.Any(i => i.Header == item && !i.Sub && !string.IsNullOrEmpty(i.Keys))) && !top.Any(i => i.Header == "Edit"),
+            $"{row.Name}'s menu reads [{listed}], where a person finds [{string.Join(", ", items)}] at its top, each with its keys");
     }
 
     /// <summary>An item of the Explorer's open menu, by its title.</summary>

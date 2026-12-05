@@ -3237,6 +3237,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Buscar método abreviado</target>
         <note>Settings | Keymap: the title of Find Actions by Shortcut's popup.</note>
       </trans-unit>
+      <trans-unit id="ActionColumn">
+        <source>Action</source>
+        <target state="translated" state-qualifier="leveraged-mt">Acción</target>
+        <note>Settings | Keymap: the title of the actions' list's column of their names.</note>
+      </trans-unit>
+      <trans-unit id="ShortcutsColumn">
+        <source>Shortcuts</source>
+        <target state="translated" state-qualifier="leveraged-mt">Métodos abreviados</target>
+        <note>Settings | Keymap: the title of the actions' list's column of their shortcuts.</note>
+      </trans-unit>
       <trans-unit id="KeymapWords">
         <source>keymap keymaps preset keyboard shortcuts keys bindings visual studio vs code vscode intellij idea emacs</source>
         <target state="translated" state-qualifier="leveraged-mt">asignación de teclado asignaciones teclado métodos abreviados teclas enlaces</target>

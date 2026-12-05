@@ -354,11 +354,11 @@ public partial class MainWindow
             : null;
     }
 
-    /// <summary>A row's menu, its items the window's actions run on the row: Build, Rebuild and Clean for the solution or
-    /// the projects chosen, a program's Run and Debug, unit tests where they hold any, a project's packages, file and
-    /// unloading, Add where things go (New's kinds first), Edit (the clipboard's actions, Delete or Remove, Rename, Find
-    /// and Replace in Files), the path of what is on disk, Open In, Tools' Compare, Local History and Git's history. A
-    /// project's Dependencies add a reference, and a project or assembly reference is removed. None with nothing to do.</summary>
+    /// <summary>A row's menu, its items the window's actions run on the row: Build, Rebuild and Clean, a program's Run and
+    /// Debug, unit tests, a project's packages, file and unloading, Add where things go (New's kinds first); then the row's
+    /// everyday acts with their keys where each applies, the clipboard's (Copy Path among them), Delete or Remove and Rename;
+    /// then submenus for the rest: Find, Code, Open In, Tools, Local History and Git. A project's Dependencies add a
+    /// reference, and a project or assembly reference is removed. None with nothing to do.</summary>
     private IReadOnlyList<Control>? ExplorerMenu(ExplorerNode node)
     {
         bool onDisk = node.Kind is NodeKind.File or NodeKind.Folder or NodeKind.Project;
@@ -455,41 +455,40 @@ public partial class MainWindow
             }
             entries.AddRange([Sub("Add", add), separator]);
         }
-        List<MenuEntry> edit = [];
-        if (node.IsMovable)
+        // A solution folder is in no folder on disk, so it has no path to copy or show.
+        List<MenuEntry> clipboard = node.IsMovable ? [Item(E.Cut), Item(E.Copy)] : [];
+        if (!solutionFolder)
         {
-            edit.AddRange([Item(E.Cut), Item(E.Copy)]);
+            clipboard.Add(Item(A.CopyPath));
         }
         if (node.Into is not null)
         {
-            edit.Add(Item(E.Paste));
+            clipboard.Add(Item(E.Paste));
         }
         // A folder the SDK reads shows Delete and Rename greyed, saying why.
         bool kept = node.Kept is not null;
-        if (edit.Count > 0 && (node.CanRemove || node.CanRename || kept))
-        {
-            edit.Add(separator);
-        }
+        List<MenuEntry> removing = [];
         if (node.CanRemove || kept)
         {
-            edit.Add(Item(E.Delete));
+            removing.Add(Item(E.Delete));
         }
         if (node.CanRename || kept)
         {
-            edit.Add(Item(A.Rename));
+            removing.Add(Item(A.Rename));
         }
-        if (edit.Count > 0)
+        foreach (List<MenuEntry> group in (List<MenuEntry>[])[clipboard, removing])
         {
-            edit.Add(separator);
+            if (group.Count > 0)
+            {
+                entries.AddRange([.. group, separator]);
+            }
         }
-        edit.AddRange([Item(A.FindInFiles), Item(A.ReplaceInFiles)]);
-        entries.Add(Sub("Edit", edit));
+        entries.Add(Sub("Find", [Item(A.FindInFiles), Item(A.ReplaceInFiles)]));
         // What is chosen laid out, cleaned up or its usings optimized, every file in it as its own command does it.
         if (holds || solutionFolder || node.IsSolutionItem)
         {
             entries.Add(Sub("Code", [Item(A.Reformat), Item(A.CodeCleanup), Item(A.OptimizeUsings), separator, Item(A.FindClones)]));
         }
-        // A solution folder is in no folder on disk, so it has no path to copy or show.
         if (!solutionFolder)
         {
             List<MenuEntry> openIn = [Item(A.RevealInFileManager), Item(A.OpenInTerminal)];
@@ -497,7 +496,7 @@ public partial class MainWindow
             {
                 openIn.Add(Item(A.OpenInBrowser));
             }
-            entries.AddRange([Item(A.CopyPath), Sub("Open In", openIn)]);
+            entries.Add(Sub("Open In", openIn));
         }
         if (node.Kind == NodeKind.File && !node.IsSolutionItem)
         {

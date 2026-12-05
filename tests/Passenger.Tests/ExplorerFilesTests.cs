@@ -1395,8 +1395,7 @@ public sealed class ExplorerFilesTests : IDisposable
         Ui.RightClick(Ui.Row(window.ExplorerView, notes));
         Assert.True(window.ExplorerView.SelectedNodes.Count == 2, "A right-click on a row chosen with another chose it alone, so its menu is not of both");
         ContextMenu menu = window.ExplorerView.OpenMenu ?? throw new Xunit.Sdk.XunitException("A right-click on Notes.txt opened no menu");
-        MenuItem delete = menu.Items.OfType<MenuItem>().Single(i => (string?)i.Header == "Edit").Items.OfType<MenuItem>()
-            .Single(i => (string?)i.Header is "Delete…" or "Remove…");
+        MenuItem delete = menu.Items.OfType<MenuItem>().Single(i => (string?)i.Header is "Delete…" or "Remove…");
         menu.Close();
         Ui.Settle();
         Assert.True(!delete.IsEnabled && (string?)delete.Header == "Delete…" && Equals(ToolTip.GetTip(delete), why),
@@ -1422,9 +1421,9 @@ public sealed class ExplorerFilesTests : IDisposable
         List<string> asked = Answer(window);
         try
         {
-            Ui.ChooseFromRowMenu(window, Row(window, "One.txt"), "Edit", "Rename…");
+            Ui.ChooseFromRowMenu(window, Row(window, "One.txt"), "Rename…");
             Renamed(window, "Uno.txt");
-            Ui.ChooseFromRowMenu(window, Row(window, "Uno.txt"), "Edit", "Delete…");
+            Ui.ChooseFromRowMenu(window, Row(window, "Uno.txt"), "Delete…");
             Gone(window, "Uno.txt", "the delete from the row's menu");
             Ui.ChooseFromRowMenu(window, Row(window, "Four.txt"), "Open In", FileManager.Name.English);
             Assert.Equal([Row(window, "Four.txt").Path!], window.ShownInFileManager);

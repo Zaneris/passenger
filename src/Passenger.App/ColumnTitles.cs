@@ -195,6 +195,15 @@ public sealed class ColumnTitles : Border
         return row;
     }
 
+    /// <summary>A row of the table whose cells may run onto more lines (an action's shortcuts, wrapping in their column): its
+    /// cells in the titles' columns, a row high, or as tall as its cells where they need more.</summary>
+    public Grid Growing(params Control[] cells)
+    {
+        Grid row = Cells(cells);
+        row.MinHeight = ListRow.Height;
+        return row;
+    }
+
     /// <summary>A row of a table edited in place (<see cref="EditableTable"/>): its cells in the titles' columns, at least a
     /// row high and as tall as its fields, over a rule as the titles are.</summary>
     public Border Ruled(params Control[] cells)

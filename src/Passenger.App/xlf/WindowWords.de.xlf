@@ -573,15 +573,25 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
         <target state="translated" state-qualifier="leveraged-mt">Dem Code in {name} vertrauen?</target>
         <note>The title of the question a folder opened untrusted asks; {name} is the folder's.</note>
       </trans-unit>
+      <trans-unit id="TrustedRuns">
+        <source>Trusted, Passenger builds, runs, tests and debugs its code as you work, and starts the tools its files name.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mit Vertrauen erstellt Passenger seinen Code, führt ihn aus, testet und debuggt ihn, während Sie arbeiten, und startet die Tools, die seine Dateien nennen.</target>
+        <note>The question a folder opened untrusted asks: what Trust lets run, in a sentence, its What runs listing all of it.</note>
+      </trans-unit>
+      <trans-unit id="TrustedRunsParent">
+        <source>Trusted, Passenger builds, runs, tests and debugs its code as you work, and starts the tools its files name; {trustParent} trusts every folder in {parent} too.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mit Vertrauen erstellt Passenger seinen Code, führt ihn aus, testet und debuggt ihn, während Sie arbeiten, und startet die Tools, die seine Dateien nennen; {trustParent} vertraut auch jedem Ordner in {parent}.</target>
+        <note>The question a folder opened untrusted asks: what Trust lets run, in a sentence, its What runs listing all of it, and what Trust Parent Folder ({trustParent}, its button's words) trusts; {parent} is the folder it is in.</note>
+      </trans-unit>
+      <trans-unit id="WhatRuns">
+        <source>What runs</source>
+        <target state="translated" state-qualifier="leveraged-mt">Was ausgeführt wird</target>
+        <note>The link in the question a folder opened untrusted asks that shows and hides the list of what trusting the folder runs.</note>
+      </trans-unit>
       <trans-unit id="UntrustedReads">
         <source>Untrusted, you read and edit its files, and none of its code runs until you trust it.</source>
         <target state="translated" state-qualifier="leveraged-mt">Ohne Vertrauen können Sie seine Dateien lesen und bearbeiten, und nichts von seinem Code wird ausgeführt, bis Sie ihm vertrauen.</target>
         <note>The question a folder opened untrusted asks: what Open Without Trusting leaves you.</note>
-      </trans-unit>
-      <trans-unit id="UntrustedReadsParent">
-        <source>Untrusted, you read and edit its files, and none of its code runs until you trust it. {trustParent} trusts every folder in {parent} too.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ohne Vertrauen können Sie seine Dateien lesen und bearbeiten, und nichts von seinem Code wird ausgeführt, bis Sie ihm vertrauen. {trustParent} vertraut auch jedem Ordner in {parent}.</target>
-        <note>The question a folder opened untrusted asks: what Open Without Trusting leaves you, and what Trust Parent Folder ({trustParent}, its button's words) trusts; {parent} is the folder it is in.</note>
       </trans-unit>
       <trans-unit id="TrustInRepository">
         <source>You opened {repository}/{folder}: trusting it trusts the Git repository it is in, {repository}, whose build files (Directory.Build.props, Directory.Packages.props) {name}'s projects take in.</source>
@@ -2587,28 +2597,28 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, als
         <note>Vim mode's mode in the status bar with the keys of a command typed so far (NORMAL 2d).</note>
       </trans-unit>
       <trans-unit id="AnalysisOffTip">
-        <source>Solution-wide analysis is off: click to analyze every file of the solution</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die projektmappenweite Analyse ist ausgeschaltet: Klicken, um jede Datei der Projektmappe zu analysieren</target>
+        <source>Solution-wide analysis is off: click to analyze every file of the solution and list its problems</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die projektmappenweite Analyse ist ausgeschaltet: Klicken, um jede Datei der Projektmappe zu analysieren und ihre Probleme aufzulisten</target>
         <note>The tip of the status bar's solution-wide analysis button while the analysis is off.</note>
       </trans-unit>
       <trans-unit id="AnalysisUnderWayErrorsTip">
-        <source>Solution-wide analysis is under way, {count, plural, one {# error} other {# errors}} so far: Problems lists them as it finds them. Click to turn it off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die projektmappenweite Analyse läuft, bisher {count, plural, one {# Fehler} other {# Fehler}}: „Probleme“ listet sie auf, sobald sie gefunden werden. Klicken, um sie auszuschalten</target>
+        <source>Solution-wide analysis is under way, {count, plural, one {# error} other {# errors}} so far: click to list them in Problems as it finds them. Its menu turns it off</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die projektmappenweite Analyse läuft, bisher {count, plural, one {# Fehler} other {# Fehler}}: Klicken, um sie in „Probleme“ aufzulisten, sobald sie gefunden werden. Ihr Menü schaltet sie aus</target>
         <note>The tip of the status bar's solution-wide analysis button while it analyses, {count} errors found so far.</note>
       </trans-unit>
       <trans-unit id="AnalysisUnderWayTip">
-        <source>Solution-wide analysis is under way: Problems lists what it finds as it goes. Click to turn it off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die projektmappenweite Analyse läuft: „Probleme“ listet auf, was sie findet, sobald sie es findet. Klicken, um sie auszuschalten</target>
+        <source>Solution-wide analysis is under way: click to list what it finds in Problems as it goes. Its menu turns it off</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die projektmappenweite Analyse läuft: Klicken, um in „Probleme“ aufzulisten, was sie findet, sobald sie es findet. Ihr Menü schaltet sie aus</target>
         <note>The tip of the status bar's solution-wide analysis button while it analyses and has found no error yet.</note>
       </trans-unit>
       <trans-unit id="AnalysisNoErrorsTip">
-        <source>Solution-wide analysis: no errors. Click to turn it off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projektmappenweite Analyse: keine Fehler. Klicken, um sie auszuschalten</target>
+        <source>Solution-wide analysis: no errors. Click to open its list in Problems; its menu turns it off</source>
+        <target state="translated" state-qualifier="leveraged-mt">Projektmappenweite Analyse: keine Fehler. Klicken, um ihre Liste in „Probleme“ zu öffnen; ihr Menü schaltet sie aus</target>
         <note>The tip of the status bar's solution-wide analysis button once it found no error.</note>
       </trans-unit>
       <trans-unit id="AnalysisErrorsTip">
-        <source>Solution-wide analysis: {count, plural, one {# error} other {# errors}}; Problems lists them. Click to turn it off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projektmappenweite Analyse: {count, plural, one {# Fehler} other {# Fehler}}; „Probleme“ listet sie auf. Klicken, um sie auszuschalten</target>
+        <source>Solution-wide analysis: {count, plural, one {# error} other {# errors}}. Click to list them in Problems; its menu turns it off</source>
+        <target state="translated" state-qualifier="leveraged-mt">Projektmappenweite Analyse: {count, plural, one {# Fehler} other {# Fehler}}. Klicken, um sie in „Probleme“ aufzulisten; ihr Menü schaltet sie aus</target>
         <note>The tip of the status bar's solution-wide analysis button once it found {count} errors.</note>
       </trans-unit>
       <trans-unit id="OptionMatchCase">

@@ -174,6 +174,12 @@ public sealed class FirstStartTests : IDisposable
         MainWindow window = Started();
         Assert.True(window.ShowFirstStartOnce(), "A new state's first start asked nothing");
         Ui.Settle();
+        // Keep the Defaults, which Escape presses, stands as a dialog's footer button does, framed a control high.
+        Button keep = Shown(window).KeepDefaults;
+        Assert.True(keep.Parent is StackPanel row && row.Classes.Contains(StyleClasses.Footer) && !keep.Classes.Contains(StyleClasses.Link)
+            && Math.Abs(keep.Bounds.Height - (double)window.FindResource(TokenKeys.ControlHeight)!) < 0.5,
+            $"Keep the Defaults is drawn {(keep.Classes.Contains(StyleClasses.Link) ? "as a link" : "")} {keep.Bounds.Height:0.#} high in a {keep.Parent?.GetType().Name}, "
+            + "where it stands as a dialog's footer button, so a person sees it as the way on");
         Ui.Press(window, "ESCAPE");
         Assert.Null(window.FirstStart);
         Assert.True(window.Settings is { Look: null, Theme: ThemeChoice.System, Keymap: Passenger.Editor.KeymapPreset.VisualStudio } && Themes.Look is null,

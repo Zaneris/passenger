@@ -45,7 +45,7 @@ public sealed class FirstStartView : UserControl, IOwnKeys
     private readonly Button vim;
     private readonly PathIcon vimChosen = new() { Classes = { StyleClasses.FirstStartCheck } };
     private readonly Button back = new() { Classes = { StyleClasses.Link, StyleClasses.FirstStartQuiet }, [ShownWords.ContentProperty] = WelcomeWords.Back };
-    private readonly Button keep = new() { Classes = { StyleClasses.Link, StyleClasses.FirstStartQuiet }, [ShownWords.ContentProperty] = WelcomeWords.KeepDefaults };
+    private readonly Button keep = new() { [ShownWords.ContentProperty] = WelcomeWords.KeepDefaults };
 
     /// <summary>A theme's card's shape, from the theme's question's cards, kept for the questions after it.</summary>
     private CardShape? shape;
@@ -89,8 +89,11 @@ public sealed class FirstStartView : UserControl, IOwnKeys
         back.Click += (_, _) => Show(Shown == Screen.Keymap ? Screen.DarkOrLight : Screen.Theme);
         keep.Click += (_, _) => End();
         DockPanel foot = new() { Classes = { StyleClasses.FirstStartFoot } };
-        DockPanel.SetDock(keep, Dock.Right);
-        foot.Children.Add(keep);
+        // A dialog's footer button, at the foot's right as a dialog's answers stand.
+        StackPanel keeping = DialogFooter.Listed(keep);
+        DockPanel.SetDock(keeping, Dock.Right);
+        foot.Children.Add(keeping);
+        back.VerticalAlignment = VerticalAlignment.Center;
         foot.Children.Add(back);
 
         page = new StackPanel { Classes = { StyleClasses.FirstStartPage }, Children = { hero, tiles, system, vim, foot } };
@@ -207,6 +210,9 @@ public sealed class FirstStartView : UserControl, IOwnKeys
 
     /// <summary>The way back to the question before.</summary>
     public Button Back => back;
+
+    /// <summary>Keep the Defaults, a footer's button, which ends the page keeping what is in force.</summary>
+    public Button KeepDefaults => keep;
 
     /// <summary>The page ended, by a choice of keymap, Escape or Keep the Defaults.</summary>
     public event EventHandler? Ended;

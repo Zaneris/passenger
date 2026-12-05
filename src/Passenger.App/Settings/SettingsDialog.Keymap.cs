@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -10,11 +11,12 @@ using Passenger.Editor;
 
 namespace Passenger.App.Settings;
 
-/// <summary>Settings' Keymap page: the keymap chosen at its top (Visual Studio's, VS Code's, IntelliJ IDEA's or Emacs's), every
-/// action with its shortcuts in it, each in a box of its own (a chord as "⌘K, ⌘C"), an action the person changed in the
-/// modified colour, its mouse shortcuts after its keys ("⌥Click"). An action's Edit Shortcuts menu (a double-click, a
-/// right-click or its button) has Add Keyboard Shortcut, Add Mouse Shortcut, a Remove for each shortcut and Reset
-/// Shortcuts; Find Actions by Shortcut keeps only the actions a keystroke or chord pressed into it starts.</summary>
+/// <summary>Settings' Keymap page: the keymap chosen at its top (Visual Studio's, VS Code's, IntelliJ IDEA's or Emacs's), then
+/// every action a list's row, its name cut short before its shortcuts, which stand in a column of their own at every width,
+/// each in a box (a chord as "⌘K, ⌘C"), an action the person changed in the modified colour, its mouse shortcuts after its
+/// keys ("⌥Click"). An action's Edit Shortcuts menu (a double-click, a right-click or its button) has Add Keyboard
+/// Shortcut, Add Mouse Shortcut, a Remove for each shortcut and Reset Shortcuts; Find Actions by Shortcut keeps only the
+/// actions a keystroke or chord pressed into it starts.</summary>
 public sealed partial class SettingsDialog
 {
     /// <summary>What the keymap in force does with a keystroke, as Settings names it beside Vim mode's Ctrl keys: the
@@ -36,6 +38,15 @@ public sealed partial class SettingsDialog
     /// <summary>The keymaps Settings offers, in its order.</summary>
     public static readonly KeymapPreset[] KeymapChoices = [KeymapPreset.VisualStudio, KeymapPreset.VSCode, KeymapPreset.IntelliJ, KeymapPreset.Emacs];
 
+    /// <summary>The actions' list's columns, from the page's edge as its settings stand: each action's name, and its
+    /// shortcuts (room for three side by side, more wrapping under them) with its Edit Shortcuts at the column's end.</summary>
+    private readonly ColumnTitles keymapTitles = ColumnTitles.Of("*,232", [SettingsWords.ActionColumn, SettingsWords.ShortcutsColumn], cell: 0);
+
+    /// <summary>The actions' rows a search keeps, in the page's order.</summary>
+    private readonly StackPanel keymapList = new();
+
+    /// <summary>The actions' list, its titles over its rows, after the page's settings.</summary>
+    private readonly StackPanel keymapTable = new();
 
     /// <summary>The keymap drop-down at the Keymap page's top: the keymap the person's keys follow, their own shortcuts
     /// kept over each apart.</summary>
@@ -168,15 +179,23 @@ public sealed partial class SettingsDialog
         {
             string[] shown = ShownOf(current, action.Id);
             KeymapAction listed = new(action, shown);
-            WrapPanel keys = null!;
-            Button edit = null!;
-            listed.Option = Add(KeymapPage, action.Title, () =>
+            listed.Option = AddListed(action.Title, () =>
             {
-                keys = new() { VerticalAlignment = VerticalAlignment.Center };
-                edit = ToolButtons.Of(IconKeys.More, SettingsWords.EditShortcuts);
-                return new NarrowingField(keys, edit) { MaxWidth = OptionRow.EditorWidth };
-            }, RowWords(action, shown), action: action.Id, made: row =>
-            {
+                TextBlock title = new()
+                {
+                    [ShownWords.TextProperty] = action.Title,
+                    Margin = new Thickness(0, 0, Gaps.Normal, 0),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                };
+                WrapPanel keys = new() { VerticalAlignment = VerticalAlignment.Center };
+                // A glyph's button inside the row it acts on, so the row stands a list's row high.
+                Button edit = ToolButtons.Small(IconKeys.More, SettingsWords.EditShortcuts);
+                edit.Focusable = false;
+                edit.VerticalAlignment = VerticalAlignment.Center;
+                AutomationProperties.SetLabeledBy(keys, title);
+                DockPanel.SetDock(edit, Dock.Right);
+                Grid row = keymapTitles.Growing(title, new DockPanel { HorizontalSpacing = Gaps.Normal, Children = { edit, keys } });
                 // Transparent so a click anywhere along the row is the row's.
                 row.Background = Brushes.Transparent;
                 ContextMenu menu = new();
@@ -184,9 +203,10 @@ public sealed partial class SettingsDialog
                 row.ContextMenu = menu;
                 row.DoubleTapped += (_, _) => OpenEditShortcuts(action.Id, menu, row, row);
                 edit.Click += (_, _) => OpenEditShortcuts(action.Id, menu, row, edit);
-                listed.Row = new ActionRow(row, (TextBlock)row.Children[0], keys);
+                listed.Row = new ActionRow(row, title, keys);
                 Show(listed, Current);
-            });
+                return row;
+            }, RowWords(action, shown), action.Id);
             keymapActions[action.Id] = listed;
         }
     }
@@ -235,6 +255,7 @@ public sealed partial class SettingsDialog
 
     private void AddKeymapHeader()
     {
+        keymapTable.Children.AddRange([keymapTitles, keymapList]);
         KeymapChoice.ItemsSource = KeymapChoices.Select(DefaultKeymaps.NameOf).ToArray();
         KeymapChoice.SelectedIndex = Array.IndexOf(KeymapChoices, Working.Keymap);
         KeymapChoice.HorizontalAlignment = HorizontalAlignment.Left;

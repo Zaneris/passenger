@@ -578,7 +578,7 @@ public sealed class LocalHistoryTests : IDisposable
         Assert.Equal(savedB, File.ReadAllText(b));
 
         window.Confirm = (_, _, _) => Task.FromResult(true);
-        Ui.ChooseFromRowMenu(window, Show(window, b), "Edit", "Delete…");
+        Ui.ChooseFromRowMenu(window, Show(window, b), "Delete…");
         Ui.WaitFor(() => !File.Exists(b), "B.cs deleted");
 
         Ui.ChooseFromRowMenu(window, Show(window, Path.Combine(folder, "src")), "Local History", "Show History…");
@@ -826,7 +826,7 @@ public sealed class LocalHistoryTests : IDisposable
         Show(window, a);
         Show(window, Path.Combine(folder, "Notes.txt"));
         window.Confirm = (_, _, _) => Task.FromResult(true);
-        Ui.ChooseFromRowMenu(window, Show(window, b), "Edit", "Delete…");
+        Ui.ChooseFromRowMenu(window, Show(window, b), "Delete…");
         Ui.WaitFor(() => !File.Exists(b), "B.cs deleted");
 
         Ui.ChooseFromRowMenu(window, Show(window, Path.Combine(folder, "src")), "Local History", "Show History…");
@@ -865,7 +865,7 @@ public sealed class LocalHistoryTests : IDisposable
         MainWindow window = Open("Shop/Order.cs");
         Save(window, 2, 4, "long ");
 
-        Ui.ChooseFromRowMenu(window, Show(window, order), "Edit", "Rename…");
+        Ui.ChooseFromRowMenu(window, Show(window, order), "Rename…");
         NamePopup popup = Assert.IsType<NamePopup>(window.Popup);
         popup.Text = string.Empty;
         window.KeyTextInput("Purchase.cs");

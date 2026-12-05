@@ -357,8 +357,12 @@ public partial class MainWindow
             WhyNot = c => c.ByAgent ? Refusals.PersonsKeys : Refusals.NeedsFile(c),
             KeysOf = () => AppActions.KeysIn(A.FocusEditor) is var keys && keys != A.FocusEditor ? keys : null,
         });
-        Add(A.ToggleSolutionAnalysis, ActionTitles.ToggleSolutionAnalysis, ActionGroups.Ide, _ => ToggleSolutionAnalysis(),
-            _ => session.CSharp is null ? session.WhyNoCSharp : null, ("Code", 4, 0));
+        actions.Add(new IdeAction(A.ToggleSolutionAnalysis, ActionTitles.ToggleSolutionAnalysis, ActionGroups.Ide, _ => ToggleSolutionAnalysis())
+        {
+            WhyNot = _ => session.CSharp is null ? session.WhyNoCSharp : null,
+            IsChecked = _ => settings.SolutionWideAnalysis,
+            Menus = [new MenuPlace("Code", 4, 0)],
+        });
         Add(A.RestartCSharpServer, ActionTitles.RestartCSharpServer, ActionGroups.Ide, _ => RestartCSharpServer(),
             _ => session.CSharp is null ? session.WhyNoCSharp : null, ("Code", 4, 1), words: ["Roslyn"]);
     }

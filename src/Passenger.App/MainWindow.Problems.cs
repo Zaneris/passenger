@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Passenger.App.CSharp;
 using Passenger.App.Run;
@@ -12,9 +13,9 @@ using Passenger.Core;
 namespace Passenger.App;
 
 /// <summary>Problems: the current file's as they are typed (the status bar counts its errors and warnings), the
-/// solution's with solution-wide analysis on (the status bar's glyph beside those counts turns it on and off and counts
-/// its errors), the projects' load problems under Toolset, Environment, and the last build's apart. A link in a problem
-/// (an advisory) opens in the browser.</summary>
+/// solution's with solution-wide analysis on (the status bar's glyph beside those counts counts its errors, a click showing
+/// them, its menu turning it on and off), the projects' load problems under Toolset, Environment, and the last build's
+/// apart. A link in a problem (an advisory) opens in the browser.</summary>
 public partial class MainWindow
 {
     private OpenDocument? problemsFile;
@@ -24,6 +25,7 @@ public partial class MainWindow
         Editors.ActiveChanged += (_, _) => FollowActiveFile();
         Bottom.Problems.LinkClicked += (_, link) => Browse(link);
         ShowAnalysis();
+        AnalysisButton.ContextRequested += OnAnalysisMenu;
         Add(AppActions.NextErrorInSolution, ActionTitles.NextErrorInSolution, ActionGroups.Navigate, _ => StepSolutionErrors(forward: true), _ => WhyNotStepSolutionErrors(),
             ("Navigate", 3, 2), words: ["Go to Next Error in Solution"]);
         Add(AppActions.PreviousErrorInSolution, ActionTitles.PreviousErrorInSolution, ActionGroups.Navigate, _ => StepSolutionErrors(forward: false), _ => WhyNotStepSolutionErrors(),
@@ -75,7 +77,7 @@ public partial class MainWindow
                 .Select(p => new Problem(ProblemSeverity.Warning, p.Message!, null, p.Path, new TextPosition(0, 0), Path.GetFileNameWithoutExtension(p.Path)))]);
     }
 
-    /// <summary>Turns solution-wide analysis on or off, as the status bar's icon does, and keeps the choice.</summary>
+    /// <summary>Turns solution-wide analysis on or off, as the status bar's glyph's menu does, and keeps the choice.</summary>
     public void ToggleSolutionAnalysis() => ApplySettings(settings with { SolutionWideAnalysis = !settings.SolutionWideAnalysis });
 
     /// <summary>Puts the analysis setting in force on the C# service there is (or the next one).</summary>
@@ -351,5 +353,24 @@ public partial class MainWindow
         ProblemsWidget.IsVisible = AnalysisButton.IsVisible || FileProblemsButton.IsVisible;
     }
 
-    private void OnAnalysisClicked(object? sender, RoutedEventArgs e) => ToggleSolutionAnalysis();
+    /// <summary>The status bar's analysis glyph was clicked: Problems shows the solution's problems on its Solution tab, the
+    /// analysis turned on first where it was off.</summary>
+    private void OnAnalysisClicked(object? sender, RoutedEventArgs e)
+    {
+        if (!settings.SolutionWideAnalysis)
+        {
+            ToggleSolutionAnalysis();
+        }
+        ShowToolWindow(ToolWindowIds.Problems);
+        Bottom.Problems.Shown = ProblemsTab.Solution;
+    }
+
+    /// <summary>The analysis glyph's menu, rising from over it as the status bar's widgets' menus do: the analysis turned on
+    /// or off, ticked while on.</summary>
+    private void OnAnalysisMenu(object? sender, ContextRequestedEventArgs e)
+    {
+        e.Handled = true;
+        ActionContext context = actions!.Context();
+        Open(new ContextMenu { ItemsSource = (Control[])[FlyoutEntry(new MenuEntry(AppActions.ToggleSolutionAnalysis), context)] }, AnalysisButton);
+    }
 }

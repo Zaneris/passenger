@@ -1118,7 +1118,7 @@ public sealed class FindInFilesTests : IDisposable
             Ui.Settle();
             ExplorerNode row = window.ExplorerView.Selected ?? throw new InvalidOperationException("The Explorer shows no node_modules/pkg");
             Assert.True(row.IsDimmed, "The Explorer shows node_modules/pkg as the person's code, though the folder's search passes over it");
-            Ui.ChooseFromRowMenu(window, row, "Edit", "Find in Files…");
+            Ui.ChooseFromRowMenu(window, row, "Find", "Find in Files…");
             popup = Assert.IsType<FindInFilesPopup>(window.Popup);
             Assert.Equal((SearchScopeKind.Directory, package), (popup.ScopeKind, popup.Directory));
             Ui.Search(popup, "needle");

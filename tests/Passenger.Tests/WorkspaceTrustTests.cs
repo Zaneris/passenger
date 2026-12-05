@@ -292,6 +292,16 @@ public sealed class WorkspaceTrustTests
         {
             Open(window, first);
             DialogButtonsTests.Check(Asked(window));
+            // A sentence each for trusting and not, the tools trusting runs folded under What runs, which a click opens.
+            WorkspaceTrustDialog question = Asked(window);
+            string told = Avalonia.Automation.AutomationProperties.GetHelpText(question) ?? string.Empty;
+            TextBlock runs = Assert.Single(question.WhatRuns.Rows.Children.OfType<TextBlock>());
+            Assert.True(told.Contains(WindowWords.TrustedRunsParent(WindowWords.TrustParent, Path.GetFileName(parent)).Shown, StringComparison.Ordinal)
+                && told.Contains(WindowWords.UntrustedReads.Shown, StringComparison.Ordinal) && !runs.IsEffectivelyVisible,
+                $"The trust question says '{told}', its tools {(runs.IsEffectivelyVisible ? "listed before its words" : "folded")}, where it says a sentence each for trusting and not");
+            Ui.Click(question.WhatRuns.Opener);
+            Assert.True(runs.IsEffectivelyVisible && runs.Text?.Contains("Godot's headless editor", StringComparison.Ordinal) == true,
+                "What runs, clicked, does not list the tools trusting the folder runs");
             Ui.ClickButton(Asked(window), WorkspaceTrustDialog.Untrusted);
             Ui.Settle();
             Assert.False(window.Session.Trusted);
