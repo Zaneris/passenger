@@ -790,7 +790,7 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
             Ui.Settle();
             Passenger.App.Profiling.ProfilerView view = window.ProfilerView;
             Avalonia.Controls.Button take = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view).OfType<Avalonia.Controls.Button>()
-                .Single(b => b.Content as string == "Get Memory Snapshot");
+                .Single(b => b.Content as string == "Get Memory Snapshot" && b.IsEffectivelyVisible);
             Ui.Click(take);
             Assert.Equal(Snapshotting, window.Status);
             Assert.Null(window.Actions.Work.Of(AppActions.MemorySnapshot));
@@ -846,7 +846,7 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
             Ui.PumpUntil(() => window.BottomPanel.Run.Document.Snapshot.ToString().Contains("waiting", StringComparison.Ordinal), "the program to wait on its input");
 
             Avalonia.Controls.Button take = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view).OfType<Avalonia.Controls.Button>()
-                .Single(b => b.Content as string == "Get Memory Snapshot");
+                .Single(b => b.Content as string == "Get Memory Snapshot" && b.IsEffectivelyVisible);
             // Where only the runtime can write it, into the program's output (Linux's ptrace_scope), that is let.
             window.Confirm = (_, _, _) => Task.FromResult(true);
             Ui.Click(take, settle: false);
