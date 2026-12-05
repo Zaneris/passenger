@@ -1189,7 +1189,7 @@ public partial class ManagedDebugger
     }
 
     /// <summary>The frame a catch the runtime found stands in: the frame its event gives, unless its method has no catch or
-    /// filter whose handler begins at <paramref name="handlerOffset"/>, as one of another call found by its stack pointer
+    /// filter whose handler holds <paramref name="handlerOffset"/>, as one of another call found by its stack pointer
     /// alone; else the frame found on the stack (<see cref="HandlerFrame"/>), as the runtime places some in no frame; null
     /// for none. A stub's catch of no IL offset, and a frame whose method's body is not read, keep the frame given.</summary>
     private ICorDebugFrame? CatchFrame(ICorDebugThread thread, ICorDebugFrame? given, uint handlerOffset)
@@ -1208,7 +1208,7 @@ public partial class ManagedDebugger
     /// <summary>The IL offset a stub's catch is given at.</summary>
     private const uint NoILOffset = uint.MaxValue;
 
-    /// <summary>Whether a frame's method has a catch or filter whose handler begins at <paramref name="handlerOffset"/>; null
+    /// <summary>Whether a frame's method has a catch or filter whose handler holds <paramref name="handlerOffset"/>; null
     /// where that cannot be read (no IL frame, its body unread).</summary>
     private bool? CatchesAt(ICorDebugFrame frame, uint handlerOffset)
     {
@@ -1224,8 +1224,8 @@ public partial class ManagedDebugger
         }
     }
 
-    /// <summary>Whether a frame's catch or filter beginning at <paramref name="handlerOffset"/> guards where the frame stands;
-    /// false where the frame cannot be read.</summary>
+    /// <summary>Whether a frame's catch or filter whose handler holds <paramref name="handlerOffset"/> guards where the frame
+    /// stands; false where the frame cannot be read.</summary>
     private bool Guards(ICorDebugFrame frame, uint handlerOffset)
     {
         try
@@ -1240,7 +1240,7 @@ public partial class ManagedDebugger
     }
 
     /// <summary>The frame of a catch the runtime found but placed in no frame: the newest on the thread's stack whose
-    /// method's catch or filter beginning at <paramref name="handlerOffset"/> guards where the frame stands; null for none.</summary>
+    /// method's catch or filter whose handler holds <paramref name="handlerOffset"/> guards where the frame stands; null for none.</summary>
     private ICorDebugFrame? HandlerFrame(ICorDebugThread thread, uint handlerOffset)
     {
         try

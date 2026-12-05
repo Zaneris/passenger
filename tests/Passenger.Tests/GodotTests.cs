@@ -244,7 +244,8 @@ public sealed class GodotTests : IClassFixture<GodotTests.Game>
                 "The game's recording holds " + string.Join(" · ", recorded.Moments.Take(12).Select(m => $"{m.Said.Format} at {m.Place.Source?.Path}:{m.Place.Line}"))
                 + ", where it holds the script's calls alone");
             string[] owned = [.. debug.Frames.Where(f => f.PresentationHint != Passenger.Dap.FrameHints.Subtle).Select(f => $"{f.Name} at {f.Source?.Path}:{f.Line}")];
-            Assert.True(debug.Frames.Any(f => f.Name.Contains("InvokeGodotClassMethod", StringComparison.Ordinal))
+            // The generated glue calling _Process: 4.7's InvokeGodotClassMethod, 4.8's method trampolines.
+            Assert.True(debug.Frames.Any(f => f.Name.Contains("InvokeGodotClassMethod", StringComparison.Ordinal) || f.Name.Contains(".GodotInternal.", StringComparison.Ordinal))
                 && debug.Frames.Where(f => f.PresentationHint != Passenger.Dap.FrameHints.Subtle).All(f => f.Source?.Path is { } path && PathNames.Same(path, ScriptPath)),
                 $"The stop's frames shown as the person's code are {string.Join("; ", owned)}, where only the script's are, the generated glue calling _Process and GodotSharp below it not: "
                 + string.Join("; ", debug.Frames.Select(f => $"{f.Name} {f.PresentationHint}")));
