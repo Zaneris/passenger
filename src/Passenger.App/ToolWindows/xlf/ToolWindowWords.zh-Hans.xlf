@@ -1914,6 +1914,31 @@ Hold {key} to select multiple filters</source>
         <target state="translated" state-qualifier="leveraged-mt">…另有 {count, plural, other {# 个失败}}</target>
         <note>The end of a group's failures in the Tests window's details, where it shows only the first: how many more failed.</note>
       </trans-unit>
+      <trans-unit id="ChooseTestToSee">
+        <source>Choose a test to see how it ran</source>
+        <target state="translated" state-qualifier="leveraged-mt">选择一个测试，查看其运行情况</target>
+        <note>The Tests window's details while no test is chosen.</note>
+      </trans-unit>
+      <trans-unit id="TestNotRunYet">
+        <source>{test} has not run yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">{test} 尚未运行</target>
+        <note>The Tests window's details while the test chosen has no result: {test} is its name.</note>
+      </trans-unit>
+      <trans-unit id="TestRunning">
+        <source>{test} is running</source>
+        <target state="translated" state-qualifier="leveraged-mt">{test} 正在运行</target>
+        <note>The Tests window's details while the test chosen runs and has no result yet: {test} is its name.</note>
+      </trans-unit>
+      <trans-unit id="NoTestRunUnder">
+        <source>No test under {group} has run yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">{group} 下尚无测试运行过</target>
+        <note>The Tests window's details while the group chosen (a project, a namespace, a class) has no test that has run: {group} is its name.</note>
+      </trans-unit>
+      <trans-unit id="NoTestFailedUnder">
+        <source>No test under {group} has failed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{group} 下没有失败的测试</target>
+        <note>The Tests window's details, which list a group's failures, while no test under the group chosen (a project, a namespace, a class) has failed: {group} is its name.</note>
+      </trans-unit>
       <trans-unit id="TestTitle">
         <source>{test}, {outcome, select, passed {passed} failed {failed} skipped {skipped} running {running} other {not run}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{test}，{outcome, select, passed {已通过} failed {失败} skipped {已跳过} running {正在运行} other {未运行}}</target>

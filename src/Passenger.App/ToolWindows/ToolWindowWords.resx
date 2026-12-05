@@ -1538,6 +1538,26 @@ Hold {key} to select multiple filters</value>
     <value>…and {count, plural, one {# more failed} other {# more failed}}</value>
     <comment>The end of a group's failures in the Tests window's details, where it shows only the first: how many more failed.</comment>
   </data>
+  <data name="ChooseTestToSee" xml:space="preserve">
+    <value>Choose a test to see how it ran</value>
+    <comment>The Tests window's details while no test is chosen.</comment>
+  </data>
+  <data name="TestNotRunYet" xml:space="preserve">
+    <value>{test} has not run yet</value>
+    <comment>The Tests window's details while the test chosen has no result: {test} is its name.</comment>
+  </data>
+  <data name="TestRunning" xml:space="preserve">
+    <value>{test} is running</value>
+    <comment>The Tests window's details while the test chosen runs and has no result yet: {test} is its name.</comment>
+  </data>
+  <data name="NoTestRunUnder" xml:space="preserve">
+    <value>No test under {group} has run yet</value>
+    <comment>The Tests window's details while the group chosen (a project, a namespace, a class) has no test that has run: {group} is its name.</comment>
+  </data>
+  <data name="NoTestFailedUnder" xml:space="preserve">
+    <value>No test under {group} has failed</value>
+    <comment>The Tests window's details, which list a group's failures, while no test under the group chosen (a project, a namespace, a class) has failed: {group} is its name.</comment>
+  </data>
   <data name="TestTitle" xml:space="preserve">
     <value>{test}, {outcome, select, passed {passed} failed {failed} skipped {skipped} running {running} other {not run}}</value>
     <comment>The title of a test's result read as text: the test and its outcome.</comment>

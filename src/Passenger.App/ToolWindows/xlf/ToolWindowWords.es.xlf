@@ -1914,6 +1914,31 @@ Mantenga presionada {key} para seleccionar varios filtros</target>
         <target state="translated" state-qualifier="leveraged-mt">…y {count, plural, one {# más con errores} other {# más con errores}}</target>
         <note>The end of a group's failures in the Tests window's details, where it shows only the first: how many more failed.</note>
       </trans-unit>
+      <trans-unit id="ChooseTestToSee">
+        <source>Choose a test to see how it ran</source>
+        <target state="translated" state-qualifier="leveraged-mt">Elija una prueba para ver cómo se ejecutó</target>
+        <note>The Tests window's details while no test is chosen.</note>
+      </trans-unit>
+      <trans-unit id="TestNotRunYet">
+        <source>{test} has not run yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">{test} aún no se ha ejecutado</target>
+        <note>The Tests window's details while the test chosen has no result: {test} is its name.</note>
+      </trans-unit>
+      <trans-unit id="TestRunning">
+        <source>{test} is running</source>
+        <target state="translated" state-qualifier="leveraged-mt">{test} se está ejecutando</target>
+        <note>The Tests window's details while the test chosen runs and has no result yet: {test} is its name.</note>
+      </trans-unit>
+      <trans-unit id="NoTestRunUnder">
+        <source>No test under {group} has run yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aún no se ha ejecutado ninguna prueba de {group}</target>
+        <note>The Tests window's details while the group chosen (a project, a namespace, a class) has no test that has run: {group} is its name.</note>
+      </trans-unit>
+      <trans-unit id="NoTestFailedUnder">
+        <source>No test under {group} has failed</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ninguna prueba de {group} ha fallado</target>
+        <note>The Tests window's details, which list a group's failures, while no test under the group chosen (a project, a namespace, a class) has failed: {group} is its name.</note>
+      </trans-unit>
       <trans-unit id="TestTitle">
         <source>{test}, {outcome, select, passed {passed} failed {failed} skipped {skipped} running {running} other {not run}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{test}, {outcome, select, passed {superada} failed {con errores} skipped {omitida} running {en ejecución} other {sin ejecutar}}</target>

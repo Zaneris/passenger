@@ -114,6 +114,7 @@ public partial class MainWindow
             {
                 string label = ended.Aborted ? "Tests Broken Off" : ended.Outcomes.Any(o => o.State == Testing.TestState.Failed) ? "Tests Failed" : "Tests Passed";
                 next.LocalHistory?.Label(label, system: true);
+                Bottom.Tests.ShowFirstFailure(tests.RunMethods);
             }
         };
     }

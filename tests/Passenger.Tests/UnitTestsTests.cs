@@ -1092,7 +1092,8 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
     }
 
     /// <summary>A theory's passing data row run alone leaves its method failed by the row that failed before, whose result
-    /// the method keeps; and Rerun Failed then runs that row.</summary>
+    /// the method keeps; and Rerun Failed then runs that row. The run that failed chooses its failed test, its details shown;
+    /// details with nothing to show say why: no test chosen, or one that has not run yet.</summary>
     private void A_passing_data_row_run_alone_leaves_its_method_failed_by_another_row_and_rerun_failed_runs_that_row()
     {
         Write("EvenTests.cs",
@@ -1101,8 +1102,13 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         MainWindow window = Open();
         ListBox tree = Tree(window);
         Ui.WaitFor(() => Method(window, "Even") is not null, "the theory in the Unit Tests window");
+        string Said() => string.Join(" | ", window.BottomPanel.Tests.GetVisualDescendants().OfType<Passenger.App.ToolWindows.EmptyState>().Where(e => e.IsEffectivelyVisible).Select(e => e.Text));
+        Ui.Landed(() => Said() == Passenger.App.ToolWindows.ToolWindowWords.ChooseTestToSee.Shown, $"the details saying a test is to be chosen, where they say [{Said()}]");
         Ui.Launched(window, window.Tests.RunAsync(window.Folder!, [Method(window, "Even")!]), "the run of the theory", TimeSpan.FromSeconds(120));
         Assert.Equal([("Even(value: 1)", TestState.Failed), ("Even(value: 2)", TestState.Passed)], Method(window, "Even")!.Children.Select(r => (r.Name, r.State)));
+        Ui.Settle();
+        Assert.True(tree.SelectedItem == Method(window, "Even") && Text(Details(window)).Contains("Even(value: 1): Failed", StringComparison.Ordinal) && Said().Length == 0,
+            $"The run that failed left {(tree.SelectedItem as TestNode)?.Name ?? "nothing"} chosen, its details saying [{Said()}]:\n{Text(Details(window))}\nnot its failed test's");
         TestOutcome odd = Row("Even(value: 1)").Results.Single();
         TestOutcome even = Row("Even(value: 2)").Results.Single();
 
@@ -1121,6 +1127,13 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Ui.WaitFor(() => !window.Tests.IsBusy && Row("Even(value: 1)").Results.SingleOrDefault() is { } fresh && fresh != odd,
             () => $"Rerun Failed to run the row that failed: {window.BottomPanel.Tests.Status}", TimeSpan.FromSeconds(120));
         Assert.Equal(TestState.Failed, Method(window, "Even")!.State);
+
+        TestNode never = Method(window, "Two_and_two_make_four")!;
+        window.Tests.Tree.Reveal(never);
+        tree.SelectedItem = never;
+        Ui.Settle();
+        Assert.True(Said() == Passenger.App.ToolWindows.ToolWindowWords.TestNotRunYet(never.Said).Shown,
+            $"A test that has not run, chosen, has its details say [{Said()}]:\n{Text(Details(window))}");
         window.Close();
 
         TestNode Row(string name) => Method(window, "Even")!.Children.Single(r => r.Name == name);

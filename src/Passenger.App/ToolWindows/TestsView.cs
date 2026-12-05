@@ -17,10 +17,11 @@ namespace Passenger.App.ToolWindows;
 /// <summary>The Unit Tests window: the tests grouped as its Group By chooses (by project and namespace at first), then by
 /// class and method, a theory's data rows under it, each marked with how it last ran and how long it took, each group and
 /// class with how many tests under it its filters and search let through; the chosen one's message, stack trace (its
-/// frames links to their lines), output and attachments beside the tree, the pictures among them (a failing headless
-/// test's windows) as thumbnails over it; above it the test sessions' tabs while there are any (every test's, then each
-/// session's), the toolbar (Group By, a filter for each outcome with how many tests have it, the search) and the run's
-/// tally; and while there are none, why. Double-click or F4 goes to a test's source.</summary>
+/// frames links to their lines), output and attachments beside the tree (a run's first failure chosen as it ends, and
+/// with nothing to show, why), the pictures among them (a failing headless test's windows) as thumbnails over it; above
+/// it the test sessions' tabs while there are any (every test's, then each session's), the toolbar (Group By, a filter
+/// for each outcome with how many tests have it, the search) and the run's tally; and while there are none, why.
+/// Double-click or F4 goes to a test's source.</summary>
 public sealed class TestsView : DockPanel
 {
     /// <summary>The column a test's state mark is centred in, an icon's width.</summary>
@@ -58,6 +59,15 @@ public sealed class TestsView : DockPanel
     private CodeEditor? details;
     private readonly TextBlock status;
     private readonly EmptyState placeholder;
+
+    /// <summary>What the details say in place of results, while they have none to show, and why
+    /// (<see cref="SayWhyNoDetails"/>); in the details' editor's place, which is made into the panel it stands in.</summary>
+    private readonly EmptyState noDetails = new() { IsVisible = false };
+    private readonly Panel detailsPane;
+
+    /// <summary>The row chosen as the run under way began: its end chooses its first failure only while the person has chosen
+    /// no other since (<see cref="ShowFirstFailure"/>).</summary>
+    private TestNode? chosenAsBegun;
     private readonly TextBox search;
     private readonly Button groupBy;
     private readonly Button stop;
@@ -139,11 +149,16 @@ public sealed class TestsView : DockPanel
         status = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0), TextTrimming = TextTrimming.CharacterEllipsis };
         status.Classes.Add(StyleClasses.Muted);
         placeholder = new EmptyState(model.EmptyText);
-        model.Rows.CollectionChanged += (_, _) => ShowPlaceholder();
+        model.Rows.CollectionChanged += (_, _) =>
+        {
+            ShowPlaceholder();
+            SayWhyNoDetails();
+        };
         model.EmptyTextChanged += (_, _) => ShowPlaceholder();
 
         DockPanel.SetDock(Frames, Dock.Top);
-        result = new() { Children = { Frames } };
+        detailsPane = new Panel { Children = { noDetails } };
+        result = new() { Children = { Frames, detailsPane } };
         result.SizeChanged += (_, e) => Frames.Fit(e.NewSize.Height);
         PaneSplit split = new(new Panel { Children = { tree, placeholder } }, result, "2*,1,3*", "3*,1,2*");
 
@@ -301,7 +316,8 @@ public sealed class TestsView : DockPanel
         // A frame's file found or gone on the disk makes it the person's code or none of it.
         Links.Changed += (_, _) => UiThread.Post(ShowStack);
         details.FoldsToggled += (_, regions) => openRuns = [.. regions.Where(r => !r.Folded).Select(r => detailsText.Snapshot.GetLineFromOffset(r.Start))];
-        result.Children.Add(details);
+        details.IsVisible = !noDetails.IsVisible;
+        detailsPane.Children.Insert(0, details);
         ShowStack();
         return details;
     }
@@ -380,7 +396,14 @@ public sealed class TestsView : DockPanel
     public bool IsRunning
     {
         get => stop.IsEnabled;
-        set => ToolButtons.Grey(stop, value ? null : Refusals.NoTestsRunning, ActionTips.Said(stop));
+        set
+        {
+            if (value && !stop.IsEnabled)
+            {
+                chosenAsBegun = tree.SelectedItem as TestNode;
+            }
+            ToolButtons.Grey(stop, value ? null : Refusals.NoTestsRunning, ActionTips.Said(stop));
+        }
     }
 
     /// <summary>The chosen row's details: a method's results, or the failures under a group, the first hundred of them.</summary>
@@ -434,11 +457,12 @@ public sealed class TestsView : DockPanel
     }
 
     /// <summary>The details' text, its stack traces as every stack trace is shown (<see cref="ShownStack"/>), written only
-    /// when it changed, from its top.</summary>
+    /// when it changed, from its top; with none, why (<see cref="SayWhyNoDetails"/>).</summary>
     private void Show(string text)
     {
         text = ShownStack.Named(text, OpenFolder());
         TextDocument document = detailsText;
+        SayWhyNoDetails(text.Length == 0);
         if (document.Snapshot.Length == text.Length && document.Snapshot.ToString() == text)
         {
             return;
@@ -450,6 +474,41 @@ public sealed class TestsView : DockPanel
             details.ScrollTo(default);
             openRuns = [];
             ShowStack();
+        }
+    }
+
+    /// <summary>What the details say while they show nothing: that a test is to be chosen, that the one chosen has not run
+    /// yet or is running, or that no test under the group chosen has run or failed; nothing while there are no tests,
+    /// which the tree says itself.</summary>
+    private void SayWhyNoDetails() => SayWhyNoDetails(detailsText.Snapshot.Length == 0);
+
+    private void SayWhyNoDetails(bool empty)
+    {
+        Words? why = !empty || Model.Rows.Count == 0 ? null
+            : tree.SelectedItem is not TestNode node ? ToolWindowWords.ChooseTestToSee
+            : node.Kind is TestNodeKind.Method or TestNodeKind.Row ? (node.State == TestState.Running ? ToolWindowWords.TestRunning(node.Said) : ToolWindowWords.TestNotRunYet(node.Said))
+            : node.Methods.All(m => m.State == TestState.NotRun) ? ToolWindowWords.NoTestRunUnder(node.Said)
+            : ToolWindowWords.NoTestFailedUnder(node.Said);
+        noDetails.Say(why);
+        noDetails.IsVisible = why is not null;
+        if (details is not null)
+        {
+            details.IsVisible = why is null;
+        }
+    }
+
+    /// <summary>A run ended: the first of its tests that failed, in the tree's order, is chosen and its details shown, unless
+    /// the person chose another row while it ran.</summary>
+    public void ShowFirstFailure(IEnumerable<TestNode> ran)
+    {
+        if (tree.SelectedItem is TestNode chosen && chosen != chosenAsBegun)
+        {
+            return;
+        }
+        HashSet<TestNode> run = new(ran, ReferenceEqualityComparer.Instance);
+        if (Model.Methods.FirstOrDefault(m => m.State == TestState.Failed && run.Contains(m)) is { } failed)
+        {
+            Choose(failed);
         }
     }
 

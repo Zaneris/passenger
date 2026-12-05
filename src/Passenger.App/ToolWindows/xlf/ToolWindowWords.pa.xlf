@@ -1914,6 +1914,31 @@ Hold {key} to select multiple filters</source>
         <target state="translated" state-qualifier="leveraged-mt">…ਅਤੇ {count, plural, one {# ਹੋਰ ਫੇਲ੍ਹ ਹੋਇਆ} other {# ਹੋਰ ਫੇਲ੍ਹ ਹੋਏ}}</target>
         <note>The end of a group's failures in the Tests window's details, where it shows only the first: how many more failed.</note>
       </trans-unit>
+      <trans-unit id="ChooseTestToSee">
+        <source>Choose a test to see how it ran</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਵੇਖਣ ਲਈ ਕਿ ਉਹ ਕਿਵੇਂ ਚੱਲਿਆ, ਕੋਈ ਟੈਸਟ ਚੁਣੋ</target>
+        <note>The Tests window's details while no test is chosen.</note>
+      </trans-unit>
+      <trans-unit id="TestNotRunYet">
+        <source>{test} has not run yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">{test} ਅਜੇ ਤੱਕ ਨਹੀਂ ਚੱਲਿਆ</target>
+        <note>The Tests window's details while the test chosen has no result: {test} is its name.</note>
+      </trans-unit>
+      <trans-unit id="TestRunning">
+        <source>{test} is running</source>
+        <target state="translated" state-qualifier="leveraged-mt">{test} ਚੱਲ ਰਿਹਾ ਹੈ</target>
+        <note>The Tests window's details while the test chosen runs and has no result yet: {test} is its name.</note>
+      </trans-unit>
+      <trans-unit id="NoTestRunUnder">
+        <source>No test under {group} has run yet</source>
+        <target state="translated" state-qualifier="leveraged-mt">{group} ਹੇਠ ਅਜੇ ਤੱਕ ਕੋਈ ਟੈਸਟ ਨਹੀਂ ਚੱਲਿਆ</target>
+        <note>The Tests window's details while the group chosen (a project, a namespace, a class) has no test that has run: {group} is its name.</note>
+      </trans-unit>
+      <trans-unit id="NoTestFailedUnder">
+        <source>No test under {group} has failed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{group} ਹੇਠ ਕੋਈ ਟੈਸਟ ਫੇਲ੍ਹ ਨਹੀਂ ਹੋਇਆ</target>
+        <note>The Tests window's details, which list a group's failures, while no test under the group chosen (a project, a namespace, a class) has failed: {group} is its name.</note>
+      </trans-unit>
       <trans-unit id="TestTitle">
         <source>{test}, {outcome, select, passed {passed} failed {failed} skipped {skipped} running {running} other {not run}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{test}, {outcome, select, passed {ਪਾਸ} failed {ਫੇਲ੍ਹ} skipped {ਛੱਡਿਆ} running {ਚੱਲ ਰਿਹਾ} other {ਨਹੀਂ ਚੱਲਿਆ}}</target>
