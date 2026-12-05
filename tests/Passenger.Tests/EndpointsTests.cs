@@ -81,6 +81,9 @@ public sealed class EndpointsTests : IDisposable
         Ui.WaitFor(() => window.Endpoints.Requests.Count == 3, "the .http file's three requests");
         Assert.Equal(["GET", "POST", "GET"], window.Endpoints.Requests.Select(r => r.Method));
         Assert.Equal(["All items", "Add an item", "{{base}}/missing"], window.Endpoints.Requests.Select(r => r.Title));
+        // Requests to one host read apart: an unnamed one's row leads with its path, its host muted after it.
+        DockPanel missing = RowButton(window, window.Endpoints.Requests[2], "endpointTest").GetVisualAncestors().OfType<DockPanel>().First();
+        Assert.Equal(["GET", "/missing", "{{base}}"], missing.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.Text is { Length: > 0 }).Select(t => t.Text));
         Assert.Equal("dev", window.Endpoints.Environment);
         window.Close();
     }

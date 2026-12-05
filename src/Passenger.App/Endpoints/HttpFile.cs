@@ -17,6 +17,37 @@ public sealed record EndpointRequest(
 {
     /// <summary>What a row shows: the request's name, else its URL.</summary>
     public string Title => Name.Length > 0 ? Name : Url;
+
+    /// <summary>What a row shows first and, muted, after it: a named request's name and its URL; else its URL from its path on
+    /// and the host before it (<c>/items?page=2</c> and <c>{{base}}</c>), so requests to one host read apart; a URL of no
+    /// host, or of nothing after it, whole.</summary>
+    public (string Lead, string After) Shown => Name.Length > 0 ? (Name, Url) : PathAt(Url) is > 0 and var at ? (Url[at..], Url[..at]) : (Url, string.Empty);
+
+    /// <summary>Where a URL's path or query begins after its host, a variable's braces read whole (a slash in one is no
+    /// path's); -1 where nothing follows it.</summary>
+    private static int PathAt(string url)
+    {
+        int scheme = url.IndexOf("://", StringComparison.Ordinal);
+        int depth = 0;
+        for (int at = scheme >= 0 && !url.AsSpan(0, scheme).Contains("{{", StringComparison.Ordinal) ? scheme + 3 : 0; at < url.Length; at++)
+        {
+            if (url.AsSpan(at).StartsWith("{{"))
+            {
+                depth++;
+                at++;
+            }
+            else if (depth > 0 && url.AsSpan(at).StartsWith("}}"))
+            {
+                depth--;
+                at++;
+            }
+            else if (depth == 0 && url[at] is '/' or '?')
+            {
+                return at;
+            }
+        }
+        return -1;
+    }
 }
 
 /// <summary>A line of an .http or .rest file that does not read as what it says (an <c># @expect</c> that is no criterion):
