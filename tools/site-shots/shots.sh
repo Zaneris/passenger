@@ -538,17 +538,19 @@ scene() {
             shot "$name" "$theme" --file web/src/dashboard.ts --caret 12:20 --key enter --type "plant" --type "." \
                 --wait 1500 ;;
         live-tree)
-            # The app debugged, its summary's TextBlock chosen in the Live Visual Tree and its bindings' values inline.
+            # The app debugged, its summary's TextBlock chosen in the Live Visual Tree and Properties, values inline.
             shot "$name" "$theme" --file src/Greenhouse.App/MainWindow.axaml --caret 16:1 \
                 --click-name RunConfigButton --click 890,74 --click-name DebugButton --wait 10000 \
                 --key "meta+shift+F12" --key "meta+shift+A" --type "Live Visual Tree" --key enter --wait 3000 \
-                --click 994,363 --wait 2000 --hover 600,600 ;;
+                --click 994,363 --wait 2000 --key "meta+shift+A" --type "Properties" --key enter --wait 2000 \
+                --hover 600,600 ;;
         agent)
-            # agent.py in the Terminal's Agent tab debugs the app and clicks its button; the Live Visual Tree shows it.
+            # agent.py in the Agent tab debugs the app and clicks its button; Live Visual Tree and Properties show it.
             shot "$name" "$theme" --file src/Greenhouse.App/MainWindow.axaml --caret 16:1 \
                 --agent "python3 -I \"$repo/tools/site-shots/agent.py\"" --key "meta+shift+F12" \
-                --key "meta+shift+A" --type "Live Visual Tree" --key enter --wait 3000 --click 1020,387 --wait 2000 \
-                --key "meta+control+1" --drag 700,444,700,404 --drag 1155,124,1155,148 --wait 1000 --hover 600,300 ;;
+                --key "meta+shift+A" --type "Live Visual Tree" --key enter --wait 3000 --key "meta+control+1" \
+                --drag 700,444,700,404 --key "meta+shift+A" --type "Properties" --key enter --wait 2000 \
+                --click 1020,121 $(printf -- '--key down %.0s' {1..11}) --wait 2000 --hover 600,300 ;;
         themes)
             themes "$theme" ;;
         first-start)
@@ -573,12 +575,13 @@ scene() {
             solution="$game" shot "$name" "$theme" --file Greenhouse.cs --caret 8:5 --click-name RunButton --wait 30000 \
                 --key "meta+shift+F12" --wait 1000 --hover 600,640 ;;
         godot-live-tree)
-            # The game run: its scene's nodes as they are in the Live tree, a plant chosen with its values.
+            # The game run: its scene's nodes as they are in the Live tree, a plant chosen, its values in Properties.
             game_ready
             solution="$game" shot "$name" "$theme" --file plant.gd --caret 6:1 --click-name RunButton --wait 30000 \
                 --key "meta+shift+F12" --key "meta+shift+A" --type "Live Visual Tree" --key enter --wait 4000 \
-                --drag 859,400,740,400 --click 900,184 --key right --wait 1000 --key down --key down --key right --wait 1000 \
-                --key down --key down --wait 2000 --hover 600,640 ;;
+                --drag 859,400,740,400 --click 900,168 --key right --wait 1000 --key down --key down --key right \
+                --wait 1000 --key down --key down --wait 2000 --key "meta+shift+A" --type "Properties" --key enter \
+                --wait 2000 --hover 600,640 ;;
         godot-profile)
             # Profiled past its start: C#'s hot path open to Forecast, then GDScript's root, its heaviest opened at its line.
             game_ready
