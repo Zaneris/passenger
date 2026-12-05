@@ -460,8 +460,19 @@ public sealed class RefactoringDialogsTests
         Ui.Run(window, AppActions.RefactorThis);
         Ui.WaitFor(() => window.Assist.Offered.Count > 0, () => $"Refactor This's list: {window.Status}");
         IReadOnlyList<string> offered = window.Assist.Offered;
-        Assert.True(offered.Contains("Pull Members Up…") && !offered.Contains("Extract Method…"),
-            $"Refactor This on a member offers Passenger's refactorings that apply, never those the server has none of here: {string.Join("; ", offered)}");
+        Assert.True(offered.Contains("Pull Members Up…") && offered.Contains("Extract Interface…") && !offered.Contains("Extract Method…")
+            && !offered.Contains("Change Signature…") && !offered.Contains("Push Members Down…"),
+            $"Refactor This on a property of a class nothing derives from offers Passenger's refactorings that apply, never Change Signature, Push Members Down or "
+            + $"those the server has none of here: {string.Join("; ", offered)}");
+        Ui.Press(window, "ESCAPE");
+
+        // On an interface's member, nothing has a method's signature, a class's members or an interface to give.
+        Ui.PlaceAfter(editor, "string Na");
+        Ui.Run(window, AppActions.RefactorThis);
+        Ui.WaitFor(() => window.Assist.Offered.Count > 0, () => $"Refactor This's list on IPet.Name: {window.Status}");
+        string[] unfit = [.. ((string[])["Change Signature…", "Extract Interface…", "Pull Members Up…", "Push Members Down…"]).Where(window.Assist.Offered.Contains)];
+        Assert.True(unfit.Length == 0 && window.Assist.Offered.Contains("Move…"),
+            $"Refactor This on an interface's property offers {string.Join(", ", unfit)}, which have nothing to make there, or lacks Move: {string.Join("; ", window.Assist.Offered)}");
         Ui.Press(window, "ESCAPE");
 
         int fins = editor.Document.Snapshot.ToString().IndexOf("Fins", StringComparison.Ordinal) + 1;

@@ -13,9 +13,9 @@ using Passenger.Text;
 
 namespace Passenger.App.CSharp;
 
-/// <summary>One of Passenger's own refactorings as Refactor This lists it: its title and keys, what running it says where it
-/// could not run (null once it ran), and the server's actions it stands for (<see cref="CodeActions.ServersOf"/>).</summary>
-internal sealed record OwnRefactoring(Words Title, Words Keys, Func<Words?> Run, (Func<CodeAction, bool> Actions, bool Made)? Servers);
+/// <summary>One of Passenger's own refactorings as Refactor This lists it: its action's id, its title and keys, what running
+/// it says where it could not run (null once it ran), and the server's actions it stands for (<see cref="CodeActions.ServersOf"/>).</summary>
+internal sealed record OwnRefactoring(string Id, Words Title, Words Keys, Func<Words?> Run, (Func<CodeAction, bool> Actions, bool Made)? Servers);
 
 /// <summary>Code actions and refactorings: Show Context Actions (Passenger's own fixes first, then ESLint's and the language
 /// server's), Generate and Refactor This, the refactorings by their own keys and dialogs, Rename, Reformat Code, Code
@@ -25,14 +25,15 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     private CodeEditor Editor => context.Editor;
 
     /// <summary>The fixes and refactorings at the caret (those <paramref name="only"/> takes), listed under
-    /// <paramref name="title"/>, the one chosen made as the work of the action <paramref name="id"/>; in a C# file, Passenger's
-    /// own <paramref name="refactorings"/> first, those the server's own actions make only where it offers them, and none of
-    /// the server's actions one of them stands for.</summary>
-    public async Task ShowFixes(string id, Func<CodeAction, bool>? only = null, Words? title = null, IReadOnlyList<OwnRefactoring>? refactorings = null)
+    /// <paramref name="title"/>, the one chosen made as the work of the action <paramref name="id"/>, or
+    /// <paramref name="none"/> said where there are none; in a C# file, Passenger's own <paramref name="refactorings"/>
+    /// first, those the server's own actions make only where it offers them, and none of the server's actions one of them
+    /// stands for.</summary>
+    public async Task ShowFixes(string id, Func<CodeAction, bool>? only = null, Words? title = null, IReadOnlyList<OwnRefactoring>? refactorings = null, Words? none = null)
     {
         using (BackgroundWork.Scope())
         {
-            await ShowFixesCore(only, title ?? AssistWords.FixesAndRefactorings, id, refactorings ?? []);
+            await ShowFixesCore(only, title ?? AssistWords.FixesAndRefactorings, id, refactorings ?? [], none ?? (only is null ? AssistWords.NoFixesHere : AssistWords.NoRefactoringsHere));
         }
     }
 
@@ -181,7 +182,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         }
     }
 
-    private async Task ShowFixesCore(Func<CodeAction, bool>? only, Words title, string id, IReadOnlyList<OwnRefactoring> refactorings)
+    private async Task ShowFixesCore(Func<CodeAction, bool>? only, Words title, string id, IReadOnlyList<OwnRefactoring> refactorings, Words none)
     {
         if (context.XamlCurrent is { } xaml)
         {
@@ -211,6 +212,8 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
                 .ToList();
             bool csharp = current is CSharpDocument { Lsp.IsRazor: false };
             Task<IReadOnlyList<EditorFix>> pulls = only is null && csharp ? PullsIntoInterfacesAsync(lsp, document, primary) : NoFixes;
+            // Passenger's own refactorings are C#'s, never a Razor file's.
+            Task<IReadOnlyList<OwnRefactoring>> fitting = csharp && refactorings.Count > 0 ? FittingAsync(refactorings, lsp, primary.Caret) : Task.FromResult<IReadOnlyList<OwnRefactoring>>([]);
             LanguageServerFailed? unanswered = null;
             try
             {
@@ -225,12 +228,14 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
             own = [.. own, .. await pulls];
             if (unanswered is not null && own.Count == 0)
             {
+                await fitting;
                 context.Failed(what, unanswered);
                 return;
             }
-            // Passenger's own refactorings are C#'s, never a Razor file's.
-            listed = csharp ? [.. refactorings.Where(r => r.Servers is not ({ } made, true) || actions.Any(made))] : [];
-            actions = [.. actions.Where(a => !listed.Any(r => r.Servers?.Actions(a) == true))];
+            listed = [.. (await fitting).Where(r => r.Servers is not ({ } made, true) || actions.Any(made))];
+            // A server's action one of them stands for stays out, the refactoring listed or not.
+            IReadOnlyList<OwnRefactoring> standing = csharp ? refactorings : [];
+            actions = [.. actions.Where(a => !standing.Any(r => r.Servers?.Actions(a) == true))];
         }
         else if (own.Count == 0)
         {
@@ -238,7 +243,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         }
         if (own.Count == 0 && listed.Count == 0 && actions.Count == 0 && linted.Count == 0)
         {
-            context.Say(only is null ? AssistWords.NoFixesHere : AssistWords.NoRefactoringsHere);
+            context.Say(none);
             return;
         }
         // A language server's actions by their own titles, as it writes them.
