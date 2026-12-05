@@ -54,7 +54,7 @@
       </trans-unit>
       <trans-unit id="PruneTitle">
         <source>Prune</source>
-        <target state="translated" state-qualifier="leveraged-mt">排除</target>
+        <target state="translated" state-qualifier="leveraged-mt">未使用のものを削除</target>
         <note>Prune's question's title.</note>
       </trans-unit>
       <trans-unit id="PruneAsks">
@@ -64,7 +64,7 @@
       </trans-unit>
       <trans-unit id="Prune">
         <source>Prune</source>
-        <target state="translated" state-qualifier="leveraged-mt">排除</target>
+        <target state="translated" state-qualifier="leveraged-mt">削除</target>
         <note>Prune's question's answer that prunes.</note>
       </trans-unit>
       <trans-unit id="RemoveVolumeTitle">

@@ -44,8 +44,8 @@ CJK = re.compile(r"[㐀-鿿豈-﫿]")
 # Japanese words: kana (the long vowel mark among them) and the Han characters CJK reads.
 JAPANESE = re.compile(r"[\u3041-\u309f\u30a0-\u30ff㐀-鿿豈-﫿]")
 # Each language written in such characters, by its tag: what reads as its words, its name and its full-width marks, for
-# the checks of its punctuation and spacing.
-WIDE = {"zh-Hans": (CJK, "Chinese", "，；：！？（）"), "ja": (JAPANESE, "Japanese", "、。：！？（）")}
+# the checks of its punctuation and spacing; Japanese takes Visual Studio's half-width : ? ! ( ) beside its words instead.
+WIDE = {"zh-Hans": (CJK, "Chinese", "，；：！？（）"), "ja": (JAPANESE, "Japanese", None)}
 
 
 def words_module(root):
@@ -364,8 +364,10 @@ def problems(lang, resx_name, key, source, target, note=""):
         found.append(("note", "French puts a no-break space (U+00A0) before : ; ? and !"))
     if lang in WIDE:
         script, name, marks = WIDE[lang]
-        if any(re.search(r"(?:" + script.pattern + r")[,;:!?()]|[,;:!?(](?:" + script.pattern + r")", r) for r in readings(translated.parts)):
+        if marks and any(re.search(r"(?:" + script.pattern + r")[,;:!?()]|[,;:!?(](?:" + script.pattern + r")", r) for r in readings(translated.parts)):
             found.append(("note", f"{name} punctuation is full-width beside {name} words ({marks})"))
+        if not marks and any(re.search(r"[：？！（）]", r) for r in readings(translated.parts)):
+            found.append(("note", f"{name} punctuation is Visual Studio's: half-width : ? ! and parentheses, full-width 、 and 。"))
         if any(re.search(r"(?:" + script.pattern + r")[A-Za-z0-9\x00]|[A-Za-z0-9\x00](?:" + script.pattern + r")", r) for r in readings(translated.parts)):
             found.append(("note", f"a half-width space stands between {name} words and Latin letters, digits or an {{argument}}"))
     return found

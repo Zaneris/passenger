@@ -1324,7 +1324,7 @@ Git 構成が指定するプログラム
       </trans-unit>
       <trans-unit id="NoConnectionReaching">
         <source>No connection in DB Deck reaches {database} at {at}: add one with New Database Connection…</source>
-        <target state="translated" state-qualifier="leveraged-mt">DB デッキには {at} の {database} に届く接続がありません: [新しいデータベース接続…] で追加してください</target>
+        <target state="translated" state-qualifier="leveraged-mt">DB デッキには {at} の {database} に届く接続がありません: 次で追加してください: 新しいデータベース接続…</target>
         <note>A command's database that no connection of DB Deck, the databases' tool window named as its title is, reaches.</note>
       </trans-unit>
       <trans-unit id="NoEfConnection">

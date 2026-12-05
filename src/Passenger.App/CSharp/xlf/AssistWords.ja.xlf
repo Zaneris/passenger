@@ -2801,7 +2801,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       </trans-unit>
       <trans-unit id="AnimationOfLibrary">
         <source>{name} is the animation {animation} of the library {library}, whose name a rename keeps: give it as {prefix}…</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} はライブラリ {library} のアニメーション {animation} で、名前の変更ではライブラリの名前を保持します: {prefix}… として指定してください</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} はライブラリ {library} のアニメーション {animation} で、名前の変更ではライブラリの名前を保持します: 次のように指定してください: {prefix}…</target>
         <note>Why an animation was not renamed: the new name must keep its library's ({prefix} is how it must begin).</note>
       </trans-unit>
       <trans-unit id="ThereIsAlready">

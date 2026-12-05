@@ -84,7 +84,7 @@
       </trans-unit>
       <trans-unit id="CheckedInPart">
         <source>Passenger ran out of room to read a file nested this deeply, so only its markup is marked.</source>
-        <target state="translated" state-qualifier="leveraged-mt">このように深く入れ子になったファイルを読み込む余地がなくなったため、マークアップのみをマークしています。</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger は、このように深く入れ子になったファイルを読み込む余地がなくなったため、マークアップのみをマークしています。</target>
         <note>A note in a XAML file nested so deeply that only its markup was checked.</note>
       </trans-unit>
     </body>

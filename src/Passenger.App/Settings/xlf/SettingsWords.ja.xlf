@@ -1159,7 +1159,7 @@
       </trans-unit>
       <trans-unit id="NothingToRestore">
         <source>Only a built-in template you changed goes back to how Passenger carries it</source>
-        <target state="translated" state-qualifier="leveraged-mt">既定に戻せるのは、変更した組み込みテンプレートのみです</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger が同梱するとおりに戻せるのは、変更した組み込みテンプレートのみです</target>
         <note>Why Live Templates' Restore Default is greyed: the template chosen is your own, or a built-in one as it came.</note>
       </trans-unit>
       <trans-unit id="NoShortcutGiven">
@@ -1699,7 +1699,7 @@
       </trans-unit>
       <trans-unit id="CSharpFormatterWords">
         <source>c# formatter dotnet format reformat code cleanup on save layout whitespace style analyzers sdk editorconfig</source>
-        <target state="translated" state-qualifier="leveraged-mt">フォーマッタ 再フォーマット コード クリーンアップ 保存時 レイアウト 空白 スタイル アナライザー</target>
+        <target state="translated" state-qualifier="leveraged-mt">フォーマッタ 再フォーマット コード クリーンアップ 保存時 レイアウト 空白 スタイル アナライザー c# formatter dotnet format editorconfig sdk</target>
         <note>Settings' search: the words that find the row “C# formatter”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="EnsureFinalLineBreakWords">
@@ -1744,7 +1744,7 @@
       </trans-unit>
       <trans-unit id="RestartOnRudeEditWords">
         <source>hot reload rude edit restart ask always never dotnet watch</source>
-        <target state="translated" state-qualifier="leveraged-mt">ホット リロード 適用できない 編集 再起動 確認 常に しない</target>
+        <target state="translated" state-qualifier="leveraged-mt">ホット リロード 適用できない 編集 再起動 確認 常に しない hot reload rude edit restart dotnet watch</target>
         <note>Settings' search: the words that find the row “Always restart for a change it cannot apply”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="WhenDebuggerStopsWords">
@@ -1849,7 +1849,7 @@
       </trans-unit>
       <trans-unit id="GodotExecutableWords">
         <source>godot godot4 engine game editor executable path program dotnet mono csharp c# scene environment variable</source>
-        <target state="translated" state-qualifier="leveraged-mt">Godot エンジン ゲーム エディター 実行可能ファイル パス プログラム シーン 環境変数</target>
+        <target state="translated" state-qualifier="leveraged-mt">Godot エンジン ゲーム エディター 実行可能ファイル パス プログラム シーン 環境変数 godot4 executable dotnet mono csharp c#</target>
         <note>Settings' search: the words that find the row “Godot executable”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="GodotLiveValuesWords">
@@ -1894,7 +1894,7 @@
       </trans-unit>
       <trans-unit id="LogEveryProgramWords">
         <source>debug log processes programs commands git dotnet exit code time</source>
-        <target state="translated" state-qualifier="leveraged-mt">デバッグ ログ プロセス プログラム コマンド 終了コード 時間</target>
+        <target state="translated" state-qualifier="leveraged-mt">デバッグ ログ プロセス プログラム コマンド 終了コード 時間 debug log processes git dotnet exit code</target>
         <note>Settings' search: the words that find the row “Log every program started”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="OpenDiffsInWords">
@@ -2689,7 +2689,7 @@
       </trans-unit>
       <trans-unit id="NodeInterpreterWords">
         <source>node nodejs interpreter javascript typescript html css json language server npm path</source>
-        <target state="translated" state-qualifier="leveraged-mt">インタープリター JavaScript TypeScript HTML CSS JSON 言語サーバー パス</target>
+        <target state="translated" state-qualifier="leveraged-mt">インタープリター JavaScript TypeScript HTML CSS JSON 言語サーバー パス node nodejs npm</target>
         <note>Settings' search: the words that find the row “Node interpreter”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="NodeInterpreterNote">

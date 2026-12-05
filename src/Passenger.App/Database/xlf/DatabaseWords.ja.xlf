@@ -542,7 +542,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="NoConnectionsFound">
         <source>No database connections found in this folder's settings or runs. Add one with New Connection…</source>
-        <target state="translated" state-qualifier="leveraged-mt">このフォルダーの設定や実行にデータベース接続は見つかりませんでした。[新しい接続…] で追加してください</target>
+        <target state="translated" state-qualifier="leveraged-mt">このフォルダーの設定や実行にデータベース接続は見つかりませんでした。次で追加してください: 新しい接続…</target>
         <note>Under DB Deck's tree once none were found. New Connection… is the toolbar's button, New Database Connection….</note>
       </trans-unit>
       <trans-unit id="ConnectionsFound">

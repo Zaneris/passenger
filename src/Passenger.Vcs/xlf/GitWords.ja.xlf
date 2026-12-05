@@ -114,7 +114,7 @@
       </trans-unit>
       <trans-unit id="StagedCannotKeep">
         <source>{file} has staged changes Passenger can't keep beside the ones chosen: commit it whole, or unstage it first</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} には、選択したものと並べて保持できないステージ済みの変更があります: ファイル全体をコミットするか、先にステージングを解除してください</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} には、Passenger が選択したものと並べて保持できないステージ済みの変更があります: ファイル全体をコミットするか、先にステージングを解除してください</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {file} the file's name; committing some of its lines.</note>
       </trans-unit>
       <trans-unit id="DetachedNoBranch">

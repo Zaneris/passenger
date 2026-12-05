@@ -3409,7 +3409,7 @@
       </trans-unit>
       <trans-unit id="WindowsDesktopApp">
         <source>a Windows desktop app (WPF or Windows Forms)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Windows デスクトップ アプリ (WPF または Windows フォーム)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Windows デスクトップ アプリ (WPF または Windows Forms)</target>
         <note>What desktop app a program a Passenger nobody sees would start is, in words, as why it cannot start there says: one of Windows' own desktop frameworks.</note>
       </trans-unit>
       <trans-unit id="WindowedProgram">

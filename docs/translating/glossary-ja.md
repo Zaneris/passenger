@@ -23,10 +23,11 @@ form Visual Studio writes (開く, 閉じる, 保存, すべて保存, 元に戻
 half-width space between them, as Visual Studio does (ソリューション エクスプローラー, ツール ウィンドウ,
 ステップ オーバー), but not before a kanji word (ローカル変数, 例外設定).
 
-**Punctuation:** full-width in Japanese text (、。：！？（）), half-width inside Latin words, code and numbers. A
-half-width space stands between Japanese and Latin letters, digits or an `{argument}` (`{folder} を開く`, `Git リポジトリ`,
-`3 個のファイル`), none beside full-width punctuation. Quotation marks around a name are 「…」 (`「{name}」`), 『…』 inside
-them.
+**Punctuation:** Visual Studio's: the full-width 、 and 。 in Japanese text, and the half-width colon, question mark,
+exclamation mark and parentheses, a space after the colon and before an opening parenthesis (`エラー: {why}`,
+`保存しますか?`, `既定 (推奨)`); never ：？！（）. A half-width space stands between Japanese and Latin letters, digits or an
+`{argument}` (`{folder} を開く`, `Git リポジトリ`, `3 個のファイル`), none beside 、 and 。. Quotation marks around a name
+are 「…」 (`「{name}」`), 『…』 inside them.
 
 **Ellipsis:** an action title that asks more ends in the one character … (U+2026), exactly as in English (Passenger
 takes it off by that character); never ... or ・・・.
@@ -228,7 +229,7 @@ but keep each exact case the English has (`=0 {ファイルが見つかりませ
 | duplicate | 複製 |  |  |
 | comment | コメント |  | a code comment |
 | find, replace | 検索, 置換 |  |  |
-| find in files | フォルダーを指定して検索 |  | Visual Studio's Find in Files |
+| find in files | ファイル内検索 |  | Visual Studio's Find in Files; Replace in Files: ファイル内置換 |
 | find action | アクションの検索 |  |  |
 | go to | 移動 |  | Go to File: ファイルへ移動, Go to Line: 行へ移動, Go to Symbol: シンボルへ移動 |
 | navigate | ナビゲート |  | the menu |
@@ -426,3 +427,16 @@ but keep each exact case the English has (`=0 {ファイルが見つかりませ
 
 | English | 日本語 | Keep | First at (file, key) |
 |---|---|---|---|
+| Trash | ごみ箱 |  | Trash.resx, Moved |
+| Refresh | 更新 |  | ActionTitles, Refresh |
+| usage, Find Usages | 使用箇所, 使用箇所の検索 |  | ActionTitles, FindUsages |
+| General, Input, Languages & Frameworks (Settings' pages) | 全般, 入力, 言語とフレームワーク |  | SettingsWords, pages |
+| signpost | 道しるべ |  | SignpostWords |
+| moment (step back debugging) | 時点 |  | Moments |
+| live stop | ライブ停止位置 |  | DebuggerWords |
+| Prune | 未使用のものを削除 |  | ActionTitles, ContainerPrune |
+| autoload (Godot) | 自動読み込み |  | GodotWording, Kind: as Godot's own Japanese |
+| Godot's own menus and settings | プロジェクト設定, エディター設定, メインシーン |  | GodotWording, ProjectSettingsItem: as Godot's Japanese names them; Passenger's own Main Scene is メイン シーン |
+| Input Map | インプット マップ |  | GodotWording, InputMapSection |
+| production (a connection) | 本番環境, 本番 (a tag) |  | DatabaseWords, ProductionTag |
+| Offset (the memory view's column) | Offset | yes | DebuggerWords, MemoryHeading: kept for the columns' alignment |

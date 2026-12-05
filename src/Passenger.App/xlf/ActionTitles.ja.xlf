@@ -899,7 +899,7 @@
       </trans-unit>
       <trans-unit id="AvaloniaOverlay">
         <source>Avalonia Debug Overlay: {overlay}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Avalonia デバッグ オーバーレイ：{overlay}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Avalonia デバッグ オーバーレイ: {overlay}</target>
         <note>The title of each of Avalonia's renderer debug overlays; {overlay} is the overlay's name, which its own menu shows alone.</note>
       </trans-unit>
       <trans-unit id="Find">
@@ -1589,7 +1589,7 @@
       </trans-unit>
       <trans-unit id="CompletionFilter">
         <source>Completion Filter: {kind}</source>
-        <target state="translated" state-qualifier="leveraged-mt">補完フィルター：{kind}</target>
+        <target state="translated" state-qualifier="leveraged-mt">補完フィルター: {kind}</target>
         <note>The title of each of the completion list's filters by kind of member; {kind} is the kind (Methods, Properties).</note>
       </trans-unit>
       <trans-unit id="SurroundWith">
