@@ -874,6 +874,43 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
 
     private static string[] Strings(JsonElement list) => [.. list.EnumerateArray().Select(e => e.GetString()!)];
 
+    /// <summary>An agent's symbol_info in an .editorconfig, a .gitattributes and a .gitignore says what the window's hover
+    /// card says of a key, an attribute and a line, definition from an .editorconfig section lists the files its glob
+    /// matches as Go to Declaration does, and a tool these files have no answer for says what they have.</summary>
+    [Fact]
+    public async Task An_agent_reads_an_editorconfig_a_gitattributes_and_a_gitignore_as_their_hover_cards_say()
+    {
+        const string EditorConfig = "root = true\n\n[*.md]\nindent_style = space\n";
+        const string Attributes = "*.sh text eol=lf\n";
+        string folder = Made("mcpconfig-", made =>
+        {
+            File.WriteAllText(Path.Combine(made, ".editorconfig"), EditorConfig);
+            File.WriteAllText(Path.Combine(made, ".gitattributes"), Attributes);
+            File.WriteAllText(Path.Combine(made, ".gitignore"), "*.log\n");
+            File.WriteAllText(Path.Combine(made, "README.md"), "# Notes\n");
+            File.WriteAllText(Path.Combine(made, "notes.md"), "Kept\n");
+            File.WriteAllText(Path.Combine(made, "build.log"), "Built\n");
+        });
+        await TestGit.InitAsync(folder);
+        await using McpClient client = await Start(["--mcp", folder], languageServer: false);
+
+        string key = (await Call(client, McpTools.SymbolInfo, At(EditorConfig, ".editorconfig", "indent_sty"))).GetString()!;
+        Assert.True(key.Contains("Whether a line is indented with tabs or spaces.", StringComparison.Ordinal) && key.Contains("Takes tab or space", StringComparison.Ordinal),
+            $"symbol_info on an .editorconfig key did not say what its card says: {key}");
+        string attribute = (await Call(client, McpTools.SymbolInfo, At(Attributes, ".gitattributes", "eo"))).GetString()!;
+        Assert.True(attribute.Contains("The line break Git writes the file with in the working tree", StringComparison.Ordinal),
+            $"symbol_info on a .gitattributes attribute did not say what its card says: {attribute}");
+        string line = (await Call(client, McpTools.SymbolInfo, new() { ["path"] = ".gitignore", ["line"] = 1, ["column"] = 2 })).GetString()!;
+        Assert.True(line.Contains("Ignores 1 path here: build.log", StringComparison.Ordinal), $"symbol_info on a .gitignore line did not say what git ignores by it: {line}");
+
+        string[] matched = [.. (await Call(client, McpTools.Definition, At(EditorConfig, ".editorconfig", "[*.m"))).EnumerateArray()
+            .Select(p => $"{p.GetProperty("path").GetString()}:{p.GetProperty("line").GetInt32()}")];
+        Assert.True(matched.SequenceEqual(["README.md:1", "notes.md:1"]), $"definition from an .editorconfig section did not list the files its glob matches: {string.Join(", ", matched)}");
+        CallToolResult lacking = await Result(client, McpTools.Usages, new() { ["path"] = ".gitignore", ["line"] = 1, ["column"] = 2 });
+        Assert.True(lacking.IsError == true && Text(lacking).Contains("have no Find Usages", StringComparison.Ordinal)
+            && Text(lacking).Contains("symbol_info says what an .editorconfig's key", StringComparison.Ordinal), $"usages in a .gitignore answered: {Text(lacking)}");
+    }
+
     /// <summary>An agent on a compose file and a Dockerfile: their servers' outline and problems, Passenger's own declarations
     /// in the compose file (a service's, a build's Dockerfile), an image's registry page said, Passenger's own Rename of a
     /// service (a name taken refused) and the YAML server's layout, saved. Skipped without a Node.js that runs the YAML
