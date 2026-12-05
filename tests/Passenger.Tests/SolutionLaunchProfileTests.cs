@@ -160,7 +160,7 @@ public sealed class SolutionLaunchProfileTests(RestoredFolders folders) : IClass
             int? apiProcess = api.ProcessId;
             int? workerProcess = worker.ProcessId;
             Ui.Click(window.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().First(b => b.Name == "runPart3Tab"));
-            Ui.Click(worker.Console.GetVisualDescendants().OfType<Avalonia.Controls.Button>().First(b => Avalonia.Controls.ToolTip.GetTip(b) is "Rerun" && b.IsEffectivelyVisible));
+            Ui.Click(worker.Console.GetVisualDescendants().OfType<Avalonia.Controls.Button>().First(b => Avalonia.Controls.ToolTip.GetTip(b) is "Rerun Program in Run Window" && b.IsEffectivelyVisible));
             Ui.WaitFor(() => worker.IsRunning && worker.ProcessId != workerProcess && Text(worker).Contains("Worker up", StringComparison.Ordinal),
                 () => $"Worker's Rerun to start it again in its tab ({Runs(window)}; {window.Status})", TimeSpan.FromMinutes(2));
             Assert.True(api.IsRunning && api.ProcessId == apiProcess, $"Worker's restart ended Api, which was to run on: {Runs(window)}");
