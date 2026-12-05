@@ -65,8 +65,30 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             t => t.A_form_made_localizable_keeps_its_values_in_its_resx_and_a_text_given_in_french_goes_to_its_french_resx());
         Flow.StepApart("a forms design in a folder not trusted runs no designer saying so and draws once the folder is trusted", () => new WinFormsDesignerTests(app),
             t => t.A_forms_design_in_a_folder_not_trusted_runs_no_designer_saying_so_and_draws_once_the_folder_is_trusted());
+        Flow.StepApart("a form opened before its folder is drawn once the folder has opened", () => new WinFormsDesignerTests(app),
+            t => t.A_form_opened_before_its_folder_is_drawn_once_the_folder_has_opened());
         Flow.StepApart("a form of a project built for x86 is drawn from its build by a 32 bit designer", () => new WinFormsDesignerTests(app),
             t => t.A_form_of_a_project_built_for_x86_is_drawn_from_its_build_by_a_32_bit_designer());
+    }
+
+    /// <summary>A form opened before its folder, as a file named beside its folder on the command line is while the window
+    /// takes in the folder's kept trust, is drawn once the folder has opened: its design made again for the folder, where the
+    /// one made before it ended with the window still showing it, "Starting the designer…" for good.</summary>
+    private void A_form_opened_before_its_folder_is_drawn_once_the_folder_has_opened()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        MainWindow window = new() { Width = 1200, Height = 800, Autosaves = false, StartsLanguageServer = false };
+        window.Show();
+        window.OpenFile(app.PathOf("MainForm.cs"));
+        Ui.WaitFor(() => window.EditorArea.ActiveGroup.Side is FormDesignPane, "the form's design to show before its folder opens");
+        FormDesignPane before = (FormDesignPane)window.EditorArea.ActiveGroup.Side!;
+        window.OpenFolder(app.Folder);
+        Ui.Settle();
+        FormDesignPane shown = Assert.IsType<FormDesignPane>(window.EditorArea.ActiveGroup.Side);
+        Assert.True(shown != before && window.DesignPaneOf(window.EditorArea.Active!) == shown,
+            $"Once the folder opened the window showed {(shown == before ? "the design made before it, which the folder's session ended" : "a design it does not hold")}, saying \"{shown.Design.Status}\"");
+        Drawn(window);
+        window.Close();
     }
 
     /// <summary>A form of a project built for 32-bit x86 is drawn from its build by the designer on the x86 .NET, a 32-bit

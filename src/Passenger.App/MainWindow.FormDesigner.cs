@@ -101,7 +101,8 @@ public partial class MainWindow
         };
     }
 
-    /// <summary>The designs follow a session from now: its builds, its trust and what changes its files on disk.</summary>
+    /// <summary>The designs follow a session from now: its builds, its trust and what changes its files on disk. Those made
+    /// before it (a form opened as its folder opens) end, each one shown made again for it.</summary>
     private void BindDesigns(ProjectSession next)
     {
         foreach (OpenDocument document in designs.Keys.ToList())
@@ -116,6 +117,8 @@ public partial class MainWindow
             }
         });
         buildRun.BuildFinished += (_, _) => WhileBound(next, () => IdeErrors.Observe(DesignsBuiltAsync()));
+        Editors.FollowSidePanes();
+        FollowDesigners();
     }
 
     /// <summary>A form's layout as an action, checked while it is in force: Code and Design chosen while it is turns the
@@ -711,6 +714,10 @@ public partial class MainWindow
         }
         document.Text.Changed -= shown.Changed;
         shown.Design.Dispose();
+        foreach (EditorGroup group in Editors.Groups.Where(g => g.Side == shown.Pane))
+        {
+            group.Side = null;
+        }
     }
 
     /// <summary>The form an open file was last read to be one of the files of, and how many reads were asked of it.</summary>
