@@ -5,11 +5,11 @@ namespace Passenger.App.Workspace;
 /// <summary>One file watched alone (settings.json, vimrc), where a folder is watched through <see cref="WatchedTree"/>:
 /// its owner is told each time the file is found moved since it was last seen, by its <see cref="FileStamp"/> through
 /// its links. It is looked at as its watcher hears it written, made, deleted or renamed onto or from its name; as the
-/// watcher fails, since a change it lost is in the file; while the system's watcher is behind (<see cref="WatchLag"/>);
-/// and as <see cref="LookAgain"/> asks, as a window comes in front, for a change the system dropped without a word or
-/// made to a link's file elsewhere, which no watcher here hears. The first look always tells. One whose folder it may not
-/// make (a store of secrets a tool makes as it keeps the first) is watched from the nearest folder over it that is there
-/// until its own comes.</summary>
+/// watcher fails, since a change it lost is in the file, a watcher that ended (its folder gone) armed again; while the
+/// system's watcher is behind (<see cref="WatchLag"/>); and as <see cref="LookAgain"/> asks, as a window comes in front,
+/// for a change the system dropped without a word or made to a link's file elsewhere, which no watcher here hears. The
+/// first look always tells. One whose folder it may not make (a store of secrets a tool makes as it keeps the first) is
+/// watched from the nearest folder over it that is there until its own comes.</summary>
 public sealed class WatchedFile : IDisposable
 {
     private readonly Lock stamped = new();
@@ -58,6 +58,14 @@ public sealed class WatchedFile : IDisposable
     private string? watching;
     private FileSystemWatcher? watcher;
 
+    /// <summary>Whether the watcher failed, under <see cref="arming"/>: its folder deleted or moved ends it on every system, so
+    /// the look its failure asks for arms another, even where a folder of that name is there again by then.</summary>
+    private bool failed;
+
+    /// <summary>Whether the watcher was armed in place of one that failed on the same folder and has heard nothing since, under
+    /// <see cref="arming"/>: its own failure then says the folder cannot be watched, and asks only for a look.</summary>
+    private bool retrying;
+
     /// <summary>How many folders over its own one whose folder it may not make is watched from, at most: as far as a store of
     /// secrets' own folder (a project's id, the store, the folder it is in).</summary>
     private const int Over = 2;
@@ -85,48 +93,70 @@ public sealed class WatchedFile : IDisposable
         return (folder, name);
     }
 
-    /// <summary>Has the system watch the folder <see cref="Nearest"/> names, where it watches another or none; one that cannot
-    /// be watched said in the log.</summary>
+    /// <summary>Has the system watch the folder <see cref="Nearest"/> names, where it watches another or none, or its watcher
+    /// failed; one that cannot be watched said in the log. The disk is read under <see cref="arming"/>, so a look that read
+    /// it before a folder came or went never arms over what a later look armed, and read again once a watcher is armed, as a
+    /// folder that came or went while it was armed is no word to it.</summary>
     private void Arm()
+    {
+        lock (arming)
+        {
+            // Each pass after the first answers a folder come or gone on the way from the file to the farthest over it.
+            for (int pass = 0; pass <= Over + 1; pass++)
+            {
+                if (!ArmedAgain())
+                {
+                    return;
+                }
+            }
+        }
+    }
+
+    /// <summary>A pass of <see cref="Arm"/>, under <see cref="arming"/>: whether it armed a watcher, or found the folder it
+    /// was arming gone, so the disk is read again.</summary>
+    private bool ArmedAgain()
     {
         string? folder = null;
         try
         {
             (folder, string name) = Nearest();
-            lock (arming)
+            if (disposed || string.Equals(folder, watching, StringComparison.Ordinal) && !failed)
             {
-                if (disposed || string.Equals(folder, watching, StringComparison.Ordinal))
-                {
-                    return;
-                }
-                Drop();
-                watching = folder;
-                if (folder is null)
-                {
-                    return;
-                }
-                watcher = new FileSystemWatcher(folder, name)
-                {
-                    NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.Size | NotifyFilters.CreationTime,
-                };
-                watcher.Changed += (_, _) => Heard();
-                watcher.Created += (_, _) => Heard();
-                watcher.Deleted += (_, _) => Heard();
-                // Heard for a rename from the name as well as onto it, by the filter: either moves the file.
-                watcher.Renamed += (_, _) => Heard();
-                watcher.Error += (_, _) => Heard();
-                Interlocked.Increment(ref held);
-                watcher.EnableRaisingEvents = true;
+                return false;
             }
+            retrying = failed && string.Equals(folder, watching, StringComparison.Ordinal);
+            failed = false;
+            Drop();
+            watching = folder;
+            if (folder is null)
+            {
+                return false;
+            }
+            FileSystemWatcher made = new(folder, name)
+            {
+                NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.Size | NotifyFilters.CreationTime,
+            };
+            watcher = made;
+            made.Changed += (_, _) => Heard(made);
+            made.Created += (_, _) => Heard(made);
+            made.Deleted += (_, _) => Heard(made);
+            // Heard for a rename from the name as well as onto it, by the filter: either moves the file.
+            made.Renamed += (_, _) => Heard(made);
+            made.Error += (_, e) => Failed(made, lost: e.GetException() is InternalBufferOverflowException, deafToo: false);
+            Interlocked.Increment(ref held);
+            made.EnableRaisingEvents = true;
+            return true;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or PlatformNotSupportedException)
         {
-            IdeErrors.Write($"{owner}: {Path} is not watched for changes ({error.Message}), only looked at as a window comes in front");
-            lock (arming)
+            Drop();
+            watching = folder;
+            if (!makesFolder && folder is not null && !Directory.Exists(folder))
             {
-                Drop();
-                watching = folder;
+                return true;
             }
+            IdeErrors.Write($"{owner}: {Path} is not watched for changes ({error.Message}), only looked at as a window comes in front");
+            return false;
         }
     }
 
@@ -172,24 +202,52 @@ public sealed class WatchedFile : IDisposable
         }
     }
 
-    /// <summary>The system's watch of the file failing, as when it lost changes, heard however deaf: for a test.</summary>
-    public void Fail() => Look();
+    /// <summary>The system's watch of the file failing, as when its folder went, heard however deaf (as its word comes late on a
+    /// loaded machine): for a test.</summary>
+    public void Fail() => Failed(null, lost: false, deafToo: true);
 
-    /// <summary>What the system said of the file, unless the watch is deaf: the file looked at, off the watcher's own thread
+    /// <summary>What a watcher said of the file, unless the watch is deaf: the file looked at, off the watcher's own thread
     /// where the look may watch another folder.</summary>
-    private void Heard()
+    private void Heard(FileSystemWatcher from)
     {
-        if (Volatile.Read(ref deaf) == 0)
+        if (Volatile.Read(ref deaf) != 0)
         {
-            if (makesFolder)
+            return;
+        }
+        lock (arming)
+        {
+            if (ReferenceEquals(from, watcher))
             {
-                Look();
-            }
-            else
-            {
-                IdeErrors.Observe(BackgroundWork.Run(Look));
+                retrying = false;
             }
         }
+        if (makesFolder)
+        {
+            Look();
+        }
+        else
+        {
+            IdeErrors.Observe(BackgroundWork.Run(Look));
+        }
+    }
+
+    /// <summary>A watcher's failure (the current one's where <paramref name="from"/> is null), unless the watch is deaf: the
+    /// file looked at off the watcher's thread, the look arming another watcher where this one is the watch's and ended,
+    /// which a word that it only <paramref name="lost"/> changes does not say.</summary>
+    private void Failed(FileSystemWatcher? from, bool lost, bool deafToo)
+    {
+        if (!deafToo && Volatile.Read(ref deaf) != 0)
+        {
+            return;
+        }
+        lock (arming)
+        {
+            if (!lost && !retrying && (from is null || ReferenceEquals(from, watcher)))
+            {
+                failed = true;
+            }
+        }
+        IdeErrors.Observe(BackgroundWork.Run(Look));
     }
 
     /// <summary>What is told the file found moved since it was last seen, with its stamp now (null: not there): whether it
@@ -244,9 +302,9 @@ public sealed class WatchedFile : IDisposable
         {
             return;
         }
-        if (!makesFolder)
+        if (!makesFolder || Volatile.Read(ref failed))
         {
-            // Its folder may have come or gone since: watched from where it can be now, before the file is looked at.
+            // Its folder may have come or gone, or its watcher ended: watched from where it can be now, before the file is looked at.
             Arm();
         }
         FileStamp? now = FileStamp.Of(Path);

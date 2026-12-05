@@ -509,9 +509,9 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
 
     /// <summary>A TypeScript AppHost's parameter with no value is marked until its Aspire secrets (the run's) give it one: its fix
     /// keeps the value as <c>aspire secret set</c> writes it (on macOS and Linux the person's alone, in a folder only they enter),
-    /// Undo and Redo taking it back, folder too, and making it again; in a file the CLI left it keeps its other secrets and form,
-    /// Undo putting it back byte for byte, and aspire secret set in a terminal takes the mark away. A resource renamed where
-    /// the AppHost adds it is renamed where its C# service reads it too, one command Undo takes back.</summary>
+    /// Undo and Redo taking it back, folder too, and making it again, the mark following; in a file the CLI left, even where its
+    /// watcher's word that Undo took the folder away came late, it keeps their other secrets and form, Undo putting it back byte
+    /// for byte and its mark, and aspire secret set takes the mark away. A resource renamed is renamed in its service, one Undo.</summary>
     private void A_TypeScript_AppHosts_parameter_is_set_in_its_Aspire_secrets_and_a_resource_renamed_with_its_services_reads_under_one_undo()
     {
         string appHost = PathNames.Canonical(project.PathOf("TsHost/apphost.mts"));
@@ -537,22 +537,31 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
             Ui.Settle();
             Assert.False(File.Exists(secrets), $"Undo did not take back the Aspire secrets it made: {window.Status}");
             Assert.False(Directory.Exists(Path.GetDirectoryName(secrets)), $"Undo left the folder it made for the Aspire secrets: {window.Status}");
+            Ui.WaitFor(() => UnsetParameters(window).SetEquals(["key", "mode"]), () => $"key's mark to come back once Undo took its secret away: {string.Join(", ", UnsetParameters(window))}");
             Ui.Run(window, EditorActions.Redo);
             Ui.Settle();
             Assert.True(File.Exists(secrets) && File.ReadAllText(secrets) == Made, $"Redo did not make the Aspire secrets again as they were: {window.Status}");
             TestRun.OnlyThePersons(secrets, folderToo: true);
-            Ui.Run(window, EditorActions.Undo);
-            Ui.Settle();
-            Assert.False(File.Exists(secrets), $"Undo did not take back the Aspire secrets Redo made: {window.Status}");
-            Assert.False(Directory.Exists(Path.GetDirectoryName(secrets)), $"Undo left the folder Redo made for the Aspire secrets: {window.Status}");
+            Ui.WaitFor(() => UnsetParameters(window).SetEquals(["mode"]), () => $"key's mark to go once Redo made its secret again: {string.Join(", ", UnsetParameters(window))}");
 
             // The file as the aspire CLI leaves it after setting two other secrets: its entries and its form are the person's.
             byte[] cli = System.Text.Encoding.UTF8.GetBytes("{\n  \"Parameters:other\": \"k\u00e9pt+&'\",\n  \"Azure:Location\": \"eastus\"\n}");
-            CliWrites(secrets, cli);
-            if (!OperatingSystem.IsWindows())
+            // A loaded machine's watcher may say Undo took the folder away only once the CLI made it again: deaf, its failure heard after.
+            Passenger.App.Workspace.WatchedFile watch = window.Session.Secrets.WatchOf(PathNames.Canonical(secrets))
+                ?? throw new InvalidOperationException($"The AppHost's Aspire secrets are not watched: {string.Join(", ", window.Session.Secrets.Files)}");
+            using (watch.Deaf())
             {
-                File.SetUnixFileMode(secrets, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+                Ui.Run(window, EditorActions.Undo);
+                Ui.Settle();
+                Assert.False(File.Exists(secrets), $"Undo did not take back the Aspire secrets Redo made: {window.Status}");
+                Assert.False(Directory.Exists(Path.GetDirectoryName(secrets)), $"Undo left the folder Redo made for the Aspire secrets: {window.Status}");
+                CliWrites(secrets, cli);
+                if (!OperatingSystem.IsWindows())
+                {
+                    File.SetUnixFileMode(secrets, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+                }
             }
+            watch.Fail();
             SetParameter(window, "addParameter(\"mo", "Set mode in the AppHost's Aspire secrets…", secret: false, "fast");
             string kept = System.Text.Encoding.UTF8.GetString(cli)[..^2] + ",\n  \"Parameters:mode\": \"fast\"\n}";
             Ui.WaitFor(() => File.ReadAllText(secrets) == kept, () => $"the value to be added to the Aspire secrets the CLI wrote, their other entries and form kept: {File.ReadAllText(secrets)}");

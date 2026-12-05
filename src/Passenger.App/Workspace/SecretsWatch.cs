@@ -18,6 +18,9 @@ public sealed class SecretsWatch : IDisposable
     /// <summary>The files watched, for a test.</summary>
     public IReadOnlyCollection<string> Files => watched.Keys;
 
+    /// <summary>The watch of a file watched (a canonical path), for a test; null for one not watched.</summary>
+    public WatchedFile? WatchOf(string file) => watched.GetValueOrDefault(file);
+
     /// <summary>Watches these files (canonical paths) from now on, as they stand taken for seen, and no others.</summary>
     public void Follow(IReadOnlyCollection<string> files)
     {
