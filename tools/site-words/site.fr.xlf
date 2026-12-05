@@ -9,17 +9,17 @@
       </trans-unit>
       <trans-unit id="7e7e1f484136">
         <source>A free, open-source C# and .NET IDE for Windows, macOS and Linux: step back debugging, Hot Reload, a profiler, database tools, a Windows Forms designer and an MCP server for agents.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un IDE C# et .NET gratuit et open source pour Windows, macOS et Linux : débogage pas en arrière, rechargement à chaud, un profileur, des outils de base de données, un concepteur Windows Forms et un serveur MCP pour les agents.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un IDE C# et .NET gratuit et open source pour Windows, macOS et Linux : débogage à rebours, rechargement à chaud, un profileur, des outils de base de données, un concepteur Windows Forms et un serveur MCP pour les agents.</target>
         <note>index: meta description 1</note>
       </trans-unit>
       <trans-unit id="1b1d0c48e3fd">
         <source>C# code in Passenger's debugger, stopped at a breakpoint with the code its values say won't run grayed and the values ahead beside it, next to the words: Step back debugging. The free IDE for C# and .NET.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Du code C# dans le débogueur de Passenger, arrêté sur un point d’arrêt : le code que les valeurs actuelles n’exécuteront pas est grisé, les valeurs à venir s’affichent à côté. À côté, le texte « Débogage pas en arrière. L’IDE gratuit pour C# et .NET. »</target>
+        <target state="translated" state-qualifier="leveraged-mt">Du code C# dans le débogueur de Passenger, arrêté sur un point d’arrêt : le code que les valeurs actuelles n’exécuteront pas est grisé, les valeurs à venir s’affichent à côté. À côté, le texte « Débogage à rebours. L’IDE gratuit pour C# et .NET. »</target>
         <note>index: meta og:image:alt 1 (and 9 more pages)</note>
       </trans-unit>
       <trans-unit id="875cacece07f">
         <source>Debugger with Hot Reload, step back debugging and snapshot points</source>
-        <target state="translated" state-qualifier="leveraged-mt">Débogueur avec rechargement à chaud, débogage pas en arrière et points d’instantané</target>
+        <target state="translated" state-qualifier="leveraged-mt">Débogueur avec rechargement à chaud, débogage à rebours et points d’instantané</target>
         <note>index: JSON-LD featureList 1</note>
       </trans-unit>
       <trans-unit id="e807998f6d56">
@@ -174,7 +174,7 @@
       </trans-unit>
       <trans-unit id="49c1f3502602">
         <source>Step back debugging, DB Deck, a Windows Forms designer, and Passenger in nine languages</source>
-        <target state="translated" state-qualifier="leveraged-mt">Débogage pas en arrière, Pont BDD, un concepteur Windows Forms et Passenger en neuf langues</target>
+        <target state="translated" state-qualifier="leveraged-mt">Débogage à rebours, Pont BDD, un concepteur Windows Forms et Passenger en neuf langues</target>
         <note>index: span 2</note>
       </trans-unit>
       <trans-unit id="135e912e8905">
@@ -224,12 +224,12 @@
       </trans-unit>
       <trans-unit id="b1ca6e996d53">
         <source>Step back debugging</source>
-        <target state="translated" state-qualifier="leveraged-mt">Débogage pas en arrière</target>
+        <target state="translated" state-qualifier="leveraged-mt">Débogage à rebours</target>
         <note>index: h3 1 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="c0949f891147">
         <source>Nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so whenever it stops, Step Back and Step Forward walk the moments that led there: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an unhandled exception, its card's Step Back to the Throw goes straight to where it was thrown.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rien à configurer, rien à penser à activer : chaque programme que vous déboguez enregistre pendant son exécution, et à chaque arrêt, Pas en arrière et Pas en avant parcourent les moments qui y ont mené : chaque appel de votre code avec ses arguments et sa valeur de retour, les méthodes async suivies d’un thread à l’autre, et les valeurs à côté du code telles qu’elles étaient. Arrêté sur une exception non gérée, Pas en arrière jusqu’à la levée, sur sa carte, mène droit à l’endroit où elle a été levée.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Rien à configurer, rien à penser à activer : chaque programme que vous déboguez enregistre pendant son exécution, et à chaque arrêt, Reculer d’un pas et Avancer d’un pas parcourent les moments qui y ont mené : chaque appel de votre code avec ses arguments et sa valeur de retour, les méthodes async suivies d’un thread à l’autre, et les valeurs à côté du code telles qu’elles étaient. Arrêté sur une exception non gérée, Reculer jusqu’à la levée, sur sa carte, mène droit à l’endroit où elle a été levée.</target>
         <note>index: p 6</note>
       </trans-unit>
       <trans-unit id="ffb835999a9e">
@@ -249,7 +249,7 @@
       </trans-unit>
       <trans-unit id="707c9e2c6963">
         <source>Passenger stopped on an unhandled exception in a C# method: the exception's card under the line that threw it, with its message, Step Back to the Call That Threw and its stack trace, and below it the Debug window's Timeline listing the method's three recorded calls with their arguments and results, beside the frames and the values</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger arrêté sur une exception non gérée dans une méthode C# : la carte de l’exception sous la ligne qui l’a levée, avec son message, Pas en arrière jusqu’à l’appel qui l’a levée et sa trace de la pile, et en dessous la Chronologie de la fenêtre Débogage listant les trois appels enregistrés de la méthode avec leurs arguments et résultats, à côté des frames et des valeurs</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger arrêté sur une exception non gérée dans une méthode C# : la carte de l’exception sous la ligne qui l’a levée, avec son message, Reculer jusqu’à l’appel qui l’a levée et sa trace de la pile, et en dessous la Chronologie de la fenêtre Débogage listant les trois appels enregistrés de la méthode avec leurs arguments et résultats, à côté des frames et des valeurs</target>
         <note>index: img alt 2 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="bbb10a53ea41">
@@ -2194,7 +2194,7 @@
       </trans-unit>
       <trans-unit id="7737c911b98f">
         <source>Breakpoints and snapshot points, launch or attach, several sessions, steps back and forward through a recording, the code a stop won't run, evaluation, values set, the program's console, and a profile's hot spots and memory.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Points d’arrêt et points d’instantané, lancement ou attachement, plusieurs sessions, pas en arrière et en avant dans un enregistrement, le code qu’un arrêt n’exécutera pas, l’évaluation, des valeurs définies, la console du programme, et les points chauds et la mémoire d’un profil.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Points d’arrêt et points d’instantané, lancement ou attachement, plusieurs sessions, un enregistrement parcouru à rebours comme en avant, le code qu’un arrêt n’exécutera pas, l’évaluation, des valeurs définies, la console du programme, et les points chauds et la mémoire d’un profil.</target>
         <note>agents: dd 3</note>
       </trans-unit>
       <trans-unit id="604dce445e32">
@@ -2864,7 +2864,7 @@
       </trans-unit>
       <trans-unit id="d1d4b7c5e1b2">
         <source>Passenger: step back debugging for .NET, free</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger : le débogage pas en arrière pour .NET, gratuit</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger : le débogage à rebours pour .NET, gratuit</target>
         <note>debugging: title 1</note>
       </trans-unit>
       <trans-unit id="384b54b929d1">
@@ -2874,7 +2874,7 @@
       </trans-unit>
       <trans-unit id="b863269ea03e">
         <source>Step back</source>
-        <target state="translated" state-qualifier="leveraged-mt">Pas en arrière</target>
+        <target state="translated" state-qualifier="leveraged-mt">À rebours</target>
         <note>debugging: a 3</note>
       </trans-unit>
       <trans-unit id="182a4f775372">
@@ -2914,7 +2914,7 @@
       </trans-unit>
       <trans-unit id="ce914e98982f">
         <source>At a stop, Step Back and Step Forward walk what led there one step at a time, on the lines of the method you're in, as past stops: each call it made, at the line that made it, with its arguments and the value it returned, then its start and the line that called it, back to where the program began. Step Into goes into a call and Step Out back to its caller, with the frames and the values beside the code as they were. The Timeline lists every call of the method you're in, each argument in a column of its own, over an overview of the whole run, and plots any number across the calls. Each call's time is your program's own, the time the debugger held it left out.</source>
-        <target state="translated" state-qualifier="leveraged-mt">À un arrêt, Pas en arrière et Pas en avant parcourent pas à pas ce qui y a mené, sur les lignes de la méthode où vous êtes, comme des arrêts passés : chaque appel qu’elle a fait, à la ligne qui l’a fait, avec ses arguments et la valeur qu’il a renvoyée, puis son début et la ligne qui l’a appelée, jusqu’au début du programme. Pas à pas détaillé entre dans un appel et Pas à pas sortant revient à son appelant, avec les frames et les valeurs à côté du code telles qu’elles étaient. La Chronologie liste chaque appel de la méthode où vous êtes, chaque argument dans sa propre colonne, au-dessus d’une vue d’ensemble de toute l’exécution, et trace n’importe quel nombre d’un appel à l’autre. Le temps de chaque appel est celui de votre programme, sans le temps pendant lequel le débogueur l’a retenu.</target>
+        <target state="translated" state-qualifier="leveraged-mt">À un arrêt, Reculer d’un pas et Avancer d’un pas parcourent ce qui y a mené, un pas à la fois, sur les lignes de la méthode où vous êtes, comme des arrêts passés : chaque appel qu’elle a fait, à la ligne qui l’a fait, avec ses arguments et la valeur qu’il a renvoyée, puis son début et la ligne qui l’a appelée, jusqu’au début du programme. Pas à pas détaillé entre dans un appel et Pas à pas sortant revient à son appelant, avec les frames et les valeurs à côté du code telles qu’elles étaient. La Chronologie liste chaque appel de la méthode où vous êtes, chaque argument dans sa propre colonne, au-dessus d’une vue d’ensemble de toute l’exécution, et trace n’importe quel nombre d’un appel à l’autre. Le temps de chaque appel est celui de votre programme, sans le temps pendant lequel le débogueur l’a retenu.</target>
         <note>debugging: p 4</note>
       </trans-unit>
       <trans-unit id="5ce0b32b33d2">
@@ -3159,7 +3159,7 @@
       </trans-unit>
       <trans-unit id="c181f030919e">
         <source>An agent sets breakpoints, steps back and forward, reads the code a stop won't run and the snapshots taken, through Passenger's &lt;a href="/agents"&gt;MCP server&lt;/a&gt;.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un agent pose des points d’arrêt, fait des pas en arrière et en avant, lit le code qu’un arrêt n’exécutera pas et les instantanés pris, via le &lt;a href="/agents"&gt;serveur MCP&lt;/a&gt; de Passenger.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un agent pose des points d’arrêt, recule et avance d’un pas, lit le code qu’un arrêt n’exécutera pas et les instantanés pris, via le &lt;a href="/agents"&gt;serveur MCP&lt;/a&gt; de Passenger.</target>
         <note>debugging: p 30</note>
       </trans-unit>
       <trans-unit id="2a88bd2d2bab">
@@ -4144,7 +4144,7 @@
       </trans-unit>
       <trans-unit id="a5fb398f9d7d">
         <source>&lt;span&gt;Step back debugging.&lt;/span&gt;The free IDE for&lt;br&gt;C# and .NET.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;span&gt;Débogage pas en arrière.&lt;/span&gt;L’IDE gratuit pour&lt;br&gt;C# et .NET.</target>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;span&gt;Débogage à rebours.&lt;/span&gt;L’IDE gratuit pour&lt;br&gt;C# et .NET.</target>
         <note>social-card: h1 1</note>
       </trans-unit>
       <trans-unit id="e19ed21ff815">

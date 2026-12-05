@@ -1356,17 +1356,17 @@
       </trans-unit>
       <trans-unit id="NothingCalledBeforeStop">
         <source>No call of your code ran from here to the stop at {place}: the recording keeps calls, not each line</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aucun appel de votre code n’a eu lieu d’ici à l’arrêt en {place} : l’enregistrement garde les appels, pas chaque ligne</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aucun appel de votre code n’a eu lieu d’ici à l’arrêt en {place} : l’enregistrement garde les appels, et non chaque ligne</target>
         <note>Over a method's start shown by Step Back where the program's stop came next in the same method ({place}: the stop's file and line, Program.cs:2), no call of the person's code made between them, so the step back went from the stop straight to the method's start.</note>
       </trans-unit>
       <trans-unit id="RecordingKeepsCalls">
         <source>The recording keeps calls, not each line: a step goes to a call made, a method's start or its return, or an exception</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’enregistrement garde les appels, pas chaque ligne : un pas va à un appel effectué, au début ou au retour d’une méthode, ou à une exception</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’enregistrement garde les appels, et non chaque ligne : un pas mène à un appel effectué, au début ou au retour d’une méthode, ou à une exception</target>
         <note>Under Step Back's and Step Forward's names and keys in their tips: what a step through a recording of step back debugging passes and where it stops.</note>
       </trans-unit>
       <trans-unit id="PastStepOver">
         <source>From a past moment: a step forward through the recording, running nothing</source>
-        <target state="translated" state-qualifier="leveraged-mt">Depuis un moment passé : un pas en avant dans l’enregistrement, sans rien exécuter</target>
+        <target state="translated" state-qualifier="leveraged-mt">Depuis un moment passé : avance d’un pas dans l’enregistrement, sans rien exécuter</target>
         <note>Under Step Over's name and keys in its tip while a recorded moment of step back debugging is shown in place of the live stop.</note>
       </trans-unit>
       <trans-unit id="PastStepInto">

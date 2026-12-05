@@ -1764,22 +1764,22 @@
       </trans-unit>
       <trans-unit id="StepBackToThrow">
         <source>Step Back to the Throw</source>
-        <target state="translated" state-qualifier="leveraged-mt">Pas en arrière jusqu’à la levée</target>
+        <target state="translated" state-qualifier="leveraged-mt">Reculer jusqu’à la levée</target>
         <note>The title of the action app.debug.stepBackToThrow, as Find Action, its tips and the offer at a stop on an exception show it: the recorded moment the exception was thrown, shown as a past stop.</note>
       </trans-unit>
       <trans-unit id="StepBackToThrowingCall">
         <source>Step Back to the Call That Threw</source>
-        <target state="translated" state-qualifier="leveraged-mt">Pas en arrière jusqu’à l’appel qui l’a levée</target>
+        <target state="translated" state-qualifier="leveraged-mt">Reculer jusqu’à l’appel qui l’a levée</target>
         <note>The title of the action app.debug.stepBackToThrowingCall, as Find Action, its tips and the offer at a stop on an exception show it: the recorded call the exception was thrown in, shown as a past stop with its arguments.</note>
       </trans-unit>
       <trans-unit id="StepBack">
         <source>Step Back</source>
-        <target state="translated" state-qualifier="leveraged-mt">Pas en arrière</target>
+        <target state="translated" state-qualifier="leveraged-mt">Reculer d’un pas</target>
         <note>The title of the action app.debug.stepBack, as the menus, Find Action and its tips show it: one step back through the recorded calls on the shown method's own lines (a call it made, its start, the line that called it), shown as a past stop.</note>
       </trans-unit>
       <trans-unit id="StepForward">
         <source>Step Forward</source>
-        <target state="translated" state-qualifier="leveraged-mt">Pas en avant</target>
+        <target state="translated" state-qualifier="leveraged-mt">Avancer d’un pas</target>
         <note>The title of the action app.debug.stepForward, as the menus, Find Action and its tips show it: one step forward through the recorded calls from a past stop shown, to the live stop past the newest.</note>
       </trans-unit>
       <trans-unit id="ShowLiveStop">

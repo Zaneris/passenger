@@ -1899,7 +1899,7 @@ Les bases de données que ses fichiers désignent</target>
       </trans-unit>
       <trans-unit id="LiveStop">
         <source>This is the live stop: the steps back go to the moments recorded before it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ceci est l’arrêt actuel : les pas en arrière vont aux moments enregistrés avant lui</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ceci est l’arrêt actuel : reculer mène aux moments enregistrés avant lui</target>
         <note>Step Forward at the live stop.</note>
       </trans-unit>
       <trans-unit id="NextStatementAtLiveStop">
@@ -1909,7 +1909,7 @@ Les bases de données que ses fichiers désignent</target>
       </trans-unit>
       <trans-unit id="NoMomentAhead">
         <source>No moment recorded ahead stands at line {line}: the recording keeps calls, not each line, and Back to Live Stop shows where the program stopped</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aucun moment enregistré plus loin ne se trouve à la ligne {line} : l’enregistrement garde les appels, pas chaque ligne, et Revenir à l’arrêt actuel montre où le programme s’est arrêté</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aucun moment enregistré plus loin ne se trouve à la ligne {line} : l’enregistrement garde les appels, et non chaque ligne, et Revenir à l’arrêt actuel montre où le programme s’est arrêté</target>
         <note>Run to Cursor asked while a recorded moment of step back debugging is shown, where no call, return, exception or breakpoint recorded after it stands at the caret's line ({line}, its number), nor the live stop.</note>
       </trans-unit>
       <trans-unit id="NoCallRecordedAtLine">

@@ -20,7 +20,8 @@ it reaches, in the same change.
 6. **Step back debugging**, what Record Calls and Step Back make, is never called historical debugging in any
    language: never *verlaufsbezogenes Debuggen* or *Verlaufsdebugging* (de), *débogage historique* (fr), *depuración
    histórica* (es), *debug cronologico* (it), *depuração histórica* (pt), 历史调试 (zh-Hans). Its words are in each
-   glossary.
+   glossary. In French it is *débogage à rebours*, and Step Back and Step Forward are *Reculer d’un pas* and *Avancer
+   d’un pas*, verbs as the other actions: in *pas en arrière* a reader takes *pas* for a negation first.
 7. **Hindi and Punjabi developer terms** are the English word written in Devanagari or Gurmukhi as the language's
    developers say it (*फ़ाइल*, *डीबग*, *कमिट*, *ब्रेकपॉइंट*), with Microsoft's words for everyday commands (*सहेजें*,
    *त्रुटि*) and product names, code and acronyms in Latin letters: never Latin letters for every technical word, and

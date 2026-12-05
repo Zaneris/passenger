@@ -120,10 +120,10 @@ glossary; *commit*, *cherry-pick*, *rebase*, *diff* and *thread* stay as French 
 | stop | arrêter |  |  |
 | restart | redémarrer |  |  |
 | Hot Reload | rechargement à chaud |  | applies code changes to a running app |
-| Step Back | pas en arrière |  | goes back to a recorded moment |
-| Step Forward | pas en avant |  |  |
+| Step Back | reculer d’un pas |  | goes back to a recorded moment; a verb, as *reprendre* and *suspendre* are; Step Back to … is *reculer jusqu’à …* |
+| Step Forward | avancer d’un pas |  | never *pas en arrière*, *pas en avant*: *pas* first reads as a negation |
 | Record Calls | enregistrer les appels |  | turns step back debugging's recording on |
-| step back debugging | débogage pas en arrière |  | the feature's name; never historical debugging |
+| step back debugging | débogage à rebours |  | the feature's name (decisions.md 6); never historical debugging |
 | decompile | décompiler |  |  |
 | Compiled Code | Code compilé |  | tool window: IL and decompiled C# |
 | module | module |  | a loaded assembly (Modules) |

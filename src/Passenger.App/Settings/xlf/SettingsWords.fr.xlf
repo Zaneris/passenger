@@ -804,7 +804,7 @@
       </trans-unit>
       <trans-unit id="RecordCallsNote">
         <source>Each program you debug records the calls of your own code from its start, with their arguments, returns and exceptions, so that at any stop, an unhandled exception's included, Step Back goes back through what led there. It costs your code about a quarter of a microsecond a recorded call, and a tenth of that for a call past the limit below; turn it off where that counts. Only a program Passenger starts here records: not one attached to, run on a device or in a container, or loading a profiler of its own. A program started with it off records nothing until Restart to Record starts it again. On at first.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Chaque programme que vous déboguez enregistre dès son démarrage les appels de votre propre code, avec leurs arguments, leurs retours et leurs exceptions, afin qu’à chaque arrêt, y compris sur une exception non gérée, Pas en arrière parcoure ce qui y a mené. Cela coûte à votre code environ un quart de microseconde par appel enregistré, et dix fois moins par appel au-delà de la limite ci-dessous ; désactivez-le là où cela compte. Seul un programme que Passenger démarre ici enregistre : pas un programme auquel il s’est attaché, exécuté sur un appareil ou dans un conteneur, ni un programme qui charge son propre profileur. Un programme démarré sans enregistrement n’enregistre rien jusqu’à ce que Redémarrer pour enregistrer le relance. Activé au départ.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Chaque programme que vous déboguez enregistre dès son démarrage les appels de votre propre code, avec leurs arguments, leurs retours et leurs exceptions, afin qu’à chaque arrêt, y compris sur une exception non gérée, Reculer d’un pas remonte ce qui y a mené. Cela coûte à votre code environ un quart de microseconde par appel enregistré, et dix fois moins par appel au-delà de la limite ci-dessous ; désactivez-le là où cela compte. Seul un programme que Passenger démarre ici enregistre : pas un programme auquel il s’est attaché, exécuté sur un appareil ou dans un conteneur, ni un programme qui charge son propre profileur. Un programme démarré sans enregistrement n’enregistre rien jusqu’à ce que Redémarrer pour enregistrer le relance. Activé au départ.</target>
         <note>Settings row note: RecordCalls. Step Back and Restart to Record are actions' titles; the limit is the Calls recorded per method row below it.</note>
       </trans-unit>
       <trans-unit id="RecordedCallsASecondLabel">
@@ -1779,12 +1779,12 @@
       </trans-unit>
       <trans-unit id="RecordCallsWords">
         <source>debugger step back debugging timeline record recording calls moments history past</source>
-        <target state="translated" state-qualifier="leveraged-mt">debugger step back debugging timeline record recording calls moments history past retour arrière chronologie enregistrer enregistrement appels historique</target>
+        <target state="translated" state-qualifier="leveraged-mt">debugger step back debugging timeline record recording calls moments history past débogage rebours reculer avancer retour arrière chronologie enregistrer enregistrement appels historique</target>
         <note>Settings' search: the words that find the row “Record calls”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="RecordedCallsASecondWords">
         <source>debugger step back recording limit calls per second busy loop left out method</source>
-        <target state="translated" state-qualifier="leveraged-mt">debugger step back recording limit calls per second busy loop left out method limite appels par seconde boucle méthode</target>
+        <target state="translated" state-qualifier="leveraged-mt">debugger step back recording limit calls per second busy loop left out method rebours enregistrement limite appels par seconde boucle méthode</target>
         <note>Settings' search: the words that find the row “Calls recorded per method”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="AskBeforeRerunWords">
