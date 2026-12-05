@@ -7,8 +7,8 @@ namespace Passenger.App.Workspace;
 /// <summary>Each open file a check of Passenger's own takes (<see cref="Follow"/>), checked as it opens, again once its
 /// typing pauses, and as what it is read against changes (<see cref="Changed"/>, <see cref="CheckAll"/>): every run held as
 /// the file's check (<see cref="OpenDocument.Checking"/>), so an agent's diagnostics waits for marks of the text as it
-/// stands, and the marks the check's own until it lets the file go. What it keeps of each file is a
-/// <typeparamref name="TKept"/>. A UI-thread object.</summary>
+/// stands, and the marks the newest check's (<see cref="Begin"/>), whatever order its checks end in, until it lets the file
+/// go. What it keeps of each file is a <typeparamref name="TKept"/>. A UI-thread object.</summary>
 internal abstract class OpenFileChecks<TKept>(TimeSpan settle) : IDisposable where TKept : class
 {
     private readonly Dictionary<OpenDocument, Followed> documents = [];
@@ -103,14 +103,23 @@ internal abstract class OpenFileChecks<TKept>(TimeSpan settle) : IDisposable whe
     /// <summary>What it keeps of an open file it checks; null for one it does not.</summary>
     protected TKept? KeptOf(OpenDocument document) => documents.TryGetValue(document, out Followed? followed) ? followed.Kept : null;
 
-    /// <summary>Whether an open file is checked still, its text the version a check read.</summary>
-    protected bool Stands(OpenDocument document, int version) => documents.ContainsKey(document) && document.Text.Version == version;
+    /// <summary>What a check of an open file read as it began: its text's version, and which of the file's checks it is.</summary>
+    protected readonly record struct Reading(int Version, int Check);
 
-    /// <summary>A check's marks of an open file, where it is checked still and its text is the version they were made for;
-    /// whether they stand for it.</summary>
-    protected bool Show(OpenDocument document, int version, IReadOnlyList<Marker> marks)
+    /// <summary>A check of an open file begins, as it reads the text and what the text is read against: a check begun
+    /// before it no longer stands (<see cref="Stands"/>), however late it ends, as what it read may have changed since.</summary>
+    protected Reading Begin(OpenDocument document) =>
+        new(document.Text.Version, documents.TryGetValue(document, out Followed? followed) ? ++followed.Begun : 0);
+
+    /// <summary>Whether a check's reading stands for its file: the file checked still, its text the version the check read,
+    /// and no later check of it begun.</summary>
+    protected bool Stands(OpenDocument document, Reading reading) =>
+        documents.TryGetValue(document, out Followed? followed) && document.Text.Version == reading.Version && followed.Begun == reading.Check;
+
+    /// <summary>A check's marks of an open file, where its reading stands (<see cref="Stands"/>); whether they stand for it.</summary>
+    protected bool Show(OpenDocument document, Reading reading, IReadOnlyList<Marker> marks)
     {
-        if (!Stands(document, version))
+        if (!Stands(document, reading))
         {
             return false;
         }
@@ -124,6 +133,28 @@ internal abstract class OpenFileChecks<TKept>(TimeSpan settle) : IDisposable whe
         await CheckAsync(document, followed.Kept);
     }
 
-    /// <summary>A file it checks: who checks it, what it keeps of it, and its typing's pause.</summary>
-    private sealed record Followed(string Checker, TKept Kept, Debounce Pause, EventHandler<DocumentChangedEventArgs> Typed);
+    /// <summary>A file it checks: who checks it, what it keeps of it, its typing's pause, and how many of its checks have begun.</summary>
+    private sealed record Followed(string Checker, TKept Kept, Debounce Pause, EventHandler<DocumentChangedEventArgs> Typed)
+    {
+        public int Begun { get; set; }
+    }
+}
+
+/// <summary>For a test: a check of an open file held once it has read what it checks, until let go, so a later check can
+/// begin and end before it: whether it has reached its hold.</summary>
+public sealed class CheckHold : IDisposable
+{
+    private readonly TaskCompletionSource reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource let = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public bool Reached => reached.Task.IsCompleted;
+
+    /// <summary>The check reached its hold: what it waits for.</summary>
+    internal Task HoldAsync()
+    {
+        reached.TrySetResult();
+        return let.Task;
+    }
+
+    public void Dispose() => let.TrySetResult();
 }

@@ -575,6 +575,18 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
             // aspire secret set in a terminal, outside Passenger: the mark goes as the CLI writes the file.
             CliWrites(secrets, System.Text.Encoding.UTF8.GetBytes(System.Text.Encoding.UTF8.GetString(cli)[..^2] + ",\n  \"Parameters:mode\": \"slow\"\n}"));
             Ui.WaitFor(() => UnsetParameters(window).SetEquals(["key"]), () => $"mode's mark to go once aspire secret set gave it a value: {string.Join(", ", UnsetParameters(window))}");
+            // A check held once it read the secrets without mode's value never shows its marks over a newer one's (#2668).
+            using (Passenger.App.Workspace.CheckHold held = window.Session.HoldNextAppHostCheck())
+            {
+                CliWrites(secrets, cli);
+                Ui.PumpUntil(() => held.Reached, "the check of the secrets without mode's value to have read them");
+                CliWrites(secrets, System.Text.Encoding.UTF8.GetBytes(System.Text.Encoding.UTF8.GetString(cli)[..^2]
+                    + ",\n  \"Parameters:mode\": \"slow\",\n  \"Parameters:key\": \"k3y\"\n}"));
+                Ui.PumpUntil(() => UnsetParameters(window).Count == 0, "both marks to go once the newer check read the secrets giving key and mode values");
+            }
+            Ui.Settle();
+            Assert.True(UnsetParameters(window).Count == 0,
+                $"Once the check begun before the secrets gave key and mode values ended, they are marked {string.Join(", ", UnsetParameters(window))}: an older check's marks stood over the newer one's");
             CliWrites(secrets, cli);
 
             window.OpenFile(project.PathOf("Orders/Program.cs"));

@@ -51,6 +51,12 @@ internal sealed class AppHostChecks(Func<string, bool> isAppHost, Func<OpenDocum
     public IReadOnlyList<AppHostParameter> Unset(OpenDocument document) =>
         KeptOf(document)?.Unset is ({ } version, { } unset) && version == document.Text.Version ? unset : [];
 
+    /// <summary>For a test: the hold the next check begun takes (<see cref="HoldNextCheck"/>).</summary>
+    private CheckHold? holding;
+
+    /// <summary>For a test: the next check begun holds once it has read the AppHost's Aspire secrets, until let go.</summary>
+    internal CheckHold HoldNextCheck() => holding = new CheckHold();
+
     /// <summary>The AppHost's parameters checked again, its Aspire secrets maybe written since.</summary>
     public void SecretsChanged(string appHost) => Changed(kept => kept.Path is { } path && PathNames.Same(path, appHost));
 
@@ -62,9 +68,11 @@ internal sealed class AppHostChecks(Func<string, bool> isAppHost, Func<OpenDocum
 
     protected override async Task CheckAsync(OpenDocument document, Kept kept)
     {
-        int version = document.Text.Version;
+        Reading reading = Begin(document);
+        CheckHold? held = holding;
+        holding = null;
         AppHostRead? read = IsAppHost(document.Path) ? await ReadAsync(document, again: true) : null;
-        if (!Stands(document, version))
+        if (!Stands(document, reading))
         {
             return;
         }
@@ -78,13 +86,17 @@ internal sealed class AppHostChecks(Func<string, bool> isAppHost, Func<OpenDocum
                 Func<string, string?> text = texts().Text;
                 string path = document.Path;
                 unset = await BackgroundWork.Run(() => (IReadOnlyList<AppHostParameter>)[.. read.Code.Parameters.Where(p => !AspireParameters.ScriptHasValue(path, p.Name, text))]);
-                if (!Stands(document, version))
+                if (held is not null)
+                {
+                    await held.HoldAsync();
+                }
+                if (!Stands(document, reading))
                 {
                     return;
                 }
             }
         }
-        kept.Unset = (version, unset);
+        kept.Unset = (reading.Version, unset);
         Marker[] marks = read is null ? [] : [.. AppHostScripts.Findings(read.Code).Select(Mark), .. unset.Select(Unvalued)];
         if (webOf(document) is { } web)
         {

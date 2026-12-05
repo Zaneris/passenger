@@ -22,15 +22,15 @@ internal sealed class SqlConsoleChecks(Func<OpenDocument, (DatabaseKind Kind, Ta
 
     protected override async Task CheckAsync(OpenDocument document, object kept)
     {
-        int version = document.Text.Version;
+        Reading reading = Begin(document);
         string text = document.Text.Snapshot.ToString();
         if (live(document) is not { } known || await known.Catalog is not { } catalog)
         {
-            Show(document, version, []);
+            Show(document, reading, []);
             return;
         }
         List<SqlProblem> problems = await BackgroundWork.Run(() => SqlChecks.Of(text, known.Kind, catalog));
-        Show(document, version, [.. problems.Select(p => new Marker(TextRange.FromBounds(p.Start, p.End), MarkerKind.Error, p.Message.English) { Worded = p.Message })]);
+        Show(document, reading, [.. problems.Select(p => new Marker(TextRange.FromBounds(p.Start, p.End), MarkerKind.Error, p.Message.English) { Worded = p.Message })]);
     }
 
     /// <summary>Each console checked again, its connection's schema read anew or its connection changed.</summary>

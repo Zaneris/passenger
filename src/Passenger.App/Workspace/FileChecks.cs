@@ -41,8 +41,8 @@ internal sealed class FileChecks(Func<CSharpService?> csharp, Func<Git?> reposit
 
     protected override async Task CheckAsync(OpenDocument document, Check kind)
     {
-        int version = document.Text.Version;
-        Show(document, version, await kind.Marks(document.Path, document.Text.Snapshot));
+        Reading reading = Begin(document);
+        Show(document, reading, await kind.Marks(document.Path, document.Text.Snapshot));
     }
 
     /// <summary>An .editorconfig's sections whose glob matches no file, and its pairs nothing reads or whose values their

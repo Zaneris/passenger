@@ -40,10 +40,10 @@ internal sealed class GodotSceneMarks(GodotSceneIndex index, Func<string, string
 
     protected override async Task CheckAsync(OpenDocument document, Scene kept)
     {
-        int version = document.Text.Version;
+        Reading reading = Begin(document);
         if (godotOf(document.Path) is not { } folder)
         {
-            if (Show(document, version, []))
+            if (Show(document, reading, []))
             {
                 kept.Offers = null;
             }
@@ -65,7 +65,7 @@ internal sealed class GodotSceneMarks(GodotSceneIndex index, Func<string, string
                 ? GodotChecks.EngineAnswers(asked, GodotEngineClasses.Of(api)) : GodotCodeFound.None);
         IReadOnlyList<GodotChecks.SceneFinding> findings = await BackgroundWork.Run(() => GodotChecks.SceneFindings(scenes, res, asked, found, path => File.Exists(path) || Directory.Exists(path)));
         IReadOnlyList<Marker> shaders = await ShaderMarksAsync(scenes, res, file);
-        if (Show(document, version, [.. findings.Select(f => new Marker(TextRange.FromBounds(f.Start, Math.Max(f.Start, f.End)), f.Error ? MarkerKind.Error : MarkerKind.Warning, f.Message) { Worded = f.Said }), .. shaders]))
+        if (Show(document, reading, [.. findings.Select(f => new Marker(TextRange.FromBounds(f.Start, Math.Max(f.Start, f.End)), f.Error ? MarkerKind.Error : MarkerKind.Warning, f.Message) { Worded = f.Said }), .. shaders]))
         {
             kept.Offers = findings.Where(f => f.Offer is { Any: true }).DistinctBy(f => f.Message).ToDictionary(f => f.Message, f => f.Offer!, StringComparer.Ordinal);
         }

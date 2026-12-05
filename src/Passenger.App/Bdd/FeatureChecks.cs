@@ -75,14 +75,15 @@ internal sealed class FeatureChecks : OpenFileChecks<FeatureChecks.Kept>
     private async Task<FeatureAnalysis> AnalyseAsync(OpenDocument document, Kept kept)
     {
         Passenger.Text.TextSnapshot text = document.Text.Snapshot;
-        int version = document.Text.Version;
+        Reading reading = Begin(document);
+        int version = reading.Version;
         string? folder = session.FeatureProjectFolder(document.Path);
         ProjectSteps? steps = session.Steps.For(session.ProjectOf(document.Path)?.Path);
         ShownColours shown = kept.Layer?.Shown ?? ShownColours.None;
         int read = session.Steps.Version;
         FeatureAnalysis analysis = await BackgroundWork.Run(() =>
             FeatureAnalysis.Of(text, version, folder is null ? ReqnrollConfig.Parse("{}", false) : ReqnrollConfig.In(folder), steps, shown, read));
-        if (!Stands(document, version))
+        if (!Stands(document, reading))
         {
             return analysis;
         }

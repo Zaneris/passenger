@@ -1704,6 +1704,10 @@ public sealed class ProjectSession : IAsyncDisposable
     /// <summary>The open .feature files read and their steps matched to their project's bindings.</summary>
     internal Bdd.FeatureChecks Features => field ??= new Bdd.FeatureChecks(this);
 
+    /// <summary>For a test: the next check of an AppHost of another language holds once it has read its Aspire secrets,
+    /// until let go.</summary>
+    public CheckHold HoldNextAppHostCheck() => AppHostChecks.HoldNextCheck();
+
     /// <summary>The open AppHosts of another language than C# read for their resource names (<see cref="Passenger.App.Aspire.AppHostChecks"/>).</summary>
     internal AppHostChecks AppHostChecks => field ??= Checking(new AppHostChecks(
         path => AspireAppHosts.RunsThroughCli(path) && Configurations.SingleFileAppHosts.Contains(path, PathNames.Comparer), document => Web?.For(document),
