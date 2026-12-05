@@ -274,14 +274,17 @@ internal sealed class Designer(Assembly? project) : IDisposable
         return (png.ToArray(), Components.Boxes(host, root, origin, bar));
     }
 
-    /// <summary>A title bar like the system's, drawn above the client area: it is no part of what the form holds.</summary>
+    /// <summary>A title bar like the system's, drawn above the client area: it is no part of what the form holds. Its title is
+    /// drawn over the bar's own colour, which the letters' smoothed edges are blended into: told no colour, in a bitmap, GDI
+    /// draws them heavy and run together.</summary>
     private static void TitleBar(Graphics drawing, string title, int width, int height)
     {
-        using SolidBrush ground = new(SystemColors.ControlLightLight);
+        Color bar = SystemColors.ControlLightLight;
+        using SolidBrush ground = new(bar);
         drawing.FillRectangle(ground, 0, 0, width, height);
         using Pen edge = new(SystemColors.ControlLight);
         drawing.DrawLine(edge, 0, height - 1, width, height - 1);
-        TextRenderer.DrawText(drawing, title, SystemFonts.CaptionFont ?? Control.DefaultFont, new Rectangle(10, 0, Math.Max(0, width - 20), height), SystemColors.ControlText,
+        TextRenderer.DrawText(drawing, title, SystemFonts.CaptionFont ?? Control.DefaultFont, new Rectangle(10, 0, Math.Max(0, width - 20), height), SystemColors.ControlText, bar,
             TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
     }
 
