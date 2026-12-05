@@ -30,6 +30,17 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-12-05
 
+- `SolutionFoldersTests`' `Solution_folders_and_projects_change_only_their_own_lines_of_the_solution`, step 7, CI
+  47502790388 (Linux and Windows report shard 1), at b21518127: "Collections differ at index 3 … Expected: "    notes.md"
+  Actual: "      Dependencies"". **The test**: since a project put in a solution opens as a first look at the solution
+  opens its projects (912f1cea2), the project Add Existing Project gave the solution folder stood open to its
+  Dependencies and Program.cs, which the step's list of the folder's rows left out; it now names them (c5b13db8c).
+- `ContainerRunDebuggingTests`' `A_container_services_attach_detach_and_ports_follow_its_session_and_say_why_where_it_cannot_be_debugged`,
+  step 1, CI 47502790388 (Linux gate shard 2's report lane), at b21518127: "Button app.debug.detach is disabled, so a
+  click on it does nothing". **The test**: since Detach greys with its reason in its tip where Hot Reload changed the
+  program (93c5e715b), the step's click on the Debug window's Detach, refused saying why before, did nothing; it holds
+  the greyed button's tip, then asks for Detach through Find Action, whose refusal's way on restarts the service
+  (c23652a7f).
 - `NuGetTests`' `Packages_are_browsed_and_updated_across_every_project_and_a_change_that_fails_or_is_stopped_loses_no_work`,
   step 6, CI 47494119961 (Linux report shard 2), at bd51f7654: "Lib's packages are [net11.0 , Passenger.Charts 1.0.0,
   Passenger.Vulnerable 1.1.0], where Passenger.Charts opens to what it brings". **The IDE**, under load: the restore the
