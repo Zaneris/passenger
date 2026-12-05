@@ -14,7 +14,9 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILE_LIMIT, TYPE_LIMIT, MEMBER_LIMIT, BODY_LIMIT = 10, 10, 5, 1
 
-# Copied or generated source keeps its own comments. The debuggees' lines are what their tests stop at.
+# Copied or generated source keeps its own comments, a form's .Designer.cs as Windows Forms' designer writes it. The
+# debuggees' lines are what their tests stop at.
+GENERATED = (".Designer.cs",)
 SKIPPED = ("src/Passenger.Debugger.Interop/", "src/Passenger.App/Aspire/Protocol/",
            "src/Passenger.Roslyn.Extension/Roslyn/CodeMetrics/", "tests/Debuggees/", "artifacts/", "node_modules/",
            "/obj/", "/bin/", ".git/")
@@ -28,7 +30,7 @@ MEMBER = re.compile(r"^\s*(?:public|internal|private|protected|override|static|a
 
 def held(path):
     relative = os.path.relpath(path, ROOT).replace(os.sep, "/")
-    return not any(part in "/" + relative for part in ("/" + s if not s.startswith("/") else s for s in SKIPPED))
+    return not relative.endswith(GENERATED) and not any(part in "/" + relative for part in ("/" + s if not s.startswith("/") else s for s in SKIPPED))
 
 
 def written_by_tool(lines):

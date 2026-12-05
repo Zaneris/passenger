@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # The site's pictures, site/images/<scene>-<dark|light>.webp, retaken from the sample solutions beside this script: just
 # site-shots [SCENE...] (every headless scene when none is named), after just build, on macOS with libwebp's cwebp and
-# img2webp; godot-game, taken only when named, runs in a window on the screen (game.py), and html-preview, taken only
-# when named too, in the Windows VM (vm-shots.sh), since neither draws in a window nobody sees; first-start, taken only
-# when named as well (just first-start-shots), writes the app's own pictures rather than the site's. Each sample is
-# copied to a folder of its own under TMPDIR and given a git history there; its tools' state stays under
+# img2webp; godot-game, taken only when named, runs in a window on the screen (game.py), and html-preview and winforms,
+# named too, in the Windows VM (vm-shots.sh), as a game and a preview draw in no window nobody sees and Windows Forms
+# only on Windows; first-start, named as well (just first-start-shots), writes the app's own pictures, not the site's.
+# Each sample is copied to a folder of its own under TMPDIR and given a git history there; its tools' state stays under
 # artifacts/site-shots and Passenger's beside the copy, never the person's. SITE_SHOTS_FLAGS (--window-buttons by
 # default, so macOS's are in every main-window picture) is added to every capture's command line; SITE_SHOTS_REUSE=1
 # takes the pictures in the last run's copy without making it again; SITE_SHOTS_THEMES=dark (or light) takes one
@@ -38,7 +38,7 @@ all_scenes=(editor debugger git find-in-files profiler xaml project-files web li
     godot-scene godot-values godot-live-tree godot-profile blazor-wasm usages resx gdscript godot-shader godot-tests
     aspire-metrics maui debug-ahead step-back db-deck languages)
 # Taken only when named: a window someone could see, on the screen (game.py) or in the Windows VM (vm-shots.sh).
-windowed_scenes=(godot-game html-preview)
+windowed_scenes=(godot-game html-preview winforms)
 # Taken only when named (just first-start-shots): the app's own pictures, never the site's.
 app_scenes=(first-start)
 # The scene of each page's first picture, taken in every language the site is translated into; languages' stays German.
@@ -688,8 +688,8 @@ for scene_name in "${scenes[@]}"; do
         windowed_game "${themes[@]}"
         continue
     fi
-    if [[ $scene_name == html-preview ]]; then
-        SITE_SHOTS_THEMES="${themes[*]}" "$repo/tools/site-shots/vm-shots.sh" "$images"
+    if [[ $scene_name == html-preview || $scene_name == winforms ]]; then
+        SITE_SHOTS_THEMES="${themes[*]}" "$repo/tools/site-shots/vm-shots.sh" "$images" "$scene_name"
         continue
     fi
     for theme in "${themes[@]}"; do
