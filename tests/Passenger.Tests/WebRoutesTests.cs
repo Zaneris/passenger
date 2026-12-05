@@ -473,6 +473,7 @@ public sealed class WebRoutesTests
             builder.Services.AddControllers();
             builder.Services.AddRazorPages();
             builder.Services.AddSignalR();
+            builder.Services.AddSingleton<OrderBook>();
             WebApplication app = builder.Build();
 
             app.MapGet("/health", () => "ok");
@@ -498,7 +499,13 @@ public sealed class WebRoutesTests
                     orders.MapPut("/{id:guid}", Update);
                 }
 
-                private static IResult Update(Guid id, Order order) => Results.Ok(order);
+                // The registered service comes before the body, which ASP.NET Core takes from its services all the same.
+                private static IResult Update(Guid id, OrderBook book, Order order, string? note) => Results.Ok(order);
+            }
+
+            public sealed class OrderBook
+            {
+                public List<Order> Kept { get; } = [];
             }
 
             public record Todo(int Id, string Title, bool Done);

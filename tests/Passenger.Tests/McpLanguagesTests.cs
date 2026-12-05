@@ -618,11 +618,13 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
             Assert.True(listed.Contains(route), $"The agent's routes lack {route}: {string.Join(", ", listed)}");
         }
         JsonElement todo = routes.EnumerateArray().First(r => r.GetProperty("route").GetString() == "GET /api/todos/{id:int}");
-        Assert.Equal(("Minimal API", "lambda", "Program.cs", 11), (todo.GetProperty("kind").GetString(), todo.GetProperty("handler").GetString(),
+        Assert.Equal(("Minimal API", "lambda", "Program.cs", 12), (todo.GetProperty("kind").GetString(), todo.GetProperty("handler").GetString(),
             todo.GetProperty("path").GetString(), todo.GetProperty("line").GetInt32()));
         Assert.Equal(["id:int (route)"], Strings(todo.GetProperty("parameters")));
         JsonElement order = routes.EnumerateArray().First(r => r.GetProperty("route").GetString() == "PUT /orders/{id:guid}");
         Assert.Equal(("Orders.Update", "Order"), (order.GetProperty("handler").GetString(), order.GetProperty("body").GetString()));
+        // A service registered for the app is no body, and a nullable type says once that it may be left out.
+        Assert.Equal(["id:guid (route)", "book: OrderBook (services)", "order: Order (body)", "note: string? (query)"], Strings(order.GetProperty("parameters")));
     }
 
     /// <summary>The tests' own npm packages (eslint and prettier) copied into a folder's node_modules.</summary>

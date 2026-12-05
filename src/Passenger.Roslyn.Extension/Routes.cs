@@ -146,6 +146,7 @@ internal static partial class RouteReading
         private readonly Dictionary<string, string> hashes = new(StringComparer.Ordinal);
         private readonly List<(string Pattern, string? Area)> conventional = [];
         private bool? enumsByName;
+        private HashSet<ITypeSymbol>? services;
 
         /// <summary>The body of the route asked for, once read.</summary>
         public string? Body { get; private set; }
@@ -187,6 +188,44 @@ internal static partial class RouteReading
         /// <summary>Whether the app reads every enum by name: its own code makes a JsonStringEnumConverter (for its JSON
         /// options) or gives a source-generated context UseStringEnumConverter. Read once, at the first enum of a body.</summary>
         private bool EnumsByName() => enumsByName ??= ReadsEnumsByName();
+
+        /// <summary>Whether the app's own code registers a type as a service (<see cref="Registers"/>), which ASP.NET Core
+        /// binds from its services before it infers a body. Read once, at the first parameter that asks.</summary>
+        private bool Registered(ITypeSymbol type) => (services ??= ReadServices()).Contains(type);
+
+        private HashSet<ITypeSymbol> ReadServices()
+        {
+            HashSet<ITypeSymbol> found = new(SymbolEqualityComparer.Default);
+            HashSet<string> own = new(project.Documents.Select(d => d.FilePath).OfType<string>(), StringComparer.Ordinal);
+            foreach (SyntaxTree tree in compilation.SyntaxTrees.Where(t => own.Contains(t.FilePath)))
+            {
+                SemanticModel? model = null;
+                foreach (InvocationExpressionSyntax call in tree.GetRoot(cancel).DescendantNodes().OfType<InvocationExpressionSyntax>())
+                {
+                    if (NameOf(call.Expression) is not { } name || !Registers(name))
+                    {
+                        continue;
+                    }
+                    model ??= compilation.GetSemanticModel(tree);
+                    // The service is the first type a registration names (AddScoped<IShop, Shop> registers IShop), given or inferred.
+                    if (model.GetSymbolInfo(call, cancel).Symbol is IMethodSymbol { TypeArguments: [var service, ..] } method
+                        && (method.ReducedFrom ?? method).Parameters is [{ Type: var receiver }, ..]
+                        && receiver.ToDisplayString() is "Microsoft.Extensions.DependencyInjection.IServiceCollection" or "Microsoft.Extensions.Hosting.IHostApplicationBuilder")
+                    {
+                        found.Add(service);
+                    }
+                }
+            }
+            return found;
+        }
+
+        /// <summary>Whether a method of the services or the host's builder registers its first type argument as a service that
+        /// a handler takes unasked: a scoped, singleton or transient one, a typed HTTP client, or an EF Core context (Aspire's
+        /// integrations' AddNpgsqlDbContext among them); never a keyed one, which a handler takes only by its attribute.</summary>
+        private static bool Registers(string name) => name is "AddScoped" or "AddSingleton" or "AddTransient" or "TryAddScoped" or "TryAddSingleton"
+            or "TryAddTransient" or "AddHttpClient"
+            || name.StartsWith("Add", StringComparison.Ordinal) && name.EndsWith("DbContext", StringComparison.Ordinal)
+            || name is "AddDbContextPool" or "AddDbContextFactory" or "AddPooledDbContextFactory";
 
         private bool ReadsEnumsByName()
         {
@@ -477,6 +516,7 @@ internal static partial class RouteReading
                         : fromTemplate.Any(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase)) ? "route"
                         : Simple(parameter.Type) || (parameter.Type is IArrayTypeSymbol array && Simple(array.ElementType)) ? "query"
                         : parameter.Type.TypeKind == TypeKind.Interface || parameter.Type.IsAbstract ? "services"
+                        : apiController && Registered(parameter.Type) ? "services"
                         : apiController ? (bodied && body is null ? "body" : minimal ? "services" : "query")
                         : bodied ? "form" : "query";
                 }

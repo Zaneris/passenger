@@ -154,10 +154,18 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             Routes = [.. found.Where(r => inside is null || PathNames.Within(r.Path, inside)).Select(r => new RouteInfo(Path.GetFileNameWithoutExtension(r.Project), r.Kind,
                 Endpoints.RouteRequests.Title(r), r.Handler,
-                [.. r.Parameters.Select(p => $"{p.Name}{(p.Constraints is { } c ? ":" + c : p.Type is { } t ? ": " + t : string.Empty)}{(p.Optional ? "?" : string.Empty)} ({p.Source})")],
+                [.. r.Parameters.Select(Parameter)],
                 Relative(r.Path), ServerPlaces.PositionOf(Editors, r.Path, new LspPosition(r.At.Line, r.At.Character)).Line + 1, r.BodyType))],
         });
     });
+
+    /// <summary>A route's parameter as an agent reads it: its name, its constraint or type, marked optional where neither says
+    /// so already (<c>page: int?</c>), and where it comes from.</summary>
+    private static string Parameter(Roslyn.Extension.RouteParameter parameter)
+    {
+        string named = parameter.Name + (parameter.Constraints is { } constraint ? ":" + constraint : parameter.Type is { } type ? ": " + type : string.Empty);
+        return $"{named}{(parameter.Optional && !named.EndsWith('?') ? "?" : string.Empty)} ({parameter.Source})";
+    }
 
     /// <summary>workspace's answer held within <see cref="AgentAnswers.MostCharacters"/>: its projects, run configurations,
     /// open files and routes whole where they fit; else each list in turn given its share of the room left beside those
