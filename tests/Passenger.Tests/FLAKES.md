@@ -30,6 +30,41 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-12-04
 
+- `DebuggerTests`' `A_breakpoint_stops_at_its_statement_as_lines_come_and_go_above_it_and_in_a_lambda_where_it_is_set`,
+  step 1, the lead's Mac after CI 47411511400: "A list of the 300 px Debug window is 265 px wide, ending at 1161 where
+  the window ends at 1160". **The IDE**: a PaneSplit's grid rounds each share to a whole pixel on its own, so the Debug
+  window's frames and values over its Timeline (#2635's "*,1,*" split, 264 wide) laid out two halves of 131.5 at 132
+  each and every pane a pixel past the window; a pane split now holds its panes within its bounds (30adb7218).
+- `DebuggerTests`' `A_value_set_or_evaluated_at_a_stop_is_the_one_the_program_goes_on_with`, step 10, CI 47411511400
+  (macOS report shard 2), at cc795b991: "CodeEditor is outside its window (1225.7, 151.5 in 1200, 800)". **The IDE**: a
+  value pinned to a line came after what a stop says there, so line 4's "ran 83.2 ms since debugging began, held 113.3
+  ms by the debugger", which names the hold only where it outlasted the run, pushed the pin past the editor's edge; with
+  the tests' recorder moved aside the Mac failed at the same place, and a pinned value now stands nearest the code
+  (cbd7755c2).
+- `MobileNeedsWindowTests`' `An_iOS_projects_Xcode_refused_or_lacking_a_simulator_runtime_is_said_with_how_to_get_one`,
+  step 3, CI 47411511400 (macOS report shard 2), at cc795b991: "A second window on the project asked MSBuild 1 questions
+  the first was answered". **The test**: its stand-in iOS project claimed no workload lacking but lacked the iOS
+  workload's _DetectAppManifest on a shard that installs no mobile workload, so the head's question failed with MSB4057,
+  was kept for no later window and was asked again; the stand-in now checks its app manifest itself (3f3d11964).
+- `GameWindowsTests`, CI 47411511400 (Windows report shard 3), at cc795b991: "The stopped game's last picture was not
+  read from the screen at its place …: its middle is 0C0C0C". **Cause not found**: 0C0C0C is the console's black, read
+  from the screen where the game's green should be, so a window stood over the game's place as it stopped; the class ran
+  in the process of classes alone straight after McpDebuggingTests, and it passes on the Windows VM with Godot as it did
+  on 0.4.6's CI. Its check now names every window shown in front of the game's over its place (55c0a40b9).
+- `WinFormsDesignerTests`'
+  `A_forms_design_is_drawn_from_its_designer_code_follows_its_edits_and_chooses_its_components`, step 10, CI 47411511400
+  (Windows report shard 1), at cc795b991, and on the Windows VM: "Waited 225 s for BackColor to be written, where the
+  status bar said "The designer is still making the last change"". **The IDE**: a Properties row handed another property
+  let its list settle on the choice it held before, which was taken for the person's pick and written
+  (Count.AccessibleRole = None), and the BackColor typed while that edit was made was refused; a row's list writes only
+  a choice made with it open or holding the keys (d291536e1). Behind it step 17 failed on the VM once the test picked as
+  a person picks: a drop-down's list opening asked to bring its item into view, which scrolled the Properties list and
+  handed the box to another row; a drop-down keeps that request to its own list (6ec52158c, 70cd7c409).
+- `ContainerRunsBytesTests`, CI 47411511400 (Linux report shard 2), at cc795b991: "A Compose run's build and log
+  allocated 227 bytes off the window's thread for each line of 10,000 more than of 1,000". **Cause not found**: on the
+  Mac it measured 273 bytes in a plain dotnet test run and passed under just test, where #1989's fix had left it at 153
+  (d8ab045a8), so a cost of about 100 bytes a line off the window's thread has come since; its allocations by type are
+  still to be read.
 - CI 47411511400's Debug relay job (macOS 26), at cc795b991: "No cargo found (CARGO_HOME, ~/.cargo)". **Outside the code
   and Passenger's build**: GitHub's macOS 26 image installs rustup through Homebrew, its cargo on the PATH and none in
   ~/.cargo/bin, where src/Cargo.targets looked only in a cargo home, so the relays built nowhere and every macOS test
