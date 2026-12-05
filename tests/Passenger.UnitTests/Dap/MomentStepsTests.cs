@@ -154,6 +154,53 @@ public class MomentStepsTests
             Assert.Null(deep.Running(frames, 4));
         }));
 
+    /// <summary>Main calling SetUp, then reading two lines in a loop, each Console.ReadLine's call and return, then sleeping:
+    /// calls of code not the person's holding nothing recorded, each a loop's turn.</summary>
+    private static readonly DapMoment[] Turns =
+    [
+        Moment(DapMomentKinds.Call, 0, "Main()", 1),
+        Moment(DapMomentKinds.Call, 1, "SetUp()", 20) with { CalledAt = 1 },
+        Library(DapMomentKinds.Call, 1, "Console.ReadLine()") with { CalledAt = 3 },
+        Library(DapMomentKinds.Return, 1, "Console.ReadLine() returned \"add 5\"") with { CalledAt = 3 },
+        Library(DapMomentKinds.Call, 1, "Console.ReadLine()") with { CalledAt = 3 },
+        Library(DapMomentKinds.Return, 1, "Console.ReadLine() returned \"quit\"") with { CalledAt = 3 },
+        Library(DapMomentKinds.Call, 1, "Thread.Sleep(1)") with { CalledAt = 9 },
+    ];
+
+    [Fact]
+    public void A_loops_turn_stands_at_the_line_calling_it_and_a_stop_says_where_a_step_back_goes() => Cases.All(
+        ("a step back goes turn by turn through the library calls a loop made, each at its line, then to the calls before it", () =>
+        {
+            string[] back = ["Thread.Sleep(1) at Main", "Console.ReadLine() returned \"quit\" at Main", "Console.ReadLine() returned \"add 5\" at Main", "SetUp() at Main", "Main()"];
+            Assert.Equal(back, Walk(Turns, 1, Live(Turns.Length), MomentStep.Back));
+            Assert.Equal([.. back.Reverse().Skip(1), "the live stop"], Walk(Turns, 1, new MomentPlace(0, 0), MomentStep.Forward));
+        }),
+        ("into a library call goes on to the next step, smart step into offers none, and a library call stands at its line", () =>
+        {
+            MomentSteps turns = new(Turns, 1);
+            Assert.Equal(new MomentPlace(6, 1), turns.Go(new MomentPlace(5, 1), MomentStep.Into));
+            Assert.Empty(turns.CallsAt(new MomentPlace(5, 1)));
+            Assert.Equal([new MomentPlace(2, 1), new MomentPlace(3, 1), new MomentPlace(6, 1)], new[] { 2, 3, 6 }.Select(turns.Placed));
+            Assert.Equal([("/p/Program.cs", 3), ("/p/Program.cs", 9), ("/p/Program.cs", 20)],
+                new[] { 3, 6, 1 }.Select(at => MomentSteps.Standing(Turns, at)).Select(place => (place.Source?.Path, place.Line)));
+        }),
+        ("paused inside a library call, the stop stands in the person's frame calling it, a step back at that call", () =>
+        {
+            MomentSteps paused = new(Turns, 2);
+            Assert.Equal(0, paused.Running([Frame("Main", 9)], 0));
+            Assert.Equal(new MomentPlace(6, 1), paused.Go(Live(Turns.Length), MomentStep.Back));
+        }),
+        ("a stop says the newest step in its frame, a return by its call, its start where nothing came since, none outside its call", () =>
+        {
+            DapStackFrame main = Frame("Main", 12);
+            Assert.True(MomentSteps.Quiet(Turns, 1, main) is { Call.Index: 0, Goes: var slept, Said: var said, Line: 9 } && slept == Turns[6] && said == Turns[6]);
+            Assert.True(MomentSteps.Quiet(Turns[..6], 1, main) is { Goes: var read, Said: var reading, Line: 3, SinceStart: false } && read == Turns[5] && reading == Turns[4]);
+            Assert.True(MomentSteps.Quiet(Turns[..1], 1, main) is { SinceStart: true, Call: var call } && call == Turns[0]);
+            Assert.True(MomentSteps.Quiet(Turns[2..], 1, main) is { Call: null, Line: 9 }, "a frame whose call began before the moments read found no step in them");
+            Assert.Null(MomentSteps.Quiet(Turns, 1, Frame("Other", 12)));
+            Assert.Null(MomentSteps.Quiet(Turns, 1, main with { PresentationHint = FrameHints.Subtle }));
+        }));
+
     /// <summary>What each step in turn shows from <paramref name="from"/>, a caller's line as the moment shown there and its
     /// method ("Twice() returned 6 at Main"), until it goes nowhere or past the live stop; with <paramref name="first"/>, the
     /// place it begins at too.</summary>
@@ -195,6 +242,10 @@ public class MomentStepsTests
 
     private static DapMoment Moment(string kind, int depth, string said, int line) =>
         new(0, kind, 1, 0, Place(said.IndexOfAny(['(', '<']) is int name and > 0 ? said[..name] : said, line), depth, new DapMessage(0, said));
+
+    /// <summary>A moment of a library's method, outside the person's code, with no file.</summary>
+    private static DapMoment Library(string kind, int depth, string said) =>
+        Moment(kind, depth, said, 0) with { Place = new DapStackFrame { Name = said[..said.IndexOf('(')], PresentationHint = FrameHints.Subtle } };
 
     private static DapStackFrame Place(string name, int line) => new() { Name = name, Line = line, Source = new DapSource { Path = "/p/Program.cs" } };
 

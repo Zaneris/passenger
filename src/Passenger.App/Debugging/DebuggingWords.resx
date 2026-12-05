@@ -1097,6 +1097,14 @@
     <value>No call of your code ran from here to the stop at {place}: the recording keeps calls, not each line</value>
     <comment>Over a method's start shown by Step Back where the program's stop came next in the same method ({place}: the stop's file and line, Program.cs:2), no call of the person's code made between them, so the step back went from the stop straight to the method's start.</comment>
   </data>
+  <data name="QuietLoop" xml:space="preserve">
+    <value>No calls of yours in this loop since it began: {action} goes to {moment}, {before} earlier</value>
+    <comment>Over the values at a stop in a loop where nothing of the person's code was recorded since the loop began (no call of theirs, no library call marking a loop's turn, as Console.ReadLine): where a step back goes ({action}: Step Back's title; {moment}: what was recorded there, SetUp() or Add(2, 3)) and how long before the stop it was ({before}: 4 min).</comment>
+  </data>
+  <data name="QuietCall" xml:space="preserve">
+    <value>No calls of yours in {call} since it began: {action} goes to its start, {before} earlier</value>
+    <comment>Over the values at a stop where nothing of the person's code was recorded in the method stopped in since its call began ({call}: that call, Run(5)): a step back ({action}: Step Back's title) goes to the call's start, which was {before} before the stop (4 min).</comment>
+  </data>
   <data name="RecordingKeepsCalls" xml:space="preserve">
     <value>The recording keeps calls, not each line: a step goes to a call made, a method's start or its return, or an exception</value>
     <comment>Under Step Back's and Step Forward's names and keys in their tips: what a step through a recording of step back debugging passes and where it stops.</comment>

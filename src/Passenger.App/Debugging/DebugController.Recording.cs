@@ -4,6 +4,7 @@ using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Dap;
 using Passenger.Editor;
+using Passenger.Languages.CSharp;
 using Passenger.Text;
 
 namespace Passenger.App.Debugging;
@@ -224,6 +225,7 @@ public sealed partial class DebugController
             return;
         }
         windowAtStop = null;
+        newestAtStop = null;
         view.ForgetTimeline();
         Throw = null;
         view.ShowThrow(null);
@@ -232,8 +234,47 @@ public sealed partial class DebugController
             Task<TimelineResponse?> read = ReadWindowAsync(session, new TimelineArguments(Count: DebugModel.MomentsRead));
             windowAtStop = (session, session.Stops, read);
             IdeErrors.Observe(read);
+            IdeErrors.Observe(NewestReadAsync(session, read));
             FollowCalls(session);
         }
+    }
+
+    /// <summary>The newest moments read at the stop shown, which say whether anything was recorded in its frame lately.</summary>
+    private (DebugSession Session, int Stop, TimelineResponse Read)? newestAtStop;
+
+    /// <summary>Keeps the newest moments read at a stop, then says over its values what they tell of its frame.</summary>
+    private async Task NewestReadAsync(DebugSession session, Task<TimelineResponse?> reading)
+    {
+        int stop = session.Stops;
+        if (await reading is { } read && session.Stops == stop)
+        {
+            newestAtStop = (session, stop, read);
+            await SayQuietAsync();
+        }
+    }
+
+    /// <summary>Says over the live stop's values, once both its frames and its newest moments are read, where nothing of the
+    /// person's code was recorded in the frame it stands in since the loop it stands in began, or since the frame began: where
+    /// Step Back goes and how long before the stop that was (<see cref="MomentSteps.Quiet"/>). Nothing at any other stop.</summary>
+    private async Task SayQuietAsync()
+    {
+        UiThread.Check();
+        if (Session is not { State: DebugState.Paused } session || newestAtStop is not { } newest || newest.Session != session || newest.Stop != session.Stops
+            || newest.Read.Stopped is not double stopped || Stop?.Top is not { Source.Path: { } path } top || MomentSteps.Quiet(newest.Read.Moments, newest.Read.StopDepth, top) is not { } quiet)
+        {
+            view.SayQuiet(null);
+            return;
+        }
+        int stop = session.Stops;
+        (int First, int Last)? loop = editors.Find(path)?.Syntax is { } syntax ? MethodBounds.LoopAt(await syntax.CurrentAsync(), Current(path, top.Line - 1)) : null;
+        if (Session != session || session.Stops != stop || session.State != DebugState.Paused)
+        {
+            return;
+        }
+        bool sinceLoop = loop is { } around && (quiet.Line is not int line || Current(path, line - 1) is int at && (at < around.First || at > around.Last));
+        Words before = Durations.Words(quiet.Goes.Before(stopped));
+        view.SayQuiet(sinceLoop ? DebuggingWords.QuietLoop(ActionTitles.StepBack, quiet.Said.Said.Said, before)
+            : quiet is { SinceStart: true, Call: { } call } ? DebuggingWords.QuietCall(call.Said.Said, ActionTitles.StepBack, before) : null);
     }
 
     /// <summary>A window of the stopped thread's moments as the pane asks it (all of them for its filter), shown there while
@@ -420,11 +461,12 @@ public sealed partial class DebugController
     }
 
     /// <summary>A moment chosen in the Timeline (a row, a call, the overview, the plot) or by an agent's number, shown where the
-    /// steps stand at it (<see cref="MomentSteps.Placed"/>): a return at the line that called it, as a step over shows it.</summary>
+    /// steps stand at it (<see cref="MomentSteps.Placed"/>): a return at the line that called it, as a step over shows it, and
+    /// a call of code not the person's (a loop's turn) at that line too.</summary>
     public async Task ShowChosenMomentAsync(DebugSession session, DapMoment moment)
     {
         UiThread.Check();
-        if (moment.Kind != DapMomentKinds.Return)
+        if (moment.Kind != DapMomentKinds.Return && moment.Place.PresentationHint != FrameHints.Subtle)
         {
             await ShowMomentAsync(session, moment);
             return;

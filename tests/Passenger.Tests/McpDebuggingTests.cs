@@ -180,7 +180,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
     /// million-character local, a debugged test run's tally, an async program's unhandled exception, a Release build's step
     /// out and over, breakpoints at a lambda's column or line, in one written away from its closed file, outside a file's
     /// lines or in no file, temporary or waiting for another, a recorded run stepped back, a step back before any call, an
-    /// unloaded recorder.</summary>
+    /// unloaded recorder, a loop's turns stepped back.</summary>
     [Fact]
     public async Task An_agents_debugger_stops_steps_and_binds_breakpoints_as_the_code_is_written()
     {
@@ -195,6 +195,41 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         await Flow.StepApartAsync("an agents recorded run steps back into a call it ran past and reads its argument and return", () => new McpDebuggingTests(restored), t => t.An_agents_recorded_run_steps_back_into_a_call_it_ran_past_and_reads_its_argument_and_return());
         await Flow.StepApartAsync("an agents step back before any call of its own goes to mains start saying so", () => new McpDebuggingTests(restored), t => t.An_agents_step_back_before_any_call_of_its_own_goes_to_mains_start_saying_so());
         await Flow.StepApartAsync("an agents run whose recorder did not load says so at its stop and a step back", () => new McpDebuggingTests(restored), t => t.An_agents_run_whose_recorder_did_not_load_says_so_at_its_stop_and_a_step_back());
+        await Flow.StepApartAsync("an agents step back through a loop reading lines goes turn by turn each with the line it read", () => new McpDebuggingTests(restored), t => t.An_agents_step_back_through_a_loop_reading_lines_goes_turn_by_turn_each_with_the_line_it_read());
+    }
+
+    /// <summary>An agent's recorded run of a loop reading lines and calling none of its own code, given its lines through
+    /// debug_input while stopped before the loop, then stopped after it: debug_step back goes turn by turn, each turn's line in
+    /// its words at the line reading it, and of timeline lists each turn's call and return at that line.</summary>
+    private async Task An_agents_step_back_through_a_loop_reading_lines_goes_turn_by_turn_each_with_the_line_it_read()
+    {
+        await TakeFolderAsync();
+        Write("Program.cs", "int total = 0;\nwhile (Console.ReadLine() is { } line && line != \"quit\")\n{\n    total += line.Length;\n}\nConsole.WriteLine($\"total {total}\");\n");
+        await using McpClient client = await Start(["--mcp", Folder], languageServer: false);
+        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 1 });
+        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 6 });
+        JsonElement stop = await Call(client, McpTools.DebugStart);
+        Assert.True(stop.GetProperty("location").GetString() == "Program.cs:1:1", $"debug_start answered {stop}, where it stops before the loop");
+        foreach (string line in new[] { "add 5", "sub 2", "quit" })
+        {
+            await Call(client, McpTools.DebugInput, new() { ["text"] = line });
+        }
+        stop = await Call(client, McpTools.DebugContinue);
+        Assert.True(stop.GetProperty("location").GetString() == "Program.cs:6:1" && Local(stop, "total") == "10",
+            $"debug_continue answered {stop}, where the loop read the three lines given and stopped after it, total 10");
+        foreach (string read in new[] { "quit", "sub 2", "add 5" })
+        {
+            JsonElement back = await Call(client, McpTools.DebugStep, new() { ["kind"] = "back" });
+            Assert.True(back.GetProperty("said").GetString()?.Contains($" · Console.ReadLine() returned \"{read}\" · ", StringComparison.Ordinal) == true
+                && back.GetProperty("at").GetString()?.EndsWith("Program.cs:2", StringComparison.Ordinal) == true,
+                $"debug_step back answered {back}, where it stands at the loop's line, Program.cs:2, reading \"{read}\"");
+        }
+        JsonElement timeline = await Call(client, McpTools.DebugState, new() { ["of"] = "timeline" });
+        string[] turns = [.. timeline.EnumerateArray().Where(m => m.GetProperty("said").GetString()!.StartsWith("Console.ReadLine()", StringComparison.Ordinal))
+            .Select(m => $"{m.GetProperty("said").GetString()} at {m.GetProperty("at").GetString()}")];
+        Assert.True(turns.Length == 6 && turns.All(turn => turn.EndsWith(" at Program.cs:2", StringComparison.Ordinal)),
+            $"debug_state of timeline listed the loop's turns as {string.Join(" | ", turns)}, where each line's read is a call and its return at Program.cs:2");
+        await Call(client, McpTools.Stop);
     }
 
     /// <summary>An agent's recorded run stopped before Twice(2): back stands at Main's line calling Twice, its return beside it,

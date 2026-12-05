@@ -3270,10 +3270,14 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     {
         DebugSession paused = await Paused(session, choose: true);
         TimelineResponse read = await Session.Debug.TimelineAsync(paused);
-        return Held([.. read.Moments.Select(m => new TimelineMoment(m.Index, m.Kind, m.Said.Format,
-            Placed(m.Place, paused) ?? m.Place.Name, m.Depth))], "moment", "the earliest are left out, listed oldest first as the Timeline lists them", newest: true,
-            note: DebugController.TimelineWords(paused, read));
+        return Held([.. read.Moments.Select((m, at) => new TimelineMoment(m.Index, m.Kind, m.Said.Format, MomentAt(read.Moments, at, paused), m.Depth))], "moment",
+            "the earliest are left out, listed oldest first as the Timeline lists them", newest: true, note: DebugController.TimelineWords(paused, read));
     });
+
+    /// <summary>Where a moment stands as an agent reads it (<see cref="MomentSteps.Standing"/>): a loop's turn at the line of the
+    /// person's code that made it.</summary>
+    private string MomentAt(IReadOnlyList<DapMoment> moments, int at, DebugSession session) =>
+        MomentSteps.Standing(moments, at) is { } standing && Placed(standing, session) is { } placed ? placed : moments[at].Place.Name;
 
     [McpServerTool(Name = McpTools.DebugPause, Title = "Pause", Destructive = false), Description("Pauses the running program wherever it is.")]
     public Task<DebugSnapshot> DebugPause(int waitSeconds = 10, string? session = null, CancellationToken cancel = default) => OnUi(cancel, async () =>

@@ -329,6 +329,7 @@ public partial class ManagedDebugger
             RecorderLoaded();
             _coreLibCame.TrySetResult();
         }
+        PlanTurns(moduleInfo);
 
         OnModuleLoaded?.Invoke(Described(moduleInfo));
         if (!metadataReader.HasSymbols && DecompiledBreakpointIn(moduleInfo))

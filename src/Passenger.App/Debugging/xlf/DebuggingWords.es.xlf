@@ -1359,6 +1359,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Ninguna llamada de su código se ejecutó desde aquí hasta la detención en {place}: la grabación guarda llamadas, no cada línea</target>
         <note>Over a method's start shown by Step Back where the program's stop came next in the same method ({place}: the stop's file and line, Program.cs:2), no call of the person's code made between them, so the step back went from the stop straight to the method's start.</note>
       </trans-unit>
+      <trans-unit id="QuietLoop">
+        <source>No calls of yours in this loop since it began: {action} goes to {moment}, {before} earlier</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ninguna llamada de su código en este bucle desde que empezó: {action} va a {moment}, {before} antes</target>
+        <note>Over the values at a stop in a loop where nothing of the person's code was recorded since the loop began (no call of theirs, no library call marking a loop's turn, as Console.ReadLine): where a step back goes ({action}: Step Back's title; {moment}: what was recorded there, SetUp() or Add(2, 3)) and how long before the stop it was ({before}: 4 min).</note>
+      </trans-unit>
+      <trans-unit id="QuietCall">
+        <source>No calls of yours in {call} since it began: {action} goes to its start, {before} earlier</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ninguna llamada de su código en {call} desde que empezó: {action} va a su inicio, {before} antes</target>
+        <note>Over the values at a stop where nothing of the person's code was recorded in the method stopped in since its call began ({call}: that call, Run(5)): a step back ({action}: Step Back's title) goes to the call's start, which was {before} before the stop (4 min).</note>
+      </trans-unit>
       <trans-unit id="RecordingKeepsCalls">
         <source>The recording keeps calls, not each line: a step goes to a call made, a method's start or its return, or an exception</source>
         <target state="translated" state-qualifier="leveraged-mt">La grabación guarda llamadas, no cada línea: un paso va a una llamada hecha, al inicio o al retorno de un método, o a una excepción</target>

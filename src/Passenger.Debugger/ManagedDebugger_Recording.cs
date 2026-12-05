@@ -62,6 +62,16 @@ public partial class ManagedDebugger
     /// <summary>What a recording says of each method it records, read once.</summary>
     private readonly Dictionary<(ModuleInfo Module, int Token), RecordedMethod> _recordedMethods = [];
 
+    /// <summary>The library methods marking a loop's turn, as the modules read so far name them.</summary>
+    private readonly LoopTurns _loopTurns = new();
+
+    /// <summary>How many methods marking a loop's turn each library module's plan holds, so a module read again is planned
+    /// anew only where it holds more.</summary>
+    private readonly Dictionary<ModuleInfo, int> _turnsPlanned = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>The turn each library method planned marks, by its module and token: what names its moments.</summary>
+    private readonly Dictionary<(ModuleInfo Module, int Token), LoopTurns.Turn> _turns = [];
+
     private readonly List<KeptMoment> _moments = [];
     private int _momentsDropped;
     private int _momentsRecorded;
@@ -222,6 +232,45 @@ public partial class ManagedDebugger
         _logger?.Invoke(planned is not null ? $"Recording planned for {module.ModuleName}" : $"No room left to plan {module.ModuleName}'s recording");
     }
 
+    /// <summary>Plans a library module's methods that mark a loop's turn (<see cref="LoopTurns"/>) as it loads, before any of
+    /// its code runs, where the program records: each call of them is recorded only where the person's own code made it. A
+    /// module naming a type a turn's method is declared or overridden in reads the modules loaded before it again.</summary>
+    private void PlanTurns(ModuleInfo module)
+    {
+        if (_recorder is null || module.IsUserCode || module.IsDynamic || !PlannedTurns(module))
+        {
+            return;
+        }
+        foreach (ModuleInfo other in _modules.Values.Where(other => other != module && !other.IsUserCode && !other.IsDynamic).ToList())
+        {
+            PlannedTurns(other);
+        }
+    }
+
+    /// <summary>Plans a library module's methods that mark a loop's turn where it holds more than its plan does: whether it
+    /// named a type of a turn no module read before did.</summary>
+    private bool PlannedTurns(ModuleInfo module)
+    {
+        (Dictionary<int, LoopTurns.Turn> methods, bool learned) = _loopTurns.In(module.MetadataReader.PeMetadataReader);
+        if (_recorder is not { } region || methods.Count <= _turnsPlanned.GetValueOrDefault(module))
+        {
+            return learned;
+        }
+        uint? planned = RecorderPlans.Write(region, module.Module.BaseAddress.Value, module.MetadataReader, methods.Keys, [], RecorderLayout.PlanFlags.Turn);
+        if (planned is uint entry)
+        {
+            _plannedModules[entry] = module;
+            _turnsPlanned[module] = methods.Count;
+            foreach ((int token, LoopTurns.Turn turn) in methods)
+            {
+                _turns[(module, token)] = turn;
+            }
+        }
+        _logger?.Invoke(planned is not null ? string.Create(CultureInfo.InvariantCulture, $"Loop turns planned for {module.ModuleName}: {methods.Count} methods")
+            : $"No room left to plan {module.ModuleName}'s loop turns");
+        return learned;
+    }
+
     /// <summary>A module unloading (null for one the debugger never read), at its event's stop, which the runtime sends before
     /// it frees the module's types: what the ring holds read into moments while every type it names is loaded and a planned
     /// module's metadata at hand, then a planned one's plan let go on both sides, so a module loaded where its image lay
@@ -230,11 +279,19 @@ public partial class ManagedDebugger
     private void RecordingUnloaded(ModuleInfo? module)
     {
         ReadRecorded();
-        if (_recorder is { } region && module is not null
-            && _plannedModules.FirstOrDefault(planned => ReferenceEquals(planned.Value, module)) is { Value: not null } unloaded)
+        if (_recorder is { } region && module is not null)
         {
-            RecorderPlans.Unloaded(region, unloaded.Key);
-            _plannedModules.Remove(unloaded.Key);
+            // A library's plan of the turns of its loop, written again as later modules named more, is its own entry too.
+            foreach (uint entry in _plannedModules.Where(planned => ReferenceEquals(planned.Value, module)).Select(planned => planned.Key).ToList())
+            {
+                RecorderPlans.Unloaded(region, entry);
+                _plannedModules.Remove(entry);
+            }
+            _turnsPlanned.Remove(module);
+            foreach ((ModuleInfo Module, int Token) turn in _turns.Keys.Where(key => ReferenceEquals(key.Module, module)).ToList())
+            {
+                _turns.Remove(turn);
+            }
         }
         ForgetTables();
     }
@@ -369,6 +426,9 @@ public partial class ManagedDebugger
         int code = module.MetadataReader.GetStateMachineMoveNextToken(token) ?? token;
         IReadOnlyList<ModuleMetadataReader.Point> points = module.MetadataReader.VisibleSequencePoints(code);
         (string placeName, Core.Words? placeWords) = GetMethodNamed(module, named, []);
+        // A library's method marking a loop's turn, named by the type the turn is: Console.ReadLine, TextReader.ReadLine.
+        Core.Words label = _turns.TryGetValue((module, token), out LoopTurns.Turn? turn) && described is not null
+            ? Core.Words.Verbatim($"{LoopTurns.ShortName(turn)}.{MethodLabel(described)}") : LabelOf(described);
         StackFrameInfo Placed(ModuleMetadataReader.Point? point) => new()
         {
             Id = 0,
@@ -379,14 +439,14 @@ public partial class ManagedDebugger
             Column = point?.StartColumn ?? 0,
             EndColumn = point?.EndColumn,
             Source = point?.Document,
-            IsUserCode = true,
+            IsUserCode = module.IsUserCode,
             IsResolved = module.MetadataReader.HasSymbols,
             DecompiledSourceInfo = null,
         };
         (IReadOnlyList<string> names, IReadOnlyList<RecordedType> types, RecordedType returned) = RecordedTypes.Of(module.MetadataReader, token);
         MetadataReader reader = module.MetadataReader.PeMetadataReader;
         bool closure = ModuleMetadataReader.IsClosure(reader, reader.GetMethodDefinition(MetadataTokens.MethodDefinitionHandle(token)).GetDeclaringType());
-        method = new RecordedMethod(module, token, LabelOf(described), Placed(points.Count > 0 ? points[0] : null), Placed(points.Count > 0 ? points[^1] : null), names, types,
+        method = new RecordedMethod(module, token, label, Placed(points.Count > 0 ? points[0] : null), Placed(points.Count > 0 ? points[^1] : null), names, types,
             returned, code, closure);
         _recordedMethods[(module, token)] = method;
         return method;
@@ -433,6 +493,11 @@ public partial class ManagedDebugger
         {
             return;
         }
+        // A loop's turn returning a task is a call of an async method as the person's are, its task no value of its own.
+        if (_turns.ContainsKey((method.Module, method.Token)) && ReturnsTask(method))
+        {
+            return;
+        }
         // An async method's task is no value of its own; an async iterator's state machine is followed until its consumer runs it.
         if (method.Code != method.Token)
         {
@@ -460,6 +525,19 @@ public partial class ManagedDebugger
         Core.Words said = returned.Count > 0 ? DebuggerWords.MomentReturnedValue(method.Label, Cut(returned[0].Value)) : DebuggerWords.MomentReturned(method.Label);
         Keep(new KeptMoment(new RecordedMoment(_momentsRecorded + 1, MomentKind.Return, (int)record.Thread, clock.At(record.Time), Framed(method.End, 0), depth, said),
             ThreadNameOf((int)record.Thread), called?.Callers ?? [], called?.Parent, capture.Values, topReference, top, capture.Said, flow) { Share = record.Function });
+    }
+
+    /// <summary>Whether a method returns a task: Task, ValueTask or either's generic.</summary>
+    private static bool ReturnsTask(RecordedMethod method)
+    {
+        MetadataReader reader = method.Module.MetadataReader.PeMetadataReader;
+        string? named = method.Returned.Type.Kind switch
+        {
+            HandleKind.TypeReference => MetadataTypeNames.Of(reader, (TypeReferenceHandle)method.Returned.Type),
+            HandleKind.TypeDefinition => MetadataTypeNames.Of(reader, (TypeDefinitionHandle)method.Returned.Type),
+            _ => null,
+        };
+        return named is "System.Threading.Tasks.Task" or "System.Threading.Tasks.Task`1" or "System.Threading.Tasks.ValueTask" or "System.Threading.Tasks.ValueTask`1";
     }
 
     /// <summary>A recorded caller's compiled code as last read, its start, size and IL map, and the frame each return address

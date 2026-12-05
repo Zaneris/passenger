@@ -231,8 +231,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// <summary>Conditions typed into a breakpoint's popup, tracepoints, Run to Cursor past a false condition or a tracepoint,
     /// forced steps, steps into a library's code, exception breakpoints by type, condition and handler, Mute, temporary,
     /// waiting and method breakpoints, export and import, snapshot points, a recording stepped back through, EF Core recorded
-    /// through thousands of requests, a thread .NET's trace reads first, a ref past a buffer's end, libraries unloaded, boxed
-    /// values, an unloaded recorder, false tables, and values read alike in Variables and the Timeline.</summary>
+    /// through thousands of requests, a thread .NET's trace reads first, a ref past a buffer's end, libraries unloaded, loops'
+    /// turns, boxed values, an unloaded recorder, false tables, and values read alike in Variables and the Timeline.</summary>
     [AvaloniaFact]
     public async Task A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops()
     {
@@ -389,6 +389,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         await Flow.StepApartLivedAsync<DebuggerTests>("a ref past a buffer's end and a library loaded where an unloaded one lay record as they run alone", () => new DebuggerTests(sum, sleeper, folders), t =>
         {
             t.A_ref_past_a_buffers_end_and_a_library_loaded_where_an_unloaded_one_lay_record_as_they_run_alone();
+            OpenWindows.CloseAll();
+            return Task.CompletedTask;
+        });
+        await Flow.StepApartLivedAsync<DebuggerTests>("each turn of loops calling none of the program's own code is a moment and a stop in such a loop says where step back goes", () => new DebuggerTests(sum, sleeper, folders), t =>
+        {
+            t.Each_turn_of_loops_calling_none_of_the_programs_own_code_is_a_moment_and_a_stop_in_such_a_loop_says_where_step_back_goes();
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
@@ -1472,6 +1478,88 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         {
             window.ApplySettings(window.Settings with { RecordCalls = new AppSettings().RecordCalls });
             window.Close();
+        }
+    }
+
+    /// <summary>Loops calling none of the program's own code: one reading lines typed into the Debug console, one sleeping, one
+    /// at a game's pace (240 turns of 4 ms) beside one spinning, then one calling nothing, stopped in. The banner over the
+    /// values says where Step Back goes; it goes turn by turn through each sleep and line read, Step Into a turn going on to
+    /// the next; each paced turn is a moment, Console's own reading none, and the paced loop allocates what the spinning one
+    /// does.</summary>
+    private void Each_turn_of_loops_calling_none_of_the_programs_own_code_is_a_moment_and_a_stop_in_such_a_loop_says_where_step_back_goes()
+    {
+        Write("Program.cs", "SetUp();\nint total = 0;\nwhile (Console.ReadLine() is { } line && line != \"quit\")\n{\n    total += line.Length;\n}\n"
+            + "for (int turn = 1; turn <= 3; turn++)\n{\n    Thread.Sleep(turn);\n}\nlong paced = Paced(true), spun = Paced(false);\n"
+            + "for (int spin = 0; spin < 3; spin++)\n{\n    total += spin;\n}\nConsole.WriteLine($\"total {total} {paced} {spun}\");\n"
+            + "static void SetUp() => Console.WriteLine(\"set up\");\n"
+            + "static long Paced(bool sleeps)\n{\n    long before = GC.GetAllocatedBytesForCurrentThread();\n    for (int frame = 0; frame < 240; frame++)\n    {\n"
+            + "        if (sleeps) { Thread.Sleep(4); } else { Thread.SpinWait(400); }\n    }\n    return GC.GetAllocatedBytesForCurrentThread() - before;\n}\n");
+        MainWindow window = Open();
+        try
+        {
+            window.Debugger.Breakpoints.Toggle(Program, 13);
+            Assert.True(window.Settings.RecordCalls, "This window's settings record no calls, so the program debugged records nothing");
+            StartDebugging(window);
+            DebugModel debug = window.BottomPanel.Debug;
+            Passenger.App.ToolWindows.OutputView console = debug.Console;
+            Ui.WaitFor(() => console.Document.Snapshot.ToString().Contains("set up", StringComparison.Ordinal), "the program to set up and wait for a line");
+            foreach (string typed in new[] { "add 5", "sub 2", "quit" })
+            {
+                Ui.TypeToDebugged(window, typed);
+            }
+            WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == 14, "the stop in the loop calling nothing",
+                TimeSpan.FromMinutes(2));
+            DebugView view = window.DebugWindow;
+            DebugSession session = window.Debugger.Session!;
+            // Over the values, before a step: nothing of the person's recorded in this loop since it began, and where Step Back goes.
+            Ui.WaitFor(() => view.QuietWords is not null, () => $"the banner over the stop's values to say where Step Back goes, where it says nothing and the Timeline {view.TimelineWords}");
+            Assert.Matches(@"^No calls of yours in this loop since it began: Step Back goes to Paced\(false\), [\d.,]+ (ms|s) earlier$", view.QuietWords!);
+            TimelineResponse whole = Ui.Await(window.Debugger.TimelineAsync(session), "the stop's whole timeline");
+            string[] said = [.. whole.Moments.Select(m => m.Said.Format)];
+            Assert.True(said.Count(s => s == "Thread.Sleep(4)") == 240 && whole.Moments.Where(m => m.Said.Format == "Thread.Sleep(4)").All(m => m.Depth == 2)
+                && !said.Any(s => s.Contains("TextReader.ReadLine", StringComparison.Ordinal) || s.StartsWith("Thread.Sleep(0", StringComparison.Ordinal)),
+                $"The timeline holds {said.Count(s => s == "Thread.Sleep(4)")} of the paced loop's 240 sleeps among {string.Join(" | ", said.Distinct())}, where each is a "
+                + "moment inside Paced's call and Console's own reading of the lines no moment of its own");
+            Assert.True(Value(window, "paced") is { } paced && paced == Value(window, "spun"),
+                $"The paced loop allocated {Value(window, "paced")} bytes on its thread and the spinning one {Value(window, "spun")}, where the recorder allocates nothing in a loop's turns");
+
+            // Step Back goes turn by turn, each at the line calling it, a line read beside the call that returned it.
+            Stepped("Paced() returned", 11, "the spinning loop's call, its line before this loop");
+            Stepped("Paced() returned", 11, "the paced loop's call");
+            Assert.Null(view.QuietWords);
+            foreach (int turn in new[] { 3, 2, 1 })
+            {
+                Stepped($"Thread.Sleep({turn})", 9, $"the sleeping loop's turn {turn}");
+            }
+            foreach (string read in new[] { "quit", "sub 2", "add 5" })
+            {
+                Stepped($"Console.ReadLine() returned \"{read}\"", 3, $"the line \"{read}\" read");
+            }
+            Stepped("SetUp()", 1, "Main's line calling SetUp");
+            // Into a turn goes on to the next turn at its line, never into the library's own code.
+            Assert.True(window.Perform(AppActions.StepForward), $"Step Forward did not run: {Ui.Said(window)}");
+            Ui.WaitFor(() => window.Debugger.MomentShown?.Said.Format.EndsWith("\"add 5\"", StringComparison.Ordinal) == true, "Step Forward back to the first line read");
+            Stepped("Console.ReadLine() returned \"sub 2\"", 3, "the next line read, Step Into a turn going on", AppActions.StepInto);
+            window.Debugger.Breakpoints.Toggle(Program, 13);
+            Ui.Run(window, AppActions.Resume);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the program to end");
+            Assert.Contains("total 13 ", console.Document.Snapshot.ToString(), StringComparison.Ordinal);
+        }
+        finally
+        {
+            window.Perform(AppActions.Stop);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
+            window.Close();
+        }
+
+        void Stepped(string said, int line, string what, string action = AppActions.StepBack)
+        {
+            (int?, int?) before = (window.Debugger.MomentShown?.Index, window.BottomPanel.Debug.SelectedFrame?.Line);
+            Assert.True(window.Perform(action), $"{action} did not run: {Ui.Said(window)}");
+            Ui.WaitFor(() => window.Debugger.MomentShown is { } now && (now.Index, window.BottomPanel.Debug.SelectedFrame?.Line) != before,
+                () => $"{action} to show {what}, where it {Ui.Said(window)}");
+            Assert.True(window.Debugger.MomentShown!.Said.Format.StartsWith(said, StringComparison.Ordinal) && window.BottomPanel.Debug.SelectedFrame?.Line == line,
+                $"{action} showed {window.Debugger.MomentShown.Said.Format} at line {window.BottomPanel.Debug.SelectedFrame?.Line}, where it shows {what}, {said} at line {line}");
         }
     }
 

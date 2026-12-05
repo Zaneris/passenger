@@ -3198,6 +3198,7 @@ public sealed partial class DebugController : IDisposable
         // Every stop is new and every run lets the last one's frames and values go: none is asked of again.
         NextShown();
         view.SayMoved(null);
+        view.SayQuiet(null);
         frame = null;
         Stop = null;
         // A stop keeps a moment's wait begun as the program went on, so an earlier stop's frames and values never stand as its own.
@@ -3563,6 +3564,7 @@ public sealed partial class DebugController : IDisposable
             stoppedOn = threads.Any(t => t.IsMain == true) && threads.FirstOrDefault(t => t.Id == thread) is { IsMain: not true } on ? ThreadWords(on) : null;
             Stop = new DebugStop(thread, session.StopReason, stack, top, stopException?.Text) { Binding = bindingStop?.Problem };
             PlaceThrow();
+            IdeErrors.Observe(SayQuietAsync());
             view.ShowLivePlace(top);
             bindingFrame = bindingStop is not null && shows ? top?.Id : null;
             StopRead?.Invoke(this, EventArgs.Empty);

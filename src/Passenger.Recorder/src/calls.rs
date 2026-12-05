@@ -140,11 +140,17 @@ impl Calls {
         self.region.u32(entry + function::FLAGS) as u8 & plan_flags::STATE_MACHINE != 0
     }
 
+    /// Whether the function at `entry` marks a loop's turn, recorded only where the person's own code calls it.
+    fn is_turn(&self, entry: usize) -> bool {
+        self.region.u32(entry + function::FLAGS) as u8 & plan_flags::TURN != 0
+    }
+
     /// A call of function `index` entered on `slot` at `now` (the coarse clock's), its frame at `frame`; `moment` and
     /// `read`, which puts its values' ranges into those it is given, are asked only for a call recorded (or a state
     /// machine's run begun while recording), as the clock and the runtime's reading of the values are most of what a
     /// recorded call costs beside the runtime's own hooks. A call deeper than the slot holds is left out whole, its return
-    /// closing no record, counted once (`Threads::deeper`) and never against its method's limit.
+    /// closing no record, counted once (`Threads::deeper`) and never against its method's limit. A loop's turn is asked
+    /// `by_person` while recording, and one the person's code did not make is left out uncounted.
     pub fn enter(
         &self,
         slot: Slot,
@@ -153,6 +159,7 @@ impl Calls {
         frame: u64,
         moment: impl FnOnce() -> Moment,
         read: impl FnOnce(&mut [Range; MOST_VALUES]) -> Values,
+        by_person: impl FnOnce() -> bool,
         heap: &dyn Heap,
     ) {
         let r = self.region;
@@ -165,7 +172,7 @@ impl Calls {
             self.resumed(slot, index, frame, moment, self.threads.depth_now(slot), read, heap);
             return;
         }
-        let recorded = self.records(entry, now);
+        let recorded = if self.is_turn(entry) { r.state() & state::RECORDING != 0 && by_person() && self.records(entry, now) } else { self.records(entry, now) };
         // A call left out adds no depth to what it calls, so it is opened only where its return would close another.
         if !recorded && self.threads.passes_unopened(slot, index) {
             return;
@@ -472,7 +479,7 @@ mod tests {
 
     /// A call of `index` entered at `time`, by both clocks, its frame where `at` places it.
     fn enter(calls: &Calls, slot: Slot, index: u32, time: u64, read: impl FnOnce(&mut [Range; MOST_VALUES]) -> Values, heap: &dyn Heap) {
-        calls.enter(slot, index, time, at(time).frame, || at(time), read, heap);
+        calls.enter(slot, index, time, at(time).frame, || at(time), read, || true, heap);
     }
 
     /// A hook's read of a call's values that finds them in `given`.
@@ -626,7 +633,7 @@ mod tests {
         for i in 0..10 {
             let reading = given(&ranges);
             let moment = || { timed.set(timed.get() + 1); at(10 + i) };
-            calls.enter(slot, 1, 10 + i, at(10 + i).frame, moment, |ranges| { read.set(read.get() + 1); reading(ranges) }, &TestHeap::of(&nothing));
+            calls.enter(slot, 1, 10 + i, at(10 + i).frame, moment, |ranges| { read.set(read.get() + 1); reading(ranges) }, || true, &TestHeap::of(&nothing));
             calls.leave(slot, 1, || { returned.set(returned.get() + 1); at(11 + i) }, || None, &TestHeap::of(&nothing));
         }
         let entry = plans::entry(test.region, 1);
@@ -634,6 +641,44 @@ mod tests {
         assert_eq!((read.get(), timed.get(), returned.get()), (3, 3, 3), "a call past the limit had its values or its time read, costing what a recorded one does");
         assert_eq!(records(test.region, 0).len(), 6, "three calls and their returns");
         assert_eq!(calls.threads.depth_now(slot), 0, "every call closed, recorded or not");
+    }
+
+    #[test]
+    fn a_loops_turn_is_recorded_only_where_the_persons_code_made_it_and_one_made_elsewhere_counts_nothing() {
+        let test = planned();
+        let r = test.region;
+        r.set_u32(header::LIMIT, 2);
+        // Method 1 marks a loop's turn: Thread.Sleep, say.
+        let second = r.u64(header::PLANS_OFFSET) as usize + 32;
+        r.set_u8(second + plan::FLAGS, plan_flags::RECORDED | plan_flags::HAS_THIS | plan_flags::TURN);
+        r.set_u32(plans::entry(r, 1) + function::FLAGS, r.u8(second + plan::FLAGS) as u32);
+        let calls = Calls::new(r, 1_000_000_000);
+        let slot = calls.threads.take(42, 1).expect("a slot");
+        let this = [0u8; 8];
+        let ranges = [Range { start: this.as_ptr(), length: 8 }];
+        let heap = TestHeap::of(&nothing);
+        let asked = core::cell::Cell::new(0);
+        let asked = &asked;
+        let by = |person: bool| move || { asked.set(asked.get() + 1); person };
+        let at_time = |time: u64| at(time);
+        // Made by other code (the runtime's own sleep, say) three times, then by the person's twice.
+        for (time, person) in [(1u64, false), (3, false), (5, false), (7, true), (9, true)] {
+            calls.enter(slot, 1, time, at_time(time).frame, || at_time(time), given(&ranges), by(person), &heap);
+            assert_eq!(r.u32(slot.0 + thread::DEPTH), person as u32, "a turn the person's code did not make was opened, or one it made was not");
+            calls.leave(slot, 1, || at_time(time + 1), || None, &heap);
+        }
+        assert_eq!(records(r, 0).iter().map(|record| record.1).collect::<Vec<_>>(), [record_kind::CALL, record_kind::RETURN, record_kind::CALL, record_kind::RETURN]);
+        assert_eq!(r.u64(plans::entry(r, 1) + function::LEFT_OUT), 0, "a turn the person's code did not make was counted against its method's limit");
+        // While not recording, whose code made it is never asked.
+        r.set_u32(header::STATE, 0);
+        let before = asked.get();
+        calls.enter(slot, 1, 11, at_time(11).frame, || at_time(11), given(&ranges), by(true), &heap);
+        calls.leave(slot, 1, || at_time(12), || None, &heap);
+        assert_eq!(asked.get(), before, "whose code made a turn was asked while not recording");
+        // A method no turn asks nothing.
+        r.set_u32(header::STATE, state::RECORDING);
+        calls.enter(slot, 0, 13, at_time(13).frame, || at_time(13), given(&ranges), by(false), &heap);
+        assert_eq!((asked.get(), r.u32(slot.0 + thread::DEPTH)), (before, 1), "a call of the person's own method asked whose code made it, or was left out");
     }
 
     #[test]
@@ -735,7 +780,7 @@ mod tests {
         // 1's calls at 0x8000 and 0x7000 suspend, leaving no return; 1 is called again from 0's frame, where the first lay.
         for (time, frame) in [(1u64, 0x9000u64), (2, 0x8000), (3, 0x7000), (4, 0x8000)] {
             let index = if time == 1 { 0 } else { 1 };
-            calls.enter(slot, index, time, frame, || Moment { frame, ..at(time) }, given(&ranges), &heap);
+            calls.enter(slot, index, time, frame, || Moment { frame, ..at(time) }, given(&ranges), || true, &heap);
         }
         let ring_at = r.u64(header::RING_OFFSET) as usize;
         let depths: Vec<u16> = records(r, 0).iter().map(|record| r.u16(ring_at + record.0 as usize + record::DEPTH)).collect();

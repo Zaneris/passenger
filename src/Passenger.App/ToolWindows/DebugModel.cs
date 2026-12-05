@@ -308,7 +308,7 @@ public sealed class DebugModel
     /// <summary>Each frame's place to be said again, an edit made while paused perhaps having moved its code.</summary>
     internal event EventHandler? PlacesMoved;
 
-    /// <summary>What Variables says over its rows changed (<see cref="Moved"/>), or the snapshot shown (<see cref="ShownSnapshot"/>).</summary>
+    /// <summary>What Variables says over its rows changed (<see cref="Moved"/>, <see cref="Quiet"/>), or the snapshot shown (<see cref="ShownSnapshot"/>).</summary>
     internal event EventHandler? MovedChanged;
 
     /// <summary>What the chosen program's console offers over its output changed, which the Debugger tab offers too.</summary>
@@ -457,6 +457,10 @@ public sealed class DebugModel
     /// <summary>What Variables says over its rows once every thread ran in an evaluation: that the values read before it
     /// may have moved; null while it says nothing.</summary>
     public Words? Moved { get; private set; }
+
+    /// <summary>What Variables says over the live stop's values where nothing of the person's code was recorded in its frame
+    /// since that frame or the loop it stands in began: where Step Back goes and when; null while it says nothing.</summary>
+    public Words? Quiet { get; private set; }
 
     /// <summary>What the Evaluate field was last given to evaluate.</summary>
     internal string? EvaluateText { get; private set; }
@@ -910,6 +914,16 @@ public sealed class DebugModel
         if (Moved != said)
         {
             Moved = said;
+            MovedChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>Has Variables say <paramref name="said"/> over the live stop's values (<see cref="Quiet"/>), or nothing for null.</summary>
+    public void SayQuiet(Words? said)
+    {
+        if (Quiet != said)
+        {
+            Quiet = said;
             MovedChanged?.Invoke(this, EventArgs.Empty);
         }
     }

@@ -1,8 +1,9 @@
 //! Passenger's recorder: a profiler the runtime of a program Passenger debugs loads, as the program starts, where Record
-//! Calls is on. It hooks the methods the debugger planned (the person's own code, as Just My Code takes it) and copies
-//! each call's values and its return into the region the debugger shares (layout.rs), stopping nothing; the debugger
-//! reads it at a stop. Its own variables leave the program's environment as it loads, so a program the program starts
-//! never loads it, and a region made for another process is refused.
+//! Calls is on. It hooks the methods the debugger planned (the person's own code, as Just My Code takes it, and the library
+//! methods marking a loop's turn, kept only where the person's code calls them) and copies each call's values and its
+//! return into the region the debugger shares (layout.rs), stopping nothing; the debugger reads it at a stop. Its own
+//! variables leave the program's environment as it loads, so a program the program starts never loads it, and a region
+//! made for another process is refused.
 
 mod calls;
 mod layout;
@@ -56,6 +57,7 @@ const VARIABLES: [&str; 7] = [
 
 /// The slots of ICorProfilerInfo5 the recorder calls.
 mod info {
+    pub const GET_FUNCTION_FROM_IP: usize = 7;
     pub const GET_THREAD_INFO: usize = 12;
     pub const GET_CURRENT_THREAD_ID: usize = 13;
     pub const GET_FUNCTION_INFO: usize = 15;
@@ -96,6 +98,8 @@ thread_local! {
     static SLOT: Cell<usize> = const { Cell::new(0) };
     /// The function whose frame an exception's unwind entered last on the thread, which it leaves unless it catches there.
     static UNWINDING: Cell<usize> = const { Cell::new(0) };
+    /// The code a loop's turn last returned to on the thread and whether it is the person's, so a loop asks the runtime once.
+    static LAST_CALLER: Cell<(u64, bool)> = const { Cell::new((0, false)) };
 }
 
 /// The method at `slot` of a COM object's table.
@@ -259,7 +263,29 @@ unsafe extern "system" fn enter(client: usize, elt: usize) {
     let index = client.wrapping_sub(1) as u32;
     let (frame, return_address) = frame_of(elt);
     let moment = || Moment { time: platform::ticks(), frame, return_address, thread: os_thread_of(calls, slot) };
-    calls.enter(slot, index, platform::coarse_ticks(), frame, moment, |ranges| values_of(calls, index, elt, ranges), &RuntimeHeap);
+    let by_person = || made_by_person(calls, return_address);
+    calls.enter(slot, index, platform::coarse_ticks(), frame, moment, |ranges| values_of(calls, index, elt, ranges), by_person, &RuntimeHeap);
+}
+
+/// Whether the code a call returns to is the person's own, a method the recorder hooks by its plan that marks no loop's
+/// turn; false where the address is not known.
+fn made_by_person(calls: &Calls, return_address: u64) -> bool {
+    if return_address == 0 {
+        return false;
+    }
+    let (last, persons) = LAST_CALLER.with(Cell::get);
+    if last == return_address {
+        return persons;
+    }
+    let info = info_object();
+    let mut function_id = 0usize;
+    let found = unsafe {
+        let found: unsafe extern "system" fn(*mut c_void, *const u8, *mut usize) -> Hresult = method(info, info::GET_FUNCTION_FROM_IP);
+        found(info, return_address as *const u8, &mut function_id) == S_OK && function_id != 0
+    };
+    let persons = found && calls.functions.persons(calls.region, function_id as u64);
+    LAST_CALLER.with(|cell| cell.set((return_address, persons)));
+    persons
 }
 
 /// A recorded call's values as the runtime hands them, their ranges put into `ranges`.

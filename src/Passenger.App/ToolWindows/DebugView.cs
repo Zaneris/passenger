@@ -87,6 +87,9 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     private readonly ToggleButton mute;
     private readonly EmptyState placeholder;
     private readonly Banner offer = new();
+
+    /// <summary>Over the live stop's values: where Step Back goes, where nothing of the person's was recorded lately.</summary>
+    private readonly Banner quiet;
     private readonly Button offerLink;
     private readonly DockPanel consolePane;
     private readonly ListBox snapshots;
@@ -248,6 +251,9 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         Banner moved = new();
         moved.Link(ReadAgain, model.ReadAgain);
         moved.Say(model.Moved);
+        // Over the live stop's values, where nothing of the person's was recorded in its frame lately: where Step Back goes.
+        quiet = Banner.Wrapping();
+        quiet.Say(QuietSaid());
         // Over the values of a snapshot shown as a past stop: which it is, its values as they were then, as a moment's says.
         Banner past = Banner.Past();
         past.Link(BackToSnapshots, model.ShowSnapshots);
@@ -268,6 +274,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         model.MovedChanged += (_, _) =>
         {
             moved.Say(model.Moved);
+            quiet.Say(QuietSaid());
             past.Say(PastSaid());
             string? before = recalled.Said;
             recalled.Say(RecalledSaid());
@@ -278,7 +285,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
             unrecorded.IsVisible = model.ShownSnapshot is { Moment: not null };
             ShowTools();
         };
-        DockPanel variablesPane = new() { Children = { evaluate, moved, past, recalled, unrecorded, variables } };
+        DockPanel variablesPane = new() { Children = { evaluate, moved, quiet, past, recalled, unrecorded, variables } };
 
         // Enter or a double click shows a moment as a past stop, as choosing it does.
         moments = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = momentRows };
@@ -528,6 +535,9 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     /// <summary>What the Timeline pane says over its moments.</summary>
     public string? TimelineWords => timelineSaid.IsVisible ? timelineSaid.Text : null;
 
+    /// <summary>What the banner over the live stop's values says of where Step Back goes, null while it says nothing.</summary>
+    public string? QuietWords => quiet.Said;
+
     /// <summary>The tools beside the tabs at the window's top, those with no room gone whole.</summary>
     public ShrinkingRow Steps => steps;
 
@@ -550,6 +560,10 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
 
     /// <summary>What Variables says over a snapshot's values shown as a past stop, null while it shows none.</summary>
     private Words? PastSaid() => model.ShownSnapshot is { Moment: null } shown ? shown.Taken.Cut is { } cut ? Debugging.DebuggingWords.SaidAndCut(shown.Said, cut.Said) : shown.Said : null;
+
+    /// <summary>What Variables says over the live stop's values of where Step Back goes (<see cref="DebugModel.Quiet"/>), null
+    /// while a past stop is shown.</summary>
+    private Words? QuietSaid() => model.ShownSnapshot is null ? model.Quiet : null;
 
     /// <summary>What Variables says over a recorded moment's values shown as a past stop, null while it shows none.</summary>
     private Words? RecalledSaid() => model.ShownSnapshot is { Moment: not null } shown ? shown.Taken.Cut is { } cut ? Debugging.DebuggingWords.SaidAndCut(shown.Said, cut.Said) : shown.Said : null;
@@ -579,7 +593,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
                 TimelinePlace.Live => ToolWindowWords.LiveStopRow,
                 _ => shown.Moment!.Said.Said,
             });
-            ShownWords.Set(where, TextBlock.TextProperty, shown.Moment is { } moment ? ToolWindowWords.MomentWhere(model.PlaceShown(moment.Place) ?? moment.Place.Name, BeforeStop(moment))
+            ShownWords.Set(where, TextBlock.TextProperty, shown.Moment is { } moment ? ToolWindowWords.MomentWhere(model.PlaceShown(Standing(moment)) ?? moment.Place.Name, BeforeStop(moment))
                 : shown.Where is { } live ? Words.Verbatim(model.PlaceShown(live) ?? live.Name) : null);
         });
     }
@@ -850,7 +864,12 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     /// <summary>Whether a moment's words or place hold a word of the filter's.</summary>
     private bool Fits(DapMoment moment, string word) =>
         moment.Said.Said.Shown.Contains(word, StringComparison.CurrentCultureIgnoreCase)
-        || (model.PlaceShown(moment.Place) ?? moment.Place.Name).Contains(word, StringComparison.OrdinalIgnoreCase);
+        || (model.PlaceShown(Standing(moment)) ?? moment.Place.Name).Contains(word, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Where a moment read stands to be told (<see cref="MomentSteps.Standing"/>): a loop's turn at the line calling it.</summary>
+    private DapStackFrame Standing(DapMoment moment) =>
+        momentsRead is { } read && Sorted.FirstAtOrAfter(read.Moments.Count, read.Moments, static (moments, at) => moments[at].Index, moment.Index) is int at
+            && at < read.Moments.Count && read.Moments[at].Index == moment.Index ? MomentSteps.Standing(read.Moments, at) : moment.Place;
 
     /// <summary>Opens a call's row or closes it, as its chevron and Right and Left do.</summary>
     private void ToggleMoment(TimelineRow row)
