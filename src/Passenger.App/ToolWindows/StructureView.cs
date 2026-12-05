@@ -270,12 +270,15 @@ public sealed class StructureView : DockPanel
     public static Outline<SymbolRow> OutlineOf(IReadOnlyList<DocumentSymbol> symbols, string path, ServerLines lines, Outline<SymbolRow>? before = null,
         CancellationToken cancel = default) =>
         Outline<SymbolRow>.Of(symbols, symbol => symbol.Children, (symbol, depth) =>
-            (Row(symbol, depth, path, lines), PlaceOf(lines, symbol.Range.Start), PlaceOf(lines, symbol.Range.End)), before, cancel);
+        {
+            TextPosition last = PlaceOf(lines, symbol.Range.End);
+            return (Row(symbol, depth, path, lines, last.Line), PlaceOf(lines, symbol.Range.Start), last);
+        }, before, cancel);
 
     /// <summary>A place the server names, in the editor's lines and columns.</summary>
     private static TextPosition PlaceOf(ServerLines lines, LspPosition at) => lines.Text.GetPosition(lines.OffsetOf(at));
 
-    private static SymbolRow Row(DocumentSymbol symbol, int depth, string path, ServerLines lines)
+    private static SymbolRow Row(DocumentSymbol symbol, int depth, string path, ServerLines lines, int lastLine)
     {
         string name = symbol.Name;
         string? type = string.IsNullOrEmpty(symbol.Detail) || symbol.Detail == symbol.Name ? null : symbol.Detail;
@@ -288,6 +291,6 @@ public sealed class StructureView : DockPanel
         // Roslyn's server gives a constructor a method's kind, its name with no type after it as every method of its has.
         SymbolKind kind = symbol.Kind == SymbolKind.Method && type is null && name.EndsWith(')') && !name.StartsWith('~') ? SymbolKind.Constructor : symbol.Kind;
         return new SymbolRow(name, type is null ? null : Words.Verbatim($": {type}"), null, kind, path,
-            lines.Text.GetPosition(lines.OffsetOf(symbol.SelectionRange.Start)), depth, lines.Text.GetLineFromOffset(lines.OffsetOf(symbol.Range.End)));
+            lines.Text.GetPosition(lines.OffsetOf(symbol.SelectionRange.Start)), depth, lastLine);
     }
 }
