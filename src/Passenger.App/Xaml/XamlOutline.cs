@@ -29,7 +29,7 @@ internal sealed class XamlOutline(TextDocument document) : FileOutline
     public static Outline<SymbolRow> Of(XmlTree tree, TextSnapshot text, string path, Outline<SymbolRow>? before = null, CancellationToken cancel = default)
     {
         return Outline<SymbolRow>.Of<XmlElement>(tree.Roots, element => element.Children, (element, depth) =>
-            (RowOf(element, text, path, depth), text.GetLineFromOffset(element.Start), text.GetLineFromOffset(Math.Max(element.Start, element.End - 1))), before, cancel);
+            (RowOf(element, text, path, depth), text.GetPosition(element.Start), text.GetPosition(Math.Max(element.Start, element.End - 1))), before, cancel);
     }
 
     private static SymbolRow RowOf(XmlElement element, TextSnapshot text, string path, int depth)

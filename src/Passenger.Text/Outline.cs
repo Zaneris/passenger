@@ -3,10 +3,11 @@ using Passenger.Core;
 
 namespace Passenger.Text;
 
-/// <summary>A tree as rows in reading order, each after its parent and before its children, with the lines each spans:
-/// a file's outline as a list shows it. Made in one pass however deep the tree, from any thread. The innermost row holding
-/// a line is found by halving, then up through its parents. Made again over an earlier outline, it keeps each row the
-/// earlier one had in its place where the two are equal, and is the earlier one whole where nothing changed.</summary>
+/// <summary>A tree as rows in reading order, each after its parent and before its children, with the stretch of the text
+/// each spans, from a place to a place (or from a line to a line): a file's outline as a list shows it. Made in one pass
+/// however deep the tree, from any thread. The innermost row holding a place is found by halving, then up through its
+/// parents. Made again over an earlier outline, it keeps each row the earlier one had in its place where the two are
+/// equal, and is the earlier one whole where nothing changed.</summary>
 public sealed class Outline<T>
     where T : class
 {
@@ -15,8 +16,8 @@ public sealed class Outline<T>
     private readonly T[] rows;
     private readonly Place[] places;
 
-    /// <summary>Whether no row starts on a line before the row above it, as a server lists a file's symbols: only then do
-    /// the rows starting by a line come first, for halving to find.</summary>
+    /// <summary>Whether no row starts before the row above it, as a server lists a file's symbols: only then do the rows
+    /// starting by a place come first, for halving to find.</summary>
     private readonly bool ordered;
 
     private Outline(T[] rows, Place[] places, bool ordered)
@@ -29,9 +30,20 @@ public sealed class Outline<T>
     public IReadOnlyList<T> Rows => rows;
 
     /// <summary>The rows of a tree, <paramref name="row"/> making each node's from it and its depth (0 at the top) with the
-    /// first and last lines it spans. A row equal to the one <paramref name="before"/> has in its place is that one.</summary>
+    /// first and last lines it spans, every place on them. A row equal to the one <paramref name="before"/> has in its place
+    /// is that one.</summary>
     public static Outline<T> Of<TNode>(IReadOnlyList<TNode> roots, Func<TNode, IReadOnlyList<TNode>?> children,
-        Func<TNode, int, (T Row, int First, int Last)> row, Outline<T>? before = null, CancellationToken cancel = default)
+        Func<TNode, int, (T Row, int First, int Last)> row, Outline<T>? before = null, CancellationToken cancel = default) =>
+        Of(roots, children, (node, depth) =>
+        {
+            (T made, int first, int last) = row(node, depth);
+            return (made, new TextPosition(first, 0), new TextPosition(last, int.MaxValue));
+        }, before, cancel);
+
+    /// <summary>The rows of a tree, <paramref name="row"/> making each node's from it and its depth (0 at the top) with the
+    /// places it spans from and to. A row equal to the one <paramref name="before"/> has in its place is that one.</summary>
+    public static Outline<T> Of<TNode>(IReadOnlyList<TNode> roots, Func<TNode, IReadOnlyList<TNode>?> children,
+        Func<TNode, int, (T Row, TextPosition First, TextPosition Last)> row, Outline<T>? before = null, CancellationToken cancel = default)
     {
         List<T> made = [];
         List<Place> placed = [];
@@ -47,7 +59,7 @@ public sealed class Outline<T>
             }
             levels.Push(level with { Next = level.Next + 1 });
             TNode node = level.Nodes[level.Next];
-            (T one, int first, int last) = row(node, levels.Count - 1);
+            (T one, TextPosition first, TextPosition last) = row(node, levels.Count - 1);
             int index = made.Count;
             if ((index & 4095) == 4095)
             {
@@ -58,7 +70,7 @@ public sealed class Outline<T>
                 one = before.rows[index];
                 kept++;
             }
-            ordered &= index == 0 || placed[index - 1].First <= first;
+            ordered &= index == 0 || placed[index - 1].First.CompareTo(first) <= 0;
             made.Add(one);
             placed.Add(new Place(level.Parent, first, last));
             if (children(node) is { Count: > 0 } under)
@@ -73,26 +85,26 @@ public sealed class Outline<T>
         return new Outline<T>([.. made], [.. placed], ordered);
     }
 
-    /// <summary>The index of the innermost row whose lines hold a line, the last in reading order of those that do; -1 for
-    /// none.</summary>
-    public int InnermostAt(int line)
+    /// <summary>The index of the innermost row whose stretch holds a place (its line and column), the last in reading
+    /// order of those that do; -1 for none.</summary>
+    public int InnermostAt(TextPosition at)
     {
         if (!ordered)
         {
             for (int i = rows.Length - 1; i >= 0; i--)
             {
-                if (places[i].First <= line && line <= places[i].Last)
+                if (places[i].First.CompareTo(at) <= 0 && at.CompareTo(places[i].Last) <= 0)
                 {
                     return i;
                 }
             }
             return -1;
         }
-        int low = Sorted.FirstAfter(places, static p => p.First, line);
-        // Where rows nest, the innermost holding the line is the last to start by it or one of that row's parents.
+        int low = Sorted.FirstAfter(places, static p => p.First, at);
+        // Where rows nest, the innermost holding the place is the last to start by it or one of that row's parents.
         for (int i = low - 1; i >= 0; i = places[i].Parent)
         {
-            if (line <= places[i].Last)
+            if (at.CompareTo(places[i].Last) <= 0)
             {
                 return i;
             }
@@ -131,6 +143,6 @@ public sealed class Outline<T>
         return false;
     }
 
-    /// <summary>A row's parent's index (-1 at the top) and the lines it spans.</summary>
-    private readonly record struct Place(int Parent, int First, int Last);
+    /// <summary>A row's parent's index (-1 at the top) and the places it spans from and to.</summary>
+    private readonly record struct Place(int Parent, TextPosition First, TextPosition Last);
 }

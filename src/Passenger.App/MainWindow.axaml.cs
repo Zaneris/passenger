@@ -1170,7 +1170,7 @@ public partial class MainWindow : IdeWindow
     {
         structure = new ToolWindows.StructureView();
         structure.ActionRequested += (_, action) => Request(action);
-        structure.Follow(() => Editors.Active is { } shown ? (shown.Path, shown.Name, Editors.CodeEditor.CaretPosition.Line) : null,
+        structure.Follow(() => Editors.Active is { } shown ? (shown.Path, shown.Name, Editors.CodeEditor.CaretPosition) : null,
             () => Editors.Active is { } shown ? DesignOutlineOf(shown) ?? session.OutlineOf(shown) : null);
         structure.GoToRequested += (_, row) =>
         {

@@ -3,7 +3,7 @@ using Passenger.Text;
 namespace Passenger.UnitTests.Text;
 
 /// <summary>A file's outline as the Structure window and File Structure list it: rows in reading order with their
-/// depths, made in one pass however wide or deep the tree, the caret's member found as the last row spanning its line,
+/// depths, made in one pass however wide or deep the tree, the caret's member found as the last row spanning its place,
 /// and an outline made again keeping what did not change.</summary>
 public class OutlineTests
 {
@@ -11,7 +11,7 @@ public class OutlineTests
     public void A_files_outline_lists_its_rows_in_order_with_their_depths_in_one_pass() => Cases.All(
         ("Rows come in reading order each after its parent and before its children at its depth", Rows_come_in_reading_order_each_after_its_parent_and_before_its_children_at_its_depth),
         ("An outline of a hundred thousand symbols costs each what one of ten thousand does wide or deep", An_outline_of_a_hundred_thousand_symbols_costs_each_what_one_of_ten_thousand_does_wide_or_deep),
-        ("The innermost row at a line is the last in reading order whose lines hold it", The_innermost_row_at_a_line_is_the_last_in_reading_order_whose_lines_hold_it),
+        ("The innermost row at a place is the last in reading order whose stretch holds it on its lines or along one line", The_innermost_row_at_a_place_is_the_last_in_reading_order_whose_stretch_holds_it_on_its_lines_or_along_one_line),
         ("An outline made again keeps each unchanged row and is the earlier one where nothing changed", An_outline_made_again_keeps_each_unchanged_row_and_is_the_earlier_one_where_nothing_changed));
 
     private void Rows_come_in_reading_order_each_after_its_parent_and_before_its_children_at_its_depth()
@@ -41,13 +41,14 @@ public class OutlineTests
         Outline<Node> deep = Outline<Node>.Of(Deep(100_000), node => node.Children, (node, depth) => (node, node.First, node.Last),
             cancel: TestContext.Current.CancellationToken);
         Assert.Equal(100_000, deep.Rows.Count);
-        Assert.Equal(99_999, deep.InnermostAt(99_999));
+        Assert.Equal(99_999, deep.InnermostAt(new TextPosition(99_999, 0)));
     }
 
-    /// <summary>Halving to the last row starting by the line and going up through its parents finds what reading every row
+    /// <summary>Halving to the last row starting by the place and going up through its parents finds what reading every row
     /// from the end does, over seeded random outlines whose rows nest, some starting on their parent's line or on one
-    /// another's, and over one whose rows a server listed out of order.</summary>
-    private void The_innermost_row_at_a_line_is_the_last_in_reading_order_whose_lines_hold_it()
+    /// another's, whole lines at any column or stretches of one line (a minified file's) at each column, and over one whose
+    /// rows a server listed out of order.</summary>
+    private void The_innermost_row_at_a_place_is_the_last_in_reading_order_whose_stretch_holds_it_on_its_lines_or_along_one_line()
     {
         Random random = new(716);
         for (int round = 0; round < 200; round++)
@@ -55,13 +56,17 @@ public class OutlineTests
             int line = 0;
             IReadOnlyList<Node> tree = Nested(random, ref line, 0);
             Outline<Row> outline = Make(tree);
+            Outline<Row> oneLine = Outline<Row>.Of(tree, node => node.Children,
+                (node, depth) => (new Row(node.Name, depth, node.First, node.Last), new TextPosition(0, node.First), new TextPosition(0, node.Last)),
+                cancel: TestContext.Current.CancellationToken);
             for (int at = -1; at <= line + 1; at++)
             {
-                Assert.Equal(LastSpanning(outline.Rows, at), outline.InnermostAt(at));
+                Assert.Equal(LastSpanning(outline.Rows, at), outline.InnermostAt(new TextPosition(at, random.Next(0, 80))));
+                Assert.Equal(LastSpanning(oneLine.Rows, at), oneLine.InnermostAt(new TextPosition(0, at)));
             }
         }
         Outline<Row> unordered = Make([new Node("Later", 10, 20, [new Node("Inner", 12, 14, [])]), new Node("Earlier", 0, 5, [])]);
-        Assert.Equal([2, -1, 0, 1, 0, -1], new[] { 3, 7, 11, 13, 20, 21 }.Select(unordered.InnermostAt));
+        Assert.Equal([2, -1, 0, 1, 0, -1], new[] { 3, 7, 11, 13, 20, 21 }.Select(line => unordered.InnermostAt(new TextPosition(line, 0))));
     }
 
     private void An_outline_made_again_keeps_each_unchanged_row_and_is_the_earlier_one_where_nothing_changed()

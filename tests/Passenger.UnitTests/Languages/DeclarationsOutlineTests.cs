@@ -23,7 +23,7 @@ public sealed class DeclarationsOutlineTests
     public void A_files_declarations_are_read_from_its_syntax_alone_with_their_kinds_lines_and_signposts() => Cases.All(
         ("a files outline names each namespace type and member nested with its kind and line, a union and an extension blocks members too (#2332)",
             A_files_outline_names_each_namespace_type_and_member_nested_with_its_kind_and_line),
-        ("a files rows nest as declared so a line finds the member type and namespace it is in", A_files_rows_nest_as_declared_so_a_line_finds_the_member_type_and_namespace_it_is_in),
+        ("a files rows nest as declared so a place finds the member type and namespace it is in", A_files_rows_nest_as_declared_so_a_place_finds_the_member_type_and_namespace_it_is_in),
         ("signposts stand above each type and member once a line over its attributes and count what may inherit from it", Signposts_stand_above_each_type_and_member_once_a_line_over_its_attributes_and_count_what_may_inherit_from_it));
 
     /// <summary>A signpost heads each type and member but what a body holds, one a line, above its attributes and below its
@@ -89,15 +89,16 @@ public sealed class DeclarationsOutlineTests
     }
 
     /// <summary>The navigation bar's outline of the same file: rows nested as declared, each with the type it has or returns,
-    /// spanning its declaration, so the caret's line finds the member it is in, the type it is in between members and the
-    /// namespace above the types; a type's members are its rows' own, and the file read again unchanged is the outline it
-    /// had, which the bar then leaves as it is; a member of a union or an extension block is the union's or the block's.</summary>
-    private void A_files_rows_nest_as_declared_so_a_line_finds_the_member_type_and_namespace_it_is_in()
+    /// spanning its declaration from its first character to its last, so the caret's place finds the member it is in, the
+    /// type it is in between members or in the indent before one and the namespace above the types; a type's members are its
+    /// rows' own, the file read again unchanged is the outline it had, which the bar then leaves as it is; a member of a
+    /// union or an extension block is the union's or the block's.</summary>
+    private void A_files_rows_nest_as_declared_so_a_place_finds_the_member_type_and_namespace_it_is_in()
     {
         ParsedText parsed = new(CSharpParsing.Parse(Shop), TextSnapshot.From(Shop));
         Outline<string> rows = Declarations.Rows(parsed, Row, cancel: TestContext.Current.CancellationToken);
 
-        int take = rows.InnermostAt(42);
+        int take = rows.InnermostAt(Code(42));
         Assert.Equal("2 Take<T>(List<T>, int) method: T", rows.Rows[take]);
         int till = rows.ParentOf(take);
         Assert.Equal("1 Till class", rows.Rows[till]);
@@ -105,17 +106,21 @@ public sealed class DeclarationsOutlineTests
         Assert.Equal(-1, rows.ParentOf(rows.ParentOf(till)));
         Assert.Equal(["2 Till(string) constructor", "2 ~Till() destructor", "2 Name property: string", "2 Rung event: EventHandler",
             "2 Take<T>(List<T>, int) method: T", "2 Drawer class"], rows.ChildrenOf(till).Select(i => rows.Rows[i]));
-        Assert.Equal(till, rows.InnermostAt(37));
-        Assert.Equal("3 Count() method: int", rows.Rows[rows.InnermostAt(46)]);
-        Assert.Equal("0 Shop namespace", rows.Rows[rows.InnermostAt(1)]);
+        Assert.Equal(till, rows.InnermostAt(Code(37)));
+        Assert.Equal(till, rows.InnermostAt(new TextPosition(42, 0)));
+        Assert.Equal("3 Count() method: int", rows.Rows[rows.InnermostAt(Code(46))]);
+        Assert.Equal("0 Shop namespace", rows.Rows[rows.InnermostAt(Code(1))]);
         Assert.Equal(["0 Shop namespace"], rows.ChildrenOf(-1).Select(i => rows.Rows[i]));
-        int last = rows.InnermostAt(64);
+        int last = rows.InnermostAt(Code(64));
         Assert.Equal("3 Last() method: T", rows.Rows[last]);
         Assert.Equal("2 extension<T>(List<T>) extension", rows.Rows[rows.ParentOf(last)]);
-        Assert.Equal("1 Tender union", rows.Rows[rows.ParentOf(rows.InnermostAt(52))]);
+        Assert.Equal("1 Tender union", rows.Rows[rows.ParentOf(rows.InnermostAt(Code(52)))]);
 
         ParsedText again = new(CSharpParsing.Parse(Shop), TextSnapshot.From(Shop));
         Assert.Same(rows, Declarations.Rows(again, Row, rows, TestContext.Current.CancellationToken));
+
+        // Where a line's code starts, its first column on an empty line.
+        static TextPosition Code(int line) => new(line, Shop.Split('\n')[line].TakeWhile(c => c == ' ').Count());
 
         // Its depth, its name, its kind and its type.
         static string Row(Declarations.Declared declared, int depth) =>

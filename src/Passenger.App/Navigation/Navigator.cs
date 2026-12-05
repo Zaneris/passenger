@@ -519,7 +519,7 @@ public sealed class Navigator
             return;
         }
         Outline<SymbolRow>? outline = null;
-        int caretLine = Editors.CodeEditor.CaretPosition.Line;
+        TextPosition caret = Editors.CodeEditor.CaretPosition;
         SymbolPopup popup = new(NavigationWords.FileStructure(active.Name), NavigationWords.OutlineFilter, async (query, cancel) =>
         {
             // Where the outline comes from now: a server started again while the popup is open has a new document.
@@ -528,7 +528,7 @@ public sealed class Navigator
             IReadOnlyList<SymbolRow> rows = outline.Rows;
             string filter = query.Trim();
             return filter.Length == 0 ? rows : await BackgroundWork.Run(() => FilterOutline(rows, filter), cancel);
-        }, initial: _ => outline is { } shown ? Math.Max(0, shown.InnermostAt(caretLine)) : 0);
+        }, initial: _ => outline is { } shown ? Math.Max(0, shown.InnermostAt(caret)) : 0);
         parts.Popups.Show(popup, row =>
         {
             if (row is not null)
