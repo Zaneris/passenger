@@ -485,18 +485,23 @@ public sealed class TestsView : DockPanel
     }
 
     /// <summary>A run ended: the first of its tests that failed, in the tree's order, is chosen and its details shown, unless
-    /// the person chose another row while it ran.</summary>
+    /// the person chose another row while it ran or the row chosen already shows a failure of the run (a test of it that
+    /// failed again, a group with one under it), whose place the person keeps.</summary>
     public void ShowFirstFailure(IEnumerable<TestNode> ran)
     {
-        if (tree.SelectedItem is TestNode chosen && chosen != chosenAsBegun)
+        HashSet<TestNode> run = new(ran, ReferenceEqualityComparer.Instance);
+        if (tree.SelectedItem is TestNode chosen && (chosen != chosenAsBegun || ShowsFailure(chosen)))
         {
             return;
         }
-        HashSet<TestNode> run = new(ran, ReferenceEqualityComparer.Instance);
-        if (Model.Methods.FirstOrDefault(m => m.State == TestState.Failed && run.Contains(m)) is { } failed)
+        if (Model.Methods.FirstOrDefault(ShowsFailure) is { } failed)
         {
             Choose(failed);
         }
+
+        bool ShowsFailure(TestNode node) => node.Kind == TestNodeKind.Row
+            ? node.State == TestState.Failed && node.Parent is { } method && run.Contains(method)
+            : node.Methods.Any(m => m.State == TestState.Failed && run.Contains(m));
     }
 
     private void QueueDetails()
