@@ -489,6 +489,7 @@ public sealed class DebugModel
         {
             console.Limit = first.Limit;
             console.Links.Folders = first.Links.Folders;
+            console.Links.NamedFrom = first.Links.NamedFrom;
         }
         console.LinkClicked += (_, target) => ConsoleLinkClicked?.Invoke(this, target);
         consoles.Add(console);

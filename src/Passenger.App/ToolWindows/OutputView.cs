@@ -14,13 +14,14 @@ using Passenger.Text;
 
 namespace Passenger.App.ToolWindows;
 
-/// <summary>A program's or a build's console: the code editor, read-only, following the end while the output grows, with
-/// the run toolbar down its left side (rerun, stop, clear) and Find over its text. Output comes through its <see cref="Sink"/> from any thread;
-/// standard error is drawn in the error colour, a program's own colours and styles as it set them (in the theme's terminal
-/// colours, as the terminal draws them), a build's error and warning lines in their severities' colours, and what a
-/// person types goes to the program's <see cref="Input"/> a line at a time, in the input colour. It keeps a cycle buffer of
-/// text, the oldest lines dropped past it. Its file locations, web addresses and the folder a publish landed in are links
-/// (<see cref="Links"/>). The IDE's own lines are in the person's language, an agent reading them in English
+/// <summary>A program's or a build's console: the code editor, read-only, its long lines wrapped, following the end while
+/// the output grows, with the run toolbar down its left side (rerun, stop, clear) and Find over its text. Output comes
+/// through its <see cref="Sink"/> from any thread; standard error is drawn in the error colour, a program's own colours and
+/// styles as it set them (in the theme's terminal colours, as the terminal draws them), a build's error and warning lines
+/// in their severities' colours, and what a person types goes to the program's <see cref="Input"/> a line at a time, in
+/// the input colour. It keeps a cycle buffer of text, the oldest lines dropped past it. Its file locations, web addresses
+/// and the folder a publish landed in are links (<see cref="Links"/>), a compiler's message and a stack frame naming its
+/// file from the open folder. The IDE's own lines are in the person's language, an agent reading them in English
 /// (<see cref="Say"/>, <see cref="ForAgents"/>).</summary>
 public sealed class OutputView : DockPanel, IOwnKeys
 {
@@ -62,6 +63,10 @@ public sealed class OutputView : DockPanel, IOwnKeys
     /// <summary>The console's own edits under way, which are never a Clear.</summary>
     private bool editing;
 
+    /// <summary>Whether the console stands where it was put (<see cref="StandAtFirstError"/>) rather than following its end,
+    /// until it is emptied.</summary>
+    private bool standing;
+
     /// <summary>Its editor, made the first time the console is shown or asked for (<see cref="Editor"/>): a console a run
     /// writes to while its window is hidden keeps its text and colours alone until then, as a window's start makes none.</summary>
     private CodeEditor? editor;
@@ -101,10 +106,14 @@ public sealed class OutputView : DockPanel, IOwnKeys
                 {
                     colours.Clear();
                     ForgetSaid(all: true);
+                    standing = false;
                 }
                 typedFrom = Document.Snapshot.Length;
             }
-            editor?.ScrollToEnd();
+            if (!standing)
+            {
+                editor?.ScrollToEnd();
+            }
             ShowEmpty();
         };
     }
@@ -129,6 +138,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
             LineCommentPrefix = null,
             ShowLineNumbers = false,
             ShowErrorStripe = false,
+            SoftWrap = true,
             Highlighter = colours,
         };
         FollowSize(made);
@@ -484,6 +494,40 @@ public sealed class OutputView : DockPanel, IOwnKeys
     /// ended or stopped, or reads what it wrote. A line a program has not ended yet stays held back for its end.</summary>
     public void Flush() => Flush(unended: false);
 
+    /// <summary>Has the console stand at the first line naming an error, where a build first said it rather than its summary
+    /// saying it again: the caret at the line's start, the view brought to it as every jump brings one
+    /// (<see cref="CodeEditor.GoTo"/>), the console staying there as more comes until it is emptied. False where no line
+    /// names one, the console following its end as before.</summary>
+    public bool StandAtFirstError()
+    {
+        Flush(unended: true);
+        TextSnapshot text = Document.Snapshot;
+        char[] reading = System.Buffers.ArrayPool<char>.Shared.Rent(ConsoleColours.LongestLine);
+        try
+        {
+            for (int line = 0; line < text.LineCount; line++)
+            {
+                LineSpan span = text.GetLine(line);
+                if (span.Length is 0 or > ConsoleColours.LongestLine)
+                {
+                    continue;
+                }
+                text.CopyTo(span.Start, reading.AsSpan(0, span.Length));
+                if (Run.BuildOutput.SeverityOf(reading.AsSpan(0, span.Length)) == Run.ProblemSeverity.Error)
+                {
+                    standing = true;
+                    Editor.GoTo(new TextPosition(line, 0));
+                    return true;
+                }
+            }
+            return false;
+        }
+        finally
+        {
+            System.Buffers.ArrayPool<char>.Shared.Return(reading);
+        }
+    }
+
     /// <summary>Takes in what waits in the sink, with the lines a program has not ended where <paramref name="unended"/>.</summary>
     private void Flush(bool unended)
     {
@@ -494,8 +538,9 @@ public sealed class OutputView : DockPanel, IOwnKeys
         }
         if (fold is null)
         {
-            Insert(batch.Text, batch.Runs);
-            Remember(typedFrom - batch.Text.Length, batch.Said);
+            (string shown, List<ConsoleRun> shownRuns, List<ConsoleSaid> said) = Shown(batch.Text, batch.Runs, batch.Said);
+            Insert(shown, shownRuns);
+            Remember(typedFrom - shown.Length, said);
         }
         else
         {
@@ -518,6 +563,75 @@ public sealed class OutputView : DockPanel, IOwnKeys
             text.Append(batch.Text, run.Start, run.Length);
         }
         written(this, new ConsoleWritten(text.ToString(), runs));
+    }
+
+    /// <summary>A batch as the console shows it: each whole line of a program's as its links show it
+    /// (<see cref="ConsoleLinks.Shown"/>), a compiler's message or a stack frame naming its file from the open folder, the
+    /// runs and the IDE's own lines moved with it; the IDE's own lines, and a line the batch does not hold whole, as written.</summary>
+    private (string Text, List<ConsoleRun> Runs, List<ConsoleSaid> Said) Shown(string text, List<ConsoleRun> runs, List<ConsoleSaid> said)
+    {
+        if (!Links.MayShow(text))
+        {
+            return (text, runs, said);
+        }
+        // A batch begun inside a line the console holds the start of carries that line on, which it does not hold whole.
+        bool atLineStart = typedFrom == 0 || Document.Snapshot[typedFrom - 1] == '\n';
+        int start = atLineStart ? 0 : text.IndexOf('\n') + 1;
+        List<(int Start, ShownLine Line)> changed = [];
+        int run = 0;
+        for (int end = atLineStart || start > 0 ? text.IndexOf('\n', start) : -1; end >= 0; end = text.IndexOf('\n', start))
+        {
+            while (run < runs.Count && runs[run].Start + runs[run].Length <= start)
+            {
+                run++;
+            }
+            bool programs = true;
+            for (int r = run; programs && r < runs.Count && runs[r].Start < end; r++)
+            {
+                programs = runs[r].Stream != ConsoleStream.System;
+            }
+            if (programs && Links.MayShow(text.AsSpan(start, end - start)) && Links.Shown(text[start..end]) is { } line)
+            {
+                changed.Add((start, line));
+            }
+            start = end + 1;
+        }
+        if (changed.Count == 0)
+        {
+            return (text, runs, said);
+        }
+        StringBuilder shown = new(text.Length);
+        int done = 0;
+        foreach ((int from, ShownLine line) in changed)
+        {
+            shown.Append(text, done, from - done).Append(line.Text);
+            done = from + line.Written.Length;
+        }
+        shown.Append(text, done, text.Length - done);
+        // The places asked of it come in order, so each line changed before them is passed once.
+        int next = 0;
+        int moved = 0;
+        int Map(int at)
+        {
+            while (next < changed.Count && at >= changed[next].Start + changed[next].Line.Written.Length)
+            {
+                moved += changed[next].Line.Text.Length - changed[next].Line.Written.Length;
+                next++;
+            }
+            return next < changed.Count && at > changed[next].Start ? changed[next].Start + moved + changed[next].Line.Map(at - changed[next].Start) : at + moved;
+        }
+        List<ConsoleRun> runsShown = new(runs.Count);
+        foreach (ConsoleRun each in runs)
+        {
+            int from = Map(each.Start);
+            if (Map(each.Start + each.Length) - from is > 0 and int length)
+            {
+                runsShown.Add(each with { Start = from, Length = length });
+            }
+        }
+        (next, moved) = (0, 0);
+        List<ConsoleSaid> saidShown = [.. said.Select(line => line with { Start = Map(line.Start) })];
+        return (shown.ToString(), runsShown, saidShown);
     }
 
     private readonly ToggleButton foldFilter;
@@ -687,6 +801,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
                 LineCommentPrefix = null,
                 ShowLineNumbers = false,
                 ShowErrorStripe = false,
+                SoftWrap = true,
                 Highlighter = new FoldColours(this),
             };
             FollowSize(filtered);
@@ -1030,7 +1145,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
     private sealed class ConsoleColours : IHighlighter
     {
         /// <summary>Lines longer than this are never read for a problem, as output written without line breaks.</summary>
-        private const int LongestLine = 4096;
+        public const int LongestLine = 4096;
 
         private readonly List<SyntaxSpan> spans = [];
         private readonly char[] reading = new char[LongestLine];

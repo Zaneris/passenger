@@ -43,6 +43,11 @@ public partial class MainWindow
         Bottom.Debug.Console.Links.Folders = () => LinkFolders(buildRun.DebugProject);
         Bottom.Build.Links.Folders = () => LinkFolders(null);
         Bottom.Tests.Links.Folders = () => LinkFolders(null);
+        // Their compilers' messages and stack frames name files from the open folder, as every stack trace does.
+        foreach (ConsoleLinks links in (ConsoleLinks[])[Bottom.Run.Links, Bottom.Debug.Console.Links, Bottom.Build.Links])
+        {
+            links.NamedFrom = () => Folder;
+        }
         Bottom.Tests.OpenFolder = () => Folder;
     }
 

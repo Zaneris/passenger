@@ -878,6 +878,11 @@ public sealed partial class BuildRunController
         builtTexts = null;
         session.DesignTimeBuilds.Release();
         parts.Views.Build.SetRunning(false);
+        if (outcome.Status == BuildStatus.Failed)
+        {
+            // Where the build first said its error, rather than at the summary that says it again.
+            parts.Views.Build.StandAtFirstError();
+        }
         ShowProblems();
         session.Xaml.Built(session.Problems);
         session.CSharp?.Built();

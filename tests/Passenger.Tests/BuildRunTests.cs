@@ -86,7 +86,7 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         Flow.StepApart("a programs characters outside the systems code page reach the run window as written and the program as typed", () => new BuildRunTests(folders), t => t.A_programs_characters_outside_the_systems_code_page_reach_the_run_window_as_written_and_the_program_as_typed());
         Flow.StepApart("Run starts the projects apphost on the dotnet passenger builds with", () => new BuildRunTests(folders), t => t.Run_starts_the_projects_apphost_on_the_dotnet_passenger_builds_with());
         Flow.StepApart("Choose and Run runs the configuration chosen and Run Anything a command line in a Terminal tab from their keys", () => new BuildRunTests(folders), t => t.Choose_and_Run_runs_the_configuration_chosen_and_Run_Anything_a_command_line_in_a_Terminal_tab_from_their_keys());
-        Flow.StepApart("a build message naming a file but no place in it links the file and opens it", () => new BuildRunTests(folders), t => t.A_build_message_naming_a_file_but_no_place_in_it_links_the_file_and_opens_it());
+        Flow.StepApart("a build message naming a file but no place in it links the file and a failed builds error reads whole where it was first said", () => new BuildRunTests(folders), t => t.A_build_message_naming_a_file_but_no_place_in_it_links_the_file_and_a_failed_builds_error_reads_whole_where_it_was_first_said());
         Flow.StepApart("Compiled Code shows the last build's IL and low-level C# of the file shown and follows the caret and the file", () => new BuildRunTests(folders), t => t.Compiled_Code_shows_the_last_builds_il_and_low_level_csharp_of_the_file_shown_and_follows_the_caret_and_the_file());
     }
 
@@ -508,13 +508,19 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         }
     }
 
-    private void A_build_message_naming_a_file_but_no_place_in_it_links_the_file_and_opens_it()
+    /// <summary>A build's message naming a file but no place in it links the file, and opens it. A failed build's error reads
+    /// whole in the Build window: its file named from the open folder, as is the project MSBuild names after it, its line
+    /// wrapped where the window is narrower, its place still a link to the file, and the window standing at the line where
+    /// the build first said it, the caret there, rather than at its summary, which says it again.</summary>
+    private void A_build_message_naming_a_file_but_no_place_in_it_links_the_file_and_a_failed_builds_error_reads_whole_where_it_was_first_said()
     {
+        const string Refused = "the orders cannot be built until every one of them names the shop it came from, the day it was taken and who took it";
         Write("src/Hello/Hello.csproj",
             $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <OutputType>Exe</OutputType>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n    <ImplicitUsings>enable</ImplicitUsings>\n  </PropertyGroup>\n" +
-            "  <Target Name=\"Placeless\" BeforeTargets=\"Build\">\n" +
+            "  <Target Name=\"Placeless\" BeforeTargets=\"CoreCompile\">\n" +
             "    <Warning File=\"Views/Tools Window.axaml\" Code=\"AVLN3001\" Text=\"XAML resource won't be reachable via runtime loader\" />\n" +
             "  </Target>\n</Project>\n");
+        Write("src/Hello/Program.cs", $"#error {Refused}\nConsole.WriteLine(\"Hello\");\n");
         Write("src/Hello/Views/Tools Window.axaml", "<UserControl xmlns=\"https://github.com/avaloniaui\" />\n");
         string axaml = PathNames.Canonical(Path.Combine(Folder, "src", "Hello", "Views", "Tools Window.axaml"));
         MainWindow window = Open();
@@ -530,6 +536,26 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         Assert.True(link.Target is FileLink { Path: var linked, Position: var at } && PathNames.Same(linked, axaml) && at == default
             && said.Substring(link.Start, link.Length).EndsWith("Tools Window.axaml", StringComparison.Ordinal),
             $"The warning's file is linked as {said.Substring(link.Start, link.Length)} to {link.Target}, not as the file {axaml} as a whole, in: {said}");
+
+        // The error, where the build first said it.
+        CodeEditor editor = build.Editor;
+        string program = PathNames.Canonical(Path.Combine(Folder, "src", "Hello", "Program.cs"));
+        string shown = Path.Combine("src", "Hello", "Program.cs");
+        int error = Enumerable.Range(0, text.LineCount).FirstOrDefault(l => text.GetLineText(l).Contains(": error CS1029", StringComparison.Ordinal), -1);
+        Assert.True(error >= 0 && text.GetLineText(error) is { } failed && failed.TrimStart().StartsWith($"{shown}(1,", StringComparison.Ordinal) && failed.Contains(Refused, StringComparison.Ordinal)
+            && failed.EndsWith($"[{Path.Combine("src", "Hello", "Hello.csproj")}]", StringComparison.Ordinal) && !failed.Contains(PathNames.Canonical(Folder), StringComparison.Ordinal),
+            $"The build's error does not name its file and project from the open folder:\n{text}");
+        string first = text.GetLineText(error);
+        FoundLink place = Assert.Single(Ui.LinksIn(build.Links, first), l => l.Target is FileLink);
+        Assert.True(place.Target is FileLink { Path: var placed, Position.Line: 0 } && PathNames.Same(placed, program)
+            && first.Substring(place.Start, place.Length).StartsWith($"{shown}(1,", StringComparison.Ordinal),
+            $"The error's place is linked as {first.Substring(place.Start, place.Length)} to {place.Target}, not to {program} at its first line, in: {first}");
+        LineSpan span = text.GetLine(error);
+        Assert.True(editor.CaretPosition.Line == error && editor.LinesShown.First <= error && error < editor.LinesShown.Last,
+            $"The failed build's Build window stands at lines {editor.LinesShown.First} to {editor.LinesShown.Last}, its caret on line {editor.CaretPosition.Line}, "
+            + $"not at line {error}, where the build first said its error:\n{text}");
+        Assert.True(editor.PointOf(span.End).Y > editor.PointOf(span.Start).Y && editor.PointOf(span.End).X <= editor.Bounds.Width,
+            $"The error's line runs past the Build window's edge ({editor.PointOf(span.End).X:0} of {editor.Bounds.Width:0}) where it should wrap: {first}");
 
         Click(window, build.Editor, text.GetLine(line).Start + link.Start + 1);
         Assert.True(window.EditorArea.Active?.Path is { } opened && PathNames.Same(opened, axaml),
@@ -1234,8 +1260,8 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
             Assert.True(Passenger.Editor.TextLooks.TryGet(coloured[3].Kind, out Passenger.Editor.TextLook bold), $"The bold red is drawn as {coloured[3].Kind}");
             Assert.Equal(new Passenger.Editor.TextLook(Passenger.Editor.LookColour.Of(TokenKeys.Terminal_Ansi1), default, Passenger.Editor.LookStyle.Bold), bold);
 
-            // Below the first line's top, which is the splitter's to grab.
-            Ui.RightClick(run.Editor, run.Editor.PointOf(14) + new Avalonia.Vector(1, run.Editor.LineHeight / 2));
+            // On a row in view, the long first line wrapped above them.
+            Ui.RightClick(run.Editor, run.Editor.PointOf(text.ToString().IndexOf("before red after", StringComparison.Ordinal) + 2) + new Avalonia.Vector(1, run.Editor.LineHeight / 2));
             ContextMenu menu = Assert.IsType<ContextMenu>(run.Menu);
             Assert.Equal(["Copy", "Select All", "Clear All"], menu.Items.OfType<MenuItem>().Select(i => (string?)i.Header));
             Assert.False(menu.Items.OfType<MenuItem>().First().IsEnabled, "Copy is offered with nothing chosen");
