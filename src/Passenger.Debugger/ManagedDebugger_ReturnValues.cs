@@ -317,9 +317,14 @@ public partial class ManagedDebugger
     private sealed record Unboxed(string Method, ICorDebugType Type, byte[] Bytes, string TypeName, string AliasType);
 
     /// <summary>A value read without running the program: a reference kept by a strong handle, a primitive kept as its bytes,
-    /// a struct as its bytes for <see cref="Box"/>; a value that cannot be read, kept as lost, saying why.</summary>
+    /// a struct as its bytes for <see cref="Box"/>, one returned by reference as what it refers to; a value that cannot be
+    /// read, kept as lost, saying why.</summary>
     private (ReturnedValue? Kept, Unboxed? Unboxed) Taken(ICorDebugValue value, string method)
     {
+        if (value is ICorDebugReferenceValue { Type: CorElementType.BYREF, IsNull: false } byReference)
+        {
+            value = byReference.Dereference();
+        }
         ICorDebugType type = value.ExactType;
         string typeName = GetCorDebugTypeFriendlyName(type);
         string aliasType = AliasTypeName(type);
@@ -397,12 +402,13 @@ public partial class ManagedDebugger
     }
 
     /// <summary>A call the compiler wrote rather than the user: an await's (GetAwaiter, IsCompleted, GetResult, or a
-    /// runtime-async method's AsyncHelpers.Await) or an interpolated string's, whose values no one asked for.</summary>
+    /// runtime-async method's AsyncHelpers.Await), an interpolated string's or one of its own helpers' (an inline array's
+    /// element, which a params span's arguments are written to), whose values no one asked for.</summary>
     private static bool IsCompilersOwn(ModuleMetadataReader.CalledMethod called)
     {
         string type = CSharpTypeNames.WithoutTypeArguments(called.DeclaringType) ?? "";
         return called.Name == "GetAwaiter" || type.EndsWith("Awaiter", StringComparison.Ordinal) || type.EndsWith("Awaitable", StringComparison.Ordinal)
-            || type.EndsWith("MethodBuilder", StringComparison.Ordinal) || type is "DefaultInterpolatedStringHandler" or "AsyncHelpers";
+            || type.EndsWith("MethodBuilder", StringComparison.Ordinal) || type is "DefaultInterpolatedStringHandler" or "AsyncHelpers" or "<PrivateImplementationDetails>";
     }
 
     /// <summary>A call of a property's getter the compiler wrote (an auto-property's, a record's), whose value is its field's,
