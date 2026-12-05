@@ -126,9 +126,6 @@ ICONS = [
     ("Overlays", "Layer", "20_regular"),
     # A Godot game's loop stepped one frame while it is held.
     ("NextFrame", "Next", "20_regular"),
-    # Step back debugging: back and forward a step through the recording, each to a bar, unlike any step through code.
-    ("StepBack", "Arrow Previous", "20_regular"),
-    ("StepForward", "Arrow Next", "20_regular"),
     # A debugged Godot game's audio muted from the Debug window's toolbar.
     ("MuteAudio", "Speaker Mute", "20_regular"),
     # Apply Hot Reload Changes on the toolbar and the Run and Debug windows: a flame.
@@ -209,6 +206,13 @@ COMPOSED = [
 # Resource key, then an icon (as above) drawn mirrored left to right: the twin of one going the other way.
 MIRRORED = []
 
+# Resource key, an icon (as above), and how far across its figures after its first are moved: its dot, where an arc lands.
+SHIFTED = [
+    # Step back debugging: Step Over's arc turned back, and its own, each landing on the moment it steps to, not over a call.
+    ("StepBack", ("Arrow Step Back", "20_regular"), -6),
+    ("StepForward", ("Arrow Step Over", "20_regular"), 6),
+]
+
 # Resource key and the Codicon's name.
 CODICONS = [
     # A XAML or Markdown file's preview beside its editor, shown or hidden from the editor's tab strip.
@@ -245,11 +249,16 @@ def main():
         lines.append(f'    <StreamGeometry x:Key="Icon.{key}">F1 {"".join(shape + badge)}</StreamGeometry>')
     for key, (folder, stem) in MIRRORED:
         lines.append(f'    <StreamGeometry x:Key="Icon.{key}">F1 {mirrored(f"{folder} {stem}", fetch(folder, stem, cache), stem)}</StreamGeometry>')
+    for key, (folder, stem), across in SHIFTED:
+        figures = parts(f"{folder} {stem}", fetch(folder, stem, cache))
+        if len(figures) < 2:
+            sys.exit(f"icons: {key}'s {folder} has no figure after its first to move")
+        lines.append(f'    <StreamGeometry x:Key="Icon.{key}">F1 {"".join([figures[0]] + [moved(f, across) for f in figures[1:]])}</StreamGeometry>')
     lines.append("</ResourceDictionary>")
     target = os.path.join(root, "src", "Passenger.App", "Theme", "Icons.axaml")
     with open(target, "w", encoding="utf-8") as out:
         out.write("\n".join(lines) + "\n")
-    print(f"icons: {len(ICONS) + len(CODICONS) + len(COMPOSED) + len(MIRRORED)} written to {os.path.relpath(target, root)}")
+    print(f"icons: {len(ICONS) + len(CODICONS) + len(COMPOSED) + len(MIRRORED) + len(SHIFTED)} written to {os.path.relpath(target, root)}")
 
 
 def path_of(named, svg):
@@ -283,6 +292,18 @@ def mirrored(named, svg, stem):
         values = [float(n) for n in re.findall(r"-?\d*\.?\d+(?:e-?\d+)?", numbers)]
         flipped = [size - v if command == "H" or command != "V" and i % 2 == 0 else v for i, v in enumerate(values)]
         out.append(command + " ".join(f"{v:.5f}".rstrip("0").rstrip(".") for v in flipped))
+    return "".join(out)
+
+
+def moved(part, across):
+    """A figure of absolute moves, lines and curves moved across by <across>, each x and H's value taken; nothing else."""
+    if re.search(r"[^MLCHVZ\d\s.,-]", part):
+        sys.exit("icons: a figure to move has relative commands or arcs")
+    out = []
+    for command, numbers in re.findall(r"([MLCHVZ])([^MLCHVZ]*)", part):
+        values = [float(n) for n in re.findall(r"-?\d*\.?\d+(?:e-?\d+)?", numbers)]
+        values = [v + across if command == "H" or command != "V" and i % 2 == 0 else v for i, v in enumerate(values)]
+        out.append(command + " ".join(f"{v:.5f}".rstrip("0").rstrip(".") for v in values))
     return "".join(out)
 
 
