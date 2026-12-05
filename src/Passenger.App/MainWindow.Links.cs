@@ -203,13 +203,20 @@ public partial class MainWindow
     private void BrowsePage(Uri page) => Browse(page, PageBrowsers.Of(settings.Browser));
 
     /// <summary>Opens an address in the person's browser: through the system's launcher as every link the IDE opens is, or
-    /// in the browser program a run names (<paramref name="browser"/>), started apart, which a window nobody sees never
-    /// starts. The browser is the person's, never ended with the IDE.</summary>
+    /// in the browser program a run names (<paramref name="browser"/>), started apart; a window nobody sees opens neither.
+    /// The browser is the person's, never ended with the IDE.</summary>
     public void Browse(Uri address, PageBrowser? browser)
     {
         UiThread.Check();
         browsed.Add(address);
-        IdeErrors.Observe(browser is null ? Launcher.LaunchUriAsync(address) : BrowseInAsync(address, browser));
+        if (browser is not null)
+        {
+            IdeErrors.Observe(BrowseInAsync(address, browser));
+        }
+        else if (!Unseen)
+        {
+            IdeErrors.Observe(Launcher.LaunchUriAsync(address));
+        }
     }
 
     /// <summary>Opens an address in a browser program, its command found off the window's thread (a name on the PATH as

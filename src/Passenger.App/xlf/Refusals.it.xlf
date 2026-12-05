@@ -1567,6 +1567,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Solo la persona chiude questa finestra, cosa che Passenger le chiede prima come indicano le Impostazioni (Conferma prima di chiudere): chiederglielo</target>
         <note>An attached agent's input closing a window that Settings' Confirm before closing asks the person about, or answering that question: the person closes it.</note>
       </trans-unit>
+      <trans-unit id="ReportIsThePersonsAt">
+        <source>Only the person reports a problem, in their own browser, where Passenger opens GitHub's new issue page filled in for them to read and submit: ask them to, with {place}</source>
+        <target state="new">Only the person reports a problem, in their own browser, where Passenger opens GitHub's new issue page filled in for them to read and submit: ask them to, with {place}</target>
+        <note>An agent's Report a Problem, by its ide_action or its input into Passenger's windows (IDE Internal Errors' Report): the page opens in the person's browser, in front of their windows; {place} is where Report a Problem is in the menus (Help | Report a Problem).</note>
+      </trans-unit>
       <trans-unit id="NothingFetched">
         <source>No branch of {remote} is fetched yet: Fetch reads them</source>
         <target state="translated" state-qualifier="leveraged-mt">Nessun ramo di {remote} è stato ancora recuperato: Recupera (fetch) li legge</target>

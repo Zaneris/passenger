@@ -36,13 +36,6 @@ public sealed class ErrorsPopup : UserControl
             Height = 220,
             Classes = { StyleClasses.Code },
         };
-        list.SelectionChanged += (_, _) =>
-        {
-            IdeError? chosen = list.SelectedItem as IdeError;
-            details.Text = chosen?.Details ?? string.Empty;
-            occurred[ShownWords.TextProperty] = chosen is null ? null : Occurred(chosen);
-        };
-        list.SelectedIndex = errors.Count - 1;
 
         Button clear = new() { [ShownWords.ContentProperty] = WindowWords.ClearAll };
         clear.Click += (_, _) =>
@@ -52,8 +45,25 @@ public sealed class ErrorsPopup : UserControl
         };
         Button log = new() { [ShownWords.ContentProperty] = ActionTitles.ShowLog(FileManager.Name) };
         log.Click += (_, _) => LogAsked?.Invoke(this, EventArgs.Empty);
+        Button report = new() { Name = ReportName, [ShownWords.ContentProperty] = WindowWords.ReportError, [ShownWords.TipProperty] = WindowWords.ReportErrorTip };
+        report.Click += (_, _) =>
+        {
+            if (list.SelectedItem is IdeError chosen)
+            {
+                ReportAsked?.Invoke(this, chosen);
+            }
+        };
         Button close = DialogFooter.Default(SharedWords.Close);
         close.Click += (_, _) => Done?.Invoke(this, EventArgs.Empty);
+        list.SelectionChanged += (_, _) =>
+        {
+            IdeError? chosen = list.SelectedItem as IdeError;
+            details.Text = chosen?.Details ?? string.Empty;
+            occurred[ShownWords.TextProperty] = chosen is null ? null : Occurred(chosen);
+            report.IsEnabled = chosen is not null;
+        };
+        list.SelectedIndex = errors.Count - 1;
+        report.IsEnabled = list.SelectedItem is not null;
         Content = new Border
         {
             Classes = { StyleClasses.Popup },
@@ -77,12 +87,18 @@ public sealed class ErrorsPopup : UserControl
                         Orientation = Orientation.Horizontal,
                         HorizontalAlignment = HorizontalAlignment.Right,
                         Spacing = Gaps.Normal,
-                        Children = { log, clear, close },
+                        Children = { log, report, clear, close },
                     },
                 },
             }, this, details),
         };
     }
+
+    /// <summary>The name of its Report button, which a screenshot's step clicks.</summary>
+    public const string ReportName = "ReportButton";
+
+    /// <summary>Report clicked, with the error chosen.</summary>
+    public event EventHandler<IdeError>? ReportAsked;
 
     /// <summary>Raised when the popup is done with, by Close or Clear All.</summary>
     public event EventHandler? Done;

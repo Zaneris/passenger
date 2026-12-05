@@ -392,6 +392,18 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
     <value>Clear All</value>
     <comment>The button of the popup of IDE Internal Errors that forgets them all.</comment>
   </data>
+  <data name="ReportError" xml:space="preserve">
+    <value>Report…</value>
+    <comment>The button of the popup of IDE Internal Errors that opens GitHub's new issue page for Passenger in the person's browser, filled in with the chosen error, for them to read, change and submit.</comment>
+  </data>
+  <data name="ReportErrorTip" xml:space="preserve">
+    <value>Opens GitHub's new issue page in your browser, filled in with this error and what Passenger runs on, for you to read, change and submit: nothing is sent until you do</value>
+    <comment>The tip of IDE Internal Errors' Report button.</comment>
+  </data>
+  <data name="ReportOpened" xml:space="preserve">
+    <value>GitHub's new issue page is open in your browser, filled in for you to read, change and submit</value>
+    <comment>The status bar once Report a Problem (Help's, or IDE Internal Errors' Report) has handed GitHub's new issue page, filled in, to the person's browser.</comment>
+  </data>
   <data name="ErrorTimes" xml:space="preserve">
     <value>{count, plural, one {# time} other {# times}}</value>
     <comment>Beside an error in the popup of IDE Internal Errors: how many times it came, shown only once it came more than once.</comment>

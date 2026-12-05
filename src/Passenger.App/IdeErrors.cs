@@ -230,6 +230,9 @@ public sealed record IdeError(DateTime At, string Kind, string Message, string D
     /// <see cref="Message"/> is then its English. Null for the exception's own message.</summary>
     public Words? Worded { get; init; }
 
+    /// <summary>Whether it ended the run before this one (<see cref="CrashFile"/>), rather than one the IDE caught and ran on.</summary>
+    public bool EndedRun { get; init; }
+
     public int Count { get; init; } = 1;
 
     public DateTime Last { get; init; } = At;

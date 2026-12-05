@@ -126,6 +126,9 @@ public static class AppActions
     public const string ReplaceInFiles = "app.replaceInFiles";
     public const string ShowSettings = "app.settings";
     public const string ShowLog = "app.showLog";
+
+    // GitHub's new issue page filled in, in the person's browser: no key of Rider's.
+    public const string ReportProblem = "app.reportProblem";
     public const string About = "app.about";
     public const string CheckForUpdates = "app.checkForUpdates";
     public const string RestartToUpdate = "app.restartToUpdate";

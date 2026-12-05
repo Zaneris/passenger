@@ -56,7 +56,128 @@ public sealed class IdeErrorsTests : IDisposable
         Flow.StepApart<IdeErrorsTests>("an error in what the Git menus Abort Merge set going is shown and logged as it happens and the merge stays", t => t.An_error_in_what_the_Git_menus_Abort_Merge_set_going_is_shown_and_logged_as_it_happens_and_the_merge_stays());
         Flow.StepApart<IdeErrorsTests>("an error in the question a file changed here and on disk asks is shown and logged as it happens and the disk keeps its text", t => t.An_error_in_the_question_a_file_changed_here_and_on_disk_asks_is_shown_and_logged_as_it_happens_and_the_disk_keeps_its_text());
         Flow.StepApart<IdeErrorsTests>("IDE Internal Errors is resized from its corner its details taking the height it gains", t => t.Ide_internal_errors_is_resized_from_its_corner_its_details_taking_the_height_it_gains());
+        Flow.StepApart<IdeErrorsTests>("Report in IDE Internal Errors and Helps Report a Problem open GitHubs new issue page filled in with nothing private and a long stack cut", t => t.Report_in_IDE_Internal_Errors_and_Helps_Report_a_Problem_open_GitHubs_new_issue_page_filled_in_with_nothing_private_and_a_long_stack_cut());
     }
+
+    /// <summary>Report in IDE Internal Errors opens GitHub's new issue page for Passenger in the person's browser filled in
+    /// with the chosen error, one caught now or the crash the last run ended on, and Help's Report a Problem with none: the
+    /// repository's form, the error's type and the method it was thrown in as the title, its exception and stack, and this
+    /// Passenger's facts, with no secret, open folder, home folder, user name or computer name in it, a stack too long for
+    /// the address cut where a line ends, saying so and naming the log; an agent's ide_action of it is refused (#2645).</summary>
+    private void Report_in_IDE_Internal_Errors_and_Helps_Report_a_Problem_open_GitHubs_new_issue_page_filled_in_with_nothing_private_and_a_long_stack_cut()
+    {
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        string secret = $"hunter2-{Guid.NewGuid():N}";
+        Exception ended = Ended($"A stand-in for what ended the last run, reading {Path.Combine(home, "notes.txt")}");
+        Directory.CreateDirectory(IdeErrors.LogFolder);
+        File.WriteAllText(Path.Combine(IdeErrors.LogFolder, CrashFile.Name), CrashText.Of(ended, DateTime.Now.AddMinutes(-1), 4242, Product.Version));
+        MainWindow window = new() { Width = 1200, Height = 900, StartsLanguageServer = false, SaysLastCrash = true, Unseen = false };
+        window.Show();
+        window.Start(LaunchOptions.Empty with { Folder = folder });
+        Ui.Settle();
+        string message = $"Could not read {Path.Combine(folder, "Shop", "Shop.csproj")} beside {Path.Combine(home, "Private", "plan.txt")} "
+            + $"as {Environment.UserName} on {Environment.MachineName} with password={secret}";
+        // Thrown on purpose, deep enough that its stack outgrows the address; cleared as the step ends.
+        Dispatcher.UIThread.Post(() => Deep(150, message));
+        Ui.Settle();
+        try
+        {
+            IdeError crash = Assert.Single(IdeErrors.Errors, e => e.EndedRun);
+            ErrorsPopup popup = window.ShowErrors();
+            Ui.Settle();
+            Button report = popup.GetVisualDescendants().OfType<Button>().Single(button => button.Name == ErrorsPopup.ReportName);
+            Ui.Click(report);
+            Ui.Settle();
+            (string? title, string body, Uri address) = Reported(window);
+            Assert.True(title == "IDE error: InvalidOperationException in IdeErrorsTests.Deep",
+                $"Report of an error caught in IdeErrorsTests.Deep was to title the issue by its type and that method; its title is {title}");
+            Assert.True(window.StatusEnglish == WindowWords.ReportOpened.English, $"Report said nothing of the page it opened; the status bar says {window.Status}");
+            string sep = Path.DirectorySeparatorChar.ToString();
+            Assert.True(body.Contains("**Now:** Passenger caught the error below and ran on.", StringComparison.Ordinal) && body.Contains("**The aim:**", StringComparison.Ordinal)
+                && body.Contains("**Done when:**", StringComparison.Ordinal) && body.Contains($"- Version: {Product.Version}", StringComparison.Ordinal)
+                && body.Contains($"Could not read {ReportPrivacy.FolderShown}{sep}Shop{sep}Shop.csproj beside ~{sep}Private{sep}plan.txt as {ReportPrivacy.UserShown} on {ReportPrivacy.ComputerShown} with password=", StringComparison.Ordinal),
+                $"Report of an error was to fill in the repository's form, its exception masked and the facts of this Passenger; it filled in:\n{body}");
+            Private(body, home, folder, secret);
+            Assert.True(address.AbsoluteUri.Length <= ProblemReport.Longest && body.Contains("The rest is cut here to fit GitHub's address:", StringComparison.Ordinal)
+                && body.Contains(Path.GetFileName(IdeErrors.LogPath), StringComparison.Ordinal) && body.Contains("at Passenger.Tests.IdeErrorsTests.Deep(", StringComparison.Ordinal),
+                $"Report of an error whose stack outgrows the address was to cut it, saying so and naming the log, in {ProblemReport.Longest} characters; it is {address.AbsoluteUri.Length}:\n{body}");
+
+            ListBox list = popup.GetVisualDescendants().OfType<ListBox>().Single();
+            Ui.Click((Control)list.ContainerFromItem(crash)!);
+            Ui.Click(report);
+            Ui.Settle();
+            (title, body, _) = Reported(window);
+            Assert.True(title == "Crash: InvalidOperationException in IdeErrorsTests.EndRun"
+                && body.Contains("**Now:** Passenger ended on the error below as it last ran.", StringComparison.Ordinal)
+                && body.Contains($"System.InvalidOperationException: A stand-in for what ended the last run, reading ~{sep}notes.txt\n   at Passenger.Tests.IdeErrorsTests.EndRun(", StringComparison.Ordinal)
+                && !body.Contains("ended on this error:", StringComparison.Ordinal) && !body.Contains("cut here", StringComparison.Ordinal),
+                $"Report of the crash the last run ended on was to give its type and place as the title and its exception whole, with no line of the crash's file before it; it was titled {title} and filled in:\n{body}");
+            Private(body, home, folder, secret);
+
+            window.Actions.Run(AppActions.ReportProblem);
+            Ui.Settle();
+            (title, body, _) = Reported(window);
+            Assert.True(title is null && body.Contains("**Now:** <!--", StringComparison.Ordinal) && !body.Contains("**The error:**", StringComparison.Ordinal)
+                && body.Contains("- Theme: ", StringComparison.Ordinal) && body.Contains("- Language: English (en)", StringComparison.Ordinal),
+                $"Help's Report a Problem was to leave the title and the form's words to the person, with no error and the facts of this Passenger; it was titled {title ?? "nothing"} and filled in:\n{body}");
+            Private(body, home, folder, secret);
+
+            int browsed = window.Browsed.Count;
+            Assert.True(window.Actions.RunForAgent(AppActions.ReportProblem)?.English == Refusals.ReportIsThePersons.English && window.Browsed.Count == browsed,
+                $"An agent's Report a Problem was to be refused as the person's, opening nothing; {window.Browsed.Count - browsed} pages were opened");
+        }
+        finally
+        {
+            IdeErrors.Clear();
+            window.Close();
+        }
+
+        static void Private(string body, string home, string folder, string secret)
+        {
+            string[] named = [.. ((string[])[Environment.UserName, Environment.MachineName, Path.GetFileName(folder)])
+                .Where(name => System.Text.RegularExpressions.Regex.IsMatch(body, $@"(?<![\w]){System.Text.RegularExpressions.Regex.Escape(name)}(?![\w])", System.Text.RegularExpressions.RegexOptions.IgnoreCase))];
+            Assert.True(named.Length == 0 && !body.Contains(secret, StringComparison.Ordinal) && !body.Contains(home, StringComparison.OrdinalIgnoreCase),
+                $"A report was to say nothing private, the user's or computer's name, the open folder, a secret or the home folder; it says {string.Join(", ", named)}:\n{body}");
+        }
+    }
+
+    /// <summary>The last page the window opened, as GitHub's new issue page reads its address: the title, null where none
+    /// is given, and the body.</summary>
+    private static (string? Title, string Body, Uri Address) Reported(MainWindow window)
+    {
+        Uri address = window.Browsed.LastOrDefault() ?? throw new Xunit.Sdk.XunitException("Report opened no page");
+        Assert.True(address.GetLeftPart(UriPartial.Path) == ProblemReport.NewIssue.AbsoluteUri, $"Report opened {address.AbsoluteUri}, not GitHub's new issue page");
+        Dictionary<string, string> asked = address.Query.TrimStart('?').Split('&').Select(part => part.Split('=', 2))
+            .ToDictionary(part => part[0], part => Uri.UnescapeDataString(part[1]));
+        return (asked.GetValueOrDefault("title"), asked.GetValueOrDefault("body") ?? string.Empty, address);
+    }
+
+    /// <summary>Throws from as deep a stack as asked.</summary>
+    private static void Deep(int depth, string message)
+    {
+        if (depth == 0)
+        {
+            throw new InvalidOperationException(message);
+        }
+        Deep(depth - 1, message);
+        GC.KeepAlive(message);
+    }
+
+    /// <summary>What stands in for an exception a run ended on, thrown by <see cref="EndRun"/> and caught, its stack short.</summary>
+    private static Exception Ended(string message)
+    {
+        try
+        {
+            EndRun(message);
+        }
+        catch (InvalidOperationException thrown)
+        {
+            return thrown;
+        }
+        throw new Xunit.Sdk.XunitException("EndRun returned without throwing");
+    }
+
+    private static void EndRun(string message) => throw new InvalidOperationException(message);
 
     /// <summary>IDE Internal Errors is resized from its frame's lower right corner as a window is: wider, and its details
     /// taller, so a long stack trace reads whole, never past the window nor smaller than it opened (#2293).</summary>

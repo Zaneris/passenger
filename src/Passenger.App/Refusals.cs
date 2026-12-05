@@ -166,6 +166,10 @@ public static partial class Refusals
     /// person's shell is theirs to change.</summary>
     public static Words CommandIsThePersons => CommandIsThePersonsOf(PassengerCommand.Name, PassengerCommand.AddPlace, PassengerCommand.RemovePlace);
 
+    /// <summary>An agent's Report a Problem, by its ide_action or its input: the page opens in the person's browser, in front of
+    /// their windows, for them to read and submit.</summary>
+    public static Words ReportIsThePersons => ReportIsThePersonsAt(MainMenu.PlaceOf("Help", ActionTitles.ReportProblem));
+
     /// <summary>An agent's own Passenger installs nothing: Install .NET SDK is the person's, in the banner or the Tools menu.</summary>
     public static Words AgentInstalls => AgentInstallsAt(MainMenu.PlaceOf("Tools", ActionTitles.InstallDotnetSdk));
 

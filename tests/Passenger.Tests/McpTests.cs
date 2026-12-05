@@ -2447,8 +2447,8 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>An agent's ide_actions with a query lists only the actions whose id, name or group holds it, where the whole
     /// list runs to hundreds of lines and tens of kilobytes; its ide_action of an action Passenger has not is refused naming
     /// ide_actions; and its own Passenger, which nobody is at, refuses its ide_action of an install, a change of the person's
-    /// shell PATH or passenger-ide command, or Restart to Update in the words a person's window refuses an agent's, never
-    /// taking them as the window's own.</summary>
+    /// shell PATH or passenger-ide command, Restart to Update or Report a Problem in the words a person's window refuses an
+    /// agent's, never taking them as the window's own.</summary>
     private async Task An_agents_ide_actions_narrow_by_its_query_and_ide_action_refuses_one_there_is_not_and_the_persons_own()
     {
         string folder = TestFolders.Create("mcp-actions-");
@@ -2468,7 +2468,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
             (AppActions.AddDotnetToPath, Refusals.AgentChangesPath.English), (AppActions.InstallWorkloads, Refusals.AgentInstallsMobile.English),
             (AppActions.InstallAndroidDependencies, Refusals.AgentInstallsMobile.English), (AppActions.RestartToUpdate, Refusals.RestartIsThePersons.English),
             (AppActions.AddCommand, Refusals.CommandIsThePersons.English), (AppActions.RemoveCommand, Refusals.CommandIsThePersons.English),
-            (AppActions.CloseSolution, Refusals.CloseSolutionIsThePersons.English)])
+            (AppActions.CloseSolution, Refusals.CloseSolutionIsThePersons.English), (AppActions.ReportProblem, Refusals.ReportIsThePersons.English)])
         {
             CallToolResult refused = await Result(client, McpTools.IdeAction, new() { ["action"] = action });
             Assert.True(refused.IsError == true && Text(refused).Contains(why, StringComparison.Ordinal),

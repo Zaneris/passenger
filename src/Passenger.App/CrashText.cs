@@ -34,6 +34,15 @@ public static partial class CrashText
         return new KeptCrash(at, type[(type.LastIndexOf('.') + 1)..], Said(message), text.Trim());
     }
 
+    /// <summary>The exception a crash's text keeps, as the runtime wrote it, without the line saying when and which run
+    /// ended on it.</summary>
+    public static string Thrown(string text)
+    {
+        string kept = text.ReplaceLineEndings("\n").Trim('\n');
+        int end = kept.IndexOf('\n');
+        return end > 0 && kept[..end].EndsWith(Ended, StringComparison.Ordinal) ? kept[(end + 1)..] : kept;
+    }
+
     /// <summary>What the window says of an exception a run before this one ended on.</summary>
     public static Words Said(string message) => message.Length > 0 ? LastRunEndedOn(Words.Verbatim(message)) : LastRunEnded;
 }

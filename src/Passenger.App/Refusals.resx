@@ -1263,6 +1263,10 @@
     <value>Only the person closes this window, which Passenger asks them about first as Settings says (Confirm before closing): ask them to</value>
     <comment>An attached agent's input closing a window that Settings' Confirm before closing asks the person about, or answering that question: the person closes it.</comment>
   </data>
+  <data name="ReportIsThePersonsAt" xml:space="preserve">
+    <value>Only the person reports a problem, in their own browser, where Passenger opens GitHub's new issue page filled in for them to read and submit: ask them to, with {place}</value>
+    <comment>An agent's Report a Problem, by its ide_action or its input into Passenger's windows (IDE Internal Errors' Report): the page opens in the person's browser, in front of their windows; {place} is where Report a Problem is in the menus (Help | Report a Problem).</comment>
+  </data>
   <data name="NothingFetched" xml:space="preserve">
     <value>No branch of {remote} is fetched yet: Fetch reads them</value>
     <comment>A remote's menu in the branch popup, with none of its branches fetched.</comment>
