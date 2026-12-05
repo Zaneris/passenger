@@ -695,6 +695,9 @@ public sealed class BranchesTests : IDisposable
         window.Perform(AppActions.Commit);
         Ui.Settle();
         Assert.StartsWith("Merge branch 'feature'", window.CommitView.Message, StringComparison.Ordinal);
+        // git amends no commit while the merge is under way, so Amend is greyed rather than left to fail at Commit.
+        Assert.False(window.CommitView.CanAmend, "Amend could be ticked during the merge, which git then refuses at Commit");
+        Assert.Equal("Merging feature into main: git amends no commit until it is committed or aborted", window.Vcs.WhyNotAmend?.English);
         window.Close();
     }
 

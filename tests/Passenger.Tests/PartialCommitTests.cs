@@ -67,10 +67,13 @@ public sealed class PartialCommitTests : IDisposable
             Assert.Null(row.CheckState);
             Assert.Contains(window.CommitView.GetVisualDescendants().OfType<CheckBox>(), b => ReferenceEquals(b.DataContext, row) && b.IsChecked is null);
             Assert.Null(window.CommitView.Rows.OfType<CommitGroup>().Single(g => g.Name == "Changes").IsChosen);
-            host.Close();
             window.CommitView.Message = "Only the first change";
             Assert.True(Ui.Landed(window.CommitView.CommitAsync(false), "the partial commit"), window.Status);
             Assert.Equal("ONE\ntwo\nthree\nfour\nfive\n", TestGit.Run(folder, "show", "HEAD:Notes.txt"));
+            // The diff left open is against the commit just made: the change left out alone differs.
+            Ui.Landed(() => view.Left.Document.Snapshot.ToString() == "ONE\ntwo\nthree\nfour\nfive\n" && view.Hunks.Count == 1,
+                "the open diff against the commit just made, with the change left out its one difference");
+            host.Close();
             Assert.Equal(After, File.ReadAllText(PathOf("Notes.txt")));
             Assert.Contains("Other.txt", TestGit.Run(folder, "diff", "--name-only"), StringComparison.Ordinal);
             Assert.Contains("Notes.txt", TestGit.Run(folder, "diff", "--name-only"), StringComparison.Ordinal);

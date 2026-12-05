@@ -1172,6 +1172,11 @@ Les bases de données que ses fichiers désignent</target>
         <target state="translated" state-qualifier="leveraged-mt">Choisissez d’abord une ligne</target>
         <note>Delete Rows with no row chosen in a table that may change.</note>
       </trans-unit>
+      <trans-unit id="NothingToPutBack">
+        <source>Every file is as it was then: nothing to put back</source>
+        <target state="translated" state-qualifier="leveraged-mt">Chaque fichier est tel qu'il était alors : rien à rétablir</target>
+        <note>Local History's Revert Selected and Later Changes on a folder's change set whose files are all now as they were before it.</note>
+      </trans-unit>
       <trans-unit id="UnderWay">
         <source>Already under way</source>
         <target state="translated" state-qualifier="leveraged-mt">Déjà en cours</target>

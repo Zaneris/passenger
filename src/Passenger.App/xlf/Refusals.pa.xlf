@@ -1172,6 +1172,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">ਪਹਿਲਾਂ ਇੱਕ ਕਤਾਰ ਚੁਣੋ</target>
         <note>Delete Rows with no row chosen in a table that may change.</note>
       </trans-unit>
+      <trans-unit id="NothingToPutBack">
+        <source>Every file is as it was then: nothing to put back</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਹਰ ਫ਼ਾਈਲ ਉਸੇ ਤਰ੍ਹਾਂ ਹੈ ਜਿਵੇਂ ਉਦੋਂ ਸੀ: ਵਾਪਸ ਲਿਆਉਣ ਲਈ ਕੁਝ ਨਹੀਂ</target>
+        <note>Local History's Revert Selected and Later Changes on a folder's change set whose files are all now as they were before it.</note>
+      </trans-unit>
       <trans-unit id="UnderWay">
         <source>Already under way</source>
         <target state="translated" state-qualifier="leveraged-mt">ਪਹਿਲਾਂ ਹੀ ਚੱਲ ਰਿਹਾ ਹੈ</target>

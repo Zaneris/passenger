@@ -593,10 +593,20 @@ public sealed class LocalHistoryTests : IDisposable
         Task reverting = history.RevertAsync();
         Ui.WaitFor(() => reverting.IsCompleted, "the revert");
         Assert.Equal(savedB, File.ReadAllText(b));
+        Ui.Landed(() => history.Files.Count == 0 && history.WhyNotRevert?.English == Refusals.NothingToPutBack.English,
+            "the deletion's revert greyed, saying why, once B.cs is back as it was then");
 
+        // Closed, each file chosen is borrowed for its diff and let go of as the next is chosen.
+        foreach (Passenger.App.Workspace.OpenDocument open in window.EditorArea.Documents.ToList())
+        {
+            window.EditorArea.Close(open);
+        }
         history.Select(history.Rows.First(r => r.Title.English == "Modify A.cs"));
         Ui.Landed(() => history.Files.Count == 2, "A.cs and B.cs changed since");
         Assert.Equal([(PathNames.Canonical(a), ChangeKind.Modified), (PathNames.Canonical(b), ChangeKind.Modified)], history.Files.Select(f => (f.Path, f.Kind)));
+        Ui.Landed(() => history.Diff?.Right.Document.Snapshot.ToString() == "sealed class A\n{\n}\n", "A.cs's diff");
+        history.SelectFile(history.Files[1]);
+        Ui.Landed(() => history.Diff?.Right.Document.Snapshot.ToString() == savedB, "B.cs's diff as it is chosen after A.cs, not A.cs's going taken for B.cs's");
         window.Close();
     }
 

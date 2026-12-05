@@ -1465,10 +1465,25 @@ public sealed partial class VcsTests : IDisposable
         string other = TestFolders.Create("git-other-");
         TestGit.Run(upstream, "init", "-q", "--bare");
         TestGit.Run(other, "init", "-q", "--bare");
-        Git("remote", "add", "upstream", upstream);
         Git("switch", "-q", "-c", "feature");
         MainWindow window = Open();
         Assert.Equal("feature", window.Vcs.Branch);
+
+        // With no remote yet nothing in the dialog clears the way, so it says why from the first.
+        PushDialog none = PushAsked(window);
+        Assert.Equal("The repository has no remote: Manage Remotes…, in the Git menu, adds one", none.Problem);
+        Assert.False(none.PushButton.IsEnabled || none.TrackBox.IsEnabled, "Push or its track box was offered with no remote to push to");
+        none.Close();
+        Ui.PumpUntil(() => window.PushWindow is null, "the Push dialog to close");
+        // Nor does Commit and Push commit with nowhere to push: the two go together or not at all.
+        File.WriteAllText(Path.Combine(folder, "Shop.cs"), Original.Replace("int count", "long count", StringComparison.Ordinal));
+        Ui.WaitFor(() => window.Vcs.Changes.Count == 1, "Shop.cs changed");
+        string head = Git("rev-parse", "HEAD");
+        CommitResult nowhere = Ui.Landed(window.Vcs.CommitAsync([.. window.Vcs.Changes], "Pushed nowhere", amend: false, push: true), "Commit and Push with no remote");
+        Assert.Equal((false, "No remote to push feature to: the repository has none"), (nowhere.Commit.Succeeded, nowhere.Commit.Said.English));
+        Assert.True(Git("rev-parse", "HEAD") == head, "Commit and Push committed with no remote to push to");
+        Git("checkout", "--", "Shop.cs");
+        Git("remote", "add", "upstream", upstream);
 
         PushDialog first = PushAsked(window);
         Assert.Equal("upstream", first.RemoteBox.SelectedItem);

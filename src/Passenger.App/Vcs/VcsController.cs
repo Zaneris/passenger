@@ -978,13 +978,18 @@ public sealed class VcsController : IDisposable
         return labels;
     }
 
+    /// <summary>Why the last commit cannot be amended now: git amends none while a merge or a cherry-pick is under way, until
+    /// it is committed or aborted; null where it can be.</summary>
+    public Words? WhyNotAmend => Merge.Operation is MergeOperation.Merge or MergeOperation.CherryPick ? VcsWords.AmendDuring(Merge.UnderWay ?? Words.Verbatim(string.Empty)) : null;
+
     /// <summary>Why a commit cannot be made of what is chosen (<paramref name="anyChosen"/>) with a message, in the order a
-    /// commit refuses: files in conflict, a rebase stopped for them, nothing chosen, a chosen file no commit takes, the
-    /// message empty; null when one can be made.</summary>
+    /// commit refuses: files in conflict, a rebase stopped for them, an amend git refuses, nothing chosen, a chosen file no
+    /// commit takes, the message empty; null when one can be made.</summary>
     public Words? WhyNotCommit(bool anyChosen, string message, bool amend, IReadOnlyList<FileChange>? chosen = null) =>
         Conflicts.Count > 0 ? Refusals.CommitWithConflicts
         // Stopped for conflicts, a commit of its own would go beside the rebase's; a step that stops it (an edit) asks for one.
         : Merge.Operation is MergeOperation.Rebase && Merge.Stop is null ? VcsWords.CommitDuringRebase(Merge.UnderWay ?? Words.Verbatim(string.Empty))
+        : amend && WhyNotAmend is { } noAmend ? noAmend
         // A merge's commit finishes it even when it changed no file (every conflict resolved as HEAD had it).
         : !anyChosen && !amend && !Merge.CommitsWhole ? Refusals.NoFilesChosenToCommit
         : chosen?.Select(c => c.Uncommittable).FirstOrDefault(why => why is not null) is { } uncommittable ? uncommittable
@@ -1007,6 +1012,11 @@ public sealed class VcsController : IDisposable
         if (((push ? WhyNotRemote : null) ?? WhyNotCommit(chosen.Count > 0, message, amend, chosen)) is { } refused)
         {
             return new CommitResult(Report(false, refused), null, null);
+        }
+        // With nowhere to push, nothing is committed: the commit and its push go together or not at all.
+        if (push && Upstream is null && Branch is { } pushed && (await repository.RemotesAsync()).Count == 0)
+        {
+            return new CommitResult(Report(false, VcsWords.NoRemoteToPush(Words.Verbatim(pushed))), null, null);
         }
         bool merging = Merge.CommitsWhole && !amend;
         if (Busy(Committing, VcsWords.CommittingFiles(chosen.Count), out Working? work) is { } underWay)

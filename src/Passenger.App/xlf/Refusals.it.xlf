@@ -1172,6 +1172,11 @@ I database indicati dai suoi file</target>
         <target state="translated" state-qualifier="leveraged-mt">Scegliere prima una riga</target>
         <note>Delete Rows with no row chosen in a table that may change.</note>
       </trans-unit>
+      <trans-unit id="NothingToPutBack">
+        <source>Every file is as it was then: nothing to put back</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ogni file è com'era allora: niente da ripristinare</target>
+        <note>Local History's Revert Selected and Later Changes on a folder's change set whose files are all now as they were before it.</note>
+      </trans-unit>
       <trans-unit id="UnderWay">
         <source>Already under way</source>
         <target state="translated" state-qualifier="leveraged-mt">Già in corso</target>

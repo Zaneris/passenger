@@ -199,7 +199,8 @@ public sealed class PushDialog : IdeWindow
     private PushPlan? Planned()
     {
         Words? why = WhyNot();
-        problem[ShownWords.TextProperty] = touched ? why : null;
+        // With no remote nothing in the dialog can clear the way, so it is said from the first.
+        problem[ShownWords.TextProperty] = touched || start.Remotes.Count == 0 ? why : null;
         PushButton.IsEnabled = why is null;
         ToolButtons.Grey(ForceButton, why ?? WhyNotForce());
         return why is null ? new PushPlan(start.Branch, Remote, RemoteBranch, Tracks && !TrackedAlready) : null;
@@ -223,8 +224,8 @@ public sealed class PushDialog : IdeWindow
     private void Lay()
     {
         bool trackedAlready = TrackedAlready;
-        track.IsEnabled = !trackedAlready;
-        Words there = Words.Verbatim($"{Remote}/{RemoteBranch}");
+        track.IsEnabled = !trackedAlready && start.Remotes.Count > 0;
+        Words there = Words.Verbatim(Remote.Length == 0 ? RemoteBranch : $"{Remote}/{RemoteBranch}");
         track[ShownWords.ContentProperty] = trackedAlready ? VcsWords.TracksAlready(Words.Verbatim(start.Branch), there) : VcsWords.TrackThere(there);
         PushPlan? plan = Planned();
         PushPreview? preview = plan is null ? null : looked.Preview;

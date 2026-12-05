@@ -38,6 +38,15 @@ public sealed class DiffView : DockPanel, IOwnKeys
     private readonly Button settings;
     private readonly Debounce rediff;
     private FileDiff shown;
+
+    /// <summary>The left side's text, the version compared with.</summary>
+    private readonly TextDocument head;
+
+    /// <summary>The last commit's text last given to <see cref="FollowHead"/>, so the same text given again costs nothing.</summary>
+    private string? headFollowed;
+
+    /// <summary>The last commit's text the left side shows, until the differences against it are shown.</summary>
+    private string? headTaking;
     private DiffHighlighting highlighting;
     private int comparing;
     private int wording;
@@ -66,7 +75,7 @@ public sealed class DiffView : DockPanel, IOwnKeys
         IsEditable = editable;
         NoFile = noFile;
         Left = new CodeEditor { IsReadOnly = true, ChangeBackgrounds = true };
-        TextDocument head = new(diff.Head);
+        head = new TextDocument(diff.Head);
         Left.Show(head, SelectionSet.Single(0), default);
         Right = new CodeEditor { IsReadOnly = !editable, ChangeBackgrounds = true };
         Right.Show(mine, SelectionSet.Single(0), default);
@@ -485,6 +494,24 @@ public sealed class DiffView : DockPanel, IOwnKeys
         }
     }
 
+    /// <summary>The last commit's text where HEAD moved (a commit, an amend, a checkout), its file's text in both: the left
+    /// side shows it, and the differences are worked out again against the file as it stands, off the window's thread.</summary>
+    public void FollowHead(string text)
+    {
+        if (away is not null || ReferenceEquals(text, headFollowed))
+        {
+            return;
+        }
+        headFollowed = text;
+        if (text == shown.Head)
+        {
+            return;
+        }
+        headTaking = text;
+        head.SetText(text, Left.Selections);
+        IdeErrors.Observe(CompareAsync());
+    }
+
     /// <summary>The copy is taking its text from disk, no edit of this view's.</summary>
     private bool taking;
 
@@ -644,20 +671,22 @@ public sealed class DiffView : DockPanel, IOwnKeys
         }
     }
 
-    /// <summary>Compares the file's text as it is now, off the window's thread, unless the differences shown are of it;
-    /// a newer text's answer wins.</summary>
+    /// <summary>Compares the file's text as it is now, off the window's thread, unless the differences shown are of it, with
+    /// the last commit's text taken anew where HEAD moved; a newer text's answer wins.</summary>
     private async Task CompareAsync()
     {
         TextSnapshot text = Right.Document.Snapshot;
         int generation = ++comparing;
-        if (ReferenceEquals(text, shown.Text))
+        string? taking = headTaking;
+        if (taking is null && ReferenceEquals(text, shown.Text))
         {
             return;
         }
         FileDiff from = shown;
-        FileDiff diff = await BackgroundWork.Run(() => from.Compare(text));
+        FileDiff diff = await BackgroundWork.Run(() => taking is null ? from.Compare(text) : FileDiff.Compare(taking, text).StoringBreaksAlike(from.BreaksStoredAlike));
         if (generation == comparing)
         {
+            headTaking = null;
             Show(diff);
         }
     }
