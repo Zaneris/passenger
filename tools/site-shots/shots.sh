@@ -614,7 +614,8 @@ scene() {
             # Passenger's own reading of a GDScript, no Godot running: a member's completion, Godot's warning in Problems.
             more_ready
             solution="$more_game" shot "$name" "$theme" --file rain_gauge.gd --caret 21:27 --click 319,59 --key "meta+6" \
-                --wait 1000 --drag 700,444,700,630 --wait 500 --key "meta+6" --key "control+SPACE" --wait 1500 ;;
+                --wait 1000 --drag 700,444,700,630 --wait 500 --key "meta+6" --key escape --key "control+SPACE" \
+                --wait 1500 ;;
         godot-shader)
             # A shader checked as Godot's compiler checks it, no Godot running: its error in Problems, TIME explained.
             more_ready
