@@ -87,10 +87,12 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   a person picks: a drop-down's list opening asked to bring its item into view, which scrolled the Properties list and
   handed the box to another row; a drop-down keeps that request to its own list (6ec52158c, 70cd7c409).
 - `ContainerRunsBytesTests`, CI 47411511400 (Linux report shard 2), at cc795b991: "A Compose run's build and log
-  allocated 227 bytes off the window's thread for each line of 10,000 more than of 1,000". **Cause not found**: on the
-  Mac it measured 273 bytes in a plain dotnet test run and passed under just test, where #1989's fix had left it at 153
-  (d8ab045a8), so a cost of about 100 bytes a line off the window's thread has come since; its allocations by type are
-  still to be read.
+  allocated 227 bytes off the window's thread for each line of 10,000 more than of 1,000". **The IDE**: the console's
+  own share was as #1989 left it (d8ab045a8), but the measure counts every thread but the window's, and since #2092
+  Lifeline's look each second at Passenger's groups, and its read of each child as it starts, made strings of each new
+  process's whole environment and, on macOS, a megabyte's room for it wherever the shared pool had none on the look's
+  thread: 0.96 to 3.57 MB in a run of ten seconds, a megabyte more in one run than the next. They now make 21 to 43 KB
+  a run, and the test measures 145 to 175 bytes a line on the Mac and the Ubuntu VM (51271055a, #2655).
 - CI 47411511400's Debug relay job (macOS 26), at cc795b991: "No cargo found (CARGO_HOME, ~/.cargo)". **Outside the code
   and Passenger's build**: GitHub's macOS 26 image installs rustup through Homebrew, its cargo on the PATH and none in
   ~/.cargo/bin, where src/Cargo.targets looked only in a cargo home, so the relays built nowhere and every macOS test
