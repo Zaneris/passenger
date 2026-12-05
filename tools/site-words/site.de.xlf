@@ -189,7 +189,7 @@
       </trans-unit>
       <trans-unit id="8233330a07a3">
         <source>Step back through a debug session to what led to the bug, see which code a stop won't run, change the code while it runs, on your machine or a phone, see where the time and memory go, query and edit your databases, and design your windows as you type. Your coding agent can use all of it too.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gehe in einer Debugsitzung zurück bis zur Ursache des Fehlers, sieh, welchen Code ein Halt nicht ausführen wird, ändere Code im laufenden Programm – auf deinem Rechner oder einem Smartphone –, finde heraus, wohin Zeit und Speicher gehen, frage deine Datenbanken ab und bearbeite sie, und gestalte deine Fenster schon beim Tippen. Auch dein Coding-Agent kann all das nutzen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Geh in einer Debugsitzung zurück bis zu dem, was zum Fehler geführt hat, und sieh, welchen Code ein Halt nicht ausführen wird. Ändere den Code, während er läuft, auf deinem Rechner oder auf dem Handy. Du siehst, wohin Zeit und Speicher gehen, fragst deine Datenbanken ab und bearbeitest sie, und deine Fenster gestaltest du beim Tippen. Dein Coding-Agent kann das alles auch.</target>
         <note>index: p 1</note>
       </trans-unit>
       <trans-unit id="11506c59ef23">
@@ -229,7 +229,7 @@
       </trans-unit>
       <trans-unit id="c0949f891147">
         <source>Nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so whenever it stops, Step Back and Step Forward walk the moments that led there: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an unhandled exception, its card's Step Back to the Throw goes straight to where it was thrown.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nichts einzurichten und nichts, an das man denken müsste: Jedes Programm, das du debuggst, zeichnet beim Laufen auf, sodass „Schritt zurück“ und „Schritt vor“ bei jedem Halt durch die Momente führen, die dorthin geführt haben: jeder Aufruf deines Codes mit Argumenten und Rückgabewert, async-Methoden über Threads hinweg verfolgt, die Werte neben dem Code, wie sie damals waren. Hält es bei einer unbehandelten Ausnahme, führt „Schritt zurück zum Auslösen“ auf ihrer Karte direkt dorthin, wo sie ausgelöst wurde.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nichts einzurichten und nichts, woran du denken musst: Jedes Programm, das du debuggst, zeichnet beim Laufen auf. Hält es an, gehen „Schritt zurück“ und „Schritt vor“ durch die Momente, die dorthin geführt haben: jeder Aufruf deines Codes mit Argumenten und Rückgabewert, async-Methoden über Threads hinweg, die Werte neben dem Code, wie sie damals waren. Hält es bei einer unbehandelten Ausnahme, bringt dich „Schritt zurück zum Auslösen“ auf ihrer Karte direkt dorthin, wo sie ausgelöst wurde.</target>
         <note>index: p 6</note>
       </trans-unit>
       <trans-unit id="ffb835999a9e">
@@ -549,7 +549,7 @@
       </trans-unit>
       <trans-unit id="a90ce9808887">
         <source>From .NET 11, .NET MAUI, Android and iOS apps run on CoreCLR, the runtime Passenger's own debugger is built for. Choose where the app runs beside the run configuration, and Run, Debug and Hot Reload work there as they do on the desktop.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ab .NET 11 laufen .NET MAUI-, Android- und iOS-Apps auf CoreCLR, der Runtime, für die der Debugger von Passenger gebaut ist. Wähle neben der Ausführungskonfiguration, wo die App läuft – Ausführen, Debuggen und Hot Reload funktionieren dort wie auf dem Desktop.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ab .NET 11 laufen .NET MAUI-, Android- und iOS-Apps auf CoreCLR, der Runtime, für die der Debugger von Passenger gebaut ist. Wo die App läuft, wählst du neben der Ausführungskonfiguration. Ausführen, Debuggen und Hot Reload funktionieren dort wie auf dem Desktop.</target>
         <note>index: p 20</note>
       </trans-unit>
       <trans-unit id="0b55b1e63101">
@@ -564,7 +564,7 @@
       </trans-unit>
       <trans-unit id="c14ac811cfbf">
         <source>An Android device or emulator, an iOS simulator on a Mac, or the Mac itself for Mac Catalyst: Run installs and starts the app there, its log in the Run window, and a .NET 11 device test project's tests run and debug there, each result in the Tests window. A MAUI app opened on Windows runs its Windows head from the same chooser.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Android-Gerät oder -Emulator, ein iOS-Simulator auf dem Mac oder der Mac selbst für Mac Catalyst: „Ausführen“ installiert und startet die App dort, ihr Protokoll im Fenster „Ausführen“, und die Tests eines .NET 11-Gerätetestprojekts laufen und debuggen dort, jedes Ergebnis im Fenster „Tests“. Eine unter Windows geöffnete MAUI-App führt ihr Windows-Ziel über dieselbe Auswahl aus.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ein Android-Gerät oder -Emulator, ein iOS-Simulator auf dem Mac oder der Mac selbst für Mac Catalyst: „Ausführen“ installiert und startet die App dort, ihr Protokoll steht im Fenster „Ausführen“. Auch die Tests eines .NET 11-Gerätetestprojekts laufen und debuggen dort, jedes Ergebnis im Fenster „Tests“. Öffnest du eine MAUI-App unter Windows, startet dieselbe Auswahl ihr Windows-Ziel.</target>
         <note>index: p 21</note>
       </trans-unit>
       <trans-unit id="f633c84dc024">
@@ -614,7 +614,7 @@
       </trans-unit>
       <trans-unit id="443c1d94b32e">
         <source>A missing workload, Android SDK, JDK or simulator runtime is said and installed, New Project lists the mobile templates, and a .NET 10 app is told each edit it needs for .NET 11, made in one step you can undo.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein fehlender Workload, ein fehlendes Android SDK, JDK oder eine fehlende Simulator-Runtime wird benannt und installiert, „Neues Projekt“ listet die mobilen Vorlagen, und eine .NET 10-App erfährt jede Änderung, die sie für .NET 11 braucht – erledigt in einem Schritt, den du rückgängig machen kannst.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Fehlt eine Workload, das Android SDK, ein JDK oder eine Simulator-Runtime, sagt Passenger das und installiert es. „Neues Projekt“ listet die mobilen Vorlagen. Einer .NET 10-App nennt Passenger jede Änderung, die sie für .NET 11 braucht, und macht sie in einem Schritt, den du rückgängig machen kannst.</target>
         <note>index: p 26</note>
       </trans-unit>
       <trans-unit id="1d48893335f3">
@@ -634,7 +634,7 @@
       </trans-unit>
       <trans-unit id="3860fe347151">
         <source>Code compiled with .NET 11's runtime async debugs as you wrote it: Step Over an &lt;code&gt;await&lt;/code&gt; stops on the method's next line once it goes on, whichever thread it goes on, and Step Out stops in the caller that awaited it, showing the value the method returned.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mit dem Runtime-Async von .NET 11 kompilierter Code debuggt sich so, wie du ihn geschrieben hast: „Prozedurschritt“ über ein &lt;code&gt;await&lt;/code&gt; hält in der nächsten Zeile der Methode, sobald es weitergeht, auf welchem Thread auch immer, und „Ausführen bis Rücksprung“ hält im Aufrufer, der darauf gewartet hat, und zeigt den Rückgabewert der Methode.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Mit dem Runtime-Async von .NET 11 kompilierter Code debuggt sich so, wie du ihn geschrieben hast: „Prozedurschritt“ über ein &lt;code&gt;await&lt;/code&gt; hält in der nächsten Zeile der Methode, sobald sie weiterläuft, egal auf welchem Thread. „Ausführen bis Rücksprung“ hält im Aufrufer, der darauf gewartet hat, und zeigt den Rückgabewert der Methode.</target>
         <note>index: p 28</note>
       </trans-unit>
       <trans-unit id="c6af52fce48e">
@@ -684,7 +684,7 @@
       </trans-unit>
       <trans-unit id="4e516f4834b0">
         <source>Open a .NET 11 project on a machine without its SDK and Passenger says so and offers to install it into your own folder, used at once by Passenger, its terminal and what it starts.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Öffne ein .NET 11-Projekt auf einem Rechner ohne passendes SDK, sagt Passenger das und bietet an, es in deinen eigenen Ordner zu installieren – sofort genutzt von Passenger, seinem Terminal und allem, was es startet.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Fehlt auf deinem Rechner das SDK für ein .NET 11-Projekt, sagt Passenger das beim Öffnen und bietet an, es in deinen eigenen Ordner zu installieren. Passenger, sein Terminal und alles, was es startet, nutzen es sofort.</target>
         <note>index: p 33</note>
       </trans-unit>
       <trans-unit id="51996fb9ea6b">
@@ -704,7 +704,7 @@
       </trans-unit>
       <trans-unit id="bf7a18355ed0">
         <source>Step back through the moments that led to a stop, recorded as every program you debug runs, and see the code a stop won't run with the values its locals will take.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gehe durch die Momente zurück, die zu einem Halt geführt haben, aufgezeichnet, während jedes Programm läuft, das du debuggst – und sieh den Code, den ein Halt nicht ausführen wird, mit den Werten, die die lokalen Variablen annehmen werden.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Geh zurück durch die Momente, die zu einem Halt geführt haben: Jedes Programm, das du debuggst, zeichnet sie beim Laufen auf. Und du siehst den Code, den ein Halt nicht ausführen wird, mit den Werten, die die lokalen Variablen annehmen werden.</target>
         <note>index: p 36</note>
       </trans-unit>
       <trans-unit id="bcb332381fc0">
@@ -724,7 +724,7 @@
       </trans-unit>
       <trans-unit id="3e543d8a6929">
         <source>Edit the code, paused or running, and Hot Reload puts it in the program. An edit it can't apply is listed with why, and by default the program restarts to take it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bearbeite den Code, angehalten oder laufend, und Hot Reload bringt ihn ins Programm. Eine Änderung, die sich nicht anwenden lässt, wird mit Begründung aufgeführt, und standardmäßig startet das Programm neu, um sie zu übernehmen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ändere den Code, ob angehalten oder laufend, und Hot Reload bringt die Änderung ins Programm. Lässt sich eine Änderung nicht anwenden, steht sie mit dem Grund in der Liste, und standardmäßig startet das Programm neu, um sie zu übernehmen.</target>
         <note>index: p 38</note>
       </trans-unit>
       <trans-unit id="a1a80e315f29">
@@ -744,7 +744,7 @@
       </trans-unit>
       <trans-unit id="30ee91c7f110">
         <source>A .NET program already running, in a container too, and on a Mac with nothing to set up. Several programs debug at once, a tab each, 32-bit ones on Windows too, and with Just My Code off you step into a library's code, from Source Link or decompiled.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein bereits laufendes .NET-Programm, auch in einem Container, und auf dem Mac ganz ohne Einrichtung. Mehrere Programme lassen sich gleichzeitig debuggen, jedes in einer eigenen Registerkarte, unter Windows auch 32-Bit-Programme, und mit ausgeschaltetem „Nur eigenen Code“ steigst du in den Code einer Bibliothek ein, über Source Link oder dekompiliert.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ein .NET-Programm, das schon läuft, auch in einem Container, und auf dem Mac ganz ohne Einrichtung. Mehrere Programme debuggst du gleichzeitig, jedes in einer eigenen Registerkarte, unter Windows auch 32-Bit-Programme. Mit ausgeschaltetem „Nur eigenen Code“ steigst du in den Code einer Bibliothek ein, über Source Link oder dekompiliert.</target>
         <note>index: p 40</note>
       </trans-unit>
       <trans-unit id="c572d2f6eccc">
@@ -764,12 +764,12 @@
       </trans-unit>
       <trans-unit id="2b8f5a294541">
         <source>Debug a Blazor Web App and its server stops in one tab while its WebAssembly components stop in the browser in the tab beside it: breakpoints, stepping, Variables, watches and the hover card, under Aspire and in containers too.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Debugge eine Blazor Web App: Dein Server hält in einer Registerkarte, ihre WebAssembly-Komponenten halten im Browser in der Registerkarte daneben – mit Haltepunkten, Schritten, Variablen, Überwachungen und Hover-Karte, auch unter Aspire und in Containern.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Debuggst du eine Blazor Web App, hält ihr Server in einer Registerkarte und ihre WebAssembly-Komponenten halten im Browser in der Registerkarte daneben: mit Haltepunkten, Schritten, Variablen, Überwachungen und Hover-Karte, auch unter Aspire und in Containern.</target>
         <note>index: p 42</note>
       </trans-unit>
       <trans-unit id="5d6a5e5a7494">
         <source>With Hot Reload a component's edit shows at once and a saved stylesheet applies in place, the page kept up. The page opens in Chrome, Edge, Chromium or Brave, on a profile of Passenger's own.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mit Hot Reload erscheint die Änderung an einer Komponente sofort, und ein gespeichertes Stylesheet wird direkt angewendet, ohne dass die Seite neu lädt. Die Seite öffnet sich in Chrome, Edge, Chromium oder Brave, in einem eigenen Profil von Passenger.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Mit Hot Reload erscheint die Änderung an einer Komponente sofort, und ein gespeichertes Stylesheet greift direkt, ohne dass die Seite neu lädt. Die Seite öffnet sich in Chrome, Edge, Chromium oder Brave, in einem eigenen Profil von Passenger.</target>
         <note>index: p 43</note>
       </trans-unit>
       <trans-unit id="2567786c321b">
@@ -824,7 +824,7 @@
       </trans-unit>
       <trans-unit id="19f6f5357eac">
         <source>Passenger is built with Avalonia, and it gives XAML the help C# gets, from the project's own assemblies and the framework's own compiler and previewer, for Avalonia, WPF, WinUI and .NET MAUI alike, and Windows Forms gets a designer of its own. &lt;a href="/designers"&gt;The designers in depth&lt;/a&gt;.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger ist mit Avalonia gebaut und gibt XAML dieselbe Hilfe wie C#, aus den eigenen Assemblys des Projekts und mit dem Compiler und der Vorschau des Frameworks selbst – für Avalonia, WPF, WinUI und .NET MAUI gleichermaßen; Windows Forms bekommt einen eigenen Designer. &lt;a href="/designers"&gt;Die Designer im Detail&lt;/a&gt;.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ist mit Avalonia gebaut und gibt XAML dieselbe Hilfe wie C#: aus den eigenen Assemblys des Projekts, mit dem Compiler und der Vorschau des Frameworks selbst, für Avalonia, WPF, WinUI und .NET MAUI gleichermaßen. Windows Forms bekommt einen eigenen Designer. &lt;a href="/designers"&gt;Die Designer im Detail&lt;/a&gt;.</target>
         <note>index: p 48</note>
       </trans-unit>
       <trans-unit id="a7b7971e17a5">
@@ -834,12 +834,12 @@
       </trans-unit>
       <trans-unit id="6b691c909110">
         <source>Completion of controls, properties, values, resources, selectors and binding paths, checked against &lt;code&gt;x:DataType&lt;/code&gt; or WPF's design-time data context, the XAML compiler's errors on their lines, and a missing property, command or converter made from where it is used. A rename reaches across C# and XAML, either way.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vervollständigung von Steuerelementen, Eigenschaften, Werten, Ressourcen, Selektoren und Bindungspfaden, geprüft gegen &lt;code&gt;x:DataType&lt;/code&gt; oder den Entwurfszeit-Datenkontext von WPF, die Fehler des XAML-Compilers an ihren Zeilen, und eine fehlende Eigenschaft, ein fehlender Befehl oder Konverter, erzeugt an der Stelle, wo er verwendet wird. Eine Umbenennung reicht über C# und XAML hinweg, in beide Richtungen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vervollständigung von Steuerelementen, Eigenschaften, Werten, Ressourcen, Selektoren und Bindungspfaden, geprüft gegen &lt;code&gt;x:DataType&lt;/code&gt; oder den Entwurfszeit-Datenkontext von WPF. Die Fehler des XAML-Compilers stehen an ihren Zeilen, und eine fehlende Eigenschaft, ein fehlender Befehl oder Konverter entsteht dort, wo er verwendet wird. Eine Umbenennung reicht über C# und XAML hinweg, in beide Richtungen.</target>
         <note>index: p 49</note>
       </trans-unit>
       <trans-unit id="6f480ffe3a9c">
         <source>XAML Preview draws the file beside it as you type (WPF's on Windows), and the XAML workspace sets the file, its preview and the running app's tree side by side, one selection across the three.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die XAML-Vorschau zeichnet die Datei daneben, während du tippst (die von WPF unter Windows), und der XAML-Arbeitsbereich stellt Datei, Vorschau und die Struktur der laufenden App nebeneinander, eine Auswahl über alle drei.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die XAML-Vorschau zeichnet die Datei daneben, während du tippst (die von WPF unter Windows). Der XAML-Arbeitsbereich stellt Datei, Vorschau und die Struktur der laufenden App nebeneinander, mit einer Auswahl über alle drei.</target>
         <note>index: p 50</note>
       </trans-unit>
       <trans-unit id="325feda2c3ee">
@@ -849,12 +849,12 @@
       </trans-unit>
       <trans-unit id="6ce684a20261">
         <source>Debug an Avalonia app, or a WPF app on Windows, and the Live Visual Tree shows its controls as they are, each property with where its value came from and each style with why it applies or not. In Avalonia the XAML shows each binding's value after its line, and a breakpoint goes on an element.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Debugge eine Avalonia-App oder unter Windows eine WPF-App, und die Visuelle Livestruktur zeigt ihre Steuerelemente, wie sie sind: jede Eigenschaft mit der Herkunft ihres Werts und jeden Stil mit dem Grund, warum er greift oder nicht. In Avalonia zeigt das XAML den Wert jeder Bindung hinter ihrer Zeile, und ein Haltepunkt lässt sich auf ein Element setzen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Debuggst du eine Avalonia-App oder unter Windows eine WPF-App, zeigt die Visuelle Livestruktur ihre Steuerelemente, wie sie sind: jede Eigenschaft mit der Herkunft ihres Werts und jeden Stil mit dem Grund, warum er greift oder nicht. In Avalonia zeigt das XAML den Wert jeder Bindung hinter ihrer Zeile, und ein Haltepunkt lässt sich auf ein Element setzen.</target>
         <note>index: p 51</note>
       </trans-unit>
       <trans-unit id="65bab931f5fa">
         <source>Save a XAML file and XAML Hot Reload puts it in the running Avalonia, WPF or MAUI app. A binding that fails is a row in Problems with a fix, and can stop the debugger like an exception, and a breakpoint in a MAUI or WPF page's XAML stops where its element is made.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Speichere eine XAML-Datei, und XAML Hot Reload bringt sie in die laufende Avalonia-, WPF- oder MAUI-App. Eine fehlschlagende Bindung wird zu einer Zeile in „Probleme“ mit Korrektur und kann den Debugger wie eine Ausnahme anhalten, und ein Haltepunkt im XAML einer MAUI- oder WPF-Seite hält dort, wo sein Element erzeugt wird.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Speicherst du eine XAML-Datei, bringt XAML Hot Reload sie in die laufende Avalonia-, WPF- oder MAUI-App. Eine fehlschlagende Bindung wird zu einer Zeile in „Probleme“ mit Korrektur und kann den Debugger wie eine Ausnahme anhalten. Ein Haltepunkt im XAML einer MAUI- oder WPF-Seite hält dort, wo sein Element erzeugt wird.</target>
         <note>index: p 52</note>
       </trans-unit>
       <trans-unit id="466711811952">
@@ -879,7 +879,7 @@
       </trans-unit>
       <trans-unit id="0715424d6a85">
         <source>When the program is an Avalonia app, a Godot game, or a WPF app on Windows, the agent sees it as a person testing it would: a picture of each window or frame, the tree of its controls or nodes, and clicks, typing and keys, which never take your focus or move your pointer.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ist das Programm eine Avalonia-App, ein Godot-Spiel oder unter Windows eine WPF-App, sieht der Agent es so, wie ein Mensch beim Testen: ein Bild jedes Fensters oder Frames, die Struktur seiner Steuerelemente oder Knoten, dazu Klicks, Eingaben und Tasten – ohne dir je den Fokus zu nehmen oder deinen Mauszeiger zu bewegen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ist das Programm eine Avalonia-App, ein Godot-Spiel oder unter Windows eine WPF-App, sieht der Agent es so, wie ein Mensch es beim Testen sieht: ein Bild jedes Fensters oder Frames, die Struktur seiner Steuerelemente oder Knoten, dazu Klicks, Eingaben und Tasten. Dabei nimmt er dir nie den Fokus und bewegt nie deinen Mauszeiger.</target>
         <note>index: p 55</note>
       </trans-unit>
       <trans-unit id="b002e5a6e218">
@@ -889,7 +889,7 @@
       </trans-unit>
       <trans-unit id="b4a9a2e72fe1">
         <source>It finds where things are declared and used, renames, fixes and formats as the IDE does, builds, runs and tests, debugs and profiles, starts a compose service or an Aspire resource, and changes scenes in your Godot editor, each change one step of Godot's Undo. On your own window it asks you first.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Er findet, wo etwas deklariert und verwendet wird, benennt um, korrigiert und formatiert wie die IDE, erstellt, führt aus und testet, debuggt und untersucht mit dem Profiler, startet einen Compose-Dienst oder eine Aspire-Ressource und ändert Szenen in deinem Godot-Editor, jede Änderung ein Schritt von Godots Rückgängig. In deinem eigenen Fenster fragt er dich zuerst.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Er findet, wo etwas deklariert und verwendet wird, und benennt um, korrigiert und formatiert wie die IDE. Er erstellt, führt aus und testet, debuggt und untersucht mit dem Profiler, startet einen Compose-Dienst oder eine Aspire-Ressource und ändert Szenen in deinem Godot-Editor, jede Änderung ein Schritt von Godots Rückgängig. In deinem eigenen Fenster fragt er dich vorher.</target>
         <note>index: p 56</note>
       </trans-unit>
       <trans-unit id="d9b036b2566e">
@@ -924,7 +924,7 @@
       </trans-unit>
       <trans-unit id="4cdf14681c10">
         <source>The Requests window lists each request a running app serves, and the database commands it ran, with their times and rows. A command run again for every row (an N+1) or a slow one is marked, and a request opens at its handler, or at the exception that ended it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Fenster „Anforderungen“ listet jede Anforderung, die eine laufende App bedient, und die Datenbankbefehle dazu, mit Dauer und Zeilen. Ein Befehl, der für jede Zeile erneut läuft (ein N+1), oder ein langsamer wird markiert, und eine Anforderung öffnet sich an ihrem Handler oder an der Ausnahme, die sie beendet hat.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Das Fenster „Anforderungen“ listet jede Anforderung, die eine laufende App bedient, und die Datenbankbefehle dazu, mit Dauer und Zeilen. Ein Befehl, der für jede Zeile erneut läuft (ein N+1), oder ein langsamer ist markiert. Eine Anforderung öffnet sich an ihrem Handler oder an der Ausnahme, die sie beendet hat.</target>
         <note>index: p 59</note>
       </trans-unit>
       <trans-unit id="87fdfaa23f6f">
@@ -954,7 +954,7 @@
       </trans-unit>
       <trans-unit id="9ef293386331">
         <source>The Migrations window lists each context's migrations and whether the database has them: add, remove, update, script and bundle. Before &lt;code&gt;dotnet&amp;nbsp;ef&lt;/code&gt; runs it finds what would stop it (the tool missing or of another version, the Design package, a provider behind) and offers the fix. Each action runs in the environment you choose, Staging or Production among them, and during a compose run or an AppHost it works on the database that run uses.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Fenster „Migrationen“ listet die Migrationen jedes Kontexts und ob die Datenbank sie hat: hinzufügen, entfernen, aktualisieren, als Skript ausgeben und bündeln. Bevor &lt;code&gt;dotnet&amp;nbsp;ef&lt;/code&gt; läuft, findet es, was es aufhalten würde (das Tool fehlt oder hat eine andere Version, das Design-Paket, ein veralteter Anbieter), und bietet die Korrektur an. Jede Aktion läuft in der Umgebung deiner Wahl, darunter Staging oder Production, und während eines Compose-Laufs oder eines AppHosts arbeitet es mit der Datenbank, die dieser Lauf nutzt.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Das Fenster „Migrationen“ listet die Migrationen jedes Kontexts und ob die Datenbank sie hat: hinzufügen, entfernen, aktualisieren, als Skript ausgeben und bündeln. Bevor &lt;code&gt;dotnet&amp;nbsp;ef&lt;/code&gt; läuft, findet es, was es aufhalten würde (das Tool fehlt oder hat eine andere Version, das Design-Paket, ein veralteter Anbieter), und bietet die Korrektur an. Jede Aktion läuft in der Umgebung deiner Wahl, auch Staging oder Production. Während eines Compose-Laufs oder eines AppHosts arbeitet es mit der Datenbank, die dieser Lauf nutzt.</target>
         <note>index: p 62</note>
       </trans-unit>
       <trans-unit id="35d427b2d3ab">
@@ -974,7 +974,7 @@
       </trans-unit>
       <trans-unit id="83f5291586e2">
         <source>Turn on Collect logs and traces and a project's run shows its OpenTelemetry logs and traces beside its console. &lt;code&gt;appsettings.json&lt;/code&gt; and user secrets complete the keys your code reads, and a stopped EF Core query shows its SQL in the debugger.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schalte „Protokolle und Traces sammeln“ ein, und der Lauf eines Projekts zeigt seine OpenTelemetry-Protokolle und -Traces neben seiner Konsole. &lt;code&gt;appsettings.json&lt;/code&gt; und Benutzergeheimnisse vervollständigen die Schlüssel, die dein Code liest, und eine angehaltene EF Core-Abfrage zeigt ihr SQL im Debugger.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Mit „Protokolle und Traces sammeln“ zeigt der Lauf eines Projekts seine OpenTelemetry-Protokolle und -Traces neben seiner Konsole. &lt;code&gt;appsettings.json&lt;/code&gt; und Benutzergeheimnisse vervollständigen die Schlüssel, die dein Code liest, und eine angehaltene EF Core-Abfrage zeigt ihr SQL im Debugger.</target>
         <note>index: p 64</note>
       </trans-unit>
       <trans-unit id="15088712b71e">
@@ -999,7 +999,7 @@
       </trans-unit>
       <trans-unit id="f2ef6025408a">
         <source>Debug holds each .NET service at its start, attaches inside its container and lets it go, so a breakpoint in &lt;code&gt;Main&lt;/code&gt; stops. Each service gets a Debug tab with its log as its console, and Hot Reload reaches them all. A code change needs no image rebuild, and Rerun restarts only the services whose build changed.</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Debuggen“ hält jeden .NET-Dienst bei seinem Start an, hängt sich in seinem Container an und lässt ihn weiterlaufen, sodass ein Haltepunkt in &lt;code&gt;Main&lt;/code&gt; greift. Jeder Dienst bekommt eine Debug-Registerkarte mit seinem Protokoll als Konsole, und Hot Reload erreicht sie alle. Eine Codeänderung braucht keinen Image-Neubau, und „Erneut ausführen“ startet nur die Dienste neu, deren Build sich geändert hat.</target>
+        <target state="translated" state-qualifier="leveraged-mt">„Debuggen“ hält jeden .NET-Dienst bei seinem Start an, hängt sich in seinem Container an und lässt ihn weiterlaufen. So greift auch ein Haltepunkt in &lt;code&gt;Main&lt;/code&gt;. Jeder Dienst bekommt eine Debug-Registerkarte mit seinem Protokoll als Konsole, und Hot Reload erreicht sie alle. Eine Codeänderung braucht keinen Image-Neubau, und „Erneut ausführen“ startet nur die Dienste neu, deren Build sich geändert hat.</target>
         <note>index: p 67</note>
       </trans-unit>
       <trans-unit id="07fb622b1366">
@@ -1009,7 +1009,7 @@
       </trans-unit>
       <trans-unit id="eb0784a9d208">
         <source>Run or debug an AppHost and Aspire asks Passenger to start each project. The Aspire window shows its resources, their consoles, logs and traces, charts each one's metrics and draws the AppHost as a graph, and its code help checks every connection string against the AppHost.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Führe einen AppHost aus oder debugge ihn, und Aspire bittet Passenger, jedes Projekt zu starten. Das Fenster „Aspire“ zeigt seine Ressourcen mit Konsolen, Protokollen und Traces, stellt die Metriken jeder Ressource als Diagramm dar und zeichnet den AppHost als Graph, und die Codehilfe prüft jede Verbindungszeichenfolge gegen den AppHost.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Führst du einen AppHost aus oder debuggst ihn, bittet Aspire Passenger, jedes Projekt zu starten. Das Fenster „Aspire“ zeigt seine Ressourcen mit Konsolen, Protokollen und Traces, stellt die Metriken jeder Ressource als Diagramm dar und zeichnet den AppHost als Graph. Die Codehilfe prüft jede Verbindungszeichenfolge gegen den AppHost.</target>
         <note>index: p 68</note>
       </trans-unit>
       <trans-unit id="54b6fcb7dd0c">
@@ -1049,7 +1049,7 @@
       </trans-unit>
       <trans-unit id="e1430c978f56">
         <source>Each &lt;code&gt;${VAR}&lt;/code&gt; shown as it comes out, names completed, renamed and checked, and a connection string a service never gets warned of, with its fix.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Jedes &lt;code&gt;${VAR}&lt;/code&gt; so angezeigt, wie es aufgelöst wird, Namen vervollständigt, umbenannt und geprüft, und eine Verbindungszeichenfolge, die ein Dienst nie bekommt, mit Warnung und Korrektur.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Jedes &lt;code&gt;${VAR}&lt;/code&gt; so angezeigt, wie es aufgelöst wird, Namen vervollständigt, umbenannt und geprüft. Eine Verbindungszeichenfolge, die ein Dienst nie bekommt, wird mit Korrektur gemeldet.</target>
         <note>index: p 71</note>
       </trans-unit>
       <trans-unit id="452520c21bf5">
@@ -1059,7 +1059,7 @@
       </trans-unit>
       <trans-unit id="a51e1a13b65c">
         <source>Publish ships the SDK's container image, several tags and platforms, to your registry. An image's known vulnerabilities show through your own Docker Scout, when you ask.</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Veröffentlichen“ liefert das Container-Image des SDK, mit mehreren Tags und Plattformen, an deine Registry. Bekannte Sicherheitsrisiken eines Images zeigt dein eigenes Docker Scout an, wenn du es wünschst.</target>
+        <target state="translated" state-qualifier="leveraged-mt">„Veröffentlichen“ schickt das Container-Image des SDK mit mehreren Tags und Plattformen an deine Registry. Die bekannten Sicherheitsrisiken eines Images zeigt dein eigenes Docker Scout, wenn du danach fragst.</target>
         <note>index: p 72</note>
       </trans-unit>
       <trans-unit id="94080ff06121">
@@ -1079,7 +1079,7 @@
       </trans-unit>
       <trans-unit id="e64400cad85d">
         <source>Stop, closing the folder or a crash takes down what a run started. Your own containers are never touched without asking.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Beenden, das Schließen des Ordners oder ein Absturz räumt ab, was ein Lauf gestartet hat. Deine eigenen Container werden nie ohne Rückfrage angerührt.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Beenden, das Schließen des Ordners oder ein Absturz räumt ab, was ein Lauf gestartet hat. Deine eigenen Container rührt Passenger nie an, ohne zu fragen.</target>
         <note>index: p 74</note>
       </trans-unit>
       <trans-unit id="d9dae78103ad">
@@ -1094,7 +1094,7 @@
       </trans-unit>
       <trans-unit id="a6eb20d1b17e">
         <source>Passenger checks your C# against your scenes, reads GDScript and shaders as Godot does, and debugs, profiles and Hot Reloads the running game, beside Godot's editor or as its script editor. &lt;a href="/godot"&gt;Godot in depth&lt;/a&gt;.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger prüft dein C# gegen deine Szenen, liest GDScript und Shader so wie Godot und debuggt, untersucht mit dem Profiler und aktualisiert per Hot Reload das laufende Spiel, neben dem Godot-Editor oder als dessen Skripteditor. &lt;a href="/godot"&gt;Godot im Detail&lt;/a&gt;.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger prüft dein C# gegen deine Szenen und liest GDScript und Shader so wie Godot. Das laufende Spiel debuggst du, untersuchst es mit dem Profiler und aktualisierst es per Hot Reload, neben dem Godot-Editor oder mit Passenger als dessen Skripteditor. &lt;a href="/godot"&gt;Godot im Detail&lt;/a&gt;.</target>
         <note>index: p 76</note>
       </trans-unit>
       <trans-unit id="3df42faa1919">
@@ -1144,7 +1144,7 @@
       </trans-unit>
       <trans-unit id="41eb5eee0f90">
         <source>&lt;strong&gt;Coming from Visual Studio?&lt;/strong&gt; Visual Studio's keys are the default, chords included. Coming from VS Code, IntelliJ IDEA or Emacs, choose its keys at the first start or in Settings; from Vim, turn on &lt;a href="#vim"&gt;Vim mode&lt;/a&gt;. Coming from Rider, each keymap is the one Rider gives the same name, so its actions are where your hands expect them.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Du kommst von Visual Studio?&lt;/strong&gt; Die Tasten von Visual Studio sind Standard, Tastenfolgen inklusive. Kommst du von VS Code, IntelliJ IDEA oder Emacs, wähle deren Tasten beim ersten Start oder in den Einstellungen; für Vim schaltest du den &lt;a href="#vim"&gt;Vim-Modus&lt;/a&gt; ein. Kommst du von Rider, entspricht jede Tastenzuordnung der gleichnamigen von Rider, sodass seine Aktionen dort liegen, wo deine Hände sie erwarten.</target>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Du kommst von Visual Studio?&lt;/strong&gt; Dessen Tasten sind Standard, Tastenfolgen inklusive. Kommst du von VS Code, IntelliJ IDEA oder Emacs, wählst du deren Tasten beim ersten Start oder in den Einstellungen. Für Vim schaltest du den &lt;a href="#vim"&gt;Vim-Modus&lt;/a&gt; ein. Kommst du von Rider, entspricht jede Tastenzuordnung der gleichnamigen von Rider: Die Aktionen liegen dort, wo deine Hände sie erwarten.</target>
         <note>index: p 82</note>
       </trans-unit>
       <trans-unit id="bfa296bfb763">
@@ -1164,7 +1164,7 @@
       </trans-unit>
       <trans-unit id="c74c13b66831">
         <source>C# comes from Roslyn: diagnostics, completion, signature help, quick fixes and refactorings such as Change Signature, Extract Interface, Move and Safe Delete, Go to Declaration, Implementation and Base Symbols, Find Usages, hierarchies and decompiled library sources. Problems lists the whole solution's without a build, and Razor and Blazor files get C# and HTML help together. A regex, JSON or SQL in a string is colored as its own language.</source>
-        <target state="translated" state-qualifier="leveraged-mt">C# kommt von Roslyn: Diagnosen, Vervollständigung, Signaturhilfe, Schnellkorrekturen und Refactorings wie „Signatur ändern“, „Schnittstelle extrahieren“, „Verschieben“ und „Sicheres Löschen“, „Gehe zu Deklaration“, „Implementierung“ und „Basissymbole“, „Verwendungen suchen“, Hierarchien und dekompilierte Bibliotheksquellen. „Probleme“ listet die der ganzen Projektmappe ohne Build, und Razor- und Blazor-Dateien bekommen C#- und HTML-Hilfe zugleich. Ein Regex, JSON oder SQL in einer Zeichenfolge wird in seiner eigenen Sprache eingefärbt.</target>
+        <target state="translated" state-qualifier="leveraged-mt">C# kommt von Roslyn: Diagnosen, Vervollständigung, Signaturhilfe, Schnellkorrekturen und Refactorings wie „Signatur ändern“, „Schnittstelle extrahieren“, „Verschieben“ und „Sicheres Löschen“, „Gehe zu Deklaration“, „Implementierung“ und „Basissymbole“, „Verwendungen suchen“, Hierarchien und dekompilierte Bibliotheksquellen. „Probleme“ listet die Diagnosen der ganzen Projektmappe ohne Build, und Razor- und Blazor-Dateien bekommen C#- und HTML-Hilfe zugleich. Ein Regex, JSON oder SQL in einer Zeichenfolge wird in seiner eigenen Sprache eingefärbt.</target>
         <note>index: p 85</note>
       </trans-unit>
       <trans-unit id="f848ce9867a9">
@@ -1304,7 +1304,7 @@
       </trans-unit>
       <trans-unit id="7df626ab2702">
         <source>A &lt;code&gt;.feature&lt;/code&gt; file checked as you type, each step matched to its definition with no build, completed, renamed and found everywhere, and an undefined one defined in a step. Run or debug a scenario from its line and every step shows how it went; a Step Library lists every definition.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eine &lt;code&gt;.feature&lt;/code&gt;-Datei, beim Tippen geprüft, jeder Schritt ohne Build seiner Definition zugeordnet, vervollständigt, umbenannt und überall gefunden, und ein undefinierter Schritt in einem Zug definiert. Führe ein Szenario ab seiner Zeile aus oder debugge es, und jeder Schritt zeigt, wie er verlaufen ist; eine Schrittbibliothek listet jede Definition.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Eine &lt;code&gt;.feature&lt;/code&gt;-Datei wird beim Tippen geprüft, jeder Schritt ohne Build seiner Definition zugeordnet, vervollständigt, umbenannt und überall gefunden, und ein undefinierter Schritt in einem Zug definiert. Führst du ein Szenario ab seiner Zeile aus oder debuggst es, zeigt jeder Schritt, wie er gelaufen ist. Eine Schrittbibliothek listet jede Definition.</target>
         <note>index: p 97</note>
       </trans-unit>
       <trans-unit id="4743adc66005">
@@ -1559,7 +1559,7 @@
       </trans-unit>
       <trans-unit id="f1df80503edb">
         <source>Passenger is young (0.5.0), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger ist jung (0.5.0), und seine eigene Entwicklung läuft jeden Tag darüber: Die Coding-Agenten, die einen Großteil davon schreiben, arbeiten über seinen MCP-Server. Seine Tests steuern die ganze IDE, ein Fenster mit echten Tasten und Klicks, unter macOS, Windows und Linux, und ein Release erscheint erst, wenn seine Kerntests auf allen dreien bestehen. Die Versionshinweise jedes Releases sagen, was es kann und wo seine bekannten Grenzen liegen, damit du es für deine eigenen Projekte beurteilen kannst.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ist jung (0.5.0), und seine eigene Entwicklung läuft jeden Tag darüber: Die Coding-Agenten, die einen Großteil davon schreiben, arbeiten über seinen MCP-Server. Seine Tests steuern die ganze IDE, ein Fenster mit echten Tasten und Klicks, unter macOS, Windows und Linux. Ein Release erscheint erst, wenn seine Kerntests auf allen dreien bestehen. Die Versionshinweise jedes Releases sagen, was es kann und wo seine bekannten Grenzen liegen, damit du es für deine eigenen Projekte beurteilen kannst.</target>
         <note>index: p 114</note>
       </trans-unit>
       <trans-unit id="6707ed22cdf8">
@@ -1579,7 +1579,7 @@
       </trans-unit>
       <trans-unit id="9304a37f61c0">
         <source>No account, no sign-in and no telemetry. Passenger reaches the network only for what you use (your package feeds, a JSON file's schema, a Dockerfile's base image) and once a day to ask GitHub whether a newer release is out, sending nothing but its version, which Settings can turn off.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Konto, keine Anmeldung und keine Telemetrie. Passenger geht nur für das ins Netz, was du nutzen (Deine Paketfeeds, das Schema einer JSON-Datei, das Basis-Image eines Dockerfiles), und einmal am Tag, um GitHub zu fragen, ob ein neueres Release erschienen ist – dabei sendet es nichts außer seiner Version, und die Einstellungen können das abschalten.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kein Konto, keine Anmeldung und keine Telemetrie. Passenger geht nur für das ins Netz, was du nutzt (deine Paketfeeds, das Schema einer JSON-Datei, das Basis-Image eines Dockerfiles), und einmal am Tag, um bei GitHub nachzusehen, ob ein neueres Release da ist. Dabei sendet es nur seine Version, und in den Einstellungen kannst du das abschalten.</target>
         <note>index: p 116</note>
       </trans-unit>
       <trans-unit id="3f20ed00629a">
@@ -1589,7 +1589,7 @@
       </trans-unit>
       <trans-unit id="3d0e65fa3696">
         <source>In &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;GitHub's issues&lt;/a&gt;: say what you did, what you expected and what happened, with the log (Help, Show Log). Fixes land on &lt;code&gt;main&lt;/code&gt; and ship in the next release's notes.</source>
-        <target state="translated" state-qualifier="leveraged-mt">In den &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;Issues auf GitHub&lt;/a&gt;: Beschreibe, was du getan hast, was du erwartet hast und was passiert ist, mit dem Protokoll (Hilfe, „Protokoll anzeigen“). Korrekturen landen auf &lt;code&gt;main&lt;/code&gt; und stehen in den Versionshinweisen des nächsten Releases.</target>
+        <target state="translated" state-qualifier="leveraged-mt">In den &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;Issues auf GitHub&lt;/a&gt;: Schreib, was du getan hast, was du erwartet hast und was passiert ist, und häng das Protokoll an (Hilfe, „Protokoll anzeigen“). Korrekturen landen auf &lt;code&gt;main&lt;/code&gt; und stehen in den Versionshinweisen des nächsten Releases.</target>
         <note>index: p 117</note>
       </trans-unit>
       <trans-unit id="a7834fe06138">
@@ -1634,7 +1634,7 @@
       </trans-unit>
       <trans-unit id="191925a09b83">
         <source>Apple Silicon for a Mac with an M chip, Intel for one with an Intel processor (About This Mac says which). Drag Passenger onto Applications, then choose Tools | Add the passenger-ide Command… for its &lt;code&gt;passenger-ide&lt;/code&gt; command in a terminal. Or install it with Homebrew, &lt;code&gt;brew install passenger-ide&lt;/code&gt;, which puts the command on your PATH too. Each new release downloads in the background and installs as Passenger closes.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Apple Silicon für einen Mac mit M-Chip, Intel für einen mit Intel-Prozessor („Über diesen Mac“ sagt es dir). Ziehe Passenger in „Programme“ und wähle dann Extras | Befehl passenger-ide hinzufügen&amp;hellip;, um den Befehl &lt;code&gt;passenger-ide&lt;/code&gt; im Terminal zu bekommen. Oder installierst du es mit Homebrew, &lt;code&gt;brew install passenger-ide&lt;/code&gt;, das den Befehl ebenfalls in deinen PATH legt. Jedes neue Release wird im Hintergrund heruntergeladen und beim Schließen von Passenger installiert.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Apple Silicon für einen Mac mit M-Chip, Intel für einen mit Intel-Prozessor („Über diesen Mac“ sagt es dir). Zieh Passenger in „Programme“ und wähle dann Extras | Befehl passenger-ide hinzufügen&amp;hellip;, um den Befehl &lt;code&gt;passenger-ide&lt;/code&gt; im Terminal zu haben. Oder installiere es mit Homebrew, &lt;code&gt;brew install passenger-ide&lt;/code&gt;; das legt den Befehl auch in deinen PATH. Jedes neue Release wird im Hintergrund heruntergeladen und beim Schließen von Passenger installiert.</target>
         <note>index: p 121</note>
       </trans-unit>
       <trans-unit id="2cce2203dc5a">
@@ -1649,7 +1649,7 @@
       </trans-unit>
       <trans-unit id="ef312fdb9f62">
         <source>Arm64 for a PC with an Arm processor, such as a Snapdragon, x64 for one with Intel or AMD (Settings | System | About says which). Installs for you alone, with no administrator, and puts the &lt;code&gt;passenger-ide&lt;/code&gt; command on your Path. Each new release downloads in the background and installs as Passenger closes.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Arm64 für einen PC mit Arm-Prozessor, etwa einem Snapdragon, x64 für einen mit Intel oder AMD (Einstellungen | System | Info sagt es dir). Installiert nur für dich, ohne Administratorrechte, und legt den Befehl &lt;code&gt;passenger-ide&lt;/code&gt; in deinen Path. Jedes neue Release wird im Hintergrund heruntergeladen und beim Schließen von Passenger installiert.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Arm64 für einen PC mit Arm-Prozessor, etwa einem Snapdragon, x64 für einen mit Intel oder AMD (Einstellungen | System | Info sagt es dir). Die Installation gilt nur für dich, braucht keine Administratorrechte und legt den Befehl &lt;code&gt;passenger-ide&lt;/code&gt; in deinen Path. Jedes neue Release wird im Hintergrund heruntergeladen und beim Schließen von Passenger installiert.</target>
         <note>index: p 122</note>
       </trans-unit>
       <trans-unit id="43c5f3a4f4e0">
@@ -1664,7 +1664,7 @@
       </trans-unit>
       <trans-unit id="eba0e1c29b7c">
         <source>Unpack it and run its &lt;code&gt;install.sh&lt;/code&gt;, for you alone or for everyone, which links the &lt;code&gt;passenger-ide&lt;/code&gt; command. Installed so, it updates itself as on macOS and Windows.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Entpacke es und führe das enthaltene &lt;code&gt;install.sh&lt;/code&gt; aus, nur für dich oder für alle, das den Befehl &lt;code&gt;passenger-ide&lt;/code&gt; verknüpft. So installiert, aktualisiert es sich selbst wie unter macOS und Windows.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Entpacke es und führe das enthaltene &lt;code&gt;install.sh&lt;/code&gt; aus, nur für dich oder für alle; es verknüpft den Befehl &lt;code&gt;passenger-ide&lt;/code&gt;. So installiert, aktualisiert es sich selbst wie unter macOS und Windows.</target>
         <note>index: p 123</note>
       </trans-unit>
       <trans-unit id="f67fc811d799">
@@ -1709,7 +1709,7 @@
       </trans-unit>
       <trans-unit id="c7ab2a26f809">
         <source>&lt;strong&gt;A &lt;a href="https://dotnet.microsoft.com/download"&gt;.NET SDK&lt;/a&gt; for the projects you open, .NET 8 or later.&lt;/strong&gt; It builds and runs them with it; without one, it says what is missing and installs one in a step once you agree. Its own language server, project host and debugger run on the .NET it carries, whatever the machine has.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Ein &lt;a href="https://dotnet.microsoft.com/download"&gt;.NET SDK&lt;/a&gt; für die Projekte, die du öffnest, .NET 8 oder neuer.&lt;/strong&gt; Damit erstellt und startet es sie; fehlt eines, sagt es, was fehlt, und installiert es in einem Schritt, sobald du zustimmst. Sein eigener Sprachserver, Projekthost und Debugger laufen auf dem mitgelieferten .NET, unabhängig davon, was auf dem Rechner ist.</target>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Ein &lt;a href="https://dotnet.microsoft.com/download"&gt;.NET SDK&lt;/a&gt; für die Projekte, die du öffnest, .NET 8 oder neuer.&lt;/strong&gt; Damit erstellt und startet Passenger sie. Fehlt eines, sagt es dir, was fehlt, und installiert es in einem Schritt, sobald du zustimmst. Sein eigener Sprachserver, Projekthost und Debugger laufen auf dem mitgelieferten .NET, egal, was auf dem Rechner installiert ist.</target>
         <note>index: li 1</note>
       </trans-unit>
       <trans-unit id="897e68b4c3d4">
@@ -1954,7 +1954,7 @@
       </trans-unit>
       <trans-unit id="aa7ff1466570">
         <source>A short tone as the caret reaches a line with an error, a warning, a breakpoint, a fold or a change, and as a build or a test run passes or fails, the debugger stops your program, a command fails in the terminal or a save is refused. They play while a screen reader runs, or always, and Settings | Accessibility turns each on or off.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein kurzer Ton, wenn der Cursor eine Zeile mit Fehler, Warnung, Haltepunkt, Faltung oder Änderung erreicht, und wenn ein Build oder Testlauf besteht oder fehlschlägt, der Debugger dein Programm anhält, ein Befehl im Terminal fehlschlägt oder ein Speichern abgelehnt wird. Sie erklingen, solange eine Bildschirmsprachausgabe läuft, oder immer, und unter Einstellungen | Barrierefreiheit lässt sich jeder einzeln ein- oder ausschalten.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ein kurzer Ton, wenn der Cursor eine Zeile mit Fehler, Warnung, Haltepunkt, Faltung oder Änderung erreicht, und wenn ein Build oder Testlauf besteht oder fehlschlägt, der Debugger dein Programm anhält, ein Befehl im Terminal fehlschlägt oder ein Speichern abgelehnt wird. Die Töne erklingen, solange eine Bildschirmsprachausgabe läuft, oder immer, und unter Einstellungen | Barrierefreiheit schaltest du jeden einzeln ein oder aus.</target>
         <note>accessibility: dd 7</note>
       </trans-unit>
       <trans-unit id="d267311804cf">
@@ -2124,7 +2124,7 @@
       </trans-unit>
       <trans-unit id="56f87662b41a">
         <source>Connect Claude Code, Codex, OpenCode or any MCP agent to Passenger, and it works through the IDE, not only your files: it asks the language server rather than guessing from the text, and checks what it changed by building, testing, running and debugging it, as you would.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Verbinde Claude Code, Codex, OpenCode oder jeden MCP-Agenten mit Passenger, und er arbeitet über die IDE, nicht nur in deinen Dateien: Er fragt den Sprachserver, statt aus dem Text zu raten, und prüft seine Änderungen, indem er erstellt, testet, ausführt und debuggt – wie du es tun würdest.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Verbindest du Claude Code, Codex, OpenCode oder einen anderen MCP-Agenten mit Passenger, arbeitet er über die IDE, nicht nur in deinen Dateien. Er fragt den Sprachserver, statt aus dem Text zu raten, und prüft seine Änderungen, indem er erstellt, testet, ausführt und debuggt, so wie du es tun würdest.</target>
         <note>agents: p 2</note>
       </trans-unit>
       <trans-unit id="a044b6731216">
@@ -2384,7 +2384,7 @@
       </trans-unit>
       <trans-unit id="d8f0f58a98ff">
         <source>A container is one more place a .NET service runs. Passenger runs a compose file's services, a Dockerfile's or an Aspire app's as one, every .NET service under its debugger, Hot Reload and profiler, with nothing to set up beyond the files you have, and New Solution writes those for a new service. Free and open source, on Windows, macOS and Linux.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Container ist nur ein weiterer Ort, an dem ein .NET-Dienst läuft. Passenger führt die Dienste einer Compose-Datei, eines Dockerfiles oder einer Aspire-App wie eine aus, jeden .NET-Dienst mit seinem Debugger, Hot Reload und Profiler, ohne mehr einzurichten als die Dateien, die du schon hast – und „Neue Projektmappe“ schreibt diese für einen neuen Dienst. Kostenlos und Open Source, unter Windows, macOS und Linux.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ein Container ist nur ein weiterer Ort, an dem ein .NET-Dienst läuft. Passenger führt die Dienste einer Compose-Datei, eines Dockerfiles oder einer Aspire-App wie eine App aus, jeden .NET-Dienst mit seinem Debugger, Hot Reload und Profiler. Einzurichten gibt es nichts außer den Dateien, die du schon hast, und für einen neuen Dienst schreibt „Neue Projektmappe“ sie dir. Kostenlos und Open Source, unter Windows, macOS und Linux.</target>
         <note>containers: p 2</note>
       </trans-unit>
       <trans-unit id="0a5ec6858db1">
@@ -2469,7 +2469,7 @@
       </trans-unit>
       <trans-unit id="265556a766f9">
         <source>Turn on Collect logs and traces and Aspire's dashboard runs beside your services: their structured logs and traces show in the Containers window's Telemetry tab, a request's spans put together across services. A plain project's run takes the same choice, its records beside its console.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schalte „Protokolle und Traces sammeln“ ein, und das Aspire-Dashboard läuft neben deinen Diensten: Deine strukturierten Protokolle und Traces erscheinen auf der Registerkarte „Telemetrie“ im Fenster „Container“, die Spans einer Anforderung über Dienste hinweg zusammengesetzt. Der Lauf eines einfachen Projekts bietet dieselbe Wahl, seine Einträge neben seiner Konsole.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Mit „Protokolle und Traces sammeln“ läuft das Aspire-Dashboard neben deinen Diensten, und deren strukturierte Protokolle und Traces erscheinen auf der Registerkarte „Telemetrie“ im Fenster „Container“, die Spans einer Anforderung über Dienste hinweg zusammengesetzt. Der Lauf eines einfachen Projekts bietet dieselbe Wahl, seine Einträge stehen neben seiner Konsole.</target>
         <note>containers: p 11</note>
       </trans-unit>
       <trans-unit id="b61d7d74e400">
@@ -2689,7 +2689,7 @@
       </trans-unit>
       <trans-unit id="b38772eee735">
         <source>DB Deck is Passenger's database tools: connect to the databases you use, in the cloud too, browse their schemas, write SQL with completion from the live database, and read and edit their data, without a second tool or a second license. It finds the connections your app already uses. Free and open source, on Windows, macOS and Linux.</source>
-        <target state="translated" state-qualifier="leveraged-mt">DB-Deck sind die Datenbanktools von Passenger: Verbinde dich mit den Datenbanken, die du nutzt, auch in der Cloud, durchsuche ihre Schemas, schreibe SQL mit Vervollständigung aus der Live-Datenbank, und lies und bearbeite ihre Daten – ohne zweites Tool und ohne zweite Lizenz. Es findet die Verbindungen, die deine App schon nutzt. Kostenlos und Open Source, unter Windows, macOS und Linux.</target>
+        <target state="translated" state-qualifier="leveraged-mt">DB-Deck sind die Datenbanktools von Passenger. Du verbindest dich mit den Datenbanken, die du nutzt, auch in der Cloud, durchsuchst ihre Schemas, schreibst SQL mit Vervollständigung aus der Live-Datenbank und liest und bearbeitest ihre Daten, ohne zweites Tool und ohne zweite Lizenz. Es findet die Verbindungen, die deine App schon nutzt. Kostenlos und Open Source, unter Windows, macOS und Linux.</target>
         <note>databases: p 2</note>
       </trans-unit>
       <trans-unit id="1d2353ad4e50">
@@ -2839,7 +2839,7 @@
       </trans-unit>
       <trans-unit id="5bdaa0295fe9">
         <source>DB Deck lists the connection strings your projects read, from &lt;code&gt;appsettings.json&lt;/code&gt;, user secrets and your run configurations, and every database a Compose or Aspire run starts, while it runs, at the port it was given, and finds them again as those files change.</source>
-        <target state="translated" state-qualifier="leveraged-mt">DB-Deck listet die Verbindungszeichenfolgen, die deine Projekte lesen, aus &lt;code&gt;appsettings.json&lt;/code&gt;, Benutzergeheimnissen und deinen Ausführungskonfigurationen, und jede Datenbank, die ein Compose- oder Aspire-Lauf startet, solange er läuft, an dem Port, den sie bekommen hat, und findet sie erneut, wenn sich diese Dateien ändern.</target>
+        <target state="translated" state-qualifier="leveraged-mt">DB-Deck listet die Verbindungszeichenfolgen, die deine Projekte lesen, aus &lt;code&gt;appsettings.json&lt;/code&gt;, Benutzergeheimnissen und deinen Ausführungskonfigurationen. Dazu kommt jede Datenbank, die ein Compose- oder Aspire-Lauf startet, solange er läuft, an dem Port, den sie bekommen hat. Ändern sich diese Dateien, findet es sie erneut.</target>
         <note>databases: p 16</note>
       </trans-unit>
       <trans-unit id="1c4bbc8dabdb">
@@ -2894,17 +2894,17 @@
       </trans-unit>
       <trans-unit id="92c361969571">
         <source>Step back through your .NET program, and see where it goes next</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gehe in deinem .NET-Programm zurück – und sieh, wohin es als Nächstes geht</target>
+        <target state="translated" state-qualifier="leveraged-mt">Geh in deinem .NET-Programm zurück und sieh, wohin es als Nächstes geht</target>
         <note>debugging: h1 1</note>
       </trans-unit>
       <trans-unit id="068fe3ff5a6a">
         <source>Passenger's own debugger records every program you debug, with nothing to turn on, so you can step back from any stop, grays the code a stop won't run, and captures a running program's values without stopping it. It debugs your code on your machine, in a container, on a phone and in the browser, the same way each time. Free and open source, on Windows, macOS and Linux.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Debugger von Passenger zeichnet jedes Programm auf, das du debuggst, ohne dass du etwas einschalten musst, sodass du von jedem Halt aus zurückgehen kannst, graut den Code aus, den ein Halt nicht ausführen wird, und hält die Werte eines laufenden Programms fest, ohne es anzuhalten. Er debuggt deinen Code auf deinem Rechner, in einem Container, auf einem Smartphone und im Browser, jedes Mal auf dieselbe Weise. Kostenlos und Open Source, unter Windows, macOS und Linux.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Debugger von Passenger zeichnet jedes Programm auf, das du debuggst, ohne dass du etwas einschalten musst. So gehst du von jedem Halt aus zurück. Er graut den Code aus, den ein Halt nicht ausführen wird, und hält die Werte eines laufenden Programms fest, ohne es anzuhalten. Er debuggt deinen Code auf deinem Rechner, in einem Container, auf dem Handy und im Browser, jedes Mal auf dieselbe Weise. Kostenlos und Open Source, unter Windows, macOS und Linux.</target>
         <note>debugging: p 2</note>
       </trans-unit>
       <trans-unit id="fc466adfa290">
         <source>A bug's cause is often a few calls before the line where you stopped. There's nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so you can step back whenever it stops instead of starting it again, from an unhandled exception straight to its throw.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Ursache eines Fehlers liegt oft ein paar Aufrufe vor der Zeile, an der du angehalten hast. Es gibt nichts einzurichten und nichts, an das man denken müsste: Jedes Programm, das du debuggst, zeichnet beim Laufen auf, sodass du bei jedem Halt zurückgehen kannst, statt das Programm neu zu starten, von einer unbehandelten Ausnahme direkt bis zu ihrem Auslösen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Ursache eines Fehlers liegt oft ein paar Aufrufe vor der Zeile, an der du angehalten hast. Es gibt nichts einzurichten und nichts, woran du denken musst: Jedes Programm, das du debuggst, zeichnet beim Laufen auf. Bei jedem Halt gehst du zurück, statt das Programm neu zu starten, von einer unbehandelten Ausnahme direkt bis zu ihrem Auslösen.</target>
         <note>debugging: p 3</note>
       </trans-unit>
       <trans-unit id="fa3a34f6b6e0">
@@ -2954,7 +2954,7 @@
       </trans-unit>
       <trans-unit id="75ee2347afbc">
         <source>Recording runs inside your program and never stops it, adding about a quarter of a microsecond to each call of your code it keeps, so a web app answers as fast recorded as not, and a Godot game making 6,000 calls a frame takes about a third of a millisecond more a frame. A hot loop of tiny calls runs about 13 times slower, where .NET's own hooks alone make it 7, and a program's start takes longer, as .NET runs none of its precompiled code while calls are recorded. Settings turns recording off where that counts.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Aufzeichnung läuft in deinem Programm und hält es nie an: Jeder Aufruf deines Codes, den sie festhält, kostet etwa eine Viertelmikrosekunde, sodass eine Web-App aufgezeichnet so schnell antwortet wie ohne und ein Godot-Spiel mit 6.000 Aufrufen pro Frame etwa eine Drittelmillisekunde mehr je Frame braucht. Eine heiße Schleife winziger Aufrufe läuft etwa 13-mal langsamer, wobei allein die Hooks von .NET selbst sie 7-mal langsamer machen, und der Start eines Programms dauert länger, weil .NET während der Aufzeichnung nichts von seinem vorkompilierten Code ausführt. Die Einstellungen schalten die Aufzeichnung ab, wo das zählt.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Aufzeichnung läuft in deinem Programm und hält es nie an: Jeder Aufruf deines Codes, den sie festhält, kostet etwa eine Viertelmikrosekunde. Eine Web-App antwortet aufgezeichnet so schnell wie ohne, und ein Godot-Spiel mit 6.000 Aufrufen pro Frame braucht etwa eine Drittelmillisekunde mehr je Frame. Eine heiße Schleife winziger Aufrufe läuft etwa 13-mal langsamer, wobei schon die Hooks von .NET allein sie 7-mal langsamer machen. Der Start eines Programms dauert länger, weil .NET während der Aufzeichnung nichts von seinem vorkompilierten Code ausführt. Wo das zählt, schaltest du die Aufzeichnung in den Einstellungen ab.</target>
         <note>debugging: p 8</note>
       </trans-unit>
       <trans-unit id="25a579abe300">
@@ -2994,7 +2994,7 @@
       </trans-unit>
       <trans-unit id="f41476bc1e26">
         <source>The Snapshots tab lists each capture, newest first, kept through and after the session. Open one and it reads as a past stop in Frames and Variables, lists, dictionaries and records included.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Registerkarte „Momentaufnahmen“ listet jede Aufnahme, die neueste zuerst, aufbewahrt während und nach der Sitzung. Öffne eine, und sie liest sich in „Frames“ und „Variablen“ wie ein früherer Halt, Listen, Dictionarys und Records inklusive.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Registerkarte „Momentaufnahmen“ listet jede Aufnahme, die neueste zuerst, aufbewahrt während und nach der Sitzung. Öffnest du eine, liest sie sich in „Frames“ und „Variablen“ wie ein früherer Halt, Listen, Dictionarys und Records inklusive.</target>
         <note>debugging: p 13</note>
       </trans-unit>
       <trans-unit id="8c4e17483d1c">
@@ -3059,7 +3059,7 @@
       </trans-unit>
       <trans-unit id="f2514a957b54">
         <source>Turn Just My Code off and steps go into libraries, shown from their embedded source, Source Link or decompiled, and breakpoints bind there. Symbols download from the symbol servers you allow, off by default.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Schalte „Nur eigenen Code“ aus, und Schritte gehen in Bibliotheken hinein, angezeigt aus ihrer eingebetteten Quelle, über Source Link oder dekompiliert, und Haltepunkte binden dort. Symbole werden von den Symbolservern heruntergeladen, die du zulässt – standardmäßig aus.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ohne „Nur eigenen Code“ gehen Schritte in Bibliotheken hinein, angezeigt aus ihrer eingebetteten Quelle, über Source Link oder dekompiliert, und Haltepunkte binden dort. Symbole lädt Passenger von den Symbolservern, die du zulässt; standardmäßig ist das aus.</target>
         <note>debugging: p 19</note>
       </trans-unit>
       <trans-unit id="a1ac5f4f1ea2">
@@ -3114,7 +3114,7 @@
       </trans-unit>
       <trans-unit id="104666852e57">
         <source>Edit the code, paused or running, and Hot Reload puts it in the program, stops and locals correct in the changed code. An edit it can't apply is listed with why.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Bearbeite den Code, angehalten oder laufend, und Hot Reload bringt ihn ins Programm, Halts und lokale Variablen korrekt im geänderten Code. Eine Änderung, die sich nicht anwenden lässt, wird mit Begründung aufgeführt.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ändere den Code, ob angehalten oder laufend, und Hot Reload bringt die Änderung ins Programm; Halte und lokale Variablen stimmen im geänderten Code. Lässt sich eine Änderung nicht anwenden, steht sie mit dem Grund in der Liste.</target>
         <note>debugging: p 25</note>
       </trans-unit>
       <trans-unit id="72b17600c90d">
@@ -3269,7 +3269,7 @@
       </trans-unit>
       <trans-unit id="390ebf08853a">
         <source>Run or debug the app and its forms show in the Live Visual Tree, each value's line in the designer code beside it. Hot Reload takes a design's edits without remaking the form.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Führe die App aus oder debugge sie, und ihre Formulare erscheinen in der Visuellen Livestruktur, neben jedem Wert seine Zeile im Designercode. Hot Reload übernimmt die Änderungen an einem Entwurf, ohne das Formular neu zu erzeugen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Führst du die App aus oder debuggst sie, erscheinen ihre Formulare in der Visuellen Livestruktur, neben jedem Wert seine Zeile im Designercode. Hot Reload übernimmt die Änderungen an einem Entwurf, ohne das Formular neu zu erzeugen.</target>
         <note>designers: p 8</note>
       </trans-unit>
       <trans-unit id="3a3a2cf52b3c">
@@ -3339,7 +3339,7 @@
       </trans-unit>
       <trans-unit id="5707233be8f4">
         <source>A MAUI page previews as a phone, tablet or desktop. Run it on an Android device or emulator, an iOS simulator or the Mac, and XAML Hot Reload puts each saved or typed edit in the running app, C# expressions included, the page keeping its state where MAUI can patch it in place.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eine MAUI-Seite erscheint in der Vorschau als Smartphone, Tablet oder Desktop. Führe sie auf einem Android-Gerät oder -Emulator, einem iOS-Simulator oder dem Mac aus, und XAML Hot Reload bringt jede gespeicherte oder getippte Änderung in die laufende App, C#-Ausdrücke inklusive, wobei die Seite ihren Zustand behält, wo MAUI sie direkt anpassen kann.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Eine MAUI-Seite erscheint in der Vorschau als Smartphone, Tablet oder Desktop. Läuft sie auf einem Android-Gerät oder -Emulator, einem iOS-Simulator oder dem Mac, bringt XAML Hot Reload jede gespeicherte oder getippte Änderung in die laufende App, C#-Ausdrücke inklusive. Wo MAUI die Seite direkt anpassen kann, behält sie ihren Zustand.</target>
         <note>designers: p 15</note>
       </trans-unit>
       <trans-unit id="86e41a62283a">
@@ -3369,7 +3369,7 @@
       </trans-unit>
       <trans-unit id="2d43bb16d3e9">
         <source>Run or debug an Avalonia, WPF, WinUI, Windows Forms or .NET MAUI app and the Live Visual Tree shows its controls as they are, and the Properties window the one you choose, as it shows a design's.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Führe eine Avalonia-, WPF-, WinUI-, Windows Forms- oder .NET MAUI-App aus oder debugge sie, und die Visuelle Livestruktur zeigt ihre Steuerelemente, wie sie sind, und das Fenster „Eigenschaften“ das gewählte, so wie es das eines Entwurfs zeigt.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Führst du eine Avalonia-, WPF-, WinUI-, Windows Forms- oder .NET MAUI-App aus oder debuggst sie, zeigt die Visuelle Livestruktur ihre Steuerelemente, wie sie sind, und das Fenster „Eigenschaften“ das gewählte, so wie es das eines Entwurfs zeigt.</target>
         <note>designers: p 19</note>
       </trans-unit>
       <trans-unit id="1a105f3366a4">
@@ -3429,7 +3429,7 @@
       </trans-unit>
       <trans-unit id="1ec42c47d38e">
         <source>Passenger runs, debugs, profiles and Hot Reloads your game, checks its C# against its scenes, reads its GDScript and shaders as Godot does, and shows the running game's tree and values beside your code. It works beside Godot's editor, or as its script editor. Free and open source, on Windows, macOS and Linux.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger führt dein Spiel aus, debuggt es, untersucht es mit dem Profiler und aktualisiert es per Hot Reload, prüft sein C# gegen seine Szenen, liest sein GDScript und seine Shader so wie Godot und zeigt Struktur und Werte des laufenden Spiels neben deinem Code. Es arbeitet neben dem Godot-Editor oder als dessen Skripteditor. Kostenlos und Open Source, unter Windows, macOS und Linux.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger führt dein Spiel aus, debuggt es, untersucht es mit dem Profiler und aktualisiert es per Hot Reload. Es prüft sein C# gegen seine Szenen, liest sein GDScript und seine Shader so wie Godot und zeigt Struktur und Werte des laufenden Spiels neben deinem Code. Es arbeitet neben dem Godot-Editor oder als dessen Skripteditor. Kostenlos und Open Source, unter Windows, macOS und Linux.</target>
         <note>godot: p 1</note>
       </trans-unit>
       <trans-unit id="fd7555c04f66">
@@ -3624,7 +3624,7 @@
       </trans-unit>
       <trans-unit id="deb9b563630f">
         <source>The Live Visual Tree shows the game's nodes as they are, each property with its value now. Tune one with a swatch, a slider or a vector's parts and the game takes it at once; Keep writes it back into the scene. Click in the game to select a node, and pause the game or step it a frame.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Visuelle Livestruktur zeigt die Knoten des Spiels, wie sie sind, jede Eigenschaft mit ihrem aktuellen Wert. Justiere einen mit Farbfeld, Schieberegler oder den Teilen eines Vektors, und das Spiel übernimmt ihn sofort; „Behalten“ schreibt ihn in die Szene zurück. Klicke ins Spiel, um einen Knoten auszuwählen, und pausiere das Spiel oder gehe einen Frame weiter.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Visuelle Livestruktur zeigt die Knoten des Spiels, wie sie sind, jede Eigenschaft mit ihrem aktuellen Wert. Stellst du einen Wert mit Farbfeld, Schieberegler oder den Teilen eines Vektors ein, übernimmt das Spiel ihn sofort; „Behalten“ schreibt ihn in die Szene zurück. Ein Klick ins Spiel wählt einen Knoten aus, und du kannst das Spiel pausieren oder einen Frame weitergehen.</target>
         <note>godot: p 17</note>
       </trans-unit>
       <trans-unit id="175f0e0d3bb1">
@@ -4059,7 +4059,7 @@
       </trans-unit>
       <trans-unit id="339246969862">
         <source>To carry Passenger on a USB stick or keep it apart, make a folder named &lt;code&gt;data&lt;/code&gt; in the unpacked &lt;code&gt;passenger&lt;/code&gt; folder, beside its launcher. That copy is then portable: it keeps its settings, layout, trusted folders and history in &lt;code&gt;data&lt;/code&gt;, never in your home, adds nothing to your menu or recent files, and says when a release is out without replacing itself.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Um Passenger auf einem USB-Stick mitzunehmen oder getrennt zu halten, lege im entpackten Ordner &lt;code&gt;passenger&lt;/code&gt; neben seinem Starter einen Ordner namens &lt;code&gt;data&lt;/code&gt; an. Diese Kopie ist dann portabel: Sie speichert ihre Einstellungen, ihr Layout, ihre vertrauenswürdigen Ordner und ihren Verlauf in &lt;code&gt;data&lt;/code&gt;, nie in deinem Home-Verzeichnis, fügt deinem Menü und den zuletzt verwendeten Dateien nichts hinzu und meldet neue Releases, ohne sich selbst zu ersetzen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Um Passenger auf einem USB-Stick mitzunehmen oder getrennt zu halten, lege im entpackten Ordner &lt;code&gt;passenger&lt;/code&gt; neben seinem Starter einen Ordner namens &lt;code&gt;data&lt;/code&gt; an. Diese Kopie ist dann portabel: Ihre Einstellungen, ihr Layout, ihre vertrauenswürdigen Ordner und ihren Verlauf speichert sie in &lt;code&gt;data&lt;/code&gt;, nie in deinem Home-Verzeichnis. Deinem Menü und den zuletzt verwendeten Dateien fügt sie nichts hinzu, und sie meldet neue Releases, ohne sich selbst zu ersetzen.</target>
         <note>linux: p 12</note>
       </trans-unit>
       <trans-unit id="0e0edbdd5159">
@@ -4109,7 +4109,7 @@
       </trans-unit>
       <trans-unit id="03ab95aaa429">
         <source>&lt;strong&gt;Started from the applications menu, Passenger finds no &lt;code&gt;dotnet&lt;/code&gt; or &lt;code&gt;git&lt;/code&gt;:&lt;/strong&gt; it takes the PATH your login shell sets, as a terminal would, so add their folders to it in your shell's profile (&lt;code&gt;~/.profile&lt;/code&gt;, &lt;code&gt;~/.bashrc&lt;/code&gt; or &lt;code&gt;~/.zshrc&lt;/code&gt;), or set &lt;code&gt;DOTNET_ROOT&lt;/code&gt; there.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Aus dem Anwendungsmenü gestartet, findet Passenger kein &lt;code&gt;dotnet&lt;/code&gt; oder &lt;code&gt;git&lt;/code&gt;:&lt;/strong&gt; Es übernimmt den PATH, den deine Login-Shell setzt, wie ein Terminal – füge deren Ordner also im Profil deiner Shell hinzu (&lt;code&gt;~/.profile&lt;/code&gt;, &lt;code&gt;~/.bashrc&lt;/code&gt; oder &lt;code&gt;~/.zshrc&lt;/code&gt;), oder setze dort &lt;code&gt;DOTNET_ROOT&lt;/code&gt;.</target>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Aus dem Anwendungsmenü gestartet, findet Passenger kein &lt;code&gt;dotnet&lt;/code&gt; oder &lt;code&gt;git&lt;/code&gt;:&lt;/strong&gt; Es übernimmt den PATH, den deine Login-Shell setzt, wie ein Terminal. Füge deren Ordner also im Profil deiner Shell hinzu (&lt;code&gt;~/.profile&lt;/code&gt;, &lt;code&gt;~/.bashrc&lt;/code&gt; oder &lt;code&gt;~/.zshrc&lt;/code&gt;), oder setze dort &lt;code&gt;DOTNET_ROOT&lt;/code&gt;.</target>
         <note>linux: li 10</note>
       </trans-unit>
       <trans-unit id="e9733439a4ab">

@@ -33,7 +33,7 @@
     <meta property="og:url" content="https://passenger-ide.net/de/debugging"/>
     <meta property="og:title" content="Passenger: Schritt-zurück-Debugging für .NET, kostenlos"/>
     <meta property="og:description" content="Gehe in einer .NET-Debugsitzung zurück, sieh, welchen Code ein Halt nicht ausführen wird, und nimm Momentaufnahmen auf, ohne anzuhalten – in einer kostenlosen Open-Source-IDE für C#."/>
-    <meta property="og:image" content="https://passenger-ide.net/images/de/social-db7403e9.png"/>
+    <meta property="og:image" content="https://passenger-ide.net/images/de/social-f2ff7fd1.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
     <meta property="og:image:height" content="630"/>
@@ -43,7 +43,7 @@
     <meta name="twitter:creator" content="@Zaneris"/>
     <meta name="twitter:title" content="Passenger: Schritt-zurück-Debugging für .NET, kostenlos"/>
     <meta name="twitter:description" content="Gehe in einer .NET-Debugsitzung zurück, sieh, welchen Code ein Halt nicht ausführen wird, und nimm Momentaufnahmen auf, ohne anzuhalten – in einer kostenlosen Open-Source-IDE für C#."/>
-    <meta name="twitter:image" content="https://passenger-ide.net/images/de/social-db7403e9.png"/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/de/social-f2ff7fd1.png"/>
     <meta name="twitter:image:alt" content="C#-Code im Debugger von Passenger, an einem Haltepunkt angehalten: Der Code, den die aktuellen Werte nicht erreichen, ist ausgegraut, die kommenden Werte stehen daneben. Dazu der Schriftzug „Schritt-zurück-Debugging. Die kostenlose IDE für C# und .NET.“"/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
     <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
@@ -113,8 +113,8 @@
     <div class="hero page-hero">
         <div class="wrap">
             <p class="kicker">Debugger</p>
-            <h1>Gehe in deinem .NET-Programm zurück – und sieh, wohin es als Nächstes geht</h1>
-            <p class="lede">Der Debugger von Passenger zeichnet jedes Programm auf, das du debuggst, ohne dass du etwas einschalten musst, sodass du von jedem Halt aus zurückgehen kannst, graut den Code aus, den ein Halt nicht ausführen wird, und hält die Werte eines laufenden Programms fest, ohne es anzuhalten. Er debuggt deinen Code auf deinem Rechner, in einem Container, auf einem Smartphone und im Browser, jedes Mal auf dieselbe Weise. Kostenlos und Open Source, unter Windows, macOS und Linux.</p>
+            <h1>Geh in deinem .NET-Programm zurück und sieh, wohin es als Nächstes geht</h1>
+            <p class="lede">Der Debugger von Passenger zeichnet jedes Programm auf, das du debuggst, ohne dass du etwas einschalten musst. So gehst du von jedem Halt aus zurück. Er graut den Code aus, den ein Halt nicht ausführen wird, und hält die Werte eines laufenden Programms fest, ohne es anzuhalten. Er debuggt deinen Code auf deinem Rechner, in einem Container, auf dem Handy und im Browser, jedes Mal auf dieselbe Weise. Kostenlos und Open Source, unter Windows, macOS und Linux.</p>
             <div class="actions">
                 <a class="button primary" href="/de/#download">Passenger herunterladen</a>
                 <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">Neuigkeiten in 0.5.0</a>
@@ -133,7 +133,7 @@
 
         <section id="step-back">
             <h2>Schritt-zurück-Debugging</h2>
-            <p class="intro">Die Ursache eines Fehlers liegt oft ein paar Aufrufe vor der Zeile, an der du angehalten hast. Es gibt nichts einzurichten und nichts, an das man denken müsste: Jedes Programm, das du debuggst, zeichnet beim Laufen auf, sodass du bei jedem Halt zurückgehen kannst, statt das Programm neu zu starten, von einer unbehandelten Ausnahme direkt bis zu ihrem Auslösen.</p>
+            <p class="intro">Die Ursache eines Fehlers liegt oft ein paar Aufrufe vor der Zeile, an der du angehalten hast. Es gibt nichts einzurichten und nichts, woran du denken musst: Jedes Programm, das du debuggst, zeichnet beim Laufen auf. Bei jedem Halt gehst du zurück, statt das Programm neu zu starten, von einer unbehandelten Ausnahme direkt bis zu ihrem Auslösen.</p>
             <div class="feature">
                 <div class="text">
                     <h3>Vor und zurück durch das, was lief</h3>
@@ -153,7 +153,7 @@
 
                 <div class="card">
     <h3>Schnell genug für ein Spiel</h3>
-                    <p>Die Aufzeichnung läuft in deinem Programm und hält es nie an: Jeder Aufruf deines Codes, den sie festhält, kostet etwa eine Viertelmikrosekunde, sodass eine Web-App aufgezeichnet so schnell antwortet wie ohne und ein Godot-Spiel mit 6.000 Aufrufen pro Frame etwa eine Drittelmillisekunde mehr je Frame braucht. Eine heiße Schleife winziger Aufrufe läuft etwa 13-mal langsamer, wobei allein die Hooks von .NET selbst sie 7-mal langsamer machen, und der Start eines Programms dauert länger, weil .NET während der Aufzeichnung nichts von seinem vorkompilierten Code ausführt. Die Einstellungen schalten die Aufzeichnung ab, wo das zählt.</p>
+                    <p>Die Aufzeichnung läuft in deinem Programm und hält es nie an: Jeder Aufruf deines Codes, den sie festhält, kostet etwa eine Viertelmikrosekunde. Eine Web-App antwortet aufgezeichnet so schnell wie ohne, und ein Godot-Spiel mit 6.000 Aufrufen pro Frame braucht etwa eine Drittelmillisekunde mehr je Frame. Eine heiße Schleife winziger Aufrufe läuft etwa 13-mal langsamer, wobei schon die Hooks von .NET allein sie 7-mal langsamer machen. Der Start eines Programms dauert länger, weil .NET während der Aufzeichnung nichts von seinem vorkompilierten Code ausführt. Wo das zählt, schaltest du die Aufzeichnung in den Einstellungen ab.</p>
                 
 </div>
 
@@ -189,7 +189,7 @@
             <div class="grid">
                 <div class="card">
     <h3>Später gelesen, wie ein Halt</h3>
-                    <p>Die Registerkarte „Momentaufnahmen“ listet jede Aufnahme, die neueste zuerst, aufbewahrt während und nach der Sitzung. Öffne eine, und sie liest sich in „Frames“ und „Variablen“ wie ein früherer Halt, Listen, Dictionarys und Records inklusive.</p>
+                    <p>Die Registerkarte „Momentaufnahmen“ listet jede Aufnahme, die neueste zuerst, aufbewahrt während und nach der Sitzung. Öffnest du eine, liest sie sich in „Frames“ und „Variablen“ wie ein früherer Halt, Listen, Dictionarys und Records inklusive.</p>
                 
 </div>
 
@@ -231,7 +231,7 @@
 
                 <div class="card">
     <h3>In Bibliothekscode hinein</h3>
-                    <p>Schalte „Nur eigenen Code“ aus, und Schritte gehen in Bibliotheken hinein, angezeigt aus ihrer eingebetteten Quelle, über Source Link oder dekompiliert, und Haltepunkte binden dort. Symbole werden von den Symbolservern heruntergeladen, die du zulässt – standardmäßig aus.</p>
+                    <p>Ohne „Nur eigenen Code“ gehen Schritte in Bibliotheken hinein, angezeigt aus ihrer eingebetteten Quelle, über Source Link oder dekompiliert, und Haltepunkte binden dort. Symbole lädt Passenger von den Symbolservern, die du zulässt; standardmäßig ist das aus.</p>
                 
 </div>
 
@@ -274,7 +274,7 @@
             <div class="grid">
                 <div class="card">
     <h3>Hot Reload beim Debuggen</h3>
-                    <p>Bearbeite den Code, angehalten oder laufend, und Hot Reload bringt ihn ins Programm, Halts und lokale Variablen korrekt im geänderten Code. Eine Änderung, die sich nicht anwenden lässt, wird mit Begründung aufgeführt.</p>
+                    <p>Ändere den Code, ob angehalten oder laufend, und Hot Reload bringt die Änderung ins Programm; Halte und lokale Variablen stimmen im geänderten Code. Lässt sich eine Änderung nicht anwenden, steht sie mit dem Grund in der Liste.</p>
                 
 </div>
 
