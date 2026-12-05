@@ -137,7 +137,7 @@
                         and uses the app as a person testing it would, through Passenger's <a href="/agents">MCP
                         server</a>.</p>
                 </div>
-                <Shot name="live-tree" alt="Debugging an Avalonia app: the Live Visual Tree with an element's details, and binding values after the XAML's lines" />
+                <Shot name="live-tree" alt="Debugging an Avalonia app: an element chosen in the Live Visual Tree, its details in the Properties window under it, and binding values after the XAML's lines" />
             </div>
         </section>
 

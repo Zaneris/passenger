@@ -127,7 +127,7 @@
                         completed and explained on hover. A scene's shader is checked too, and a <code>.tres</code>, uids and
                         <code>res://</code> paths are read and checked.</p>
                 </div>
-                <Shot name="godot-shader" alt="A Godot .gdshader in Passenger: its marks in Godot's words, and a built-in completed" />
+                <Shot name="godot-shader" alt="A Godot .gdshader in Passenger: its marks in Godot's words, and a built-in explained" />
             </div>
         </section>
 
@@ -146,7 +146,7 @@
                         error the game hits stays pinned to its line after the run, and frame time and your own monitors are
                         charted live.</p>
                 </div>
-                <Shot name="godot-live-tree" alt="A running Godot game's Live Visual Tree in Passenger: its scene's nodes as they are, a plant chosen with its properties and values, beside the plant's GDScript with each member's value after its line" />
+                <Shot name="godot-live-tree" alt="A running Godot game's Live Visual Tree in Passenger: its scene's nodes as they are, a plant chosen and its properties and values in the Properties window under it, beside the plant's GDScript with each member's value after its line" />
             </div>
 
             <div class="grid two">

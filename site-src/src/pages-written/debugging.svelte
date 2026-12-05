@@ -36,7 +36,7 @@
     </div>
 
     <div class="wrap page-body">
-        <Shot name="step-back" first alt="Passenger stopped on an unhandled exception in a C# method: the exception's card under the line that threw it, with its message, Step Back to the Throw, Step Back to the Call That Threw and its stack trace, and below it the Debug window's Timeline listing the method's three recorded calls with their arguments and results, beside the frames and the values" />
+        <Shot name="step-back" first alt="Passenger stopped on an unhandled exception in a C# method: the exception's card under the line that threw it, with its message, Step Back to the Call That Threw and its stack trace, and below it the Debug window's Timeline listing the method's three recorded calls with their arguments and results, beside the frames and the values" />
 
         <section id="step-back">
             <h2>Step back debugging</h2>
@@ -99,7 +99,7 @@
                         yours. Where a condition calls a method it can't read, it stops there and leaves the rest as it is,
                         rather than guess. It's on by default, and Settings turns it off.</p>
                 </div>
-                <Shot name="debug-ahead" alt="Passenger stopped at a breakpoint at the start of a C# method: the early return and the clamp to 30 minutes, which the stop's values say won't run, grayed, and the values the locals will take shown after the lines ahead, minutes 1 and then 2" />
+                <Shot name="debug-ahead" alt="Passenger stopped at a breakpoint at the start of a C# method: the early return and the clamp to 30 minutes, which the stop's values say won't run, grayed, and the values the locals will take shown after the lines ahead, missing 0.4 and minutes 1" />
             </div>
         </section>
 

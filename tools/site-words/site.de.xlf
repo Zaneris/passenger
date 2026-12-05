@@ -207,9 +207,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Kostenlos und Open Source unter MIT: kein Konto, kein Lizenzschlüssel, keine Telemetrie.</target>
         <note>index: p 3</note>
       </trans-unit>
-      <trans-unit id="2d2b97c55ca8">
-        <source>Passenger stopped at a breakpoint at the start of a C# method: the early return and the clamp to 30 minutes, which the stop's values say won't run, grayed, and the values the locals will take shown after the lines ahead, minutes 1 and then 2</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger an einem Haltepunkt am Anfang einer C#-Methode: Die vorzeitige Rückgabe und die Begrenzung auf 30 Minuten, die laut den Werten des Halts nicht ausgeführt werden, sind ausgegraut, und hinter den kommenden Zeilen stehen die Werte, die die lokalen Variablen annehmen werden: minutes erst 1, dann 2</target>
+      <trans-unit id="aa714d608c3e">
+        <source>Passenger stopped at a breakpoint at the start of a C# method: the early return and the clamp to 30 minutes, which the stop's values say won't run, grayed, and the values the locals will take shown after the lines ahead, missing 0.4 and minutes 1</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger an einem Haltepunkt am Anfang einer C#-Methode: Die vorzeitige Rückgabe und die Begrenzung auf 30 Minuten, die laut den Werten des Halts nicht ausgeführt werden, sind ausgegraut, und hinter den kommenden Zeilen stehen die Werte, die die lokalen Variablen annehmen werden: missing 0.4 und minutes 1</target>
         <note>index: img alt 1 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="acde9be8ffca">
@@ -247,9 +247,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Debugging im Detail</target>
         <note>index: a 14</note>
       </trans-unit>
-      <trans-unit id="9f2b96ebab00">
-        <source>Passenger stopped on an unhandled exception in a C# method: the exception's card under the line that threw it, with its message, Step Back to the Throw, Step Back to the Call That Threw and its stack trace, and below it the Debug window's Timeline listing the method's three recorded calls with their arguments and results, beside the frames and the values</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger, bei einer unbehandelten Ausnahme in einer C#-Methode angehalten: die Karte der Ausnahme unter der Zeile, die sie ausgelöst hat, mit ihrer Meldung, „Schritt zurück zum Auslösen“, „Schritt zurück zum auslösenden Aufruf“ und ihrer Stapelüberwachung, darunter die Zeitachse im Fenster „Debuggen“ mit den drei aufgezeichneten Aufrufen der Methode samt Argumenten und Ergebnissen, neben den Frames und den Werten</target>
+      <trans-unit id="707c9e2c6963">
+        <source>Passenger stopped on an unhandled exception in a C# method: the exception's card under the line that threw it, with its message, Step Back to the Call That Threw and its stack trace, and below it the Debug window's Timeline listing the method's three recorded calls with their arguments and results, beside the frames and the values</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger, bei einer unbehandelten Ausnahme in einer C#-Methode angehalten: die Karte der Ausnahme unter der Zeile, die sie ausgelöst hat, mit ihrer Meldung, „Schritt zurück zum auslösenden Aufruf“ und ihrer Stapelüberwachung, darunter die Zeitachse im Fenster „Debuggen“ mit den drei aufgezeichneten Aufrufen der Methode samt Argumenten und Ergebnissen, neben den Frames und den Werten</target>
         <note>index: img alt 2 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="bbb10a53ea41">
@@ -857,9 +857,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Speichern Sie eine XAML-Datei, und XAML Hot Reload bringt sie in die laufende Avalonia-, WPF- oder MAUI-App. Eine fehlschlagende Bindung wird zu einer Zeile in „Probleme“ mit Korrektur und kann den Debugger wie eine Ausnahme anhalten, und ein Haltepunkt im XAML einer MAUI- oder WPF-Seite hält dort, wo sein Element erzeugt wird.</target>
         <note>index: p 52</note>
       </trans-unit>
-      <trans-unit id="732dd66dc2a9">
-        <source>Debugging an Avalonia app: the Live Visual Tree with an element's details, and binding values after the XAML's lines</source>
-        <target state="translated" state-qualifier="leveraged-mt">Debuggen einer Avalonia-App: die Visuelle Livestruktur mit den Details eines Elements, Bindungswerte hinter den XAML-Zeilen</target>
+      <trans-unit id="466711811952">
+        <source>Debugging an Avalonia app: an element chosen in the Live Visual Tree, its details in the Properties window under it, and binding values after the XAML's lines</source>
+        <target state="translated" state-qualifier="leveraged-mt">Debuggen einer Avalonia-App: ein in der Visuellen Livestruktur ausgewähltes Element, seine Details im Fenster „Eigenschaften“ darunter, Bindungswerte hinter den XAML-Zeilen</target>
         <note>index: img alt 7 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="37919a30ff7c">
@@ -897,9 +897,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Agent einrichten</target>
         <note>index: a 18</note>
       </trans-unit>
-      <trans-unit id="0bc9a6e3b431">
-        <source>A coding agent in Passenger's terminal driving the Avalonia app it builds over MCP: it starts the app under the debugger, finds its Water button, clicks it and reads the plants' moisture back, while the Live Visual Tree shows the button it clicked</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Coding-Agent im Terminal von Passenger steuert über MCP die Avalonia-App, die er baut: Er startet die App im Debugger, findet ihre Schaltfläche „Water“, klickt darauf und liest die Feuchtigkeit der Pflanzen zurück, während die Visuelle Livestruktur die angeklickte Schaltfläche zeigt</target>
+      <trans-unit id="c739618b78ec">
+        <source>A coding agent in Passenger's terminal driving the Avalonia app it builds over MCP: it starts the app under the debugger, finds its Water button, clicks it and reads the plants' moisture back, while the Live Visual Tree shows the button it clicked and the Properties window its details</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ein Coding-Agent im Terminal von Passenger steuert über MCP die Avalonia-App, die er baut: Er startet die App im Debugger, findet ihre Schaltfläche „Water“, klickt darauf und liest die Feuchtigkeit der Pflanzen zurück, während die Visuelle Livestruktur die angeklickte Schaltfläche und das Fenster „Eigenschaften“ ihre Details zeigt</target>
         <note>index: img alt 8 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="d2d6cea0179f">
@@ -1397,9 +1397,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Ein Design legt mehr fest als Farben: das Layout, die Schriftarten von Code und Fenster, seine Formen, Farben für jede Sprache und ein dezentes Bild hinter Ihrem Code. Passenger bringt sein eigenes Design und Cubicle mit, ruhig und dicht für lange Tage, und die Einstellungen bieten elf weitere aus dem Design-Repository von Passenger, jedes mit eigenem Charakter.</target>
         <note>index: p 107</note>
       </trans-unit>
-      <trans-unit id="13fe51b77147">
-        <source>Passenger's window changing theme every two seconds, each named in its title bar and Solution view: Passenger, Cubicle, Harbour, Sorbet, Nocturne, Saffron, Bonbon, Ledger, Slate, Orbit, Nightjar, Moss and Phosphor, the light page passing over Nocturne, Slate and Nightjar, which are dark only</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Fenster von Passenger wechselt alle zwei Sekunden das Design, jedes in Titelleiste und Projektmappenansicht benannt: Passenger, Cubicle, Harbour, Sorbet, Nocturne, Saffron, Bonbon, Ledger, Slate, Orbit, Nightjar, Moss und Phosphor; die helle Seite überspringt Nocturne, Slate und Nightjar, die es nur dunkel gibt</target>
+      <trans-unit id="2c0ff6ec8524">
+        <source>Passenger's window changing theme every two seconds, each named in its title bar: Passenger, Cubicle, Harbour, Sorbet, Nocturne, Saffron, Bonbon, Ledger, Slate, Orbit, Nightjar, Moss and Phosphor, the light page passing over Nocturne, Slate and Nightjar, which are dark only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Das Fenster von Passenger wechselt alle zwei Sekunden das Design, jedes in der Titelleiste benannt: Passenger, Cubicle, Harbour, Sorbet, Nocturne, Saffron, Bonbon, Ledger, Slate, Orbit, Nightjar, Moss und Phosphor; die helle Seite überspringt Nocturne, Slate und Nightjar, die es nur dunkel gibt</target>
         <note>index: img alt 19</note>
       </trans-unit>
       <trans-unit id="770b1230767b">
@@ -3602,9 +3602,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Eine &lt;code&gt;.gdshader&lt;/code&gt; zeigt jeden Fehler und jede Warnung auf einmal, ohne dass Godot läuft, ihre eingebauten Elemente vervollständigt und beim Überfahren erklärt. Auch der Shader einer Szene wird geprüft, und eine &lt;code&gt;.tres&lt;/code&gt;, UIDs und &lt;code&gt;res://&lt;/code&gt;-Pfade werden gelesen und geprüft.</target>
         <note>godot: p 15</note>
       </trans-unit>
-      <trans-unit id="ae3c933fa9ee">
-        <source>A Godot .gdshader in Passenger: its marks in Godot's words, and a built-in completed</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eine Godot-.gdshader in Passenger: ihre Markierungen in Godots Worten und ein vervollständigtes eingebautes Element</target>
+      <trans-unit id="0ffd7aec4c6f">
+        <source>A Godot .gdshader in Passenger: its marks in Godot's words, and a built-in explained</source>
+        <target state="translated" state-qualifier="leveraged-mt">Eine Godot-.gdshader in Passenger: ihre Markierungen in Godots Worten und ein erklärtes eingebautes Element</target>
         <note>godot: img alt 5</note>
       </trans-unit>
       <trans-unit id="8b00e9a78c24">
@@ -3637,9 +3637,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Die Werte der Member eines Skripts erscheinen hinter ihren Zeilen, während das Spiel läuft, ganz ohne Haltepunkt. Ein Fehler, auf den das Spiel stößt, bleibt nach dem Lauf an seiner Zeile angeheftet, und Framezeit und Ihre eigenen Monitore werden live als Diagramm dargestellt.</target>
         <note>godot: p 18</note>
       </trans-unit>
-      <trans-unit id="40ad38fac6a1">
-        <source>A running Godot game's Live Visual Tree in Passenger: its scene's nodes as they are, a plant chosen with its properties and values, beside the plant's GDScript with each member's value after its line</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Visuelle Livestruktur eines laufenden Godot-Spiels in Passenger: die Knoten seiner Szene, wie sie sind, eine Pflanze mit ihren Eigenschaften und Werten ausgewählt, neben dem GDScript der Pflanze mit dem Wert jedes Members hinter seiner Zeile</target>
+      <trans-unit id="e68fec3dc57b">
+        <source>A running Godot game's Live Visual Tree in Passenger: its scene's nodes as they are, a plant chosen and its properties and values in the Properties window under it, beside the plant's GDScript with each member's value after its line</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Visuelle Livestruktur eines laufenden Godot-Spiels in Passenger: die Knoten seiner Szene, wie sie sind, eine ausgewählte Pflanze, ihre Eigenschaften und Werte im Fenster „Eigenschaften“ darunter, neben dem GDScript der Pflanze mit dem Wert jedes Members hinter seiner Zeile</target>
         <note>godot: img alt 6</note>
       </trans-unit>
       <trans-unit id="6513b795eb1b">

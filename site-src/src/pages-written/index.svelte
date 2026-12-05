@@ -93,7 +93,7 @@
             </div>
             <p class="under" id="primary-note">For Windows, macOS and Linux.</p>
             <p class="under">Free and open source under MIT: no account, no license key, no telemetry.</p>
-            <Shot name="debug-ahead" first alt="Passenger stopped at a breakpoint at the start of a C# method: the early return and the clamp to 30 minutes, which the stop's values say won't run, grayed, and the values the locals will take shown after the lines ahead, minutes 1 and then 2" />
+            <Shot name="debug-ahead" first alt="Passenger stopped at a breakpoint at the start of a C# method: the early return and the clamp to 30 minutes, which the stop's values say won't run, grayed, and the values the locals will take shown after the lines ahead, missing 0.4 and minutes 1" />
         </div>
     </div>
 
@@ -118,7 +118,7 @@
                         locals will take, in async methods too, worked out without running any of yours.</p>
                     <a class="more" href="/debugging">Debugging in depth</a>
                 </div>
-                <Shot name="step-back" alt="Passenger stopped on an unhandled exception in a C# method: the exception's card under the line that threw it, with its message, Step Back to the Throw, Step Back to the Call That Threw and its stack trace, and below it the Debug window's Timeline listing the method's three recorded calls with their arguments and results, beside the frames and the values" />
+                <Shot name="step-back" alt="Passenger stopped on an unhandled exception in a C# method: the exception's card under the line that threw it, with its message, Step Back to the Call That Threw and its stack trace, and below it the Debug window's Timeline listing the method's three recorded calls with their arguments and results, beside the frames and the values" />
             </div>
 
             <div class="grid">
@@ -395,7 +395,7 @@
                         fails is a row in Problems with a fix, and can stop the debugger like an exception, and a breakpoint
                         in a MAUI or WPF page's XAML stops where its element is made.</p>
                 </div>
-                <Shot name="live-tree" alt="Debugging an Avalonia app: the Live Visual Tree with an element's details, and binding values after the XAML's lines" />
+                <Shot name="live-tree" alt="Debugging an Avalonia app: an element chosen in the Live Visual Tree, its details in the Properties window under it, and binding values after the XAML's lines" />
             </div>
         </div>
     </section>
@@ -420,7 +420,7 @@
                         your Godot editor, each change one step of Godot's Undo. On your own window it asks you first.</p>
                     <a class="more" href="/agents">Set up your agent</a>
                 </div>
-                <Shot name="agent" alt="A coding agent in Passenger's terminal driving the Avalonia app it builds over MCP: it starts the app under the debugger, finds its Water button, clicks it and reads the plants' moisture back, while the Live Visual Tree shows the button it clicked" />
+                <Shot name="agent" alt="A coding agent in Passenger's terminal driving the Avalonia app it builds over MCP: it starts the app under the debugger, finds its Water button, clicks it and reads the plants' moisture back, while the Live Visual Tree shows the button it clicked and the Properties window its details" />
             </div>
         </div>
     </section>
@@ -737,7 +737,7 @@
                 for each language and a faint picture behind your code. Passenger carries its own theme and Cubicle, calm
                 and dense for long days, and Settings offers eleven more from Passenger's themes repository, each with a
                 character of its own.</p>
-            <Shot name="themes" width={1864} height={1060} still="themes-still" kind="cycle" alt="Passenger's window changing theme every two seconds, each named in its title bar and Solution view: Passenger, Cubicle, Harbour, Sorbet, Nocturne, Saffron, Bonbon, Ledger, Slate, Orbit, Nightjar, Moss and Phosphor, the light page passing over Nocturne, Slate and Nightjar, which are dark only" />
+            <Shot name="themes" width={1864} height={1060} still="themes-still" kind="cycle" alt="Passenger's window changing theme every two seconds, each named in its title bar: Passenger, Cubicle, Harbour, Sorbet, Nocturne, Saffron, Bonbon, Ledger, Slate, Orbit, Nightjar, Moss and Phosphor, the light page passing over Nocturne, Slate and Nightjar, which are dark only" />
             <div class="grid">
                 <Card title="Pictures, fonts and layouts">
                     <p>Harbour's tide lines, Nocturne's crescent moon, Ledger's graph paper, Moss's ferns and Phosphor's

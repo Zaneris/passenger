@@ -207,9 +207,9 @@
         <target state="translated" state-qualifier="leveraged-mt">基于 MIT 许可证免费开源：无需账户，无需许可证密钥，没有遥测。</target>
         <note>index: p 3</note>
       </trans-unit>
-      <trans-unit id="2d2b97c55ca8">
-        <source>Passenger stopped at a breakpoint at the start of a C# method: the early return and the clamp to 30 minutes, which the stop's values say won't run, grayed, and the values the locals will take shown after the lines ahead, minutes 1 and then 2</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger 停在一个 C# 方法开头的断点处：中断时的值表明不会运行的提前返回和 30 分钟上限显示为灰色，局部变量将要取到的值显示在后续各行之后，minutes 先为 1，再为 2</target>
+      <trans-unit id="aa714d608c3e">
+        <source>Passenger stopped at a breakpoint at the start of a C# method: the early return and the clamp to 30 minutes, which the stop's values say won't run, grayed, and the values the locals will take shown after the lines ahead, missing 0.4 and minutes 1</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 停在一个 C# 方法开头的断点处：中断时的值表明不会运行的提前返回和 30 分钟上限显示为灰色，局部变量将要取到的值显示在后续各行之后，missing 为 0.4，minutes 为 1</target>
         <note>index: img alt 1 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="acde9be8ffca">
@@ -247,9 +247,9 @@
         <target state="translated" state-qualifier="leveraged-mt">深入了解调试</target>
         <note>index: a 14</note>
       </trans-unit>
-      <trans-unit id="9f2b96ebab00">
-        <source>Passenger stopped on an unhandled exception in a C# method: the exception's card under the line that threw it, with its message, Step Back to the Throw, Step Back to the Call That Threw and its stack trace, and below it the Debug window's Timeline listing the method's three recorded calls with their arguments and results, beside the frames and the values</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger 中断在一个 C# 方法中未处理的异常上：引发异常的那一行下方是异常卡片，显示消息、“后退到引发处”“后退到引发它的调用”和堆栈跟踪；下方“调试”窗口的“时间线”列出该方法录制的三次调用及其参数和结果，旁边是帧和各个值</target>
+      <trans-unit id="707c9e2c6963">
+        <source>Passenger stopped on an unhandled exception in a C# method: the exception's card under the line that threw it, with its message, Step Back to the Call That Threw and its stack trace, and below it the Debug window's Timeline listing the method's three recorded calls with their arguments and results, beside the frames and the values</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 中断在一个 C# 方法中未处理的异常上：引发异常的那一行下方是异常卡片，显示消息、“后退到引发它的调用”和堆栈跟踪；下方“调试”窗口的“时间线”列出该方法录制的三次调用及其参数和结果，旁边是帧和各个值</target>
         <note>index: img alt 2 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="bbb10a53ea41">
@@ -857,9 +857,9 @@
         <target state="translated" state-qualifier="leveraged-mt">保存 XAML 文件后，XAML 热重载会把它放进运行中的 Avalonia、WPF 或 MAUI 应用。失败的绑定会成为“问题”中的一行并附带修复，还能像异常一样让调试器中断；在 MAUI 或 WPF 页面的 XAML 中设置的断点，会在其元素被创建时中断。</target>
         <note>index: p 52</note>
       </trans-unit>
-      <trans-unit id="732dd66dc2a9">
-        <source>Debugging an Avalonia app: the Live Visual Tree with an element's details, and binding values after the XAML's lines</source>
-        <target state="translated" state-qualifier="leveraged-mt">调试 Avalonia 应用：实时可视化树显示某个元素的详细信息，绑定值显示在 XAML 各行之后</target>
+      <trans-unit id="466711811952">
+        <source>Debugging an Avalonia app: an element chosen in the Live Visual Tree, its details in the Properties window under it, and binding values after the XAML's lines</source>
+        <target state="translated" state-qualifier="leveraged-mt">调试 Avalonia 应用：在实时可视化树中选中一个元素，其详细信息显示在下方的“属性”窗口中，绑定值显示在 XAML 各行之后</target>
         <note>index: img alt 7 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="37919a30ff7c">
@@ -897,9 +897,9 @@
         <target state="translated" state-qualifier="leveraged-mt">设置你的代理</target>
         <note>index: a 18</note>
       </trans-unit>
-      <trans-unit id="0bc9a6e3b431">
-        <source>A coding agent in Passenger's terminal driving the Avalonia app it builds over MCP: it starts the app under the debugger, finds its Water button, clicks it and reads the plants' moisture back, while the Live Visual Tree shows the button it clicked</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger 终端中的编码代理通过 MCP 驱动它正在构建的 Avalonia 应用：在调试器下启动应用，找到 Water 按钮并点击，再读回植物的湿度，同时实时可视化树显示它点击的按钮</target>
+      <trans-unit id="c739618b78ec">
+        <source>A coding agent in Passenger's terminal driving the Avalonia app it builds over MCP: it starts the app under the debugger, finds its Water button, clicks it and reads the plants' moisture back, while the Live Visual Tree shows the button it clicked and the Properties window its details</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 终端中的编码代理通过 MCP 驱动它正在构建的 Avalonia 应用：在调试器下启动应用，找到 Water 按钮并点击，再读回植物的湿度，同时实时可视化树显示它点击的按钮，“属性”窗口显示其详细信息</target>
         <note>index: img alt 8 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="d2d6cea0179f">
@@ -1397,9 +1397,9 @@
         <target state="translated" state-qualifier="leveraged-mt">主题不只是颜色：还有布局、代码和窗口的字体、形状、每种语言的配色，以及代码后面一幅淡淡的图片。Passenger 自带自己的主题和 Cubicle（沉静而紧凑，适合长时间工作），设置中还提供来自 Passenger 主题存储库的另外十一款，每款都有自己的个性。</target>
         <note>index: p 107</note>
       </trans-unit>
-      <trans-unit id="13fe51b77147">
-        <source>Passenger's window changing theme every two seconds, each named in its title bar and Solution view: Passenger, Cubicle, Harbour, Sorbet, Nocturne, Saffron, Bonbon, Ledger, Slate, Orbit, Nightjar, Moss and Phosphor, the light page passing over Nocturne, Slate and Nightjar, which are dark only</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger 的窗口每两秒切换一次主题，每个主题的名称都显示在标题栏和解决方案视图中：Passenger、Cubicle、Harbour、Sorbet、Nocturne、Saffron、Bonbon、Ledger、Slate、Orbit、Nightjar、Moss 和 Phosphor，浅色页面跳过只有深色版的 Nocturne、Slate 和 Nightjar</target>
+      <trans-unit id="2c0ff6ec8524">
+        <source>Passenger's window changing theme every two seconds, each named in its title bar: Passenger, Cubicle, Harbour, Sorbet, Nocturne, Saffron, Bonbon, Ledger, Slate, Orbit, Nightjar, Moss and Phosphor, the light page passing over Nocturne, Slate and Nightjar, which are dark only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 的窗口每两秒切换一次主题，每个主题的名称都显示在标题栏中：Passenger、Cubicle、Harbour、Sorbet、Nocturne、Saffron、Bonbon、Ledger、Slate、Orbit、Nightjar、Moss 和 Phosphor，浅色页面跳过只有深色版的 Nocturne、Slate 和 Nightjar</target>
         <note>index: img alt 19</note>
       </trans-unit>
       <trans-unit id="770b1230767b">
@@ -3602,9 +3602,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;code&gt;.gdshader&lt;/code&gt; 无需运行 Godot 即可一次显示所有错误和警告，内置项可以补全，悬停时还有说明。场景中的着色器也会被检查，&lt;code&gt;.tres&lt;/code&gt;、uid 和 &lt;code&gt;res://&lt;/code&gt; 路径也会被读取和检查。</target>
         <note>godot: p 15</note>
       </trans-unit>
-      <trans-unit id="ae3c933fa9ee">
-        <source>A Godot .gdshader in Passenger: its marks in Godot's words, and a built-in completed</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger 中的 Godot .gdshader：以 Godot 的措辞标出的问题，以及一个补全的内置项</target>
+      <trans-unit id="0ffd7aec4c6f">
+        <source>A Godot .gdshader in Passenger: its marks in Godot's words, and a built-in explained</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 中的 Godot .gdshader：以 Godot 的措辞标出的问题，以及一个内置项的说明</target>
         <note>godot: img alt 5</note>
       </trans-unit>
       <trans-unit id="8b00e9a78c24">
@@ -3637,9 +3637,9 @@
         <target state="translated" state-qualifier="leveraged-mt">游戏运行时，脚本成员的值会显示在各自行后，无需设置断点。游戏遇到的错误在运行结束后仍固定在对应行上，帧时间和你自己的监视器会实时以图表呈现。</target>
         <note>godot: p 18</note>
       </trans-unit>
-      <trans-unit id="40ad38fac6a1">
-        <source>A running Godot game's Live Visual Tree in Passenger: its scene's nodes as they are, a plant chosen with its properties and values, beside the plant's GDScript with each member's value after its line</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger 中一个运行中 Godot 游戏的实时可视化树：按原样显示其场景的节点，选中一株植物并显示其属性和值，旁边是该植物的 GDScript，每个成员的值显示在其行后</target>
+      <trans-unit id="e68fec3dc57b">
+        <source>A running Godot game's Live Visual Tree in Passenger: its scene's nodes as they are, a plant chosen and its properties and values in the Properties window under it, beside the plant's GDScript with each member's value after its line</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 中一个运行中 Godot 游戏的实时可视化树：按原样显示其场景的节点，选中一株植物，其属性和值显示在下方的“属性”窗口中，旁边是该植物的 GDScript，每个成员的值显示在其行后</target>
         <note>godot: img alt 6</note>
       </trans-unit>
       <trans-unit id="6513b795eb1b">
