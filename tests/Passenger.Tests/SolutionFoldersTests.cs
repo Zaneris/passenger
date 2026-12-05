@@ -194,8 +194,9 @@ public sealed class SolutionFoldersTests : IDisposable
         Assert.Equal(PathNames.Canonical(Path.Combine(folder, "docs", "notes.md")), window.ExplorerView.Selected?.Path);
         Ui.ChooseFromRowMenu(window, Utilities(), "Add", "New Solution Folder…");
         Edit(() => Name(window, "Scripts"));
+        // The project added stands open to what it holds, as a first look at a solution this small opens each project.
         Assert.Equal(
-            ["  Utilities", "    Scripts", "    Importer", "    notes.md"],
+            ["  Utilities", "    Scripts", "    Importer", "      Dependencies", "      Program.cs", "    notes.md"],
             tree.Rows.SkipWhile(r => r.Name != "Utilities").TakeWhile((r, i) => i == 0 || r.Depth > 1).Select(r => new string(' ', r.Depth * 2) + r.Name));
         text = Read(solution, "a file and a folder added to the solution folder");
         if (slnx)
