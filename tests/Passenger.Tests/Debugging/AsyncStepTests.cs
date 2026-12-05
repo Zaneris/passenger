@@ -24,13 +24,16 @@ public class AsyncStepTests(ITestOutputHelper testOutputHelper)
 
     /// <summary>Steps through an async method stop at each of its lines in turn; a step out whose ask of its builder,
     /// or a step over an await whose question of the run that went on, is held unfinished stops in the caller or at
-    /// the next line once that evaluation returns.</summary>
+    /// the next line once that evaluation returns; a step over or out at an async iterator's yield stops where its
+    /// consumer goes on, the consumer a state machine's or runtime async's.</summary>
     [Fact]
     public async Task Steps_through_an_async_method_stop_at_each_line_and_one_held_unfinished_goes_on_once_it_returns()
     {
         await Flow.StepApartAsync<AsyncStepTests>("steps through an async method stop at each of its lines in turn", () => new AsyncStepTests(testOutputHelper), t => t.Steps_through_an_async_method_stop_at_each_of_its_lines_in_turn());
         await Flow.StepApartAsync<AsyncStepTests>("a step out whose ask of its builder is held unfinished stops in the caller once that evaluation returns", () => new AsyncStepTests(testOutputHelper), t => t.A_step_out_whose_ask_of_its_builder_is_held_unfinished_stops_in_the_caller_once_that_evaluation_returns());
         await Flow.StepApartAsync<AsyncStepTests>("a step over an await whose question of the run that went on is held unfinished stops at the next line once it returns", () => new AsyncStepTests(testOutputHelper), t => t.A_step_over_an_await_whose_question_of_the_run_that_went_on_is_held_unfinished_stops_at_the_next_line_once_it_returns());
+        await Flow.StepApartAsync<AsyncStepTests>("a step over or out at an async iterator's yield stops where its consumer goes on, a state machine's", () => new AsyncStepTests(testOutputHelper), t => t.A_step_over_or_out_at_an_async_iterators_yield_stops_where_its_consumer_goes_on(StateMachines));
+        await Flow.StepApartAsync<AsyncStepTests>("a step over or out at an async iterator's yield stops where its consumer goes on, runtime async's", () => new AsyncStepTests(testOutputHelper), t => t.A_step_over_or_out_at_an_async_iterators_yield_stops_where_its_consumer_goes_on("RuntimeAsyncConsoleApp"));
     }
 
     private async Task Steps_through_an_async_method_stop_at_each_of_its_lines_in_turn()
@@ -137,6 +140,45 @@ public class AsyncStepTests(ITestOutputHelper testOutputHelper)
             + $"not at its next line, {Deeper}; the engine's log:\n{host.EngineLog()}");
         Assert.Equal("2", Assert.Single(await host.LocalsAsync(after!), v => v.Name == "depth").Value);
         await RunsToItsEnd(host, "caught InvalidOperationException");
+    }
+
+    /// <summary>An async iterator stopped at its yield, its consumer's await foreach taking each item as it comes: a Step Out
+    /// at the item it gives at once, a Step Over at one its consumer waited for, a Step Out at the last, and a Step Out from
+    /// its await after that, each stopping on the consumer's await foreach before it takes what comes, never at the
+    /// iterator's next yield nor the program's end (#2682).</summary>
+    private async Task A_step_over_or_out_at_an_async_iterators_yield_stops_where_its_consumer_goes_on(string debuggee)
+    {
+        string source = Debuggees.Source("RuntimeAsyncConsoleApp", "Program.cs");
+        int taking = StateMachinesLine("await foreach (int item in TensAsync(3))");
+        await using DebugSession host = DebugSession.ForLaunch(testOutputHelper);
+        await host.InitializeAsync().LaunchAsync(Debuggees.Program(debuggee), stopAtEntry: false, justMyCode: true, ["iterates"]).WaitForInitializedEvent();
+        await host.BreakpointsAsync(StateMachinesLine("yield return i * 10;"), source).ConfigurationDoneAsync();
+        StoppedEvent stop = await host.WaitForStoppedEvent();
+        foreach ((bool over, string taken, string from) in new[]
+        {
+            (false, "0", "a Step Out at the yield of the item it gives at once"),
+            (true, "10", "a Step Over at the yield of an item its consumer waited for"),
+            (false, "30", "a Step Out at the yield of the last item, its consumer waiting"),
+            (false, "60", "a Step Out from its await after the last item, its consumer waiting for its end"),
+        })
+        {
+            if (taken != "0")
+            {
+                if (taken == "60")
+                {
+                    await host.BreakpointsAsync(StateMachinesLine("where the iterator waits after an item"), source);
+                }
+                stop = await host.ContinueAsync().WaitForStoppedEvent();
+            }
+            int thread = stop.ThreadId!.Value;
+            (StoppedEvent? after, string written) = await (over ? host.StepOverAsync(thread) : host.StepOutAsync(thread)).WaitForStopOrEnd();
+            string? read = after is null ? null : (await host.LocalsAsync(after)).FirstOrDefault(v => v.Name == "taken")?.Value;
+            Assert.True(after is { Reason: StopReasons.Step } && after.Line == taking && read == taken,
+                $"{debuggee}: {from} {(after is null ? $"ran the program to its end:\n{written}" : $"stopped for {after.Reason} at line {after.Line}, taken {read}")}, "
+                + $"where it should have stopped on the consumer's await foreach at line {taking}, taken {taken}; the engine's log:\n{host.EngineLog()}");
+            stop = after!;
+        }
+        await RunsToItsEnd(host, "taken 60");
     }
 
     /// <summary>StateMachineAsyncConsoleApp launched to a breakpoint at a line, the async stepper's questions of the program

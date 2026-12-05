@@ -28,6 +28,11 @@ if (args is ["fails"])
 	Console.WriteLine($"price {price}");
 	Fail();
 }
+if (args is ["iterates"])
+{
+	await TakeTensAsync();
+	return;
+}
 int total = await OuterAsync(3);
 Console.WriteLine($"total {total}");
 int ran = await Task.Run(RunAsync);
@@ -123,3 +128,24 @@ static async Task<int> PriceAsync(int quantity)
 }
 
 static void Fail() => throw new InvalidOperationException("no price");
+
+// Each item of an async iterator taken as it comes: the first given at once, each after it once the iterator's await
+// goes on, its consumer waiting for it.
+static async Task TakeTensAsync()
+{
+	int taken = 0;
+	await foreach (int item in TensAsync(3))
+	{
+		taken += item;
+	}
+	Console.WriteLine($"taken {taken}");
+}
+
+static async IAsyncEnumerable<int> TensAsync(int count)
+{
+	for (int i = 1; i <= count; i++)
+	{
+		yield return i * 10;
+		await Task.Yield(); // where the iterator waits after an item
+	}
+}

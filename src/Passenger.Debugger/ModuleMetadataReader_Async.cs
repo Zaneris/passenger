@@ -207,6 +207,26 @@ public partial class ModuleMetadataReader
         instruction.Code is ILOpCode.Call && DescribeCall(instruction.Token) is { DeclaringType: "AsyncHelpers" } called
         && (called.Name.StartsWith("Await", StringComparison.Ordinal) || called.Name.StartsWith("UnsafeAwait", StringComparison.Ordinal));
 
+    /// <summary>Where an async iterator's consumer takes what it gave, by the MoveNext its state machine runs: the
+    /// promise's GetResult, which the consumer's await calls as it goes on with what it waited for. Null for any other
+    /// method.</summary>
+    internal int? IteratorGetResult(int moveNextMethodToken)
+    {
+        MethodDefinition moveNext = _peMetadataReader.GetMethodDefinition(MetadataTokens.MethodDefinitionHandle(moveNextMethodToken));
+        if (_peMetadataReader.GetString(moveNext.Name) is not "MoveNext")
+        {
+            return null;
+        }
+        foreach (MethodDefinitionHandle handle in _peMetadataReader.GetTypeDefinition(moveNext.GetDeclaringType()).GetMethods())
+        {
+            if (_peMetadataReader.GetString(_peMetadataReader.GetMethodDefinition(handle).Name) is "System.Threading.Tasks.Sources.IValueTaskSource<System.Boolean>.GetResult")
+            {
+                return MetadataTokens.GetToken(handle);
+            }
+        }
+        return null;
+    }
+
     public int? GetStateMachineKickoffMethodToken(int moveNextMethodToken)
     {
         MethodDefinitionHandle moveNextHandle = MetadataTokens.MethodDefinitionHandle(moveNextMethodToken);

@@ -100,6 +100,24 @@ internal sealed partial class AsyncStepper
             && Wait(thread, StepType.StepOut, frame, waiting, waited, waitingResumes, frameAwaits: false, leaving: frame);
     }
 
+    /// <summary>Where an async iterator hands what it gave to a runtime-async consumer, whose run the runtime calls again
+    /// only after that, from the continuation its dispatcher goes on with: the step waits at the IL after that consumer's
+    /// await. False where no runtime-async consumer waits there.</summary>
+    private bool WaitForRuntimeConsumer(ICorDebugThread thread)
+    {
+        try
+        {
+            return thread.ActiveFrame is { } handing && _debugger.EnumerateFramesForThread(thread).FirstOrDefault(each => each is ICorDebugILFrame && IsDispatcher(each)) is { } dispatcher
+                && WaitingCallerOf(thread, dispatcher) is { } waiting && IsRuntimeAsync(waiting) && AwaitIn(waiting) is { } waited && ResumeOf(waiting, waited) is int resumes and >= 0
+                && Wait(thread, StepType.StepOut, handing, waiting, waited, resumes, frameAwaits: false, leaving: null);
+        }
+        catch (Exception error) when (Failures.OfRuntime(error))
+        {
+            _debugger.Log(string.Create(CultureInfo.InvariantCulture, $"The consumer the async iterator hands its item to on thread {thread.Id} could not be read: {error.Message}"));
+            return false;
+        }
+    }
+
     /// <summary>Arms the step's breakpoint where the awaiting frame's method goes on after its await, and, for a step out of
     /// a method that gives a value (<paramref name="leaving"/>), those where that method returns it.</summary>
     private bool Wait(ICorDebugThread thread, StepType type, ICorDebugFrame frame, ICorDebugILFrame awaiting, ModuleMetadataReader.RuntimeAwait awaited, int resume, bool frameAwaits,

@@ -75,7 +75,17 @@ internal sealed partial class AsyncStepper
     private AsyncBreakpoint? _notifyDebuggerBreakpoint;
 
     /// <summary>Whether an async step waits at its breakpoints for its run to go on, on whichever thread.</summary>
-    public bool Steps => _currentAsyncStep is not null || _runtimeStep is not null || _notifyDebuggerBreakpoint is not null;
+    public bool Steps => _currentAsyncStep is not null || _runtimeStep is not null || _notifyDebuggerBreakpoint is not null || _consumerWait is not null;
+
+    /// <summary>A step from an async iterator waiting for its consumer to take what the iterator gives next (an item at
+    /// its yield, or its end): the iterator's run, by a strong handle, and the breakpoints where that is handed over.</summary>
+    private sealed record ConsumerWait(ICorDebugHandleValue Iterator, CORDB_ADDRESS Module, int MoveNext, IReadOnlyList<AsyncBreakpoint> HandOvers);
+
+    private ConsumerWait? _consumerWait;
+
+    /// <summary>Whether the step waits for an async iterator's consumer to take what it gives next, however the frame the
+    /// step left returns: its consumer goes on in the step's run, or later on a thread of its own.</summary>
+    public bool WaitsForConsumer => _consumerWait is not null;
 
     /// <summary>The label of the async method a step out leaves through its builder, while its task gives a value: listed as
     /// what it returned once its caller's await is told the task has completed.</summary>
@@ -255,6 +265,11 @@ internal sealed partial class AsyncStepper
 
             if (stepType == StepType.StepOut)
             {
+                if (ilFrame is not null && WaitForConsumer(ilFrame, moduleInfo))
+                {
+                    // A step out of it that returns to a consumer below goes on where that takes what it gives.
+                    return (true, true);
+                }
                 ICorDebugValue? builder = ilFrame is not null ? GetAsyncBuilder(ilFrame) : null;
                 if (builder is not null)
                 {
@@ -287,10 +302,12 @@ internal sealed partial class AsyncStepper
             }
 
             int stepFrom = ilFrame.IP.pnOffset;
+            // A line of an async iterator may leave it at a yield, handing its consumer the item: the step goes on there.
+            bool waitsForConsumer = WaitForConsumer(ilFrame, moduleInfo);
             ModuleMetadataReader.AsyncAwaitInfo? awaitInfo = FindNextAwaitInfo(asyncInfo, (uint)stepFrom);
             if (awaitInfo is null)
             {
-                return (false, null);
+                return waitsForConsumer ? (true, true) : (false, null);
             }
 
             // Watched from now, as the stepping thread's leaving at the await may be told only once its run has resumed.
@@ -328,6 +345,25 @@ internal sealed partial class AsyncStepper
         if (_runtimeStep is { } leaving && leaving.ReturnAt(breakpoint) is int local)
         {
             TakeRuntimeReturn(leaving, thread, local);
+            return (true, false);
+        }
+
+        if (_consumerWait is { } waiting && waiting.HandOvers.Any(handOver => handOver.Breakpoint == breakpoint))
+        {
+            if (!HandsOver(waiting, thread))
+            {
+                return (true, false);
+            }
+            EndConsumerWait();
+            // The iterator's next await, which its run reaches only after its consumer goes on, is the step's no longer.
+            ClearActiveAsyncStep();
+            _debugger.Log(string.Create(CultureInfo.InvariantCulture, $"The async iterator hands what it gave to its consumer on thread {thread.Id}: the step goes on to the consumer's next line"));
+            if (WaitForRuntimeConsumer(thread))
+            {
+                _debugger.EndStepper();
+                return (true, false);
+            }
+            _debugger.StepOnToConsumer(thread);
             return (true, false);
         }
 
@@ -651,6 +687,73 @@ internal sealed partial class AsyncStepper
         return moduleAddress == asyncBp.ModuleAddress && methodToken == asyncBp.MethodToken && breakpoint == asyncBp.Breakpoint;
     }
 
+    /// <summary>Waits, where a frame runs an async iterator's state machine, for its consumer to take what it gives next,
+    /// at its promise's GetResult, which the consumer's await calls as it goes on with what it waited for; false, waiting
+    /// for nothing, for any other frame. A consumer below the frame, which takes it at once, the step's stepper reaches.</summary>
+    private bool WaitForConsumer(ICorDebugILFrame frame, ModuleInfo module)
+    {
+        EndConsumerWait();
+        ICorDebugFunction function = frame.Function;
+        if (module.MetadataReader.IteratorGetResult(function.Token) is not int getResult || StateMachineOf(frame) is not { } run)
+        {
+            return false;
+        }
+        ICorDebugModule code = function.Module;
+        _consumerWait = new ConsumerWait(run.Handle, code.BaseAddress, function.Token, [Arm(code.GetFunctionFromToken(getResult).ILCode, code.BaseAddress, getResult, 0)]);
+        _debugger.Log("The step is in an async iterator: it goes on where the iterator's consumer takes what it gives next, if the step leaves it");
+        return true;
+    }
+
+    /// <summary>Whether the step, ended in a frame not the async iterator's it waits for, left it at an await, its state
+    /// one of its awaits' (from zero up), its consumer given nothing yet.</summary>
+    public bool IteratorAwaits(ICorDebugFrame? landed)
+    {
+        if (_consumerWait is not { } waiting)
+        {
+            return false;
+        }
+        try
+        {
+            return (landed?.Function is not { } function || function.Token != waiting.MoveNext || function.Module.BaseAddress != waiting.Module)
+                && ManagedDebugger.AwaitsAt(waiting.Iterator) is not null;
+        }
+        catch (Exception error) when (Failures.OfRuntime(error))
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Whether a hand-over's breakpoint met on a thread is the waited-for iterator's, its frame's this that run;
+    /// another run of the same iterator method is let go on.</summary>
+    private bool HandsOver(ConsumerWait waiting, ICorDebugThread thread)
+    {
+        try
+        {
+            return thread.ActiveFrame is ICorDebugILFrame frame && frame.Arguments is [ICorDebugReferenceValue { IsNull: false } self, ..]
+                && self.Dereference().Address == waiting.Iterator.Dereference().Address;
+        }
+        catch (Exception error) when (Failures.OfRuntime(error))
+        {
+            _debugger.Log(string.Create(CultureInfo.InvariantCulture, $"Which async iterator hands an item over on thread {thread.Id} could not be told: {error.Message}"));
+            return true;
+        }
+    }
+
+    /// <summary>Ends a step's wait for an async iterator's consumer, as the step stops or another begins.</summary>
+    public void EndConsumerWait()
+    {
+        if (_consumerWait is not { } waiting)
+        {
+            return;
+        }
+        _consumerWait = null;
+        foreach (AsyncBreakpoint handOver in waiting.HandOvers)
+        {
+            handOver.Dispose();
+        }
+        waiting.Iterator.TryDispose();
+    }
+
     public void ClearActiveAsyncStep()
     {
         _currentAsyncStep?.Dispose();
@@ -671,6 +774,7 @@ internal sealed partial class AsyncStepper
         _notifyDebuggerBreakpoint?.Dispose();
         _notifyDebuggerBreakpoint = null;
         _steppedOutOf = null;
+        EndConsumerWait();
     }
 
     public void Dispose()

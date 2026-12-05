@@ -690,6 +690,15 @@ public partial class ManagedDebugger
         {
             _returnGuard = null;
             lost.TryDeactivate();
+            if (runsOn && _asyncStepper?.WaitsForConsumer is true)
+            {
+                _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The step on thread {corThread.Id} leaves the async iterator, none of the user's code below it: the step waits for its consumer"));
+                _stepper = null;
+                EndReturnGuard();
+                EndReturnWatch();
+                Continue(clearVariables: true);
+                return;
+            }
             if (runsOn)
             {
                 _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The step on thread {corThread.Id} ends as its frame returns to code that is not the user's, none of theirs below it: the program runs on"));
@@ -731,6 +740,15 @@ public partial class ManagedDebugger
             return;
         }
         EndReturnGuard();
+        if (_asyncStepper?.IteratorAwaits(StoppedFrame(corThread)) is true)
+        {
+            // Out of an async iterator that left at an await: its consumer has nothing yet, and the step goes on where it takes what comes.
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The step on thread {corThread.Id} left the async iterator at an await: it waits for its consumer"));
+            stepCompleteEventArgs.Stepper.Deactivate();
+            _stepper = null;
+            Continue(clearVariables: true);
+            return;
+        }
         if (_asyncStepper?.WaitsAtAwait(corThread) is true)
         {
             // The step's runtime-async method left at an await that suspended: the step goes on where its run does.

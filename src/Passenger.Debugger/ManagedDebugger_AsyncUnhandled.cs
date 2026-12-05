@@ -406,10 +406,16 @@ public partial class ManagedDebugger
 
     /// <summary>Where a suspended async method goes on once what it awaits is done, the IL offset its await resumes at.</summary>
     private static int? ResumeOffset(ModuleInfo module, int moveNext, ICorDebugValue stateMachine) =>
+        AwaitsAt(stateMachine) is int state && module.MetadataReader.GetAsyncMethodSteppingInfo(moveNext) is { } awaits && state < awaits.AwaitInfos.Count
+            ? (int)awaits.AwaitInfos[state].ResumeOffset
+            : null;
+
+    /// <summary>The await a state machine is suspended at, its state from zero up; null for one running, done, or (an
+    /// iterator's) left at a yield.</summary>
+    internal static int? AwaitsAt(ICorDebugValue stateMachine) =>
         stateMachine.UnwrapDebugValueToObjectOrNull() is { } machine
             && (ReadInt32Field(machine, ModuleMetadataReader.StateField) ?? ReadInt32Field(machine, "$State")) is int state and >= 0
-            && module.MetadataReader.GetAsyncMethodSteppingInfo(moveNext) is { } awaits && state < awaits.AwaitInfos.Count
-            ? (int)awaits.AwaitInfos[state].ResumeOffset
+            ? state
             : null;
 
     /// <summary>The full names of the thread's exception's type and each type it derives from, as a catch names one;

@@ -883,6 +883,7 @@ public partial class ManagedDebugger
         // A step's calls' values are shown at its own stop; one that stops anywhere else stops showing them.
         EndReturnWatch();
         EndSmartStep();
+        _asyncStepper?.EndConsumerWait();
         _heldYield = null;
         _linelessFrom = null;
         _steppedInFrom = reason == StopReasons.Step ? SteppedInFrom(threadId) : null;
@@ -1016,6 +1017,22 @@ public partial class ManagedDebugger
     private BreakpointCorDebugManagedCallbackEventArgs? _handedYield;
 
     internal void Log(string message) => _logger?.Invoke(message);
+
+    /// <summary>The step goes on from where an async iterator hands its consumer what it gave, on this thread: through the
+    /// rest of the method handing it over to the next of the user's code the thread runs, the consumer going on, with no
+    /// guard over that method's return, as the consumer may go on only after it returns.</summary>
+    internal void StepOnToConsumer(ICorDebugThread thread)
+    {
+        EndStepper();
+        if (thread.ActiveFrame is not ICorDebugILFrame handing)
+        {
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The hand-over on thread {thread.Id} is in no frame of IL: the step ends there, the program running on"));
+            return;
+        }
+        uint end = checked((uint)handing.Function.ILCode.Size);
+        _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Stepper set on thread {thread.Id}: StepIn through {FrameTold(handing)} to the user's next code"));
+        BeginStep(Intercepting(handing.CreateStepper()), thread, from: null, JustMyCodeNow, stepper => stepper.StepRange(true, [new COR_DEBUG_STEP_RANGE { startOffset = 0, endOffset = end }], 1));
+    }
 
     /// <summary>Ends the step's stepper as its thread leaves an async method at an await, the async stepper's step going on
     /// from where the method's run resumes. A stepper left set, though inactive, would take the next breakpoint for its own.</summary>
