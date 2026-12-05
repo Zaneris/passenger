@@ -751,6 +751,7 @@ a new name, and `just site-shots` retakes its images.
   a key's modifiers reach a program by the kitty protocol (`TerminalKeys`).
 - **Avalonia 12's lists** re-attach, and so re-style, every recycled container and never reuse a `DataTemplate`'s
   content: rows go through `ReusedRows`, made once with their containers (UiRulesTests).
+- **An open drop-down's item asks to be scrolled into view, and the request reaches the scroller around the drop-down** (its list sits in the window's overlay), scrolling a list or page away under a click: every drop-down keeps it to its own list (`DropDown.Install`), and writes only a choice the person made with it open or holding the keys (`FormProperties.ChosenByPerson`).
 - **Avalonia's Button lets go of its press when it greys**, and a headless `MouseUp` runs queued work before the release:
   a list listed again greys nothing its choice enables until the choice is taken again (`BranchesPanel.listing`).
 - **Avalonia stamps headless input with when it is handled**, and its velocity tracker takes a move more than 40 ms after the last, or a release 40 ms after it, for a finger at rest: a test's touch fling goes through `Ui.Fling`, stamped a frame apart with no frame between. The inspector of Passenger's own windows answers on its UI thread's current dispatcher, as each headless test makes a new one.
