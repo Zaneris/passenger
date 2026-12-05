@@ -168,9 +168,19 @@
         <note>Settings row label: PlainFolderIcons.</note>
       </trans-unit>
       <trans-unit id="PlainFolderIconsNote">
-        <source>A folder Passenger draws nothing apart for shows a folder's icon beside its chevron in the Explorer and the Commit window. Off, it shows its chevron alone, its name in line with its files'; a folder drawn apart (.git, .github, node_modules, Properties, wwwroot, a solution folder) keeps its own.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਜਿਸ ਫੋਲਡਰ ਨੂੰ Passenger ਵੱਖਰਾ ਨਹੀਂ ਦਿਖਾਉਂਦਾ, ਉਹ ਐਕਸਪਲੋਰਰ ਅਤੇ ਕਮਿਟ ਵਿੰਡੋ ਵਿੱਚ ਆਪਣੇ ਸ਼ੈਵਰਾਨ ਦੇ ਨਾਲ ਫੋਲਡਰ ਦਾ ਆਈਕਨ ਦਿਖਾਉਂਦਾ ਹੈ। ਬੰਦ ਹੋਣ 'ਤੇ, ਸਿਰਫ਼ ਸ਼ੈਵਰਾਨ ਦਿਖਦਾ ਹੈ, ਨਾਂ ਉਸ ਦੀਆਂ ਫ਼ਾਈਲਾਂ ਦੀ ਸੇਧ ਵਿੱਚ; ਵੱਖਰਾ ਦਿਖਾਇਆ ਫੋਲਡਰ (.git, .github, node_modules, Properties, wwwroot, ਸੋਲਿਊਸ਼ਨ ਫੋਲਡਰ) ਆਪਣਾ ਆਈਕਨ ਰੱਖਦਾ ਹੈ।</target>
+        <source>A folder Passenger draws nothing apart for shows a folder's icon beside its chevron in the Explorer, the Commit window and a container's files. Off, it shows its chevron alone, its name in line with its files'; a folder drawn apart (.git, .github, node_modules, Properties, wwwroot, a solution folder) keeps its own.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਜਿਸ ਫੋਲਡਰ ਨੂੰ Passenger ਵੱਖਰਾ ਨਹੀਂ ਦਿਖਾਉਂਦਾ, ਉਹ ਐਕਸਪਲੋਰਰ, ਕਮਿਟ ਵਿੰਡੋ ਅਤੇ ਕਿਸੇ ਕੰਟੇਨਰ ਦੀਆਂ ਫ਼ਾਈਲਾਂ ਵਿੱਚ ਆਪਣੇ ਸ਼ੈਵਰਾਨ ਦੇ ਨਾਲ ਫੋਲਡਰ ਦਾ ਆਈਕਨ ਦਿਖਾਉਂਦਾ ਹੈ। ਬੰਦ ਹੋਣ 'ਤੇ, ਸਿਰਫ਼ ਸ਼ੈਵਰਾਨ ਦਿਖਦਾ ਹੈ, ਨਾਂ ਉਸ ਦੀਆਂ ਫ਼ਾਈਲਾਂ ਦੀ ਸੇਧ ਵਿੱਚ; ਵੱਖਰਾ ਦਿਖਾਇਆ ਫੋਲਡਰ (.git, .github, node_modules, Properties, wwwroot, ਸੋਲਿਊਸ਼ਨ ਫੋਲਡਰ) ਆਪਣਾ ਆਈਕਨ ਰੱਖਦਾ ਹੈ।</target>
         <note>Settings row note: PlainFolderIcons.</note>
+      </trans-unit>
+      <trans-unit id="FilledFolderIconsLabel">
+        <source>Fill icons on plain folders</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਾਧਾਰਨ ਫੋਲਡਰਾਂ ਦੇ ਆਈਕਨ ਭਰੇ ਹੋਏ ਦਿਖਾਓ</target>
+        <note>Settings row label: FilledFolderIcons.</note>
+      </trans-unit>
+      <trans-unit id="FilledFolderIconsNote">
+        <source>A plain folder's icon is drawn filled rather than outlined in the Explorer, the Commit window and a container's files, and a solution folder's is then drawn outlined, so the two never look alike. A theme's file icon theme still draws its own folders.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਾਧਾਰਨ ਫੋਲਡਰ ਦਾ ਆਈਕਨ ਐਕਸਪਲੋਰਰ, ਕਮਿਟ ਵਿੰਡੋ ਅਤੇ ਕਿਸੇ ਕੰਟੇਨਰ ਦੀਆਂ ਫ਼ਾਈਲਾਂ ਵਿੱਚ ਰੂਪਰੇਖਾ ਦੀ ਥਾਂ ਭਰਿਆ ਹੋਇਆ ਬਣਦਾ ਹੈ, ਅਤੇ ਤਦ ਸੋਲਿਊਸ਼ਨ ਫੋਲਡਰ ਦਾ ਆਈਕਨ ਰੂਪਰੇਖਾ ਵਿੱਚ ਬਣਦਾ ਹੈ, ਤਾਂ ਜੋ ਦੋਵੇਂ ਕਦੇ ਇੱਕੋ ਜਿਹੇ ਨਾ ਲੱਗਣ। ਕਿਸੇ ਥੀਮ ਦੀ ਫ਼ਾਈਲ ਆਈਕਨ ਥੀਮ ਹੁਣ ਵੀ ਆਪਣੇ ਫੋਲਡਰ ਆਪ ਬਣਾਉਂਦੀ ਹੈ।</target>
+        <note>Settings row note: FilledFolderIcons.</note>
       </trans-unit>
       <trans-unit id="StatePaletteLabel">
         <source>Colors of states</source>
@@ -1102,6 +1112,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Vim ਮੋਡ ਬੰਦ ਹੈ</target>
         <note>Why a Vim row is greyed.</note>
       </trans-unit>
+      <trans-unit id="PlainFolderIconsOff">
+        <source>Show icons on plain folders is off</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਾਧਾਰਨ ਫੋਲਡਰਾਂ 'ਤੇ ਆਈਕਨ ਦਿਖਾਉਣਾ ਬੰਦ ਹੈ</target>
+        <note>Why the row Fill icons on plain folders is greyed: plain folders show their chevrons alone.</note>
+      </trans-unit>
       <trans-unit id="SignpostsOff">
         <source>Signposts are off</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸਾਈਨਪੋਸਟ ਬੰਦ ਹਨ</target>
@@ -1416,6 +1431,11 @@
         <source>folder folders icon icons plain generic chevron explorer tree commit quiet minimal</source>
         <target state="translated" state-qualifier="leveraged-mt">ਫੋਲਡਰ ਆਈਕਨ ਸਾਧਾਰਨ ਸ਼ੈਵਰਾਨ ਐਕਸਪਲੋਰਰ ਟ੍ਰੀ ਕਮਿਟ</target>
         <note>Settings' search: the words that find the row “Show icons on plain folders”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="FilledFolderIconsWords">
+        <source>folder folders icon icons filled fill solid outline outlined plain solution explorer tree commit container</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਫੋਲਡਰ ਆਈਕਨ ਭਰਿਆ ਭਰੇ ਰੂਪਰੇਖਾ ਸਾਧਾਰਨ ਸੋਲਿਊਸ਼ਨ ਐਕਸਪਲੋਰਰ ਟ੍ਰੀ ਕਮਿਟ ਕੰਟੇਨਰ</target>
+        <note>Settings' search: the words that find the row “Fill icons on plain folders”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="StatePaletteWords">
         <source>colour color blind blindness deuteranopia protanopia tritanopia red green palette diff test passed failed added changed conflict git accessibility</source>

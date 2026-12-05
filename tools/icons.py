@@ -51,7 +51,7 @@ ICONS = [
     ("Rerun", "Arrow Clockwise", "20_regular"),
     ("Clear", "Delete", "20_regular"),
     ("Solution", "Grid", "20_regular"),
-    # A solution folder is the solution's, in no folder on disk: the folder filled, where a disk folder's is an outline.
+    # A solution folder is in no folder on disk: drawn in the folder look a disk folder is not (FileIcons.FolderLook).
     ("SolutionFolder", "Folder", "20_filled"),
     ("SolutionFolderOpen", "Folder Open", "20_filled"),
     ("Package", "Box Multiple", "20_regular"),

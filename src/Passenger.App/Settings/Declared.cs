@@ -508,6 +508,10 @@ public static class Declared
         new(D.ExplorerPage, SettingsWords.PlainFolderIconsLabel, SettingsWords.PlainFolderIconsWords,
             SettingsWords.PlainFolderIconsNote));
 
+    public static readonly ToggleSetting FilledFolderIcons = new(s => s.FilledFolderIcons, (s, v) => s with { FilledFolderIcons = v },
+        new(D.ExplorerPage, SettingsWords.FilledFolderIconsLabel, SettingsWords.FilledFolderIconsWords,
+            SettingsWords.FilledFolderIconsNote) { When = new(s => s.PlainFolderIcons, SettingsWords.PlainFolderIconsOff) });
+
     public static readonly ProgramSetting TerminalShell = new(s => s.TerminalShell, (s, v) => s with { TerminalShell = v },
         () => Passenger.Terminal.TerminalSession.DefaultShell().App, new(D.TerminalPage, SettingsWords.TerminalShellLabel, SettingsWords.TerminalShellWords));
 

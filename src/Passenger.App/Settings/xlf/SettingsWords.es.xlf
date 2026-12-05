@@ -168,9 +168,19 @@
         <note>Settings row label: PlainFolderIcons.</note>
       </trans-unit>
       <trans-unit id="PlainFolderIconsNote">
-        <source>A folder Passenger draws nothing apart for shows a folder's icon beside its chevron in the Explorer and the Commit window. Off, it shows its chevron alone, its name in line with its files'; a folder drawn apart (.git, .github, node_modules, Properties, wwwroot, a solution folder) keeps its own.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Una carpeta que Passenger no dibuja de forma especial muestra un icono de carpeta junto a su flecha en el Explorador y en la ventana Confirmación. Desactivado, muestra solo su flecha, con el nombre alineado con los de sus archivos; una carpeta dibujada de forma especial (.git, .github, node_modules, Properties, wwwroot, una carpeta de soluciones) conserva el suyo.</target>
+        <source>A folder Passenger draws nothing apart for shows a folder's icon beside its chevron in the Explorer, the Commit window and a container's files. Off, it shows its chevron alone, its name in line with its files'; a folder drawn apart (.git, .github, node_modules, Properties, wwwroot, a solution folder) keeps its own.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Una carpeta que Passenger no dibuja de forma especial muestra un icono de carpeta junto a su flecha en el Explorador, en la ventana Confirmación y en los archivos de un contenedor. Desactivado, muestra solo su flecha, con el nombre alineado con los de sus archivos; una carpeta dibujada de forma especial (.git, .github, node_modules, Properties, wwwroot, una carpeta de soluciones) conserva el suyo.</target>
         <note>Settings row note: PlainFolderIcons.</note>
+      </trans-unit>
+      <trans-unit id="FilledFolderIconsLabel">
+        <source>Fill icons on plain folders</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rellenar los iconos de las carpetas normales</target>
+        <note>Settings row label: FilledFolderIcons.</note>
+      </trans-unit>
+      <trans-unit id="FilledFolderIconsNote">
+        <source>A plain folder's icon is drawn filled rather than outlined in the Explorer, the Commit window and a container's files, and a solution folder's is then drawn outlined, so the two never look alike. A theme's file icon theme still draws its own folders.</source>
+        <target state="translated" state-qualifier="leveraged-mt">El icono de una carpeta normal se dibuja relleno en lugar de contorneado en el Explorador, en la ventana Confirmación y en los archivos de un contenedor, y el de una carpeta de soluciones pasa a dibujarse contorneado, para que nunca se parezcan. El tema de iconos de archivo de un tema sigue dibujando sus propias carpetas.</target>
+        <note>Settings row note: FilledFolderIcons.</note>
       </trans-unit>
       <trans-unit id="StatePaletteLabel">
         <source>Colors of states</source>
@@ -1102,6 +1112,11 @@
         <target state="translated" state-qualifier="leveraged-mt">El modo Vim está desactivado</target>
         <note>Why a Vim row is greyed.</note>
       </trans-unit>
+      <trans-unit id="PlainFolderIconsOff">
+        <source>Show icons on plain folders is off</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mostrar iconos en las carpetas normales está desactivado</target>
+        <note>Why the row Fill icons on plain folders is greyed: plain folders show their chevrons alone.</note>
+      </trans-unit>
       <trans-unit id="SignpostsOff">
         <source>Signposts are off</source>
         <target state="translated" state-qualifier="leveraged-mt">Los indicadores están desactivados</target>
@@ -1416,6 +1431,11 @@
         <source>folder folders icon icons plain generic chevron explorer tree commit quiet minimal</source>
         <target state="translated" state-qualifier="leveraged-mt">carpeta carpetas icono iconos normal genérico flecha explorador árbol confirmación mínimo</target>
         <note>Settings' search: the words that find the row “Show icons on plain folders”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="FilledFolderIconsWords">
+        <source>folder folders icon icons filled fill solid outline outlined plain solution explorer tree commit container</source>
+        <target state="translated" state-qualifier="leveraged-mt">carpeta carpetas icono iconos relleno rellenar sólido contorno normal solución explorador árbol confirmación contenedor</target>
+        <note>Settings' search: the words that find the row “Fill icons on plain folders”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="StatePaletteWords">
         <source>colour color blind blindness deuteranopia protanopia tritanopia red green palette diff test passed failed added changed conflict git accessibility</source>

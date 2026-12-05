@@ -168,9 +168,19 @@
         <note>Settings row label: PlainFolderIcons.</note>
       </trans-unit>
       <trans-unit id="PlainFolderIconsNote">
-        <source>A folder Passenger draws nothing apart for shows a folder's icon beside its chevron in the Explorer and the Commit window. Off, it shows its chevron alone, its name in line with its files'; a folder drawn apart (.git, .github, node_modules, Properties, wwwroot, a solution folder) keeps its own.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger 未作特殊绘制的文件夹，在资源管理器和“提交”窗口中会在其展开箭头旁显示文件夹图标。关闭后只显示展开箭头，名称与其中文件的名称对齐；特殊绘制的文件夹（.git、.github、node_modules、Properties、wwwroot、解决方案文件夹）保留自己的图标。</target>
+        <source>A folder Passenger draws nothing apart for shows a folder's icon beside its chevron in the Explorer, the Commit window and a container's files. Off, it shows its chevron alone, its name in line with its files'; a folder drawn apart (.git, .github, node_modules, Properties, wwwroot, a solution folder) keeps its own.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 未作特殊绘制的文件夹，在资源管理器、“提交”窗口和容器的文件中会在其展开箭头旁显示文件夹图标。关闭后只显示展开箭头，名称与其中文件的名称对齐；特殊绘制的文件夹（.git、.github、node_modules、Properties、wwwroot、解决方案文件夹）保留自己的图标。</target>
         <note>Settings row note: PlainFolderIcons.</note>
+      </trans-unit>
+      <trans-unit id="FilledFolderIconsLabel">
+        <source>Fill icons on plain folders</source>
+        <target state="translated" state-qualifier="leveraged-mt">填充普通文件夹的图标</target>
+        <note>Settings row label: FilledFolderIcons.</note>
+      </trans-unit>
+      <trans-unit id="FilledFolderIconsNote">
+        <source>A plain folder's icon is drawn filled rather than outlined in the Explorer, the Commit window and a container's files, and a solution folder's is then drawn outlined, so the two never look alike. A theme's file icon theme still draws its own folders.</source>
+        <target state="translated" state-qualifier="leveraged-mt">在资源管理器、“提交”窗口和容器的文件中，普通文件夹的图标绘制为实心而非轮廓，此时解决方案文件夹的图标则绘制为轮廓，使两者绝不相像。主题的文件图标主题仍会绘制它自己的文件夹。</target>
+        <note>Settings row note: FilledFolderIcons.</note>
       </trans-unit>
       <trans-unit id="StatePaletteLabel">
         <source>Colors of states</source>
@@ -1102,6 +1112,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Vim 模式已关闭</target>
         <note>Why a Vim row is greyed.</note>
       </trans-unit>
+      <trans-unit id="PlainFolderIconsOff">
+        <source>Show icons on plain folders is off</source>
+        <target state="translated" state-qualifier="leveraged-mt">“在普通文件夹上显示图标”已关闭</target>
+        <note>Why the row Fill icons on plain folders is greyed: plain folders show their chevrons alone.</note>
+      </trans-unit>
       <trans-unit id="SignpostsOff">
         <source>Signposts are off</source>
         <target state="translated" state-qualifier="leveraged-mt">路标已关闭</target>
@@ -1416,6 +1431,11 @@
         <source>folder folders icon icons plain generic chevron explorer tree commit quiet minimal</source>
         <target state="translated" state-qualifier="leveraged-mt">文件夹 图标 普通 通用 展开箭头 箭头 资源管理器 树 提交 简洁 极简</target>
         <note>Settings' search: the words that find the row “Show icons on plain folders”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="FilledFolderIconsWords">
+        <source>folder folders icon icons filled fill solid outline outlined plain solution explorer tree commit container</source>
+        <target state="translated" state-qualifier="leveraged-mt">文件夹 图标 填充 实心 轮廓 普通 解决方案 资源管理器 树 提交 容器</target>
+        <note>Settings' search: the words that find the row “Fill icons on plain folders”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="StatePaletteWords">
         <source>colour color blind blindness deuteranopia protanopia tritanopia red green palette diff test passed failed added changed conflict git accessibility</source>

@@ -338,17 +338,17 @@ public sealed class ContainerFilesPane : DockPanel
         return safe.TrimEnd('.', ' ').Length == 0 ? $"_{safe}" : safe;
     }
 
-    /// <summary>A file's or folder's row, indented by its depth: its icon (a folder's open or closed) and its name, its
-    /// path on hover.</summary>
+    /// <summary>A file's or folder's row, indented by its depth: its icon as the Explorer draws it by its name (a folder's
+    /// open or closed) and its name, its path on hover.</summary>
     private Control Row()
     {
         RowIcon icon = new() { Margin = new Thickness(0, 0, Gaps.Small, 0) };
-        icon.ForegroundKey = TokenKeys.TextMuted;
         TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         ShrinkingRow row = new() { Height = ListRow.Height, Children = { icon, name } };
         return row.Showing<ContainerFile>(file =>
         {
-            icon.DataKey = file.IsFolder ? open.Contains(file.Path) ? IconKeys.FolderOpen : IconKeys.Explorer : IconKeys.DocumentText;
+            icon.DataKey = file.IsFolder ? Explorer.FileIcons.FolderKey(file.Name, open.Contains(file.Path)) : Explorer.FileIcons.FileKey(file.Path);
+            icon.ForegroundKey = file.IsFolder ? Explorer.FileIcons.FolderBrushKey(file.Name) : Explorer.FileIcons.FileBrushKey(file.Path);
             name.Text = file.Name;
             Passenger.Editor.ShownWords.Set(name, ToolTip.TipProperty, Words.Verbatim(file.Path));
             row.Margin = ListRow.Indent(file.Depth);
