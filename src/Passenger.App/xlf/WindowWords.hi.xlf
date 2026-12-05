@@ -485,17 +485,17 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
       </trans-unit>
       <trans-unit id="ReportError">
         <source>Report…</source>
-        <target state="new">Report…</target>
+        <target state="translated" state-qualifier="leveraged-mt">रिपोर्ट करें…</target>
         <note>The button of the popup of IDE Internal Errors that opens GitHub's new issue page for Passenger in the person's browser, filled in with the chosen error, for them to read, change and submit.</note>
       </trans-unit>
       <trans-unit id="ReportErrorTip">
         <source>Opens GitHub's new issue page in your browser, filled in with this error and what Passenger runs on, for you to read, change and submit: nothing is sent until you do</source>
-        <target state="new">Opens GitHub's new issue page in your browser, filled in with this error and what Passenger runs on, for you to read, change and submit: nothing is sent until you do</target>
+        <target state="translated" state-qualifier="leveraged-mt">आपके ब्राउज़र में GitHub का नया इश्यू पेज खोलता है, इस त्रुटि और उस सिस्टम से भरा हुआ जिस पर Passenger चलता है, ताकि आप उसे पढ़ें, बदलें और सबमिट करें: जब तक आप ऐसा नहीं करते, कुछ नहीं भेजा जाता</target>
         <note>The tip of IDE Internal Errors' Report button.</note>
       </trans-unit>
       <trans-unit id="ReportOpened">
         <source>GitHub's new issue page is open in your browser, filled in for you to read, change and submit</source>
-        <target state="new">GitHub's new issue page is open in your browser, filled in for you to read, change and submit</target>
+        <target state="translated" state-qualifier="leveraged-mt">GitHub का नया इश्यू पेज आपके ब्राउज़र में खुला है, भरा हुआ, ताकि आप उसे पढ़ें, बदलें और सबमिट करें</target>
         <note>The status bar once Report a Problem (Help's, or IDE Internal Errors' Report) has handed GitHub's new issue page, filled in, to the person's browser.</note>
       </trans-unit>
       <trans-unit id="ErrorTimes">

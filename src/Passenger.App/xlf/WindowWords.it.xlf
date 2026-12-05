@@ -485,17 +485,17 @@ Arresta li rimuove {leaving, select, quit {all’uscita da Passenger} window {al
       </trans-unit>
       <trans-unit id="ReportError">
         <source>Report…</source>
-        <target state="new">Report…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Segnala…</target>
         <note>The button of the popup of IDE Internal Errors that opens GitHub's new issue page for Passenger in the person's browser, filled in with the chosen error, for them to read, change and submit.</note>
       </trans-unit>
       <trans-unit id="ReportErrorTip">
         <source>Opens GitHub's new issue page in your browser, filled in with this error and what Passenger runs on, for you to read, change and submit: nothing is sent until you do</source>
-        <target state="new">Opens GitHub's new issue page in your browser, filled in with this error and what Passenger runs on, for you to read, change and submit: nothing is sent until you do</target>
+        <target state="translated" state-qualifier="leveraged-mt">Apre nel browser la pagina GitHub per una nuova segnalazione, compilata con questo errore e con il sistema su cui è in esecuzione Passenger, perché la si legga, modifichi e invii: non viene inviato nulla finché non lo si fa</target>
         <note>The tip of IDE Internal Errors' Report button.</note>
       </trans-unit>
       <trans-unit id="ReportOpened">
         <source>GitHub's new issue page is open in your browser, filled in for you to read, change and submit</source>
-        <target state="new">GitHub's new issue page is open in your browser, filled in for you to read, change and submit</target>
+        <target state="translated" state-qualifier="leveraged-mt">La pagina GitHub per una nuova segnalazione è aperta nel browser, compilata perché la si legga, modifichi e invii</target>
         <note>The status bar once Report a Problem (Help's, or IDE Internal Errors' Report) has handed GitHub's new issue page, filled in, to the person's browser.</note>
       </trans-unit>
       <trans-unit id="ErrorTimes">

@@ -1569,7 +1569,7 @@
       </trans-unit>
       <trans-unit id="ReportIsThePersonsAt">
         <source>Only the person reports a problem, in their own browser, where Passenger opens GitHub's new issue page filled in for them to read and submit: ask them to, with {place}</source>
-        <target state="new">Only the person reports a problem, in their own browser, where Passenger opens GitHub's new issue page filled in for them to read and submit: ask them to, with {place}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Somente o usuário relata um problema, no próprio navegador, onde o Passenger abre já preenchida a página do GitHub para criar um problema, para que ele a leia e envie: peça a ele que faça isso, em {place}</target>
         <note>An agent's Report a Problem, by its ide_action or its input into Passenger's windows (IDE Internal Errors' Report): the page opens in the person's browser, in front of their windows; {place} is where Report a Problem is in the menus (Help | Report a Problem).</note>
       </trans-unit>
       <trans-unit id="NothingFetched">

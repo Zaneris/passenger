@@ -239,7 +239,7 @@
       </trans-unit>
       <trans-unit id="ReportProblem">
         <source>Report a Problem…</source>
-        <target state="new">Report a Problem…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Notificar un problema…</target>
         <note>The title of the action app.reportProblem, as the menus, Find Action and its tips show it: it opens GitHub's new issue page for Passenger in the person's browser, filled in for them to read, change and submit.</note>
       </trans-unit>
       <trans-unit id="About">
