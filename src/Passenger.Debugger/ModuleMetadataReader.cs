@@ -300,6 +300,14 @@ public partial class ModuleMetadataReader : IDisposable
     internal bool IsCompilerGenerated(int methodToken) => MetadataTokens.EntityHandle(methodToken) is { Kind: HandleKind.MethodDefinition } handle
         && HasAttribute(_peMetadataReader, _peMetadataReader.GetMethodDefinition((MethodDefinitionHandle)handle).GetCustomAttributes(), CompilerGenerated);
 
+    /// <summary>Whether a method is an iterator, an async one too, by its token: its call only makes its state machine, whose
+    /// body runs later, as what the call returned is read.</summary>
+    internal bool IsIterator(int methodToken) => MetadataTokens.EntityHandle(methodToken) is { Kind: HandleKind.MethodDefinition } handle
+        && HasAttribute(_peMetadataReader, _peMetadataReader.GetMethodDefinition((MethodDefinitionHandle)handle).GetCustomAttributes(), IteratorStateMachine);
+
+    private static readonly string[] IteratorStateMachine =
+        ["System.Runtime.CompilerServices.IteratorStateMachineAttribute", "System.Runtime.CompilerServices.AsyncIteratorStateMachineAttribute"];
+
     internal static bool HasAttribute(MetadataReader reader, CustomAttributeHandleCollection attributes, string[] names)
     {
         foreach (CustomAttributeHandle handle in attributes)

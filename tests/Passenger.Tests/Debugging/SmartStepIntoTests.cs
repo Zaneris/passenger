@@ -4,7 +4,7 @@ using Passenger.Tests.Debugging.Helpers;
 namespace Passenger.Tests.Debugging;
 
 /// <summary>Smart Step Into: the calls of the line a thread stopped at, in the order they run, each placed where it is
-/// written, and a step straight into the one chosen, lambdas and awaited async methods included.</summary>
+/// written, and a step straight into the one chosen, lambdas, awaited async methods and iterators included.</summary>
 [Collection(DebugSession.Collection)]
 public class SmartStepIntoTests(ITestOutputHelper testOutputHelper)
 {
@@ -14,7 +14,7 @@ public class SmartStepIntoTests(ITestOutputHelper testOutputHelper)
 
     /// <summary>The calls of a line are listed in the order they run and the one chosen is stepped into, the second of
     /// two calls of one method too; a lambda on the line is stepped into when what it is handed to runs it; an awaited
-    /// async method is stepped into at its first line.</summary>
+    /// async method is stepped into at its first line; an iterator, by Step Into too, where what the line hands it to reads it.</summary>
     [Fact]
     public async Task Smart_Step_Into_lists_a_lines_calls_in_the_order_they_run_and_steps_into_the_one_chosen()
     {
@@ -22,6 +22,7 @@ public class SmartStepIntoTests(ITestOutputHelper testOutputHelper)
         await Flow.StepApartAsync<SmartStepIntoTests>("of two calls of the same method the second chosen is the one stepped into", () => new SmartStepIntoTests(testOutputHelper), t => t.Of_two_calls_of_the_same_method_the_second_chosen_is_the_one_stepped_into());
         await Flow.StepApartAsync<SmartStepIntoTests>("a lambda on the line is stepped into when what it is handed to runs it", () => new SmartStepIntoTests(testOutputHelper), t => t.A_lambda_on_the_line_is_stepped_into_when_what_it_is_handed_to_runs_it());
         await Flow.StepApartAsync<SmartStepIntoTests>("an awaited async method is stepped into at its first line", () => new SmartStepIntoTests(testOutputHelper), t => t.An_awaited_async_method_is_stepped_into_at_its_first_line());
+        await Flow.StepApartAsync<SmartStepIntoTests>("an iterator is stepped into at its first line by Step Into and by Smart Step Into", () => new SmartStepIntoTests(testOutputHelper), t => t.An_iterator_is_stepped_into_at_its_first_line_by_Step_Into_and_by_Smart_Step_Into());
     }
 
     private async Task The_calls_of_a_line_are_listed_in_the_order_they_run_and_the_one_chosen_is_stepped_into()
@@ -92,6 +93,32 @@ public class SmartStepIntoTests(ITestOutputHelper testOutputHelper)
         stop = await host.Step(thread, targets[1]);
         Assert.Equal((StopReasons.Step, Line("static async Task<int> ComputeAsync(int value)") + 1), (stop.Reason, stop.ReadStopInfo().line));
         Assert.Equal("4", Assert.Single(await host.LocalsAsync(stop), v => v.Name == "value").Value);
+    }
+
+    /// <summary>A line handing an iterator to LINQ, whose call of it returns before its body runs, the body run by ToList:
+    /// Step Into, and Smart Step Into with the iterator chosen, each stop at its first line, never back on the line after
+    /// the call returns, nor past the line (#2670).</summary>
+    private async Task An_iterator_is_stepped_into_at_its_first_line_by_Step_Into_and_by_Smart_Step_Into()
+    {
+        int line = Line("List<int> squared = Counted(3).Select(n => n * n).ToList();");
+        int body = Line("private static IEnumerable<int> Counted(int count)") + 1;
+        await using DebugSession host = await DebugSession.LaunchToBreakpoint(testOutputHelper, Stepping, line, []);
+        StoppedEvent stop = await host.WaitForStoppedEvent();
+        int thread = stop.ThreadId!.Value;
+
+        stop = await host.StepInAsync(thread).WaitForStoppedEvent();
+        Assert.True((stop.Reason, stop.ReadStopInfo().line) == (StopReasons.Step, body),
+            $"Step Into stopped for {stop.Reason} at line {stop.ReadStopInfo().line}, not in the iterator at line {body}: a person presses it again to go in");
+        Assert.Equal("3", Assert.Single(await host.LocalsAsync(stop), v => v.Name == "count").Value);
+
+        // The line's second round, its breakpoint hit again.
+        stop = await host.ContinueAsync().WaitForStoppedEvent();
+        Assert.Equal((StopReasons.Breakpoint, line), (stop.Reason, stop.ReadStopInfo().line));
+        IReadOnlyList<StepInTarget> targets = await Targets(host, thread);
+        Assert.Equal(["Counted(int)", "n => n * n"], targets.Select(t => t.Label));
+        stop = await host.Step(thread, targets[0]);
+        Assert.True((stop.Reason, stop.ReadStopInfo().line) == (StopReasons.Step, body),
+            $"Smart Step Into of the iterator stopped for {stop.Reason} at line {stop.ReadStopInfo().line}, not at its first line {body}: the call chosen was stepped over");
     }
 
     private static async Task<IReadOnlyList<StepInTarget>> Targets(DebugSession host, int thread) =>

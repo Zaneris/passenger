@@ -738,6 +738,16 @@ public partial class ManagedDebugger
             Continue(clearVariables: true);
             return;
         }
+        if (stepCompleteEventArgs.Reason is CorDebugStepReason.STEP_RETURN && _linelessFrom is (int from, StackRange frame) && from == corThread.Id
+            && RangeOf(ilFrame) == frame)
+        {
+            // Back from a method with no lines it stepped into, which ran none of the user's: on through the statement.
+            _linelessFrom = null;
+            _logger?.Invoke($"The step is back in {FrameTold(ilFrame)} from a call with no lines: it goes on through the rest of its statement");
+            SetupStepper(corThread, StepType.StepIn, ilFrame);
+            Continue(clearVariables: true);
+            return;
+        }
         if (stepCompleteEventArgs.Reason is CorDebugStepReason.STEP_RETURN)
         {
             // Back in a caller; reading a struct's return runs the program, so the frame is read again.
@@ -770,6 +780,10 @@ public partial class ManagedDebugger
         if (module is null || sourceInfo is null)
         {
             // No line to show (no symbols, code the compiler made, an async state machine's start): the step goes on to one.
+            if (stepCompleteEventArgs.Reason is CorDebugStepReason.STEP_CALL && CallerOf(corThread, ilFrame) is { } caller && RangeOf(caller) is { } called)
+            {
+                _linelessFrom ??= (corThread.Id, called);
+            }
             SetupStepper(corThread, StepType.StepIn, ilFrame);
             Continue(clearVariables: true);
             return;

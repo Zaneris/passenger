@@ -22,8 +22,8 @@ public sealed record StepInTargetInfo(int Id, string Label, int? Line, int? Colu
 /// included. The calls are read from the method's IL between the statement's sequence points, and matched by name, in
 /// order, to the invocations, object creations and lambdas of the statement's source, which give each its place on the
 /// line. The step is a step over the statement with a breakpoint at the chosen method's first line (an async method's
-/// state machine's): it stops there when the method is entered from the chosen call (a lambda's, from whatever the
-/// statement called), and ends at the next line as a step over would when it never is.</summary>
+/// state machine's): it stops there when the method is entered from the chosen call (a lambda's or an iterator's, from
+/// whatever the statement called), and ends at the next line as a step over would when it never is.</summary>
 public partial class ManagedDebugger
 {
     private enum EntryKind
@@ -31,7 +31,8 @@ public partial class ManagedDebugger
         /// <summary>Called by the statement itself, or through code that is not the user's (an async method's start).</summary>
         Call,
 
-        /// <summary>A delegate's method (a lambda's body), run by whatever the statement handed it to.</summary>
+        /// <summary>A delegate's method (a lambda's body), or an iterator's state machine, run by whatever the statement
+        /// handed it to.</summary>
         Delegate,
     }
 
@@ -253,8 +254,10 @@ public partial class ManagedDebugger
         {
             return null;
         }
+        // An iterator's call returns before its body runs, which whatever the statement hands it to runs, as a lambda's.
+        EntryKind entry = entered != method && reader.IsIterator(method) ? EntryKind.Delegate : kind;
         return reader.VisibleSequencePoints(entered) is [var first, ..]
-            ? new StepInPlan(target, entered, first.Offset, kind, callOffset, threadId.Value, range, start, end)
+            ? new StepInPlan(target, entered, first.Offset, entry, callOffset, threadId.Value, range, start, end)
             : null;
     }
 

@@ -884,6 +884,7 @@ public partial class ManagedDebugger
         EndReturnWatch();
         EndSmartStep();
         _heldYield = null;
+        _linelessFrom = null;
         if (reason != StopReasons.Step)
         {
             ForgetReturnedValues();
@@ -1105,6 +1106,10 @@ public partial class ManagedDebugger
     /// <summary>The thread the step in progress steps and the frame it steps from, while its stepper stands: none once the
     /// step has ended, wherever it ended.</summary>
     private (int ThreadId, StackRange? Frame)? Stepping => _stepper is null ? null : _stepping;
+
+    /// <summary>The thread and frame a step went from into a method with no lines (an iterator's, whose body runs later),
+    /// until it stops: back there from that method, the step goes on through the rest of the frame's statement.</summary>
+    private (int ThreadId, StackRange Frame)? _linelessFrom;
 
     /// <summary>Where a frame lies on its thread's stack: its identity while it lives, as the stack's memory does not move.</summary>
     internal readonly record struct StackRange(CORDB_ADDRESS Start, CORDB_ADDRESS End);
