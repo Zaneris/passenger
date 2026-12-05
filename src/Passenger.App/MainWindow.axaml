@@ -200,7 +200,8 @@
                     <!-- Problems, one widget of two parts: the errors and warnings of the file shown (a tick with none), a
                          click going to the next and showing Problems; and solution-wide analysis, the solution's glyph (muted
                          while off, a turning ring while its first round is under way, then green, or red with the solution's
-                         errors), a click turning it on or off; shown while either part is. -->
+                         errors), a click showing Problems' Solution tab, its menu turning the analysis on or off; shown while
+                         either part is. -->
                     <StackPanel Name="ProblemsWidget" Orientation="Horizontal">
                         <Button Name="FileProblemsButton" Classes="statusItem" IsVisible="False" Click="OnFileProblemsClicked">
                             <StackPanel Orientation="Horizontal" Spacing="{x:Static app:Gaps.Normal}">

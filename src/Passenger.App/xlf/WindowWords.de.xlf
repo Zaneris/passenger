@@ -2572,28 +2572,28 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, als
         <note>Vim mode's mode in the status bar with the keys of a command typed so far (NORMAL 2d).</note>
       </trans-unit>
       <trans-unit id="AnalysisOffTip">
-        <source>Solution-wide analysis is off: click to analyze every file of the solution</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die projektmappenweite Analyse ist ausgeschaltet: Klicken, um jede Datei der Projektmappe zu analysieren</target>
+        <source>Solution-wide analysis is off: click to analyze every file of the solution and list its problems</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die projektmappenweite Analyse ist ausgeschaltet: Klicken, um jede Datei der Projektmappe zu analysieren und ihre Probleme aufzulisten</target>
         <note>The tip of the status bar's solution-wide analysis button while the analysis is off.</note>
       </trans-unit>
       <trans-unit id="AnalysisUnderWayErrorsTip">
-        <source>Solution-wide analysis is under way, {count, plural, one {# error} other {# errors}} so far: Problems lists them as it finds them. Click to turn it off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die projektmappenweite Analyse läuft, bisher {count, plural, one {# Fehler} other {# Fehler}}: „Probleme“ listet sie auf, sobald sie gefunden werden. Klicken, um sie auszuschalten</target>
+        <source>Solution-wide analysis is under way, {count, plural, one {# error} other {# errors}} so far: click to list them in Problems as it finds them. Its menu turns it off</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die projektmappenweite Analyse läuft, bisher {count, plural, one {# Fehler} other {# Fehler}}: Klicken, um sie in „Probleme“ aufzulisten, sobald sie gefunden werden. Ihr Menü schaltet sie aus</target>
         <note>The tip of the status bar's solution-wide analysis button while it analyses, {count} errors found so far.</note>
       </trans-unit>
       <trans-unit id="AnalysisUnderWayTip">
-        <source>Solution-wide analysis is under way: Problems lists what it finds as it goes. Click to turn it off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die projektmappenweite Analyse läuft: „Probleme“ listet auf, was sie findet, sobald sie es findet. Klicken, um sie auszuschalten</target>
+        <source>Solution-wide analysis is under way: click to list what it finds in Problems as it goes. Its menu turns it off</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die projektmappenweite Analyse läuft: Klicken, um in „Probleme“ aufzulisten, was sie findet, sobald sie es findet. Ihr Menü schaltet sie aus</target>
         <note>The tip of the status bar's solution-wide analysis button while it analyses and has found no error yet.</note>
       </trans-unit>
       <trans-unit id="AnalysisNoErrorsTip">
-        <source>Solution-wide analysis: no errors. Click to turn it off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projektmappenweite Analyse: keine Fehler. Klicken, um sie auszuschalten</target>
+        <source>Solution-wide analysis: no errors. Click to open its list in Problems; its menu turns it off</source>
+        <target state="translated" state-qualifier="leveraged-mt">Projektmappenweite Analyse: keine Fehler. Klicken, um ihre Liste in „Probleme“ zu öffnen; ihr Menü schaltet sie aus</target>
         <note>The tip of the status bar's solution-wide analysis button once it found no error.</note>
       </trans-unit>
       <trans-unit id="AnalysisErrorsTip">
-        <source>Solution-wide analysis: {count, plural, one {# error} other {# errors}}; Problems lists them. Click to turn it off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projektmappenweite Analyse: {count, plural, one {# Fehler} other {# Fehler}}; „Probleme“ listet sie auf. Klicken, um sie auszuschalten</target>
+        <source>Solution-wide analysis: {count, plural, one {# error} other {# errors}}. Click to list them in Problems; its menu turns it off</source>
+        <target state="translated" state-qualifier="leveraged-mt">Projektmappenweite Analyse: {count, plural, one {# Fehler} other {# Fehler}}. Klicken, um sie in „Probleme“ aufzulisten; ihr Menü schaltet sie aus</target>
         <note>The tip of the status bar's solution-wide analysis button once it found {count} errors.</note>
       </trans-unit>
       <trans-unit id="OptionMatchCase">
