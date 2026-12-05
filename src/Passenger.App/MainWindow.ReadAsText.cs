@@ -22,7 +22,7 @@ public partial class MainWindow
         actions!.Add(new IdeAction(AppActions.ReadAsText, ActionTitles.ReadAsText, ActionGroups.View, context => IdeErrors.Observe(ReadAsTextAsync(context)))
         {
             WhyNot = context => context.ByAgent ? Refusals.AsksThePerson
-                : Reading(context.Focused) is not null ? Refusals.ReadingAlready
+                : Reading(context.Focused) is not null ? Refusals.ReadingAlready(KeyWords.Of(Avalonia.Input.Key.Escape))
                 : ReadableAt(context) is null ? Refusals.NothingToRead
                 : null,
             Menus = [new MenuPlace("View", 1, 3)],

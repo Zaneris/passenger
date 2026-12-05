@@ -1142,8 +1142,8 @@ The databases its files name</value>
     <comment>A text box shown to read and copy from (an error's details, a log, a response, a licence).</comment>
   </data>
   <data name="OnlyToRead" xml:space="preserve">
-    <value>The text is only to read: Escape goes back to where you were</value>
-    <comment>What a thing says, shown as text to read (Read as Text), never the thing itself.</comment>
+    <value>The text is only to read: {key} goes back to where you were</value>
+    <comment>What a thing says, shown as text to read (Read as Text), never the thing itself. {key} the Escape key as the system names it (Escape, Esc in German, ⎋ on macOS).</comment>
   </data>
   <data name="NothingToRead" xml:space="preserve">
     <value>Nothing here to read as text: put the keys in the editor, the terminal, a diff, the Tests window, Problems or the status bar</value>
@@ -1154,8 +1154,8 @@ The databases its files name</value>
     <comment>Read as Text in the editor where nothing at the caret says anything.</comment>
   </data>
   <data name="ReadingAlready" xml:space="preserve">
-    <value>Its text is open: Escape goes back to where you were</value>
-    <comment>Read as Text asked while its own text is open.</comment>
+    <value>Its text is open: {key} goes back to where you were</value>
+    <comment>Read as Text asked while its own text is open. {key} the Escape key as the system names it (Escape, Esc in German, ⎋ on macOS).</comment>
   </data>
   <data name="ChangedSinceRead" xml:space="preserve">
     <value>{file} changed after Passenger read it, so the places found there may be where they were before: nothing was changed; try again in a moment</value>

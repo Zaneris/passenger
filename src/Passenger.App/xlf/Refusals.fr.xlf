@@ -1423,9 +1423,9 @@ Les bases de données que ses fichiers désignent</target>
         <note>A text box shown to read and copy from (an error's details, a log, a response, a licence).</note>
       </trans-unit>
       <trans-unit id="OnlyToRead">
-        <source>The text is only to read: Escape goes back to where you were</source>
-        <target state="translated" state-qualifier="leveraged-mt">Le texte est uniquement à lire : Escape ramène là où vous étiez</target>
-        <note>What a thing says, shown as text to read (Read as Text), never the thing itself.</note>
+        <source>The text is only to read: {key} goes back to where you were</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le texte est uniquement à lire : {key} ramène là où vous étiez</target>
+        <note>What a thing says, shown as text to read (Read as Text), never the thing itself. {key} the Escape key as the system names it (Escape, Esc in German, ⎋ on macOS).</note>
       </trans-unit>
       <trans-unit id="NothingToRead">
         <source>Nothing here to read as text: put the keys in the editor, the terminal, a diff, the Tests window, Problems or the status bar</source>
@@ -1438,9 +1438,9 @@ Les bases de données que ses fichiers désignent</target>
         <note>Read as Text in the editor where nothing at the caret says anything.</note>
       </trans-unit>
       <trans-unit id="ReadingAlready">
-        <source>Its text is open: Escape goes back to where you were</source>
-        <target state="translated" state-qualifier="leveraged-mt">Son texte est ouvert : Escape ramène là où vous étiez</target>
-        <note>Read as Text asked while its own text is open.</note>
+        <source>Its text is open: {key} goes back to where you were</source>
+        <target state="translated" state-qualifier="leveraged-mt">Son texte est ouvert : {key} ramène là où vous étiez</target>
+        <note>Read as Text asked while its own text is open. {key} the Escape key as the system names it (Escape, Esc in German, ⎋ on macOS).</note>
       </trans-unit>
       <trans-unit id="ChangedSinceRead">
         <source>{file} changed after Passenger read it, so the places found there may be where they were before: nothing was changed; try again in a moment</source>

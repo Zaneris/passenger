@@ -20,7 +20,7 @@ internal sealed class IlViewerPane : UserControl
     {
         Name = "IlViewerOutput",
         IsReadOnly = true,
-        ReadOnlyWhy = Refusals.OnlyToRead,
+        ReadOnlyWhy = Refusals.OnlyToRead(KeyWords.Of(Avalonia.Input.Key.Escape)),
         ShowErrorStripe = false,
         ShowLineNumbers = false,
         FontSize = TypeRamp.Code,
