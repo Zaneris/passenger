@@ -56,13 +56,19 @@ public partial class ManagedDebugger
             return;
         }
         (int ip, CorDebugMappingResult mapping) = frame.IP;
+        int? version = module.MetadataReader.VersionOf(frame);
+        // An awaited call's value is what its await gives, read where the await gives it, after any wait.
+        List<ModuleMetadataReader.AwaitedCall> awaits = [.. module.MetadataReader.AwaitedCalls(frame.Function.Token, start, end, version)];
         List<WatchedCall> calls = [];
-        foreach (ModuleMetadataReader.CallSite call in module.MetadataReader.CallSites(frame.Function.Token, start, end, module.MetadataReader.VersionOf(frame)))
+        foreach (ModuleMetadataReader.CallSite call in module.MetadataReader.CallSites(frame.Function.Token, start, end, version))
         {
             // A call before the stop has run already: the one the stop is right after (a step out's) included.
             bool toCome = call.Offset > ip || (call.Offset == ip && mapping.HasFlag(CorDebugMappingResult.MAPPING_EXACT));
-            if (call.Kind != ModuleMetadataReader.CallKind.Call || !toCome || module.MetadataReader.DescribeCall(call.Token) is not { ReturnType: not "void" } called
-                || IsCompilersOwn(called) || IsCompilersAccessor(module, called, call.Token))
+            int given = awaits.FindIndex(awaited => awaited.Giving == call.Offset);
+            if (call.Kind != ModuleMetadataReader.CallKind.Call || !toCome || awaits.Any(awaited => awaited.Awaited == call.Offset || awaited.Configured == call.Offset)
+                || module.MetadataReader.DescribeCall(given < 0 ? call.Token : awaits[given].AwaitedToken) is not { } called
+                || module.MetadataReader.DescribeCall(call.Token) is not { ReturnType: not "void" }
+                || given < 0 && (IsCompilersOwn(called) || IsCompilersAccessor(module, called, call.Token)))
             {
                 continue;
             }

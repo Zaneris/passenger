@@ -58,6 +58,74 @@ public partial class ModuleMetadataReader
         return calls;
     }
 
+    /// <summary>An await of a call's value: the call awaited, with its token, the call giving what the await gives (its
+    /// awaiter's GetResult; none for the runtime's await helper, as what it gives after a wait is in no place the runtime
+    /// reads), and the ConfigureAwait between them, if one is.</summary>
+    internal readonly record struct AwaitedCall(int Awaited, int AwaitedToken, int? Giving, int? Configured);
+
+    /// <summary>The awaits in [start, end) of a method's IL whose awaitable is a call's value, in IL order: that call right
+    /// before the await's GetAwaiter (or the runtime's await helper), past a ConfigureAwait and a struct's store and load.</summary>
+    internal IReadOnlyList<AwaitedCall> AwaitedCalls(int methodToken, int start, int end, int? version = null)
+    {
+        if (MethodIL(methodToken, version) is not { } il)
+        {
+            return [];
+        }
+        IReadOnlyList<CilInstruction> code = CilInstructionDecoder.Decode(il);
+        List<AwaitedCall> found = [];
+        for (int at = 0; at < code.Count; at++)
+        {
+            CilInstruction awaiting = code[at];
+            bool runtime = IsRuntimeAwait(awaiting);
+            if (awaiting.Offset < start || awaiting.Offset >= end || !runtime && !IsCallOf(awaiting, "GetAwaiter"))
+            {
+                continue;
+            }
+            int before = Unstored(code, at - 1);
+            int? configured = null;
+            if (before >= 0 && IsCallOf(code[before], "ConfigureAwait"))
+            {
+                configured = code[before].Offset;
+                before = Unstored(code, before - 1 - (before > 0 && code[before - 1].Code is >= ILOpCode.Ldc_i4_0 and <= ILOpCode.Ldc_i4 ? 1 : 0));
+            }
+            if (before < 0 || code[before].Code is not (ILOpCode.Call or ILOpCode.Callvirt) || code[before].Offset < start)
+            {
+                continue;
+            }
+            int? giving = null;
+            for (int next = at + 1; !runtime && giving is null && next < code.Count && code[next].Offset < end; next++)
+            {
+                giving = IsCallOf(code[next], "GetResult") ? code[next].Offset : null;
+            }
+            found.Add(new AwaitedCall(code[before].Offset, code[before].Token, giving, configured));
+        }
+        return found;
+
+        bool IsCallOf(CilInstruction instruction, string name) =>
+            instruction.Code is ILOpCode.Call or ILOpCode.Callvirt && DescribeCall(instruction.Token)?.Name == name;
+    }
+
+    /// <summary>The instruction a struct's value comes from, from the one at <paramref name="at"/>: past a load of a local's
+    /// address right after its store, as C# keeps an awaitable struct to call its methods.</summary>
+    private static int Unstored(IReadOnlyList<CilInstruction> code, int at)
+    {
+        if (at >= 1 && code[at].Code is ILOpCode.Ldloca or ILOpCode.Ldloca_s && StoredLocal(code[at - 1]) == code[at].Index)
+        {
+            return at - 2;
+        }
+        return at;
+
+        static int? StoredLocal(CilInstruction instruction) => instruction.Code switch
+        {
+            ILOpCode.Stloc_0 => 0,
+            ILOpCode.Stloc_1 => 1,
+            ILOpCode.Stloc_2 => 2,
+            ILOpCode.Stloc_3 => 3,
+            ILOpCode.Stloc or ILOpCode.Stloc_s => instruction.Index,
+            _ => null,
+        };
+    }
+
     /// <summary>What a call's token names; null for a token of another kind.</summary>
     internal CalledMethod? DescribeCall(int token)
     {
