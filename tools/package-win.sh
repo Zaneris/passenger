@@ -57,7 +57,7 @@ version=$(release_version "$root")
 rm -rf "$work" "$installer" "$portable" "$duckdb"
 [ "$rid" != win-x64 ] || rm -f "$debugger_x86"
 publish_app "$root" "$rid" "$version" -o "$publish" -nologo -v quiet
-# The recorder a recorded program loads, which cargo builds for the package's processor (rustup target add first).
+# The recorder a recorded program loads, which cargo builds for the package's processor (tools/recorder-rust.sh RID first).
 [ -f "$publish/debugger/recorder/passenger_recorder.dll" ] || fail "the publish has no debugger/recorder/passenger_recorder.dll: cargo builds it for $rid"
 
 # The debugger's 32-bit host (debugger\x86) is no part of a release's app, but a release file of its own made below.

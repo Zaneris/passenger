@@ -1,7 +1,7 @@
 # What the release scripts and the recipes beside them share, sourced by each (package-mac.sh, package-win.sh,
-# package-linux.sh, container-tools.sh, debug-relay.sh, release-notes.sh, app-icon.sh) and by `just publish` after their
-# `set -eu`: a failure said under the script's name, the checkout's root, the version a release is, a project's Release
-# publish, and the check of a portable copy. A function given the checkout's root takes it first.
+# package-linux.sh, container-tools.sh, debug-relay.sh, recorder-rust.sh, release-notes.sh, app-icon.sh) and by
+# `just publish` after their `set -eu`: a failure said under the script's name, the checkout's root, the version a release
+# is, a project's Release publish, and the check of a portable copy. A function given the checkout's root takes it first.
 
 # Says why on stderr, under the name of the script that sourced this ($0 without .sh), and ends it.
 fail() {

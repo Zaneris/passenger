@@ -129,6 +129,11 @@ jobs:
           name: debug-relay
           path: artifacts/debug-relay
 
+      # The recorder a recorded program loads (src/Passenger.Recorder, Rust), which the publish builds with cargo for the
+      # package's processor: the runner's rustup takes that target's standard library.
+      - name: Rust for the recorder
+        run: tools/recorder-rust.sh ${{ matrix.rid }}
+
       - name: Make and check the disk image
         run: tools/package-mac.sh ${{ matrix.rid }}
 
@@ -169,6 +174,11 @@ jobs:
         with:
           name: debug-relay
           path: artifacts/debug-relay
+
+      # The recorder a recorded program loads (src/Passenger.Recorder, Rust), which the publish builds with cargo for the
+      # package's processor: the runner's rustup takes that target's standard library.
+      - name: Rust for the recorder
+        run: tools/recorder-rust.sh win-x64
 
       - name: Build the installer
         run: tools/package-win.sh win-x64
@@ -307,6 +317,11 @@ jobs:
         with:
           name: debug-relay
           path: artifacts/debug-relay
+
+      # The recorder a recorded program loads (src/Passenger.Recorder, Rust), which the publish builds with cargo for the
+      # package's processor: the runner's rustup takes that target's standard library.
+      - name: Rust for the recorder
+        run: tools/recorder-rust.sh linux-x64
 
       - name: Make and check the archive
         run: tools/package-linux.sh linux-x64

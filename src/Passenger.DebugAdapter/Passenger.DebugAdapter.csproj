@@ -39,7 +39,7 @@
 
   <Target Name="CarryRecorder" DependsOnTargets="PlanRustCrates;BuildRustCrates" BeforeTargets="AssignTargetPaths">
     <Message Importance="high" Condition="'$(Cargo)' == '' Or '$(RecorderTarget)' == ''"
-             Text="No recorder built for $(RecorderRuntime): no cargo found (CARGO_HOME, ~/.cargo), so this build records no calls" />
+             Text="No recorder built for $(RecorderRuntime): no cargo found (CARGO_HOME, ~/.cargo, the PATH), so this build records no calls" />
     <ItemGroup>
       <RecorderBuilt Include="@(RustCrate->'%(Built)')" />
       <None Include="@(RecorderBuilt)" Condition="Exists('%(RecorderBuilt.FullPath)')" Link="recorder/$(RecorderFile)"

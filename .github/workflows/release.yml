@@ -231,21 +231,12 @@ jobs:
       # package's processor: the runner's rustup takes that target's standard library, and Linux on Arm a linker for it.
       - name: Rust for the recorder
         run: |
-          case "$RID" in
-            osx-arm64) target=aarch64-apple-darwin ;;
-            osx-x64) target=x86_64-apple-darwin ;;
-            win-x64) target=x86_64-pc-windows-msvc ;;
-            win-arm64) target=aarch64-pc-windows-msvc ;;
-            linux-x64) target=x86_64-unknown-linux-gnu ;;
-            linux-arm64)
-              target=aarch64-unknown-linux-gnu
-              sudo apt-get update
-              sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu
-              echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc" >> "$GITHUB_ENV" ;;
-            *) echo "No recorder target for $RID" >&2; exit 1 ;;
-          esac
-          rustup target add "$target"
-          cargo --version
+          if [ "$RID" = linux-arm64 ]; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu
+            echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc" >> "$GITHUB_ENV"
+          fi
+          tools/recorder-rust.sh "$RID"
 
       # The Developer ID (MACOS_DEVELOPER_ID_P12_BASE64, its certificate and private key as a .p12 in base64, and
       # MACOS_DEVELOPER_ID_PASSWORD) goes into a keychain of the job's own, made the default so codesign and notarytool

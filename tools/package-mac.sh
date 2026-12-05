@@ -182,7 +182,7 @@ rm -rf "$work" "$image" "$portable" "$duckdb"
 mkdir -p "$work"
 
 publish_app "$root" "$rid" "$version" -o "$publish" -nologo -v quiet
-# The recorder a recorded program loads, which cargo builds for the package's processor (rustup target add first).
+# The recorder a recorded program loads, which cargo builds for the package's processor (tools/recorder-rust.sh RID first).
 [ -f "$publish/debugger/recorder/libpassenger_recorder.dylib" ] || fail "the publish has no debugger/recorder/libpassenger_recorder.dylib: cargo builds it for $rid"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp -R "$publish/." "$app/Contents/MacOS/"

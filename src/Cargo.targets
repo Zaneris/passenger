@@ -1,11 +1,12 @@
 <Project>
   <!-- Passenger's Rust crates, each built by cargo from the MSBuild target of the project carrying it: cargo from CARGO_HOME,
-       else ~/.cargo, else %USERPROFILE%\.cargo; a release build, locked to the crate's lock file and offline (no crate
-       beyond Rust's own), warnings as errors, on Windows the C runtime in the library, on Apple's systems the local symbols
-       dropped by the linker, into artifacts/obj/<crate's folder>/.
+       else ~/.cargo, else %USERPROFILE%\.cargo, else the first on the PATH (FindCargo); a release build, locked to the
+       crate's lock file and offline (no crate beyond Rust's own), warnings as errors, on Windows the C runtime in the
+       library, on Apple's systems the local symbols dropped by the linker, into artifacts/obj/<crate's folder>/.
        A RustCrate item is a crate's folder, its metadata its Triple (Rust's target: the system and processor), File (the
        library or program the build makes), and where a target needs more, RustFlags and Environment (NAME=value;...).
-       BuildRustCrates builds each, its Built the file made; a project with no cargo builds none, saying so itself. -->
+       BuildRustCrates builds each, its Built the file made, after PlanRustCrates; a project with no cargo builds none,
+       saying so itself. -->
   <PropertyGroup>
     <Cargo Condition="'$(CARGO_HOME)' != '' And Exists('$(CARGO_HOME)/bin/cargo')">$(CARGO_HOME)/bin/cargo</Cargo>
     <Cargo Condition="'$(Cargo)' == '' And '$(CARGO_HOME)' != '' And Exists('$(CARGO_HOME)/bin/cargo.exe')">$(CARGO_HOME)/bin/cargo.exe</Cargo>
@@ -16,7 +17,7 @@
   </PropertyGroup>
 
   <!-- Each crate's build folder, the file it makes there and its flags, and every crate's sources. -->
-  <Target Name="PlanRustCrates">
+  <Target Name="PlanRustCrates" DependsOnTargets="FindCargo">
     <ItemGroup>
       <RustCrate>
         <Builds>$(RustBuilds)$([System.IO.Path]::GetFileName($([System.IO.Path]::TrimEndingDirectorySeparator('%(RustCrate.FullPath)'))))</Builds>
@@ -37,9 +38,27 @@
     </ItemGroup>
   </Target>
 
+  <!-- Where no cargo home holds cargo, the first on the PATH: rustup's where a package manager put it apart from the cargo
+       home it keeps (Homebrew's, a Linux distribution's), or a cargo of the system's own. -->
+  <Target Name="FindCargo" Condition="'$(Cargo)' == ''">
+    <PropertyGroup>
+      <_CargoProgram Condition="'$(OS)' == 'Windows_NT'">cargo.exe</_CargoProgram>
+      <_CargoProgram Condition="'$(OS)' != 'Windows_NT'">cargo</_CargoProgram>
+      <_PathSeparator>$([System.IO.Path]::PathSeparator)</_PathSeparator>
+    </PropertyGroup>
+    <ItemGroup>
+      <_CargoFolder Include="$(PATH.Split('$(_PathSeparator)'))" />
+      <_CargoOnPath Include="@(_CargoFolder->Combine('$(_CargoProgram)')->Exists())" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_CargosOnPath>@(_CargoOnPath->'%(FullPath)')</_CargosOnPath>
+      <Cargo>$([System.Text.RegularExpressions.Regex]::Replace('$(_CargosOnPath)', ';.*', ''))</Cargo>
+    </PropertyGroup>
+  </Target>
+
   <!-- What a project that cannot do without cargo builds first. -->
-  <Target Name="RequireCargo">
-    <Error Condition="'$(Cargo)' == ''" Text="No cargo found (CARGO_HOME, ~/.cargo): rustup (https://rustup.rs) installs it, and each target's standard parts by rustup target add" />
+  <Target Name="RequireCargo" DependsOnTargets="FindCargo">
+    <Error Condition="'$(Cargo)' == ''" Text="No cargo found (CARGO_HOME, ~/.cargo, the PATH): rustup (https://rustup.rs) installs it, and each target's standard parts by rustup target add" />
   </Target>
 
   <Target Name="BuildRustCrates" DependsOnTargets="PlanRustCrates" Condition="'$(Cargo)' != '' And '@(RustCrate)' != ''"
