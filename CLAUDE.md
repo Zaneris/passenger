@@ -707,7 +707,7 @@ a new name, and `just site-shots` retakes its images.
   read late gets under load, so `WatchedTree` reads macOS's events through a stream of Passenger's own (`SharedWatch`,
   a drop its overflow; fseventsd gives a process 512 streams and every program 1,024, so macOS's and Windows' watchers are shared, past 16 one over the deepest folder they share, `FolderEvents.Shared`, and Linux keeps an inotify watch a folder; a drop within `WatchedTree.DropReach` of a new record reads the folder again), and a folder is watched only through `WatchedTree`, never a bare `FileSystemWatcher` (#607, #609);
   a file watched alone (settings.json, vimrc) only through `WatchedFile` (WatcherRulesTests refuses either named
-  elsewhere; a test deafens one through `Deaf`), each read again on its watcher's error and, through `LookAgain`, as a
+  elsewhere; a test deafens one through `Deaf`; a watcher ends with its folder on every system, so `WatchedFile` arms another where a folder of that name is back), each read again on its watcher's error and, through `LookAgain`, as a
   window comes in front (settings.json, vimrc, `ProjectTemplates.LookAgain`, the open folder's and Git's watchers through
   `MainWindow.AddLookingAgain`). FSEvents also falls minutes behind for every stream, saying nothing: `WatchLag`'s beat
   has the watchers look for themselves meanwhile, and the folder's watcher takes the IDE's own saves as they land.
