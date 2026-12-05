@@ -3445,7 +3445,7 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             Ui.WaitFor(() => backend.Connected.Task.IsCompleted && window.AspireRuntime.Apps.Count == 1, $"the stand-in AppHost's start ({window.Status})");
             string record = Path.Combine(window.StateFolder, "aspire-containers", "ownership.json");
             Ui.WaitFor(() => File.Exists(record) && Ui.Shared(record).Contains(wslc.Id, StringComparison.Ordinal),
-                $"the session container recorded on WSL Containers (wslc was asked: {string.Join("; ", wslc.Calls)})");
+                () => $"the session container recorded on WSL Containers (wslc was asked: {string.Join("; ", wslc.Calls)})");
             using (JsonDocument recorded = JsonDocument.Parse(Ui.Shared(record)))
             {
                 JsonElement entry = Assert.Single(recorded.RootElement.GetProperty("entries").EnumerateArray(), entry => entry.GetProperty("id").GetString() == wslc.Id);
@@ -3465,11 +3465,11 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             Ui.Settle();
             view.ShowTab("Details");
             Ui.WaitFor(() => view.Details.Details?.Id == wslc.Id, "the session container's Details, read through wslc");
-            Ui.WaitFor(() => wslc.Calls.Contains("events --format json"), "the Containers window to follow wslc's events");
+            Ui.WaitFor(() => wslc.Calls.Contains("events --format json"), () => $"the Containers window to follow wslc's events (wslc was asked: {string.Join("; ", wslc.Calls)})");
 
             window.Perform(AppActions.Stop);
             Ui.WaitFor(() => window.AspireRuntime.Apps.Count == 0, "Stop to end the AppHost", TimeSpan.FromMinutes(1));
-            Ui.WaitFor(() => !wslc.Holds && !wslc.HoldsNetwork, $"Stop to take the session container and its network down through wslc (it was asked: {string.Join("; ", wslc.Calls)})");
+            Ui.WaitFor(() => !wslc.Holds && !wslc.HoldsNetwork, () => $"Stop to take the session container and its network down through wslc (it was asked: {string.Join("; ", wslc.Calls)})");
             Assert.Contains($"rm -f {wslc.Id}", wslc.Calls);
             Assert.Contains($"network rm {Network}", wslc.Calls);
             Assert.True(wslc.Refused.Count == 0, $"Passenger asked wslc what its parser refuses: {string.Join("; ", wslc.Refused)}");

@@ -6,10 +6,10 @@ namespace Passenger.Tests;
 /// outputs its own tests hold it to (microsoft/WSL, MIT: <c>src/windows/wslc</c>, <c>test/windows/wslc</c>): its info,
 /// version, container and network lists, inspect (indented, <c>[]</c> where it finds none) and stats as its JSON, its
 /// errors as it words them (a forced removal of what is gone answering nothing), one container and its session network
-/// held in its folder until removed (no image or volume), its events while it is up, each call recorded a line a call,
-/// which <see cref="Refused"/> reads as wslc's parser does (<see cref="WslcArguments"/>), and what the real one said
-/// with no WSL service under it (<see cref="Unregister"/>). A Windows .cmd, else a shell script that stands in for the
-/// CLI's shape alone.</summary>
+/// held in its folder until removed (no image or volume), its events while it is up, each call recorded a line a call
+/// however many come at once, which <see cref="Refused"/> reads as wslc's parser does (<see cref="WslcArguments"/>), and
+/// what the real one said with no WSL service under it (<see cref="Unregister"/>). A Windows .cmd, else a shell script
+/// that stands in for the CLI's shape alone.</summary>
 internal sealed class WslcStandIn
 {
     /// <summary>The version of WSL it says it is: the client's in full, its session manager's in three parts.</summary>
@@ -80,7 +80,9 @@ internal sealed class WslcStandIn
         string here = OperatingSystem.IsWindows() ? "%~dp0" : "$here/";
         string cli = TestFolders.StandIn(folder, "wslc",
             string.Join("\r\n", (string[])[
-                $"echo %*>>\"{here}calls\"",
+                // cmd's >> refuses a file another call holds open: written until it lands, its refusals unsaid.
+                ":record",
+                $"(echo %*>>\"{here}calls\") 2>nul || goto record",
                 "set first=%~1",
                 "set second=%~2",
                 "set last=",
