@@ -289,7 +289,7 @@
       </trans-unit>
       <trans-unit id="SelectIn3D">
         <source>Select Element Among 3D Nodes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Element unter 3D-Knoten auswählen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Element unter 3D-Nodes auswählen</target>
         <note>The title of the action app.liveTree.selectIn3D, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="PauseGameLoop">
@@ -1549,7 +1549,7 @@
       </trans-unit>
       <trans-unit id="RefactorThis">
         <source>Refactor This…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Umgestalten…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Refactoring…</target>
         <note>The title of the action app.code.refactorThis, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="Generate">

@@ -879,7 +879,7 @@
       </trans-unit>
       <trans-unit id="0715424d6a85">
         <source>When the program is an Avalonia app, a Godot game, or a WPF app on Windows, the agent sees it as a person testing it would: a picture of each window or frame, the tree of its controls or nodes, and clicks, typing and keys, which never take your focus or move your pointer.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ist das Programm eine Avalonia-App, ein Godot-Spiel oder unter Windows eine WPF-App, sieht der Agent es so, wie ein Mensch es beim Testen sieht: ein Bild jedes Fensters oder Frames, die Struktur seiner Steuerelemente oder Knoten, dazu Klicks, Eingaben und Tasten. Dabei nimmt er dir nie den Fokus und bewegt nie deinen Mauszeiger.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ist das Programm eine Avalonia-App, ein Godot-Spiel oder unter Windows eine WPF-App, sieht der Agent es so, wie ein Mensch es beim Testen sieht: ein Bild jedes Fensters oder Frames, die Struktur seiner Steuerelemente oder Nodes, dazu Klicks, Eingaben und Tasten. Dabei nimmt er dir nie den Fokus und bewegt nie deinen Mauszeiger.</target>
         <note>index: p 55</note>
       </trans-unit>
       <trans-unit id="b002e5a6e218">
@@ -1104,7 +1104,7 @@
       </trans-unit>
       <trans-unit id="7a1ed27f8895">
         <source>Node paths, &lt;code&gt;res://&lt;/code&gt; paths, exports, signals and input actions complete and are checked against the scenes that run the script.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Knotenpfade, &lt;code&gt;res://&lt;/code&gt;-Pfade, Exports, Signale und Eingabeaktionen werden vervollständigt und gegen die Szenen geprüft, die das Skript ausführen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Node-Pfade, &lt;code&gt;res://&lt;/code&gt;-Pfade, Exports, Signale und Eingabeaktionen werden vervollständigt und gegen die Szenen geprüft, die das Skript ausführen.</target>
         <note>index: p 77</note>
       </trans-unit>
       <trans-unit id="cdb31f89a736">
@@ -1124,7 +1124,7 @@
       </trans-unit>
       <trans-unit id="9c73a96acc57">
         <source>Its nodes and values in the Live Visual Tree, changed while it plays and kept into the scene.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Seine Knoten und Werte in der Visuellen Livestruktur, im laufenden Spiel geändert und in die Szene übernommen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Seine Nodes und Werte in der Visuellen Livestruktur, im laufenden Spiel geändert und in die Szene übernommen.</target>
         <note>index: p 79</note>
       </trans-unit>
       <trans-unit id="96bd1e80c4ca">
@@ -3534,7 +3534,7 @@
       </trans-unit>
       <trans-unit id="7ccca7de0b22">
         <source>A &lt;code&gt;.tscn&lt;/code&gt; opens as Structure's tree of its nodes, each with its type and script, its properties edited there. A scene is marked where Godot would not load what it says, with fixes, and a script shows the scenes it runs in.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eine &lt;code&gt;.tscn&lt;/code&gt; öffnet sich in „Struktur“ als Baum ihrer Knoten, jeder mit Typ und Skript, seine Eigenschaften dort bearbeitbar. Eine Szene wird markiert, wo Godot nicht laden würde, was sie angibt, samt Korrekturen, und ein Skript zeigt die Szenen, in denen es läuft.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Eine &lt;code&gt;.tscn&lt;/code&gt; öffnet sich in „Struktur“ als Baum ihrer Nodes, jeder mit Typ und Skript, seine Eigenschaften dort bearbeitbar. Eine Szene wird markiert, wo Godot nicht laden würde, was sie angibt, samt Korrekturen, und ein Skript zeigt die Szenen, in denen es läuft.</target>
         <note>godot: p 9</note>
       </trans-unit>
       <trans-unit id="e4bd12044f7e">
@@ -3624,7 +3624,7 @@
       </trans-unit>
       <trans-unit id="deb9b563630f">
         <source>The Live Visual Tree shows the game's nodes as they are, each property with its value now. Tune one with a swatch, a slider or a vector's parts and the game takes it at once; Keep writes it back into the scene. Click in the game to select a node, and pause the game or step it a frame.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Visuelle Livestruktur zeigt die Knoten des Spiels, wie sie sind, jede Eigenschaft mit ihrem aktuellen Wert. Stellst du einen Wert mit Farbfeld, Schieberegler oder den Teilen eines Vektors ein, übernimmt das Spiel ihn sofort; „Behalten“ schreibt ihn in die Szene zurück. Ein Klick ins Spiel wählt einen Knoten aus, und du kannst das Spiel pausieren oder einen Frame weitergehen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Visuelle Livestruktur zeigt die Nodes des Spiels, wie sie sind, jede Eigenschaft mit ihrem aktuellen Wert. Stellst du einen Wert mit Farbfeld, Schieberegler oder den Teilen eines Vektors ein, übernimmt das Spiel ihn sofort; „Behalten“ schreibt ihn in die Szene zurück. Ein Klick ins Spiel wählt einen Node aus, und du kannst das Spiel pausieren oder einen Frame weitergehen.</target>
         <note>godot: p 17</note>
       </trans-unit>
       <trans-unit id="175f0e0d3bb1">
@@ -3639,7 +3639,7 @@
       </trans-unit>
       <trans-unit id="e68fec3dc57b">
         <source>A running Godot game's Live Visual Tree in Passenger: its scene's nodes as they are, a plant chosen and its properties and values in the Properties window under it, beside the plant's GDScript with each member's value after its line</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Visuelle Livestruktur eines laufenden Godot-Spiels in Passenger: die Knoten seiner Szene, wie sie sind, eine ausgewählte Pflanze, ihre Eigenschaften und Werte im Fenster „Eigenschaften“ darunter, neben dem GDScript der Pflanze mit dem Wert jedes Members hinter seiner Zeile</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Visuelle Livestruktur eines laufenden Godot-Spiels in Passenger: die Nodes seiner Szene, wie sie sind, eine ausgewählte Pflanze, ihre Eigenschaften und Werte im Fenster „Eigenschaften“ darunter, neben dem GDScript der Pflanze mit dem Wert jedes Members hinter seiner Zeile</target>
         <note>godot: img alt 6</note>
       </trans-unit>
       <trans-unit id="6513b795eb1b">

@@ -24,7 +24,7 @@
       </trans-unit>
       <trans-unit id="GroupOf">
         <source>{count, plural, one {group of # node} other {group of # nodes}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Gruppe von # Knoten} other {Gruppe von # Knoten}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Gruppe von # Node} other {Gruppe von # Nodes}}</target>
         <note>What a name in a Godot string is, beside it in completion's list: a group the project's scenes give {count} nodes.</note>
       </trans-unit>
       <trans-unit id="AnimationOf">

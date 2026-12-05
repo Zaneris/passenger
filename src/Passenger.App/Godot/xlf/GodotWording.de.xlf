@@ -44,12 +44,12 @@
       </trans-unit>
       <trans-unit id="NoParent">
         <source>No node ''{parent}' is in the scene, so Godot leaves {node} out</source>
-        <target state="translated" state-qualifier="leveraged-mt">In der Szene gibt es keinen Knoten „{parent}“, daher lässt Godot {node} aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">In der Szene gibt es keinen Node „{parent}“, daher lässt Godot {node} aus</target>
         <note>A Godot finding in a C# file or scene: a node's parent path names no node; {parent} is the path, {node} the node's name.</note>
       </trans-unit>
       <trans-unit id="NoNodeInScene">
         <source>No node ''{path}' is in the scene</source>
-        <target state="translated" state-qualifier="leveraged-mt">In der Szene gibt es keinen Knoten „{path}“</target>
+        <target state="translated" state-qualifier="leveraged-mt">In der Szene gibt es keinen Node „{path}“</target>
         <note>A Godot finding in a C# file or scene: a connection's end names no node; {path} is the node path.</note>
       </trans-unit>
       <trans-unit id="NoMethodOn">
@@ -89,7 +89,7 @@
       </trans-unit>
       <trans-unit id="PropertyNamesNoNode">
         <source>{node}'s {property} names no node: {under} has no {child}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{property} von {node} nennt keinen Knoten: {under} hat {child}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{property} von {node} nennt keinen Node: {under} hat {child}</target>
         <note>A Godot finding in a C# file or scene: a scene's node path names no node; {node} is the node's name, {property} the property's, {under} the node the path last reached, {child} ChildNode's or UniqueNode's words.</note>
       </trans-unit>
       <trans-unit id="ChildNode">
@@ -99,7 +99,7 @@
       </trans-unit>
       <trans-unit id="UniqueNode">
         <source>unique node {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">keinen eindeutigen Knoten {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">keinen eindeutigen Node {name}</target>
         <note>What a node lacks, said inside a finding (Player has no unique node Sprite): a node its scene marks unique (%Sprite); {name} is its name.</note>
       </trans-unit>
       <trans-unit id="PropertyTakes">
@@ -114,7 +114,7 @@
       </trans-unit>
       <trans-unit id="Node">
         <source>node</source>
-        <target state="translated" state-qualifier="leveraged-mt">Knoten</target>
+        <target state="translated" state-qualifier="leveraged-mt">Node</target>
         <note>What a Godot scene's node of no known type is called inside a finding (Main, a node, has no method …).</note>
       </trans-unit>
       <trans-unit id="NodeScripted">
@@ -134,12 +134,12 @@
       </trans-unit>
       <trans-unit id="NoNodeUnder">
         <source>{place} has no node ''{path}' under {node}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{place} hat keinen Knoten „{path}“ unter {node}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{place} hat keinen Node „{path}“ unter {node}</target>
         <note>A Godot finding in a C# file or scene: a GetNode path names no node; {place} is the scene's file and line (main.tscn:12), {path} the path, {node} the node the script runs on.</note>
       </trans-unit>
       <trans-unit id="NoNodeUnderLacking">
         <source>{place} has no node ''{path}' under {node}: {under} has no {child}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{place} hat keinen Knoten „{path}“ unter {node}: {under} hat {child}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{place} hat keinen Node „{path}“ unter {node}: {under} hat {child}</target>
         <note>A Godot finding in a C# file or scene: as NoNodeUnder, saying which step of the path is missing; {under} is the node the path last reached, {child} ChildNode's or UniqueNode's words.</note>
       </trans-unit>
       <trans-unit id="NodeIsNot">
@@ -169,7 +169,7 @@
       </trans-unit>
       <trans-unit id="SetsToNoNode">
         <source>{where} sets {member} to ''{path}', which names no node: {under} has no {child}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{where} setzt {member} auf „{path}“, das keinen Knoten nennt: {under} hat {child}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{where} setzt {member} auf „{path}“, das keinen Node nennt: {under} hat {child}</target>
         <note>A Godot finding in a C# file or scene: a scene sets an exported node path naming no node; {where} is the scene's file and line, {member} the exported member, {under} the node the path last reached, {child} ChildNode's or UniqueNode's words.</note>
       </trans-unit>
       <trans-unit id="SetsToOther">
@@ -209,7 +209,7 @@
       </trans-unit>
       <trans-unit id="AutoloadNoNode">
         <source>{place} has no node ''{path}' under {root}, the autoload {name}: {under} has no child {child}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{place} hat keinen Knoten „{path}“ unter {root}, dem Autoload {name}: {under} hat kein untergeordnetes Element {child}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{place} hat keinen Node „{path}“ unter {root}, dem Autoload {name}: {under} hat kein untergeordnetes Element {child}</target>
         <note>A Godot finding in a C# file or scene: a path under an autoload names no node; {place} is the scene's file and line, {root} its root node, {name} the autoload, {under} the node the path last reached, {child} the missing child's name.</note>
       </trans-unit>
       <trans-unit id="AutoloadIsNot">
@@ -289,7 +289,7 @@
       </trans-unit>
       <trans-unit id="InGroups">
         <source>given to a node by the project's scenes, nor added by its code</source>
-        <target state="translated" state-qualifier="leveraged-mt">von den Szenen des Projekts einem Knoten zugewiesen und nicht von seinem Code hinzugefügt</target>
+        <target state="translated" state-qualifier="leveraged-mt">von den Szenen des Projekts einem Node zugewiesen und nicht von seinem Code hinzugefügt</target>
         <note>Where Godot's groups come from, after No group 'x' is.</note>
       </trans-unit>
       <trans-unit id="InAutoloads">
@@ -364,12 +364,12 @@
       </trans-unit>
       <trans-unit id="ASceneHolding">
         <source>{file}, a scene of {root} holding {nodes}{more, plural, =0 {} one {, and # more node} other {, and # more nodes}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file}, eine Szene von {root} mit {nodes}{more, plural, =0 {} one { und # weiteren Knoten} other { und # weiteren Knoten}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file}, eine Szene von {root} mit {nodes}{more, plural, =0 {} one { und # weiteren Node} other { und # weiteren Nodes}}</target>
         <note>What a res:// path in a Godot project's code names, on its card: a scene; {file} is the path, {root} its root node and kind, {nodes} its root's first children, each with its kind, {more} how many more children it has.</note>
       </trans-unit>
       <trans-unit id="AndMoreNodes">
         <source>{count, plural, one {and # more node} other {and # more nodes}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {und # weiterer Knoten} other {und # weitere Knoten}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {und # weiterer Node} other {und # weitere Nodes}}</target>
         <note>The last line of a scene's top nodes on its card, past those listed.</note>
       </trans-unit>
       <trans-unit id="NodeOf">
@@ -389,7 +389,7 @@
       </trans-unit>
       <trans-unit id="MakeAutoloadNodeAsked">
         <source>Make Autoload a Node?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Autoload zu einem Knoten machen?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Autoload zu einem Node machen?</target>
         <note>A Godot project page's change of project.godot: the question's title, making an autoload a node alone.</note>
       </trans-unit>
       <trans-unit id="MakeAutoloadGlobalQuestion">
@@ -399,7 +399,7 @@
       </trans-unit>
       <trans-unit id="MakeAutoloadNodeQuestion">
         <source>Make {name} ({res}) a node in {file}? Its scripts then reach it by its node's path alone.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} ({res}) in {file} zu einem Knoten machen? Seine Skripte erreichen ihn dann nur über den Pfad seines Knotens.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ({res}) in {file} zu einem Node machen? Seine Skripte erreichen ihn dann nur über den Pfad seines Nodes.</target>
         <note>A Godot project page's change of project.godot: the question; {name} is the autoload, {res} its res:// path, {file} project.godot.</note>
       </trans-unit>
       <trans-unit id="MakeGlobal">
@@ -409,7 +409,7 @@
       </trans-unit>
       <trans-unit id="MakeNode">
         <source>Make Node</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zu Knoten machen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Zu Node machen</target>
         <note>A Godot project page's change of project.godot: the question's answer making an autoload a node alone.</note>
       </trans-unit>
       <trans-unit id="MakeAutoloadGlobalCommand">
@@ -419,22 +419,22 @@
       </trans-unit>
       <trans-unit id="MakeAutoloadNodeCommand">
         <source>Make Autoload {name} a Node</source>
-        <target state="translated" state-qualifier="leveraged-mt">Autoload {name} zu einem Knoten machen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Autoload {name} zu einem Node machen</target>
         <note>A Godot project page's change of project.godot: its name in Undo; {name} is the autoload.</note>
       </trans-unit>
       <trans-unit id="AutoloadLeft">
         <source>{name} was left {global, select, true {a global} other {a node}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} wurde als {global, select, true {globale Variable} other {Knoten}} belassen</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} wurde als {global, select, true {globale Variable} other {Node}} belassen</target>
         <note>A Godot project page's change of project.godot: the person said no; {name} is the autoload, {global} whether it is a global.</note>
       </trans-unit>
       <trans-unit id="AutoloadAlready">
         <source>{name} is {global, select, true {a global} other {a node}} already, or {file} has no such autoload</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} ist bereits {global, select, true {global} other {ein Knoten}}, oder {file} hat keinen solchen Autoload</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ist bereits {global, select, true {global} other {ein Node}}, oder {file} hat keinen solchen Autoload</target>
         <note>A Godot project page's change of project.godot: nothing to change; {name} is the autoload, {file} project.godot.</note>
       </trans-unit>
       <trans-unit id="AutoloadMade">
         <source>{name} is {global, select, true {a global} other {a node}} in {file}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} ist in {file} {global, select, true {global} other {ein Knoten}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ist in {file} {global, select, true {global} other {ein Node}}</target>
         <note>A Godot project page's change of project.godot: done; {name} is the autoload, {file} project.godot.</note>
       </trans-unit>
       <trans-unit id="ChangeMainSceneAsked">
@@ -829,7 +829,7 @@
       </trans-unit>
       <trans-unit id="AutoloadNode">
         <source>node</source>
-        <target state="translated" state-qualifier="leveraged-mt">Knoten</target>
+        <target state="translated" state-qualifier="leveraged-mt">Node</target>
         <note>A Godot project's page over its project.godot: what an autoload is: a node alone.</note>
       </trans-unit>
       <trans-unit id="SceneGameStartsIn">
@@ -894,7 +894,7 @@
       </trans-unit>
       <trans-unit id="MakeNodeLink">
         <source>Make Node…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zu Knoten machen…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Zu Node machen…</target>
         <note>A Godot project's page over its project.godot: an autoload's link making it a node alone.</note>
       </trans-unit>
       <trans-unit id="GodotFound">
@@ -1224,7 +1224,7 @@
       </trans-unit>
       <trans-unit id="FindingSceneAtHand">
         <source>Finding the scene and node at hand</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die aktuelle Szene und der aktuelle Knoten werden gesucht</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die aktuelle Szene und der aktuelle Node werden gesucht</target>
         <note>Open in Godot Editor: its first stage.</note>
       </trans-unit>
       <trans-unit id="NodeInScene">
@@ -1294,17 +1294,17 @@
       </trans-unit>
       <trans-unit id="EditorOpensWithoutNode">
         <source>Godot's editor opens on {project} at {scene}; its command line opens a scene, never a node in it, so selecting {node} there takes Passenger's addon ({action})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Godot-Editor öffnet {project} bei {scene}; seine Befehlszeile öffnet eine Szene, nie einen Knoten darin, daher braucht die Auswahl von {node} das Add-on von Passenger („{action}“)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Godot-Editor öffnet {project} bei {scene}; seine Befehlszeile öffnet eine Szene, nie einen Node darin, daher braucht die Auswahl von {node} das Add-on von Passenger („{action}“)</target>
         <note>Open in Godot Editor: done, saying the node is not selected; {action} is Install Passenger's Godot Addon's title.</note>
       </trans-unit>
       <trans-unit id="NoSceneRuns">
         <source>No scene of the project runs {file}: attach it to a node in Godot's editor first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Szene des Projekts führt {file} aus: Hänge es zuerst im Godot-Editor an einen Knoten an</target>
+        <target state="translated" state-qualifier="leveraged-mt">Keine Szene des Projekts führt {file} aus: Hänge es zuerst im Godot-Editor an einen Node an</target>
         <note>Open in Godot Editor: why it failed; {file} is the script's file.</note>
       </trans-unit>
       <trans-unit id="NoNodeAtPath">
         <source>no node of {scene} is at ''{path}'' from {node}, so it shows {node}</source>
-        <target state="translated" state-qualifier="leveraged-mt">kein Knoten von {scene} liegt bei „{path}“ ab {node}, daher wird {node} angezeigt</target>
+        <target state="translated" state-qualifier="leveraged-mt">kein Node von {scene} liegt bei „{path}“ ab {node}, daher wird {node} angezeigt</target>
         <note>Open in Godot Editor: said where a node path at the caret names no node; {path} is the path, {node} the node the script runs on.</note>
       </trans-unit>
       <trans-unit id="AskingBaseClasses">
@@ -1664,7 +1664,7 @@
       </trans-unit>
       <trans-unit id="EditorHoldsLoop">
         <source>Godot's editor holds {game}'s loop and its picking: pause, step and pick nodes in its Game view</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Godot-Editor hält die Schleife und die Auswahl von {game}: Anhalten, Schritte und Knotenauswahl in seiner Game-Ansicht</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Godot-Editor hält die Schleife und die Auswahl von {game}: Anhalten, Schritte und Node-Auswahl in seiner Game-Ansicht</target>
         <note>Why the Live Visual Tree's game tools are greyed for a game Godot's editor plays; Game view is Godot's.</note>
       </trans-unit>
       <trans-unit id="NoPicture">
@@ -1729,7 +1729,7 @@
       </trans-unit>
       <trans-unit id="RanNoLoop">
         <source>{game} ran no loop in {while}, its tree setting nodes up all that time (a node's _ready running, or a script stopped in one), where Godot adds no node: Passenger's helper comes in once the game has run its loop</source>
-        <target state="translated" state-qualifier="leveraged-mt">{game} hat in {while} keine Schleife ausgeführt, da sein Baum die ganze Zeit Knoten eingerichtet hat (ein _ready eines Knotens lief oder ein Skript hielt darin an), während Godot keinen Knoten hinzufügt: Der Helfer von Passenger kommt hinein, sobald das Spiel seine Schleife ausgeführt hat</target>
+        <target state="translated" state-qualifier="leveraged-mt">{game} hat in {while} keine Schleife ausgeführt, da sein Baum die ganze Zeit Nodes eingerichtet hat (ein _ready eines Nodes lief oder ein Skript hielt darin an), während Godot keinen Node hinzufügt: Der Helfer von Passenger kommt hinein, sobald das Spiel seine Schleife ausgeführt hat</target>
         <note>Why a running Godot game could not answer the Live Visual Tree or an agent: _ready is Godot's method.</note>
       </trans-unit>
       <trans-unit id="StoppedBeforeAnswer">
@@ -1769,7 +1769,7 @@
       </trans-unit>
       <trans-unit id="WithNodesProperties">
         <source>with the node's properties</source>
-        <target state="translated" state-qualifier="leveraged-mt">mit den Eigenschaften des Knotens</target>
+        <target state="translated" state-qualifier="leveraged-mt">mit den Eigenschaften des Nodes</target>
         <note>What a Godot game was asked for, said after did not answer.</note>
       </trans-unit>
       <trans-unit id="HelpersCall">
@@ -1819,7 +1819,7 @@
       </trans-unit>
       <trans-unit id="NoCollisionShape">
         <source>no collision shape at this point: a headless game picks only nodes with one</source>
-        <target state="translated" state-qualifier="leveraged-mt">keine Kollisionsform an diesem Punkt: Ein Spiel ohne Anzeige wählt nur Knoten mit einer aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">keine Kollisionsform an diesem Punkt: Ein Spiel ohne Anzeige wählt nur Nodes mit einer aus</target>
         <note>Why Select Element picked nothing in a game drawing nothing.</note>
       </trans-unit>
       <trans-unit id="ShapeNotTaken">
@@ -1839,12 +1839,12 @@
       </trans-unit>
       <trans-unit id="NoProjectScript">
         <source>A node with no script of the project's</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Knoten ohne Skript des Projekts</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ein Node ohne Skript des Projekts</target>
         <note>The Live Visual Tree's details of a Godot node with no script of the project's.</note>
       </trans-unit>
       <trans-unit id="GettersRan">
         <source>Godot runs a script's getters to read its node: {getters} ran as this was read, and run again on each read</source>
-        <target state="translated" state-qualifier="leveraged-mt">Godot führt die Getter eines Skripts aus, um seinen Knoten zu lesen: {getters} liefen beim Lesen und laufen bei jedem Lesen erneut</target>
+        <target state="translated" state-qualifier="leveraged-mt">Godot führt die Getter eines Skripts aus, um seinen Node zu lesen: {getters} liefen beim Lesen und laufen bei jedem Lesen erneut</target>
         <note>The Live Visual Tree's details of a Godot node whose script's getters reading it ran; {getters} lists them.</note>
       </trans-unit>
       <trans-unit id="SetThroughScene">
@@ -1859,7 +1859,7 @@
       </trans-unit>
       <trans-unit id="NodeHasLeft">
         <source>{node}'s node has left {game}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der Knoten von {node} hat {game} verlassen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der Node von {node} hat {game} verlassen</target>
         <note>Why a Godot node's value could not be set: the node is gone.</note>
       </trans-unit>
       <trans-unit id="HeadlessOnXvfb">
@@ -1984,7 +1984,7 @@
       </trans-unit>
       <trans-unit id="KeepTip">
         <source>Write this value where it comes from: its node's line in its scene, or its default in the C# that exports it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Diesen Wert dort schreiben, woher er stammt: in die Zeile seines Knotens in seiner Szene oder als Standardwert in den C#-Code, der ihn exportiert</target>
+        <target state="translated" state-qualifier="leveraged-mt">Diesen Wert dort schreiben, woher er stammt: in die Zeile seines Nodes in seiner Szene oder als Standardwert in den C#-Code, der ihn exportiert</target>
         <note>A Godot value's editor in the properties pane: the tip of a changed value's Keep link.</note>
       </trans-unit>
       <trans-unit id="ChangedFrom">
@@ -2034,7 +2034,7 @@
       </trans-unit>
       <trans-unit id="ResourcePropertiesTip">
         <source>Its own properties, read and set in the game: a resource several nodes hold changes in each</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ihre eigenen Eigenschaften, im Spiel gelesen und festgelegt: Eine Ressource, die mehrere Knoten halten, ändert sich in jedem</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ihre eigenen Eigenschaften, im Spiel gelesen und festgelegt: Eine Ressource, die mehrere Nodes halten, ändert sich in jedem</target>
         <note>A Godot value's editor in the properties pane: the tip of a resource's Properties link.</note>
       </trans-unit>
       <trans-unit id="EntriesTip">
@@ -2089,7 +2089,7 @@
       </trans-unit>
       <trans-unit id="Monitors">
         <source>{fps, number, integer} FPS · {process} ms process · {memory} · {objects, number, integer} objects · {nodes, number, integer} nodes</source>
-        <target state="translated" state-qualifier="leveraged-mt">{fps, number, integer} FPS · {process} ms Verarbeitung · {memory} · {objects, number, integer} Objekte · {nodes, number, integer} Knoten</target>
+        <target state="translated" state-qualifier="leveraged-mt">{fps, number, integer} FPS · {process} ms Verarbeitung · {memory} · {objects, number, integer} Objekte · {nodes, number, integer} Nodes</target>
         <note>A running Godot game's monitors in a line, in the Live Visual Tree: frames a second, a frame's process time in milliseconds, its static memory, how many objects and nodes.</note>
       </trans-unit>
       <trans-unit id="TreeUnread">
@@ -2144,7 +2144,7 @@
       </trans-unit>
       <trans-unit id="HelperNotPlaced">
         <source>{game} was setting up the nodes under its root (running a node's _ready, or a call through them) as Passenger's helper came in, and Godot adds no node to a parent then: the helper comes in on a later call, once the game runs on</source>
-        <target state="translated" state-qualifier="leveraged-mt">{game} richtete gerade die Knoten unter seinem Stammknoten ein (ein _ready eines Knotens lief oder ein Aufruf durch sie), als der Helfer von Passenger hineinkam, und Godot fügt einem übergeordneten Element dann keinen Knoten hinzu: Der Helfer kommt bei einem späteren Aufruf hinein, sobald das Spiel weiterläuft</target>
+        <target state="translated" state-qualifier="leveraged-mt">{game} richtete gerade die Nodes unter seinem Root-Node ein (ein _ready eines Nodes lief oder ein Aufruf durch sie), als der Helfer von Passenger hineinkam, und Godot fügt einem übergeordneten Element dann keinen Node hinzu: Der Helfer kommt bei einem späteren Aufruf hinein, sobald das Spiel weiterläuft</target>
         <note>Why a running Godot game could not be looked at yet: Passenger's helper node was refused; _ready is Godot's method name, {game} the game's name.</note>
       </trans-unit>
       <trans-unit id="TakesNoRequest">
@@ -2199,17 +2199,17 @@
       </trans-unit>
       <trans-unit id="NoNodeRead">
         <source>no node</source>
-        <target state="translated" state-qualifier="leveraged-mt">kein Knoten</target>
+        <target state="translated" state-qualifier="leveraged-mt">kein Node</target>
         <note>A running game's value naming a node path that leads to no node, after an arrow (Target → no node).</note>
       </trans-unit>
       <trans-unit id="NodesRunClass">
         <source>{count, plural, one {# node} other {# nodes}} run {class}: choose one in the Live Visual Tree</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Knoten führt} other {# Knoten führen}} {class} aus: Wähle einen in der visuellen Livestruktur aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# Node führt} other {# Nodes führen}} {class} aus: Wähle einen in der visuellen Livestruktur aus</target>
         <note>A hint beside a GDScript class running in several nodes of a game; {class} is the class's name.</note>
       </trans-unit>
       <trans-unit id="ChosenOfNodes">
         <source>{node}, chosen of {count, plural, one {# node} other {# nodes}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{node}, ausgewählt aus {count, plural, one {# Knoten} other {# Knoten}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{node}, ausgewählt aus {count, plural, one {# Node} other {# Nodes}}</target>
         <note>A hint beside a GDScript class running in several nodes: the one whose values show; {node} is its name.</note>
       </trans-unit>
       <trans-unit id="ReadOnceASecond">
@@ -2394,7 +2394,7 @@
       </trans-unit>
       <trans-unit id="PathPartsPastBytes">
         <source>A node path names more parts than its bytes hold</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Knotenpfad nennt mehr Teile, als seine Bytes enthalten</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ein Node-Pfad nennt mehr Teile, als seine Bytes enthalten</target>
         <note>Why a message of a Godot game could not be read.</note>
       </trans-unit>
       <trans-unit id="EntriesPastBytes">
@@ -2484,7 +2484,7 @@
       </trans-unit>
       <trans-unit id="ConnectionCallsUnscripted">
         <source>a scene''s connection calls {method} on a node no GDScript runs</source>
-        <target state="translated" state-qualifier="leveraged-mt">die Verbindung einer Szene ruft {method} auf einem Knoten auf, auf dem kein GDScript läuft</target>
+        <target state="translated" state-qualifier="leveraged-mt">die Verbindung einer Szene ruft {method} auf einem Node auf, auf dem kein GDScript läuft</target>
         <note>What is at a place a change of a signal's parameters can't follow, after the place (main.tscn:12: …); {method} the handler's name.</note>
       </trans-unit>
       <trans-unit id="HandlerConnectedElsewhere">

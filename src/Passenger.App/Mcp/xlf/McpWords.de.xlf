@@ -54,7 +54,7 @@
       </trans-unit>
       <trans-unit id="AsksEveryTool">
         <source>{agent}, connected through Passenger's MCP server, asks to use the tools below without your leave at each call: to edit and refactor files, build, run, debug and evaluate code, commit, run commands, and click or type in the apps it runs and in Passenger's own windows, where its input does what yours would.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{agent}, über den MCP-Server von Passenger verbunden, bittet darum, die unten aufgeführten Tools ohne deine Zustimmung bei jedem Aufruf zu verwenden: Dateien bearbeiten und umgestalten, Code erstellen, ausführen, debuggen und auswerten, committen, Befehle ausführen sowie in den Apps, die er ausführt, und in den Fenstern von Passenger klicken oder tippen, wo seine Eingaben dasselbe bewirken wie deine.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{agent}, über den MCP-Server von Passenger verbunden, bittet darum, die unten aufgeführten Tools ohne deine Zustimmung bei jedem Aufruf zu verwenden: Dateien bearbeiten, Refactorings anwenden, Code erstellen, ausführen, debuggen und auswerten, committen, Befehle ausführen sowie in den Apps, die er ausführt, und in den Fenstern von Passenger klicken oder tippen, wo seine Eingaben dasselbe bewirken wie deine.</target>
         <note>What an agent's request for every tool asks; {agent} is the agent's name. The tools' names follow it.</note>
       </trans-unit>
       <trans-unit id="EveryToolSays">

@@ -539,7 +539,7 @@
       </trans-unit>
       <trans-unit id="NoSceneOpen">
         <source>{name} cannot run: it starts in the scene open in the editor, and none is (a .tscn, or a script a scene's node runs)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} kann nicht ausgeführt werden: Es startet in der im Editor geöffneten Szene, und keine ist geöffnet (eine .tscn oder ein Skript, das der Knoten einer Szene ausführt)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} kann nicht ausgeführt werden: Es startet in der im Editor geöffneten Szene, und keine ist geöffnet (eine .tscn oder ein Skript, das der Node einer Szene ausführt)</target>
         <note>A Godot run configuration that starts in the scene open in the editor, where none is open.</note>
       </trans-unit>
       <trans-unit id="PlayNotTaken">
@@ -1514,7 +1514,7 @@
       </trans-unit>
       <trans-unit id="NoSceneOfGameOpen">
         <source>it starts in the scene open in the editor, and none of {game} is (a .tscn, or a script a scene's node runs)</source>
-        <target state="translated" state-qualifier="leveraged-mt">es startet in der im Editor geöffneten Szene, und keine von {game} ist geöffnet (eine .tscn oder ein Skript, das der Knoten einer Szene ausführt)</target>
+        <target state="translated" state-qualifier="leveraged-mt">es startet in der im Editor geöffneten Szene, und keine von {game} ist geöffnet (eine .tscn oder ein Skript, das der Node einer Szene ausführt)</target>
         <note>Why a Godot run configuration starting in the scene at hand cannot run: no scene of the game is open.</note>
       </trans-unit>
       <trans-unit id="NoMainScene">
@@ -3579,7 +3579,7 @@
       </trans-unit>
       <trans-unit id="ScriptReloadKeeps">
         <source>Hot Reload: Godot reloads a saved GDScript file in place: each node running it keeps its members' values and runs the new code from its next call; _init and _ready do not run again, and a member the edit adds starts as null, its initializer unrun</source>
-        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: Godot lädt eine gespeicherte GDScript-Datei an Ort und Stelle neu: Jeder Knoten, der sie ausführt, behält die Werte seiner Member und führt ab seinem nächsten Aufruf den neuen Code aus; _init und _ready laufen nicht erneut, und ein durch die Änderung hinzugefügter Member beginnt als null, sein Initialisierer läuft nicht</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: Godot lädt eine gespeicherte GDScript-Datei an Ort und Stelle neu: Jeder Node, der sie ausführt, behält die Werte seiner Member und führt ab seinem nächsten Aufruf den neuen Code aus; _init und _ready laufen nicht erneut, und ein durch die Änderung hinzugefügter Member beginnt als null, sein Initialisierer läuft nicht</target>
         <note>A Godot game's console, once, as Hot Reload first reloads a saved script in it: what Godot's reload keeps and what it does not (_init, _ready and null are GDScript's own words).</note>
       </trans-unit>
       <trans-unit id="RestartUnattached">

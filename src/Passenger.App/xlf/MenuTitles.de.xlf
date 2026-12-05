@@ -29,7 +29,7 @@
       </trans-unit>
       <trans-unit id="Refactor">
         <source>Refactor</source>
-        <target state="translated" state-qualifier="leveraged-mt">Umgestalten</target>
+        <target state="translated" state-qualifier="leveraged-mt">Refactoring</target>
         <note>The main menu Refactor.</note>
       </trans-unit>
       <trans-unit id="Build">

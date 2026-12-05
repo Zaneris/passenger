@@ -187,7 +187,7 @@
             <div class="feature">
                 <div class="text">
                     <h3>Der Baum der Szene neben ihrem C#</h3>
-                    <p>Eine <code>.tscn</code> öffnet sich in „Struktur“ als Baum ihrer Knoten, jeder mit Typ und Skript, seine Eigenschaften dort bearbeitbar. Eine Szene wird markiert, wo Godot nicht laden würde, was sie angibt, samt Korrekturen, und ein Skript zeigt die Szenen, in denen es läuft.</p>
+                    <p>Eine <code>.tscn</code> öffnet sich in „Struktur“ als Baum ihrer Nodes, jeder mit Typ und Skript, seine Eigenschaften dort bearbeitbar. Eine Szene wird markiert, wo Godot nicht laden würde, was sie angibt, samt Korrekturen, und ein Skript zeigt die Szenen, in denen es läuft.</p>
                     <h3>C#, das seine Szenen kennt</h3>
                     <p>Das C# eines Skripts wird gegen jede Szene geprüft, die es ausführt. Pfade und Typen von <code>GetNode&lt;T&gt;</code>, <code>res://</code>- und <code>uid://</code>-Pfade und <code>[Export]</code>-Werte werden vervollständigt und geprüft, und jede Zeichenfolge, die Godot entgegennimmt (Eingabeaktionen, Gruppen, Animationen, Autoloads, Shader-Parameter, Übersetzungen, Ebenen und Theme-Elemente), wird vervollständigt, geprüft und umbenannt. Signale und ihre Handler führen zueinander, und eine Umbenennung erreicht die Szenen.</p>
                 </div>
@@ -254,14 +254,14 @@
             <div class="feature flip">
                 <div class="text">
                     <h3>Die Livestruktur</h3>
-                    <p>Die Visuelle Livestruktur zeigt die Knoten des Spiels, wie sie sind, jede Eigenschaft mit ihrem aktuellen Wert. Stellst du einen Wert mit Farbfeld, Schieberegler oder den Teilen eines Vektors ein, übernimmt das Spiel ihn sofort; „Behalten“ schreibt ihn in die Szene zurück. Ein Klick ins Spiel wählt einen Knoten aus, und du kannst das Spiel pausieren oder einen Frame weitergehen.</p>
+                    <p>Die Visuelle Livestruktur zeigt die Nodes des Spiels, wie sie sind, jede Eigenschaft mit ihrem aktuellen Wert. Stellst du einen Wert mit Farbfeld, Schieberegler oder den Teilen eines Vektors ein, übernimmt das Spiel ihn sofort; „Behalten“ schreibt ihn in die Szene zurück. Ein Klick ins Spiel wählt einen Node aus, und du kannst das Spiel pausieren oder einen Frame weitergehen.</p>
                     <h3>Werte und Fehler an ihren Zeilen</h3>
                     <p>Die Werte der Member eines Skripts erscheinen hinter ihren Zeilen, während das Spiel läuft, ganz ohne Haltepunkt. Ein Fehler, auf den das Spiel stößt, bleibt nach dem Lauf an seiner Zeile angeheftet, und Framezeit und deine eigenen Monitore werden live als Diagramm dargestellt.</p>
                 </div>
                 <figure class="shot">
     <picture>
         <source media="(prefers-color-scheme: light)" srcset="/images/godot-live-tree-light.webp" width="2400" height="1500"/>
-        <img src="/images/godot-live-tree-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Die Visuelle Livestruktur eines laufenden Godot-Spiels in Passenger: die Knoten seiner Szene, wie sie sind, eine ausgewählte Pflanze, ihre Eigenschaften und Werte im Fenster „Eigenschaften“ darunter, neben dem GDScript der Pflanze mit dem Wert jedes Members hinter seiner Zeile"/>
+        <img src="/images/godot-live-tree-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Die Visuelle Livestruktur eines laufenden Godot-Spiels in Passenger: die Nodes seiner Szene, wie sie sind, eine ausgewählte Pflanze, ihre Eigenschaften und Werte im Fenster „Eigenschaften“ darunter, neben dem GDScript der Pflanze mit dem Wert jedes Members hinter seiner Zeile"/>
     </picture>
 </figure>
 

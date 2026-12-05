@@ -34,7 +34,7 @@
       </trans-unit>
       <trans-unit id="NoGodotScene">
         <source>No scene of a Godot game is open: open a .tscn, or a script one of its nodes runs</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Szene eines Godot-Spiels ist geöffnet: Öffne eine .tscn oder ein Skript, das einer ihrer Knoten ausführt</target>
+        <target state="translated" state-qualifier="leveraged-mt">Keine Szene eines Godot-Spiels ist geöffnet: Öffne eine .tscn oder ein Skript, das einer ihrer Nodes ausführt</target>
         <note>The file shown is no Godot scene, nor a script a scene runs, of a Godot project the folder builds a game of.</note>
       </trans-unit>
       <trans-unit id="NoForm">
@@ -969,7 +969,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="AgentWroteConnection">
         <source>{connection} was found in a file an agent wrote, so it may reach a server the agent chose with your credentials: an agent connects it only once you have connected it in DB Deck yourself</source>
-        <target state="translated" state-qualifier="leveraged-mt">{connection} wurde in einer Datei gefunden, die ein Agent geschrieben hat, und kann daher mit deinen Anmeldedaten einen vom Agenten gewählten Server erreichen: Ein Agent verbindet sie erst, nachdem du sie selbst in DB Deck verbunden hast</target>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} wurde in einer Datei gefunden, die ein Agent geschrieben hat, und kann daher mit deinen Anmeldedaten einen vom Agenten gewählten Server erreichen: Ein Agent verbindet sie erst, nachdem du sie selbst im DB-Deck verbunden hast</target>
         <note>An AI agent's connection to a database in DB Deck, the databases' tool window, refused because the connection string was found in a file (appsettings.json, a launch profile, a compose file) an agent's edit wrote, until the person connects it themselves. {connection} the connection's name.</note>
       </trans-unit>
       <trans-unit id="NotSql">

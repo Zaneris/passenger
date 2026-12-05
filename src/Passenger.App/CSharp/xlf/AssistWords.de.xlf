@@ -1317,7 +1317,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       </trans-unit>
       <trans-unit id="SceneNodesType">
         <source>the type of the scene''s node</source>
-        <target state="translated" state-qualifier="leveraged-mt">der Typ des Knotens der Szene</target>
+        <target state="translated" state-qualifier="leveraged-mt">der Typ des Nodes der Szene</target>
         <note>What a fix that changes a GetNode call's type writes, beside its title.</note>
       </trans-unit>
       <trans-unit id="ChangedTypeTo">
@@ -1970,7 +1970,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       </trans-unit>
       <trans-unit id="NoNodeIn">
         <source>No node in {scene}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Knoten in {scene}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kein Node in {scene}</target>
         <note>A line of a GetNode path's card: the scene {scene} has no node at the path.</note>
       </trans-unit>
       <trans-unit id="PathFrom">
@@ -2004,12 +2004,12 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       </trans-unit>
       <trans-unit id="NoSceneHasNode">
         <source>No scene of {class}''s has a node ''{path}''</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Szene von {class} hat einen Knoten „{path}“</target>
+        <target state="translated" state-qualifier="leveraged-mt">Keine Szene von {class} hat einen Node „{path}“</target>
         <note>Why Go to Declaration from a GetNode path goes nowhere: no scene the script's class {class} runs in has a node at {path}.</note>
       </trans-unit>
       <trans-unit id="Nodes">
         <source>Nodes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Knoten</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nodes</target>
         <note>The title of the list of nodes Go to Declaration from a GetNode path offers.</note>
       </trans-unit>
       <trans-unit id="LayerNamedIn">
@@ -2351,7 +2351,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       </trans-unit>
       <trans-unit id="CSharpScriptMember">
         <source>A member of {file}, the C# script the scene runs on the node</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Member von {file}, dem C#-Skript, das die Szene auf dem Knoten ausführt</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ein Member von {file}, dem C#-Skript, das die Szene auf dem Node ausführt</target>
         <note>A card's line for a C# member a GDScript names on a node: {file} is its C# script.</note>
       </trans-unit>
       <trans-unit id="SelectionWouldChange">
@@ -2611,7 +2611,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       </trans-unit>
       <trans-unit id="SceneHasNoNodeThere">
         <source>the scene has no node there</source>
-        <target state="translated" state-qualifier="leveraged-mt">die Szene hat dort keinen Knoten</target>
+        <target state="translated" state-qualifier="leveraged-mt">die Szene hat dort keinen Node</target>
         <note>Why a scene's connection leads to no code, as a clause: the scene has no node at its path.</note>
       </trans-unit>
       <trans-unit id="NodeHasNoScript">
@@ -2626,7 +2626,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       </trans-unit>
       <trans-unit id="SceneRenamesNodes">
         <source>Rename in a Godot scene renames a node''s name</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Umbenennen“ benennt in einer Godot-Szene den Namen eines Knotens um</target>
+        <target state="translated" state-qualifier="leveraged-mt">„Umbenennen“ benennt in einer Godot-Szene den Namen eines Nodes um</target>
         <note>What Rename says in a Godot scene where the caret is on no node's name.</note>
       </trans-unit>
       <trans-unit id="UntrackedFolder">
@@ -2756,7 +2756,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       </trans-unit>
       <trans-unit id="TreeParameterMade">
         <source>{name} is made by its AnimationTree''s nodes and conditions, which Rename does not change</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} entsteht aus den Knoten und Bedingungen seines AnimationTree, die „Umbenennen“ nicht ändert</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} entsteht aus den Nodes und Bedingungen seines AnimationTree, die „Umbenennen“ nicht ändert</target>
         <note>Why an AnimationTree parameter was not renamed: {name} is the parameter.</note>
       </trans-unit>
       <trans-unit id="DefaultThemeName">
@@ -3451,7 +3451,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
       </trans-unit>
       <trans-unit id="EditorNodeDetail">
         <source>node of the scene the open Godot editor edits</source>
-        <target state="translated" state-qualifier="leveraged-mt">Knoten der Szene, die der geöffnete Godot-Editor bearbeitet</target>
+        <target state="translated" state-qualifier="leveraged-mt">Node der Szene, die der geöffnete Godot-Editor bearbeitet</target>
         <note>Completion's detail of a node path the open Godot editor answers.</note>
       </trans-unit>
       <trans-unit id="EditorSignalDetail">

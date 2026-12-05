@@ -309,7 +309,7 @@
       </trans-unit>
       <trans-unit id="GodotsOwnOnNode">
         <source>''{name}'' is Godot''s own, which Godot calls on the node it is declared for</source>
-        <target state="translated" state-qualifier="leveraged-mt">„{name}“ gehört zu Godot, das es auf dem Knoten aufruft, für den es deklariert ist</target>
+        <target state="translated" state-qualifier="leveraged-mt">„{name}“ gehört zu Godot, das es auf dem Node aufruft, für den es deklariert ist</target>
         <note>Why a GDScript refactoring is refused, as a clause after its name and a colon; {name} the function.</note>
       </trans-unit>
       <trans-unit id="ScriptHasMember">
@@ -434,7 +434,7 @@
       </trans-unit>
       <trans-unit id="PlaceNamesForGroup">
         <source>names it for the nodes of a group</source>
-        <target state="translated" state-qualifier="leveraged-mt">nennt es für die Knoten einer Gruppe</target>
+        <target state="translated" state-qualifier="leveraged-mt">nennt es für die Nodes einer Gruppe</target>
         <note>What is at a place a GDScript refactoring names, after the place (res://hero.gd:12: …).</note>
       </trans-unit>
       <trans-unit id="PlaceNamesSignal">

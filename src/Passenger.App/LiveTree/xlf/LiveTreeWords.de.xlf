@@ -109,7 +109,7 @@
       </trans-unit>
       <trans-unit id="SelectElementTip">
         <source>Select Element: point at a control in the app, or a node in the game, and click it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Element auswählen: Zeige auf ein Steuerelement in der App oder einen Knoten im Spiel, und klicke darauf</target>
+        <target state="translated" state-qualifier="leveraged-mt">Element auswählen: Zeige auf ein Steuerelement in der App oder einen Node im Spiel, und klicke darauf</target>
         <note>The Live Visual Tree window: its Select Element button's tip.</note>
       </trans-unit>
       <trans-unit id="RunningGame">
@@ -119,7 +119,7 @@
       </trans-unit>
       <trans-unit id="RunningGameTip">
         <source>The running game whose nodes are shown</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das laufende Spiel, dessen Knoten angezeigt werden</target>
+        <target state="translated" state-qualifier="leveraged-mt">Das laufende Spiel, dessen Nodes angezeigt werden</target>
         <note>The Live Visual Tree window: the list of running games' tip.</note>
       </trans-unit>
       <trans-unit id="PicksIn">
@@ -129,7 +129,7 @@
       </trans-unit>
       <trans-unit id="PicksInTip">
         <source>What Select Element picks in the game: its 2D nodes and controls, or its 3D nodes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Was „Element auswählen“ im Spiel auswählt: seine 2D-Knoten und Steuerelemente oder seine 3D-Knoten</target>
+        <target state="translated" state-qualifier="leveraged-mt">Was „Element auswählen“ im Spiel auswählt: seine 2D-Nodes und Steuerelemente oder seine 3D-Nodes</target>
         <note>The Live Visual Tree window: the tip of the list choosing 2D or 3D for Select Element.</note>
       </trans-unit>
       <trans-unit id="NextFrameTip">
@@ -304,7 +304,7 @@
       </trans-unit>
       <trans-unit id="PickIn3DNeedsGame">
         <source>Select Element picks among 3D nodes in a Godot game: Run or Debug one</source>
-        <target state="translated" state-qualifier="leveraged-mt">„Element auswählen“ wählt unter den 3D-Knoten eines Godot-Spiels aus: Führe eines aus, oder debugge es</target>
+        <target state="translated" state-qualifier="leveraged-mt">„Element auswählen“ wählt unter den 3D-Nodes eines Godot-Spiels aus: Führe eines aus, oder debugge es</target>
         <note>The Live Visual Tree window: why Select in 3D is greyed with no game running.</note>
       </trans-unit>
       <trans-unit id="LoopRuns">
@@ -349,12 +349,12 @@
       </trans-unit>
       <trans-unit id="ChooseNode">
         <source>Choose a node in the tree.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wähle einen Knoten in der Struktur aus.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wähle einen Node in der Struktur aus.</target>
         <note>The Live Visual Tree window: the details pane of a game engine's scene (a Godot game's, a Unity Editor's Play mode) while no node is chosen.</note>
       </trans-unit>
       <trans-unit id="NothingShown">
         <source>Debug an Avalonia, WPF or WinUI app to see its windows and controls here, or run a Godot game to see its nodes.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Debugge eine Avalonia-, WPF- oder WinUI-App, um hier ihre Fenster und Steuerelemente zu sehen, oder führe ein Godot-Spiel aus, um seine Knoten zu sehen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Debugge eine Avalonia-, WPF- oder WinUI-App, um hier ihre Fenster und Steuerelemente zu sehen, oder führe ein Godot-Spiel aus, um seine Nodes zu sehen.</target>
         <note>The Live Visual Tree window: what it says while it follows no app.</note>
       </trans-unit>
       <trans-unit id="WaitingForMonitors">
@@ -439,7 +439,7 @@
       </trans-unit>
       <trans-unit id="NodeLeft">
         <source>The node chosen has left the game.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Der ausgewählte Knoten hat das Spiel verlassen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Der ausgewählte Node hat das Spiel verlassen.</target>
         <note>The Live Visual Tree window: the details pane once the node chosen is gone.</note>
       </trans-unit>
       <trans-unit id="NotSet">
@@ -489,7 +489,7 @@
       </trans-unit>
       <trans-unit id="TellingToPick">
         <source>Telling {game} to pick a node…</source>
-        <target state="translated" state-qualifier="leveraged-mt">{game} wird angewiesen, einen Knoten auszuwählen…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{game} wird angewiesen, einen Node auszuwählen…</target>
         <note>The Live Visual Tree window: Select Element's stage in a game.</note>
       </trans-unit>
       <trans-unit id="TellingToTakeInput">
@@ -504,17 +504,17 @@
       </trans-unit>
       <trans-unit id="PickHeadless">
         <source>Select Element: {game} runs headless, with no window to click in: a click an agent gives at a point (app_click) picks among its {among, select, in3D {3D nodes (in a game drawing nothing, those with a collision shape alone)} other {2D nodes and controls}} there</source>
-        <target state="translated" state-qualifier="leveraged-mt">Element auswählen: {game} läuft headless, ohne Fenster zum Klicken: Ein Klick eines Agenten auf einen Punkt (app_click) wählt dort unter seinen {among, select, in3D {3D-Knoten (in einem Spiel, das nichts zeichnet, nur denen mit Kollisionsform)} other {2D-Knoten und Steuerelementen}} aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">Element auswählen: {game} läuft headless, ohne Fenster zum Klicken: Ein Klick eines Agenten auf einen Punkt (app_click) wählt dort unter seinen {among, select, in3D {3D-Nodes (in einem Spiel, das nichts zeichnet, nur denen mit Kollisionsform)} other {2D-Nodes und Steuerelementen}} aus</target>
         <note>The Live Visual Tree window: Select Element turned on in a game with no window; app_click is an agent's tool.</note>
       </trans-unit>
       <trans-unit id="PickInWindow">
         <source>Select Element: click a node in {game}'s window, which picks among its {among, select, in3D {3D nodes (in a game drawing nothing, those with a collision shape alone)} other {2D nodes and controls}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Element auswählen: Klicke auf einen Knoten im Fenster von {game}; ausgewählt wird unter seinen {among, select, in3D {3D-Knoten (in einem Spiel, das nichts zeichnet, nur denen mit Kollisionsform)} other {2D-Knoten und Steuerelementen}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Element auswählen: Klicke auf einen Node im Fenster von {game}; ausgewählt wird unter seinen {among, select, in3D {3D-Nodes (in einem Spiel, das nichts zeichnet, nur denen mit Kollisionsform)} other {2D-Nodes und Steuerelementen}}</target>
         <note>The Live Visual Tree window: Select Element turned on in a game.</note>
       </trans-unit>
       <trans-unit id="NoNodePicked">
         <source>Select Element: {game} has no node there that Godot picks</source>
-        <target state="translated" state-qualifier="leveraged-mt">Element auswählen: {game} hat dort keinen Knoten, den Godot auswählt</target>
+        <target state="translated" state-qualifier="leveraged-mt">Element auswählen: {game} hat dort keinen Node, den Godot auswählt</target>
         <note>The Live Visual Tree window: a click in a game picked nothing.</note>
       </trans-unit>
       <trans-unit id="Why">
@@ -844,7 +844,7 @@
       </trans-unit>
       <trans-unit id="NotAPropertyRead">
         <source>{property} is not one of the node's properties as last read</source>
-        <target state="translated" state-qualifier="leveraged-mt">{property} gehört nicht zu den zuletzt gelesenen Eigenschaften des Knotens</target>
+        <target state="translated" state-qualifier="leveraged-mt">{property} gehört nicht zu den zuletzt gelesenen Eigenschaften des Nodes</target>
         <note>Why a property of a game's node (a Godot node's, a Unity GameObject's) cannot be set.</note>
       </trans-unit>
     </body>

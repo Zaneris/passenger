@@ -984,7 +984,7 @@
       </trans-unit>
       <trans-unit id="GodotLiveValuesNote">
         <source>While a Godot game runs, each member of a script's class shows its value at the end of its line, read from the game once a second for the lines shown, from the node chosen in the Live Visual Tree where several run the script. Hovering a value shows its last minute.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Während ein Godot-Spiel läuft, zeigt jedes Member der Klasse eines Skripts seinen Wert am Ende seiner Zeile, einmal pro Sekunde für die angezeigten Zeilen aus dem Spiel gelesen, aus dem im Fenster „Visuelle Livestruktur“ ausgewählten Knoten, wo mehrere das Skript ausführen. Wenn du auf einen Wert zeigst, siehst du seine letzte Minute.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Während ein Godot-Spiel läuft, zeigt jedes Member der Klasse eines Skripts seinen Wert am Ende seiner Zeile, einmal pro Sekunde für die angezeigten Zeilen aus dem Spiel gelesen, aus dem im Fenster „Visuelle Livestruktur“ ausgewählten Node, wo mehrere das Skript ausführen. Wenn du auf einen Wert zeigst, siehst du seine letzte Minute.</target>
         <note>Settings row note: GodotLiveValues.</note>
       </trans-unit>
       <trans-unit id="GodotTestsWindowedLabel">
@@ -1009,12 +1009,12 @@
       </trans-unit>
       <trans-unit id="GodotSelectionFollowsLabel">
         <source>Show here the node selected in Godot's editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">Den im Godot-Editor ausgewählten Knoten hier anzeigen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Den im Godot-Editor ausgewählten Node hier anzeigen</target>
         <note>Settings row label: GodotSelectionFollows.</note>
       </trans-unit>
       <trans-unit id="GodotSelectionFollowsNote">
         <source>With Passenger's addon in a project, a node selected in the scene dock of Godot's editor shows here: its scene at the node, which the outline follows, and its script, behind, at its class. The keys stay where they are.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mit dem Add-on von Passenger in einem Projekt wird ein Knoten, der im Szenendock des Godot-Editors ausgewählt wird, hier angezeigt: seine Szene am Knoten, dem die Struktur folgt, und sein Skript, dahinter, bei seiner Klasse. Der Tastaturfokus bleibt, wo er ist.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Mit dem Add-on von Passenger in einem Projekt wird ein Node, der im Szenendock des Godot-Editors ausgewählt wird, hier angezeigt: seine Szene am Node, dem die Struktur folgt, und sein Skript, dahinter, bei seiner Klasse. Der Tastaturfokus bleibt, wo er ist.</target>
         <note>Settings row note: GodotSelectionFollows.</note>
       </trans-unit>
       <trans-unit id="TerminalCopyOnSelectionLabel">
@@ -2929,7 +2929,7 @@
       </trans-unit>
       <trans-unit id="BuildRunDebugPage">
         <source>Build, Run and Debug</source>
-        <target state="translated" state-qualifier="leveraged-mt">Erstellen, Ausführen, Debuggen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Build, Ausführen, Debuggen</target>
         <note>Settings: the name of the page Build, Run and Debug in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="BuildPage">
