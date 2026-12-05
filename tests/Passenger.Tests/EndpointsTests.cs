@@ -23,7 +23,7 @@ public sealed class EndpointsTests : IDisposable
     public void Dispose() => api.Dispose();
 
     /// <summary>The Endpoints window lists a folder's requests and sends each as written, holding its answer to its
-    /// file's criteria.</summary>
+    /// file's criteria, and a route's to an app not running once it runs.</summary>
     [AvaloniaFact]
     public void The_endpoints_window_lists_and_tests_a_folders_requests()
     {
@@ -35,6 +35,9 @@ public sealed class EndpointsTests : IDisposable
         OpenWindows.CloseAll();
         Flow.StepApart<EndpointsTests>(nameof(The_icon_on_an_http_files_request_line_sends_that_request),
             test => test.The_icon_on_an_http_files_request_line_sends_that_request());
+        OpenWindows.CloseAll();
+        Flow.StepApart<EndpointsTests>(nameof(Send_on_a_route_of_an_app_not_running_offers_to_run_it_and_sends_once_it_answers),
+            test => test.Send_on_a_route_of_an_app_not_running_offers_to_run_it_and_sends_once_it_answers());
     }
 
     /// <summary>Interactive Test sends a request as changed, what reads the person's environment or a file outside the
@@ -144,6 +147,45 @@ public sealed class EndpointsTests : IDisposable
         Assert.Equal("GET /items", api.Received[0].Line);
         Assert.True(window.Endpoints.Response.Passed, $"The answer met none of its criteria: {window.Endpoints.Response.Summary}");
         window.Close();
+    }
+
+    /// <summary>Send on a route whose app nothing runs says over the answer that the app is not running, by its project's
+    /// name, the status bar naming the URL the request went to with its variables filled, and offers Run: it runs the app's
+    /// configuration and sends the request once the app answers there, its answer shown.</summary>
+    private void Send_on_a_route_of_an_app_not_running_offers_to_run_it_and_sends_once_it_answers()
+    {
+        int port = AspireApp.FreePort();
+        string folder = TestFolders.Create("endpoints-run");
+        TestFolders.Write(folder, "Shop.Api/Shop.Api.csproj",
+            $"<Project Sdk=\"Microsoft.NET.Sdk.Web\"><PropertyGroup><TargetFramework>{TestProjects.Framework}</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup></Project>");
+        TestFolders.Write(folder, "Shop.Api/Program.cs", "WebApplication app = WebApplication.Create(args);\napp.MapGet(\"/products\", () => \"tea\");\napp.Run();\n");
+        TestFolders.Write(folder, "Shop.Api/Properties/launchSettings.json",
+            $$"""{ "profiles": { "http": { "commandName": "Project", "launchBrowser": false, "applicationUrl": "http://localhost:{{port}}" } } }""");
+        TestFolders.Write(folder, "Shop.Api/Shop.Api.http", $"@Shop.Api_HostAddress = http://localhost:{port}\n\nGET {{{{Shop.Api_HostAddress}}}}/products\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            string project = Passenger.Core.PathNames.Canonical(Path.Combine(folder, "Shop.Api", "Shop.Api.csproj"));
+            Ui.WaitFor(() => window.Session.Configurations.All.Any(c => Passenger.Core.PathNames.Same(c.Project, project)), "Shop.Api's run configuration");
+            string configuration = window.Session.Configurations.All.First(c => Passenger.Core.PathNames.Same(c.Project, project)).Name;
+            Passenger.Roslyn.Extension.WebRoute route = new(project, Passenger.Roslyn.Extension.RouteKinds.Minimal, ["GET"], "/products", null, [], "Program",
+                Passenger.Core.PathNames.Canonical(Path.Combine(folder, "Shop.Api", "Program.cs")), new(2, 0), new(2, 44), string.Empty);
+            Task<Passenger.Core.Words?> sent = window.SendRouteAsync(route);
+            Ui.WaitFor(() => sent.IsCompleted, "the route's request, which nothing takes");
+            Assert.Equal("Shop.Api is not running", Ui.Await(sent, "the route's request")?.English);
+            Assert.Equal("Shop.Api is not running", window.Endpoints.Response.Offered);
+            Assert.StartsWith($"http://localhost:{port}/products failed: ", window.Status, StringComparison.Ordinal);
+            Button run = window.Endpoints.Response.GetVisualDescendants().OfType<Button>().Single(b => b.Content is string words && words == $"Run {configuration} and Send");
+            Ui.Click(run);
+            Ui.WaitFor(() => window.Endpoints.Response.Response is { Status: 200 }, () => $"Shop.Api run and the request sent once it answered: {window.Status}", TimeSpan.FromMinutes(3));
+            Assert.Equal("tea", window.Endpoints.Response.Shown);
+            Assert.Null(window.Endpoints.Response.Offered);
+        }
+        finally
+        {
+            window.Perform(AppActions.Stop);
+            window.Close();
+        }
     }
 
     private void Interactive_test_sends_the_request_as_changed_in_its_dialog_and_checks_the_criteria_given_there()

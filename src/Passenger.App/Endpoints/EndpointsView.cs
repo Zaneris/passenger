@@ -343,9 +343,11 @@ public sealed class EndpointsView : DockPanel
             IReadOnlyList<SchemaBreak> breaks = document is null ? [] : OpenApiSources.Check(document, call.Method, call.Url, response);
             shown.Show(response, [.. criteria.Select(c => c.Check(response))], breaks);
             string status = response.Status.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            Told(shown.Passed, response.Error is { } error ? EndpointWords.TestFailed(request.Title, error)
-                : shown.Passed ? EndpointWords.TestAnswered(request.Title, status, response.Reason, Durations.Words(response.Elapsed))
-                : EndpointWords.TestAnsweredUnexpected(request.Title, status, response.Reason, Durations.Words(response.Elapsed)));
+            // A request with no name is said by the URL it went to, its variables filled.
+            string named = request.Name.Length > 0 ? request.Name : call.Url;
+            Told(shown.Passed, response.Error is { } error ? EndpointWords.TestFailed(named, error)
+                : shown.Passed ? EndpointWords.TestAnswered(named, status, response.Reason, Durations.Words(response.Elapsed))
+                : EndpointWords.TestAnsweredUnexpected(named, status, response.Reason, Durations.Words(response.Elapsed)));
             return EndpointSent.Answered;
         }
         catch (OperationCanceledException)

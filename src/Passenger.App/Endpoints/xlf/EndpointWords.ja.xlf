@@ -417,6 +417,21 @@
         <target state="translated" state-qualifier="leveraged-mt">送信されていません: 読み込むものを {host} に送信することは許可されませんでした</target>
         <note>Why a request was not sent: the person did not allow it.</note>
       </trans-unit>
+      <trans-unit id="RunAndSend">
+        <source>Run {configuration} and Send</source>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} を実行して送信</target>
+        <note>The link over a request's failed answer where the app it goes to is not running: runs the app's run configuration, then sends the request once the app answers.</note>
+      </trans-unit>
+      <trans-unit id="WaitingToSend">
+        <source>Waiting for {app} to answer at {address} before sending…</source>
+        <target state="translated" state-qualifier="leveraged-mt">送信前に {app} が {address} で応答するのを待っています…</target>
+        <note>The status bar while an app just run is waited for before a request is sent to it: {app} is its project's name.</note>
+      </trans-unit>
+      <trans-unit id="NotAnsweredToSend">
+        <source>{app} did not answer at {address} within {limit}, so nothing was sent</source>
+        <target state="translated" state-qualifier="leveraged-mt">{app} が {limit} 以内に {address} で応答しなかったため、何も送信されませんでした</target>
+        <note>The status bar where an app run to take a request never answered within the while given: {app} is its project's name.</note>
+      </trans-unit>
       <trans-unit id="TestFailed">
         <source>{request} failed: {error}</source>
         <target state="translated" state-qualifier="leveraged-mt">{request} が失敗しました: {error}</target>

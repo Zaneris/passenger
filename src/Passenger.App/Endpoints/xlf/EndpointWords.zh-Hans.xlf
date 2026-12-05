@@ -417,6 +417,21 @@
         <target state="translated" state-qualifier="leveraged-mt">未发送：其读取的内容未获准发送到 {host}</target>
         <note>Why a request was not sent: the person did not allow it.</note>
       </trans-unit>
+      <trans-unit id="RunAndSend">
+        <source>Run {configuration} and Send</source>
+        <target state="translated" state-qualifier="leveraged-mt">运行 {configuration} 并发送</target>
+        <note>The link over a request's failed answer where the app it goes to is not running: runs the app's run configuration, then sends the request once the app answers.</note>
+      </trans-unit>
+      <trans-unit id="WaitingToSend">
+        <source>Waiting for {app} to answer at {address} before sending…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在等待 {app} 在 {address} 响应，然后发送…</target>
+        <note>The status bar while an app just run is waited for before a request is sent to it: {app} is its project's name.</note>
+      </trans-unit>
+      <trans-unit id="NotAnsweredToSend">
+        <source>{app} did not answer at {address} within {limit}, so nothing was sent</source>
+        <target state="translated" state-qualifier="leveraged-mt">{app} 未在 {limit} 内于 {address} 响应，因此未发送任何内容</target>
+        <note>The status bar where an app run to take a request never answered within the while given: {app} is its project's name.</note>
+      </trans-unit>
       <trans-unit id="TestFailed">
         <source>{request} failed: {error}</source>
         <target state="translated" state-qualifier="leveraged-mt">{request} 失败：{error}</target>

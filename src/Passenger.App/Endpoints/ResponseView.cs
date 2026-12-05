@@ -28,6 +28,10 @@ public sealed class ResponseView : DockPanel
     };
     private readonly EmptyState empty;
     private readonly Panel shown;
+    /// <summary>Why the last answer came as it did, with what mends it (<see cref="Offer"/>).</summary>
+    private readonly Banner offer = new();
+    private readonly Button mend;
+    private Action? mending;
 
     public ResponseView(Words emptyText)
     {
@@ -50,6 +54,8 @@ public sealed class ResponseView : DockPanel
         empty = new EmptyState(emptyText);
         shown = content;
         shown.IsVisible = false;
+        mend = offer.Link(null, () => mending?.Invoke());
+        Children.Add(offer);
         Children.Add(new Panel { Children = { shown, empty } });
     }
 
@@ -71,9 +77,23 @@ public sealed class ResponseView : DockPanel
     /// <summary>The body or headers as shown.</summary>
     public string Shown => text.Text ?? string.Empty;
 
+    /// <summary>What the banner over the answer says of it, null while it says nothing.</summary>
+    public string? Offered => offer.Said;
+
+    /// <summary>Says over the answer shown why it came as it did, with a link that mends it (Run of an app that is not
+    /// running), until the next request.</summary>
+    public void Offer(Words why, Words fix, Action run)
+    {
+        ShownWords.Set(mend, ContentControl.ContentProperty, fix);
+        mending = run;
+        offer.Say(why);
+    }
+
     /// <summary>A request under way: its line said, the last answer's parts cleared.</summary>
     public void Sending(Words what)
     {
+        offer.Say(null);
+        mending = null;
         Response = null;
         Results = [];
         Breaks = [];
@@ -94,6 +114,8 @@ public sealed class ResponseView : DockPanel
 
     public void Show(EndpointResponse response, IReadOnlyList<ExpectationResult> results, IReadOnlyList<SchemaBreak>? breaks = null)
     {
+        offer.Say(null);
+        mending = null;
         Response = response;
         Results = results;
         Breaks = breaks ?? [];

@@ -62,6 +62,9 @@ public sealed record EndpointResponse
     public TimeSpan Elapsed { get; init; }
     public Words? Error { get; init; }
 
+    /// <summary>Whether nothing took the connection at the request's address (refused, nothing listening there).</summary>
+    public bool Unreached { get; init; }
+
     public string? ContentType => Headers.FirstOrDefault(h => h.Key.Equals("Content-Type", StringComparison.OrdinalIgnoreCase)).Value;
 
     /// <summary>The most of a body shown, in characters: a text box laid out over more holds the UI thread up.</summary>
@@ -281,7 +284,12 @@ public static class EndpointClient
         }
         catch (HttpRequestException error)
         {
-            return new EndpointResponse { Error = SystemFailures.Of(error.InnerException ?? error), Elapsed = clock.Elapsed };
+            return new EndpointResponse
+            {
+                Error = SystemFailures.Of(error.InnerException ?? error),
+                Unreached = error.HttpRequestError is HttpRequestError.ConnectionError,
+                Elapsed = clock.Elapsed,
+            };
         }
         catch (Exception error) when (error is InvalidOperationException or NotSupportedException or FormatException or IOException)
         {
