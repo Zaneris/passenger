@@ -627,7 +627,8 @@ public sealed class MobileNeedsWindowTests : IDisposable
         Assert.Equal(said, again.MobileWant.Said?.English);
         Assert.True(again.MobileSaid is null, $"The mobile banner hidden in the first window says again in the second, as if never hidden: {again.MobileSaid}");
         Assert.True(MSBuildQuestions.Asked == asked,
-            $"A second window on the project asked MSBuild {MSBuildQuestions.Asked - asked} questions the first was answered, each minutes long on a loaded machine");
+            $"A second window on the project asked MSBuild {MSBuildQuestions.Asked - asked} questions the first was answered, each minutes long on a loaded machine: "
+            + string.Join("; ", MSBuildQuestions.AskedSince(asked)));
         again.Close();
         TestFolders.Delete(kept);
     }

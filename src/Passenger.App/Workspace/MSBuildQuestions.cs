@@ -37,8 +37,39 @@ public static class MSBuildQuestions
 {
     private static int asked;
 
+    /// <summary>The last questions asked, by their number in the process's count, as <see cref="AskedSince"/> names them.</summary>
+    private static readonly Queue<(int Number, string Said)> lastAsked = new();
+
+    /// <summary>How many of the last questions <see cref="AskedSince"/> names.</summary>
+    private const int Named = 32;
+
     /// <summary>How many questions the process has asked MSBuild: a test's count of those a window asks.</summary>
     public static int Asked => Volatile.Read(ref asked);
+
+    /// <summary>The questions asked since the count was <paramref name="count"/>, of the last 32, each its project's file name,
+    /// its framework where one was given and its targets (else what it asked): what a test names of those it counted.</summary>
+    public static IReadOnlyList<string> AskedSince(int count)
+    {
+        lock (lastAsked)
+        {
+            return [.. lastAsked.Where(q => q.Number > count).Select(q => q.Said)];
+        }
+    }
+
+    /// <summary>One more question counted and named.</summary>
+    private static void Counted(string project, string? framework, IReadOnlyList<string> asking)
+    {
+        int number = Interlocked.Increment(ref asked);
+        string said = $"{Path.GetFileName(project)}{(framework is null ? string.Empty : $" ({framework})")}: {string.Join(' ', asking)}";
+        lock (lastAsked)
+        {
+            lastAsked.Enqueue((number, said));
+            if (lastAsked.Count > Named)
+            {
+                lastAsked.Dequeue();
+            }
+        }
+    }
 
     /// <summary>What MSBuild answers the question of the project, for <paramref name="framework"/> or the project as a
     /// whole.</summary>
@@ -46,7 +77,7 @@ public static class MSBuildQuestions
         CancellationToken cancel)
     {
         WorkspaceTrust.Check(project);
-        Interlocked.Increment(ref asked);
+        Counted(project, framework, question.Targets.Count > 0 ? question.Targets : question.Asking);
         ChildResult said = await ChildProcesses.RunAsync(ChildProcesses.DotnetQuestion(Arguments(project, framework, globals, question), Path.GetDirectoryName(project)!),
             cancel: cancel);
         return new MSBuildAnswer(said, question.Alone);
@@ -59,7 +90,7 @@ public static class MSBuildQuestions
         CancellationToken cancel)
     {
         WorkspaceTrust.Check(program);
-        Interlocked.Increment(ref asked);
+        Counted(program, null, question.Targets.Count > 0 ? question.Targets : question.Asking);
         ChildResult said = await ChildProcesses.RunAsync(ChildProcesses.DotnetQuestion(["build", program, "--output", output, "--no-restore", "--nologo", .. switches, .. question.Asking],
             Path.GetDirectoryName(program)!), cancel: cancel);
         return new MSBuildAnswer(said, question.Alone);
