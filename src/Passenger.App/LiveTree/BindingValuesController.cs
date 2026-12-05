@@ -505,10 +505,11 @@ public sealed class BindingValuesController
         return new DebuggerHover(string.Join('\n', lines), why);
     }
 
-    /// <summary>A value with its type before it: <c>{string} "Ada"</c>.</summary>
+    /// <summary>A value with its type before it: <c>{string} "Ada"</c>; an object whose text is its type alone
+    /// (<see cref="TypeNames.Braced"/>) by its type alone.</summary>
     private static string Typed(ShownValue? value) => value is null
         ? LiveTreeWords.NotRead.Shown
-        : value.Type.Length > 0 && value.Text != value.Type && value.Text != $"{{{value.Type}}}" ? $"{{{value.Type}}} {value.Text}" : value.Text;
+        : value.Type.Length > 0 && value.Text != value.Type && value.Text != TypeNames.Braced(value.Type) ? $"{{{value.Type}}} {value.Text}" : value.Text;
 
     /// <summary>A property as its attribute names it, an XML prefix left off: Text, Grid.Row.</summary>
     private static string Label(string property) => property[(property.LastIndexOf(':') + 1)..];
