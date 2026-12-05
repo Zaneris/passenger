@@ -24,8 +24,9 @@ public sealed partial class CodeEditor
     /// them again.</summary>
     private int look;
 
-    /// <summary>The offsets of carets standing at the end of the row before a wrap there rather than at the start of the
-    /// next; any other move or edit of the carets clears them.</summary>
+    /// <summary>The offsets of carets leaning back: standing at the end of the row before a wrap there rather than at the
+    /// start of the next, or against the character before them where the text changes direction rather than before the one
+    /// after; any other move or edit of the carets clears them.</summary>
     private HashSet<int> wrapLeaning = [];
 
     /// <summary>What the next <see cref="SetSelections"/> leaves in <see cref="wrapLeaning"/>.</summary>
@@ -286,7 +287,8 @@ public sealed partial class CodeEditor
 
     private bool IsHidden(int line) => Folding.IsHidden(line);
 
-    /// <summary>Whether a caret at an offset stands at the end of the row before a wrap there.</summary>
+    /// <summary>Whether a caret at an offset leans back: at the end of the row before a wrap there, or against the character
+    /// before it where the text changes direction.</summary>
     private bool LeansBack(int offset) => wrapLeaning.Contains(offset);
 
     /// <summary>A row of a line: its text's span, from a row of the line (from zero) as the wraps now have it.</summary>
@@ -325,7 +327,9 @@ public sealed partial class CodeEditor
     }
 
     /// <summary>Where a caret at an offset is drawn: its row, and its x from the text's left edge, on the side of the hints
-    /// there it stands; past the chip for the place after a placeholder.</summary>
+    /// there it stands; past the chip for the place after a placeholder. One leaning back (<paramref name="beforeWrap"/>)
+    /// stands at the end of the row before a wrap there, and against the character before it where the text changes
+    /// direction.</summary>
     private (int Row, double X) Place(TextSnapshot text, int offset, bool beforeWrap)
     {
         if (FoldBefore(text, offset) is int folded && FoldedAt(folded) is { } fold)
@@ -335,11 +339,17 @@ public sealed partial class CodeEditor
         (RowSpan span, int row) = RowOfOffset(text, offset, beforeWrap);
         LineView view = ViewOf(text, span);
         int at = Math.Clamp(offset, span.Start, span.End);
-        return (row, span.Indent + XWith(view, GapsOn(span), at - span.Start, StandsAfterHints(at)));
+        Gap[] gaps = GapsOn(span);
+        if (beforeWrap && EdgeBack(text, span, view, gaps, at - span.Start) is double back)
+        {
+            return (row, span.Indent + back);
+        }
+        return (row, span.Indent + XWith(view, gaps, at - span.Start, StandsAfterHints(at)));
     }
 
     /// <summary>The offset nearest an x on a row; at a wrapped row's end, the next row's first offset, whose caret then
-    /// stands before the wrap (<paramref name="beforeWrap"/>). With <paramref name="pastFolds"/>, an x past the middle of a
+    /// stands before the wrap (<paramref name="beforeWrap"/>), as one on the trailing side of a character where the text
+    /// changes direction stands against it. With <paramref name="pastFolds"/>, an x past the middle of a
     /// row's placeholder is the place after it, where a click or a move up or down goes; a column of carets stops before it.</summary>
     private int OffsetAtRow(TextSnapshot text, int row, double x, out bool beforeWrap, bool pastFolds = false)
     {
@@ -355,12 +365,14 @@ public sealed partial class CodeEditor
             beforeWrap = false;
             return after;
         }
-        int column = ColumnWith(view, GapsOn(span), x - span.Indent, span.Length);
+        Gap[] gaps = GapsOn(span);
+        int column = ColumnWith(view, gaps, x - span.Indent, span.Length, out bool back);
         if (column > 0 && column < span.Length && char.IsLowSurrogate(text[span.Start + column]))
         {
             column--;
         }
-        beforeWrap = !span.IsLast && column == span.Length;
+        // On the trailing side of a character where the text turns, the caret stands against that character.
+        beforeWrap = (!span.IsLast && column == span.Length) || (back && TurnsAt(text, span, view, gaps, column));
         return span.Start + column;
     }
 
@@ -427,6 +439,32 @@ public sealed partial class CodeEditor
     /// <summary>A row above a line on screen: the line, the row's place in the rows above all lines and among its line's,
     /// and the row it stands at.</summary>
     private readonly record struct AboveSpan(int Line, int Index, int Nth, int Row);
+
+    /// <summary>The carets an edit leaves leaning back, from <paramref name="before"/> to <paramref name="after"/>: those where a
+    /// row wraps (<see cref="CaretsAtWraps"/>), and on the rows shown, those where the text changes direction that the edit
+    /// moved on, typing before them, or that leaned back before it, so each stays beside what it typed or stood against.</summary>
+    private HashSet<int>? CaretsLeaningBack(SelectionSet before, SelectionSet after)
+    {
+        HashSet<int>? at = CaretsAtWraps(after);
+        if (before.Count != after.Count)
+        {
+            return at;
+        }
+        TextSnapshot text = document.Snapshot;
+        (int first, int last) = LinesShown;
+        for (int i = 0; i < after.Count; i++)
+        {
+            int was = before.Items[i].Caret;
+            int caret = Math.Min(after.Items[i].Caret, text.Length);
+            if ((caret > was || LeansBack(was))
+                && (i == after.PrimaryIndex || text.GetLineFromOffset(caret) is int line && line >= first && line <= last)
+                && TurnsAt(text, caret))
+            {
+                (at ??= []).Add(caret);
+            }
+        }
+        return at;
+    }
 
     /// <summary>The carets that land where a row wraps, which stand after the text before them: where typing put them.</summary>
     private HashSet<int>? CaretsAtWraps(SelectionSet carets)

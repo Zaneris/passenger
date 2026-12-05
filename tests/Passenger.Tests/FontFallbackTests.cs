@@ -21,14 +21,15 @@ public sealed class FontFallbackTests
 {
     /// <summary>What the editor draws: text the code font lacks in the platform's own fallback, a selection grown along
     /// a line in the selection's colour in the editor and a console, right-to-left text selected, clicked and found where
-    /// its characters stand, and a word chosen in Markdown or plain text lighting its other places, written 200,000 times
-    /// costing the window's thread what 2,000 do.</summary>
+    /// its characters stand, a caret at either end of its run standing where it was put, and a word chosen in Markdown or
+    /// plain text lighting its other places, written 200,000 times costing the window's thread what 2,000 do.</summary>
     [AvaloniaFact]
     public void What_the_editor_draws_takes_the_platforms_fallback_the_selections_colour_and_lights_a_words_places()
     {
         Flow.StepApart<FontFallbackTests>("text the code font lacks is drawn in the platforms own fallback after settings loaded every font", t => t.Text_the_code_font_lacks_is_drawn_in_the_platforms_own_fallback_after_settings_loaded_every_font());
         Flow.StepApart<MouseSelectionTests>("a selection grown forward along a line is drawn in the selection's colour in the editor and a console", t => t.A_selection_grown_forward_along_a_line_is_drawn_in_the_selections_colour_in_the_editor_and_a_console());
         Flow.StepApart<MouseSelectionTests>("right-to-left text is drawn selected clicked and found where its characters stand", t => t.Right_to_left_text_is_drawn_selected_clicked_and_found_where_its_characters_stand());
+        Flow.StepApart<MouseSelectionTests>("a caret at either end of a right-to-left run stands where it was put by a click a key or typing", t => t.A_caret_at_either_end_of_a_right_to_left_run_stands_where_it_was_put_by_a_click_a_key_or_typing());
         Flow.StepApart<WordPlacesTests>("a word chosen in markdown or plain text lights its other places and marks each on the scrollbar", t => t.A_word_chosen_in_markdown_or_plain_text_lights_its_other_places_and_marks_each_on_the_scrollbar());
         Flow.StepApart<WordPlacesTests>("a word written 200,000 times lights the thousand around it costing the window's thread what 2,000 do", t => t.A_word_written_200_000_times_lights_the_thousand_around_it_costing_the_windows_thread_what_2_000_do());
     }

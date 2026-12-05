@@ -135,6 +135,68 @@ public sealed class MouseSelectionTests : IDisposable
         }
     }
 
+    /// <summary>Where right-to-left text meets a quote, one column has two places, one at each end of the run: a caret put
+    /// there by a click, by Right past the opening quote, or by typing Arabic before the closing quote stands beside what it
+    /// was put against, and one put at the run's other end stands there (#2717).</summary>
+    internal void A_caret_at_either_end_of_a_right_to_left_run_stands_where_it_was_put_by_a_click_a_key_or_typing()
+    {
+        string file = Path.Combine(folder, "Greetings.cs");
+        File.WriteAllText(file, "namespace Probe;\n\npublic static class Greetings\n{\n    public const string Arabic = \"مرحبا بالعالم\";\n}\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.OpenFile(file);
+            Ui.Settle();
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            string written = editor.Document.Snapshot.GetText(0, editor.Document.Snapshot.Length);
+            int start = written.IndexOf("مرحبا", StringComparison.Ordinal);
+            int end = start + "مرحبا بالعالم".Length;
+            // The run lies between the quotes: its left end is the opening quote's right edge, its right end the closing one's left.
+            double right = editor.PointOf(end).X;
+            double quote = editor.PointOf(end + 1).X - right;
+            double left = editor.PointOf(start - 1).X + quote;
+            double lastLetter = editor.PointOf(end - 1).X;
+            double firstLetter = editor.PointOf(start + 1).X;
+            double middle = editor.PointOf(start).Y + (editor.LineHeight / 2);
+            Assert.True(left < lastLetter && firstLetter < right && Math.Abs(editor.PointOf(start).X - right) < 1,
+                $"\"مرحبا بالعالم\" runs from {left} to {right}, its last letter's right edge at {lastLetter}, its first's left at {firstLetter}: not drawn right to left between its quotes");
+
+            void Put(string how, int caret, double at)
+            {
+                Ui.Settle();
+                Assert.True(editor.Selections.Primary.Caret == caret && Math.Abs(editor.PointOf(caret).X - at) < 1,
+                    $"{how} put the caret at {editor.Selections.Primary.Caret}, drawn at {editor.PointOf(editor.Selections.Primary.Caret).X}, where it stands at {caret}, drawn at {at}: "
+                    + $"the caret jumps to the other end of the run, which runs from {left} to {right}");
+            }
+
+            Ui.Click(editor, new Point(left + ((lastLetter - left) / 4), middle));
+            Put("A click just left of the last letter of \"مرحبا بالعالم\"", end, left);
+            Ui.Click(editor, new Point(left - (quote / 4), middle));
+            Put("A click on the right of its opening quote", start, left);
+            Ui.Click(editor, new Point(right - ((right - firstLetter) / 4), middle));
+            Put("A click just right of its first letter", start, right);
+            Ui.Click(editor, new Point(right + (quote / 4), middle));
+            Put("A click on the left of its closing quote", end, right);
+
+            editor.Selections = SelectionSet.Single(start - 1);
+            Ui.Press(window, "RIGHT");
+            Put("Right from before its opening quote", start, left);
+
+            editor.Selections = SelectionSet.Single(end);
+            window.KeyTextInput("ي");
+            Put("ي typed before its closing quote", end + 1, left);
+            window.KeyTextInput("ة");
+            Put("ة typed after it", end + 2, left);
+            Ui.Press(window, "RIGHT");
+            Ui.Press(window, "LEFT");
+            Put("Left from after its closing quote", end + 2, editor.PointOf(end + 3).X - quote);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     internal void Every_key_a_keymap_gives_Copy_copies_what_the_mouse_selected_in_the_Run_and_Debug_consoles()
     {
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);

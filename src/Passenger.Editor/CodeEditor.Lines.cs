@@ -352,6 +352,19 @@ public sealed partial class CodeEditor
             }
         }
 
+        /// <summary>Where a character from one column to the next ends as the line draws it, moved right by
+        /// <paramref name="x"/>: its right edge, or its left where it runs right to left.</summary>
+        public double EdgeAfter(int from, int to, double x)
+        {
+            IReadOnlyList<TextBounds> bounds = Line.GetTextBounds(from, to - from);
+            if (bounds.Count == 0)
+            {
+                return x + DistanceOf(to);
+            }
+            TextBounds drawn = bounds[0];
+            return x + (drawn.FlowDirection == FlowDirection.RightToLeft ? drawn.Rectangle.Left : drawn.Rectangle.Right);
+        }
+
         private static bool AnyReordered(IReadOnlyList<TextRun> runs)
         {
             for (int i = 0; i < runs.Count; i++)
@@ -466,16 +479,26 @@ public sealed partial class CodeEditor
                 : Long.XOf(column);
         }
 
-        /// <summary>The caret's column nearest an x.</summary>
-        public int ColumnAt(double x)
+        /// <summary>The caret's column nearest an x, and whether the x is on the trailing side of the character before it
+        /// (<paramref name="back"/>), where the caret stands against that character.</summary>
+        public int ColumnAt(double x, out bool back)
         {
             if (Long is null || (Text is not null && x >= X && x <= X + Text.Line.WidthIncludingTrailingWhitespace))
             {
                 CharacterHit hit = Text!.Line.GetCharacterHitFromDistance(x - X);
+                back = hit.TrailingLength > 0;
                 return From + hit.FirstCharacterIndex + hit.TrailingLength;
             }
+            back = false;
             return Long.ColumnAt(x);
         }
+
+        /// <summary>Where the character from one column to the next ends as the row draws it, on its side of a change of
+        /// direction; a long line's outside its window by its measure.</summary>
+        public double EdgeAfter(int from, int to) =>
+            Long is null ? Text!.EdgeAfter(from, to, 0)
+            : Text is not null && from >= From && to <= To ? Text.EdgeAfter(from - From, to - From, X)
+            : Long.XOf(to);
 
         /// <summary>Whether the row's formatted text is laid out of its order: right-to-left text in it.</summary>
         public bool Reordered => Text is { Reordered: true };
