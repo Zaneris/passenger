@@ -864,6 +864,10 @@ public sealed record DapMoment(int Index, [property: IdentifierOf(typeof(DapMome
     /// program between them, left out of their <see cref="Ran"/>.</summary>
     public double Held { get; init; }
 
+    /// <summary>For a call or its return, the line of its caller's frame the call was made at, in the file of the recorded
+    /// call it ran in; null where no caller was kept.</summary>
+    public int? CalledAt { get; init; }
+
     /// <summary>How long before a stop at <paramref name="stopped"/> (<see cref="TimelineResponse.Stopped"/>) it was, the
     /// program's own time.</summary>
     public TimeSpan Before(double stopped) => TimeSpan.FromMilliseconds(Math.Max(0, stopped - Ran));

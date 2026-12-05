@@ -15,7 +15,11 @@ public enum MomentKind
 /// <summary>A moment a recording kept, as its timeline lists it: its number in the session's recording, from one; what it
 /// is, on which thread and when; the method's frame where it stood (a call at its first line, a return at its last); how
 /// many recorded calls it ran inside; and what happened, in words ("Add(2, 3)", "Add() returned 5").</summary>
-public sealed record RecordedMoment(int Index, MomentKind Kind, int ThreadId, MomentTime At, StackFrameInfo Place, int Depth, Core.Words Said);
+public sealed record RecordedMoment(int Index, MomentKind Kind, int ThreadId, MomentTime At, StackFrameInfo Place, int Depth, Core.Words Said)
+{
+    /// <summary>For a call or its return, the line of its caller's frame the call was made at; null where no caller was kept.</summary>
+    public int? CalledAt { get; init; }
+}
 
 /// <summary>When a moment was: by the wall clock; on the program's own clock, the time it ran from its recorder's load, the
 /// time the debugger held it left out (a stop, a condition's or a tracepoint's hit, an evaluation); and that time held, so

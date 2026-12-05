@@ -1097,6 +1097,42 @@
     <value>No call of your code ran from here to the stop at {place}: the recording keeps calls, not each line</value>
     <comment>Over a method's start shown by Step Back where the program's stop came next in the same method ({place}: the stop's file and line, Program.cs:2), no call of the person's code made between them, so the step back went from the stop straight to the method's start.</comment>
   </data>
+  <data name="RecordingKeepsCalls" xml:space="preserve">
+    <value>The recording keeps calls, not each line: a step goes to a call made, a method's start or its return, or an exception</value>
+    <comment>Under Step Back's and Step Forward's names and keys in their tips: what a step through a recording of step back debugging passes and where it stops.</comment>
+  </data>
+  <data name="PastStepOver" xml:space="preserve">
+    <value>From a past moment: a step forward through the recording, running nothing</value>
+    <comment>Under Step Over's name and keys in its tip while a recorded moment of step back debugging is shown in place of the live stop.</comment>
+  </data>
+  <data name="PastStepInto" xml:space="preserve">
+    <value>From a past moment: into the call made at the line shown, through the recording, running nothing</value>
+    <comment>Under Step Into's name and keys in its tip while a recorded moment of step back debugging is shown in place of the live stop.</comment>
+  </data>
+  <data name="PastSmartStepInto" xml:space="preserve">
+    <value>From a past moment: the calls recorded at the line shown, to choose one to step into, running nothing</value>
+    <comment>Under Smart Step Into's name and keys in its tip while a recorded moment of step back debugging is shown in place of the live stop.</comment>
+  </data>
+  <data name="PastStepOut" xml:space="preserve">
+    <value>From a past moment: out to the line that called the method shown, through the recording, running nothing</value>
+    <comment>Under Step Out's name and keys in its tip while a recorded moment of step back debugging is shown in place of the live stop.</comment>
+  </data>
+  <data name="PastRunToCursor" xml:space="preserve">
+    <value>From a past moment: to the next moment recorded at the caret's line, running nothing</value>
+    <comment>Under Run to Cursor's name and keys in its tip while a recorded moment of step back debugging is shown in place of the live stop.</comment>
+  </data>
+  <data name="ResumesFromLiveStop" xml:space="preserve">
+    <value>Runs the program on from the live stop at {place}, not from the past moment shown</value>
+    <comment>Under Resume's name and keys in its tip while a recorded moment of step back debugging is shown in place of the live stop ({place}: the live stop's file and line, Program.cs:13).</comment>
+  </data>
+  <data name="LiveStopAbout" xml:space="preserve">
+    <value>Shows where the program stopped again, which it goes on from</value>
+    <comment>Under the Live Stop link's name and keys in its tip, over a recorded moment of step back debugging: the link shows the live stop again in place of the moment.</comment>
+  </data>
+  <data name="LocalsNotRecorded" xml:space="preserve">
+    <value>Locals weren't recorded: a moment keeps a call's arguments and what it returned</value>
+    <comment>A muted line over Variables while a recorded moment of step back debugging is shown: why its frame shows no locals.</comment>
+  </data>
   <data name="MomentBeforeStop" xml:space="preserve">
     <value>{moment} · {before} before the stop</value>
     <comment>A recorded moment over its values ({moment}, MomentOf) and how long before the program's stop it was recorded ({before}: 600 ms).</comment>

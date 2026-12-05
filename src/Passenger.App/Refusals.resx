@@ -1525,6 +1525,18 @@ The databases its files name</value>
     <value>This is the live stop: the steps back go to the moments recorded before it</value>
     <comment>Step Forward at the live stop.</comment>
   </data>
+  <data name="NextStatementAtLiveStop" xml:space="preserve">
+    <value>Only the live stop takes Set Next Statement: a recorded moment has passed, and the program goes on from where it stopped</value>
+    <comment>Set Next Statement asked while a recorded moment of step back debugging is shown in place of the live stop.</comment>
+  </data>
+  <data name="NoMomentAhead" xml:space="preserve">
+    <value>No moment recorded ahead stands at line {line}: the recording keeps calls, not each line, and Back to Live Stop shows where the program stopped</value>
+    <comment>Run to Cursor asked while a recorded moment of step back debugging is shown, where no call, return, exception or breakpoint recorded after it stands at the caret's line ({line}, its number), nor the live stop.</comment>
+  </data>
+  <data name="NoCallRecordedAtLine" xml:space="preserve">
+    <value>No call made at this line was recorded</value>
+    <comment>Smart Step Into asked while a recorded moment of step back debugging is shown, where its line made no call the recording kept.</comment>
+  </data>
   <data name="NotOnException" xml:space="preserve">
     <value>The program is not stopped on an exception</value>
     <comment>Step Back to the Throw and Step Back to the Call That Threw at a stop on no exception.</comment>

@@ -126,9 +126,9 @@ ICONS = [
     ("Overlays", "Layer", "20_regular"),
     # A Godot game's loop stepped one frame while it is held.
     ("NextFrame", "Next", "20_regular"),
-    # Step back debugging: back and forward through time, hooks turning back and on, apart from the steps through code.
-    ("StepBack", "Arrow Hook Up Left", "20_regular"),
-    ("StepForward", "Arrow Hook Up Right", "20_regular"),
+    # Step back debugging: back and forward a step through the recording, each to a bar, unlike any step through code.
+    ("StepBack", "Arrow Previous", "20_regular"),
+    ("StepForward", "Arrow Next", "20_regular"),
     # A debugged Godot game's audio muted from the Debug window's toolbar.
     ("MuteAudio", "Speaker Mute", "20_regular"),
     # Apply Hot Reload Changes on the toolbar and the Run and Debug windows: a flame.

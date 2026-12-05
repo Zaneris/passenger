@@ -831,7 +831,11 @@ public sealed class DebugAdapter
         MomentKind.Thrown => DapMomentKinds.Thrown,
         MomentKind.Caught => DapMomentKinds.Caught,
         _ => DapMomentKinds.Passed,
-    }, moment.ThreadId, moment.At.Ran.TotalMilliseconds, ToProtocol(moment.Place), moment.Depth, moment.Said) { Held = moment.At.Held.TotalMilliseconds };
+    }, moment.ThreadId, moment.At.Ran.TotalMilliseconds, ToProtocol(moment.Place), moment.Depth, moment.Said)
+    {
+        Held = moment.At.Held.TotalMilliseconds,
+        CalledAt = moment.CalledAt is int line ? LineOut(line) : null,
+    };
 
     /// <summary>The recorded calls of a thread's run (every run's without one), each moment's values read as asked.</summary>
     private RecordedCalls CallsIn(int? threadId)

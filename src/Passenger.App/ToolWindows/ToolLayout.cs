@@ -7,8 +7,9 @@ public static class ToolLayout
     /// <summary>The width under which two panes side by side leave a row's words too little.</summary>
     public const double Narrow = 480;
 
-    /// <summary>The width a part that fills needs to stay in a row with others, and the most it takes beside them.</summary>
-    public sealed record Fills(double Least, double Most = double.PositiveInfinity);
+    /// <summary>The width a part that fills needs to stay in a row with others, and the most it takes beside them; with
+    /// <paramref name="Own"/>, its own width at most, taken before the parts after it grow.</summary>
+    public sealed record Fills(double Least, double Most = double.PositiveInfinity, bool Own = false);
 
     /// <summary>A part's own width, or the least it fills from, and how it fills; where the rows are narrower than
     /// <paramref name="BreaksUnder"/> it begins a row, whatever room the row before it has left.</summary>

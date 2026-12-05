@@ -1359,6 +1359,51 @@
         <target state="translated" state-qualifier="leveraged-mt">ਇੱਥੋਂ {place} 'ਤੇ ਠਹਿਰਾਅ ਤੱਕ ਤੁਹਾਡੇ ਕੋਡ ਦੀ ਕੋਈ ਕਾਲ ਨਹੀਂ ਚੱਲੀ: ਰਿਕਾਰਡਿੰਗ ਕਾਲਾਂ ਰੱਖਦੀ ਹੈ, ਹਰ ਲਾਈਨ ਨਹੀਂ</target>
         <note>Over a method's start shown by Step Back where the program's stop came next in the same method ({place}: the stop's file and line, Program.cs:2), no call of the person's code made between them, so the step back went from the stop straight to the method's start.</note>
       </trans-unit>
+      <trans-unit id="RecordingKeepsCalls">
+        <source>The recording keeps calls, not each line: a step goes to a call made, a method's start or its return, or an exception</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਰਿਕਾਰਡਿੰਗ ਕਾਲਾਂ ਰੱਖਦੀ ਹੈ, ਹਰ ਲਾਈਨ ਨਹੀਂ: ਇੱਕ ਸਟੈੱਪ ਕਿਸੇ ਕੀਤੀ ਕਾਲ, ਕਿਸੇ ਮੈਥਡ ਦੀ ਸ਼ੁਰੂਆਤ ਜਾਂ ਉਸ ਦੀ ਵਾਪਸੀ, ਜਾਂ ਕਿਸੇ ਐਕਸੈਪਸ਼ਨ ’ਤੇ ਜਾਂਦਾ ਹੈ</target>
+        <note>Under Step Back's and Step Forward's names and keys in their tips: what a step through a recording of step back debugging passes and where it stops.</note>
+      </trans-unit>
+      <trans-unit id="PastStepOver">
+        <source>From a past moment: a step forward through the recording, running nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਿਸੇ ਪਿਛਲੇ ਪਲ ਤੋਂ: ਰਿਕਾਰਡਿੰਗ ਵਿੱਚ ਇੱਕ ਸਟੈੱਪ ਅੱਗੇ, ਕੁਝ ਵੀ ਚਲਾਏ ਬਿਨਾਂ</target>
+        <note>Under Step Over's name and keys in its tip while a recorded moment of step back debugging is shown in place of the live stop.</note>
+      </trans-unit>
+      <trans-unit id="PastStepInto">
+        <source>From a past moment: into the call made at the line shown, through the recording, running nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਿਸੇ ਪਿਛਲੇ ਪਲ ਤੋਂ: ਦਿਖਾਈ ਗਈ ਲਾਈਨ ’ਤੇ ਕੀਤੀ ਕਾਲ ਦੇ ਅੰਦਰ, ਰਿਕਾਰਡਿੰਗ ਵਿੱਚ, ਕੁਝ ਵੀ ਚਲਾਏ ਬਿਨਾਂ</target>
+        <note>Under Step Into's name and keys in its tip while a recorded moment of step back debugging is shown in place of the live stop.</note>
+      </trans-unit>
+      <trans-unit id="PastSmartStepInto">
+        <source>From a past moment: the calls recorded at the line shown, to choose one to step into, running nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਿਸੇ ਪਿਛਲੇ ਪਲ ਤੋਂ: ਦਿਖਾਈ ਗਈ ਲਾਈਨ ’ਤੇ ਰਿਕਾਰਡ ਕੀਤੀਆਂ ਕਾਲਾਂ, ਜਿਨ੍ਹਾਂ ਵਿੱਚੋਂ ਅੰਦਰ ਜਾਣ ਲਈ ਇੱਕ ਚੁਣੋ, ਕੁਝ ਵੀ ਚਲਾਏ ਬਿਨਾਂ</target>
+        <note>Under Smart Step Into's name and keys in its tip while a recorded moment of step back debugging is shown in place of the live stop.</note>
+      </trans-unit>
+      <trans-unit id="PastStepOut">
+        <source>From a past moment: out to the line that called the method shown, through the recording, running nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਿਸੇ ਪਿਛਲੇ ਪਲ ਤੋਂ: ਉਸ ਲਾਈਨ ਤੱਕ ਬਾਹਰ ਜਿਸ ਨੇ ਦਿਖਾਈ ਗਈ ਮੈਥਡ ਨੂੰ ਕਾਲ ਕੀਤਾ, ਰਿਕਾਰਡਿੰਗ ਵਿੱਚ, ਕੁਝ ਵੀ ਚਲਾਏ ਬਿਨਾਂ</target>
+        <note>Under Step Out's name and keys in its tip while a recorded moment of step back debugging is shown in place of the live stop.</note>
+      </trans-unit>
+      <trans-unit id="PastRunToCursor">
+        <source>From a past moment: to the next moment recorded at the caret's line, running nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਿਸੇ ਪਿਛਲੇ ਪਲ ਤੋਂ: ਕਰਸਰ ਦੀ ਲਾਈਨ ’ਤੇ ਰਿਕਾਰਡ ਕੀਤੇ ਅਗਲੇ ਪਲ ਤੱਕ, ਕੁਝ ਵੀ ਚਲਾਏ ਬਿਨਾਂ</target>
+        <note>Under Run to Cursor's name and keys in its tip while a recorded moment of step back debugging is shown in place of the live stop.</note>
+      </trans-unit>
+      <trans-unit id="ResumesFromLiveStop">
+        <source>Runs the program on from the live stop at {place}, not from the past moment shown</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਪ੍ਰੋਗਰਾਮ ਨੂੰ {place} ’ਤੇ ਲਾਈਵ ਠਹਿਰਾਅ ਤੋਂ ਅੱਗੇ ਚਲਾਉਂਦਾ ਹੈ, ਦਿਖਾਏ ਗਏ ਪਿਛਲੇ ਪਲ ਤੋਂ ਨਹੀਂ</target>
+        <note>Under Resume's name and keys in its tip while a recorded moment of step back debugging is shown in place of the live stop ({place}: the live stop's file and line, Program.cs:13).</note>
+      </trans-unit>
+      <trans-unit id="LiveStopAbout">
+        <source>Shows where the program stopped again, which it goes on from</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਮੁੜ ਦਿਖਾਉਂਦਾ ਹੈ ਕਿ ਪ੍ਰੋਗਰਾਮ ਕਿੱਥੇ ਰੁਕਿਆ, ਜਿੱਥੋਂ ਉਹ ਅੱਗੇ ਚੱਲਦਾ ਹੈ</target>
+        <note>Under the Live Stop link's name and keys in its tip, over a recorded moment of step back debugging: the link shows the live stop again in place of the moment.</note>
+      </trans-unit>
+      <trans-unit id="LocalsNotRecorded">
+        <source>Locals weren't recorded: a moment keeps a call's arguments and what it returned</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਲੋਕਲ ਵੇਰੀਏਬਲ ਰਿਕਾਰਡ ਨਹੀਂ ਕੀਤੇ ਗਏ: ਇੱਕ ਪਲ ਕਿਸੇ ਕਾਲ ਦੇ ਆਰਗੂਮੈਂਟ ਅਤੇ ਉਸ ਦਾ ਵਾਪਸ ਕੀਤਾ ਮੁੱਲ ਰੱਖਦਾ ਹੈ</target>
+        <note>A muted line over Variables while a recorded moment of step back debugging is shown: why its frame shows no locals.</note>
+      </trans-unit>
       <trans-unit id="MomentBeforeStop">
         <source>{moment} · {before} before the stop</source>
         <target state="translated" state-qualifier="leveraged-mt">{moment} · ਠਹਿਰਾਅ ਤੋਂ {before} ਪਹਿਲਾਂ</target>

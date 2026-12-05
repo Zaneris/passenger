@@ -616,10 +616,6 @@
     <value>All Snapshots</value>
     <comment>The link over a snapshot's values in the Debug window back to the list of snapshots.</comment>
   </data>
-  <data name="LiveStop" xml:space="preserve">
-    <value>Live Stop</value>
-    <comment>The link over a recorded moment's values in the Debug window back to where the program is stopped.</comment>
-  </data>
   <data name="ShowFramesAndValues" xml:space="preserve">
     <value>Show Frames and Values</value>
     <comment>A snapshot's or a recorded moment's menu item showing its frames and values, as Enter does.</comment>

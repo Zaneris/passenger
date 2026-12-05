@@ -88,6 +88,139 @@ public sealed class MomentSteps
         return to is { } place ? Shown(place) : null;
     }
 
+    /// <summary>The call the return at <paramref name="at"/> returned from; null for another moment or a return of no call kept.</summary>
+    public DapMoment? CallOf(int at) => moments[at].Kind == DapMomentKinds.Return && calls.PairOf(at) is int call and >= 0 ? moments[call] : null;
+
+    /// <summary>Where the steps stand at the moment at <paramref name="at"/>: a return at the line that called it, as a step
+    /// over its call shows it, where that line was kept; any other moment at its own place.</summary>
+    public MomentPlace Placed(int at) =>
+        moments[at].Kind == DapMomentKinds.Return && calls.PairOf(at) is int call and >= 0 && StepAt(site[call]).Kind == StepKind.Site ? new MomentPlace(at, 1) : new MomentPlace(at, 0);
+
+    /// <summary>Where Run to Cursor goes from <paramref name="from"/> through the recording: the next step ahead, in the order
+    /// the program ran them, standing at a place <paramref name="at"/> takes (a file and a line from one); null where none
+    /// ahead does.</summary>
+    public MomentPlace? RunTo(MomentPlace from, Func<string, int, bool> at)
+    {
+        Place start = PlaceOf(from);
+        if (start.Call == Live)
+        {
+            return null;
+        }
+        List<Place> turn = InTurn();
+        for (int next = turnOf[start] + 1; next < turn.Count; next++)
+        {
+            if (Where(turn[next]) is (string path, int line) && at(path, line))
+            {
+                return Shown(turn[next]);
+            }
+        }
+        return null;
+    }
+
+    /// <summary>The calls recorded at the line <paramref name="from"/> stands at, in the order they ran, each where a step into
+    /// it goes (its start) and its moment: those made one after another at that line in the method shown, up to a second
+    /// call of a method already among them, which is the line run again. None where the line made no recorded call.</summary>
+    public IReadOnlyList<(MomentPlace Into, DapMoment Call)> CallsAt(MomentPlace from)
+    {
+        Place shown = PlaceOf(from);
+        if (shown.Call == Live || Where(shown) is not (_, int line))
+        {
+            return [];
+        }
+        List<Step> own = steps[shown.Call];
+        int first = shown.Step;
+        while (first > 0 && StepAt(shown) is { Kind: StepKind.Site } && own[first - 1].Kind == StepKind.Site && Where(new Place(shown.Call, first - 1)) is (_, int before) && before == line)
+        {
+            first--;
+        }
+        List<(MomentPlace, DapMoment)> made = [];
+        HashSet<(string? Path, int Line, string Name)> methods = [];
+        for (int at = first; at < own.Count && Where(new Place(shown.Call, at)) is (_, int here) && here == line; at++)
+        {
+            if (own[at].Kind != StepKind.Site)
+            {
+                continue;
+            }
+            DapMoment call = moments[own[at].At];
+            if (!methods.Add((call.Place.Source?.Path, call.Place.Line, call.Place.Name)))
+            {
+                break;
+            }
+            made.Add((new MomentPlace(own[at].At, 0), call));
+        }
+        return made;
+    }
+
+    /// <summary>Every step in the order the program ran through them, made once; each step's place among them.</summary>
+    private List<Place>? inTurn;
+
+    private readonly Dictionary<Place, int> turnOf = [];
+
+    /// <summary>The steps in the order the program ran through them: a call's own steps, then the line that called it with
+    /// its return beside it; for a call running still at the stop, the line calling it first.</summary>
+    private List<Place> InTurn()
+    {
+        if (inTurn is not null)
+        {
+            return inTurn;
+        }
+        List<Place> turn = [];
+        Stack<(int Call, int Next, Place? Then)> open = new();
+        open.Push((Root, 0, null));
+        while (open.TryPop(out (int Call, int Next, Place? Then) at))
+        {
+            if (at.Next >= steps[at.Call].Count)
+            {
+                if (at.Then is { } then)
+                {
+                    Ran(then);
+                }
+                continue;
+            }
+            open.Push((at.Call, at.Next + 1, at.Then));
+            Step step = steps[at.Call][at.Next];
+            Place here = new(at.Call, at.Next);
+            if (step.Kind == StepKind.Enter)
+            {
+                open.Push((step.At, 0, null));
+            }
+            else if (step.Kind == StepKind.Site && calls.EndOf(step.At) == DapCallEnds.Running)
+            {
+                Ran(here);
+                open.Push((step.At, 0, null));
+            }
+            else
+            {
+                if (step.Kind == StepKind.Site)
+                {
+                    open.Push((step.At, 0, here));
+                    continue;
+                }
+                Ran(here);
+            }
+        }
+        return inTurn = turn;
+
+        void Ran(Place step)
+        {
+            turnOf[step] = turn.Count;
+            turn.Add(step);
+        }
+    }
+
+    /// <summary>The file and line (from one) a step stands at: a call's line in its caller's file, any other its moment's own
+    /// place; null where neither is known.</summary>
+    private (string Path, int Line)? Where(Place at)
+    {
+        Step step = StepAt(at);
+        if (step.Kind == StepKind.Site)
+        {
+            int? line = moments[step.At].CalledAt ?? (calls.PairOf(step.At) is int end and >= 0 ? moments[end].CalledAt : null);
+            return at.Call != Root && line is int called && moments[at.Call].Place.Source?.Path is { } file ? (file, called) : null;
+        }
+        return moments[step.At].Place.Source?.Path is { } path ? (path, moments[step.At].Place.Line) : null;
+    }
+
     /// <summary>Whether <paramref name="shown"/> is a method's start the live stop follows in the same method, no call of the
     /// person's code made between them.</summary>
     public bool StartsTheStop(MomentPlace shown) => PlaceOf(shown) is { Call: not Live } at && StepAt(at).Kind == StepKind.Start && After(at) is { Call: Live };

@@ -165,11 +165,21 @@ line. Step Forward goes the other way, over a call made at a line but into the c
 back to the live stop past the newest step; at the live stop it greys, beside Step Back. Each step is shown in Frames and
 Variables as a past stop, a snapshot's way: the recorded frames as they were (a call's own above the one it was called
 from, at the line calling it), the step's frame chosen, its line marked apart from the live stop's, its values as they
-were then, which the editor's lines show as a stop's show its own. While a step is shown, Step Over goes on as Step
-Forward does, Step Into (and Smart Step Into) into the call made at the line shown, to its start, then through it to its
-return at its last line, and Step Out to the line that called the method shown (the live stop for one running still), all
-running nothing, and Resume Program and Run to Cursor go on from the live stop, saying so. The keys are Passenger's own,
-in every keymap:
+were then, which the editor's lines show as a stop's show its own; a frame chosen there is marked at its line, and a
+muted line over Variables says a moment keeps a call's arguments and what it returned, its locals unrecorded. A return
+names its call's arguments ("Add(2, 3) returned 5"), so returns of one method at one line tell apart. A moment stands at
+one place however it is reached: chosen in the Timeline, by an agent's number or by a step, a return stands at the line
+that called it, as a step over shows it, a call at its start. While a step is shown, Step Over goes on as Step Forward
+does, Step Into into the call made at the line shown, to its start, then through it to its return at its last line, Smart
+Step Into offers the calls recorded at the line shown in the editor as it offers a live line's (one alone stepped into at
+once, none greying it), Step Out to the line that called the method shown (the live stop for one running still), and Run
+to Cursor (and Force Run to Cursor) to the next moment recorded ahead at the caret's line, the live stop where the caret
+is at it, greyed saying so where none is; all running nothing. Set Next Statement greys there, only the live stop taking
+it, as an agent's `debug_set_next_statement` is refused, and Resume Program goes on from the live stop, saying so; each
+button's tip says what it does from a past moment, Step Back's and Step Forward's what a step passes, and the Back to
+Live Stop link over Variables names its keys, Show Execution Point's, which show the live stop again from a past moment. A key pressed as a step through
+the recording goes on means what it would once that step has shown where it went. The keys are Passenger's own, in every
+keymap:
 
 | Action | Windows and Linux | macOS |
 |---|---|---|
@@ -185,7 +195,8 @@ so, and from a moment stepped back to it shows the throw's.
 
 While a program records, the Debug window's Timeline (Run | Timeline) stands in the right half of the Debugger tab, beside
 the stop's thread, frames and values on the left, or under them where the tab is narrower than 900 pixels, as a call's
-columns need the width; each pane keeps the share its divider is dragged to. This Method lists
+columns need the width, unless it is too short there for a row under them and at least 760 wide (a 1000 by 700 window's);
+each pane keeps the share its divider is dragged to. This Method lists
 every recorded call of the method the caret is in, a lambda's or a local function's own where it is in one, named as its
 frames name it (a moment's menu has Show Calls of This Method for another's), a row
 each: its moment, where it was called from, each argument in a column of its own, what it returned (or the exception that

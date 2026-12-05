@@ -3200,7 +3200,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         DapMoment chosen = moments.FirstOrDefault(m => m.Index == number) ?? throw new ModelContextProtocol.McpException(moments.Count == 0
             ? paused.RecordsNothing?.English ?? $"No moment is recorded before this stop: {McpTools.DebugStart} records them from a program's start, unless record is false or Settings turns recording off"
             : string.Create(CultureInfo.InvariantCulture, $"No moment {number} is kept on the stopped thread: it keeps {moments[0].Index} to {moments[^1].Index} ({McpTools.DebugState} of timeline lists them)"));
-        await debugger.ShowMomentAsync(paused, chosen);
+        await debugger.ShowChosenMomentAsync(paused, chosen);
         return debugger.MomentShown is { } shown && debugger.ShownPast is { } past ? MomentOf(past, shown, paused)
             : throw new ModelContextProtocol.McpException(string.Create(CultureInfo.InvariantCulture, $"Moment {number} was not shown: the program went on as it was read"));
     });

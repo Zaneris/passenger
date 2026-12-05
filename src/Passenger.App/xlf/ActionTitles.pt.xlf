@@ -1782,6 +1782,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Passo à Frente</target>
         <note>The title of the action app.debug.stepForward, as the menus, Find Action and its tips show it: one step forward through the recorded calls from a past stop shown, to the live stop past the newest.</note>
       </trans-unit>
+      <trans-unit id="ShowLiveStop">
+        <source>Back to Live Stop</source>
+        <target state="translated" state-qualifier="leveraged-mt">Voltar à Parada Atual</target>
+        <note>The title of the action app.debug.showLiveStop, as Find Action and the link over a recorded moment's values in the Debug window show it: the program's stop shown again in place of the moment of step back debugging shown.</note>
+      </trans-unit>
       <trans-unit id="MuteBreakpoints">
         <source>Mute Breakpoints</source>
         <target state="translated" state-qualifier="leveraged-mt">Silenciar Pontos de Interrupção</target>

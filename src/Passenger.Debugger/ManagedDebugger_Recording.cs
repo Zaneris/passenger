@@ -560,6 +560,10 @@ public partial class ManagedDebugger
     /// holding more than their share of the room (<see cref="RecordedShares"/>).</summary>
     private void Keep(KeptMoment kept)
     {
+        if (kept.Moment.Kind is MomentKind.Call or MomentKind.Return && kept.Callers is [var caller, ..])
+        {
+            kept = kept with { Moment = kept.Moment with { CalledAt = caller.Line } };
+        }
         _moments.Add(kept);
         _momentsRecorded++;
         if (_moments.Count > MostMoments)

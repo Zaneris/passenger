@@ -127,6 +127,12 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     private readonly PaneSplit framesColumn;
     private readonly ToggleButton justMyCode;
     private readonly ShrinkingRow steps;
+
+    /// <summary>The past banner's link back to the live stop.</summary>
+    private readonly Button liveStop;
+
+    /// <summary>Under a recorded moment's banner: its locals were not recorded.</summary>
+    private readonly TextBlock unrecorded;
     private bool showingFrames;
 
     public DebugView(DebugModel model)
@@ -248,8 +254,17 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         past.Say(PastSaid());
         // Over the values of a recorded moment shown as a past stop: which it is, the live stop a link away, heard as it changes.
         Banner recalled = Banner.Past(wraps: true);
-        recalled.Link(BackToLive, model.BackToLive);
+        // Named with its keys, as a link offering an action is; what it shows in its tip.
+        liveStop = recalled.Link(null, model.BackToLive);
+        ActionTips.SetWords(liveStop, AppActions.ShowLiveStop, keys => ActionTips.Named(BackToLive, keys));
+        ShownWords.Set(liveStop, ToolTip.TipProperty, DebuggingWords.LiveStopAbout);
         recalled.Say(RecalledSaid());
+        // Under it, what a moment keeps, one line, its whole words in its tip.
+        unrecorded = MutedText.Caption(DebuggingWords.LocalsNotRecorded);
+        unrecorded.Margin = new Thickness(Gaps.Normal, Gaps.Small);
+        ShownWords.Set(unrecorded, ToolTip.TipProperty, DebuggingWords.LocalsNotRecorded);
+        DockPanel.SetDock(unrecorded, Dock.Top);
+        unrecorded.IsVisible = model.ShownSnapshot is { Moment: not null };
         model.MovedChanged += (_, _) =>
         {
             moved.Say(model.Moved);
@@ -260,9 +275,10 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
             {
                 Announcer.Of(TopLevel.GetTopLevel(this))?.Tell(now, Urgency.Polite, recalled);
             }
+            unrecorded.IsVisible = model.ShownSnapshot is { Moment: not null };
             ShowTools();
         };
-        DockPanel variablesPane = new() { Children = { evaluate, moved, past, recalled, variables } };
+        DockPanel variablesPane = new() { Children = { evaluate, moved, past, recalled, unrecorded, variables } };
 
         // Enter or a double click shows a moment as a past stop, as choosing it does.
         moments = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = momentRows };
@@ -304,8 +320,9 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         };
         timelineSaid.Classes.Add(StyleClasses.Caption);
         timelineSaid.Classes.Add(StyleClasses.Muted);
-        ToolFlow.SetFills(timelineSaid, new ToolLayout.Fills(0));
-        timelineBar = ToolBars.Top(ToolBars.Flow(timelineViews, timelineSaid, momentsFilter));
+        // Its words whole before the filter grows past its least, the filter kept at the bar's end.
+        ToolFlow.SetFills(timelineSaid, new ToolLayout.Fills(0, Own: true));
+        timelineBar = ToolBars.Top(ToolBars.Flow(timelineViews, timelineSaid, ToolFlow.Spring(), momentsFilter));
         // Given way to the values, it keeps its bar and cuts what it has no room for, never drawing it over the bar or them.
         timelinePane = new DockPanel { ClipToBounds = true, Children = { timelineBar, overview, trend, new Panel { ClipToBounds = true, Children = { callsTable, moments, noMoments } } } };
         // Where its height changes, the charts it has room for.
@@ -417,16 +434,19 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
                 Tool(AppActions.SmartStepInto, IconKeys.SmartStepInto, ActionTitles.SmartStepInto),
                 Tool(AppActions.StepOut, IconKeys.StepOut, ActionTitles.StepOut),
                 Tool(AppActions.RunToCursor, IconKeys.RunToCursor, ActionTitles.RunToCursor),
+                ToolBars.Rule(),
             },
         };
         foreach ((string action, string icon, Words title) in DebugModel.StepsInTime)
         {
             steps.Children.Add(Tool(action, icon, title));
-            // Its tip says why it goes nowhere again once shown, as a tip naming keys is said again then.
+            // What a step through the recording passes, under its keys; why it goes nowhere again once shown.
+            ActionTips.About(tools[action], DebuggingWords.RecordingKeepsCalls);
             tools[action].AttachedToVisualTree += (_, _) => ShowStepsInTime();
         }
         steps.Children.AddRange(
             [
+                ToolBars.Rule(),
                 Tool(AppActions.Evaluate, IconKeys.Evaluate, ActionTitles.Evaluate.TrimmedEnd('…')),
                 new Border { Width = 12 },
                 justMyCode,
@@ -493,7 +513,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     public static Words BackToSnapshots => ToolWindowWords.AllSnapshots;
 
     /// <summary>The link over a recorded moment's values back to the live stop.</summary>
-    public static Words BackToLive => ToolWindowWords.LiveStop;
+    public static Words BackToLive => ActionTitles.ShowLiveStop;
 
     /// <summary>The Timeline pane's list, oldest first, the live stop last.</summary>
     public TreeList MomentsList => moments;
@@ -930,17 +950,24 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     /// <summary>How wide the Debugger tab is at least where its Timeline stands beside the frames and values.</summary>
     private const double TimelineBeside = 900;
 
+    /// <summary>The width from which the Timeline stands beside the values in a tab too short for its rows under them.</summary>
+    private const double TimelineBesideShort = 760;
+
     /// <summary>The Timeline beside the frames and values where the tab is wide, as a docked window's few rows of height
-    /// leave a call's rows no room under the values; under them where it is narrow (a 640-wide window's), as its columns need
-    /// the width, giving way down to its bar to the room a stop's values need (<see cref="ValuesKept"/>) until the person
-    /// moves the divider; none where the program neither records nor recorded.</summary>
+    /// leave a call's rows no room under the values, and where it is fairly narrow but too short for a row under them (a
+    /// 1000 by 700 window's); under them where it is narrow (a 640-wide window's), as its columns need the width, giving way
+    /// down to its bar to the room a stop's values need (<see cref="ValuesKept"/>) until the person moves the divider; none
+    /// where the program neither records nor recorded.</summary>
     private void LaysTimeline()
     {
-        framesColumn.SetPresentation(stack: debugger is null || debugger.Bounds.Width < TimelineBeside, onlyFirst: !model.HasTimeline);
         // Each by its least as its style sets it, never as a short row last laid it out.
         double bar = timelineBar.MinHeight;
         double stop = evaluate.MinHeight + evaluate.Margin.Top + evaluate.Margin.Bottom + ValuesKept * ListRow.Height;
         double room = framesColumn.Bounds.Height - TimelineDivider;
+        // Under the values where the tab is narrow, but beside them where under them it would have room for no row.
+        double wide = debugger?.Bounds.Width ?? 0;
+        framesColumn.SetPresentation(stack: debugger is null || wide < TimelineBeside && (wide < TimelineBesideShort || room - stop - bar >= 2 * ListRow.Height),
+            onlyFirst: !model.HasTimeline);
         framesColumn.SecondLeastHigh = bar;
         // Short of room for a call's titles and a row under its bar, the Timeline keeps its bar alone, never part of a row.
         framesColumn.FirstKeptHigh = room - stop - bar < 2 * ListRow.Height ? Math.Max(0, room - bar) : stop;
@@ -960,9 +987,10 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     {
         DebugState state = model.State;
         bool paused = state == DebugState.Paused;
+        ShowPastTips();
         ShowStops();
         ShowStepsInTime();
-        tools[AppActions.Detach].IsEnabled = model.Detachable;
+        Grey(AppActions.Detach, model.DetachWhyNot() ?? (model.Detachable ? null : Refusals.NothingDebugged));
         tools[AppActions.ApplyHotReloadChanges].IsVisible = model.HotReloadShown.On;
         tools[AppActions.ApplyHotReloadChanges].IsEnabled = model.HotReloadShown.CanApply;
         ToolButtons.Waiting(tools[AppActions.ApplyHotReloadChanges], model.HotReloadShown.Waiting);
@@ -1000,6 +1028,28 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     /// <summary>The toolbar's actions <see cref="ShowStops"/> greys, Pause and Stop last.</summary>
     private static readonly string[] StopActions = [AppActions.StepOver, AppActions.StepInto, AppActions.SmartStepInto, AppActions.StepOut,
         AppActions.RunToCursor, AppActions.Evaluate, AppActions.Resume, AppActions.Pause, AppActions.Stop];
+
+    /// <summary>The steps through code, Run to Cursor and Resume, which a recorded moment shown changes, saying under their
+    /// tips what each does there: the steps and Run to Cursor go through the recording, Resume runs on from the live stop.</summary>
+    private void ShowPastTips()
+    {
+        bool past = model.ShownSnapshot is { Moment: not null };
+        foreach ((string action, Words about) in PastTips)
+        {
+            ActionTips.About(tools[action], past ? about : null);
+        }
+        ActionTips.About(tools[AppActions.Resume], past && model.LiveTop is { } top ? DebuggingWords.ResumesFromLiveStop(model.PlaceShown(top) ?? top.Name) : null);
+    }
+
+    /// <summary>What each step through code and Run to Cursor does from a recorded moment shown.</summary>
+    private static IEnumerable<(string Action, Words About)> PastTips =>
+    [
+        (AppActions.StepOver, DebuggingWords.PastStepOver),
+        (AppActions.StepInto, DebuggingWords.PastStepInto),
+        (AppActions.SmartStepInto, DebuggingWords.PastSmartStepInto),
+        (AppActions.StepOut, DebuggingWords.PastStepOut),
+        (AppActions.RunToCursor, DebuggingWords.PastRunToCursor),
+    ];
 
     /// <summary>Greys a toolbar button while its action can't act, its tip saying why after its own.</summary>
     private void Grey(string action, Words? why) => ToolButtons.Grey(tools[action], why, ActionTips.Said(tools[action]));

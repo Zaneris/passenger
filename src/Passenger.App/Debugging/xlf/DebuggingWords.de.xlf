@@ -1359,6 +1359,51 @@
         <target state="translated" state-qualifier="leveraged-mt">Kein Aufruf Ihres Codes lief von hier bis zum Halt bei {place}: Die Aufzeichnung hält Aufrufe fest, nicht jede Zeile</target>
         <note>Over a method's start shown by Step Back where the program's stop came next in the same method ({place}: the stop's file and line, Program.cs:2), no call of the person's code made between them, so the step back went from the stop straight to the method's start.</note>
       </trans-unit>
+      <trans-unit id="RecordingKeepsCalls">
+        <source>The recording keeps calls, not each line: a step goes to a call made, a method's start or its return, or an exception</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Aufzeichnung hält Aufrufe fest, nicht jede Zeile: Ein Schritt führt zu einem getätigten Aufruf, zum Beginn oder zur Rückkehr einer Methode oder zu einer Ausnahme</target>
+        <note>Under Step Back's and Step Forward's names and keys in their tips: what a step through a recording of step back debugging passes and where it stops.</note>
+      </trans-unit>
+      <trans-unit id="PastStepOver">
+        <source>From a past moment: a step forward through the recording, running nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">Von einem vergangenen Moment aus: ein Schritt vor durch die Aufzeichnung, ohne etwas auszuführen</target>
+        <note>Under Step Over's name and keys in its tip while a recorded moment of step back debugging is shown in place of the live stop.</note>
+      </trans-unit>
+      <trans-unit id="PastStepInto">
+        <source>From a past moment: into the call made at the line shown, through the recording, running nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">Von einem vergangenen Moment aus: in den Aufruf der angezeigten Zeile, durch die Aufzeichnung, ohne etwas auszuführen</target>
+        <note>Under Step Into's name and keys in its tip while a recorded moment of step back debugging is shown in place of the live stop.</note>
+      </trans-unit>
+      <trans-unit id="PastSmartStepInto">
+        <source>From a past moment: the calls recorded at the line shown, to choose one to step into, running nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">Von einem vergangenen Moment aus: die in der angezeigten Zeile aufgezeichneten Aufrufe, um einen für den Einzelschritt auszuwählen, ohne etwas auszuführen</target>
+        <note>Under Smart Step Into's name and keys in its tip while a recorded moment of step back debugging is shown in place of the live stop.</note>
+      </trans-unit>
+      <trans-unit id="PastStepOut">
+        <source>From a past moment: out to the line that called the method shown, through the recording, running nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">Von einem vergangenen Moment aus: hinaus zu der Zeile, die die angezeigte Methode aufrief, durch die Aufzeichnung, ohne etwas auszuführen</target>
+        <note>Under Step Out's name and keys in its tip while a recorded moment of step back debugging is shown in place of the live stop.</note>
+      </trans-unit>
+      <trans-unit id="PastRunToCursor">
+        <source>From a past moment: to the next moment recorded at the caret's line, running nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">Von einem vergangenen Moment aus: zum nächsten in der Zeile des Cursors aufgezeichneten Moment, ohne etwas auszuführen</target>
+        <note>Under Run to Cursor's name and keys in its tip while a recorded moment of step back debugging is shown in place of the live stop.</note>
+      </trans-unit>
+      <trans-unit id="ResumesFromLiveStop">
+        <source>Runs the program on from the live stop at {place}, not from the past moment shown</source>
+        <target state="translated" state-qualifier="leveraged-mt">Setzt das Programm ab dem aktuellen Halt bei {place} fort, nicht ab dem angezeigten vergangenen Moment</target>
+        <note>Under Resume's name and keys in its tip while a recorded moment of step back debugging is shown in place of the live stop ({place}: the live stop's file and line, Program.cs:13).</note>
+      </trans-unit>
+      <trans-unit id="LiveStopAbout">
+        <source>Shows where the program stopped again, which it goes on from</source>
+        <target state="translated" state-qualifier="leveraged-mt">Zeigt wieder, wo das Programm angehalten hat und von wo es fortfährt</target>
+        <note>Under the Live Stop link's name and keys in its tip, over a recorded moment of step back debugging: the link shows the live stop again in place of the moment.</note>
+      </trans-unit>
+      <trans-unit id="LocalsNotRecorded">
+        <source>Locals weren't recorded: a moment keeps a call's arguments and what it returned</source>
+        <target state="translated" state-qualifier="leveraged-mt">Lokale Variablen wurden nicht aufgezeichnet: Ein Moment behält die Argumente eines Aufrufs und seinen Rückgabewert</target>
+        <note>A muted line over Variables while a recorded moment of step back debugging is shown: why its frame shows no locals.</note>
+      </trans-unit>
       <trans-unit id="MomentBeforeStop">
         <source>{moment} · {before} before the stop</source>
         <target state="translated" state-qualifier="leveraged-mt">{moment} · {before} vor dem Halt</target>

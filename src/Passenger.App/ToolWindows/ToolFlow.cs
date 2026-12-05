@@ -45,7 +45,7 @@ public sealed class ToolFlow : Panel
         for (int i = 0; i < parts.Length; i++)
         {
             parts[i].Measure(new Size(double.PositiveInfinity, availableSize.Height));
-            ToolLayout.Fills? fills = parts[i].GetValue(FillsProperty);
+            ToolLayout.Fills? fills = parts[i].GetValue(FillsProperty) is { Own: true } own ? own with { Most = parts[i].DesiredSize.Width } : parts[i].GetValue(FillsProperty);
             pieces[i] = new ToolLayout.Piece(fills is null ? parts[i].DesiredSize.Width : LeastOf(parts[i], fills), fills, parts[i].GetValue(BreaksUnderProperty));
         }
         double room = double.IsInfinity(availableSize.Width) ? pieces.Sum(p => p.Width + Spacing) : availableSize.Width;

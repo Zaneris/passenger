@@ -1424,7 +1424,13 @@ public partial class MainWindow : IdeWindow
     /// <summary>The status bar and the title follow the file shown.</summary>
     private void UpdateStatus()
     {
+        // The debugger's words for its stop stay through the change of file a stop or a step goes to.
+        (Words? Text, ProblemSeverity? Severity, StatusPlace? Place) said = status.Said;
         status.ShowFile(Editors.Active, FolderNamed, Editors.CodeEditor, LanguageLabel());
+        if (string.IsNullOrEmpty(status.Shown) && said.Text is { } before && Debugger.Summary is { } stop && before.Shown == stop.Shown)
+        {
+            status.SayAgain(said);
+        }
         ShowTitle();
     }
 

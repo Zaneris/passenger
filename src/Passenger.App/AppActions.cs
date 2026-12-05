@@ -676,6 +676,7 @@ public static class AppActions
     public const string StepBackToThrowingCall = "app.debug.stepBackToThrowingCall";
     public const string StepBack = "app.debug.stepBack";
     public const string StepForward = "app.debug.stepForward";
+    public const string ShowLiveStop = "app.debug.showLiveStop";
     public const string MuteBreakpoints = "app.debug.muteBreakpoints";
 
     // Just My Code on or off, the setting's, from the Debug window or Find Action, which Rider's keymaps give no keys.
@@ -1083,6 +1084,8 @@ public static class AppActions
         ShowDiff or CompareFiles when Preset is not (KeymapPreset.VSCode or KeymapPreset.Emacs) => EditorActions.Duplicate,
         AddToWatches => Preset == KeymapPreset.VSCode ? EditorActions.StartNewLineBefore : CompleteStatement,
         FocusEditor => EditorActions.Escape,
+        // Show Execution Point shows the live stop again from a recorded moment, as the moment's link does.
+        ShowLiveStop => ShowExecutionPoint,
         NewItem when Preset != KeymapPreset.VisualStudio => Generate,
         CommitMessageHistory when Preset == KeymapPreset.VisualStudio => Replace,
         CommitMessageHistory when Preset == KeymapPreset.IntelliJ && OperatingSystem.IsMacOS() => EditorActions.MatchBrace,

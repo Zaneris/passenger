@@ -43,15 +43,20 @@ public sealed class TakenSnapshot(SnapshotEvent taken, Words point, string progr
     /// <summary>What a step through the recording says of where it stands, after its words; null for nothing more.</summary>
     public Words? Note { get; init; }
 
+    /// <summary>For a recorded return, the call it returned from, whose arguments its words name; null where it is not read.</summary>
+    public DapMoment? Call { get; init; }
+
     /// <summary>A frame's values as a past stop shows them: those read with it, after them at the line a step stands at in a
     /// caller what the call made there returned, as a step over a call shows it.</summary>
     public IReadOnlyList<DapVariable> ShownValues(DapStackFrame frame)
     {
         IReadOnlyList<DapVariable> rows = LocalsOf(frame);
         bool stepped = Chosen > 0 && Chosen < Taken.Frames.Count && Taken.Frames[Chosen].Frame.Id == frame.Id;
-        return stepped && Moment is { Kind: DapMomentKinds.Return } moment && LocalsOf(Taken.Frames[0].Frame) is [var returned, ..]
-            && moment.Said.Format.StartsWith(returned.Name + " ", StringComparison.Ordinal) ? [returned, .. rows] : rows;
+        return stepped && KeptReturned && LocalsOf(Taken.Frames[0].Frame) is [var returned, ..] ? [returned, .. rows] : rows;
     }
+
+    /// <summary>Whether it is a recorded return whose value was read, its own frame's first row.</summary>
+    public bool KeptReturned => Moment is { Kind: DapMomentKinds.Return } moment && moment.Said.Key == nameof(DebuggerWords.MomentReturnedValue);
 
     /// <summary>What its point reads at each snapshot (its Also read), each as its row says it, its value cut as a line's is
     /// ("total * 10 = 30 · seen.Count = 2"); empty for a point that reads nothing more.</summary>
@@ -84,9 +89,12 @@ public sealed class TakenSnapshot(SnapshotEvent taken, Words point, string progr
     private Words MomentSaid(DapMoment recorded)
     {
         string kind = recorded.Kind == DapMomentKinds.Call ? recorded.Kind : "other";
+        // A return named by its call's arguments, so returns of one method at one line tell apart.
+        Words what = Call is { } call && KeptReturned && LocalsOf(Taken.Frames[0].Frame) is [var returned, ..]
+            ? DebuggerWords.MomentReturnedValue(call.Said.Said, InlineValues.Cut(returned.Value)) : recorded.Said.Said;
         Words said = Recorded is int all
-            ? DebuggingWords.MomentOf(kind: kind, index: Numbers.Words(recorded.Index), recorded: Numbers.Words(all), what: recorded.Said.Said)
-            : DebuggingWords.MomentNumbered(kind: kind, index: Numbers.Words(recorded.Index), what: recorded.Said.Said);
+            ? DebuggingWords.MomentOf(kind: kind, index: Numbers.Words(recorded.Index), recorded: Numbers.Words(all), what: what)
+            : DebuggingWords.MomentNumbered(kind: kind, index: Numbers.Words(recorded.Index), what: what);
         if (Stopped is double stopped)
         {
             said = DebuggingWords.MomentBeforeStop(said, Durations.Words(recorded.Before(stopped)));

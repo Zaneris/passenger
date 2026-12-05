@@ -179,7 +179,7 @@ public sealed partial class DebugController : IDisposable
         {
             if (Session is { State: DebugState.Paused } paused)
             {
-                IdeErrors.Observe(ShowMomentAsync(paused, moment));
+                IdeErrors.Observe(ShowChosenMomentAsync(paused, moment));
             }
         };
         EventHandler liveAgain = (_, _) => IdeErrors.Observe(BackToLiveAsync());
@@ -209,6 +209,7 @@ public sealed partial class DebugController : IDisposable
         view.MarkRequested += marked;
         view.MarksWhyNot = () => Session is { } debugged ? debugged.MarksWhyNot : Refusals.NothingDebugged;
         view.StepsInTimeWhyNot = action => action == AppActions.StepBack ? WhyNotStepBack() : WhyNotStepForward();
+        view.DetachWhyNot = WhyNotDetach;
         view.Pinned = node => PinPlace() is { } place && node.Expression is { } expression && Breakpoints.Pins.At(place.Path, place.Line, expression) is not null;
         view.ReadAgainRequested += readAgain;
         view.TextOpened += textOpened;
@@ -2319,19 +2320,28 @@ public sealed partial class DebugController : IDisposable
             (d, _) => d.WhyNotStep(), new("Run", 1, 2));
         Add(AppActions.StepInto, ActionTitles.StepInto, (d, c) => IdeErrors.Observe(d.StepAsync(MomentStep.Into, session => session.StepIntoAsync(), DebuggingWords.StepIntoVerb)),
             (d, _) => d.WhyNotStep(), new("Run", 1, 3));
-        Add(AppActions.SmartStepInto, ActionTitles.SmartStepInto, (d, c) => IdeErrors.Observe(d.MomentShown is null ? d.SmartStepIntoAsync() : d.SaidAsync(d.StepInTimeAsync(MomentStep.Into))),
-            (d, _) => d.WhyNotStep(), new("Run", 1, 4));
+        // From a recorded moment shown, the calls recorded at its line, offered as the program's own are.
+        Add(AppActions.SmartStepInto, ActionTitles.SmartStepInto, (d, c) => IdeErrors.Observe(d.LiveOrPastAsync(d.SmartStepIntoAsync, d.SmartStepInTimeAsync)),
+            (d, _) => d.WhyNotStep() ?? (d.MomentShown is null ? null : d.WhyNotSmartStepInTime()), new("Run", 1, 4));
         Add(AppActions.StepOut, ActionTitles.StepOut, (d, c) => IdeErrors.Observe(d.StepAsync(MomentStep.Out, session => session.StepOutAsync(), DebuggingWords.StepOutVerb)),
             (d, _) => d.WhyNotStep(), new("Run", 1, 5));
-        Add(AppActions.RunToCursor, ActionTitles.RunToCursor, (d, c) => IdeErrors.Observe(d.ResumeAsync(session => session.RunToCursorAsync(c.File!.Path, c.Caret.Line), DebuggingWords.RunToCursorVerb)),
-            (d, c) => Refusals.NeedsLines(c) ?? d.NotPaused() ?? d.Session!.RunToWhyNot(c.File!.Path), new("Run", 1, 13));
+        // From a recorded moment shown, to the caret line's next moment ahead in the recording, running nothing.
+        Add(AppActions.RunToCursor, ActionTitles.RunToCursor, (d, c) => IdeErrors.Observe(d.RunToCursorAsync(c, force: false)),
+            (d, c) => Refusals.NeedsLines(c) ?? d.NotPaused() ?? (d.MomentShown is null ? d.Session!.RunToWhyNot(c.File!.Path) : d.WhyNotRunToInTime(c.File!.Path, c.Caret.Line)),
+            new("Run", 1, 13));
         Add(AppActions.SetNextStatement, ActionTitles.SetNextStatement, (d, c) => IdeErrors.Observe(d.SetNextStatementAsync(d.Session!, c.File!.Path, c.Caret.Line)),
-            (d, c) => Refusals.NeedsLines(c) ?? d.NotPaused() ?? (d.Session!.MovesNextStatement ? null : Refusals.NoNextStatement), new("Run", 1, 14));
+            (d, c) => Refusals.NeedsLines(c) ?? d.NotPaused() ?? d.WhyNotNextStatement(d.Session!), new("Run", 1, 14));
+        // From a recorded moment shown, the live stop shown again, where the program goes on from.
         Add(AppActions.ShowExecutionPoint, ActionTitles.ShowExecutionPoint, (d, _) =>
         {
+            if (d.ShownPast is { Moment: not null })
+            {
+                IdeErrors.Observe(d.BackToLiveAsync());
+                return;
+            }
             (string path, int line) = d.executionPoint!.Value;
             d.Navigate?.Invoke(d, (path, new TextPosition(d.Current(path, line), 0)));
-        }, (d, _) => d.NotPaused() ?? (d.executionPoint is null ? DebuggingWords.PausedWithoutSource : null), new("Run", 1, 15));
+        }, (d, _) => d.NotPaused() ?? (d.executionPoint is null && d.ShownPast is not { Moment: not null } ? DebuggingWords.PausedWithoutSource : null), new("Run", 1, 15));
         Add(AppActions.Evaluate, ActionTitles.Evaluate, (d, c) => d.view.FocusEvaluate(c.Symbol ?? string.Empty), (d, _) => d.NotPaused(), new("Run", 1, 16));
         Add(AppActions.AddToWatches, ActionTitles.AddToWatches, (d, c) => IdeErrors.Observe(d.Evaluate(c.Symbol!, watch: true)),
             (d, c) => d.NotPaused() ?? (c.Symbol is { Length: > 0 } ? null : Refusals.NoExpression), null);
@@ -2350,12 +2360,16 @@ public sealed partial class DebugController : IDisposable
         // Past Just My Code and every breakpoint on the way, where the session's debugger forces steps.
         AddForced(AppActions.ForceStepOver, ActionTitles.ForceStepOver, MomentStep.Forward, session => session.StepOverAsync(force: true), DebuggingWords.StepOverVerb, 24);
         AddForced(AppActions.ForceStepInto, ActionTitles.ForceStepInto, MomentStep.Into, session => session.StepIntoAsync(force: true), DebuggingWords.StepIntoVerb, 25);
-        Add(AppActions.ForceRunToCursor, ActionTitles.ForceRunToCursor, (d, c) => IdeErrors.Observe(d.ResumeAsync(session => session.RunToCursorAsync(c.File!.Path, c.Caret.Line, force: true), DebuggingWords.RunToCursorVerb)),
-            (d, c) => Refusals.NeedsLines(c) ?? d.NotPaused() ?? d.Session!.ForcesWhyNot ?? d.Session!.RunToWhyNot(c.File!.Path), new("Run", 1, 26));
+        Add(AppActions.ForceRunToCursor, ActionTitles.ForceRunToCursor, (d, c) => IdeErrors.Observe(d.RunToCursorAsync(c, force: true)),
+            (d, c) => Refusals.NeedsLines(c) ?? d.NotPaused() ?? (d.MomentShown is null ? d.Session!.ForcesWhyNot ?? d.Session!.RunToWhyNot(c.File!.Path)
+                : d.WhyNotRunToInTime(c.File!.Path, c.Caret.Line)), new("Run", 1, 26));
         // One step back and one forward on the shown method's own lines, as the Debug window's toolbar has them.
         Add(AppActions.StepBack, ActionTitles.StepBack, (d, _) => IdeErrors.Observe(d.SaidAsync(d.StepInTimeAsync(MomentStep.Back))), (d, _) => d.WhyNotStepBack(), new("Run", 1, 7));
         Add(AppActions.StepForward, ActionTitles.StepForward, (d, _) => IdeErrors.Observe(d.SaidAsync(d.StepInTimeAsync(MomentStep.Forward))), (d, _) => d.WhyNotStepForward(),
             new("Run", 1, 8));
+        // From a recorded moment, the live stop shown again, as the moment's link and Show Execution Point's keys do.
+        Add(AppActions.ShowLiveStop, ActionTitles.ShowLiveStop, (d, _) => IdeErrors.Observe(d.BackToLiveAsync()),
+            (d, _) => d.NotPaused() ?? (d.ShownPast is { Moment: not null } ? null : Refusals.LiveStop), null);
         // At a stop on an exception, back to its throw and to the call it was thrown in, as the exception's offer has them.
         Add(AppActions.StepBackToThrow, ActionTitles.StepBackToThrow, (d, _) => IdeErrors.Observe(d.SaidAsync(d.StepBackToThrowAsync(call: false))),
             (d, _) => d.WhyNotStepBackToThrow(call: false), null);
@@ -2381,6 +2395,9 @@ public sealed partial class DebugController : IDisposable
             Add(id, title, (d, _) => IdeErrors.Observe(d.StepAsync(step, live, verb)),
                 (d, _) => d.WhyNotStep() ?? (d.MomentShown is null ? d.Session!.ForcesWhyNot : null), new("Run", 1, place));
     }
+
+    /// <summary>The frame chosen in the past stop shown, which its mark stands at.</summary>
+    private DapStackFrame? pastFrame;
 
     /// <summary>The XAML attribute the caret is on (Avalonia's, or a WPF page's), whose own breakpoint Toggle Breakpoint sets,
     /// with where its name begins; null elsewhere.</summary>
@@ -2592,6 +2609,17 @@ public sealed partial class DebugController : IDisposable
         return placed;
     }
 
+    /// <summary>Why Set Next Statement goes nowhere in a paused session: a recorded moment is shown (only the live stop
+    /// takes it), or its debugger cannot move where it goes on; null where it goes.</summary>
+    private Words? WhyNotNextStatement(DebugSession session) => session == Session && ShownPast is { Moment: not null } ? Refusals.NextStatementAtLiveStop
+        : session.MovesNextStatement ? null : Refusals.NoNextStatement;
+
+    /// <summary>Run to Cursor, or Force Run to Cursor: from the live stop the program's own; from a recorded moment shown,
+    /// through the recording, running nothing.</summary>
+    private Task RunToCursorAsync(ActionContext context, bool force) => LiveOrPastAsync(
+        () => ResumeAsync(session => session.RunToCursorAsync(context.File!.Path, context.Caret.Line, force), DebuggingWords.RunToCursorVerb),
+        () => RunToInTimeAsync(context.File!.Path, context.Caret.Line));
+
     /// <summary>Set Next Statement: the paused thread goes on from a line (from zero) of the method it is
     /// in, skipping or repeating what lies between; null when it went, else why not.</summary>
     public async Task<Words?> SetNextStatementAsync(DebugSession session, string path, int line)
@@ -2600,7 +2628,11 @@ public sealed partial class DebugController : IDisposable
         Words? problem = null;
         try
         {
-            if (session.StoppedThread is not int thread)
+            if (session == Session && ShownPast is { Moment: not null })
+            {
+                problem = Refusals.NextStatementAtLiveStop;
+            }
+            else if (session.StoppedThread is not int thread)
             {
                 problem = DebuggingWords.NoThreadPaused;
             }
@@ -3620,6 +3652,7 @@ public sealed partial class DebugController : IDisposable
     {
         UiThread.Check();
         view.ShowSnapshot(snapshot);
+        pastFrame = snapshot.Top;
         UpdateAllMarks();
         if (snapshot.Moment is null)
         {
@@ -3645,6 +3678,12 @@ public sealed partial class DebugController : IDisposable
     private void ShowSnapshotFrame(TakenSnapshot snapshot, DapStackFrame chosen, bool navigate)
     {
         frame = chosen;
+        if (pastFrame != chosen)
+        {
+            // The past stop's mark goes with the frame chosen in it, as its values do.
+            pastFrame = chosen;
+            UpdateAllMarks();
+        }
         if (navigate && chosen.Source?.Path is { } path)
         {
             IdeErrors.Observe(GoToFrameAsync(path, chosen));
@@ -3675,11 +3714,10 @@ public sealed partial class DebugController : IDisposable
         }
     }
 
-    /// <summary>What a recorded return gave back, as a chip on its line says it ("returned 24.50"): its returned row, the first,
-    /// whose name its moment's words begin with; null for another moment, or a return whose value was not read.</summary>
+    /// <summary>What a recorded return gave back, as a chip on its line says it ("returned 24.50"): its returned row, the first;
+    /// null for another moment, or a return whose value was not read.</summary>
     private static Words? ReturnedOf(TakenSnapshot snapshot, IReadOnlyList<VariableNode> rows) =>
-        snapshot.Moment is { Kind: DapMomentKinds.Return } moment && rows.FirstOrDefault() is { Failure: null } first
-            && moment.Said.Format.StartsWith(first.Name + " ", StringComparison.Ordinal)
+        snapshot.KeptReturned && rows.FirstOrDefault() is { Failure: null } first
             ? DebuggingWords.ReturnedChip(InlineValues.Cut(first.Value))
             : null;
 
@@ -4425,8 +4463,8 @@ public sealed partial class DebugController : IDisposable
         {
             marks.Add(new LineMark(Current(point.Path, point.Line), LineMarkKind.ExecutionPoint));
         }
-        // A past stop's place stands apart from the live stop's, which goes on from where it is.
-        if (view.ShownSnapshot?.Top is { Source.Path: { } pastIn } past && PathNames.Same(pastIn, document.Path))
+        // A past stop's place stands apart from the live stop's, which goes on from where it is: its frame chosen's line.
+        if (view.ShownSnapshot is { } shownPast && (pastFrame ?? shownPast.Top) is { Source.Path: { } pastIn } past && PathNames.Same(pastIn, document.Path))
         {
             marks.Add(new LineMark(Current(document.Path, Math.Max(0, past.Line - 1)), LineMarkKind.PastPoint));
         }

@@ -760,11 +760,6 @@
         <target state="translated" state-qualifier="leveraged-mt">सभी स्नैपशॉट</target>
         <note>The link over a snapshot's values in the Debug window back to the list of snapshots.</note>
       </trans-unit>
-      <trans-unit id="LiveStop">
-        <source>Live Stop</source>
-        <target state="translated" state-qualifier="leveraged-mt">लाइव स्टॉप</target>
-        <note>The link over a recorded moment's values in the Debug window back to where the program is stopped.</note>
-      </trans-unit>
       <trans-unit id="ShowFramesAndValues">
         <source>Show Frames and Values</source>
         <target state="translated" state-qualifier="leveraged-mt">फ़्रेम और मान दिखाएँ</target>

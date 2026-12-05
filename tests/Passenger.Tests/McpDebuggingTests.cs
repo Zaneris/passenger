@@ -198,8 +198,9 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>An agent's recorded run stopped before Twice(2): back stands at Main's line calling Twice, its return beside it,
-    /// into at Twice's start, which debug_state names as the past stop; of timeline and of calls list them; a moment by number
-    /// reads Twice's end, forward Main's line, then the live stop; back to Main's start, out to the live stop running nothing.</summary>
+    /// into at Twice's start, which debug_state names as the past stop; of timeline and of calls list them; Twice's return by
+    /// its number stands at Main's line as back did, refusing Set Next Statement, forward the live stop; back to Main's start,
+    /// out to the live stop running nothing.</summary>
     private async Task An_agents_recorded_run_steps_back_into_a_call_it_ran_past_and_reads_its_argument_and_return()
     {
         await TakeFolderAsync();
@@ -236,11 +237,14 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         JsonElement main = Assert.Single((await Call(client, McpTools.DebugState, new() { ["of"] = "calls" })).EnumerateArray());
         Assert.True(main.GetProperty("ended").GetString() == DapCallEnds.Running, $"debug_state of calls answered {main}, where the stop's method, Main, runs still");
 
+        // A return by its number stands where the steps stand at it: Main's line calling Twice, as back showed it (#2659).
         JsonElement chosen = await Call(client, McpTools.DebugStep, new() { ["moment"] = timeline[timeline.GetArrayLength() - 1].GetProperty("moment").GetInt32() });
-        Assert.True(chosen.GetProperty("kind").GetString() == DapMomentKinds.Return && Valued(chosen, "Twice() returned") == "2" && At(chosen).EndsWith("Helper.cs:7", StringComparison.Ordinal),
-            $"debug_step to the newest moment by its number answered {chosen}, where Twice returned 2 at its end");
-        JsonElement caller = await Call(client, McpTools.DebugStep, new() { ["kind"] = "forward" });
-        Assert.True(At(caller).EndsWith("Program.cs:4", StringComparison.Ordinal), $"debug_step forward from Twice's end answered {caller}, where it goes back to Main's line calling it");
+        Assert.True(chosen.GetProperty("kind").GetString() == DapMomentKinds.Return && Valued(chosen, "Twice() returned") == "2" && At(chosen).EndsWith("Program.cs:4", StringComparison.Ordinal),
+            $"debug_step to the newest moment by its number answered {chosen}, where Twice's return of 2 stands at Main's line calling it, as a step back stood");
+        // Only the live stop takes Set Next Statement: a past moment's refuses it, moving nothing.
+        CallToolResult moved = await Result(client, McpTools.DebugSetNextStatement, new() { ["path"] = "Program.cs", ["line"] = 4 });
+        Assert.True(moved.IsError == true && Text(moved).Contains(Refusals.NextStatementAtLiveStop.English, StringComparison.Ordinal),
+            $"debug_set_next_statement at a past moment answered {Text(moved)}, where only the live stop takes it");
         stop = await Call(client, McpTools.DebugStep, new() { ["kind"] = "forward" });
         Assert.True(stop.GetProperty("location").GetString() == "Program.cs:4:5" && Local(stop, "i") == "2" && !stop.TryGetProperty("past", out _),
             $"debug_step forward past the newest step answered {stop}, where the live stop is, no past one shown");

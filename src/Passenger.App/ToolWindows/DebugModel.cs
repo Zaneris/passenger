@@ -236,6 +236,9 @@ public sealed class DebugModel
     /// says it; null where it goes.</summary>
     public Func<string, Words?> StepsInTimeWhyNot { get; set; } = _ => null;
 
+    /// <summary>Why Detach greys now, as the action says it; null where it lets the program go.</summary>
+    public Func<Words?> DetachWhyNot { get; set; } = () => null;
+
     /// <summary>Read Again, over Variables once every thread ran in an evaluation: the frame's values to be read anew.</summary>
     public event EventHandler? ReadAgainRequested;
 

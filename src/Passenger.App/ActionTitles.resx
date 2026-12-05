@@ -1436,6 +1436,10 @@
     <value>Step Forward</value>
     <comment>The title of the action app.debug.stepForward, as the menus, Find Action and its tips show it: one step forward through the recorded calls from a past stop shown, to the live stop past the newest.</comment>
   </data>
+  <data name="ShowLiveStop" xml:space="preserve">
+    <value>Back to Live Stop</value>
+    <comment>The title of the action app.debug.showLiveStop, as Find Action and the link over a recorded moment's values in the Debug window show it: the program's stop shown again in place of the moment of step back debugging shown.</comment>
+  </data>
   <data name="MuteBreakpoints" xml:space="preserve">
     <value>Mute Breakpoints</value>
     <comment>The title of the action app.debug.muteBreakpoints, as the menus, Find Action and its tips show it.</comment>

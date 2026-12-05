@@ -1359,6 +1359,51 @@
         <target state="translated" state-qualifier="leveraged-mt">从这里到 {place} 处的停止点之间，你的代码没有运行任何调用：录制保存的是调用，而不是每一行</target>
         <note>Over a method's start shown by Step Back where the program's stop came next in the same method ({place}: the stop's file and line, Program.cs:2), no call of the person's code made between them, so the step back went from the stop straight to the method's start.</note>
       </trans-unit>
+      <trans-unit id="RecordingKeepsCalls">
+        <source>The recording keeps calls, not each line: a step goes to a call made, a method's start or its return, or an exception</source>
+        <target state="translated" state-qualifier="leveraged-mt">录制保存的是调用，而不是每一行：每一步会转到一次调用、某个方法的开始或返回，或一个异常</target>
+        <note>Under Step Back's and Step Forward's names and keys in their tips: what a step through a recording of step back debugging passes and where it stops.</note>
+      </trans-unit>
+      <trans-unit id="PastStepOver">
+        <source>From a past moment: a step forward through the recording, running nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">从过去的时刻：在录制中前进一步，不运行任何代码</target>
+        <note>Under Step Over's name and keys in its tip while a recorded moment of step back debugging is shown in place of the live stop.</note>
+      </trans-unit>
+      <trans-unit id="PastStepInto">
+        <source>From a past moment: into the call made at the line shown, through the recording, running nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">从过去的时刻：进入所显示行上的调用，在录制中进行，不运行任何代码</target>
+        <note>Under Step Into's name and keys in its tip while a recorded moment of step back debugging is shown in place of the live stop.</note>
+      </trans-unit>
+      <trans-unit id="PastSmartStepInto">
+        <source>From a past moment: the calls recorded at the line shown, to choose one to step into, running nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">从过去的时刻：列出所显示行上录制的调用，以选择要进入的一个，不运行任何代码</target>
+        <note>Under Smart Step Into's name and keys in its tip while a recorded moment of step back debugging is shown in place of the live stop.</note>
+      </trans-unit>
+      <trans-unit id="PastStepOut">
+        <source>From a past moment: out to the line that called the method shown, through the recording, running nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">从过去的时刻：跳出到调用所显示方法的那一行，在录制中进行，不运行任何代码</target>
+        <note>Under Step Out's name and keys in its tip while a recorded moment of step back debugging is shown in place of the live stop.</note>
+      </trans-unit>
+      <trans-unit id="PastRunToCursor">
+        <source>From a past moment: to the next moment recorded at the caret's line, running nothing</source>
+        <target state="translated" state-qualifier="leveraged-mt">从过去的时刻：转到光标所在行上录制的下一个时刻，不运行任何代码</target>
+        <note>Under Run to Cursor's name and keys in its tip while a recorded moment of step back debugging is shown in place of the live stop.</note>
+      </trans-unit>
+      <trans-unit id="ResumesFromLiveStop">
+        <source>Runs the program on from the live stop at {place}, not from the past moment shown</source>
+        <target state="translated" state-qualifier="leveraged-mt">从 {place} 处的当前停止点继续运行程序，而不是从所显示的过去时刻</target>
+        <note>Under Resume's name and keys in its tip while a recorded moment of step back debugging is shown in place of the live stop ({place}: the live stop's file and line, Program.cs:13).</note>
+      </trans-unit>
+      <trans-unit id="LiveStopAbout">
+        <source>Shows where the program stopped again, which it goes on from</source>
+        <target state="translated" state-qualifier="leveraged-mt">再次显示程序停止的位置，程序将从这里继续</target>
+        <note>Under the Live Stop link's name and keys in its tip, over a recorded moment of step back debugging: the link shows the live stop again in place of the moment.</note>
+      </trans-unit>
+      <trans-unit id="LocalsNotRecorded">
+        <source>Locals weren't recorded: a moment keeps a call's arguments and what it returned</source>
+        <target state="translated" state-qualifier="leveraged-mt">未录制局部变量：一个时刻保存的是调用的参数及其返回值</target>
+        <note>A muted line over Variables while a recorded moment of step back debugging is shown: why its frame shows no locals.</note>
+      </trans-unit>
       <trans-unit id="MomentBeforeStop">
         <source>{moment} · {before} before the stop</source>
         <target state="translated" state-qualifier="leveraged-mt">{moment} · 停止前 {before}</target>

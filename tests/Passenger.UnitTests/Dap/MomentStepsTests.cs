@@ -90,6 +90,52 @@ public class MomentStepsTests
             Assert.Null(MomentSteps.Throw(Loop[..6]));
         }));
 
+    /// <summary>Main calling Price at line 3 twice, the first calling Discount from its own line 10, the second throwing and
+    /// catching at line 11; then Rate and AddTax called at line 4, one statement: each call and return knowing its caller's line.</summary>
+    private static readonly DapMoment[] Lines =
+    [
+        Moment(DapMomentKinds.Call, 0, "Main()", 1),
+        Moment(DapMomentKinds.Call, 1, "Price(1)", 10) with { CalledAt = 3 },
+        Moment(DapMomentKinds.Call, 2, "Discount(1)", 12) with { CalledAt = 10 },
+        Moment(DapMomentKinds.Return, 2, "Discount(1) returned 0", 13) with { CalledAt = 10 },
+        Moment(DapMomentKinds.Return, 1, "Price(1) returned 10", 11) with { CalledAt = 3 },
+        Moment(DapMomentKinds.Call, 1, "Price(2)", 10) with { CalledAt = 3 },
+        Moment(DapMomentKinds.Thrown, 2, "thrown", 11),
+        Moment(DapMomentKinds.Caught, 2, "caught", 11),
+        Moment(DapMomentKinds.Return, 1, "Price(2) returned 20", 11) with { CalledAt = 3 },
+        Moment(DapMomentKinds.Call, 1, "Rate(CA)", 20) with { CalledAt = 4 },
+        Moment(DapMomentKinds.Return, 1, "Rate(CA) returned 0.05", 22) with { CalledAt = 4 },
+        Moment(DapMomentKinds.Call, 1, "AddTax(30, 0.05)", 30) with { CalledAt = 4 },
+        Moment(DapMomentKinds.Return, 1, "AddTax(30, 0.05) returned 31.5", 32) with { CalledAt = 4 },
+    ];
+
+    [Fact]
+    public void Run_to_cursor_smart_step_into_and_a_moment_chosen_stand_where_the_steps_do() => Cases.All(
+        ("run to cursor goes to the next step ahead at the line in the order the program ran, through calls, never back", () =>
+        {
+            MomentSteps lines = new(Lines, 1);
+            Assert.Equal(new MomentPlace(8, 1), lines.RunTo(new MomentPlace(4, 1), (_, line) => line == 3));
+            Assert.Equal(new MomentPlace(4, 0), lines.RunTo(new MomentPlace(0, 0), (_, line) => line == 11));
+            Assert.Equal(new MomentPlace(6, 0), lines.RunTo(new MomentPlace(5, 0), (_, line) => line == 11));
+            Assert.Equal(new MomentPlace(3, 1), lines.RunTo(new MomentPlace(1, 0), (_, line) => line == 10));
+            Assert.Null(lines.RunTo(new MomentPlace(8, 1), (_, line) => line == 3));
+            Assert.Null(lines.RunTo(Live(Lines.Length), (_, line) => line == 1));
+        }),
+        ("smart step into offers the calls one statement made at the line, in the order they ran, a second pass's apart", () =>
+        {
+            MomentSteps lines = new(Lines, 1);
+            Assert.Equal(["Rate(CA)", "AddTax(30, 0.05)"], lines.CallsAt(new MomentPlace(10, 1)).Select(c => c.Call.Said.Format));
+            Assert.Equal([new MomentPlace(9, 0), new MomentPlace(11, 0)], lines.CallsAt(new MomentPlace(12, 1)).Select(c => c.Into));
+            Assert.Equal(["Price(1)"], lines.CallsAt(new MomentPlace(4, 1)).Select(c => c.Call.Said.Format));
+            Assert.Empty(lines.CallsAt(new MomentPlace(6, 0)));
+        }),
+        ("a moment chosen stands where the steps stand at it: a return at the line that called it, a call at its start", () =>
+        {
+            MomentSteps lines = new(Lines, 1);
+            Assert.Equal([new MomentPlace(1, 0), new MomentPlace(4, 1), new MomentPlace(3, 1), new MomentPlace(6, 0)], new[] { 1, 4, 3, 6 }.Select(lines.Placed));
+            Assert.Equal(new MomentPlace(4, 1), lines.Go(new MomentPlace(1, 0), MomentStep.Out));
+        }));
+
     [Fact]
     public void A_frame_at_the_stop_is_the_recorded_call_of_its_method() => Cases.All(
         ("each frame is its call's, the deepest first, a generic one by its method whatever its type arguments", () =>
