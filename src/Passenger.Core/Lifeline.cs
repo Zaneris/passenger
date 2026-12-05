@@ -480,60 +480,84 @@ internal static partial class Lifeline
 
     private static void FollowRuntimeFilesNow()
     {
-        int[] groups;
-        Dictionary<int, long> told;
+        LookRoom room = Room;
+        room.Clear();
         lock (Gate)
         {
-            groups = [.. Groups];
-            told = Told.ToDictionary(entry => entry.Key, entry => entry.Value.Started);
-        }
-        // Gone, or its id another process's now.
-        HashSet<int> gone = [.. told.Where(entry => DotnetProcesses.StartKey(entry.Key) != entry.Value).Select(entry => entry.Key)];
-        Dictionary<int, RuntimeFiles> come = [];
-        HashSet<int> grouped = [.. groups.SelectMany(DotnetProcesses.InGroup).Prepend(Environment.ProcessId)];
-        foreach (int id in grouped.Concat(StartedApart(grouped, told)))
-        {
-            if ((!told.ContainsKey(id) || gone.Contains(id)) && Followable(id) is { } files)
+            room.Groups.AddRange(Groups);
+            foreach ((int id, RuntimeFiles files) in Told)
             {
-                come[id] = files;
+                room.Told[id] = files.Started;
             }
         }
-        List<RuntimeFiles> left = [];
+        foreach ((int id, long started) in room.Told)
+        {
+            // Gone, or its id another process's now.
+            if (DotnetProcesses.StartKey(id) != started)
+            {
+                room.Gone.Add(id);
+            }
+        }
+        room.Grouped.Add(Environment.ProcessId);
+        DotnetProcesses.InGroups(CollectionsMarshal.AsSpan(room.Groups), room.Grouped);
+        StartedApart(room);
+        foreach (int id in room.Grouped)
+        {
+            Come(room, id);
+        }
+        foreach (int id in room.Apart)
+        {
+            Come(room, id);
+        }
+        if (room.Gone.Count == 0 && room.Come.Count == 0)
+        {
+            return;
+        }
         lock (Gate)
         {
-            foreach (int id in gone)
+            foreach (int id in room.Gone)
             {
-                if (Told.TryGetValue(id, out RuntimeFiles? files) && files.Started == told[id])
+                if (Told.TryGetValue(id, out RuntimeFiles? files) && files.Started == room.Told[id])
                 {
                     Told.Remove(id);
                     Tell(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"-@{id}"));
-                    left.Add(files);
+                    room.Left.Add(files);
                 }
             }
-            foreach (RuntimeFiles files in come.Values)
+            foreach (RuntimeFiles files in room.Come)
             {
                 Follow(files);
             }
         }
-        foreach (RuntimeFiles files in left)
+        foreach (RuntimeFiles files in room.Left)
         {
             files.Remove();
         }
     }
 
-    /// <summary>The .NET processes with runtime files that no group listed holds but that a child started apart, told by the
-    /// <see cref="LineageVariable"/> each started with: each asked once by its id and start, unless followed already.</summary>
-    private static List<int> StartedApart(HashSet<int> grouped, Dictionary<int, long> told)
+    /// <summary>Takes a process's runtime files into those come at a look, where it is new to the watchdog or its id is
+    /// another process's now.</summary>
+    private static void Come(LookRoom room, int id)
     {
-        List<int> apart = [];
-        HashSet<(int Id, long Started)> found = [];
-        foreach ((int id, long started) in DotnetProcesses.WithRuntimeFiles())
+        if ((!room.Told.ContainsKey(id) || room.Gone.Contains(id)) && Followable(id) is { } files)
         {
-            if (grouped.Contains(id) || told.TryGetValue(id, out long followed) && followed == started)
+            room.Come.Add(files);
+        }
+    }
+
+    /// <summary>The .NET processes with runtime files that no group listed holds but that a child started apart, told by the
+    /// <see cref="LineageVariable"/> each started with, into the look's <see cref="LookRoom.Apart"/>: each asked once by its
+    /// id and start, unless followed already.</summary>
+    private static void StartedApart(LookRoom room)
+    {
+        DotnetProcesses.WithRuntimeFiles(room.Listed);
+        foreach ((int id, long started) in room.Listed)
+        {
+            if (room.Grouped.Contains(id) || room.Told.TryGetValue(id, out long followed) && followed == started)
             {
                 continue;
             }
-            found.Add((id, started));
+            room.Found.Add((id, started));
             if (!Lineages.TryGetValue((id, started), out bool ours))
             {
                 ours = DotnetProcesses.VariableOf(id, LineageVariable) == Lineage.Value;
@@ -541,15 +565,61 @@ internal static partial class Lifeline
             }
             if (ours)
             {
-                apart.Add(id);
+                room.Apart.Add(id);
             }
         }
-        foreach ((int, long) forgotten in Lineages.Keys.Where(key => !found.Contains(key)).ToList())
+        foreach ((int, long) key in Lineages.Keys)
+        {
+            if (!room.Found.Contains(key))
+            {
+                room.Forgotten.Add(key);
+            }
+        }
+        foreach ((int, long) forgotten in room.Forgotten)
         {
             Lineages.Remove(forgotten);
         }
-        return apart;
     }
+
+    /// <summary>What a look fills, kept from look to look (one runs at a time, <see cref="looking"/>), so a look that finds
+    /// nothing new makes nothing: it runs each second while Passenger has a child.</summary>
+    private sealed class LookRoom
+    {
+        public readonly List<int> Groups = [];
+
+        /// <summary>The processes told to the watchdog, by id, with their start.</summary>
+        public readonly Dictionary<int, long> Told = [];
+        public readonly HashSet<int> Gone = [];
+        public readonly HashSet<int> Grouped = [];
+
+        /// <summary>The processes with runtime files, as the system's listing found them.</summary>
+        public readonly List<(int Id, long Started)> Listed = [];
+
+        /// <summary>Those of them no group holds and the watchdog has not been told of.</summary>
+        public readonly HashSet<(int Id, long Started)> Found = [];
+
+        /// <summary>Those of them of this process's lineage.</summary>
+        public readonly List<int> Apart = [];
+        public readonly List<(int Id, long Started)> Forgotten = [];
+        public readonly List<RuntimeFiles> Come = [];
+        public readonly List<RuntimeFiles> Left = [];
+
+        public void Clear()
+        {
+            Groups.Clear();
+            Told.Clear();
+            Gone.Clear();
+            Grouped.Clear();
+            Listed.Clear();
+            Found.Clear();
+            Apart.Clear();
+            Forgotten.Clear();
+            Come.Clear();
+            Left.Clear();
+        }
+    }
+
+    private static readonly LookRoom Room = new();
 
     /// <summary>A process's runtime files, where the watchdog can be told them, a line each; null where they cannot be read.
     /// Read outside the gate, as a process's environment is a call into the system.</summary>
