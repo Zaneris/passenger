@@ -92,7 +92,7 @@ public sealed class MauiPreviewTests
         XamlPreview preview = Previewing(window, document);
         XamlPreviewPane pane = window.PreviewPaneOf(document)!;
         string ide = window.ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark ? "Dark" : "Light";
-        Assert.Equal(ide, (pane.ThemeChooser.SelectedItem as Words)?.English);
+        Assert.Equal(ide, Said(pane.ThemeChooser.SelectedItem));
 
         // The grid's padding is OnPlatform's: 20 above its first row on iOS alone.
         double Top() => preview.ElementAround(editor.Document.Snapshot.ToString().IndexOf("{Binding Owner.Name}", StringComparison.Ordinal))?.Box.Y ?? double.NaN;
@@ -120,7 +120,7 @@ public sealed class MauiPreviewTests
         Ui.WaitFor(() => next.Frame is not null, () => $"the next page's first frame ({next.Status} {next.Error})", FirstFrame);
         XamlPreviewPane nextPane = window.PreviewPaneOf(main)!;
         Assert.Equal("iOS", Said(nextPane.Platforms.SelectedItem));
-        Assert.Equal("Dark", (nextPane.ThemeChooser.SelectedItem as Words)?.English);
+        Assert.Equal("Dark", Said(nextPane.ThemeChooser.SelectedItem));
         Point below = new(next.FrameSize.Width / 2, next.FrameSize.Height - 20);
         Ui.WaitFor(() => Ground(nextPane, below) == dark, () => $"the next page dark as chosen, not {Ground(nextPane, below)}", Drawing);
         Assert.Equal("Desktop (1280 × 800)", Said(nextPane.Screens.Items.Last()));
