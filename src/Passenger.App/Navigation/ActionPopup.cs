@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Passenger.Core;
 using Passenger.Editor;
 
 namespace Passenger.App.Navigation;
@@ -40,21 +41,25 @@ public sealed class ActionPopup : SearchPopup<IdeAction>
         Show(found, NavigationWords.NoActionsMatch);
     }
 
-    /// <summary>An action's row: its title, greyed where it cannot run, its group, and its shortcuts at the right.</summary>
+    /// <summary>An action's row: its title, greyed where it cannot run with why in its tip, as a menu's item greyed says
+    /// it, its group, and its shortcuts at the right.</summary>
     protected override Control Row()
     {
         TextBlock title = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         TextBlock group = new() { Classes = { StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Wide, 0, 0, 0) };
         group.Classes.Add(StyleClasses.Muted);
         TextBlock keys = ListRow.DetailText();
-        DockPanel row = new() { Height = ListRow.Height, Margin = ListRow.Inset };
+        // Transparent so the pointer anywhere along the row meets its tip.
+        DockPanel row = new() { Height = ListRow.Height, Margin = ListRow.Inset, Background = Brushes.Transparent };
         row.Children.Add(keys);
         row.Children.Add(new ShrinkingRow { Children = { title, group } });
         return row.Showing<IdeAction>(action =>
         {
             ShownWords.Set(title, TextBlock.TextProperty, action.Title);
             // Listed, so it can be found, but greyed: it cannot run here.
-            title.Classes.Set(StyleClasses.Muted, !action.CanRun(context));
+            Words? why = actions.WhyNot(action.Id, context);
+            title.Classes.Set(StyleClasses.Muted, why is not null);
+            ShownWords.Set(row, ToolTip.TipProperty, why);
             ShownWords.Set(group, TextBlock.TextProperty, action.Group);
             ShownWords.Set(keys, TextBlock.TextProperty, actions.ShortcutsShown(action.Id));
         });

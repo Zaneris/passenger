@@ -32,6 +32,7 @@ public sealed class ActionsTests : IDisposable
         Flow.StepApart<ActionsTests>("a shortcut kept under a service actions former id runs the one action it is now", t => t.A_shortcut_kept_under_a_service_actions_former_id_runs_the_one_action_it_is_now());
         Flow.StepApart<ActionsTests>("a windows branch menu and breakpoint popup show the shortcuts its own keys run", t => t.A_windows_branch_menu_and_breakpoint_popup_show_the_shortcuts_its_own_keys_run());
         Flow.StepApart<ActionsTests>("the quit is named as the system names it and found in Find Action by Quit and by Exit", t => t.The_quit_is_named_as_the_system_names_it_and_found_in_Find_Action_by_Quit_and_by_Exit());
+        Flow.StepApart<ActionsTests>("an action Find Action greys says why in its rows tip", t => t.An_action_Find_Action_greys_says_why_in_its_rows_tip());
         Flow.StepApart<ActionsTests>("a key in Find Action allocates in German what it does in English", t => t.A_key_in_Find_Action_allocates_in_German_what_it_does_in_English());
         Flow.StepApart<ActionsTests>("Find Action finds a French title typed without its accents and lists German titles in German order",
             t => t.Find_Action_finds_a_French_title_typed_without_its_accents_and_lists_German_titles_in_German_order());
@@ -272,6 +273,40 @@ public sealed class ActionsTests : IDisposable
                 Assert.True(popup.Rows.Any(a => a.Id == AppActions.Exit), $"Find Action does not list {quit.Title} for '{asked}', only [{string.Join(", ", popup.Rows.Select(a => a.Title))}]");
                 Ui.Press(window, "ESCAPE");
             }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>A row Find Action greys says why in its tip as the pointer rests on it, as a greyed menu item does, where
+    /// it said so only once Enter ran it; a row that can run has no tip.</summary>
+    private void An_action_Find_Action_greys_says_why_in_its_rows_tip()
+    {
+        string notes = TestFolders.Write(folder, "Notes.txt", "one\ntwo\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.OpenFile(notes);
+            Ui.Settle();
+            ActionPopup popup = FindAction(window);
+            popup.Query = "split";
+            Ui.Settle();
+            string why = window.Actions.WhyNot(AppActions.Unsplit, window.Actions.Context())?.Shown
+                ?? throw new Xunit.Sdk.XunitException("Unsplit can run in a window with one editor, so nothing here is greyed");
+            Control RowOf(string id)
+            {
+                string title = window.Actions[id]!.Title.Shown;
+                ListBoxItem item = popup.GetVisualDescendants().OfType<ListBoxItem>().Single(i => i.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == title));
+                return item.GetVisualDescendants().OfType<DockPanel>().First();
+            }
+            Control unsplit = RowOf(AppActions.Unsplit);
+            Ui.Hover(unsplit);
+            Ui.WaitFor(() => ToolTip.GetIsOpen(unsplit), "the tip of Unsplit's row, greyed in Find Action");
+            Assert.True(Ui.TipWords(unsplit).Text == why, $"Find Action greys Unsplit with the tip '{Ui.TipWords(unsplit).Text}', where it cannot run because '{why}'");
+            Assert.True(ToolTip.GetTip(RowOf(AppActions.SplitRight)) is null, $"Find Action gives Split Right, which can run, the tip '{ToolTip.GetTip(RowOf(AppActions.SplitRight))}'");
+            Ui.Press(window, "ESCAPE");
         }
         finally
         {
