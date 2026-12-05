@@ -37,6 +37,8 @@ public sealed class HistoryTab : DockPanel
     private readonly ContentControl diffHost = new();
     private readonly EmptyState diffPlaceholder;
     private readonly ListBox? fileList;
+    private readonly Button revert;
+    private readonly Button? revertSelection;
     private readonly ConcurrentDictionary<string, string> texts = new(StringComparer.Ordinal);
     private readonly EventHandler onStoreChanged;
     private IReadOnlyList<HistoryEvent> events = [];
@@ -66,7 +68,7 @@ public sealed class HistoryTab : DockPanel
         list.SelectionChanged += (_, _) => IdeErrors.Observe(ShowAsync());
         ListMenus.Attach(list, () => Selected is null ? [] :
         [
-            ListMenus.Item(HistoryWords.RevertSelectedAndLater, () => IdeErrors.Observe(RevertAsync())),
+            ListMenus.Item(HistoryWords.RevertSelectedAndLater, () => IdeErrors.Observe(RevertAsync()), WhyNotRevert),
         ]);
         placeholder = new EmptyState();
         diffPlaceholder = new EmptyState(HistoryWords.SelectActivity);
@@ -74,7 +76,7 @@ public sealed class HistoryTab : DockPanel
 
         filter = SearchBox.Of(isFolder ? HistoryWords.SearchByFileName : HistoryWords.SearchByContent);
         TypedText.Hear(filter, () => IdeErrors.Observe(FilterAsync()));
-        Button revert = ToolButtons.Of(IconKeys.Rollback, HistoryWords.RevertSelectedAndLater, () => IdeErrors.Observe(RevertAsync()));
+        revert = ToolButtons.Of(IconKeys.Rollback, HistoryWords.RevertSelectedAndLater, () => IdeErrors.Observe(RevertAsync()));
         Border top = ToolBars.Top(ToolBars.Flow(filter, revert));
         ListFilter.Over(filter, list);
 
@@ -87,14 +89,19 @@ public sealed class HistoryTab : DockPanel
                 SelectionMode = SelectionMode.Multiple,
             };
             ReusedRows.Use(fileList, FileRow);
-            fileList.SelectionChanged += (_, _) => IdeErrors.Observe(ShowFileAsync());
+            fileList.SelectionChanged += (_, _) =>
+            {
+                Grey();
+                IdeErrors.Observe(ShowFileAsync());
+            };
             ListMenus.Attach(fileList, () => fileList.SelectedItems?.Count > 0 ? [ListMenus.Item(HistoryWords.RevertSelection, () => IdeErrors.Observe(RevertSelectionAsync()))] : []);
+            revertSelection = ToolButtons.Of(IconKeys.Rollback, HistoryWords.RevertSelection, () => IdeErrors.Observe(RevertSelectionAsync()));
             Border fileBar = ToolBars.Top(new StackPanel
             {
                 Orientation = Orientation.Horizontal,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(Gaps.Tight, 0),
-                Children = { ToolButtons.Of(IconKeys.Rollback, HistoryWords.RevertSelection, () => IdeErrors.Observe(RevertSelectionAsync())) },
+                Children = { revertSelection },
             });
             Grid split = new() { RowDefinitions = new RowDefinitions("*,1,2*") };
             DockPanel changes = new() { Children = { fileBar, fileList } };
@@ -105,6 +112,7 @@ public sealed class HistoryTab : DockPanel
             split.Children.Add(diffHost);
             right = split;
         }
+        Grey();
         Children.Add(top);
         Children.Add(new PaneSplit(new Panel { Children = { list, placeholder } }, right, "2*,1,5*"));
 
@@ -195,12 +203,31 @@ public sealed class HistoryTab : DockPanel
     /// the chosen row's change set.</summary>
     public Task RevertAsync()
     {
-        if (Selected is not { } row)
+        if (Selected is not { } row || WhyNotRevert is not null)
         {
             return Task.CompletedTask;
         }
         Words name = RevertName(row);
         return IsFolder ? host.Revert([.. files.Select(f => (f.Path, f.Then))], name) : host.Revert([(Path, row.Version)], name);
+    }
+
+    /// <summary>Why Revert Selected and Later Changes has nothing to put back: no change chosen, or a folder's files all
+    /// as they were before it; null where it puts files back.</summary>
+    public Words? WhyNotRevert => Selected is null ? Refusals.NoRowChosen
+        : IsFolder && files.Count == 0 ? Refusals.NothingToPutBack
+        : null;
+
+    /// <summary>Why Revert Selection has nothing to put back: none of the chosen change's files chosen; null where it does.</summary>
+    public Words? WhyNotRevertSelection => fileList?.SelectedItems is not { Count: > 0 } ? Refusals.NoRowChosen : null;
+
+    /// <summary>The revert buttons greyed, their tips saying why, while they would put nothing back.</summary>
+    private void Grey()
+    {
+        ToolButtons.Grey(revert, WhyNotRevert);
+        if (revertSelection is not null)
+        {
+            ToolButtons.Grey(revertSelection, WhyNotRevertSelection);
+        }
     }
 
     /// <summary>What Revert Selected and Later Changes names its activity: the row's label or time.</summary>
@@ -257,11 +284,13 @@ public sealed class HistoryTab : DockPanel
             {
                 fileList.ItemsSource = files;
             }
+            Grey();
             ShowNothing(HistoryWords.SelectActivity);
             return;
         }
         if (!IsFolder)
         {
+            Grey();
             await ShowDiffAsync(row.Set, Path, row.Version, Before(row));
             return;
         }
@@ -276,6 +305,7 @@ public sealed class HistoryTab : DockPanel
         string? chosen = (fileList!.SelectedItem as HistoryDifference)?.Path;
         files = found;
         fileList.ItemsSource = files;
+        Grey();
         if (files.Count == 0)
         {
             ShowNothing(HistoryWords.NoChanges);

@@ -1172,6 +1172,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">请先选择一行</target>
         <note>Delete Rows with no row chosen in a table that may change.</note>
       </trans-unit>
+      <trans-unit id="NothingToPutBack">
+        <source>Every file is as it was then: nothing to put back</source>
+        <target state="translated" state-qualifier="leveraged-mt">每个文件都与当时相同：没有可还原的内容</target>
+        <note>Local History's Revert Selected and Later Changes on a folder's change set whose files are all now as they were before it.</note>
+      </trans-unit>
       <trans-unit id="UnderWay">
         <source>Already under way</source>
         <target state="translated" state-qualifier="leveraged-mt">已在进行中</target>

@@ -941,6 +941,10 @@ The databases its files name</value>
     <value>Choose a row first</value>
     <comment>Delete Rows with no row chosen in a table that may change.</comment>
   </data>
+  <data name="NothingToPutBack" xml:space="preserve">
+    <value>Every file is as it was then: nothing to put back</value>
+    <comment>Local History's Revert Selected and Later Changes on a folder's change set whose files are all now as they were before it.</comment>
+  </data>
   <data name="UnderWay" xml:space="preserve">
     <value>Already under way</value>
     <comment>Why a button is greyed while what it does runs already (Connect while connecting, Refresh while refreshing), after its name in its tip: "Refresh: Already under way".</comment>
