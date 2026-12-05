@@ -535,7 +535,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     [McpServerTool(Name = McpTools.SymbolInfo, Title = "What a symbol is", ReadOnly = true), Description(
         "What the symbol at a position is, as the hover card says: its declaration and documentation (a JSON property's " +
         "schema), in C# its documentation id too, by symbol every symbol the name names; in XAML the type, property, event, resource or element a name is; in an MSBuild file what the evaluation " +
-        "makes of a name (a property's value and where it was set, an item's items, a target, an import's files).")]
+        "makes of a name (a property's value and where it was set, an item's items, a target, an import's files); in an .editorconfig, " +
+        ".gitattributes or .gitignore what a key, attribute or line does.")]
     public Task<string> SymbolInfo(string? path = null, int? line = null, int? column = null, string? symbol = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
         if (symbol is not null && path is null && line is null && column is null)
@@ -566,7 +567,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         "the C# or XAML declaring a type, property, event, resource or element, a theme's XAML by Source Link; package.json's dependencies and npm " +
         "run scripts; a compose file's build (Dockerfile, project), names, variables (.env) and env_files; Aspire's AddProject, " +
         "AddCSharpApp and AddDotnetProject and the resource names a service reads; an MSBuild file's properties (where set, the one in force first), item types, " +
-        "targets, imports and SDKs.")]
+        "targets, imports and SDKs; an .editorconfig section's glob, the files it matches.")]
     public Task<IReadOnlyList<Place>> Definition(string? path = null, int? line = null, int? column = null, string? symbol = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
         CodePlace at = await AskedAt(path, line, column, symbol, cancel);
@@ -586,7 +587,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         if (declared is { Page: { } page })
         {
-            throw new InvalidOperationException($"{declared.None.English} is declared on its registry, not in the folder: its page is {page}");
+            throw new InvalidOperationException($"Declared outside the folder, on a page Go to Declaration opens. {AssistWords.PageOf(declared.None, Core.Words.Verbatim(page.ToString())).English}");
         }
         if (declared is null || declared.Places.Count == 0 && declared.None == Refusals.NoDeclaration)
         {
@@ -634,6 +635,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 throw Lacks(served, "Find Usages", MSBuildHas);
             case GodotServed:
                 throw Lacks(served, "Find Usages", GodotHas);
+            case ConfigServed:
+                throw Lacks(served, "Find Usages", ConfigHas);
             case ScriptServed script:
                 script.Web.AskServer?.Invoke();
                 throw new InvalidOperationException($"No member or local of a script is at {place} as Passenger reads the project's scripts, and no Godot server serves "
@@ -988,6 +991,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 throw Lacks(served, "Rename", MSBuildHas);
             case ShaderServed:
                 throw Lacks(served, "Rename", ShaderHas);
+            case ConfigServed:
+                throw Lacks(served, "Rename", ConfigHas);
             case FeatureServed feature:
                 throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"No step one step definition binds is at {Relative(feature.Document.Path)}:{at.Line}:{at.Column}"));
             case ScriptServed script:
@@ -1102,6 +1107,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 throw new InvalidOperationException(SceneFixesHere);
             case ShaderServed:
                 throw Lacks(served, "fixes or refactorings", ShaderHas);
+            case ConfigServed:
+                throw Lacks(served, "fixes or refactorings", ConfigHas);
             case FeatureServed feature:
                 listed = [.. (await window.Assist.OwnFixesAsync(feature.Document, Offset(feature.Document, line, column))).Select(f => (f.Title.English, $"{f.Title.English} [quickfix]"))];
                 break;
@@ -1162,6 +1169,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 throw new InvalidOperationException(SceneFixesHere);
             case ShaderServed:
                 throw Lacks(served, "fixes or refactorings", ShaderHas);
+            case ConfigServed:
+                throw Lacks(served, "fixes or refactorings", ConfigHas);
             case FeatureServed feature:
                 IReadOnlyList<EditorFix> stepFixes = await window.Assist.OwnFixesAsync(feature.Document, Offset(feature.Document, line, column));
                 return await ApplyOwnFix(feature.Document, stepFixes.FirstOrDefault(f => f.Title.English == title)
@@ -1314,7 +1323,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         else
         {
             Served file = await Serve(path, cancel);
-            ServerServed served = file as ServerServed ?? throw Lacks(file, "Reformat Code", file switch { GodotServed => GodotHas, ShaderServed => ShaderHas, _ => MSBuildHas });
+            ServerServed served = file as ServerServed ?? throw Lacks(file, "Reformat Code", file switch { GodotServed => GodotHas, ShaderServed => ShaderHas, ConfigServed => ConfigHas, _ => MSBuildHas });
             (document, lsp) = (served.Document, served.Lsp);
         }
         CSharp.CodeActions.Reformatted done = await window.Assist.Actions.ReformatAsync(document, null, () => lsp)
@@ -1593,6 +1602,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 return MSBuildOutline(msbuild);
             case GodotServed scene:
                 return await SceneOutline(scene, cancel);
+            case ConfigServed:
+                throw Lacks(served, "File Structure", ConfigHas);
             case ShaderServed shader:
                 return CSharp.GodotShaderAssist.Outline(shader.Document.Text.Snapshot.ToString()) is { Count: > 0 } declared
                     ? string.Join('\n', declared.Select(d => string.Create(CultureInfo.InvariantCulture, $"{d.Written} ({d.Kind}, line {d.Line})"))) : "Nothing is declared in this file";

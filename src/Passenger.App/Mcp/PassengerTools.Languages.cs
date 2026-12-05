@@ -14,8 +14,9 @@ namespace Passenger.App.Mcp;
 
 /// <summary>The code tools for a file of any language Passenger serves, each through that language's own service as the
 /// window's commands go: C# and Razor through Roslyn's server, XAML (Avalonia's and WPF's) through Passenger's own, the web
-/// languages through their servers with ESLint and Prettier, MSBuild files through their project's evaluation. What a
-/// language lacks is said plainly, naming the language.</summary>
+/// languages through their servers with ESLint and Prettier, MSBuild files through their project's evaluation, an
+/// .editorconfig, .gitattributes or .gitignore through Passenger's own reading of it. What a language lacks is said
+/// plainly, naming the language.</summary>
 public sealed partial class PassengerTools
 {
     /// <summary>A file and the service that answers for it.</summary>
@@ -46,6 +47,10 @@ public sealed partial class PassengerTools
     /// <summary>A GDScript no Godot server serves, which Passenger's own reading answers for (<see cref="WebDocument.AskServer"/>).</summary>
     private sealed record ScriptServed(OpenDocument Document, WebDocument Web) : Served(Document, "GDScript");
 
+    /// <summary>An .editorconfig, .gitattributes or .gitignore, which Passenger's own reading answers for (<see
+    /// cref="CodeAssist.IsConfigFile"/>): the hover and Go to Declaration the window has in it.</summary>
+    private sealed record ConfigServed(OpenDocument Document, string Language) : Served(Document, Language);
+
     /// <summary>What a tool says of a language that has no such command: plainly, naming the language and what it has instead.</summary>
     private static InvalidOperationException Lacks(Served served, string command, string instead) =>
         new($"{served.Language} files have no {command} in Passenger, so {Path.GetFileName(served.Document.Path)} has none: {instead}");
@@ -59,6 +64,10 @@ public sealed partial class PassengerTools
 
     private const string FeatureHas = "definition goes from a step to its step definition and from a header to its hooks; usages lists a step's "
         + "definition's steps; rename renames a step; code_actions defines a missing step; format lays the file out; outline gives its scenarios";
+
+    private const string ConfigHas = "symbol_info says what an .editorconfig's key, value or section, a .gitattributes' attribute or value, or a "
+        + ".gitignore's line does; definition goes from an .editorconfig section to the files its glob matches and from a diagnostic's key to its "
+        + "page; diagnostics gives its marks";
 
     private const string GodotHas = "definition goes from a res:// path or ExtResource to its file, from a node path to its node, and from a "
         + "connection's method or signal to its code; rename renames a node's name in its scenes and the code's GetNode paths; outline gives its nodes";
@@ -86,6 +95,17 @@ public sealed partial class PassengerTools
         if (Session.MSBuild.For(document) is { } msbuild)
         {
             return new MSBuildServed(document, msbuild);
+        }
+        if (CodeAssist.IsConfigFile(document))
+        {
+            // Read against the repository, and an .editorconfig against the folder's files and what Roslyn's server reads too.
+            await Session.Vcs.Opened;
+            if (document.Language == Languages.Language.EditorConfig)
+            {
+                await Until(() => !Session.Index.IsWalking, IndexLimit, cancel);
+                await CSharpLoaded(cancel);
+            }
+            return new ConfigServed(document, Languages.Language.ForPath(document.Path) == Languages.Language.Ignore ? "Git Ignore" : LanguageOf(document));
         }
         // A GDScript is Passenger's own reading's where no Godot server serves it: one is asked for only by what that can't answer.
         if (Session.Web?.For(document) is { Kind: WebServerKind.GDScript, Lsp: null } script)
@@ -129,7 +149,7 @@ public sealed partial class PassengerTools
             return new ServerServed(document, document.Language.Name, lsp);
         }
         throw new InvalidOperationException($"Passenger has no code help for {LanguageOf(document)} files such as {name}: the code tools answer C#, Razor, "
-            + "XAML, JavaScript, TypeScript, HTML, CSS, SCSS, Less, JSON, YAML, Dockerfiles, MSBuild files, Gherkin's .feature files and Godot's scenes and shaders");
+            + "XAML, JavaScript, TypeScript, HTML, CSS, SCSS, Less, JSON, YAML, Dockerfiles, MSBuild files, Gherkin's .feature files, Godot's scenes and shaders, and .editorconfig, .gitattributes and .gitignore files");
     }
 
     /// <summary>An MSBuild file's elements, indented, each with its line: a property or metadata with its value as written,

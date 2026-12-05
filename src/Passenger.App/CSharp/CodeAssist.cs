@@ -1031,8 +1031,7 @@ public sealed class CodeAssist
             {
                 // .http requests, Godot scenes' paths, shaders' names, features' steps and an .editorconfig's keys are read with no language server.
                 WhyNot = action => (http && this.context.Languages.Http.IsHttpFile(action.File) || godot && IsGodotScene(action.File)
-                    || config && action.File is { } own && (own.Language == Passenger.Languages.Language.EditorConfig || own.Language == Passenger.Languages.Language.GitAttributes
-                        || GitIgnoreAssist.IsGitIgnore(own.Path))
+                    || config && action.File is { } own && IsConfigFile(own)
                     || shader && action.File is { } file && GodotFileKinds.IsShader(file.Path)
                     || gherkin && action.File is { } feature && Passenger.App.Bdd.FeatureChecks.IsFeature(feature.Path) ? null
                     : gdscript && CodeActions.IsGDScript(action.File) ? action.ReadOnlyWhy
@@ -1100,6 +1099,10 @@ public sealed class CodeAssist
     public Words? WhyNotRename(ActionContext context) =>
         (IsGodotScene(context.File) || context.File is { } file && Passenger.App.Bdd.FeatureChecks.IsFeature(file.Path) ? null : WhyNot(context, server: true, xaml: true))
             ?? context.ReadOnlyWhy;
+
+    /// <summary>Whether a file is an .editorconfig, a .gitattributes or a .gitignore, which Passenger reads itself.</summary>
+    internal static bool IsConfigFile(OpenDocument file) =>
+        file.Language == Passenger.Languages.Language.EditorConfig || file.Language == Passenger.Languages.Language.GitAttributes || GitIgnoreAssist.IsGitIgnore(file.Path);
 
     /// <summary>Whether a file is a text scene or resource of a Godot project, which Passenger reads itself.</summary>
     private bool IsGodotScene(OpenDocument? file) =>
