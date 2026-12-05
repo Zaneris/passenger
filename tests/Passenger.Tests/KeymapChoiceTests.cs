@@ -49,8 +49,8 @@ public sealed class KeymapChoiceTests : IDisposable
     /// <summary>A keymap chosen in Settings (VS Code's, IntelliJ IDEA's, Emacs's) runs its keys in the editor and the IDE and is
     /// kept after a restart, shortcuts set over it stay with it until Reset, each keymap's keys are those its source
     /// resolves them to (Passenger's own, for actions Rider has none of, no other action's), the menus name them, and the
-    /// mouse's gestures are the keymap's, one added in Settings saying its conflict and kept, as a double Shift recorded runs
-    /// its action.</summary>
+    /// mouse's gestures are the keymap's (a plain middle press's unless Settings makes it autoscroll), one added in Settings
+    /// saying its conflict and kept, as a double Shift recorded runs its action.</summary>
     [AvaloniaFact]
     public void A_keymap_chosen_runs_its_keys_everywhere_names_them_and_is_kept()
     {
@@ -63,6 +63,7 @@ public sealed class KeymapChoiceTests : IDisposable
         Flow.StepApart<KeymapChoiceTests>("every keymap's keys are those Rider's keymap resolves them to but where a difference says why", t => t.Every_keymaps_keys_are_those_Riders_keymap_resolves_them_to_but_where_a_difference_says_why());
         Flow.StepApart<KeymapChoiceTests>("the menus and the tool windows' buttons name the chosen keymap's keys", t => t.The_menus_and_the_tool_windows_buttons_name_the_chosen_keymaps_keys());
         Flow.StepApart<KeymapChoiceTests>("the mouse's caret and column gestures are the keymap's in force", t => t.The_mouses_caret_and_column_gestures_are_the_keymaps_in_force());
+        Flow.StepApart<AutoscrollTests>("a middle press autoscrolls only where Settings says and ends on a click a key or the keys going elsewhere", t => t.A_middle_press_autoscrolls_only_where_Settings_says_and_ends_on_a_click_a_key_or_the_keys_going_elsewhere());
         Flow.StepApart<MouseShortcutSettingsTests>("a mouse shortcut added in Settings says its conflict first runs its action and is kept after a restart", t => t.A_mouse_shortcut_added_in_Settings_says_its_conflict_first_runs_its_action_and_is_kept_after_a_restart());
         Flow.StepApart<MouseShortcutSettingsTests>("a settings json of keys alone keeps the keymap's gestures for the actions it names", t => t.A_settings_json_of_keys_alone_keeps_the_keymaps_gestures_for_the_actions_it_names());
         Flow.StepApart<KeymapTests>("a double tap recorded runs its action a double Shift or Ctrl opens its popup but two capitals or a Ctrl held for a shortcut do not", t => t.A_double_tap_recorded_runs_its_action_a_double_Shift_or_Ctrl_opens_its_popup_but_two_capitals_or_a_Ctrl_held_for_a_shortcut_do_not());

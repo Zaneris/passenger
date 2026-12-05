@@ -302,6 +302,7 @@ public partial class MainWindow
         editor.TabStepsOverClosers = with.TabStepsOverClosers;
         editor.WrapIndent = with.SoftWrapIndent;
         editor.ZoomsWithWheel = with.WheelZoom;
+        editor.MiddleClickScrolls = with.MiddleClick == MiddleClick.Autoscroll;
         editor.InvalidateVisual();
     }
 }

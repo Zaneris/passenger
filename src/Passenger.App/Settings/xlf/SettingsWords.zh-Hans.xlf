@@ -1232,6 +1232,16 @@
         <target state="translated" state-qualifier="leveraged-mt">鼠标滚轮</target>
         <note>The mouse wheel, as a gesture's words name it beside the keys held with it.</note>
       </trans-unit>
+      <trans-unit id="MiddleClickLabel">
+        <source>Middle click</source>
+        <target state="translated" state-qualifier="leveraged-mt">中键单击</target>
+        <note>Settings row label: MiddleClick, what a press of the mouse's middle button (often its wheel) does on the editor's text.</note>
+      </trans-unit>
+      <trans-unit id="MiddleClickNote">
+        <source>Autoscroll marks where you press and scrolls the text toward the pointer, faster the farther it goes, until a click or a key; held and dragged, until you let go. A middle click with a modifier key held does what the keymap gives it either way.</source>
+        <target state="translated" state-qualifier="leveraged-mt">自动滚动会标记您按下的位置，并将文本向指针方向滚动，指针离得越远滚动越快，直到单击或按键；按住并拖动时，直到您松开。按住修饰键的中键单击始终执行键盘映射为其指定的操作。</target>
+        <note>Settings row note: MiddleClick.</note>
+      </trans-unit>
       <trans-unit id="ReformatOnSaveNote">
         <source>{save} and {saveAll} reformat each changed file first, as Reformat Code does, as one undoable edit; autosave never does. A web file whose folder names Oxfmt or Biome is laid out by it, one Prettier's Run on save covers otherwise by Prettier alone, and GDScript's own Reformat on save ({page}) turns this on for scripts alone.</source>
         <target state="translated" state-qualifier="leveraged-mt">“{save}”和“{saveAll}”会先重新格式化每个已更改的文件（与“重新格式化代码”相同），作为一次可撤消的编辑；自动保存从不这样做。文件夹指定了 Oxfmt 或 Biome 的 Web 文件由其排版；否则，Prettier 的“保存时运行”所涵盖的文件只由 Prettier 排版；GDScript 自己的“保存时重新格式化”（{page}）只对脚本开启此功能。</target>
@@ -1686,6 +1696,11 @@
         <source>zoom font size mouse wheel scroll ctrl control command cmd</source>
         <target state="translated" state-qualifier="leveraged-mt">缩放 字号 鼠标滚轮 滚轮 滚动</target>
         <note>Settings' search: the words that find the row “Change font size with {keys}”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="MiddleClickWords">
+        <source>middle click mouse button autoscroll auto scroll pan go to declaration column selection gesture</source>
+        <target state="translated" state-qualifier="leveraged-mt">中键单击 中键 鼠标 自动滚动 滚动 平移 转到声明 列选择 手势 middle click autoscroll</target>
+        <note>Settings' search: the words that find the row “Middle click”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ReformatOnSaveWords">
         <source>save actions on save format on save reformat code formatting layout c# xaml</source>
@@ -2201,6 +2216,16 @@
         <source>Every window</source>
         <target state="translated" state-qualifier="leveraged-mt">每个窗口</target>
         <note>Settings | Confirm before closing: the name of the choice EveryWindow.</note>
+      </trans-unit>
+      <trans-unit id="MiddleClickGestureChoice">
+        <source>Keymap's gesture</source>
+        <target state="translated" state-qualifier="leveraged-mt">键盘映射的手势</target>
+        <note>Settings | Middle click: the name of the choice Gesture, doing what the keymap gives a middle click (Go to Declaration, a column's drag).</note>
+      </trans-unit>
+      <trans-unit id="MiddleClickAutoscrollChoice">
+        <source>Autoscroll</source>
+        <target state="translated" state-qualifier="leveraged-mt">自动滚动</target>
+        <note>Settings | Middle click: the name of the choice Autoscroll, the text scrolling toward the pointer until a click or a key.</note>
       </trans-unit>
       <trans-unit id="CSharpFormatterPassengerChoice">
         <source>Passenger's own</source>
