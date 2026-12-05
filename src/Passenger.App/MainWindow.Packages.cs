@@ -156,7 +156,8 @@ public partial class MainWindow
     }
 
     /// <summary>A project's restore read off the window's thread for the Explorer, whose packages then open to the packages
-    /// each brings (<see cref="Explorer.ExplorerTree.ShowRestored"/>); never a restore of its own.</summary>
+    /// each brings (<see cref="Explorer.ExplorerTree.ShowRestored"/>), never inside the load of the rows that asked for it;
+    /// never a restore of its own.</summary>
     private async Task ShowRestoredAsync(string project)
     {
         ProjectSession at = session;
@@ -164,7 +165,10 @@ public partial class MainWindow
         {
             return;
         }
-        RestoredVersions read = await BackgroundWork.Run(() => at.Packages.RestoredSince(model));
+        // Held until the rows show it, landing on a turn of its own: a read done before its await would land inside the load that asked.
+        using IDisposable showing = BackgroundWork.Scope();
+        RestoredVersions read = await BackgroundWork.Run(() => at.Packages.RestoredSince(model))
+            .ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.ForceYielding);
         if (session == at)
         {
             Explorer.Tree.ShowRestored(project, read);

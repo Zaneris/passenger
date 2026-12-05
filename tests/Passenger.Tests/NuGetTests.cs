@@ -519,7 +519,7 @@ public sealed class NuGetTests : IDisposable
         List<ExplorerNode> referenced = OpenedRow(window, dependencies);
         ExplorerNode charts = referenced.Single(r => r.Name == Charts);
         Assert.True(referenced.Single(r => r.Name == Id) is { Detail.English: "1.1.0", HasChildren: false } && charts.HasChildren,
-            $"Lib's packages are [{string.Join(", ", referenced.Select(r => $"{r.Name} {r.Detail}{(r.HasChildren ? " >" : "")}"))}], where {Charts} opens to what it brings");
+            $"Lib's packages are [{string.Join(", ", referenced.Select(r => $"{r.Name} {r.Detail}{(r.HasChildren ? " >" : "")}"))}], where {Charts} opens to what it brings: {Shown(window, dependencies, owner, Charts)}");
         List<ExplorerNode> brought = OpenedRow(window, charts);
         Assert.Equal([(Drawing, "1.0.0", true), (Id, "1.1.0 · asked ≥ 1.0.0", false)], brought.Select(r => (r.Name, r.Detail?.English, r.HasChildren)));
         Assert.Equal($"{Charts} asks for 1.0.0 or later; the restore resolved 1.1.0", brought[1].Tip?.English);
@@ -534,6 +534,17 @@ public sealed class NuGetTests : IDisposable
         Assert.True(window.ExplorerView.Tree.Rows.Where(r => r.Name is Charts or Drawing).All(r => r.IsExpanded),
             $"Reading the restore again closed {Charts} or {Drawing}");
         window.Close();
+    }
+
+    /// <summary>What the Explorer shows of a project's Dependencies a test opened, for a failure's words: whether its rows are
+    /// still the tree's, how a package's row stands there now, whether the tree read the project's restore, and the IDE's errors.</summary>
+    private static string Shown(MainWindow window, ExplorerNode dependencies, string owner, string package)
+    {
+        IReadOnlyList<ExplorerNode> rows = window.ExplorerView.Tree.Rows;
+        ExplorerNode? now = rows.FirstOrDefault(r => r.Kind == NodeKind.Package && r.Name == package && r.Owner == owner);
+        return $"the tree {(rows.Contains(dependencies) ? "still shows" : "no longer shows")} the Dependencies row opened, its {package} row now "
+            + $"{(now is null ? "not shown" : now.HasChildren ? "opening to what it brings" : "opening to nothing")}, the project's restore "
+            + $"{(window.ExplorerView.Tree.RestoresShown.Contains(owner) ? "read" : "never read")}, IDE errors [{string.Join("; ", IdeErrors.Errors.Select(e => e.Message))}]";
     }
 
     /// <summary>An Explorer row opened as a person opens it, chosen then Right, and the rows under it.</summary>
