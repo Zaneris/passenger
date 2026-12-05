@@ -15,13 +15,15 @@ it reaches, in the same change.
    *vosotros* forms.
 4. **How the reader is addressed:** German *du*, written lowercase (*du*, *dein*, *dir*), as German developers write to
    one another, French *vous*, Spanish *usted*, Italian impersonal (*tu* only where a sentence must address the reader,
-   never *Lei*), Portuguese *você*, Chinese 你, Hindi आप, Punjabi ਤੁਸੀਂ.
+   never *Lei*), Portuguese *você*, Chinese 你, Hindi आप, Punjabi ਤੁਸੀਂ, and Japanese none (never あなた), its sentences
+   polite (です/ます) as Microsoft's Japanese is.
 5. **DB Deck**, Passenger's database tool window, is "DB" as the language's usual short form for database and "Deck" as
    a ship's deck: DB-Deck (de), Pont BDD (fr, as *BD* reads as comics), Cubierta BD (es), Ponte DB (it), Convés BD (pt),
-   数据库甲板 (zh-Hans), DB डेक (hi), DB ਡੈੱਕ (pa). The same words wherever DB Deck is named.
+   数据库甲板 (zh-Hans), DB डेक (hi), DB ਡੈੱਕ (pa), DB デッキ (ja). The same words wherever DB Deck is named.
 6. **Step back debugging**, what Record Calls and Step Back make, is never called historical debugging in any
    language: never *verlaufsbezogenes Debuggen* or *Verlaufsdebugging* (de), *débogage historique* (fr), *depuración
-   histórica* (es), *debug cronologico* (it), *depuração histórica* (pt), 历史调试 (zh-Hans). Its words are in each
+   histórica* (es), *debug cronologico* (it), *depuração histórica* (pt), 历史调试 (zh-Hans), 履歴デバッグ (ja, Visual
+   Studio's name for IntelliTrace's): it is ステップ バック デバッグ. Its words are in each
    glossary. In French it is *débogage à rebours*, and Step Back and Step Forward are *Reculer d’un pas* and *Avancer
    d’un pas*, verbs as the other actions: in *pas en arrière* a reader takes *pas* for a negation first.
 7. **Hindi and Punjabi developer terms** are the English word written in Devanagari or Gurmukhi as the language's
@@ -29,16 +31,18 @@ it reaches, in the same change.
    *त्रुटि*) and product names, code and acronyms in Latin letters: never Latin letters for every technical word, and
    never a Sanskrit coinage a developer would not recognize (*समाधान* for solution, *विराम बिंदु* for breakpoint).
 8. **Hot Reload** takes Microsoft's own name in each language: kept as Hot Reload in German, Hindi and Punjabi;
-   *rechargement à chaud*, *Recarga activa*, *Ricaricamento rapido*, *Recarga Dinâmica* and 热重载 in the others.
+   *rechargement à chaud*, *Recarga activa*, *Ricaricamento rapido*, *Recarga Dinâmica*, 热重载 and ホット リロード in the
+   others.
 9. **Where Visual Studio's word and developers' word differ**, Visual Studio's, except Git's commands and terms where it
    translates them at length or against all use, which keep the word that language's developers use: Spanish *hacer
    rebase*, *stash*, *cherry-pick*; French *dépôt* for repository, and *push*, *pull* and *fetch* as Visual Studio's French Git window shows them; Italian and Portuguese Git words after Visual Studio's
-   verb (*Esegui il push*, *Efetuar Push*). Each glossary's Git rows decide.
+   verb (*Esegui il push*, *Efetuar Push*); Japanese Visual Studio's katakana (プッシュ, フェッチ, リベース, スタッシュ),
+   which its developers say too. Each glossary's Git rows decide.
 10. **French and Italian apostrophes** are typographic, ’ (U+2019) in *l’application*, *dell’app*, as their typography
     writes them; it also never quotes a message's braces, where a straight `'` before `{` must be doubled.
 11. **Passenger** is never translated, nor declined where the language can avoid it (German *von Passenger* rather than
     an inflected form).
 12. **Languages' names** in Settings are the Unicode CLDR's, each in itself and in the language read now, its first
-    letter a capital where CLDR's list style gives one (*Français — Französisch*).
+    letter a capital where CLDR's list style gives one (*Français — Französisch*); Japanese is *日本語*.
 13. A word one column past the 140% bound may stay where the shorter one would read less naturally and the place has
     room: Punjabi's Undo is ਅਣਕੀਤਾ ਕਰੋ, as it shows in the Edit menu and tips.

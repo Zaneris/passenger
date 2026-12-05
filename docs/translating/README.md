@@ -1,7 +1,7 @@
 # Translating Passenger
 
-Passenger is read in English and in eight more languages: German (`de`), French (`fr`), Spanish (`es`), Italian (`it`),
-Hindi (`hi`), Punjabi (`pa`), Simplified Chinese (`zh-Hans`) and Brazilian Portuguese (`pt`). Their first translations
+Passenger is read in English and in nine more languages: German (`de`), French (`fr`), Spanish (`es`), Italian (`it`),
+Hindi (`hi`), Punjabi (`pa`), Simplified Chinese (`zh-Hans`), Japanese (`ja`) and Brazilian Portuguese (`pt`). Their first translations
 were made by machine and are marked so, for people who speak each language to make better. This guide is how a
 translation is written, so every language reads the same way and every change builds. Beside it:
 
@@ -28,7 +28,7 @@ order, with the English as `<source>`, the translation as `<target>` and the com
 As Passenger builds, each XLIFF file becomes a satellite resource of its language, taking the target of every unit not
 marked `new`. Passenger then shows a key in the language a person chose in Settings | General | Language (or by
 `--language`), or in English where that language has no translation of it. A region's language reaches its language by
-.NET's chain (fr-CA reaches fr, pt-PT and pt-BR reach pt, zh-CN and zh-SG reach zh-Hans), never across a change of
+.NET's chain (fr-CA reaches fr, pt-PT and pt-BR reach pt, zh-CN and zh-SG reach zh-Hans, ja-JP reaches ja), never across a change of
 script (zh-TW reaches no zh-Hans).
 
 The same words also describe Passenger outside its window: `src/Passenger.App/DesktopWords.resx` names it in the Linux
