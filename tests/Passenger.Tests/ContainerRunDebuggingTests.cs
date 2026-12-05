@@ -537,8 +537,9 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Tools 
     }
 
     /// <summary>Under Debug, an edit applied to web, whose runtime lets no debugger go once Hot Reload has changed its code:
-    /// the Debug window's Detach is refused saying why, web answering with the edit still, and the status bar's way on, Run
-    /// Service without Debugger, restarts web, which answers as built and takes the debugger again.</summary>
+    /// the Debug window's Detach greys, its tip saying why, Find Action's Detach is refused saying so, web answering with the
+    /// edit still, and the status bar's way on, Run Service without Debugger, restarts web, which answers as built and takes
+    /// the debugger again.</summary>
     private void Detach_of_a_service_Hot_Reload_changed_is_refused_saying_why_and_Run_Service_without_Debugger_restarts_it()
     {
         Assert.SkipWhen(tools.WhyNot is not null, tools.WhyNot ?? string.Empty);
@@ -564,8 +565,17 @@ public sealed class ContainerRunDebuggingTests(ContainerRunDebuggingTests.Tools 
             Chosen(window, web);
             window.ShowToolWindow(ToolWindowIds.Debug);
             Ui.Settle();
-            Ui.Click(window.DebugWindow.GetVisualDescendants().OfType<Avalonia.Controls.Button>().Single(b => ActionTips.ActionOf(b) == AppActions.Detach));
-            Assert.Equal(DebugController.LetsNoDebuggerGo("web").Shown, window.Status);
+            string why = DebugController.LetsNoDebuggerGo("web").Shown;
+            Avalonia.Controls.Button detach = window.DebugWindow.GetVisualDescendants().OfType<Avalonia.Controls.Button>().Single(b => ActionTips.ActionOf(b) == AppActions.Detach);
+            Assert.True(!detach.IsEnabled && Avalonia.Controls.ToolTip.GetTip(detach) is string tip && tip.EndsWith(why, StringComparison.Ordinal),
+                $"The Debug window's Detach is {(detach.IsEnabled ? "enabled" : "greyed")} saying {Avalonia.Controls.ToolTip.GetTip(detach) ?? "nothing"}, where it greys saying {why}");
+            // Find Action, the keys' way to Detach, says why in the status bar with the way on.
+            Ui.Run(window, AppActions.FindAction);
+            window.KeyTextInput(ActionTitles.Detach.Shown);
+            Ui.Settle();
+            Assert.Equal(AppActions.Detach, Assert.IsType<Passenger.App.Navigation.ActionPopup>(window.Popup).Rows[0].Id);
+            Ui.Press(window, "ENTER");
+            Assert.Equal(why, window.Status);
             Assert.Equal("restart web without the debugger", window.StatusPlace?.Name.English);
             Assert.True(web.IsLive, "Detach, refused, ended web's session");
             Assert.Equal("web 2", Ui.Await(Get(port), "web's answer after Detach was refused, which a held program never gives", TimeSpan.FromMinutes(1)));
