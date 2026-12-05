@@ -912,7 +912,8 @@ public sealed class CodeAssist
             Menus = [new("Code", 0, 1)],
         });
         // Generate: the server's actions that write code for the type (constructors, equality, members, overrides).
-        Code(AppActions.Generate, ActionTitles.Generate, context => IdeErrors.Observe(actions.ShowFixes(AppActions.Generate, a => RoslynNames.Generate.Any(w => a.Title.StartsWith(w, StringComparison.Ordinal)), ActionTitles.Generate.TrimmedEnd('…'))),
+        Code(AppActions.Generate, ActionTitles.Generate, context => IdeErrors.Observe(actions.ShowFixes(AppActions.Generate, a => RoslynNames.Generate.Any(w => a.Title.StartsWith(w, StringComparison.Ordinal)), ActionTitles.Generate.TrimmedEnd('…'),
+            none: AssistWords.NothingToGenerateHere)),
             new("Code", 0, 2), writes: true);
         Code(AppActions.SurroundWith, ActionTitles.SurroundWith, _ => completion.ShowSurround(), new("Code", 0, 3), server: false, syntax: true, markup: true, writes: true);
         // A file the folder's formatter lays out (Prettier, Oxfmt, Biome), a GDScript, a .feature, a SQL and an XML file need no language server.

@@ -316,10 +316,6 @@
     <value>The environment of {file} whose variables the requests use</value>
     <comment>The environment list's tip; {file} is http-client.env.json.</comment>
   </data>
-  <data name="ReadAgain" xml:space="preserve">
-    <value>Read the .http files again</value>
-    <comment>The Endpoints window's button reading the files again.</comment>
-  </data>
   <data name="Environment" xml:space="preserve">
     <value>Environment</value>
     <comment>The environment list's label.</comment>

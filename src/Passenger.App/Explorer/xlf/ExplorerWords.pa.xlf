@@ -7,11 +7,6 @@
         <target state="translated" state-qualifier="leveraged-mt">ਫ਼ਾਈਲਾਂ ਫਿਲਟਰ ਕਰੋ</target>
         <note>The Explorer's filter field.</note>
       </trans-unit>
-      <trans-unit id="SwitchView">
-        <source>Switch between the solution and the files on disk</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸੋਲਿਊਸ਼ਨ ਅਤੇ ਡਿਸਕ ਦੀਆਂ ਫ਼ਾਈਲਾਂ ਵਿਚਕਾਰ ਬਦਲੋ</target>
-        <note>The tip of the Explorer's view switch.</note>
-      </trans-unit>
       <trans-unit id="SolutionView">
         <source>Solution</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸੋਲਿਊਸ਼ਨ</target>

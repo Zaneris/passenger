@@ -107,11 +107,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Altro</target>
         <note>The tip of the button at the foot of a tool window's toolbar down its left, listing the buttons it has no room for.</note>
       </trans-unit>
-      <trans-unit id="NewSession">
-        <source>New Session</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nuova sessione</target>
-        <note>The tip of the Terminal window's button starting another shell in a tab of its own.</note>
-      </trans-unit>
       <trans-unit id="CloseSession">
         <source>Close Session</source>
         <target state="translated" state-qualifier="leveraged-mt">Chiudi sessione</target>

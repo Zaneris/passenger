@@ -112,11 +112,6 @@
         <target state="translated" state-qualifier="leveraged-mt">एलिमेंट चुनें: ऐप में किसी कंट्रोल, या गेम में किसी नोड, पर पॉइंट करके क्लिक करें</target>
         <note>The Live Visual Tree window: its Select Element button's tip.</note>
       </trans-unit>
-      <trans-unit id="Refresh">
-        <source>Refresh</source>
-        <target state="translated" state-qualifier="leveraged-mt">रीफ़्रेश करें</target>
-        <note>The Live Visual Tree window: its button that reads the tree again.</note>
-      </trans-unit>
       <trans-unit id="RunningGame">
         <source>Running game</source>
         <target state="translated" state-qualifier="leveraged-mt">चल रहा गेम</target>

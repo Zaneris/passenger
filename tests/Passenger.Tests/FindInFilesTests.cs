@@ -893,6 +893,14 @@ public sealed class FindInFilesTests : IDisposable
         window.OpenFile(Path.Combine(folder, "Alpha.cs"));
         Ui.Settle();
         window.EditorArea.CodeEditor.GoTo(new TextPosition(2, 4));
+        // With no file behind the one in front it says so, and Nothing matches only once a query finds nothing.
+        Ui.Run(window, AppActions.RecentFiles);
+        SymbolPopup alone = Assert.IsType<SymbolPopup>(window.Popup);
+        Ui.WaitFor(() => alone.IsSettled, "the recent files of one file");
+        Assert.True(alone.Said == WindowWords.NoRecentFile("shown").Shown, $"Recent Files with no other file says \"{alone.Said}\" before anything is typed");
+        window.KeyTextInput("zzz");
+        Ui.WaitFor(() => alone.IsSettled && alone.Said == SharedWords.NothingMatches.Shown, () => $"Nothing matches for a query finding nothing, where it says \"{alone.Said}\"");
+        Ui.Press(window, "ESCAPE");
         window.OpenFile(Path.Combine(folder, "Beta.cs"));
         Ui.Settle();
         Ui.Run(window, AppActions.RecentFiles);

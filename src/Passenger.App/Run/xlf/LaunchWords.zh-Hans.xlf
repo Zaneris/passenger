@@ -2943,9 +2943,9 @@
         <note>Edit Configurations: where a generated configuration comes from, in its note.</note>
       </trans-unit>
       <trans-unit id="KeptOverSource">
-        <source>{origin}: a field changed here is kept with the folder over its {source, select, launchProfile {launch profile} composeProject {Docker Compose project} composeFile {compose file} dockerfile {Dockerfile} packageJson {package.json} other {project}}, the rest follow it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{origin}：此处更改的字段会随文件夹保存，取代{source, select, launchProfile {其启动配置文件中的值} composeProject {其 Docker Compose 项目中的值} composeFile {其 Compose 文件中的值} dockerfile {其 Dockerfile 中的值} packageJson {其 package.json 中的值} other {其项目中的值}}，其余字段则随之变化。</target>
-        <note>Edit Configurations: a generated configuration's note: where it comes from and how a change to it is kept. The source is what a generated configuration is made from: launchProfile, composeProject, composeFile, dockerfile, packageJson or project.</note>
+        <source>{origin}. It follows its {source, select, launchProfile {launch profile} composeProject {Docker Compose project} composeFile {compose file} dockerfile {Dockerfile} packageJson {package.json} other {project}} as that changes, but a field changed here keeps its own value, saved with this folder.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{origin}。它会随{source, select, launchProfile {其启动配置文件} composeProject {其 Docker Compose 项目} composeFile {其 Compose 文件} dockerfile {其 Dockerfile} packageJson {其 package.json} other {其项目}}的更改而变化，但此处更改的字段会保留自己的值，并随此文件夹保存。</target>
+        <note>Edit Configurations: a generated configuration's note: where it comes from, that it changes as what it is made from changes, and that a field the person changes in the dialog keeps their value instead, which Passenger keeps with the open folder (never in the project's files). The source is what a generated configuration is made from: launchProfile, composeProject, composeFile, dockerfile, packageJson or project.</note>
       </trans-unit>
       <trans-unit id="HotReloadSentence">
         <source>Hot Reload: {reloads}.</source>

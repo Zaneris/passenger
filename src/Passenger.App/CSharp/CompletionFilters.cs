@@ -92,7 +92,7 @@ internal sealed class CompletionFilters : StackPanel
             badge.Bind(Border.BackgroundProperty, badge.GetResourceObservable(brush));
             ToggleButton toggle = ToolButtons.Give(new ToggleButton(), badge, MemberKindsOf.Named(kind));
             // Its tip names its keys as the keymap in force has them.
-            ActionTips.Set(toggle, MemberKindsOf.ActionOf(kind), MemberKindsOf.Named(kind));
+            ActionTips.Set(toggle, MemberKindsOf.ActionOf(kind), ActionTitles.CompletionFilter(MemberKindsOf.Named(kind)));
             toggle.IsCheckedChanged += (_, _) =>
             {
                 if (!setting)

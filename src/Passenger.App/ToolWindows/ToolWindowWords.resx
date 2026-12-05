@@ -96,10 +96,6 @@
     <value>More</value>
     <comment>The tip of the button at the foot of a tool window's toolbar down its left, listing the buttons it has no room for.</comment>
   </data>
-  <data name="NewSession" xml:space="preserve">
-    <value>New Session</value>
-    <comment>The tip of the Terminal window's button starting another shell in a tab of its own.</comment>
-  </data>
   <data name="CloseSession" xml:space="preserve">
     <value>Close Session</value>
     <comment>The tip of the close button on a tab of the Terminal or the Debug window.</comment>

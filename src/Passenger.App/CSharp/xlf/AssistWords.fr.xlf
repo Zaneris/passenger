@@ -710,7 +710,12 @@
       <trans-unit id="NoRefactoringsHere">
         <source>No refactorings here</source>
         <target state="translated" state-qualifier="leveraged-mt">Aucune refactorisation ici</target>
-        <note>Refactor This or Generate at a place where nothing is offered.</note>
+        <note>Refactor This at a place where nothing is offered.</note>
+      </trans-unit>
+      <trans-unit id="NothingToGenerateHere">
+        <source>Nothing to generate here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rien à générer ici</target>
+        <note>Generate (which writes a type's constructors, equality, members and overrides) at a place where nothing is offered.</note>
       </trans-unit>
       <trans-unit id="PullUpInto">
         <source>Pull ''{member}'' up into ''{type}''</source>

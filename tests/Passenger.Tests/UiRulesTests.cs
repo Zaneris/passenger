@@ -1828,7 +1828,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     /// <summary>Every button that runs one of the window's actions, the toolbar's and every tool window's, names in its tip
     /// (a link offering one, in its words) the keys the keymap in force gives that action (<see cref="ActionTips"/>), and
     /// every tool window's Hide names Hide Tool Window's keys or none: under every keymap Settings offers, each chosen in
-    /// turn, so no tip names a key that does not run what it says.</summary>
+    /// turn, so no tip names a key that does not run what it says. Each names its action by the registry's title, as Find
+    /// Action or the menu where the window stands does (<see cref="IdeAction.TitleWhere"/>, its ellipsis left out), never words of its own.</summary>
     [AvaloniaFact]
     public void Every_action_buttons_tip_names_the_keys_the_keymap_in_force_gives_its_action()
     {
@@ -1836,6 +1837,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         try
         {
             window.TerminalPanel.Shell = OperatingSystem.IsWindows() ? ("cmd.exe", []) : ("/bin/sh", []);
+            List<string> ownWords = [];
             foreach (Passenger.Editor.KeymapPreset preset in SettingsDialog.KeymapChoices)
             {
                 window.ApplySettings(window.Settings with { Keymap = preset });
@@ -1858,12 +1860,23 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                             Assert.True(tip == ActionTips.Named("Hide", hide).English,
                                 $"Under {preset}'s keymap, {tool.Title}'s Hide says \"{tip}\", where the keys that hide it are {hide ?? "none"}");
                         }
-                        else if ((ActionButtons.GetAction(button) ?? ActionTips.ActionOf(button)) is { } action && KeysOf(action) is { } keys)
+                        else if ((ActionButtons.GetAction(button) ?? ActionTips.ActionOf(button)) is { } action)
                         {
-                            // A link offering an action names its keys in its own words (an empty state's).
+                            // A link offering an action names it and its keys in its own words (an empty state's).
                             string said = button.Classes.Contains(StyleClasses.Link) ? button.Content as string ?? tip : tip;
-                            Assert.True(said.Contains($"({keys})", StringComparison.Ordinal),
-                                $"Under {preset}'s keymap, {tool.Title}'s button for {action} says \"{said}\", never the {keys} that runs it");
+                            if (KeysOf(action) is { } keys)
+                            {
+                                Assert.True(said.Contains($"({keys})", StringComparison.Ordinal),
+                                    $"Under {preset}'s keymap, {tool.Title}'s button for {action} says \"{said}\", never the {keys} that runs it");
+                            }
+                            // Passed over: a tab (its page's words), a tool window's own Close, a layout's toggle in force (what a press turns).
+                            if (preset == SettingsDialog.KeymapChoices[0] && window.Actions[action] is { } named && said.Length > 0 && button.Name != AppActions.CloseToolWindow
+                                && button is not Avalonia.Controls.Primitives.ToggleButton { IsChecked: true }
+                                && named.TitleWhere(window.Actions.Context()).Shown.TrimEnd('…') is var title && !said.StartsWith(title, StringComparison.Ordinal)
+                                && !said.StartsWith(named.Title.Shown.TrimEnd('…'), StringComparison.Ordinal))
+                            {
+                                ownWords.Add($"{tool.Title}'s button for {action} says \"{said}\", where the action is {title}");
+                            }
                         }
                     }
                 }
@@ -1872,6 +1885,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                 Assert.True(seen.Contains(run) && ToolTip.GetTip(run) is string runTip && runTip.Contains($"({KeysOf(AppActions.RunProgram)})", StringComparison.Ordinal),
                     $"The toolbar's Run says \"{ToolTip.GetTip(run)}\" under {preset}'s keymap");
             }
+            Assert.True(ownWords.Count == 0, $"{ownWords.Count} buttons name their action in words of their own, where each names it by the registry's title "
+                + $"as Find Action and the menus do:\n{string.Join("\n", ownWords.Distinct())}");
         }
         finally
         {
@@ -1885,7 +1900,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     [AvaloniaFact]
     public void Every_tool_windows_refresh_expand_collapse_and_new_session_button_is_one_of_the_windows_actions()
     {
-        string[] kinds = ["Refresh", "Read the .http files again", "Expand All", "Collapse All", "New Session"];
+        string[] kinds = ["Refresh", "Expand All", "Collapse All", "New Terminal Session"];
         MainWindow window = Open(1400, 880);
         try
         {

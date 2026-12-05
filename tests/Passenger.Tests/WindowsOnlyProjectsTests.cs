@@ -108,7 +108,7 @@ public sealed class WindowsOnlyProjectsTests : IClassFixture<WindowsOnlyProjects
 
             Assert.True(window.Perform(AppActions.EditConfigurations));
             RunConfigurationsDialog dialog = Assert.IsType<RunConfigurationsDialog>(window.RunConfigurationsDialog);
-            Assert.Equal("Generated for the executable project Gallery: a field changed here is kept with the folder over its project, the rest follow it. "
+            Assert.Equal("Generated for the executable project Gallery. It follows its project as that changes, but a field changed here keeps its own value, saved with this folder. "
                 + "It cannot run here: WPF runs only on Windows.", dialog.Note);
             dialog.Close();
             Ui.Settle();

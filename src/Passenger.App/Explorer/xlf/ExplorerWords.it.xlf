@@ -7,11 +7,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Filtra file</target>
         <note>The Explorer's filter field.</note>
       </trans-unit>
-      <trans-unit id="SwitchView">
-        <source>Switch between the solution and the files on disk</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passa dalla soluzione ai file su disco e viceversa</target>
-        <note>The tip of the Explorer's view switch.</note>
-      </trans-unit>
       <trans-unit id="SolutionView">
         <source>Solution</source>
         <target state="translated" state-qualifier="leveraged-mt">Soluzione</target>

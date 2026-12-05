@@ -60,7 +60,7 @@ public sealed class LiveTreeView : DockPanel
     {
         SelectElement = ToolButtons.Toggle(IconKeys.SelectElement, LiveTreeWords.SelectElementTip);
         SelectElement.Click += (_, _) => PickRequested?.Invoke(this, SelectElement.IsChecked == true);
-        Button refresh = ToolButtons.Of(AppActions.LiveTreeRefresh, IconKeys.Rerun, LiveTreeWords.Refresh, _ => RefreshRequested?.Invoke(this, EventArgs.Empty));
+        Button refresh = ToolButtons.Of(AppActions.LiveTreeRefresh, IconKeys.Rerun, ActionTitles.LiveTreeRefresh, _ => RefreshRequested?.Invoke(this, EventArgs.Empty));
         status = new TextBlock { Classes = { StyleClasses.Muted, StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0), TextTrimming = TextTrimming.CharacterEllipsis };
         sources = new ToolDropDown { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Small, 0, 0, 0), IsVisible = false };
         sources[ShownWords.NameProperty] = LiveTreeWords.RunningGame;

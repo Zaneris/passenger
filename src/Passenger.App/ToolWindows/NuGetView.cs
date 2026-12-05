@@ -164,7 +164,7 @@ public sealed partial class NuGetView : DockPanel
         prerelease = new CheckBox { [ShownWords.ContentProperty] = ToolWindowWords.Prerelease, VerticalAlignment = VerticalAlignment.Center };
         status = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Wide, 0), TextTrimming = TextTrimming.CharacterEllipsis };
         status.Classes.Add(StyleClasses.Muted);
-        Button refresh = ToolButtons.Of(AppActions.NuGetRefresh, IconKeys.Rerun, ToolWindowWords.Refresh, action => ActionRequested?.Invoke(this, action));
+        Button refresh = ToolButtons.Of(AppActions.NuGetRefresh, IconKeys.Rerun, ActionTitles.NuGetRefresh, action => ActionRequested?.Invoke(this, action));
         refresh.Margin = new Thickness(Gaps.Small, 0, 0, 0);
         updateAll = new Button { [ShownWords.ContentProperty] = ToolWindowWords.UpdateAll, Focusable = false, IsVisible = false, Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
         ToolButtons.Grey(updateAll, Refusals.UpdatesNotShown);

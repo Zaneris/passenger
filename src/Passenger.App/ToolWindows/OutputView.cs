@@ -75,8 +75,8 @@ public sealed class OutputView : DockPanel, IOwnKeys
         Sink = new ConsoleSink(Flush, limit);
         colours.Links = Links;
         this.runs = runs;
-        rerun = runs?.Rerun is { } again ? ToolButtons.Of(again, IconKeys.Rerun, ActionTitles.Rerun, Ask) : null;
-        stop = runs is null ? null : ToolButtons.Of(runs.Stop, IconKeys.Stop, ActionTitles.Stop, Ask);
+        rerun = runs?.Rerun is { } again ? ToolButtons.Of(again, IconKeys.Rerun, runs.RerunTitle ?? ActionTitles.Rerun, Ask) : null;
+        stop = runs is null ? null : ToolButtons.Of(runs.Stop, IconKeys.Stop, runs.StopTitle, Ask);
         hotReload = ToolButtons.Waits(ToolButtons.Coloured(AppActions.ApplyHotReloadChanges, IconKeys.HotReload, TokenKeys.HotReload, ActionTitles.ApplyHotReloadChanges, Ask));
         hotReload.IsVisible = false;
         Button clear = ToolButtons.Of(IconKeys.Clear, ToolWindowWords.ClearConsole, () => Clear());
@@ -1191,16 +1191,16 @@ public sealed class OutputView : DockPanel, IOwnKeys
     }
 }
 
-/// <summary>The window's actions a console's Rerun and Stop ask for: those of the window it stands in, which act on what it
-/// shows, Rerun none where nothing there starts its program again.</summary>
-public sealed record ConsoleRuns(string? Rerun, string Stop)
+/// <summary>The window's actions a console's Rerun and Stop ask for, with their titles, which their buttons name them by:
+/// those of the window it stands in, which act on what it shows, Rerun none where nothing there starts its program again.</summary>
+public sealed record ConsoleRuns(string? Rerun, Words? RerunTitle, string Stop, Words StopTitle)
 {
     /// <summary>The Run window's, each of its tabs' (a part's, a copy's), on the program it shows.</summary>
-    public static ConsoleRuns RunWindow { get; } = new(AppActions.RunWindowRerun, AppActions.RunWindowStop);
+    public static ConsoleRuns RunWindow { get; } = new(AppActions.RunWindowRerun, ActionTitles.RunWindowRerun, AppActions.RunWindowStop, ActionTitles.RunWindowStop);
 
     /// <summary>The Build window's: its last build again, and Cancel Build.</summary>
-    public static ConsoleRuns BuildWindow { get; } = new(AppActions.RerunBuild, AppActions.CancelBuild);
+    public static ConsoleRuns BuildWindow { get; } = new(AppActions.RerunBuild, ActionTitles.RerunBuild, AppActions.CancelBuild, ActionTitles.CancelBuild);
 
     /// <summary>An AppHost's log in the Aspire window: the AppHost stopped, which a run of it starts again.</summary>
-    public static ConsoleRuns AspireAppHost { get; } = new(null, AppActions.AspireStopAppHost);
+    public static ConsoleRuns AspireAppHost { get; } = new(null, null, AppActions.AspireStopAppHost, ActionTitles.AspireStopAppHost);
 }

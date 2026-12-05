@@ -112,11 +112,6 @@
         <target state="translated" state-qualifier="leveraged-mt">ਐਲੀਮੈਂਟ ਚੁਣੋ: ਐਪ ਵਿੱਚ ਕਿਸੇ ਕੰਟਰੋਲ, ਜਾਂ ਗੇਮ ਵਿੱਚ ਕਿਸੇ ਨੋਡ, 'ਤੇ ਪੁਆਇੰਟ ਕਰਕੇ ਕਲਿੱਕ ਕਰੋ</target>
         <note>The Live Visual Tree window: its Select Element button's tip.</note>
       </trans-unit>
-      <trans-unit id="Refresh">
-        <source>Refresh</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਰੀਫ੍ਰੈਸ਼ ਕਰੋ</target>
-        <note>The Live Visual Tree window: its button that reads the tree again.</note>
-      </trans-unit>
       <trans-unit id="RunningGame">
         <source>Running game</source>
         <target state="translated" state-qualifier="leveraged-mt">ਚੱਲ ਰਹੀ ਗੇਮ</target>

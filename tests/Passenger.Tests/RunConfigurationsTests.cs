@@ -484,6 +484,8 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
         MainWindow window = Keeping();
         RunConfigurationsDialog dialog = window.ShowRunConfigurations();
         Assert.Equal("Hello: Greet", dialog.Chosen?.Name);
+        Assert.True(dialog.Note.EndsWith(". It follows its launch profile as that changes, but a field changed here keeps its own value, saved with this folder.", StringComparison.Ordinal),
+            $"Edit Configurations says of a generated configuration \"{dialog.Note}\", not plainly that it follows its launch profile and keeps what is changed here");
         Assert.True(dialog.ArgumentsBox.IsEnabled, "A generated configuration's arguments cannot be changed in place");
         Assert.Empty(dialog.Marked);
         Type(dialog.ArgumentsBox, "--name Grace");

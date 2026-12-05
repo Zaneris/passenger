@@ -112,11 +112,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Seleziona elemento: puntare un controllo nell’app, o un nodo nel gioco, e farvi clic</target>
         <note>The Live Visual Tree window: its Select Element button's tip.</note>
       </trans-unit>
-      <trans-unit id="Refresh">
-        <source>Refresh</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aggiorna</target>
-        <note>The Live Visual Tree window: its button that reads the tree again.</note>
-      </trans-unit>
       <trans-unit id="RunningGame">
         <source>Running game</source>
         <target state="translated" state-qualifier="leveraged-mt">Gioco in esecuzione</target>

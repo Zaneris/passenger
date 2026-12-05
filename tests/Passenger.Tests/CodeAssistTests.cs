@@ -3393,6 +3393,10 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         window.OpenFile(project.PathOf("Point.cs"));
         Ui.Settle();
         string point = editor.Document.Snapshot.ToString();
+        // Past the type, Generate says it has nothing to make in words of its own, never Refactor This's.
+        editor.Selections = SelectionSet.Single(point.Length);
+        Ui.Run(window, AppActions.Generate);
+        Ui.WaitFor(() => window.Status == Passenger.App.CSharp.AssistWords.NothingToGenerateHere.Shown, () => $"Generate past the type to say it has nothing to generate, where the status bar says {window.Status}");
         Ui.PlaceAfter(editor, "public int X");
         Ui.Run(window, AppActions.Generate);
         Ui.WaitFor(() => window.Assist.Offered.Count > 0, "what can be generated");

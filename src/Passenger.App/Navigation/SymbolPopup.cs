@@ -81,17 +81,20 @@ public sealed class SymbolPopup : SearchPopup<SymbolRow>
 
     private readonly Func<string, CancellationToken, Task<IReadOnlyList<SymbolRow>>> search;
     private readonly Debounce typing;
+    private readonly Func<Words>? nothingYet;
     private CancellationTokenSource? asking;
 
     /// <param name="initial">Which of the first rows to choose before anything is typed (the caret's member), given here so
     /// a search that answers at once chooses it too.</param>
     /// <param name="width">How wide it is, a step of the popups' scale: wide for the files and places of a solution, less for
     /// a file's own few (a navigation bar's list).</param>
+    /// <param name="nothingYet">What it says with nothing typed and nothing to list (Recent Files with no other file), else Nothing matches.</param>
     public SymbolPopup(Words title, Words placeholder, Func<string, CancellationToken, Task<IReadOnlyList<SymbolRow>>> search, string? initialQuery = null,
-        (Words Label, bool Checked)? option = null, Func<IReadOnlyList<SymbolRow>, int>? initial = null, double width = PopupFrame.Wide)
+        (Words Label, bool Checked)? option = null, Func<IReadOnlyList<SymbolRow>, int>? initial = null, double width = PopupFrame.Wide, Func<Words>? nothingYet = null)
         : base(title, placeholder, width, initialQuery, option)
     {
         this.search = search;
+        this.nothingYet = nothingYet;
         Initial = initial;
         typing = new Debounce(Pause, Refresh);
         IdeErrors.Observe(Refresh());
@@ -129,7 +132,7 @@ public sealed class SymbolPopup : SearchPopup<SymbolRow>
             {
                 return;
             }
-            Show(found, SharedWords.NothingMatches, Initial is { } initial && Query.Length == 0 ? initial(found) : 0);
+            Show(found, Query.Trim().Length == 0 && nothingYet is { } yet ? yet() : SharedWords.NothingMatches, Initial is { } initial && Query.Length == 0 ? initial(found) : 0);
             IsSettled = true;
         }
         catch (OperationCanceledException)

@@ -59,7 +59,7 @@ internal sealed class IlViewerPane : UserControl
         modes.Add(CompiledView.LowLevelCSharp, IlWords.LowLevelCSharp, "IlViewerCSharp");
         modes.Choice = CompiledView.Il;
         modes.Chosen += (_, _) => changeMode();
-        Button reload = ToolButtons.Of(AppActions.IlViewerRefresh, IconKeys.Rerun, IlWords.Refresh, request);
+        Button reload = ToolButtons.Of(AppActions.IlViewerRefresh, IconKeys.Rerun, ActionTitles.IlViewerRefresh, request);
         stale.Link(ActionTitles.Build, () => request(AppActions.Build));
         stale.Say(null);
         empty.ActionRequested += (_, action) => request(action);

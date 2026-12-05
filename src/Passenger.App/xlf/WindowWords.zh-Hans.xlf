@@ -1052,20 +1052,15 @@ Make them writable?</source>
         <target state="translated" state-qualifier="leveraged-mt">主菜单</target>
         <note>The tip and accessible name of the toolbar's button opening the main menu.</note>
       </trans-unit>
-      <trans-unit id="BuildSolutionTip">
-        <source>Build solution</source>
-        <target state="translated" state-qualifier="leveraged-mt">生成解决方案</target>
-        <note>The tip and accessible name of the toolbar's Build button.</note>
+      <trans-unit id="NoRecentFile">
+        <source>{file, select, shown {No other file opened yet} other {No file opened yet}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file, select, shown {尚未打开其他文件} other {尚未打开任何文件}}</target>
+        <note>Recent Files before anything is typed, where no file but the one shown (shown), or none at all (other), has been opened in the folder.</note>
       </trans-unit>
-      <trans-unit id="SearchEverywhereTip">
-        <source>Search everywhere</source>
-        <target state="translated" state-qualifier="leveraged-mt">全局搜索</target>
-        <note>The tip and accessible name of the toolbar's Search button (Go to Everything).</note>
-      </trans-unit>
-      <trans-unit id="SettingsTip">
-        <source>Settings</source>
-        <target state="translated" state-qualifier="leveraged-mt">设置</target>
-        <note>The tip and accessible name of the toolbar's Settings button.</note>
+      <trans-unit id="NoRecentEdit">
+        <source>{file, select, shown {No other file edited yet} other {No file edited yet}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file, select, shown {尚未编辑其他文件} other {尚未编辑任何文件}}</target>
+        <note>Recent Files with Show edited only on, before anything is typed, where no file but the one shown (shown), or none at all (other), has been edited in the folder.</note>
       </trans-unit>
       <trans-unit id="EveryFileSaved">
         <source>Every file is saved</source>

@@ -92,7 +92,7 @@ public sealed class EndpointsView : DockPanel
         environments = new ToolDropDown(EndpointWords.NoEnvironmentChosen) { VerticalAlignment = VerticalAlignment.Center };
         environments.SelectionChanged += (_, _) => EnvironmentChanged?.Invoke(this, EventArgs.Empty);
         environments[ShownWords.TipProperty] = EndpointWords.EnvironmentTip(HttpVariables.PublicFile);
-        Button refresh = ToolButtons.Of(AppActions.EndpointsRefresh, IconKeys.Rerun, EndpointWords.ReadAgain, action => ActionRequested?.Invoke(this, action));
+        Button refresh = ToolButtons.Of(AppActions.EndpointsRefresh, IconKeys.Rerun, ActionTitles.EndpointsRefresh, action => ActionRequested?.Invoke(this, action));
         // The shared bar, whose parts take a row of their own where the window is too narrow for them, never running past it.
         Children.Add(ToolBars.Top(new ToolFlow { Margin = new Thickness(Gaps.Normal, Gaps.Hair), Spacing = Gaps.Tight, Children = { ToolDropDown.Labelled(EndpointWords.Environment, environments), refresh } }));
 

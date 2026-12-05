@@ -95,7 +95,7 @@ public sealed class ExplorerFilterTests : IDisposable
     {
         MainWindow window = Open();
         ExplorerView explorer = window.ExplorerView;
-        Ui.Click(window.GetVisualDescendants().OfType<Button>().First(b => ToolTip.GetTip(b) is string tip && tip.StartsWith("Switch between the solution", StringComparison.Ordinal)));
+        Ui.Click(window.GetVisualDescendants().OfType<Button>().First(b => ToolTip.GetTip(b) is string tip && tip.StartsWith("Switch Explorer View", StringComparison.Ordinal)));
         Assert.False(explorer.Tree.IsSolutionView, "The view switch left the Solution view shown");
         string root = Path.GetFileName(folder);
 
@@ -150,7 +150,7 @@ public sealed class ExplorerFilterTests : IDisposable
                 $"The filter's rows stand for [{string.Join(", ", explorer.Tree.Rows.Where(r => r.IsFile).Select(r => r.Path))}], not the order book and the package's rules where they lie");
             Ui.Press(window, "ESCAPE");
 
-            Ui.Click(window.GetVisualDescendants().OfType<Button>().First(b => ToolTip.GetTip(b) is string tip && tip.StartsWith("Switch between the solution", StringComparison.Ordinal)));
+            Ui.Click(window.GetVisualDescendants().OfType<Button>().First(b => ToolTip.GetTip(b) is string tip && tip.StartsWith("Switch Explorer View", StringComparison.Ordinal)));
             Ui.Click(Filter(window));
             window.KeyTextInput("order");
             Ui.Settle();

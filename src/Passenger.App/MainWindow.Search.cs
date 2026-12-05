@@ -412,7 +412,11 @@ public partial class MainWindow
             return Task.FromResult<IReadOnlyList<Navigation.SymbolRow>>([.. listed.Select(p => new Navigation.SymbolRow(
                 Path.GetFileName(p), null, Path.GetDirectoryName(PathNames.Shown(p, root)),
                 Navigation.SymbolRow.FileKind, p, new TextPosition(0, 0)))]);
-        }, option: (WindowWords.ShowEditedOnly, editedOnly));
+        }, option: (WindowWords.ShowEditedOnly, editedOnly), nothingYet: () =>
+        {
+            string shown = Editors.Active is null ? "none" : "shown";
+            return edited ? WindowWords.NoRecentEdit(shown) : WindowWords.NoRecentFile(shown);
+        });
         popup.OptionChanged += (_, on) => edited = on;
         popups.Show(popup, row =>
         {

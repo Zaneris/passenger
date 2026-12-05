@@ -17,11 +17,6 @@
         <target state="translated" state-qualifier="leveraged-mt">लो-लेवल C#</target>
         <note>The Compiled Code window's tab showing the code as low-level C#.</note>
       </trans-unit>
-      <trans-unit id="Refresh">
-        <source>Refresh compiled code</source>
-        <target state="translated" state-qualifier="leveraged-mt">कंपाइल्ड कोड रीफ़्रेश करें</target>
-        <note>The Compiled Code window's button reading the build's output again.</note>
-      </trans-unit>
       <trans-unit id="NeedsBuild">
         <source>Build the project to see the compiled code for {file}</source>
         <target state="translated" state-qualifier="leveraged-mt">{file} का कंपाइल्ड कोड देखने के लिए प्रोजेक्ट बिल्ड करें</target>
