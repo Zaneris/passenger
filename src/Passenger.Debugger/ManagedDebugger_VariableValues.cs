@@ -550,6 +550,10 @@ public partial class ManagedDebugger
         {
             return $"{TypeName(corDebugType.FirstTypeParameter, global)}*";
         }
+        if (corDebugType.Type is CorElementType.BYREF)
+        {
+            return $"ref {TypeName(corDebugType.FirstTypeParameter, global)}";
+        }
 
         if (corDebugType.Type is CorElementType.SZARRAY)
         {

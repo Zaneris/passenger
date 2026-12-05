@@ -40,7 +40,8 @@ public class SyntheticVariablesTests(ITestOutputHelper testOutputHelper)
 
     /// <summary>A step over a line whose call returns by reference lists what the reference refers to, and over one whose
     /// call takes a params span the calls the line writes alone, never the helpers the compiler fills the span with, each
-    /// step going to the next line at once: reading what those returned once stopped the step on its own line (#2670).</summary>
+    /// step going to the next line at once: reading what those returned once stopped the step on its own line (#2670).
+    /// The ref local the first sets reads null, a ref int, before it refers to anything, then the int it refers to (#2688).</summary>
     private async Task A_step_over_a_call_returning_by_reference_or_taking_a_params_span_goes_to_the_next_line_at_once_listing_what_the_lines_own_calls_returned()
     {
         int line = Line("ref int slot = ref Slot(2);");
@@ -48,12 +49,16 @@ public class SyntheticVariablesTests(ITestOutputHelper testOutputHelper)
         await using DebugSession host = await DebugSession.LaunchToBreakpoint(testOutputHelper, Stepping, line, []);
         StoppedEvent stop = await host.WaitForStoppedEvent();
         int thread = stop.ThreadId!.Value;
+        DapVariable unset = Assert.Single(await host.LocalsAsync(stop), v => v.Name == "slot");
+        Assert.True((unset.Value, unset.Type) == ("null", "ref int"), $"The ref local not yet set reads {unset.Value} ({unset.Type}), where it refers to nothing yet: null, a ref int");
 
         stop = await host.StepOverAsync(thread).WaitForStoppedEvent();
         Assert.True(stop.ReadStopInfo().line == summed,
             $"The step over a call returning by reference stopped at line {stop.ReadStopInfo().line}, not the next line {summed}: a person presses Step Over again on the same line");
-        DapVariable referred = (await host.LocalsAsync(stop))[0];
-        Assert.Equal(("Slot() returned", "3"), (referred.Name, referred.Value));
+        List<DapVariable> rows = await host.LocalsAsync(stop);
+        Assert.Equal(("Slot() returned", "3"), (rows[0].Name, rows[0].Value));
+        DapVariable slot = Assert.Single(rows, v => v.Name == "slot");
+        Assert.Equal(("3", "int"), (slot.Value, slot.Type));
 
         stop = await host.StepOverAsync(thread).WaitForStoppedEvent();
         Assert.True(stop.ReadStopInfo().line == summed + 1,
