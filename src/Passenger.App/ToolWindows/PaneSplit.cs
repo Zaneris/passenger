@@ -196,6 +196,23 @@ public sealed class PaneSplit : Grid
         return base.MeasureOverride(availableSize);
     }
 
+    /// <summary>Each pane and divider held within the split: the grid rounds each share to whole pixels apart, so two
+    /// halves of an odd width (131.5 each) come to a pixel more than the split has, and a pane laid over both, or the second
+    /// beside the first, ran a pixel past its edge.</summary>
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        Size arranged = base.ArrangeOverride(finalSize);
+        foreach (Control child in Children)
+        {
+            Rect slot = child.Bounds.Inflate(child.Margin);
+            if (child.IsVisible && (slot.Right > arranged.Width || slot.Bottom > arranged.Height))
+            {
+                child.Arrange(new Rect(slot.X, slot.Y, Math.Max(0, Math.Min(slot.Width, arranged.Width - slot.X)), Math.Max(0, Math.Min(slot.Height, arranged.Height - slot.Y))));
+            }
+        }
+        return arranged;
+    }
+
     /// <summary>Each pane in its place and the divider between them as they stand, or either alone over every cell.</summary>
     private void Lay()
     {
