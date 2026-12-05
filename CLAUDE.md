@@ -723,7 +723,7 @@ a new name, and `just site-shots` retakes its images.
   once, and an escaped wildcard beside one written makes a whole glob a plain name fitting no file, one alone a wildcard only in an Exclude (`ItemPaths`); a build through another
   spelling of a project's path deletes what the first wrote (IncrementalClean; a shell or MSBuild takes an inherited PWD
   for its folder, #413, #537), and a reused node carries a project's earlier spelling and NuGet home into the next
-  build. It keeps no idle node unless the process's nice value is 0.
+  build. It keeps no idle node unless the process's nice value is 0. A round of design-time builds shares MSBuild's results: a target another build of the round already failed is skipped (`PreviouslyBuiltUnsuccessfully`) with no error logged, so a submission taking it is given that build's errors (`DesignTimeBuilds`).
 - **A state folder inside the open folder** is heard by its watcher, which names paths canonically: whatever writes state on
   hearing a change passes over the state folder by its canonical path (`LocalHistory.Open`), or each write is heard and
   written again.
