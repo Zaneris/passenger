@@ -93,6 +93,7 @@ public sealed partial class GameWindowsTests
             // Stopped as a debugger's stop holds it, its window let go of as the Game window lets it go: the host waits for none of it.
             OwnProcess stopped = OwnProcess.Of(game);
             stopped.Suspend("the game, as a debugger's stop holds it");
+            string over = host.InFrontOver(window, place);
             GamePicture? last = windows.Picture(place);
             windows.Disown(window);
             if (OperatingSystem.IsWindows())
@@ -100,7 +101,7 @@ public sealed partial class GameWindowsTests
                 // The game's clear colour, green, read from the screen at the middle of its place.
                 byte[]? middle = last is { } p ? p.Bgra.AsSpan(((p.Height / 2 * p.Width) + (p.Width / 2)) * 4, 3).ToArray() : null;
                 Assert.True(last is not null && last.Width == place.Width && last.Height == place.Height && middle is [var blue, var green, var red] && green > red + 60 && green > blue + 30,
-                    $"The stopped game's last picture was not read from the screen at its place, so the Game window would show nothing of it: {(middle is null ? "none read" : $"its middle is {Convert.ToHexString(middle)} (blue, green, red)")}");
+                    $"The stopped game's last picture was not read from the screen at its place, so the Game window would show nothing of it: {(middle is null ? "none read" : $"its middle is {Convert.ToHexString(middle)} (blue, green, red)")}, the windows shown in front of the game's over its place {over}");
                 Assert.False(host.Behind(window), "The stopped game's window, let go of, still stood in front of the host, hiding what the Game window shows of it");
             }
             bool freed = false;
@@ -187,6 +188,9 @@ public sealed partial class GameWindowsTests
         /// <summary>Whether a game's window is in front of the host's.</summary>
         public abstract bool Behind(nint game);
 
+        /// <summary>The windows shown in front of a game's that stand over a place of the screen, by class, title and place.</summary>
+        public virtual string InFrontOver(nint game, PixelRect place) => "none known";
+
         public abstract void Dispose();
     }
 
@@ -248,6 +252,24 @@ public sealed partial class GameWindowsTests
             return false;
         }
 
+        public override unsafe string InFrontOver(nint game, PixelRect place)
+        {
+            List<string> over = [];
+            int* at = stackalloc int[4];
+            char* name = stackalloc char[128];
+            char* title = stackalloc char[128];
+            for (nint front = GetWindow(game, InFront); front != 0; front = GetWindow(front, InFront))
+            {
+                if (IsWindowVisible(front) != 0 && GetWindowRect(front, at) != 0
+                    && at[0] < place.X + place.Width && at[2] > place.X && at[1] < place.Y + place.Height && at[3] > place.Y)
+                {
+                    over.Add(string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                        $"{new string(name, 0, GetClassNameW(front, name, 128))} \"{new string(title, 0, GetWindowTextW(front, title, 128))}\" at {at[0]},{at[1]} to {at[2]},{at[3]}"));
+                }
+            }
+            return over.Count == 0 ? "none" : string.Join("; ", over);
+        }
+
         public override void Dispose() => DestroyWindow(window);
 
         [StructLayout(LayoutKind.Sequential)]
@@ -287,6 +309,18 @@ public sealed partial class GameWindowsTests
 
         [LibraryImport(User32)]
         private static partial nint GetWindow(nint window, uint relation);
+
+        [LibraryImport(User32)]
+        private static partial int IsWindowVisible(nint window);
+
+        [LibraryImport(User32)]
+        private static unsafe partial int GetWindowRect(nint window, int* rect);
+
+        [LibraryImport(User32)]
+        private static unsafe partial int GetClassNameW(nint window, char* name, int length);
+
+        [LibraryImport(User32)]
+        private static unsafe partial int GetWindowTextW(nint window, char* title, int length);
     }
 
     private sealed unsafe partial class X11Host : Host
