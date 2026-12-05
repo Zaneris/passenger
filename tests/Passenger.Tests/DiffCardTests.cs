@@ -126,7 +126,7 @@ public sealed class DiffCardTests : IDisposable
 
         static void Landed(MainWindow window, string how) => Ui.WaitFor(
             () => window.EditorArea.Active is { Diff: null } file && file.Name == "Shop.cs" && window.EditorArea.CodeEditor.CaretPosition.Line == 3,
-            () => $"{how} to land at its declaration on Shop.cs's line 4, where {window.EditorArea.Active?.Title} is shown, its caret on line {window.EditorArea.CodeEditor.CaretPosition.Line + 1}");
+            () => $"{how} to land at its declaration on Shop.cs's line 4, where {window.EditorArea.Active?.Title} is shown, its caret on line {window.EditorArea.CodeEditor.CaretPosition.Line + 1}, saying {window.Status}");
     }
 
     /// <summary>The pointer brought to rest on some text in a side of the diff, as a person's mouse rests on it; gives the

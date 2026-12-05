@@ -826,8 +826,10 @@ public partial class MainWindow
         {
             return null;
         }
+        // Taken before the jump, which hides the diff's tab and the text its side showed with it.
+        TextDocument side = diff.Right.Document;
         diff.AskForSource();
-        return Editors.Active?.Text == diff.Right.Document ? actions!.Context() : null;
+        return Editors.Active?.Text == side ? actions!.Context() : null;
     }
 
     /// <summary>The diffs open go where Settings now opens them: each window's into a tab, or each tab's into a window,
