@@ -3822,12 +3822,13 @@ public static partial class Processes
         }
     }
 
-    /// <summary>The id in a file, or 0 before there is one. The writer may still have it open, which Windows refuses a reader.</summary>
+    /// <summary>The id in a file, or 0 before there is one. Read sharing writes, as on Windows a reader that shares none
+    /// refuses the program writing it again meanwhile, which then ends on its own write.</summary>
     public static int ReadId(string file)
     {
         try
         {
-            return File.Exists(file) && int.TryParse(File.ReadAllText(file).Trim(), out int id) ? id : 0;
+            return int.TryParse(Ui.Shared(file).Trim(), out int id) ? id : 0;
         }
         catch (IOException)
         {
