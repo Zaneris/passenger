@@ -54,6 +54,32 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   of a system asking for no region, where CI's Windows runner asks for en-US and the report rightly said "English
   (en-US)"; it now holds the tag in force (2befdc344).
 
+- `UnitTestsResponsivenessTests`' `The_tests_tree_keeps_up_with_thousands_of_results_and_typing_without_holding_the_window`,
+  step 1, CI 47478022144 (Linux report shard 4, run in the gate's shard 1 job, and Windows report shard 2), at
+  c12b823b4: "Expected: Case_0107, Actual: Case_0007". **The IDE**: a run's end chose its first failure in the tree's
+  order (82f78ea84) over the failing test the person had chosen before it, losing their place among 3,000; a row chosen
+  that shows a failure of the run (a test that failed again, a group with one under it) now stays (ca6c80aa9).
+- `LanguageServerProjectsTests`' `A_multi_targeted_projects_files_are_parsed_and_analysed_in_the_framework_chosen_…`,
+  step 2's Code Metrics step, same run (Linux and Windows report shard 3): "The Code Metrics window before any report
+  says [How large, complex and maintainable the solution's code is shows here, …], where it names Calculate Code
+  Metrics". **The test**: every empty state now offers its action as a link under words saying what shows there
+  (e112335a3), and the step read the words for the action's name; it holds the words and the link, and begins its first
+  report from the link (b05a79996).
+- `NewSolutionTests`' `New_Solution_and_New_Project_make_what_was_chosen_or_take_it_back_whole`, step 4, same run (Linux
+  report shard 4, Windows report shard 1): "Collections differ at index 2", Shop.Data expected where Shop.Core's
+  Dependencies stood. **The test**: a first look at a solution of a few projects now opens each project to its contents
+  (785dd1397), so the rows under src held Shop.Core's; the step reads the solution folder's own rows (6e8d7156e).
+- `ProfilerTests`' `Attach_Profiler_and_Get_Snapshot_take_a_running_program_and_let_it_go_running`, step 1, same run
+  (Linux report shard 5, run in the gate's shard 2 job, and Windows report shard 2): "Sequence contains more than one
+  matching element". **The test**: the Memory page's empty state now offers Get Memory Snapshot as its link (e112335a3),
+  a second button of those words, hidden there; the steps press the one shown (0d4d2f496).
+- `AspirePackageServicesTests`' `Aspire_17s_AppHost_adds_services_by_path_…`, step 1, and `AspireOrchestrationTests`'
+  `Orchestration_adds_its_projects_services_and_packages_as_one_undoable_change_…`, step 3, same run (Linux report
+  shards 2 and 3, Windows report shard 2): "Unable to cast object of type 'Avalonia.Controls.ComboBoxItem' to type
+  'System.String'". **The test**: Add Aspire Orchestration's drop-downs now hold their New project choice as words that
+  follow the language (579ee48d0), and the tests' pick cast every item to a string; it reads the choices as the list
+  shows them (e230c73d3).
+
 ## 2026-12-04
 
 - `DebuggerTests`' `A_breakpoint_stops_at_its_statement_as_lines_come_and_go_above_it_and_in_a_lambda_where_it_is_set`,
