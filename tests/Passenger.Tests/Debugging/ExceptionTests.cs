@@ -212,9 +212,10 @@ public class ExceptionTests(ITestOutputHelper testOutputHelper)
         Assert.Equal((breakpointedFilePath, Caught, 3), stopInfo3);
     }
 
-    /// <summary>Each exception filter and condition in turn, in one program with Just My Code on: from the loop's head
-    /// (no filter set while the loop came round) the filter and the exception to throw are set, and the
-    /// program stops at the exception with its type and break mode, or goes on to the line after the throw without.</summary>
+    /// <summary>Each exception filter and condition in turn, then exception breakpoints by where their exceptions are thrown,
+    /// in one program with Just My Code on: from the loop's head (no filter set while the loop came round) the filter and the
+    /// exception to throw are set, and the program stops at the exception with its type and break mode, or goes on to the
+    /// line after the throw without.</summary>
     private async Task Each_exception_filter_and_condition_stops_at_the_exceptions_it_names_and_at_no_other()
     {
         await using DebugSession host = await AttachedAfterTheThrow(justMyCode: true);
@@ -237,9 +238,18 @@ public class ExceptionTests(ITestOutputHelper testOutputHelper)
         await Round(host, "all of two types, its among them", All("System.FormatException,System.InvalidOperationException"), "Normal", thrown);
         await Round(host, "all but one type and of another", All("!System.FormatException,System.ArgumentException"), "Normal", thrown);
         await Round(host, "all of two types, spaced", All("System.FormatException, System.InvalidOperationException"), "Normal", thrown);
+        // An exception breakpoint's scenarios: where its exception was thrown, and where it is handled.
+        ExceptionScenarios userHandled = ExceptionScenarios.HandledInUserCode;
+        await Round(host, "thrown in user code and handled there", Scenarios(ExceptionScenarios.ThrownInUserCode | userHandled), "Normal", thrown);
+        await Round(host, "thrown in user code, one thrown in external code", Scenarios(ExceptionScenarios.ThrownInUserCode | userHandled), "ExternalCode", null);
+        await Round(host, "thrown in external code, one thrown in user code", Scenarios(ExceptionScenarios.ThrownInExternalCode | userHandled), "Normal", null);
+        await Round(host, "thrown in external code, one thrown there into the user's", Scenarios(ExceptionScenarios.ThrownInExternalCode | userHandled), "ExternalCode",
+            ("System.FormatException", "always"));
 
         static SetExceptionBreakpointsArguments Unhandled(string condition) => new([], [new DapExceptionFilterOptions(DapExceptionFilters.UserUnhandled, condition)]);
         static SetExceptionBreakpointsArguments All(string condition) => new([], [new DapExceptionFilterOptions(DapExceptionFilters.All, condition)]);
+        static SetExceptionBreakpointsArguments Scenarios(ExceptionScenarios scenarios) =>
+            new([], ExceptionOptions: [new([new DapExceptionPathSegment(["CLR"])], DapBreakModes.Always) { Scenarios = ExceptionScenarioNames.Of(scenarios) }]);
     }
 
     /// <summary>With Just My Code off, the filter for all exceptions stops at one thrown and handled within external code.</summary>

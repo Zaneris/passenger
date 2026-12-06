@@ -1018,12 +1018,12 @@ public partial class ManagedDebugger
                 {
                     if (_exceptionStates.TryGetValue(threadId, out ExceptionPropagationState? state) is false)
                     {
-                        // Just My Code tells no first chance outside the user's code: this one was thrown there, or thrown again there.
+                        // Just My Code tells no first chance: this comes at the first of the user's frames the exception meets, which threw it or called what did.
                         state = new ExceptionPropagationState
                         {
                             HasReachedUserCode = false,
                             AlwaysStopReported = false,
-                            ThrownInUserCode = PassedOnFromUserCode(corThread),
+                            ThrownInUserCode = PassedOnFromUserCode(corThread) || ThrownIn(corThread, placed),
                         };
                         _exceptionStates[threadId] = state;
                     }
@@ -1301,6 +1301,36 @@ public partial class ManagedDebugger
         {
             _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The frame of a catch found on thread {thread.Id} was not read: {error.Message}"));
             return null;
+        }
+    }
+
+    /// <summary>Whether an exception was thrown in a frame: the innermost of its chain's frames, the runtime's exception
+    /// dispatch running in chains of its own above the frame that threw.</summary>
+    private static bool ThrownIn(ICorDebugThread thread, ICorDebugFrame? frame)
+    {
+        if (frame is null || RangeOf(frame) is not { } range)
+        {
+            return false;
+        }
+        try
+        {
+            foreach (ICorDebugChain chain in thread.EnumerateChains().Where(chain => chain.IsManaged))
+            {
+                bool innermost = true;
+                foreach (ICorDebugFrame each in chain.EnumerateFrames())
+                {
+                    if (RangeOf(each) == range)
+                    {
+                        return innermost;
+                    }
+                    innermost = false;
+                }
+            }
+            return false;
+        }
+        catch (Exception error) when (Failures.OfRuntime(error))
+        {
+            return false;
         }
     }
 
