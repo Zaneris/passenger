@@ -1173,14 +1173,6 @@
     <value>Snapshot {number} of {point}, taken at {time} on {thread}. The program was held {paused}.</value>
     <comment>What a snapshot point's capture is, over its values: {number} among the folder's, {point} the point (Program.cs:12), {time} when (14:02:11.532), {thread} its thread, {paused} how long the program was held for it.</comment>
   </data>
-  <data name="ThreadNumbered" xml:space="preserve">
-    <value>thread {id}</value>
-    <comment>A thread with no name, by its id, in a snapshot's or a recorded moment's words.</comment>
-  </data>
-  <data name="ThreadNamed" xml:space="preserve">
-    <value>{name} ({id})</value>
-    <comment>A thread by its name and its id, in the Snapshots tab's rows.</comment>
-  </data>
   <data name="RecordingReadsOwnFrame" xml:space="preserve">
     <value>A recording reads the values of each call's own frame alone</value>
     <comment>Why a recorded moment's frame below its top shows no values.</comment>

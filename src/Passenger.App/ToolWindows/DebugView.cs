@@ -892,8 +892,9 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         moments.Retell();
     }
 
-    /// <summary>A snapshot's row: its point and number, what its point reads at each (its Also read, "total = 6"), then when,
-    /// on which thread and how long the program was held, muted; so a snapshot point reads as a log, none opened.</summary>
+    /// <summary>A snapshot's row: its number and point, what its point reads at each (its Also read, "total: 6", a failed read
+    /// in the error colour), then when, on which thread and how long the program was held, muted; so a snapshot point reads
+    /// as a log, none opened.</summary>
     private Control SnapshotRow()
     {
         TextBlock point = new() { VerticalAlignment = VerticalAlignment.Center };
@@ -902,9 +903,22 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         ShrinkingRow row = new() { Height = ListRow.Height, Spacing = Gaps.Normal, Children = { point, read, when } };
         return row.Showing<TakenSnapshot>(snapshot =>
         {
-            ShownWords.Set(point, TextBlock.TextProperty, ToolWindowWords.SnapshotNamed(snapshot.Point, Core.Numbers.Words(snapshot.Number)));
-            read.Text = snapshot.ReadSaid;
-            read.IsVisible = read.Text.Length > 0;
+            ShownWords.Set(point, TextBlock.TextProperty, ToolWindowWords.SnapshotNamed(number: Core.Numbers.Words(snapshot.Number), point: snapshot.Point));
+            read.Inlines!.Clear();
+            foreach ((string said, bool failed) in snapshot.Reads)
+            {
+                if (read.Inlines.Count > 0)
+                {
+                    read.Inlines.Add(new Avalonia.Controls.Documents.Run(" · "));
+                }
+                Avalonia.Controls.Documents.Run value = new(said);
+                if (failed)
+                {
+                    value.Bind(Avalonia.Controls.Documents.TextElement.ForegroundProperty, value.GetResourceObservable(TokenKeys.Error));
+                }
+                read.Inlines.Add(value);
+            }
+            read.IsVisible = read.Inlines.Count > 0;
             ShownWords.Set(when, TextBlock.TextProperty, ToolWindowWords.SnapshotTaken(snapshot.Time, snapshot.Program, snapshot.ThreadName, Core.Durations.Words(snapshot.Paused)));
         });
     }

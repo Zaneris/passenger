@@ -58,9 +58,10 @@ public sealed class TakenSnapshot(SnapshotEvent taken, Words point, string progr
     /// <summary>Whether it is a recorded return whose value was read, its own frame's first row.</summary>
     public bool KeptReturned => Moment is { Kind: DapMomentKinds.Return } moment && moment.Said.Key == nameof(DebuggerWords.MomentReturnedValue);
 
-    /// <summary>What its point reads at each snapshot (its Also read), each as its row says it, its value cut as a line's is
-    /// ("total * 10 = 30 · seen.Count = 2"); empty for a point that reads nothing more.</summary>
-    public string ReadSaid => string.Join(" · ", Taken.Asked.Select(v => $"{v.Name} = {InlineValues.Cut(v.ValueWords?.Said.Shown ?? v.Value)}"));
+    /// <summary>What its point reads at each snapshot (its Also read), each said as every value beside the code is, its value
+    /// cut as a line's is ("total * 10: 30"), and whether its read failed; none for a point that reads nothing more.</summary>
+    public IReadOnlyList<(string Said, bool Failed)> Reads => [.. Taken.Asked.Select(v =>
+        (InlineValues.Said(v.Name, v.ValueWords?.Said.Shown ?? v.Value), v.PresentationHint?.Has(DapAttributes.FailedEvaluation) == true))];
 
     /// <summary>The rows a reference names: a frame's locals, a row's members.</summary>
     public IReadOnlyList<DapVariable> Values(int reference) => Taken.Values.TryGetValue(reference, out IReadOnlyList<DapVariable>? rows) ? rows : [];

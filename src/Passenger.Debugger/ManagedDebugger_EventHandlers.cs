@@ -82,7 +82,7 @@ public partial class ManagedDebugger
                 _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Thread {id}'s name is not read: {error.Message}"));
             }
         }
-        return name is not null ? Words.Verbatim(name) : id == _mainThreadId ? DebuggerWords.MainThread : null;
+        return name is not null ? Words.Verbatim(name) : id == _mainThreadId ? ThreadWords.Main : null;
     }
 
     /// <summary>A thread the program names anew, read again where its name is next asked for.</summary>

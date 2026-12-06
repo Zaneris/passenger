@@ -2043,8 +2043,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         // Each row says what its point read at that turn, so the snapshots read as a log, none opened.
         Ui.Settle();
         string[] read = [.. debug.Snapshots.Select(taken => Ui.Row(view.SnapshotsList, taken).GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible)
-            .Select(t => t.Text).FirstOrDefault(t => t?.StartsWith("total * 10 = ", StringComparison.Ordinal) == true) ?? "nothing read")];
-        Assert.Equal(["total * 10 = 60", "total * 10 = 30", "total * 10 = 10"], read);
+            .Select(t => string.Concat(t.Inlines?.OfType<Avalonia.Controls.Documents.Run>().Select(r => r.Text) ?? [])).FirstOrDefault(t => t.StartsWith("total * 10: ", StringComparison.Ordinal)) ?? "nothing read")];
+        Assert.True(read.SequenceEqual(["total * 10: 60", "total * 10: 30", "total * 10: 10"]),
+            $"The snapshots' rows read [{string.Join(" | ", read)}], where each says its point's read as every value beside the code is said, name: value");
         Ui.Click(Ui.Row(view.SnapshotsList, debug.Snapshots[^1]));
         Ui.Press(window, "Enter");
         Assert.True((Value(window, "total * 10"), Value(window, "i"), Value(window, "total")) == ("10", "1", "1") && debug.Frames[0].Line == 5,
@@ -2457,19 +2458,29 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             Ui.Run(first, AppActions.ToggleBreakpoint);
 
             StartDebugging(first);
-            WaitDebugging(first, () => Pinned(first) is [(3, "total = 0")], "the pin read at the first stop");
-            Rect chip = editor.AnnotationBox(3, "total = 0") ?? throw new Xunit.Sdk.XunitException("The pin's chip was not drawn after line 4");
+            WaitDebugging(first, () => Pinned(first) is [(3, "total: 0")], "the pin read at the first stop");
+            // A read that fails says what went wrong where its value goes, as every value beside the code is said, its chip in the error colour.
+            string program = first.EditorArea.Active!.Path;
+            first.Debugger.Breakpoints.Pins.Pin(program, 2, "missing");
+            WaitDebugging(first, () => first.EditorArea.Active!.PinnedValues.Any(p => p.Line == 2 && p.Text.English.StartsWith("missing: ", StringComparison.Ordinal)),
+                "the pin of a name the stop has not to be read, and fail");
+            LineAnnotation failed = first.EditorArea.Active!.PinnedValues.Single(p => p.Line == 2);
+            Assert.True(failed.Look == LineAnnotationLook.ErrorChip && first.EditorArea.Active!.PinnedValues.Single(p => p.Line == 3).Look == LineAnnotationLook.Chip,
+                $"The failed pin reads \"{failed.Text.English}\" on a {failed.Look}, where its chip is told apart from a value read by the error colour alone");
+            first.Debugger.Breakpoints.Pins.Toggle(program, 2, "missing");
+            WaitDebugging(first, () => Pinned(first) is [(3, "total: 0")], "the failed pin taken away");
+            Rect chip = editor.AnnotationBox(3, "total: 0") ?? throw new Xunit.Sdk.XunitException("The pin's chip was not drawn after line 4");
             Ui.Hover(editor, chip.Center);
             Ui.WaitFor(() => first.Assist.HoverText?.Contains("Pinned to this line", StringComparison.Ordinal) == true, () => $"the pin's card, not \"{first.Assist.HoverText}\"");
-            Assert.StartsWith("total = 0", first.Assist.HoverText, StringComparison.Ordinal);
+            Assert.StartsWith("total: 0", first.Assist.HoverText, StringComparison.Ordinal);
             // Variables' row of the expression pinned to the stop's line unpins it, then pins it again.
             first.DebugWindow.VariablesList.SelectedItem = first.BottomPanel.Debug.Tree.Rows.First(r => r.Name == "total");
             Ui.ChooseFromMenu(first.DebugWindow.VariablesList, ActionTitles.UnpinFromLine.English);
             Assert.Empty(first.Debugger.Breakpoints.Pins.All);
             Ui.ChooseFromMenu(first.DebugWindow.VariablesList, ActionTitles.PinToLine.English);
-            WaitDebugging(first, () => Pinned(first) is [(3, "total = 0")], "the pin Variables put back");
+            WaitDebugging(first, () => Pinned(first) is [(3, "total: 0")], "the pin Variables put back");
             Ui.Run(first, AppActions.Resume);
-            WaitDebugging(first, () => Pinned(first) is [(3, "total = 1")], "the pin read again at the second stop");
+            WaitDebugging(first, () => Pinned(first) is [(3, "total: 1")], "the pin read again at the second stop");
             Ui.Run(first, AppActions.Stop);
             Ui.WaitFor(() => !first.Debugger.IsDebugging, "the session to end");
             Ui.WaitFor(() => Pinned(first) is [(3, "total")], () => $"the pin without the value read before, not {string.Join(" | ", Pinned(first))}");
@@ -5248,7 +5259,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         ComboBox threads = window.DebugWindow.GetVisualDescendants().OfType<ComboBox>().First(c => ReferenceEquals(c.ItemsSource, view.Threads));
         Ui.WaitFor(() => view.Threads.Count > 0 && view.StoppedThread == session.StoppedThread && threads.SelectedItem is DapThread, "the threads listed at the stop");
         string[] shown = [.. threads.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? string.Empty)];
-        Assert.True(view.Threads.All(t => t.Name != hook) && shown.Contains(DebuggerWords.MainThread.Shown)
+        Assert.True(view.Threads.All(t => t.Name != hook) && shown.Contains(ThreadWords.Main.Shown)
             && threads.GetVisualDescendants().OfType<RowIcon>().Any(i => i.DataKey == IconKeys.Pause && i.IsEffectivelyVisible),
             $"The threads list holds {string.Join(", ", view.Threads.Select(t => t.Name))} and shows [{string.Join(", ", shown)}] at the stop, where it leaves out {hook}, "
             + "names the main thread alone and marks it as the thread stopped on");

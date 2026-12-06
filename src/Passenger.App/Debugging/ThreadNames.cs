@@ -13,16 +13,16 @@ public static class ThreadNames
     private const string NoName = "<No Name>";
 
     /// <summary>As a sentence names it: "Main Thread", "Worker", "thread 12".</summary>
-    public static Words Of(DapThread thread) => thread.NameWords?.Said ?? (Unnamed(thread) ? DebuggingWords.ThreadNumbered(Id(thread)) : Words.Verbatim(thread.Name));
+    public static Words Of(DapThread thread) => thread.NameWords?.Said ?? (Unnamed(thread) ? ThreadWords.Numbered(Id(thread)) : Words.Verbatim(thread.Name));
 
     /// <summary>Told apart from every other thread by its id after its name: "Worker (12)", "thread 12".</summary>
     public static Words WithId(DapThread thread) =>
-        thread.NameWords is null && Unnamed(thread) ? DebuggingWords.ThreadNumbered(Id(thread)) : DebuggingWords.ThreadNamed(Of(thread), Id(thread));
+        thread.NameWords is null && Unnamed(thread) ? ThreadWords.Numbered(Id(thread)) : ThreadWords.Told(Of(thread), Id(thread));
 
     /// <summary>As a list of threads names it, starting as a row does: its id after its name only where another of
     /// <paramref name="listed"/> has the same name.</summary>
     public static Words Listed(DapThread thread, IEnumerable<DapThread> listed) =>
-        thread.NameWords is null && Unnamed(thread) ? DebuggingWords.ThreadNumbered(Id(thread)).Capitalized()
+        thread.NameWords is null && Unnamed(thread) ? ThreadWords.Numbered(Id(thread)).Capitalized()
         : listed.Any(other => other.Id != thread.Id && other.Name == thread.Name) ? WithId(thread) : Of(thread);
 
     private static bool Unnamed(DapThread thread) => string.IsNullOrEmpty(thread.Name) || thread.Name == NoName;

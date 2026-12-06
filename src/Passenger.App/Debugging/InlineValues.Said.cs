@@ -12,6 +12,9 @@ public static partial class InlineValues
     public static string Cut(string value) => TextCuts.To(value, Longest);
 
     /// <summary>A name's value as every value drawn after a line says it (a stop's locals and those ahead of it, a running
-    /// game's members): "total: 10", the value cut (<see cref="Cut"/>).</summary>
-    public static string Said(string name, string value) => $"{name}: {Cut(value)}";
+    /// game's members, a pin, a snapshot's reads): "total: 10", the value cut (<see cref="Cut"/>).</summary>
+    public static string Said(string name, string value) => Whole(name, Cut(value));
+
+    /// <summary>A name's value said as <see cref="Said"/> says it, the value whole (a pin's card).</summary>
+    public static string Whole(string name, string value) => $"{name}: {value}";
 }

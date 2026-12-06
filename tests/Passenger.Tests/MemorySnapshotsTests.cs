@@ -152,11 +152,11 @@ public sealed class MemorySnapshotsTests : IDisposable
 
         Ui.ClickButton(memory, "Compare with…");
         MenuItem older = Assert.Single(memory.CompareMenu!.Items.OfType<MenuItem>());
-        Assert.StartsWith("Snapshot #1", (string?)older.Header, StringComparison.Ordinal);
+        Assert.StartsWith("Snapshot 1", (string?)older.Header, StringComparison.Ordinal);
         Ui.Click(older, settle: false);
         memory.CompareMenu.Hide();
         Ui.WaitFor(() => memory.Comparison is not null, "the comparison");
-        Assert.Equal("Snapshot #2 › Comparison of Snapshot #1 to Snapshot #2", memory.Trail);
+        Assert.Equal("Snapshot 2 › Comparison of Snapshot 1 to Snapshot 2", memory.Trail);
         Assert.Null(memory.Comparison!.Inexact);
 
         // The new objects grew the most, so they lead; the doomed died; the survivors, moved, are the same objects.
@@ -177,19 +177,19 @@ public sealed class MemorySnapshotsTests : IDisposable
         Assert.Equal(500, memory.ObjectRows.Count);
         Assert.True(moved > 250, $"Only {moved} of the 500 survivors moved: the compacting collection was to move them, so their being survived proves nothing");
 
-        Button back = memory.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Comparison of Snapshot #1 to Snapshot #2");
+        Button back = memory.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Comparison of Snapshot 1 to Snapshot 2");
         Ui.Click(back);
         Assert.NotNull(memory.Comparison);
         memory.Choose(memory.DeltaRows[0]);
         Ui.ClickButton(memory, "Open New Objects");
         Ui.WaitFor(() => memory.Set is not null, "the new objects");
-        Assert.Equal("Snapshot #2 › Comparison of Snapshot #1 to Snapshot #2 › New objects of the type Leak", memory.Trail);
+        Assert.Equal("Snapshot 2 › Comparison of Snapshot 1 to Snapshot 2 › New objects of the type Leak", memory.Trail);
         Assert.Same(second, memory.Set!.Snapshot);
         Assert.Equal(4000, memory.ObjectRows.Count);
         Assert.All(memory.ObjectRows, o => Assert.Equal("Leak", o.Type));
         Assert.Equal(4000, memory.ObjectRows.Select(o => o.Address).Distinct().Count());
 
-        back = memory.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Comparison of Snapshot #1 to Snapshot #2");
+        back = memory.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Comparison of Snapshot 1 to Snapshot 2");
         Ui.Click(back);
         memory.Choose(doomed);
         Ui.ClickButton(memory, "Open Dead Objects");
@@ -346,7 +346,7 @@ public sealed class MemorySnapshotsTests : IDisposable
         Assert.Equal("Static reference: Heap.Nodes", memory.PathRows[^1].Node.Text);
         Assert.True(compared.IsCompletedSuccessfully);
 
-        TestContext.Current.TestOutputHelper?.WriteLine($"Snapshot #1, {first.Objects:N0} objects: {first.Phases.Words.English}; snapshot #2, {second.Objects:N0} objects: {second.Phases.Words.English}");
+        TestContext.Current.TestOutputHelper?.WriteLine($"Snapshot 1, {first.Objects:N0} objects: {first.Phases.Words.English}; snapshot 2, {second.Objects:N0} objects: {second.Phases.Words.English}");
         window.Profiling.Kill();
         window.Close();
     }
@@ -539,7 +539,7 @@ public sealed class MemorySnapshotsTests : IDisposable
         Assert.All(memory.SnapshotRows, r => Assert.Null(r.Gone));
         MemorySnapshot fourth = Snapshot(window, 4);
 
-        const string Gone = "Snapshot #1's objects were let go as Snapshot #4 was taken: a run keeps those of its newest 3 snapshots";
+        const string Gone = "Snapshot 1's objects were let go as Snapshot 4 was taken: a run keeps those of its newest 3 snapshots";
         Assert.Equal([first, second, third, fourth], memory.Snapshots);
         Assert.Equal([Gone, null, null, null], memory.SnapshotRows.Select(r => r.Gone?.English));
         Assert.Single(memory.SnapshotList.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "objects let go" && t.IsEffectivelyVisible);
@@ -547,13 +547,13 @@ public sealed class MemorySnapshotsTests : IDisposable
 
         Ui.ClickButton(memory, "Compare with…");
         MenuItem oldest = memory.CompareMenu!.Items.OfType<MenuItem>().First();
-        Assert.StartsWith("Snapshot #1", (string?)oldest.Header, StringComparison.Ordinal);
+        Assert.StartsWith("Snapshot 1", (string?)oldest.Header, StringComparison.Ordinal);
         Ui.Click(oldest, settle: false);
         memory.CompareMenu.Hide();
         Ui.WaitFor(() => memory.Summary == Gone, () => $"the comparison with the oldest to say why there is none, not '{memory.Summary}'");
         Assert.Null(memory.Comparison);
         Ui.Await(memory.CompareWithAsync(second), "the comparison with the second");
-        Assert.Equal("Snapshot #4 › Comparison of Snapshot #2 to Snapshot #4", memory.Trail);
+        Assert.Equal("Snapshot 4 › Comparison of Snapshot 2 to Snapshot 4", memory.Trail);
 
         // The oldest's page lists its types and says its objects no longer open, as Enter on one finds.
         Focus(memory.SnapshotList, memory.SnapshotRows[0]);
@@ -567,7 +567,7 @@ public sealed class MemorySnapshotsTests : IDisposable
         Focus(memory.SnapshotList, memory.SnapshotRows[2]);
         Ui.Press(window, "delete");
         Assert.Equal([first, second, fourth], memory.Snapshots);
-        Assert.Equal("Snapshot #3 was removed", third.Gone?.English);
+        Assert.Equal("Snapshot 3 was removed", third.Gone?.English);
         Assert.Same(fourth, memory.Snapshot);
 
         Assert.Null(window.CloseSolution());

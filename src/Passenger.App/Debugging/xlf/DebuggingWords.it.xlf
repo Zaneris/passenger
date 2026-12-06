@@ -1454,16 +1454,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Snapshot {number} di {point}, acquisito alle {time} su {thread}. Il programma è stato trattenuto {paused}.</target>
         <note>What a snapshot point's capture is, over its values: {number} among the folder's, {point} the point (Program.cs:12), {time} when (14:02:11.532), {thread} its thread, {paused} how long the program was held for it.</note>
       </trans-unit>
-      <trans-unit id="ThreadNumbered">
-        <source>thread {id}</source>
-        <target state="translated" state-qualifier="leveraged-mt">thread {id}</target>
-        <note>A thread with no name, by its id, in a snapshot's or a recorded moment's words.</note>
-      </trans-unit>
-      <trans-unit id="ThreadNamed">
-        <source>{name} ({id})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} ({id})</target>
-        <note>A thread by its name and its id, in the Snapshots tab's rows.</note>
-      </trans-unit>
       <trans-unit id="RecordingReadsOwnFrame">
         <source>A recording reads the values of each call's own frame alone</source>
         <target state="translated" state-qualifier="leveraged-mt">Una registrazione legge solo i valori del frame di ciascuna chiamata</target>

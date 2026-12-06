@@ -621,8 +621,8 @@
     <comment>A snapshot's or a recorded moment's menu item showing its frames and values, as Enter does.</comment>
   </data>
   <data name="SnapshotNamed" xml:space="preserve">
-    <value>{point} #{number}</value>
-    <comment>A snapshot's row in the Debug window's Snapshots, before what it read: {point} its snapshot point's place (Program.cs:12), {number} its number among the folder's snapshots.</comment>
+    <value>Snapshot {number} of {point}</value>
+    <comment>A snapshot's row in the Debug window's Snapshots, before what it read, as its banner names it: {number} its number among the folder's snapshots, {point} its snapshot point's place (Program.cs:12).</comment>
   </data>
   <data name="SnapshotTaken" xml:space="preserve">
     <value>{time} · {program} · {thread} · held {paused}</value>

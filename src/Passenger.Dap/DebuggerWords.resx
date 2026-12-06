@@ -1743,14 +1743,6 @@
     <value>{method}, its line not recorded</value>
     <comment>A frame of a recorded moment of step back debugging, as the Debug window's frames and an agent's answer name it, where the recording could not tell which of its lines made the call above it (made through code it does not follow, as when .NET's LINQ calls a lambda); {method} the method, as frames name it (Program (top-level statements), Main(string[] args)).</comment>
   </data>
-  <data name="MainThread" xml:space="preserve">
-    <value>Main Thread</value>
-    <comment>The thread that runs a debugged program's Main, where the program named it nothing, in the Debug window's list of threads and a snapshot's or recorded moment's words.</comment>
-  </data>
-  <data name="ThreadNumbered" xml:space="preserve">
-    <value>Thread {id}</value>
-    <comment>A thread of a debugged Godot game other than its main one, by its id (a number), in the Debug window's list of threads.</comment>
-  </data>
   <data name="BrowserThread" xml:space="preserve">
     <value>Browser</value>
     <comment>The one thread of a page's .NET code debugged in the browser (Blazor WebAssembly), in the Debug window's list of threads.</comment>

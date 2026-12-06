@@ -354,7 +354,7 @@ public sealed partial class CodeEditor
         {
             LineAnnotation annotation = annotations[i];
             bool ground = annotation.Look == LineAnnotationLook.ErrorOnGround;
-            bool chip = annotation.Look == LineAnnotationLook.Chip;
+            bool chip = annotation.Look is LineAnnotationLook.Chip or LineAnnotationLook.ErrorChip;
             TextLine text = AnnotationLabel(annotation);
             double top = y + (metrics.LineHeight - text.Height) / 2;
             if (ground)
@@ -387,18 +387,19 @@ public sealed partial class CodeEditor
     /// <summary>How round a chip's corners are, and those of a ground drawn under words beside the code.</summary>
     private const float ChipRadius = 3;
 
-    /// <summary>An annotation's words, formatted in its look: a chip's upright in a folded placeholder's colour, an error's
-    /// and a changed value's in their own.</summary>
+    /// <summary>An annotation's words, formatted in its look: a chip's upright in a folded placeholder's colour (an error
+    /// chip's in the error colour), an error's and a changed value's in their own.</summary>
     private TextLine AnnotationLabel(LineAnnotation annotation)
     {
         bool chip = annotation.Look == LineAnnotationLook.Chip;
+        bool errorChip = annotation.Look == LineAnnotationLook.ErrorChip;
         bool error = annotation.Look is LineAnnotationLook.ErrorOnGround or LineAnnotationLook.Error;
         bool changed = annotation.Look == LineAnnotationLook.Changed;
-        int style = chip ? -8 : error ? -4 : changed ? -5 : -3;
+        int style = chip ? -8 : errorChip ? -9 : error ? -4 : changed ? -5 : -3;
         string said = annotation.Text.Shown;
         return labels.TryGet((said, style), out TextLine? text)
             ? text
-            : labels.Add((said, style), Format(said, [], chip ? RunWith(palette.Annotation) : error ? annotationRuns.Error
+            : labels.Add((said, style), Format(said, [], chip ? RunWith(palette.Annotation) : errorChip ? RunWith(palette.Error) : error ? annotationRuns.Error
                 : changed ? annotationRuns.Changed : annotationRuns.Value));
     }
 

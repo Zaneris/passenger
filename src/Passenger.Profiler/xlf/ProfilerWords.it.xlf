@@ -72,35 +72,15 @@
         <target state="translated" state-qualifier="leveraged-mt">Tutti i thread</target>
         <note>The root of a profiled run's flame graph, whose width is every sample of every thread.</note>
       </trans-unit>
-      <trans-unit id="Thread">
-        <source>Thread {id}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Thread {id}</target>
-        <note>A thread the profiler sampled, named by its id (a number), in the call tree and on the timeline.</note>
-      </trans-unit>
-      <trans-unit id="ThreadNamed">
-        <source>Thread {id} ({named})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Thread {id} ({named})</target>
-        <note>A thread the profiler sampled, by its id (a number) and what the runtime calls it, as the runtime says it in English (.NET Finalizer, .NET TP Worker).</note>
-      </trans-unit>
-      <trans-unit id="MainThreadOf">
-        <source>Main thread ({thread})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Thread principale ({thread})</target>
-        <note>The thread that runs a profiled program's entry point, in the call tree: then its name (Thread 1234).</note>
-      </trans-unit>
-      <trans-unit id="MainThread">
-        <source>Main thread</source>
-        <target state="translated" state-qualifier="leveraged-mt">Thread principale</target>
-        <note>The timeline's row of the thread that runs a profiled program's entry point, named short.</note>
-      </trans-unit>
       <trans-unit id="SnapshotNumbered">
-        <source>Snapshot #{number}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Snapshot #{number}</target>
-        <note>A memory snapshot by its number in the run (Snapshot #2), in the Memory page's list, trail and sentences.</note>
+        <source>Snapshot {number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Snapshot {number}</target>
+        <note>A memory snapshot by its number in the run (Snapshot 2), in the Memory page's list, trail and sentences.</note>
       </trans-unit>
       <trans-unit id="ComparisonOf">
         <source>Comparison of {older} to {newer}</source>
         <target state="translated" state-qualifier="leveraged-mt">Confronto tra {older} e {newer}</target>
-        <note>Two memory snapshots compared, in the Memory page's trail: the older's name, then the newer's (Snapshot #1, Snapshot #2).</note>
+        <note>Two memory snapshots compared, in the Memory page's trail: the older's name, then the newer's (Snapshot 1, Snapshot 2).</note>
       </trans-unit>
       <trans-unit id="NewObjectsOf">
         <source>New objects of the type {type}</source>
@@ -475,32 +455,32 @@
       <trans-unit id="SnapshotLetGo">
         <source>{snapshot}'s objects were let go</source>
         <target state="translated" state-qualifier="leveraged-mt">Gli oggetti di {snapshot} sono stati rilasciati</target>
-        <note>Why a memory snapshot no longer holds its objects, a sentence: its name (Snapshot #2).</note>
+        <note>Why a memory snapshot no longer holds its objects, a sentence: its name (Snapshot 2).</note>
       </trans-unit>
       <trans-unit id="SnapshotLetGoFor">
         <source>{snapshot}'s objects were let go as {taken} was taken: a run keeps those of its newest {count, plural, one {# snapshot} other {# snapshots}}</source>
         <target state="translated" state-qualifier="leveraged-mt">Gli oggetti di {snapshot} sono stati rilasciati all’acquisizione di {taken}: un’esecuzione conserva quelli {count, plural, one {del suo snapshot più recente} many {dei suoi # snapshot più recenti} other {dei suoi # snapshot più recenti}}</target>
-        <note>Why a memory snapshot no longer holds its objects, a sentence and the tip of its row on the Memory page: its name, the newer one's (Snapshot #2), and how many a run keeps.</note>
+        <note>Why a memory snapshot no longer holds its objects, a sentence and the tip of its row on the Memory page: its name, the newer one's (Snapshot 2), and how many a run keeps.</note>
       </trans-unit>
       <trans-unit id="SnapshotRemoved">
         <source>{snapshot} was removed</source>
         <target state="translated" state-qualifier="leveraged-mt">{snapshot} è stato rimosso</target>
-        <note>Why a memory snapshot no longer holds its objects, a sentence: its name (Snapshot #2).</note>
+        <note>Why a memory snapshot no longer holds its objects, a sentence: its name (Snapshot 2).</note>
       </trans-unit>
       <trans-unit id="ComparedWithItself">
         <source>{snapshot} is the snapshot itself</source>
         <target state="translated" state-qualifier="leveraged-mt">{snapshot} è lo snapshot stesso</target>
-        <note>Why two memory snapshots cannot be compared, a sentence: the snapshot's name (Snapshot #2).</note>
+        <note>Why two memory snapshots cannot be compared, a sentence: the snapshot's name (Snapshot 2).</note>
       </trans-unit>
       <trans-unit id="ComparedAcrossRuns">
         <source>{snapshot} and {other} are of different runs: objects are told apart only within one</source>
         <target state="translated" state-qualifier="leveraged-mt">{snapshot} e {other} provengono da esecuzioni diverse: gli oggetti si distinguono solo all’interno di una</target>
-        <note>Why two memory snapshots cannot be compared, a sentence: their names (Snapshot #2).</note>
+        <note>Why two memory snapshots cannot be compared, a sentence: their names (Snapshot 2).</note>
       </trans-unit>
       <trans-unit id="ObjectsNotFollowed">
         <source>The objects of {older} could not be followed to {newer}: the program's collections were not all seen</source>
         <target state="translated" state-qualifier="leveraged-mt">Impossibile seguire gli oggetti di {older} fino a {newer}: non tutte le garbage collection del programma sono state viste</target>
-        <note>Why two memory snapshots cannot be compared, a sentence: their names (Snapshot #1, Snapshot #2).</note>
+        <note>Why two memory snapshots cannot be compared, a sentence: their names (Snapshot 1, Snapshot 2).</note>
       </trans-unit>
       <trans-unit id="RootStatic">
         <source>Static reference</source>
@@ -598,9 +578,9 @@
         <note>A GC root on the Memory page: a static field each thread has its own of (a thread static); {field} as code names it.</note>
       </trans-unit>
       <trans-unit id="OnThread">
-        <source>{method} (thread #{thread})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{method} (thread n. {thread})</target>
-        <note>A GC root on the Memory page: a local variable's method, then the managed thread it runs on by its id (a number).</note>
+        <source>{method} ({thread})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{method} ({thread})</target>
+        <note>A GC root on the Memory page: a local variable's method, then the managed thread it runs on, as a sentence names a thread (thread 12).</note>
       </trans-unit>
       <trans-unit id="AfterKind">
         <source>: {name}</source>

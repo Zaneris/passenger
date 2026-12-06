@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="fr" original="../ThreadWords.resx">
+    <body>
+      <trans-unit id="Main">
+        <source>Main Thread</source>
+        <target state="translated" state-qualifier="leveraged-mt">Thread principal</target>
+        <note>The thread that runs a program's entry point, where the program named it nothing, as the debugger and the profiler name it: in the Debug window's threads, a snapshot's or recorded moment's words, and the profiler's call tree and timeline.</note>
+      </trans-unit>
+      <trans-unit id="Numbered">
+        <source>thread {id}</source>
+        <target state="translated" state-qualifier="leveraged-mt">thread {id}</target>
+        <note>A thread the program named nothing, by its id (a number), as a sentence names it (snapshot 2 taken on thread 12); a list's row and the profiler's call tree begin it with a capital.</note>
+      </trans-unit>
+      <trans-unit id="Told">
+        <source>{thread} ({more})</source>
+        <target state="translated" state-qualifier="leveraged-mt">{thread} ({more})</target>
+        <note>A thread told apart from others: {thread} its name (Worker, Main Thread, Thread 12) and in brackets after it what tells it apart, its id (12) or what the runtime calls it (.NET TP Worker).</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

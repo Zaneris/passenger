@@ -3992,7 +3992,7 @@ public sealed partial class DebugController : IDisposable
                         return;
                     }
                 }
-                chips.Add(new LineAnnotation(pin.Line, PinText(pin), LineAnnotationLook.Chip));
+                chips.Add(new LineAnnotation(pin.Line, PinText(pin), pinsRead.TryGetValue(pin, out (string, bool Failed) was) && was.Failed ? LineAnnotationLook.ErrorChip : LineAnnotationLook.Chip));
             }
             if (chips.Count > 0 || document.PinnedValues.Count > 0)
             {
@@ -4001,9 +4001,10 @@ public sealed partial class DebugController : IDisposable
         }
     }
 
-    /// <summary>A pin's chip: its expression, and its value or what went wrong where it was read at the stop shown.</summary>
+    /// <summary>A pin's chip: its expression, and its value or what went wrong where it was read at the stop shown, as every
+    /// value beside the code is said ("total: 10"), a failed read told apart by its chip's colour.</summary>
     private string PinText(PinnedValue pin) => pinsRead.TryGetValue(pin, out (string Value, bool Failed) read)
-        ? $"{pin.Expression}{(read.Failed ? ": " : " = ")}{InlineValues.Cut(read.Value)}"
+        ? InlineValues.Said(pin.Expression, read.Value)
         : pin.Expression;
 
     /// <summary>The frame of the stop shown whose code is in a file: the one chosen, else the first of the chosen thread's.</summary>
@@ -4015,12 +4016,12 @@ public sealed partial class DebugController : IDisposable
     /// and taken away; false for a chip no pin of the file shows.</summary>
     internal bool PinCard(OpenDocument document, LineAnnotation chip, CSharp.IHoverCard card)
     {
-        if (chip.Look != LineAnnotationLook.Chip
+        if (chip.Look is not (LineAnnotationLook.Chip or LineAnnotationLook.ErrorChip)
             || Breakpoints.Pins.In(document.Path).FirstOrDefault(p => p.Line == chip.Line && PinText(p) == chip.Text.English) is not { } pin)
         {
             return false;
         }
-        card.AddCode(pinsRead.TryGetValue(pin, out (string Value, bool Failed) read) ? $"{pin.Expression}{(read.Failed ? ": " : " = ")}{read.Value}" : pin.Expression);
+        card.AddCode(pinsRead.TryGetValue(pin, out (string Value, bool Failed) read) ? InlineValues.Whole(pin.Expression, read.Value) : pin.Expression);
         card.AddText(DebuggingWords.PinCard(Words.Verbatim(Path.GetFileName(document.Path)), ActionTitles.PinToLine));
         return true;
     }

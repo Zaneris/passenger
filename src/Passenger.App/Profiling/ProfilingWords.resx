@@ -466,8 +466,8 @@
     <comment>How many garbage collections were of one generation, in the GC tab's summary.</comment>
   </data>
   <data name="CollectionNumbered" xml:space="preserve">
-    <value>#{number}  generation {generation}</value>
-    <comment>A garbage collection's row in the GC tab: its number and generation.</comment>
+    <value>Collection {number}, generation {generation}</value>
+    <comment>A garbage collection's row in the GC tab: its number in the run and its generation.</comment>
   </data>
   <data name="CollectionAt" xml:space="preserve">
     <value>at {ms} ms</value>
@@ -631,7 +631,7 @@
   </data>
   <data name="SnapshotTakenAt" xml:space="preserve">
     <value>{snapshot} ({time})</value>
-    <comment>A memory snapshot in Compare With's menu: its name (Snapshot #2) and when it was taken (14:02:11).</comment>
+    <comment>A memory snapshot in Compare With's menu: its name (Snapshot 2) and when it was taken (14:02:11).</comment>
   </data>
   <data name="ObjectsTab" xml:space="preserve">
     <value>Objects</value>

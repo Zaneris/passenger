@@ -2168,16 +2168,6 @@
         <target state="translated" state-qualifier="leveraged-mt">{method} (行は記録されていません)</target>
         <note>A frame of a recorded moment of step back debugging, as the Debug window's frames and an agent's answer name it, where the recording could not tell which of its lines made the call above it (made through code it does not follow, as when .NET's LINQ calls a lambda); {method} the method, as frames name it (Program (top-level statements), Main(string[] args)).</note>
       </trans-unit>
-      <trans-unit id="MainThread">
-        <source>Main Thread</source>
-        <target state="translated" state-qualifier="leveraged-mt">メイン スレッド</target>
-        <note>The thread that runs a debugged program's Main, where the program named it nothing, in the Debug window's list of threads and a snapshot's or recorded moment's words.</note>
-      </trans-unit>
-      <trans-unit id="ThreadNumbered">
-        <source>Thread {id}</source>
-        <target state="translated" state-qualifier="leveraged-mt">スレッド {id}</target>
-        <note>A thread of a debugged Godot game other than its main one, by its id (a number), in the Debug window's list of threads.</note>
-      </trans-unit>
       <trans-unit id="BrowserThread">
         <source>Browser</source>
         <target state="translated" state-qualifier="leveraged-mt">ブラウザー</target>

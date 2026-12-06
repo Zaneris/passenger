@@ -134,7 +134,7 @@ public sealed class ProgramListsTests : IClassFixture<ProgramListsTests.Lots>
                 Ui.Press(window, "enter");
                 Ui.WaitFor(() => memory.Set is not null && memory.ObjectRows.Count == count, () => $"the {count} objects of {type}, where the page shows {memory.Trail}");
                 Ui.Settle();
-                return (memory.ObjectList, () => Ui.Click(memory.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Snapshot #1")));
+                return (memory.ObjectList, () => Ui.Click(memory.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Snapshot 1")));
             });
             window.Profiling!.Kill();
         }
