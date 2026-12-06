@@ -3349,7 +3349,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// <summary>F9 with the caret in a lambda written on its statement's line sets the lambda's own breakpoint beside the
     /// gutter's for the line, the lambda tinted, both carried down by a line typed above and named in the Breakpoints window,
     /// the lambda's by its column; the gutter's menu offers the line and the lambda and takes either away or sets it again.
-    /// The gutter's stops once at the statement, and the lambda's inside the lambda each time it runs.</summary>
+    /// The gutter's stops once at the statement, and the lambda's inside the lambda each time it runs; Toggle Snapshot Point
+    /// there sets the lambda's own too, which captures each run.</summary>
     private void A_breakpoint_set_in_a_lambda_on_its_statements_line_stops_inside_it_and_the_gutters_on_that_line_at_the_statement()
     {
         const string Counting = "int count = items.Count(i => i > 1);";
@@ -3402,6 +3403,21 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => session.State == DebugState.Ended, "the program to run to its end, the lambda run three times");
         Assert.Contains("count 2", window.BottomPanel.Debug.Console.Document.Snapshot.ToString(), StringComparison.Ordinal);
+
+        // Toggle Snapshot Point in the lambda sets the lambda's own, as Toggle Breakpoint there does, the line's breakpoint kept.
+        editor.GoTo(new TextPosition(2, body + 2));
+        Ui.Run(window, AppActions.ToggleBreakpoint);
+        Ui.Run(window, AppActions.ToggleSnapshotPoint);
+        string[] set = [.. window.Debugger.Breakpoints.In(Program).Select(b => $"{b.Location}{(b.Snapshot is null ? string.Empty : " snapshot")}")];
+        Assert.True(set.SequenceEqual(["Program.cs:3", $"Program.cs:3:{body + 1} snapshot"]),
+            $"Toggle Snapshot Point in the lambda left [{string.Join(", ", set)}], where it sets the lambda's own snapshot point beside the line's breakpoint");
+        StartDebugging(window);
+        DebugSession captured = window.Debugger.Session!;
+        WaitDebugging(window, () => captured is { State: DebugState.Paused, Stops: 1 }, "the line's stop at the count again");
+        Ui.Run(window, AppActions.Resume);
+        WaitDebugging(window, () => captured.State == DebugState.Ended, "the program to run to its end, the lambda's snapshot point capturing each run");
+        Assert.True(window.BottomPanel.Debug.Snapshots.Count == 3,
+            $"The lambda's snapshot point took {window.BottomPanel.Debug.Snapshots.Count} snapshots, where the lambda ran three times");
         window.Close();
     }
 

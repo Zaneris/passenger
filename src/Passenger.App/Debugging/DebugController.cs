@@ -2268,28 +2268,12 @@ public sealed partial class DebugController : IDisposable
     public static void AddActions(ActionRegistry actions, Func<DebugController> current)
     {
         UiThread.Check();
-        Add(AppActions.ToggleBreakpoint, ActionTitles.ToggleBreakpoint, (d, c) =>
-        {
-            // On an Avalonia XAML attribute, the attribute's own: it stops as that property is set.
-            if (AttributeAtCaret(c) is { } attribute)
-            {
-                d.Breakpoints.ToggleAttribute(c.File!.Path, attribute.At.Line, attribute.Name, attribute.At.Column);
-            }
-            // In a C# lambda written after its line's statement begins, the lambda's own: it stops each time the lambda runs.
-            else if (LambdaAtCaret(c) is { } lambda)
-            {
-                d.ToggleLambda(c.File!, lambda);
-            }
-            else
-            {
-                d.Breakpoints.Toggle(c.File!.Path, c.Caret.Line);
-            }
-        }, (_, c) => Refusals.NeedsLines(c), new("Run", 2, 0));
+        Add(AppActions.ToggleBreakpoint, ActionTitles.ToggleBreakpoint, (d, c) => d.ToggleAt(c), (_, c) => Refusals.NeedsLines(c), new("Run", 2, 0));
         // Taken away once it takes a hit, so it stops (or logs) once.
-        Add(AppActions.ToggleTemporaryBreakpoint, ActionTitles.ToggleTemporaryBreakpoint, (d, c) => d.Breakpoints.ToggleTemporary(c.File!.Path, c.Caret.Line),
+        Add(AppActions.ToggleTemporaryBreakpoint, ActionTitles.ToggleTemporaryBreakpoint, (d, c) => d.ToggleAt(c, BreakpointStore.MadeTemporary),
             (_, c) => Refusals.NeedsLines(c), new("Run", 2, 1));
         // Captures the stack and locals at each hit and lets the program go on.
-        Add(AppActions.ToggleSnapshotPoint, ActionTitles.ToggleSnapshotPoint, (d, c) => d.Breakpoints.ToggleSnapshot(c.File!.Path, c.Caret.Line),
+        Add(AppActions.ToggleSnapshotPoint, ActionTitles.ToggleSnapshotPoint, (d, c) => d.ToggleAt(c, BreakpointStore.MadeSnapshot),
             (_, c) => Refusals.NeedsLines(c), new("Run", 2, 2));
         Add(AppActions.ToggleMethodBreakpoint, ActionTitles.ToggleMethodBreakpoint, (d, c) => d.ToggleMethod(c), (_, c) => Refusals.NeedsLines(c) ?? (MethodAtCaret(c) is null ? Refusals.NoMethodAtCaret : null), new("Run", 2, 3));
         Add(AppActions.ToggleBreakpointEnabled, ActionTitles.ToggleBreakpointEnabled, (d, c) => d.Breakpoints.ToggleEnabled(c.File!.Path, c.Caret.Line), (_, c) => Refusals.NeedsLines(c), new("Run", 2, 4));
@@ -2455,9 +2439,9 @@ public sealed partial class DebugController : IDisposable
     public LineBreakpoint? OnLambda(OpenDocument file, LambdaBreakpoints.Lambda lambda) =>
         file.Syntax?.Current is { } parsed ? LambdaBreakpoints.SetOn(Breakpoints.In(file.Path), parsed, lambda) : null;
 
-    /// <summary>Sets a breakpoint inside a lambda of an open C# file, at its body's column, or removes the one there; the
-    /// line's own and its other lambdas' stay.</summary>
-    public void ToggleLambda(OpenDocument file, LambdaBreakpoints.Lambda lambda)
+    /// <summary>Sets a breakpoint inside a lambda of an open C# file, at its body's column, of a kind where
+    /// <paramref name="kind"/> makes one, or removes the one there; the line's own and its other lambdas' stay.</summary>
+    public void ToggleLambda(OpenDocument file, LambdaBreakpoints.Lambda lambda, Action<LineBreakpoint>? kind = null)
     {
         if (OnLambda(file, lambda) is { } existing)
         {
@@ -2466,7 +2450,26 @@ public sealed partial class DebugController : IDisposable
         }
         TextSnapshot text = file.Text.Snapshot;
         int line = text.GetLineFromOffset(lambda.Body);
-        Breakpoints.Set(file.Path, line, column: lambda.Body - text.GetLineStart(line));
+        Breakpoints.Set(file.Path, line, column: lambda.Body - text.GetLineStart(line), kind: kind);
+    }
+
+    /// <summary>A breakpoint toggled where the caret stands, every toggle's one place, of a kind where <paramref name="kind"/>
+    /// makes one (temporary, a snapshot point): on an Avalonia XAML attribute the attribute's own, stopping as that property is
+    /// set; in a C# lambda written after its line's statement begins the lambda's own, stopping each time it runs; else the line's.</summary>
+    public void ToggleAt(ActionContext context, Action<LineBreakpoint>? kind = null)
+    {
+        if (AttributeAtCaret(context) is { } attribute)
+        {
+            Breakpoints.ToggleAttribute(context.File!.Path, attribute.At.Line, attribute.Name, attribute.At.Column, kind);
+        }
+        else if (LambdaAtCaret(context) is { } lambda)
+        {
+            ToggleLambda(context.File!, lambda, kind);
+        }
+        else
+        {
+            Breakpoints.ToggleKind(context.File!.Path, context.Caret.Line, kind);
+        }
     }
 
     /// <summary>The edits made while the program was paused, applied before it steps or resumes: false when the program

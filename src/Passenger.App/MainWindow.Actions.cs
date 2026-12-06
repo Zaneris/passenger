@@ -602,19 +602,8 @@ public partial class MainWindow
             // In a lambda, its own, set if it has none: the line's is edited from outside the lambda.
             if ((own ?? (lambda is null ? here.FirstOrDefault(b => b.Line == line) : null)) is not { } editing)
             {
-                // Edit Breakpoint on a line with none sets one to edit: on an XAML attribute or in a lambda, its own.
-                if (attribute is { } named)
-                {
-                    session.Debug.Breakpoints.ToggleAttribute(c.File.Path, line, named.Name, named.At.Column);
-                }
-                else if (lambda is { } inside)
-                {
-                    session.Debug.ToggleLambda(c.File, inside);
-                }
-                else
-                {
-                    session.Debug.Breakpoints.Toggle(c.File.Path, line);
-                }
+                // Edit Breakpoint on a line with none sets one to edit where Toggle Breakpoint would.
+                session.Debug.ToggleAt(c);
                 editing = lambda is not null ? session.Debug.OnLambda(c.File, lambda.Value)!
                     : attribute is { } set ? session.Debug.Breakpoints.OnAttribute(c.File.Path, line, set.Name, set.At.Column)!
                     : session.Debug.Breakpoints.In(c.File.Path).First(b => b.Line == line && b.Attribute is null);
