@@ -61,7 +61,7 @@ internal sealed partial class CSharpAssist
             TextEdit = new LspTextEdit(range, System.Text.Json.JsonSerializer.Serialize(name)[1..^1]),
         })], lsp.OffsetOf(range.Start), [], false)
         {
-            ResourceNames = true,
+            WordCharacters = AspireServices.NameCharacters,
             Tail = document.Text.Snapshot.GetText(caret, Math.Max(0, lsp.OffsetOf(range.End) - caret)),
         });
         return true;

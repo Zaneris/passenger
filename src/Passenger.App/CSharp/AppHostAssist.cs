@@ -57,7 +57,7 @@ internal sealed class AppHostAssist(AssistContext context, PopupPlacement popups
             return false;
         }
         completion.Open(new CodeCompletion.Completion([.. names.Select(name => new CompletionItem { Label = name, Kind = CompletionItemKind.Value, Detail = AssistWords.AspireResourceDetail.Shown })],
-            content.Start, [], false) { Own = this, ResourceNames = true, WordCharacters = "-" });
+            content.Start, [], false) { Own = this, WordCharacters = AspireServices.NameCharacters });
         return true;
     }
 
