@@ -312,7 +312,7 @@ internal static class Signatures
                 }
             }
         }
-        SymbolRenameOptions options = new(RenameOverloads: false, RenameInStrings: false, RenameInComments: true, RenameFile: false);
+        SymbolRenameOptions options = new(RenameOverloads: false, RenameInStrings: false, RenameInComments: false, RenameFile: false);
         foreach (bool final in new[] { false, true })
         {
             foreach ((MethodId member, int ordinal, string name) in renames)
@@ -902,7 +902,7 @@ internal static class Signatures
             SemanticModel model = (await document.GetSemanticModelAsync(cancel).ConfigureAwait(false))!;
             if (model.GetDeclaredSymbol(declaration, cancel) is IMethodSymbol method)
             {
-                SymbolRenameOptions options = new(RenameOverloads: false, RenameInStrings: false, RenameInComments: true, RenameFile: false);
+                SymbolRenameOptions options = new(RenameOverloads: false, RenameInStrings: false, RenameInComments: false, RenameFile: false);
                 return await Renamer.RenameSymbolAsync(solution, method, options, name, cancel).ConfigureAwait(false);
             }
         }

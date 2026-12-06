@@ -448,11 +448,13 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>Change Signature onto a name and parameter types another member of the type has (renamed to an existing
     /// overload's, or a parameter retyped to match one) is refused naming that member, nothing changed, and a change made
     /// says the files it changed: the build would otherwise break, a second change writing its temporary names into the
-    /// other member. A type or value nested past what the parser is given is refused saying so, the server answering on.</summary>
+    /// other member. A type or value nested past what the parser is given is refused saying so, the server answering on;
+    /// a parameter renamed leaves its documentation's words as written, its tag alone following it.</summary>
     private async Task An_agent_changing_a_signature_onto_another_members_or_nested_too_deeply_is_refused_saying_why_and_a_change_counts_the_files_it_changed()
     {
         await TakeFolderAsync();
-        const string Tally = "namespace Shop;\n\npublic class Tally\n{\n    public int Add(int a, int b)\n    {\n        return a + b;\n    }\n\n"
+        const string Tally = "namespace Shop;\n\npublic class Tally\n{\n    /// <summary>Adds b to a.</summary>\n    /// <param name=\"a\">The first.</param>\n"
+            + "    /// <param name=\"b\">The second.</param>\n    public int Add(int a, int b)\n    {\n        return a + b;\n    }\n\n"
             + "    public int Multiply(int a, int b) => a * b;\n\n    public int Multiply(long a, int b) => (int)a * b;\n\n    public int Count;\n}\n";
         Shop(("Calc.cs", Calc), ("Till.cs", Till), ("Report.cs", Report), ("Tally.cs", Tally));
         await using McpClient client = await Start(["--mcp", Folder]);
@@ -516,7 +518,12 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
         }));
         Assert.Equal(["Tally.cs changed"], Files(changed));
         Assert.Equal("Changed the signature of Tally.Sum in 1 file", changed.GetProperty("said").GetString());
-        Assert.Contains("public int Sum(int second, int first)\n    {\n        return first + second;", File.ReadAllText(PathOf("Tally.cs")), StringComparison.Ordinal);
+        string summed = File.ReadAllText(PathOf("Tally.cs"));
+        Assert.Contains("public int Sum(int second, int first)\n    {\n        return first + second;", summed, StringComparison.Ordinal);
+        // The comment's words stay as written, as Rename leaves them: only its tags name the parameters.
+        Assert.Contains("/// <summary>Adds b to a.</summary>", summed, StringComparison.Ordinal);
+        Assert.Contains("/// <param name=\"first\">The first.</param>", summed, StringComparison.Ordinal);
+        Assert.Contains("/// <param name=\"second\">The second.</param>", summed, StringComparison.Ordinal);
     }
 
     /// <summary>Push Members Down gives a method to a derived class that declares only another overload of it, and Pull
