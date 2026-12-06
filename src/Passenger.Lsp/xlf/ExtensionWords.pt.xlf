@@ -262,6 +262,11 @@
         <target state="translated" state-qualifier="leveraged-mt">uma chamada de {method} cujos argumentos não correspondem todos aos seus parâmetros</target>
         <note>A use Change Signature left as it was; {method} the method.</note>
       </trans-unit>
+      <trans-unit id="MadeUseLeft">
+        <source>a use of {method} in code made from this file, which Change Signature cannot change</source>
+        <target state="translated" state-qualifier="leveraged-mt">um uso de {method} em código gerado a partir deste arquivo, que Alterar Assinatura não consegue alterar</target>
+        <note>A use Change Signature left as it was, in the C# a generator writes from a file (a Razor component's markup); {method} the method.</note>
+      </trans-unit>
       <trans-unit id="GroupAs">
         <source>{method} as {made}</source>
         <target state="translated" state-qualifier="leveraged-mt">{method} como {made}</target>

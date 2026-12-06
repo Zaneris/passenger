@@ -88,6 +88,21 @@ internal static class Changes
                 IEnumerable<TextChange> edits = await changed.GetTextChangesAsync(old, cancel).ConfigureAwait(false);
                 files.Add(new FileChange(path, Created: false, [.. edits.Select(e => EditOf(text, e))]));
             }
+            // A file a generator's code is made from (a Razor component's), changed where the code it makes was.
+            foreach (DocumentId id in project.GetChangedAdditionalDocuments())
+            {
+                TextDocument old = before.GetAdditionalDocument(id)!;
+                if (old.FilePath is not { } path || !seen.Add(path))
+                {
+                    continue;
+                }
+                SourceText text = await old.GetTextAsync(cancel).ConfigureAwait(false);
+                SourceText now = await after.GetAdditionalDocument(id)!.GetTextAsync(cancel).ConfigureAwait(false);
+                if (now.GetTextChanges(text) is { Count: > 0 } edits)
+                {
+                    files.Add(new FileChange(path, Created: false, [.. edits.Select(e => EditOf(text, e))]));
+                }
+            }
             foreach (DocumentId id in project.GetAddedDocuments())
             {
                 Document added = after.GetDocument(id)!;

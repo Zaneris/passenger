@@ -3,6 +3,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Passenger.App.Editors;
 using Passenger.App;
+using Passenger.App.CSharp;
 using Passenger.App.Debugging;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -54,8 +55,8 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         app.Reset();
     }
 
-    /// <summary>A component's markup and code behind lead to, complete and rename each other's members, and a JS
-    /// interop call leads to its function.</summary>
+    /// <summary>A component's markup and code behind lead to, complete and rename each other's members, a JS interop call
+    /// leads to its function, and Change Signature changes a component's calls.</summary>
     [AvaloniaFact]
     public void A_components_code_leads_to_and_renames_what_its_markup_names()
     {
@@ -73,6 +74,10 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         app.Reset();
         Flow.Step(nameof(Go_to_declaration_from_a_js_interop_call_goes_to_its_function_in_the_collocated_script_the_apps_scripts_or_its_module),
             Go_to_declaration_from_a_js_interop_call_goes_to_its_function_in_the_collocated_script_the_apps_scripts_or_its_module);
+        OpenWindows.CloseAll();
+        app.Reset();
+        Flow.Step(nameof(Change_signature_of_a_method_a_component_calls_changes_each_call_in_its_markup_and_code_block_and_undo_puts_them_back),
+            Change_signature_of_a_method_a_component_calls_changes_each_call_in_its_markup_and_code_block_and_undo_puts_them_back);
         OpenWindows.CloseAll();
         app.Reset();
         app.Reset();
@@ -363,6 +368,34 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         Ui.WaitFor(() => code.Text.Snapshot.ToString().Contains("private void Tap()", StringComparison.Ordinal),
             "the code-behind to declare the method by the name given in the markup");
         Assert.Contains("@onclick=\"Tap\"", markup.Text.Snapshot.ToString(), StringComparison.Ordinal);
+        window.Close();
+    }
+
+    /// <summary>Change Signature of a C# method a component calls, in its markup, in its code block and inside another call's
+    /// argument, changes each call in the .razor as it does a C# file's, the status bar counting the component, and one Undo
+    /// puts them back: left as they were, the component would no longer build, with nothing said.</summary>
+    private void Change_signature_of_a_method_a_component_calls_changes_each_call_in_its_markup_and_code_block_and_undo_puts_them_back()
+    {
+        const string Priced = "@page \"/priced\"\n\n<p>@Rates.Of(2, 3)</p>\n\n@code {\n    private int Twice() => Rates.Of(Rates.Of(1, 2), 2);\n}\n";
+        app.Write("Components/Rates.cs", "namespace Shop.Components;\n\npublic static class Rates\n{\n    public static int Of(int amount, int rate) => amount * rate;\n}\n");
+        string priced = app.Write("Components/Pages/Priced.razor", Priced);
+        MainWindow window = app.Open("Components/Rates.cs");
+        List<(string Title, string Text)> asked = RefactoringDialogsTests.Answer(window);
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, "int O");
+        Ui.Run(window, AppActions.ChangeSignature);
+        ChangeSignatureDialog dialog = RefactoringDialogsTests.Shown<ChangeSignatureDialog>(window, "Change Signature");
+        Ui.Click(dialog.Parameters[1].NameBox);
+        Ui.Click(dialog.UpButton);
+        Assert.Equal("public static int Of(int rate, int amount)", dialog.Preview);
+        RefactoringDialogsTests.Next(dialog);
+
+        Assert.Equal(Priced.Replace("Rates.Of(2, 3)", "Rates.Of(3, 2)", StringComparison.Ordinal).Replace("Rates.Of(Rates.Of(1, 2), 2)", "Rates.Of(2, Rates.Of(2, 1))", StringComparison.Ordinal),
+            File.ReadAllText(priced));
+        Assert.StartsWith("Changed the signature of Rates.Of in 2 files", window.Status, StringComparison.Ordinal);
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Run(window, EditorActions.Undo);
+        Assert.Equal([("Undo", "Undo Change Signature? It changes Rates.cs and Priced.razor.")], asked);
+        Assert.Equal(Priced, File.ReadAllText(priced));
         window.Close();
     }
 

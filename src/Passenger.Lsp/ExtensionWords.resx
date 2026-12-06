@@ -220,6 +220,10 @@
     <value>a call of {method} whose arguments do not all match its parameters</value>
     <comment>A use Change Signature left as it was; {method} the method.</comment>
   </data>
+  <data name="MadeUseLeft" xml:space="preserve">
+    <value>a use of {method} in code made from this file, which Change Signature cannot change</value>
+    <comment>A use Change Signature left as it was, in the C# a generator writes from a file (a Razor component's markup); {method} the method.</comment>
+  </data>
   <data name="GroupAs" xml:space="preserve">
     <value>{method} as {made}</value>
     <comment>A method named where a delegate is made of it; {method} the method, {made} the delegate (a Func&lt;int&gt;).</comment>
