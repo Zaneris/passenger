@@ -2316,19 +2316,14 @@ public sealed partial class DebugController : IDisposable
                 _ => null,
             }, new("Run", 1, 1));
         // From a recorded moment shown, each step goes through the recording, Step Over as Step Forward, to the live stop past the newest.
-        Add(AppActions.StepOver, ActionTitles.StepOver, (d, c) => IdeErrors.Observe(d.StepAsync(MomentStep.Forward, session => session.StepOverAsync(), DebuggingWords.StepOverVerb)),
-            (d, _) => d.WhyNotStep(), new("Run", 1, 2));
-        Add(AppActions.StepInto, ActionTitles.StepInto, (d, c) => IdeErrors.Observe(d.StepAsync(MomentStep.Into, session => session.StepIntoAsync(), DebuggingWords.StepIntoVerb)),
-            (d, _) => d.WhyNotStep(), new("Run", 1, 3));
+        AddStep(AppActions.StepOver, ActionTitles.StepOver, MomentStep.Forward, session => session.StepOverAsync(), DebuggingWords.StepOverVerb, 2, force: false);
+        AddStep(AppActions.StepInto, ActionTitles.StepInto, MomentStep.Into, session => session.StepIntoAsync(), DebuggingWords.StepIntoVerb, 3, force: false);
         // From a recorded moment shown, the calls recorded at its line, offered as the program's own are.
         Add(AppActions.SmartStepInto, ActionTitles.SmartStepInto, (d, c) => IdeErrors.Observe(d.LiveOrPastAsync(d.SmartStepIntoAsync, d.SmartStepInTimeAsync)),
             (d, _) => d.WhyNotStep() ?? (d.MomentShown is null ? null : d.WhyNotSmartStepInTime()), new("Run", 1, 4));
-        Add(AppActions.StepOut, ActionTitles.StepOut, (d, c) => IdeErrors.Observe(d.StepAsync(MomentStep.Out, session => session.StepOutAsync(), DebuggingWords.StepOutVerb)),
-            (d, _) => d.WhyNotStep(), new("Run", 1, 5));
+        AddStep(AppActions.StepOut, ActionTitles.StepOut, MomentStep.Out, session => session.StepOutAsync(), DebuggingWords.StepOutVerb, 5, force: false);
         // From a recorded moment shown, to the caret line's next moment ahead in the recording, running nothing.
-        Add(AppActions.RunToCursor, ActionTitles.RunToCursor, (d, c) => IdeErrors.Observe(d.RunToCursorAsync(c, force: false)),
-            (d, c) => Refusals.NeedsLines(c) ?? d.NotPaused() ?? (d.MomentShown is null ? d.Session!.RunToWhyNot(c.File!.Path) : d.WhyNotRunToInTime(c.File!.Path, c.Caret.Line)),
-            new("Run", 1, 13));
+        AddRunTo(AppActions.RunToCursor, ActionTitles.RunToCursor, 13, force: false);
         Add(AppActions.SetNextStatement, ActionTitles.SetNextStatement, (d, c) => IdeErrors.Observe(d.SetNextStatementAsync(d.Session!, c.File!.Path, c.Caret.Line)),
             (d, c) => Refusals.NeedsLines(c) ?? d.NotPaused() ?? d.WhyNotNextStatement(d.Session!), new("Run", 1, 14));
         // From a recorded moment shown, the live stop shown again, where the program goes on from.
@@ -2358,11 +2353,9 @@ public sealed partial class DebugController : IDisposable
             Menus = [new("Run", 1, 18)],
         });
         // Past Just My Code and every breakpoint on the way, where the session's debugger forces steps.
-        AddForced(AppActions.ForceStepOver, ActionTitles.ForceStepOver, MomentStep.Forward, session => session.StepOverAsync(force: true), DebuggingWords.StepOverVerb, 24);
-        AddForced(AppActions.ForceStepInto, ActionTitles.ForceStepInto, MomentStep.Into, session => session.StepIntoAsync(force: true), DebuggingWords.StepIntoVerb, 25);
-        Add(AppActions.ForceRunToCursor, ActionTitles.ForceRunToCursor, (d, c) => IdeErrors.Observe(d.RunToCursorAsync(c, force: true)),
-            (d, c) => Refusals.NeedsLines(c) ?? d.NotPaused() ?? (d.MomentShown is null ? d.Session!.ForcesWhyNot ?? d.Session!.RunToWhyNot(c.File!.Path)
-                : d.WhyNotRunToInTime(c.File!.Path, c.Caret.Line)), new("Run", 1, 26));
+        AddStep(AppActions.ForceStepOver, ActionTitles.ForceStepOver, MomentStep.Forward, session => session.StepOverAsync(force: true), DebuggingWords.StepOverVerb, 24, force: true);
+        AddStep(AppActions.ForceStepInto, ActionTitles.ForceStepInto, MomentStep.Into, session => session.StepIntoAsync(force: true), DebuggingWords.StepIntoVerb, 25, force: true);
+        AddRunTo(AppActions.ForceRunToCursor, ActionTitles.ForceRunToCursor, 26, force: true);
         // One step back and one forward on the shown method's own lines, as the Debug window's toolbar has them.
         Add(AppActions.StepBack, ActionTitles.StepBack, (d, _) => IdeErrors.Observe(d.SaidAsync(d.StepInTimeAsync(MomentStep.Back))), (d, _) => d.WhyNotStepBack(), new("Run", 1, 7));
         Add(AppActions.StepForward, ActionTitles.StepForward, (d, _) => IdeErrors.Observe(d.SaidAsync(d.StepInTimeAsync(MomentStep.Forward))), (d, _) => d.WhyNotStepForward(),
@@ -2391,9 +2384,16 @@ public sealed partial class DebugController : IDisposable
         void Add(string id, Words title, Action<DebugController, ActionContext> run, Func<DebugController, ActionContext, Words?> whyNot, MenuPlace? menu) =>
             actions.Add(new IdeAction(id, title, ActionGroups.Debug, c => run(current(), c)) { WhyNot = c => whyNot(current(), c), Menus = menu is null ? [] : [menu] });
 
-        void AddForced(string id, Words title, MomentStep step, Func<DebugSession, Task> live, Words verb, int place) =>
+        // A step and its forced kin, one way: a forced one refused, live, where the session's debugger forces none.
+        void AddStep(string id, Words title, MomentStep step, Func<DebugSession, Task> live, Words verb, int place, bool force) =>
             Add(id, title, (d, _) => IdeErrors.Observe(d.StepAsync(step, live, verb)),
-                (d, _) => d.WhyNotStep() ?? (d.MomentShown is null ? d.Session!.ForcesWhyNot : null), new("Run", 1, place));
+                (d, _) => d.WhyNotStep() ?? (force && d.MomentShown is null ? d.Session!.ForcesWhyNot : null), new("Run", 1, place));
+
+        // Run to Cursor and Force Run to Cursor, one way, as the steps are.
+        void AddRunTo(string id, Words title, int place, bool force) =>
+            Add(id, title, (d, c) => IdeErrors.Observe(d.RunToCursorAsync(c, force)), (d, c) => Refusals.NeedsLines(c) ?? d.NotPaused()
+                ?? (d.MomentShown is null ? (force ? d.Session!.ForcesWhyNot : null) ?? d.Session!.RunToWhyNot(c.File!.Path) : d.WhyNotRunToInTime(c.File!.Path, c.Caret.Line)),
+                new("Run", 1, place));
     }
 
     /// <summary>The frame chosen in the past stop shown, which its mark stands at.</summary>
