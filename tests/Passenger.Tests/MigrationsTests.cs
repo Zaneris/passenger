@@ -309,6 +309,12 @@ public sealed class MigrationsTests
                 $"Project offered [{Names(migrations.Projects)}], {migrations.Project?.Name ?? "none"} chosen: the library holding the context would not be where migrations are made");
             Assert.True(Names(migrations.Startups) == "MyApp.Api, MyApp.Data, MyApp.Services" && migrations.Startup?.Name == "MyApp.Api",
                 $"Startup offered [{Names(migrations.Startups)}], {migrations.Startup?.Name ?? "none"} chosen: dotnet ef would not start the web app that runs the context");
+            // The one project to choose greys its chooser, which says why under the pointer; the startups' stays a choice.
+            ComboBox Chooser(string name) => window.MigrationsView.GetVisualDescendants().OfType<ComboBox>().Single(b => b.Name == name);
+            (bool Enabled, string? Tip) Said(string name) => (Chooser(name).IsEnabled, ToolTip.GetTip(Chooser(name)) as string);
+            Assert.True(Said("MigrationsProject") == (false, "No other project here uses EF Core")
+                && Said("MigrationsStartup") == (true, "The project dotnet ef starts to make the context, as its run does"),
+                $"The project chooser is {Said("MigrationsProject")} and the startup chooser {Said("MigrationsStartup")}: a chooser greyed for its one choice says nothing of why under the pointer");
             Assert.True(migrations.Declared is [{ Context: "AppDbContext" } declared] && Path.GetFileName(declared.File) == "AppDbContext.cs",
                 $"The context was found declared as [{string.Join(", ", migrations.Declared)}]: Show Context Actions there would offer none of the window's fixes");
         }

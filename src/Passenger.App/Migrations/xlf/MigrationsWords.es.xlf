@@ -557,6 +557,26 @@
         <target state="translated" state-qualifier="leveraged-mt">El contexto cuyas migraciones se muestran</target>
         <note>The context chooser's tip.</note>
       </trans-unit>
+      <trans-unit id="ProjectAlone">
+        <source>{projects, select, none {No project here uses EF Core} other {No other project here uses EF Core}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{projects, select, none {Ningún proyecto de aquí usa EF Core} other {Ningún otro proyecto de aquí usa EF Core}}</target>
+        <note>Why the project chooser is greyed, after its tip: {projects} is none where it holds no project, else other, where it holds the one chosen.</note>
+      </trans-unit>
+      <trans-unit id="StartupAlone">
+        <source>{projects, select, none {No project that loads the chosen one runs on .NET} other {No other project that loads the chosen one runs on .NET}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{projects, select, none {Ningún proyecto que cargue el elegido se ejecuta en .NET} other {Ningún otro proyecto que cargue el elegido se ejecuta en .NET}}</target>
+        <note>Why the startup project chooser is greyed, after its tip: {projects} is none where no project can start dotnet ef for the chosen project, else other, where one alone can.</note>
+      </trans-unit>
+      <trans-unit id="NoStartupProject">
+        <source>No project can start dotnet ef for the chosen one</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ningún proyecto puede iniciar dotnet ef para el elegido</target>
+        <note>Why the environment chooser is greyed, after its tip: no project loading the chosen project runs on .NET, so there is no startup project to run in an environment.</note>
+      </trans-unit>
+      <trans-unit id="ContextAlone">
+        <source>{contexts, select, none {dotnet ef has listed no context of the project} other {The project has no other context}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{contexts, select, none {dotnet ef no ha mostrado ningún contexto del proyecto} other {El proyecto no tiene otro contexto}}</target>
+        <note>Why the context chooser is greyed, after its tip: {contexts} is none where dotnet ef has listed none of the chosen project's contexts (yet, or at all), else other, where it listed one alone.</note>
+      </trans-unit>
       <trans-unit id="ProjectLabel">
         <source>Project</source>
         <target state="translated" state-qualifier="leveraged-mt">Proyecto</target>

@@ -270,7 +270,7 @@ public sealed class ChangeSignatureDialog : RefactoringDialog
             modifiers.Items.Add(choice);
         }
         modifiers.SelectedItem = modifier;
-        modifiers.IsEnabled = !receiver && !GDScript;
+        ToolButtons.Grey(modifiers, GDScript ? AssistWords.NoGDScriptModifiers : receiver ? AssistWords.ReceiverKeepsThis : null);
         TextBox typeBox = Cell(type);
         TextBox nameBox = Cell(name);
         TextBox defaultBox = Cell(defaultValue);

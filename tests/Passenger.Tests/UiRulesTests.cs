@@ -3174,9 +3174,31 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     }
 
     [AvaloniaFact]
-    public void A_greyed_button_or_check_box_shows_its_tooltip_under_the_pointer() => Cases.All(
+    public void A_greyed_button_check_box_or_drop_down_shows_its_tooltip_under_the_pointer() => Cases.All(
         ("A greyed button shows its tooltip under the pointer", A_greyed_button_shows_its_tooltip_under_the_pointer),
-        ("A greyed check box shows its tooltip under the pointer", A_greyed_check_box_shows_its_tooltip_under_the_pointer));
+        ("A greyed check box shows its tooltip under the pointer", A_greyed_check_box_shows_its_tooltip_under_the_pointer),
+        ("A greyed drop-down shows its tooltip under the pointer", A_greyed_drop_down_shows_its_tooltip_under_the_pointer));
+
+    /// <summary>A greyed drop-down shows its tooltip under the pointer, which says why it is greyed: Find in Files' file mask,
+    /// greyed while its switch is off, says to tick it.</summary>
+    private void A_greyed_drop_down_shows_its_tooltip_under_the_pointer()
+    {
+        MainWindow window = Open(1200, 800);
+        try
+        {
+            Ui.Press(window, Ui.Shortcut(AppActions.FindInFiles));
+            Ui.WaitFor(() => window.Popup is Passenger.App.Navigation.FindInFilesPopup, "Find in Files open");
+            Control find = window.Popup!;
+            CheckBox maskOn = find.GetVisualDescendants().OfType<CheckBox>().Single(c => c.Content as string == "File mask:");
+            Assert.False(maskOn.IsChecked == true, "Find in Files opened with its file mask on, in a window that never set one");
+            ComboBox mask = find.GetVisualDescendants().OfType<ComboBox>().Single(b => b.IsEditable && !b.IsEnabled);
+            Rest(window, mask, "Tick File mask to search only the files the mask matches");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 
     /// <summary>A greyed button shows its tooltip under the pointer, which says why it is greyed: Live Templates' Delete,
     /// greyed for a built-in template, says how one is turned off instead.</summary>
@@ -6662,6 +6684,40 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.Matches(bare, "        Second = new StrokeField(passesDialogKeys: false) { IsEnabled = false };");
         Assert.Matches(bare, "                    <Button Name=\"StopButton\" IsEnabled=\"False\" />");
         Assert.DoesNotMatch(bare, "        create.IsEnabled = chosen is not null;");
+    }
+
+    /// <summary>A drop-down of the App greys through ToolButtons.Grey, its tip saying why as a greyed button's does: one whose
+    /// IsEnabled is set by hand, its name declared last as a ComboBox or a DropDown of Passenger's, fails here, naming its line.</summary>
+    [Fact]
+    public void Every_drop_down_greyed_says_why_in_its_tip()
+    {
+        Regex declared = new(@"\b([A-Z]\w*)(?:<[^>]*>)?\??\s+(\w+)\s*(?:=(?!=)|;|,|\))");
+        Regex greyed = new(@"\b(\w+)\.IsEnabled\s*=(?!=)");
+        List<string> found = [];
+        foreach ((string path, string text) in UiFiles().Where(f => f.Path.StartsWith("src/Passenger.App/", StringComparison.Ordinal) && f.Path.EndsWith(".cs", StringComparison.Ordinal)
+            && !f.Path.EndsWith("/ToolButtons.cs", StringComparison.Ordinal)))
+        {
+            Dictionary<string, bool> dropDowns = [];
+            string[] lines = text.Split('\n');
+            for (int i = 0; i < lines.Length; i++)
+            {
+                foreach (Match declaration in declared.Matches(lines[i]))
+                {
+                    string type = declaration.Groups[1].Value;
+                    dropDowns[declaration.Groups[2].Value] = type.EndsWith("ComboBox", StringComparison.Ordinal) || type.EndsWith("DropDown", StringComparison.Ordinal);
+                }
+                if (greyed.Match(lines[i]) is { Success: true } grey && dropDowns.GetValueOrDefault(grey.Groups[1].Value))
+                {
+                    found.Add($"{path}:{i + 1}: {lines[i].Trim()}");
+                }
+            }
+        }
+        Assert.True(found.Count == 0, $"{found.Count} drop-downs are greyed by hand, so a person meets one greyed with no reason under the pointer: grey each with "
+            + $"ToolButtons.Grey and its reason in Refusals' or its area's words:\n{string.Join("\n", found)}");
+        Assert.Matches(declared, "        ComboBox modifiers = new CellDropDown { HorizontalAlignment = HorizontalAlignment.Stretch };");
+        Assert.Matches(declared, "    private readonly ComboBox profileBox = new FormDropDown();");
+        Assert.Matches(greyed, "            projects.IsEnabled = controller.Projects.Count > 1;");
+        Assert.DoesNotMatch(greyed, "        if (projects.IsEnabled == false)");
     }
 
     /// <summary>A part of the App the window lends its status bar to (a controller's parts, a pane made with the window's

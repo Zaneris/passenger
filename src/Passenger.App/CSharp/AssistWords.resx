@@ -224,6 +224,14 @@
     <value>Modifier</value>
     <comment>The title of Change Signature's column of each parameter's modifier (ref, out, in, params).</comment>
   </data>
+  <data name="ReceiverKeepsThis" xml:space="preserve">
+    <value>An extension method's receiver keeps its this modifier</value>
+    <comment>Why Change Signature's modifier drop-down is greyed on an extension method's first parameter, its receiver, written with this.</comment>
+  </data>
+  <data name="NoGDScriptModifiers" xml:space="preserve">
+    <value>GDScript's parameters take no modifier</value>
+    <comment>Why Change Signature's modifier drop-down is greyed for a GDScript function, whose parameters have no ref, out, in or params.</comment>
+  </data>
   <data name="TypeColumn" xml:space="preserve">
     <value>Type</value>
     <comment>The title of Change Signature's column of each parameter's type.</comment>

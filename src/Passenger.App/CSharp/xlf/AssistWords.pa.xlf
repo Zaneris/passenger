@@ -267,6 +267,16 @@
         <target state="translated" state-qualifier="leveraged-mt">ਮੌਡੀਫਾਇਰ</target>
         <note>The title of Change Signature's column of each parameter's modifier (ref, out, in, params).</note>
       </trans-unit>
+      <trans-unit id="ReceiverKeepsThis">
+        <source>An extension method's receiver keeps its this modifier</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਐਕਸਟੈਂਸ਼ਨ ਮੈਥਡ ਦਾ ਰਿਸੀਵਰ ਆਪਣਾ this ਮੌਡੀਫਾਇਰ ਰੱਖਦਾ ਹੈ</target>
+        <note>Why Change Signature's modifier drop-down is greyed on an extension method's first parameter, its receiver, written with this.</note>
+      </trans-unit>
+      <trans-unit id="NoGDScriptModifiers">
+        <source>GDScript's parameters take no modifier</source>
+        <target state="translated" state-qualifier="leveraged-mt">GDScript ਦੇ ਪੈਰਾਮੀਟਰ ਕੋਈ ਮੌਡੀਫਾਇਰ ਨਹੀਂ ਲੈਂਦੇ</target>
+        <note>Why Change Signature's modifier drop-down is greyed for a GDScript function, whose parameters have no ref, out, in or params.</note>
+      </trans-unit>
       <trans-unit id="TypeColumn">
         <source>Type</source>
         <target state="translated" state-qualifier="leveraged-mt">ਟਾਈਪ</target>

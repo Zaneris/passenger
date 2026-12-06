@@ -267,6 +267,16 @@
         <target state="translated" state-qualifier="leveraged-mt">修饰符</target>
         <note>The title of Change Signature's column of each parameter's modifier (ref, out, in, params).</note>
       </trans-unit>
+      <trans-unit id="ReceiverKeepsThis">
+        <source>An extension method's receiver keeps its this modifier</source>
+        <target state="translated" state-qualifier="leveraged-mt">扩展方法的接收器保留其 this 修饰符</target>
+        <note>Why Change Signature's modifier drop-down is greyed on an extension method's first parameter, its receiver, written with this.</note>
+      </trans-unit>
+      <trans-unit id="NoGDScriptModifiers">
+        <source>GDScript's parameters take no modifier</source>
+        <target state="translated" state-qualifier="leveraged-mt">GDScript 的参数不接受修饰符</target>
+        <note>Why Change Signature's modifier drop-down is greyed for a GDScript function, whose parameters have no ref, out, in or params.</note>
+      </trans-unit>
       <trans-unit id="TypeColumn">
         <source>Type</source>
         <target state="translated" state-qualifier="leveraged-mt">类型</target>

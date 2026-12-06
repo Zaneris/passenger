@@ -118,7 +118,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         maskBox = Field(choices.Masks.Count > 0 ? choices.Masks : [DefaultMask], editable: true);
         maskBox.Width = 150;
         maskBox.Text = choices.Start.Mask ?? choices.Masks.FirstOrDefault() ?? DefaultMask;
-        maskBox.IsEnabled = maskOn.IsChecked == true;
+        GreyMask();
         StackPanel mask = new() { Orientation = Orientation.Horizontal, Spacing = Gaps.Small, Children = { maskOn, maskBox } };
         DockPanel header = new() { Margin = new Thickness(Gaps.Wide, Gaps.Normal, Gaps.Wide, Gaps.Small) };
         DockPanel.SetDock(mask, Dock.Right);
@@ -215,7 +215,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         recursive.IsCheckedChanged += (_, _) => Rescope();
         maskOn.IsCheckedChanged += (_, _) =>
         {
-            maskBox.IsEnabled = maskOn.IsChecked == true;
+            GreyMask();
             Rescope();
         };
         projectBox.SelectionChanged += (_, _) => Rescope();
@@ -612,6 +612,9 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
 
     /// <summary>Whether the keys are in a scope's or the mask's field, whose own Enter and arrows choose in its list.</summary>
     private bool InField() => new[] { projectBox, directoryBox, scopeBox, maskBox }.Any(f => f.IsKeyboardFocusWithin);
+
+    /// <summary>The file mask's field greyed while its switch is off, saying so.</summary>
+    private void GreyMask() => ToolButtons.Grey(maskBox, maskOn.IsChecked == true ? null : NavigationWords.FileMaskOff);
 
     /// <summary>A compact drop-down field of the popup's scope and mask, typed into when editable.</summary>
     private static ComboBox Field(System.Collections.IEnumerable items, bool editable) => new ToolDropDown

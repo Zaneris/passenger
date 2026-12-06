@@ -412,6 +412,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{app} viene eseguito solo su Windows: Passenger compila qui il progetto per l’aiuto con il codice, ed Esegui, Esegui il debug e Profila richiedono Windows</target>
         <note>Under a Windows-only template off Windows; {app} is its kind (WPF, Windows Forms).</note>
       </trans-unit>
+      <trans-unit id="OneFramework">
+        <source>The template offers no other target framework</source>
+        <target state="translated" state-qualifier="leveraged-mt">Il modello non offre altri framework di destinazione</target>
+        <note>Why New Project's Framework drop-down is greyed: the template chosen, in the language chosen, targets one framework alone.</note>
+      </trans-unit>
       <trans-unit id="NoContainers">
         <source>{why}: Docker and Docker Compose are not offered</source>
         <target state="translated" state-qualifier="leveraged-mt">{why}: Docker e Docker Compose non sono offerti</target>

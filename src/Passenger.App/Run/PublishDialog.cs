@@ -667,7 +667,7 @@ public sealed class PublishDialog : IdeWindow
         }
         ToolButtons.Grey(targetBox, Chosen is null ? null : LaunchWords.ProfileTargetFixed);
         targetBox.IsEnabled &= idle;
-        profileBox.IsEnabled = !saving;
+        ToolButtons.Grey(profileBox, saving ? LaunchWords.SavingAlready : null);
         bool runtime = Runtime is not null;
         ToolButtons.Grey(singleFileBox, runtime ? null : LaunchWords.SingleFileNeedsRuntime);
         ToolButtons.Grey(readyToRunBox, runtime ? null : LaunchWords.ReadyToRunNeedsRuntime);

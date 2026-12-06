@@ -171,11 +171,11 @@ public sealed class MigrationsView : DockPanel
         {
             projects.ItemsSource = controller.Projects;
             projects.SelectedItem = controller.Project;
-            projects.IsEnabled = controller.Projects.Count > 1;
+            ToolButtons.Grey(projects, controller.Projects.Count > 1 ? null : MigrationsWords.ProjectAlone(Choices(controller.Projects.Count)), MigrationsWords.ProjectTip);
             startups.ItemsSource = controller.Startups;
             startups.SelectedItem = controller.Startup;
-            startups.IsEnabled = controller.Startups.Count > 1;
-            environments.IsEnabled = controller.Startup is not null;
+            ToolButtons.Grey(startups, controller.Startups.Count > 1 ? null : MigrationsWords.StartupAlone(Choices(controller.Startups.Count)), MigrationsWords.StartupTip);
+            ToolButtons.Grey(environments, controller.Startup is not null ? null : MigrationsWords.NoStartupProject, MigrationsWords.EnvironmentTip);
             // Left alone while it is typed into, which Enter or leaving the field takes.
             if (!environments.IsKeyboardFocusWithin || environments.IsDropDownOpen)
             {
@@ -183,7 +183,7 @@ public sealed class MigrationsView : DockPanel
             }
             contexts.ItemsSource = controller.Contexts;
             contexts.SelectedItem = controller.Contexts.FirstOrDefault(c => c.Name == controller.Context);
-            contexts.IsEnabled = controller.Contexts.Count > 1;
+            ToolButtons.Grey(contexts, controller.Contexts.Count > 1 ? null : MigrationsWords.ContextAlone(Choices(controller.Contexts.Count)), MigrationsWords.ContextTip);
             object? chosen = list.SelectedItem is MigrationRow was ? controller.Migrations.FirstOrDefault(m => m.Id == was.Id) : null;
             list.ItemsSource = controller.Migrations;
             list.SelectedItem = chosen;
@@ -297,6 +297,9 @@ public sealed class MigrationsView : DockPanel
             ShownWords.Set(when, TextBlock.TextProperty, stamp);
         });
     }
+
+    /// <summary>How many choices a greyed chooser holds, as its reason's words choose between none and the one chosen.</summary>
+    private static string Choices(int count) => count == 0 ? "none" : "other";
 
     private static ComboBox Chooser(string name, Words tip)
     {

@@ -1657,7 +1657,7 @@ public sealed class NewProjectDialog : IdeWindow
         bool kept = was is not null && frameworks.Contains(was) && (!template.GodotGame || was == picked);
         framework.SelectedItem = kept ? was : newest.DefaultFramework ?? frameworks.FirstOrDefault();
         setting = false;
-        framework.IsEnabled = frameworks.Count > 1;
+        ToolButtons.Grey(framework, frameworks.Count > 1 ? null : TemplateWords.OneFramework);
         languageRow.IsVisible = template.Languages.Count > 1;
         ShownWords.Set(heading, TextBlock.TextProperty, Words.Verbatim(template.Name));
         ShownWords.Set(description, TextBlock.TextProperty, Variant().Description);
@@ -1696,7 +1696,7 @@ public sealed class NewProjectDialog : IdeWindow
         setting = true;
         setup.SelectedIndex = (int)offered;
         setting = was;
-        setup.IsEnabled = why is null && creating is null && installing is null;
+        ToolButtons.Grey(setup, why ?? (creating is not null || installing is not null ? Refusals.UnderWay : null));
         ListRow.Dim(setupRow, why is not null);
         List<Words> unoffered = [.. ((Words?[])[noContainers, noAspire]).OfType<Words>()];
         Words? note = why ?? Said(offered) ?? (unoffered.Count > 0 ? unoffered.Aggregate(Clauses.Then) : null);

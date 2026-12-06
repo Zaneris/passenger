@@ -412,6 +412,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{app} は Windows でのみ実行されます: Passenger はコード支援のためにここでプロジェクトをビルドしますが、実行、デバッグ、プロファイルには Windows が必要です</target>
         <note>Under a Windows-only template off Windows; {app} is its kind (WPF, Windows Forms).</note>
       </trans-unit>
+      <trans-unit id="OneFramework">
+        <source>The template offers no other target framework</source>
+        <target state="translated" state-qualifier="leveraged-mt">このテンプレートには他のターゲット フレームワークがありません</target>
+        <note>Why New Project's Framework drop-down is greyed: the template chosen, in the language chosen, targets one framework alone.</note>
+      </trans-unit>
       <trans-unit id="NoContainers">
         <source>{why}: Docker and Docker Compose are not offered</source>
         <target state="translated" state-qualifier="leveraged-mt">{why}: Docker と Docker Compose は提供されません</target>
