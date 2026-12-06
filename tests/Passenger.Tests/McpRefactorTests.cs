@@ -244,8 +244,10 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
             Task<CallToolResult> refusing = Waiting.Apart(() => Result(client, McpTools.Refactor, Place("safe_delete", "Calc.cs", Calc, "int Sca")));
             Press(Question(window, "the question for the agent's refactoring"), McpWords.AllowForSession.English);
             CallToolResult refused = Await(refusing, "Safe Delete of a used method");
+            // Each use on a line of its own, so a statement's own ';' never runs into what parts two uses.
             Assert.True(refused.IsError == true && Text(refused).Contains("has 3 usages that would no longer compile", StringComparison.Ordinal)
-                && Text(refused).Contains("Till.cs:5: public static int Total()", StringComparison.Ordinal) && Text(refused).Contains("give options {\"deleteAnyway\": true}", StringComparison.Ordinal),
+                && Text(refused).Contains("once it is deleted:\n  Calc.cs:7: public static int Twice(int value) => Scale(value, 2, 0);\n  Till.cs:5: public static int Total()", StringComparison.Ordinal)
+                && Text(refused).Contains("unused: 1);\nFix them first, or give options {\"deleteAnyway\": true}", StringComparison.Ordinal),
                 $"Safe Delete of a used method answered: {Text(refused)}");
             Assert.Equal(Calc, File.ReadAllText(PathOf("Calc.cs")));
             JsonElement usages = Refactor(client, Place("safe_delete", "Calc.cs", Calc, "int Sca"), describe: true).GetProperty("usages");
