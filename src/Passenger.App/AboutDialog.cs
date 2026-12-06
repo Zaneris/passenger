@@ -27,7 +27,7 @@ public sealed class AboutDialog : IdeWindow
         this[ShownWords.TitleProperty] = ActionTitles.AboutPassenger;
         DialogWidths.Fix(this, DialogWidths.Question);
 
-        Words commit = Product.Commit is { } hash ? WindowWords.AboutCommit(hash[..Math.Min(12, hash.Length)]) : WindowWords.AboutOutsideGit;
+        Words commit = Product.ShortCommit is { } hash ? WindowWords.AboutCommit(hash) : WindowWords.AboutOutsideGit;
         // In English, as a bug report reads it.
         Text = $"{WindowWords.AboutVersion(Product.Version).English}\n{(Product.Commit is { } full ? WindowWords.AboutCommit(full) : commit).English}\n"
             + $"{WindowWords.AboutRuntime(Product.Runtime).English}\n{RuntimeInformation.OSDescription}";

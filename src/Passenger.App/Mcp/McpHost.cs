@@ -316,7 +316,7 @@ public static partial class McpHost
 
         // The agent's own IDE, which no other agent joins.
         MainWindow window = new() { Width = 1600, Height = 1000, AgentsAllowed = false, AgentsOwn = true, TakesLaunches = false, StartsLanguageServer = StartsLanguageServer, HeadStart = ahead };
-        IdeErrors.Write($"Passenger {Product.Version} ({Product.Commit ?? "no commit"}) for an agent, with no window shown: its window built "
+        IdeErrors.Write($"Passenger {Product.Named} for an agent, with no window shown: its window built "
             + $"{Durations.Said(System.Diagnostics.Stopwatch.GetElapsedTime(Program.StartedAt))} after launch");
         window.OpenOnNamedSettings(launch, named);
         window.SetRenderScaling(2);

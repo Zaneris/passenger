@@ -105,7 +105,7 @@ public partial class App : Application
             window.OpenWherePlaced();
             window.Opened += (_, _) =>
             {
-                IdeErrors.Write($"Passenger {Product.Version} ({Product.Commit ?? "no commit"}) on {RuntimeInformation.OSDescription} "
+                IdeErrors.Write($"Passenger {Product.Named} on {RuntimeInformation.OSDescription} "
                     + $"({Product.Runtime}): window shown {Durations.Said(Stopwatch.GetElapsedTime(Program.StartedAt))} after launch");
                 window.Start(Program.Options);
                 IdeErrors.Observe(Program.EndUnlessStartedAsync(window, desktop.Shutdown));

@@ -155,8 +155,7 @@ public sealed record ReportFacts(string Version, string System, string Processor
     /// <summary>This Passenger's facts, the theme and language as the window has them (<see cref="ThemeOf"/>,
     /// <see cref="LanguageOf"/>); read off the window's thread, as Linux's names its distribution in a file.</summary>
     public static ReportFacts Of(string theme, string language) => new(
-        Product.Commit is { } commit ? $"{Product.Version} ({commit[..Math.Min(12, commit.Length)]})" : $"{Product.Version} (built outside Git)",
-        SystemNamed(), ProcessorNamed(), Product.Runtime, theme, language, IdeErrors.LogPath);
+        Product.Named, SystemNamed(), ProcessorNamed(), Product.Runtime, theme, language, IdeErrors.LogPath);
 
     /// <summary>The theme in force by its name and where it comes from, never a folder's or an address's own words; the
     /// system's High Contrast in its place; dark or light; the code's colors where a scheme gives them.</summary>
