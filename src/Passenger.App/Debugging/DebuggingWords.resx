@@ -112,6 +112,18 @@
     <value>No other breakpoint</value>
     <comment>A breakpoint's Wait for: it waits for no other breakpoint.</comment>
   </data>
+  <data name="AnyExceptionName" xml:space="preserve">
+    <value>Any exception</value>
+    <comment>The exception breakpoint every folder has, which stops at an exception of any type, as the Breakpoints window names it.</comment>
+  </data>
+  <data name="AnyBindingErrorName" xml:space="preserve">
+    <value>Any binding error</value>
+    <comment>The breakpoint every folder has under XAML Binding Errors, which stops a debugged app at any binding that fails, as the Breakpoints window names it.</comment>
+  </data>
+  <data name="AnyScriptErrorName" xml:space="preserve">
+    <value>Any GDScript error</value>
+    <comment>The breakpoint every folder has under GDScript Errors, which stops a debugged Godot game at any script error, as the Breakpoints window names it.</comment>
+  </data>
   <data name="BreakpointEnabled" xml:space="preserve">
     <value>Enabled</value>
     <comment>A breakpoint's properties: whether it is on.</comment>

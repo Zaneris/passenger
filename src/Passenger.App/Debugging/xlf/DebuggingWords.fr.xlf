@@ -127,6 +127,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Aucun autre point d’arrêt</target>
         <note>A breakpoint's Wait for: it waits for no other breakpoint.</note>
       </trans-unit>
+      <trans-unit id="AnyExceptionName">
+        <source>Any exception</source>
+        <target state="translated" state-qualifier="leveraged-mt">Toute exception</target>
+        <note>The exception breakpoint every folder has, which stops at an exception of any type, as the Breakpoints window names it.</note>
+      </trans-unit>
+      <trans-unit id="AnyBindingErrorName">
+        <source>Any binding error</source>
+        <target state="translated" state-qualifier="leveraged-mt">Toute erreur de liaison</target>
+        <note>The breakpoint every folder has under XAML Binding Errors, which stops a debugged app at any binding that fails, as the Breakpoints window names it.</note>
+      </trans-unit>
+      <trans-unit id="AnyScriptErrorName">
+        <source>Any GDScript error</source>
+        <target state="translated" state-qualifier="leveraged-mt">Toute erreur GDScript</target>
+        <note>The breakpoint every folder has under GDScript Errors, which stops a debugged Godot game at any script error, as the Breakpoints window names it.</note>
+      </trans-unit>
       <trans-unit id="BreakpointEnabled">
         <source>Enabled</source>
         <target state="translated" state-qualifier="leveraged-mt">Activé</target>

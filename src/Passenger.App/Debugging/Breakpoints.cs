@@ -238,6 +238,9 @@ public sealed class ExceptionBreakpoint(string? type) : Breakpoint
 
     public override string Location => Type ?? AnyException;
 
+    /// <summary>"Any exception" in the person's language; a type by its full name.</summary>
+    public override Words Named => Type is null ? DebuggingWords.AnyExceptionName : Words.Verbatim(Type);
+
     /// <summary>Why an exception breakpoint in <paramref name="scenarios"/> never stops, the same wherever it is said (its
     /// Suspend If, an agent's answer): it stops only when one of each row, thrown and handled, holds, so a row with none
     /// leaves it inactive; null where each row has one.</summary>
@@ -301,6 +304,8 @@ public sealed class BindingErrorBreakpoint : Breakpoint
     public BindingErrorBreakpoint() => Enabled = false;
 
     public override string Location => AnyBindingError;
+
+    public override Words Named => DebuggingWords.AnyBindingErrorName;
 }
 
 /// <summary>The GDScript Errors breakpoint: on, a Godot game being debugged stops at a script error where the error was
@@ -313,6 +318,8 @@ public sealed class ScriptErrorBreakpoint : Breakpoint
     public const string AnyScriptError = "Any GDScript error";
 
     public override string Location => AnyScriptError;
+
+    public override Words Named => DebuggingWords.AnyScriptErrorName;
 }
 
 public enum BreakpointStatus

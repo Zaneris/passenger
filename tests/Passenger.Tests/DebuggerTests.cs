@@ -4356,6 +4356,21 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
                 Assert.True(Row(breakpoints, type).GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == taken),
                     $"{type}'s row says {string.Join(" ", Row(breakpoints, type).GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text))}, where it should say it stops at exceptions {taken}");
             }
+            // In another language the folder's own exception breakpoint is named in it, in its row and over its properties.
+            UiLanguage japanese = UiLanguage.Of("ja", LanguageSetting.Carried)!;
+            UiLanguage.Put(japanese);
+            try
+            {
+                Ui.Click(Row(breakpoints, ExceptionBreakpoint.AnyException));
+                string named = DebuggingWords.AnyExceptionName.In(japanese);
+                string[] shown = [.. breakpoints.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.Text is { Length: > 0 }).Select(t => t.Text!)];
+                Assert.True(shown.Count(t => t == named) == 2 && !shown.Contains(ExceptionBreakpoint.AnyException),
+                    $"In Japanese the Breakpoints window read {string.Join(" | ", shown)}, where Any exception's row and the title over its properties say \"{named}\"");
+            }
+            finally
+            {
+                UiLanguage.Put(UiLanguage.English);
+            }
             Assert.False(first.Debugger.Breakpoints.BindingErrors.Enabled, "XAML Binding Errors was on in a folder that never turned it on");
             BindingErrorBreakpoint turnedOn = first.Debugger.Breakpoints.BindingErrors;
             first.Debugger.Breakpoints.Update(turnedOn, enabled: true, turnedOn.Suspend, "$bindingError.Path == \"Name\"", turnedOn.HitCondition, turnedOn.LogMessage);
