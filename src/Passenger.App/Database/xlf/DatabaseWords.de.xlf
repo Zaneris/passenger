@@ -752,12 +752,12 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       </trans-unit>
       <trans-unit id="RemoveMadeAsked">
         <source>Remove {connection}? Its password is taken out of the system's credential store.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{connection} entfernen? Ihr Kennwort wird aus dem Anmeldeinformationsspeicher des Systems entfernt.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} entfernen? Das Kennwort der Verbindung wird aus dem Anmeldeinformationsspeicher des Systems entfernt.</target>
         <note>The question removing a connection the person made.</note>
       </trans-unit>
       <trans-unit id="RemoveFoundAsked">
         <source>Remove {connection}? It is found again as the folder's settings name it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{connection} entfernen? Sie wird wieder gefunden, da die Einstellungen des Ordners sie nennen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} entfernen? Die Verbindung wird wieder gefunden, da die Einstellungen des Ordners sie nennen.</target>
         <note>The question removing a connection the folder's settings name.</note>
       </trans-unit>
       <trans-unit id="Remove">

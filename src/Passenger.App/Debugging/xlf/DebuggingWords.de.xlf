@@ -1546,7 +1546,7 @@
       </trans-unit>
       <trans-unit id="NoBreakpointsFile">
         <source>It is no file of breakpoints: it begins with no "{name}" number</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Datei ist keine Haltepunktdatei: Sie beginnt nicht mit einer Zahl „{name}“</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Datei ist keine Haltepunktdatei, denn sie beginnt nicht mit einer Zahl „{name}“</target>
         <note>Why a file could not be imported as breakpoints; {name} is the member a file of breakpoints begins with (passengerBreakpoints), as written.</note>
       </trans-unit>
       <trans-unit id="LaterBreakpointsFormat">

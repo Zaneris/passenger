@@ -154,7 +154,7 @@
       </trans-unit>
       <trans-unit id="FamilyWindowsTip">
         <source>{family}{types}: they build here but run only on Windows</source>
-        <target state="translated" state-qualifier="leveraged-mt">{family}{types}: Sie werden hier erstellt, laufen aber nur unter Windows</target>
+        <target state="translated" state-qualifier="leveraged-mt">{family}{types}: Diese werden hier erstellt, laufen aber nur unter Windows</target>
         <note>A family row's tip; {types} is ': ' and its templates' names, or nothing.</note>
       </trans-unit>
       <trans-unit id="OwnTip">
@@ -314,7 +314,7 @@
       </trans-unit>
       <trans-unit id="InstallFailedOutput">
         <source>Installation of {pack} has failed ({ended}): its output says why</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Installation von {pack} ist fehlgeschlagen ({ended}): Ihre Ausgabe nennt den Grund</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Installation von {pack} ist fehlgeschlagen ({ended}): Die Ausgabe der Installation nennt den Grund</target>
         <note>Why Install failed; {ended} is how dotnet ended (exit code 1).</note>
       </trans-unit>
       <trans-unit id="Unread">

@@ -534,7 +534,7 @@
       </trans-unit>
       <trans-unit id="VsixNoManifest">
         <source>the .vsix holds no {manifest}: it is no VS Code extension</source>
-        <target state="translated" state-qualifier="leveraged-mt">die .vsix-Datei enthält keine Datei {manifest}: Sie ist keine VS Code-Erweiterung</target>
+        <target state="translated" state-qualifier="leveraged-mt">die .vsix-Datei enthält keine Datei {manifest} und ist daher keine VS Code-Erweiterung</target>
         <note>Why a .vsix (a VS Code extension's package) cannot be read: it holds no extension's manifest ({manifest}: extension/package.json).</note>
       </trans-unit>
       <trans-unit id="VsixLacks">

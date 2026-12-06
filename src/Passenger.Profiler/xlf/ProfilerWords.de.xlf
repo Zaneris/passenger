@@ -24,12 +24,12 @@
       </trans-unit>
       <trans-unit id="AskingAgain">
         <source>Asking {name}'s runtime again: it took no session for {reading} in {unanswered}, then answered another request at once…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Runtime von {name} wird erneut gefragt: Sie hat in {unanswered} keine Sitzung für {reading} angenommen, dann aber sofort eine andere Anforderung beantwortet…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Runtime von {name} wird erneut gefragt: Die Runtime hat in {unanswered} keine Sitzung für {reading} angenommen, dann aber sofort eine andere Anforderung beantwortet…</target>
         <note>What a live session's start says while it asks a program's runtime again; {unanswered} how long it went unanswered.</note>
       </trans-unit>
       <trans-unit id="AskedAgain">
         <source>Asked {name}'s runtime again: it took no session for {reading} in {unanswered}, then answered another request at once</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Runtime von {name} wurde erneut gefragt: Sie hat in {unanswered} keine Sitzung für {reading} angenommen, dann aber sofort eine andere Anforderung beantwortet</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Runtime von {name} wurde erneut gefragt: Die Runtime hat in {unanswered} keine Sitzung für {reading} angenommen, dann aber sofort eine andere Anforderung beantwortet</target>
         <note>What an answer says of a live session's start that asked a program's runtime again.</note>
       </trans-unit>
       <trans-unit id="DumpTraceScoped">

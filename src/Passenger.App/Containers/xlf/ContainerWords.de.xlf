@@ -1033,7 +1033,7 @@
       </trans-unit>
       <trans-unit id="NamesNoComposeFile">
         <source>It names no compose file</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sie nennt keine Compose-Datei</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Konfiguration nennt keine Compose-Datei</target>
         <note>Why a run configuration's compose services cannot be read: it names no compose file.</note>
       </trans-unit>
       <trans-unit id="ComposeFileMissing">
@@ -1163,7 +1163,7 @@
       </trans-unit>
       <trans-unit id="ToolsMismatch">
         <source>Passenger's container tools at {folder} are version {other}, and this Passenger is {version}: they were not used (just container-tools {name} makes this version's)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Container-Tools von Passenger unter {folder} haben die Version {other}, und dieser Passenger ist {version}: Sie wurden nicht verwendet (just container-tools {name} erstellt die dieser Version)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Container-Tools von Passenger unter {folder} haben die Version {other}, und dieser Passenger ist {version}: Die Tools wurden nicht verwendet (just container-tools {name} erstellt die dieser Version)</target>
         <note>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {folder} their folder; {other} and {version} versions; just container-tools {name} a command, as written.</note>
       </trans-unit>
       <trans-unit id="ToolsNotCopied">

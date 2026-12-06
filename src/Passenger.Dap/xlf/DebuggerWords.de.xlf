@@ -249,12 +249,12 @@
       </trans-unit>
       <trans-unit id="ImplicitOffStopped">
         <source>Implicit evaluation is disabled: {evaluation} took longer than {limit} and was stopped. It is enabled again once the program runs on</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die implizite Auswertung ist deaktiviert, da {evaluation} länger als {limit} dauerte und abgebrochen wurde. Sie wird wieder aktiviert, sobald das Programm weiterläuft</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die implizite Auswertung ist deaktiviert, da {evaluation} länger als {limit} dauerte und abgebrochen wurde. Sobald das Programm weiterläuft, wird sie wieder aktiviert</target>
         <note>Why values that run code are not read: {evaluation} (AnEvaluation, TheEvaluationOf) ran past its time, {limit}, and was stopped.</note>
       </trans-unit>
       <trans-unit id="ImplicitOffHeld">
         <source>Implicit evaluation is disabled: {evaluation} took longer than {limit} and is held unfinished. It is enabled again once the program runs on</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die implizite Auswertung ist deaktiviert, da {evaluation} länger als {limit} dauerte und unvollendet gehalten wird. Sie wird wieder aktiviert, sobald das Programm weiterläuft</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die implizite Auswertung ist deaktiviert, da {evaluation} länger als {limit} dauerte und unvollendet gehalten wird. Sobald das Programm weiterläuft, wird sie wieder aktiviert</target>
         <note>Why values that run code are not read: {evaluation} (AnEvaluation, TheEvaluationOf) ran past its time, {limit}, and could not be stopped.</note>
       </trans-unit>
       <trans-unit id="TookLonger">
@@ -354,7 +354,7 @@
       </trans-unit>
       <trans-unit id="ExpressionTookTooLong">
         <source>The expression took too long to evaluate: it was stopped after {limit}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Auswertung des Ausdrucks dauerte zu lange: Sie wurde nach {limit} abgebrochen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Auswertung des Ausdrucks dauerte zu lange und wurde nach {limit} abgebrochen</target>
         <note>Why a value was not read: the expression ran past its time, {limit}.</note>
       </trans-unit>
       <trans-unit id="HeldUnfinishedNotReturned">
@@ -589,7 +589,7 @@
       </trans-unit>
       <trans-unit id="PageRunning">
         <source>The page is running: its .NET code is read only while it is paused there</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Seite wird ausgeführt: Ihr .NET-Code wird nur gelesen, während sie dort angehalten ist</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Seite wird ausgeführt: Der .NET-Code der Seite wird nur gelesen, während sie dort angehalten ist</target>
         <note>Why an evaluation in a page was refused: the page runs.</note>
       </trans-unit>
       <trans-unit id="PageNotAtException">
@@ -735,12 +735,12 @@
       </trans-unit>
       <trans-unit id="ThrownDuringEvaluation">
         <source>It was thrown while the debugger ran code on another thread, so its thread is held where no code can run, and its properties cannot be read.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sie wurde ausgelöst, während der Debugger Code in einem anderen Thread ausführte, daher wird ihr Thread an einer Stelle gehalten, an der kein Code laufen kann, und ihre Eigenschaften können nicht gelesen werden.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Ausnahme wurde ausgelöst, während der Debugger Code in einem anderen Thread ausführte, daher wird ihr Thread an einer Stelle gehalten, an der kein Code laufen kann, und ihre Eigenschaften können nicht gelesen werden.</target>
         <note>Why an exception's getters were not run: it came on a thread held while an evaluation ran on another.</note>
       </trans-unit>
       <trans-unit id="PropertyNotEvaluated">
         <source>Its {property} was not evaluated, nor what comes after it: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ihre Eigenschaft {property} wurde nicht ausgewertet, ebenso wenig die nachfolgenden: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Eigenschaft {property} der Ausnahme wurde nicht ausgewertet, ebenso wenig die nachfolgenden: {why}</target>
         <note>Why an exception's getter was not run; {property} the property's name (Message, Source, StackTrace), {why} the failure.</note>
       </trans-unit>
       <trans-unit id="OutsideDotnet">

@@ -1557,7 +1557,7 @@
       </trans-unit>
       <trans-unit id="StagedWhole">
         <source>{count, plural, one {It is staged whole already} other {They are staged whole already}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Sie ist bereits vollständig gestagt} other {Sie sind bereits vollständig gestagt}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Die Datei ist bereits vollständig gestagt} other {Die Dateien sind bereits vollständig gestagt}}</target>
         <note>Why Stage is greyed: git's index holds the files chosen whole.</note>
       </trans-unit>
       <trans-unit id="NothingStaged">

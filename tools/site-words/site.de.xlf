@@ -3584,7 +3584,7 @@
       </trans-unit>
       <trans-unit id="0f29201560a2">
         <source>Passenger's port of Godot's parser and analyzer gives Godot's warnings and errors with their fixes, and answers completion, the hover, Find Usages, Rename and the outline, mostly without starting Godot. It marks only what Godot would, in Godot's order.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Portierung von Godots Parser und Analysator in Passenger liefert Godots Warnungen und Fehler mit ihren Korrekturen und beantwortet Vervollständigung, Hover, „Verwendungen suchen“, Umbenennen und die Gliederung, meist ohne Godot zu starten. Sie markiert nur, was Godot markieren würde, in Godots Reihenfolge.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Portierung von Godots Parser und Analysator in Passenger liefert Godots Warnungen und Fehler mit ihren Korrekturen und beantwortet Vervollständigung, Hover, „Verwendungen suchen“, Umbenennen und die Gliederung, meist ohne Godot zu starten. Die Portierung markiert nur, was Godot markieren würde, in Godots Reihenfolge.</target>
         <note>godot: p 13</note>
       </trans-unit>
       <trans-unit id="8bd593e6c557">
@@ -4069,7 +4069,7 @@
       </trans-unit>
       <trans-unit id="339246969862">
         <source>To carry Passenger on a USB stick or keep it apart, make a folder named &lt;code&gt;data&lt;/code&gt; in the unpacked &lt;code&gt;passenger&lt;/code&gt; folder, beside its launcher. That copy is then portable: it keeps its settings, layout, trusted folders and history in &lt;code&gt;data&lt;/code&gt;, never in your home, adds nothing to your menu or recent files, and says when a release is out without replacing itself.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Um Passenger auf einem USB-Stick mitzunehmen oder getrennt zu halten, lege im entpackten Ordner &lt;code&gt;passenger&lt;/code&gt; neben seinem Starter einen Ordner namens &lt;code&gt;data&lt;/code&gt; an. Diese Kopie ist dann portabel: Ihre Einstellungen, ihr Layout, ihre vertrauenswürdigen Ordner und ihren Verlauf speichert sie in &lt;code&gt;data&lt;/code&gt;, nie in deinem Home-Verzeichnis. Deinem Menü und den zuletzt verwendeten Dateien fügt sie nichts hinzu, und sie meldet neue Releases, ohne sich selbst zu ersetzen.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Um Passenger auf einem USB-Stick mitzunehmen oder getrennt zu halten, lege im entpackten Ordner &lt;code&gt;passenger&lt;/code&gt; neben seinem Starter einen Ordner namens &lt;code&gt;data&lt;/code&gt; an. Diese Kopie ist dann portabel und speichert ihre Einstellungen, ihr Layout, ihre vertrauenswürdigen Ordner und ihren Verlauf in &lt;code&gt;data&lt;/code&gt;, nie in deinem Home-Verzeichnis. Deinem Menü und den zuletzt verwendeten Dateien fügt sie nichts hinzu, und sie meldet neue Releases, ohne sich selbst zu ersetzen.</target>
         <note>linux: p 12</note>
       </trans-unit>
       <trans-unit id="0e0edbdd5159">

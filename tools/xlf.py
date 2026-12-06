@@ -360,6 +360,8 @@ def problems(lang, resx_name, key, source, target, note=""):
         found.append((level, f"takes {target_width} columns where the pseudo-locale's 140% of its English, bracketed, takes {bound}: check where it shows"))
     if target == source and re.search(r"[A-Za-z]{3}", text_of(english.parts)):
         found.append(("note", "reads as its English: right for a name, else translate it"))
+    if lang == "de" and re.search(r"\b(?:Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres|Ihnen)\b", text_of(translated.parts)):
+        found.append(("warn", "a capital Sie or Ihr reads as the formal you, where German says du: name what it stands for, or rephrase so it is lower case"))
     if lang == "fr" and re.search(r"( |[^\s\u00a0\u202f\d/])[:;?!](\s|$)", text_of(translated.parts)):
         found.append(("note", "French puts a no-break space (U+00A0) before : ; ? and !"))
     if lang in WIDE:

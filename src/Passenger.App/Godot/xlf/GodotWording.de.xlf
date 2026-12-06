@@ -479,7 +479,7 @@
       </trans-unit>
       <trans-unit id="AddActionQuestion">
         <source>Add the input action {name} to {file}? It takes no events until some are added.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Eingabeaktion {name} zu {file} hinzufügen? Sie erhält keine Ereignisse, bis welche hinzugefügt werden.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Eingabeaktion {name} zu {file} hinzufügen? Die Aktion erhält keine Ereignisse, bis welche hinzugefügt werden.</target>
         <note>A Godot project page's change of project.godot: the question; {name} is the action, {file} project.godot.</note>
       </trans-unit>
       <trans-unit id="AddAction">
@@ -2034,7 +2034,7 @@
       </trans-unit>
       <trans-unit id="ResourcePropertiesTip">
         <source>Its own properties, read and set in the game: a resource several nodes hold changes in each</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ihre eigenen Eigenschaften, im Spiel gelesen und festgelegt: Eine Ressource, die mehrere Nodes halten, ändert sich in jedem</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die eigenen Eigenschaften der Ressource, im Spiel gelesen und festgelegt: Eine Ressource, die mehrere Nodes halten, ändert sich in jedem</target>
         <note>A Godot value's editor in the properties pane: the tip of a resource's Properties link.</note>
       </trans-unit>
       <trans-unit id="EntriesTip">

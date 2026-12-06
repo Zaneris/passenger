@@ -89,7 +89,7 @@
       </trans-unit>
       <trans-unit id="EngineProblem">
         <source>The tests were not run: they use Testcontainers, and {problem}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Tests wurden nicht ausgeführt: Sie verwenden Testcontainers, und {problem}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Tests wurden nicht ausgeführt, denn sie verwenden Testcontainers, und {problem}</target>
         <note>A run refused as the container engine cannot serve; {problem}, why not.</note>
       </trans-unit>
       <trans-unit id="RunningTests">
@@ -184,7 +184,7 @@
       </trans-unit>
       <trans-unit id="ExplicitAsked">
         <source>{tests, plural, one {{name} is explicit: it runs only when chosen by name} other {# tests are explicit: they run only when chosen by name}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{tests, plural, one {{name} ist explizit: Er wird nur ausgeführt, wenn er namentlich ausgewählt wird} other {# Tests sind explizit: Sie werden nur ausgeführt, wenn sie namentlich ausgewählt werden}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{tests, plural, one {{name} ist explizit und wird nur ausgeführt, wenn er namentlich ausgewählt wird} other {# Tests sind explizit und werden nur ausgeführt, wenn sie namentlich ausgewählt werden}}</target>
         <note>Why a run's tally counts tests not run: tests their code marks explicit (xUnit's Explicit = true, NUnit's and TUnit's [Explicit]) that a run of a group they are in (a class, a project, every test) left out, as none was chosen itself (its row, the method at the caret, an agent's filter naming it); {name} is the one test's name.</note>
       </trans-unit>
       <trans-unit id="ExplicitNotRun">

@@ -1889,7 +1889,7 @@ Beschreibbar machen?</target>
       </trans-unit>
       <trans-unit id="RemoveSolutionFolderAsked">
         <source>Remove the solution folder {name} from {solution}, and with it {going}? Their files stay on disk.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Den Projektmappenordner {name} aus {solution} entfernen und mit ihm {going}? Ihre Dateien bleiben auf dem Datenträger.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Den Projektmappenordner {name} aus {solution} entfernen und mit ihm {going}? Die Dateien bleiben auf dem Datenträger.</target>
         <note>The question before a solution folder leaves the solution with what it holds: its projects, folders and files, each kind named.</note>
       </trans-unit>
       <trans-unit id="SolutionEntriesNamed">
@@ -2008,7 +2008,7 @@ Beschreibbar machen?</target>
       </trans-unit>
       <trans-unit id="NotReloadedOtherBom">
         <source>File ''{file}'' can't be reloaded in the ''{encoding}'' encoding: it starts with the byte-order mark of another</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Datei „{file}“ kann nicht in der Codierung „{encoding}“ neu geladen werden: Sie beginnt mit der Bytereihenfolgemarkierung einer anderen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Datei „{file}“ kann nicht in der Codierung „{encoding}“ neu geladen werden, denn sie beginnt mit der Bytereihenfolgemarkierung einer anderen</target>
         <note>Why a file was not read again in the encoding chosen.</note>
       </trans-unit>
       <trans-unit id="IncompatibleEncoding">
@@ -2388,7 +2388,7 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, als
       </trans-unit>
       <trans-unit id="RouteIsGrpc">
         <source>{route} is a gRPC method: it takes a gRPC client, not an HTTP request</source>
-        <target state="translated" state-qualifier="leveraged-mt">{route} ist eine gRPC-Methode: Sie erfordert einen gRPC-Client, keine HTTP-Anforderung</target>
+        <target state="translated" state-qualifier="leveraged-mt">{route} ist eine gRPC-Methode und erfordert einen gRPC-Client, keine HTTP-Anforderung</target>
         <note>Why a route's Send did not send: the route is a gRPC service's method.</note>
       </trans-unit>
       <trans-unit id="NoLongerConfiguration">
@@ -2618,12 +2618,12 @@ Die Codierung „{encoding}“ unterstützt einige Zeichen des Textes nicht, als
       </trans-unit>
       <trans-unit id="AnalysisUnderWayErrorsTip">
         <source>Solution-wide analysis is under way, {count, plural, one {# error} other {# errors}} so far: click to list them in Problems as it finds them. Its menu turns it off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die projektmappenweite Analyse läuft, bisher {count, plural, one {# Fehler} other {# Fehler}}: Klicken, um sie in „Probleme“ aufzulisten, sobald sie gefunden werden. Ihr Menü schaltet sie aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die projektmappenweite Analyse läuft, bisher {count, plural, one {# Fehler} other {# Fehler}}: Klicken, um sie in „Probleme“ aufzulisten, sobald sie gefunden werden. Über ihr Menü lässt sie sich ausschalten</target>
         <note>The tip of the status bar's solution-wide analysis button while it analyses, {count} errors found so far.</note>
       </trans-unit>
       <trans-unit id="AnalysisUnderWayTip">
         <source>Solution-wide analysis is under way: click to list what it finds in Problems as it goes. Its menu turns it off</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die projektmappenweite Analyse läuft: Klicken, um in „Probleme“ aufzulisten, was sie findet, sobald sie es findet. Ihr Menü schaltet sie aus</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die projektmappenweite Analyse läuft: Klicken, um in „Probleme“ aufzulisten, was sie findet, sobald sie es findet. Über ihr Menü lässt sie sich ausschalten</target>
         <note>The tip of the status bar's solution-wide analysis button while it analyses and has found no error yet.</note>
       </trans-unit>
       <trans-unit id="AnalysisNoErrorsTip">

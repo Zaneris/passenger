@@ -229,7 +229,7 @@
       </trans-unit>
       <trans-unit id="NameDocumentNote">
         <source>Where {project}'s app serves its OpenAPI document, which its code names nowhere: a path (/docs/v1.json), or its URL on this machine. Its answers in the Endpoints window are held to that document's schemas, and Generate Requests from OpenAPI reads it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Wo die App von {project} ihr OpenAPI-Dokument bereitstellt, das ihr Code nirgends nennt: ein Pfad (/docs/v1.json) oder seine URL auf diesem Computer. Ihre Antworten im Fenster „Endpunkte“ werden an den Schemas dieses Dokuments gemessen, und „Anforderungen aus OpenAPI generieren“ liest es.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Wo die App von {project} ihr OpenAPI-Dokument bereitstellt, das ihr Code nirgends nennt: ein Pfad (/docs/v1.json) oder seine URL auf diesem Computer. Die Antworten der App im Fenster „Endpunkte“ werden an den Schemas dieses Dokuments gemessen, und „Anforderungen aus OpenAPI generieren“ liest es.</target>
         <note>Name OpenAPI Document's words over its field.</note>
       </trans-unit>
       <trans-unit id="NothingAllowed">

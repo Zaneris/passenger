@@ -4,8 +4,10 @@ Passenger's words in Deutsch: how the language is written, and the word each ter
 
 ## Tone and conventions
 **Address: du.** Passenger speaks to the reader as German developers speak to one another: *du*, written lowercase
-(*du*, *dein*, *dir*, *dich*), never *Sie*. It is a colleague's word, not a formal letter's, and a capital *Sie* or
-*Ihr* is then only ever the third person (*Sie wurde gelöscht*, the file). An instruction is the imperative, with the
+(*du*, *dein*, *dir*, *dich*), never *Sie*. It is a colleague's word, not a formal letter's. A capital *Sie* or *Ihr*
+is never written, even as the third person after a colon or at a sentence's start, where a reader takes it for the
+formal *Sie*: name what it stands for (*Die Datei wurde gelöscht*) or join the clause so it is lower case (*… und
+wurde gelöscht*, *…, denn sie beginnt …*); `just xlf check de` warns on one. An instruction is the imperative, with the
 *-e* where the verb takes one (*Wähle*, *Öffne*, *Speichere*, *Füge … hinzu*) and a strong verb's own (*Gib … ein*,
 *Sieh*, *Lies*, *Nimm*, *Lass*); a question asks *du* (*Möchtest du die Änderungen verwerfen?*); a clause conjugates
 for it (*bis du ihm vertraust*). Most of Passenger's words address nobody and need no pronoun.

@@ -19,7 +19,7 @@
       </trans-unit>
       <trans-unit id="ToolTabStays">
         <source>The tab shown has no close: it stays open</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die angezeigte Registerkarte lässt sich nicht schließen: Sie bleibt geöffnet</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die angezeigte Registerkarte lässt sich nicht schließen und bleibt geöffnet</target>
         <note>The tab shown has no ×, for Close Tool Window Tab.</note>
       </trans-unit>
       <trans-unit id="NoFile">
@@ -1849,7 +1849,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="MetricsRowUnplaced">
         <source>This row is written in no one file of the solution's: it sums up many, or the build wrote it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Diese Zeile ist in keiner einzelnen Datei der Projektmappe geschrieben: Sie fasst viele zusammen, oder der Build hat sie geschrieben</target>
+        <target state="translated" state-qualifier="leveraged-mt">Diese Zeile ist in keiner einzelnen Datei der Projektmappe geschrieben: Die Zeile fasst viele zusammen, oder der Build hat sie geschrieben</target>
         <note>Go to Source on a Code Metrics row with no place of its own: the solution's summary, a project, or code only the build or a generator wrote.</note>
       </trans-unit>
       <trans-unit id="ModuleUnplaced">
@@ -1929,7 +1929,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="ThrowUnrecorded">
         <source>No throw of this exception is recorded: it was thrown outside the program's own code and has not passed through it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein Auslösen dieser Ausnahme ist aufgezeichnet: Sie wurde außerhalb des eigenen Codes des Programms ausgelöst und hat ihn nicht durchlaufen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kein Auslösen dieser Ausnahme ist aufgezeichnet: Die Ausnahme wurde außerhalb des eigenen Codes des Programms ausgelöst und hat ihn nicht durchlaufen</target>
         <note>Step Back to the Throw at a stop on an exception the recording holds no throw of (thrown in a library's code and stopped there, before it reached the program's own).</note>
       </trans-unit>
       <trans-unit id="ThrownAtStop">
@@ -2454,12 +2454,12 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="DoneButNotIn">
         <source>{done}, but not in {files}: {count, plural, one {it was} other {they were}} edited meanwhile</source>
-        <target state="translated" state-qualifier="leveraged-mt">{done}, aber nicht in {files}: {count, plural, one {Sie wurde} other {Sie wurden}} in der Zwischenzeit bearbeitet</target>
+        <target state="translated" state-qualifier="leveraged-mt">{done}, aber nicht in {files}: {count, plural, one {Die Datei wurde} other {Die Dateien wurden}} in der Zwischenzeit bearbeitet</target>
         <note>What an edit did ({done}), and the files it left as they were for being edited meanwhile; {count} counts them.</note>
       </trans-unit>
       <trans-unit id="NotAppliedTo">
         <source>{what} was not applied to {files}: {count, plural, one {it was} other {they were}} edited meanwhile</source>
-        <target state="translated" state-qualifier="leveraged-mt">{what} wurde nicht auf {files} angewendet: {count, plural, one {Sie wurde} other {Sie wurden}} in der Zwischenzeit bearbeitet</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what} wurde nicht auf {files} angewendet: {count, plural, one {Die Datei wurde} other {Die Dateien wurden}} in der Zwischenzeit bearbeitet</target>
         <note>An edit ({what}) not applied to the files it left as they were for being edited meanwhile; {count} counts them.</note>
       </trans-unit>
       <trans-unit id="StepsUnmatchedUnanswered">
@@ -2574,7 +2574,7 @@ Die Datenbanken, die seine Dateien nennen</target>
       </trans-unit>
       <trans-unit id="InputEndedBy">
         <source>{name}'s Debug console takes no more input: its input was ended ({keys}), so it reads none</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Debugkonsole von {name} nimmt keine weitere Eingabe an: Ihre Eingabe wurde beendet ({keys}), daher liest es keine</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Debugkonsole von {name} nimmt keine weitere Eingabe an: Die Eingabe des Programms wurde beendet ({keys}), daher liest es keine</target>
         <note>Input for a launched program whose input was ended in its Debug console by the keys {keys}.</note>
       </trans-unit>
       <trans-unit id="FileChangedAsRead">
