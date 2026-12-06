@@ -407,8 +407,9 @@ public sealed class MomentSteps
     }
 
     /// <summary>Where the exception a thread stopped on was thrown, and the call it was thrown in, among the thread's moments:
-    /// the newest throw, unless a catch came after it (the exception stopped on was then thrown where nothing records), and
-    /// the call holding it; null where no throw of it is recorded.</summary>
+    /// the newest throw, unless a catch came after it (the exception stopped on was then thrown where nothing records), or,
+    /// for one a catch threw again, its first throw where the moments hold it; and the call holding it; null where no throw
+    /// of it is recorded.</summary>
     public static (int Thrown, int? Call)? Throw(IReadOnlyList<DapMoment> moments)
     {
         for (int at = moments.Count - 1; at >= 0; at--)
@@ -418,7 +419,9 @@ public sealed class MomentSteps
                 case DapMomentKinds.Caught:
                     return null;
                 case DapMomentKinds.Thrown:
-                    return (at, HolderOf(moments, at));
+                    int first = moments[at].FirstThrown is int index && Sorted.FirstAtOrAfter(moments, static moment => moment.Index, index) is var found
+                        && found < at && moments[found] is { Index: var number, Kind: DapMomentKinds.Thrown } && number == index ? found : at;
+                    return (first, HolderOf(moments, first));
             }
         }
         return null;

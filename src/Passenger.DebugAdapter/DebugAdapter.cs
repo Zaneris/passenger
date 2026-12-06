@@ -835,6 +835,7 @@ public sealed class DebugAdapter
     {
         Held = moment.At.Held.TotalMilliseconds,
         CalledAt = moment.CalledAt is int line ? LineOut(line) : null,
+        FirstThrown = moment.FirstThrown,
     };
 
     /// <summary>The recorded calls of a thread's run (every run's without one), each moment's values read as asked.</summary>

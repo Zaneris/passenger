@@ -17,8 +17,16 @@ namespace Passenger.Debugger;
 /// as one recording nothing.</summary>
 public partial class ManagedDebugger
 {
-    /// <summary>The threads whose exception now passing through has been kept as thrown, until it is caught or ends them.</summary>
-    private readonly HashSet<int> _throwsRecorded = [];
+    /// <summary>The threads whose exception now passing through has been kept as thrown, until it is caught or ends them,
+    /// each with the number of the moment it was first thrown at (0 while that moment is being kept).</summary>
+    private readonly Dictionary<int, int> _throwsRecorded = [];
+
+    /// <summary>How many exceptions the person's catches took are followed at once, the oldest let go past them.</summary>
+    private const int CaughtFollowed = 16;
+
+    /// <summary>The exceptions the person's catches took, newest last, each by a weak handle with the number of the moment it
+    /// was first thrown at: thrown again (a catch's throw;), it is still the one first thrown there (<see cref="RecordedMoment.FirstThrown"/>).</summary>
+    private readonly List<(ICorDebugHandleValue Exception, int FirstThrown)> _caughtKept = [];
 
     /// <summary>Whether the program records now, and so keeps its debugger's events as moments.</summary>
     private bool RecordsMoments => _records && _recorder is { } region && (region.State & RecorderLayout.States.Loaded) != 0;
@@ -31,18 +39,19 @@ public partial class ManagedDebugger
     private async Task RecordExceptionAsync(ICorDebugThread thread, CorDebugExceptionCallbackType seen, ICorDebugFrame? at, uint offset, string type)
     {
         MomentKind kind;
+        int caughtFirst = 0;
         switch (seen)
         {
             case CorDebugExceptionCallbackType.DEBUG_EXCEPTION_FIRST_CHANCE when IsUserCodeFrame(at):
             case CorDebugExceptionCallbackType.DEBUG_EXCEPTION_USER_FIRST_CHANCE:
-                if (!_throwsRecorded.Add(thread.Id))
+                if (!_throwsRecorded.TryAdd(thread.Id, 0))
                 {
                     return;
                 }
                 kind = MomentKind.Thrown;
                 break;
             case CorDebugExceptionCallbackType.DEBUG_EXCEPTION_CATCH_HANDLER_FOUND:
-                _throwsRecorded.Remove(thread.Id);
+                _throwsRecorded.Remove(thread.Id, out caughtFirst);
                 if (!IsUserCodeFrame(at))
                 {
                     return;
@@ -68,13 +77,68 @@ public partial class ManagedDebugger
         // The type as C# writes it, as Variables and the exception's card name it.
         string shown = Core.TypeNames.Short(type);
         Core.Words said = kind == MomentKind.Caught ? DebuggerWords.MomentCaught(shown) : message is null ? DebuggerWords.MomentThrown(shown) : DebuggerWords.MomentThrownWith(shown, Cut(message));
-        await KeepInFrameAsync(thread, frame, kind, said, capture =>
+        int? firstThrown = kind == MomentKind.Thrown && exception is not null ? CaughtBefore(exception) : null;
+        int kept = await KeepInFrameAsync(thread, frame, kind, said, capture =>
         {
             VariableInfo row = thrown is null ? NotRead(DapRows.Exception, type, DebuggerWords.RecordedNotCopied)
                 : RecordedRow(capture, DapRows.Exception, new RecordedType(type, CorElementType.CLASS), thrown, fresh: true);
             capture.Count++;
             return Task.FromResult(capture.Add([row]));
-        });
+        }, firstThrown);
+        if (kind == MomentKind.Thrown && _throwsRecorded.ContainsKey(thread.Id))
+        {
+            _throwsRecorded[thread.Id] = firstThrown ?? kept;
+        }
+        else if (kind == MomentKind.Caught && caughtFirst > 0 && exception?.UnwrapDebugValue() is ICorDebugHeapValue2 heap)
+        {
+            KeepCaught(heap, caughtFirst);
+        }
+    }
+
+    /// <summary>Follows an exception a catch of the person's took, first thrown at the moment numbered <paramref name="first"/>.</summary>
+    private void KeepCaught(ICorDebugHeapValue2 exception, int first)
+    {
+        try
+        {
+            if (_caughtKept.Count >= CaughtFollowed)
+            {
+                _caughtKept[0].Exception.TryDispose();
+                _caughtKept.RemoveAt(0);
+            }
+            _caughtKept.Add((exception.CreateHandle(CorDebugHandleType.HANDLE_WEAK_TRACK_RESURRECTION), first));
+        }
+        catch (Exception error) when (Failures.OfRuntime(error))
+        {
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Recording: an exception caught is not followed, so its throw again is kept as a first: {error.Message}"));
+        }
+    }
+
+    /// <summary>Where an exception thrown now is one a catch of the person's took, thrown again: the number of the moment it was
+    /// first thrown at, which it is no longer followed from; null for any other.</summary>
+    private int? CaughtBefore(ICorDebugValue exception)
+    {
+        if (_caughtKept.Count == 0)
+        {
+            return null;
+        }
+        try
+        {
+            CORDB_ADDRESS address = exception.UnwrapDebugValue().Address;
+            int at = _caughtKept.FindLastIndex(each => each.Exception.TryDereference(out ICorDebugValue? held) is Cor.S_OK && held.Address == address);
+            if (at < 0)
+            {
+                return null;
+            }
+            int first = _caughtKept[at].FirstThrown;
+            _caughtKept[at].Exception.TryDispose();
+            _caughtKept.RemoveAt(at);
+            return first;
+        }
+        catch (Exception error) when (Failures.OfRuntime(error))
+        {
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Recording: whether an exception thrown was caught before is unknown: {error.Message}"));
+            return null;
+        }
     }
 
     /// <summary>How many bytes of an exception a moment copies: past them its fields are said not copied.</summary>
@@ -123,8 +187,10 @@ public partial class ManagedDebugger
     /// <summary>Keeps a moment that stands in a frame, not a call, after the calls recorded before it: in the recorded call
     /// the frame is (its callers and the call it ran in), else one deeper than the newest recorded call open below the frame
     /// on the thread (a catch's, under the calls its exception passes through), its rows those <paramref name="read"/> adds
-    /// to the capture it is given, by their reference there.</summary>
-    private async Task KeepInFrameAsync(ICorDebugThread thread, ICorDebugILFrame frame, MomentKind kind, Core.Words said, Func<Capture, Task<int>> read)
+    /// to the capture it is given, by their reference there; for an exception thrown again, the moment it was first thrown at.
+    /// The number of the moment kept.</summary>
+    private async Task<int> KeepInFrameAsync(ICorDebugThread thread, ICorDebugILFrame frame, MomentKind kind, Core.Words said, Func<Capture, Task<int>> read,
+        int? firstThrown = null)
     {
         ((Recorder.RecorderSlots.OpenCall Call, KeptMoment? Moment) Open, bool Own)? at = OpenAt(thread, frame);
         (Recorder.RecorderSlots.OpenCall Call, KeptMoment? Moment)? newest = at?.Open;
@@ -137,8 +203,10 @@ public partial class ManagedDebugger
         Context context = ContextOf((uint)thread.Id, raw);
         IReadOnlyList<StackFrameInfo> callers = inside ? newest?.Moment?.Callers ?? [] : newest?.Moment is { } holding ? [holding.Moment.Place] : [];
         int? parent = inside ? newest?.Moment?.Parent : newest?.Moment?.Moment.Index;
-        Keep(new KeptMoment(new RecordedMoment(_momentsRecorded + 1, kind, thread.Id, HeldTime(), place, context.DepthOf(raw), said), ThreadNameOf(thread), callers,
-            parent, capture.Values, top, capture.Values[top], capture.Said, context.FlowOf((uint)thread.Id)));
+        int index = _momentsRecorded + 1;
+        Keep(new KeptMoment(new RecordedMoment(index, kind, thread.Id, HeldTime(), place, context.DepthOf(raw), said) { FirstThrown = firstThrown }, ThreadNameOf(thread),
+            callers, parent, capture.Values, top, capture.Values[top], capture.Said, context.FlowOf((uint)thread.Id)));
+        return index;
     }
 
     /// <summary>Rows <paramref name="read"/> adds to <paramref name="rows"/>, read running none of the program's code, then

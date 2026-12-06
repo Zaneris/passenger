@@ -88,7 +88,22 @@ public class MomentStepsTests
             Assert.Equal(((int, int?)?)(0, null), MomentSteps.Throw(Loop[6..7]));
             Assert.Null(MomentSteps.Throw(Loop));
             Assert.Null(MomentSteps.Throw(Loop[..6]));
+        }),
+        ("an exception a catch threw again steps back to its first throw and the call that threw it, the catch's throw where the first was let go", () =>
+        {
+            Assert.Equal(((int, int?)?)(2, 1), MomentSteps.Throw(Rethrown));
+            Assert.Equal(((int, int?)?)(1, null), MomentSteps.Throw(Rethrown[3..]));
         }));
+
+    /// <summary>Main calling Fail, which throws at line 8, and Main's catch at line 12 throwing it again, by their numbers.</summary>
+    private static readonly DapMoment[] Rethrown =
+    [
+        Moment(DapMomentKinds.Call, 0, "Main()", 1) with { Index = 1 },
+        Moment(DapMomentKinds.Call, 1, "Fail()", 8) with { Index = 2 },
+        Moment(DapMomentKinds.Thrown, 2, "thrown", 8) with { Index = 3 },
+        Moment(DapMomentKinds.Caught, 1, "caught", 12) with { Index = 4 },
+        Moment(DapMomentKinds.Thrown, 1, "thrown again", 12) with { Index = 5, FirstThrown = 3 },
+    ];
 
     /// <summary>Main calling Price at line 3 twice, the first calling Discount from its own line 10, the second throwing and
     /// catching at line 11; then Rate and AddTax called at line 4, one statement: each call and return knowing its caller's line.</summary>

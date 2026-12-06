@@ -868,6 +868,10 @@ public sealed record DapMoment(int Index, [property: IdentifierOf(typeof(DapMome
     /// call it ran in; null where no caller was kept.</summary>
     public int? CalledAt { get; init; }
 
+    /// <summary>For an exception a catch took thrown again (its throw;), the <see cref="Index"/> of the moment it was first
+    /// thrown at; null for any other moment.</summary>
+    public int? FirstThrown { get; init; }
+
     /// <summary>How long before a stop at <paramref name="stopped"/> (<see cref="TimelineResponse.Stopped"/>) it was, the
     /// program's own time.</summary>
     public TimeSpan Before(double stopped) => TimeSpan.FromMilliseconds(Math.Max(0, stopped - Ran));

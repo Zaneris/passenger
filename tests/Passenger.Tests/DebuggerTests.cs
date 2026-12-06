@@ -421,14 +421,14 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// <summary>An async Main past a caught exception and Add(2, 3): Step Back shows Main's line calling Add with its return,
     /// Step Into Add's start, Step Forward its return; back to Main's start, into Fail's throw, forward to the live stop. In Add's
     /// second call, back to its start and its caller's line. After a loop, back a pass at a time; Smart Step Into, Run to
-    /// Cursor, Into, Over and Out through the recording running nothing, Set Next Statement greyed, each tip saying so; at a
-    /// throw's stop, the throw, its call, a record's own members.</summary>
+    /// Cursor, Into, Over and Out through the recording running nothing, Set Next Statement greyed, each tip saying so; at the
+    /// stop on an exception a catch threw again, its first throw and the call that threw it, a record's own members.</summary>
     private void Record_calls_keeps_a_calls_arguments_and_its_return_and_step_back_shows_each_as_it_was()
     {
         Write("Program.cs", "Thread.CurrentThread.Name = \"Shop\"; try { Fail(); } catch (InvalidOperationException) { } int sum = Add(2, 3);\n"
             + "await Console.Out.WriteLineAsync($\"sum {sum}\");\nConsole.WriteLine(Add(sum, 1)); Show(new Pair(sum, 1));\nint Add(int a, int b)\n{\n"
             + "    return a + b;\n}\nvoid Fail() => throw new InvalidOperationException(\"no\");\nvoid Show(Pair pair) => Console.WriteLine(pair);\nint total = 0;\n"
-            + "for (int i = 1; i <= 4; i++) { total += Price(i); }\nConsole.WriteLine($\"total {total}\"); for (int n = 1; n <= 2; n++) { await CostAsync(new Pair(n, 2)); } Fail();\n"
+            + "for (int i = 1; i <= 4; i++) { total += Price(i); }\nConsole.WriteLine($\"total {total}\"); for (int n = 1; n <= 2; n++) { await CostAsync(new Pair(n, 2)); } try { Fail(); } catch (InvalidOperationException) { throw; }\n"
             + "int Price(int quantity) => quantity * 10 - Discount(quantity);\nint Discount(int quantity) => quantity >= 3 ? quantity : 0;\n"
             + "async Task<decimal> CostAsync(Pair pair) { await Task.Delay(5); return pair.A * 1.5m; }\nrecord Pair(int A, int B);\n");
         MainWindow window = Open();
@@ -821,23 +821,25 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         window.Debugger.Message -= heard;
         Assert.Contains(DebuggingWords.GoingOnFromLiveStop("Program.cs:12").English, told);
         // At the unhandled throw's stop: the throw, the call that threw it, a record's own members, Add's return no word of it.
-        WaitDebugging(window, () => window.Debugger.Session is { State: DebugState.Paused, StopReason: StopReasons.Exception }, "the stop on the exception Fail throws at the end");
+        WaitDebugging(window, () => window.Debugger.Session is { State: DebugState.Paused, StopReason: StopReasons.Exception }, "the stop on the exception Main's catch throws again at the end");
         void StepBackOnce()
         {
             (int?, int?) before = (window.Debugger.MomentShown?.Index, debug.SelectedFrame?.Line);
             Assert.True(window.Perform(AppActions.StepBack), $"Step Back did not run: {Ui.Said(window)}");
             Ui.WaitFor(() => window.Debugger.MomentShown is { } now && (now.Index, debug.SelectedFrame?.Line) != before, "the step before shown");
         }
-        // The exception's card offers the call that threw it; Fail threw it where the program stopped, so none to the throw, which greys there.
+        // Main's catch threw again what Fail threw: the card offers Fail's throw and its call, where the exception began, never the catch's throw the stop stands at (#2728).
         string[] Offered() => window.ExceptionCardShown is { } card ? [.. card.GetVisualDescendants().OfType<Button>().Where(b => b.IsVisible).Select(ActionButtons.GetAction).OfType<string>()] : [];
-        Ui.WaitFor(() => Offered() is [AppActions.StepBackToThrowingCall]
-            && window.Actions.WhyNot(AppActions.StepBackToThrow, window.Actions.Context())?.Shown == Refusals.ThrownAtStop.Shown,
-            () => $"the exception's card to offer the call that threw it alone, and Step Back to the Throw to grey saying the stop is the throw, where it offers "
-                + $"{string.Join(", ", Offered())} and the step says {window.Actions.WhyNot(AppActions.StepBackToThrow, window.Actions.Context())?.Shown ?? "nothing"}");
+        Ui.WaitFor(() => Offered() is [AppActions.StepBackToThrow, AppActions.StepBackToThrowingCall],
+            () => $"the exception's card to offer the throw Main's catch threw again and the call that threw it, where it offers {string.Join(", ", Offered())}");
+        Stepped(AppActions.StepBackToThrow, "InvalidOperationException thrown: no", 8, "Fail's throw, where the exception Main's catch threw again began");
+        Stepped(AppActions.StepBackToThrowingCall, "Fail()", 8, "Fail's call, which first threw it");
+        Assert.True(window.Perform(AppActions.ShowLiveStop), $"Show Live Stop did not run: {Ui.Said(window)}");
+        Ui.WaitFor(() => window.Debugger.MomentShown is null, "the live stop shown again");
         StepBackOnce();
-        Assert.True((window.Debugger.MomentShown!.Said.Format, debug.Frames[0].Line) == ("InvalidOperationException thrown: no", 8),
+        Assert.True((window.Debugger.MomentShown!.Said.Format, debug.Frames[0].Line) == ("InvalidOperationException thrown: no", 12),
             $"The moment before the unhandled exception's stop is {window.Debugger.MomentShown!.Said.Format} at line {debug.Frames[0].Line}, where "
-            + "Fail threw it at line 8 and Main's catch, the compiler's, caught nothing of the person's");
+            + "Main's catch threw again at line 12 what Fail threw");
         ShownAfter(AppActions.StepBackToThrowingCall, "Fail()", "the call that threw");
         ShownAfter(AppActions.StepBackToThrow, "InvalidOperationException thrown", "the throw again");
         while (window.Debugger.MomentShown?.Said.Format.StartsWith("Show(", StringComparison.Ordinal) != true)
