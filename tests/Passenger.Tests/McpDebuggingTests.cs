@@ -386,7 +386,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
     /// so by debug_state; the temporary one stops at the first turn and is listed no more, and the waiting one stops at the
     /// third turn alone, each stop saying how long the program ran to it (two turns' sleeps to the second); the list marked
     /// at the first stop is read by its label at the second, as is a list assigned and marked in one call; one waiting for
-    /// no breakpoint is refused and never set.</summary>
+    /// no breakpoint is refused and never set; one whose condition cannot be evaluated stops, listed saying why.</summary>
     private async Task An_agents_temporary_breakpoint_and_one_waiting_for_a_tracepoint_stop_as_they_say_and_are_listed_so()
     {
         await TakeFolderAsync();
@@ -433,6 +433,13 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(elapsed is not null && System.Text.RegularExpressions.Regex.Match(elapsed, @"^ran ([\d.,]+) (ms|s) since the last stop(, held .+ by the debugger)?$") is { Success: true } said
             && double.Parse(said.Groups[1].Value.Replace(",", "", StringComparison.Ordinal), System.Globalization.CultureInfo.InvariantCulture) * (said.Groups[2].Value == "s" ? 1000 : 1) >= 300,
             $"The stop after two turns' sleeps of 150 ms said the program ran \"{elapsed}\", where it ran at least 300 ms since the last stop");
+        // A condition the debugger cannot evaluate stops the program, and the breakpoint says why, as the gutter's hover does.
+        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 8, ["condition"] = "noSuchName == 1" });
+        Assert.Equal("Program.cs:8:1", (await Call(client, McpTools.DebugContinue)).GetProperty("location").GetString());
+        listed = await Call(client, McpTools.DebugState, new() { ["of"] = "breakpoints" });
+        Assert.True(Listed(listed, 8) is { } unread && unread.TryGetProperty("message", out JsonElement why)
+            && why.GetString()?.StartsWith("The condition 'noSuchName == 1' could not be evaluated, so the breakpoint stopped", StringComparison.Ordinal) == true,
+            $"debug_state listed the breakpoint whose condition could not be evaluated as {listed}, where it says why it stopped");
         Assert.Equal("not debugging", (await Call(client, McpTools.DebugContinue)).GetProperty("state").GetString());
 
         static JsonElement? Listed(JsonElement breakpoints, int line) => breakpoints.EnumerateArray()
