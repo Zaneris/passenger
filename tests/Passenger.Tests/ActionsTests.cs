@@ -130,6 +130,9 @@ public sealed class ActionsTests : IDisposable
                     && (a.Title.IsVerbatim || named.TryGetValue(a.Title.Key, out string? of) && of != a.Id))
                 .Select(a => a.Title.IsVerbatim ? $"{a.Id} ('{a.Title.English}', words written in the code)" : $"{a.Id} ('{a.Title.English}', {named[a.Title.Key]}'s title)")];
             Assert.True(mistitled.Length == 0, $"Actions a translation never reaches, or titled by another action's words, which a translation of one changes in both: {string.Join(", ", mistitled)}");
+            // The View menu's tool window actions, whichever part of the window declares each.
+            string[] misgrouped = [.. listed.Where(a => a.Menus.Any(m => m is { Path: "View", Group: 3 }) && a.Group.English != "Tool Windows").Select(a => $"{a.Title.English} ({a.Group.English})")];
+            Assert.True(misgrouped.Length == 0, $"Find Action lists tool window actions apart from their neighbors in the View menu, under Tool Windows: {string.Join(", ", misgrouped)}");
 
             IdeAction first = listed[0];
             IdeAction? previous = null;
