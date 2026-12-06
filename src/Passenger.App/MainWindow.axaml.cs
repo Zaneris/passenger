@@ -1241,6 +1241,25 @@ public partial class MainWindow : IdeWindow
         });
     }
 
+    /// <summary>A menu's quick list, which the action <paramref name="id"/> opens: the actions of the menu titled
+    /// <paramref name="menu"/> that can run where it was asked (<see cref="MainMenu.RunnableIn"/>), with their keys, in a
+    /// popup narrowed as words are typed; the one chosen runs there.</summary>
+    private Vcs.ChoicePopup ShowQuickList(ActionContext context, [IdentifierOf(typeof(AppActions))] string id, string menu, Words placeholder, Words nothing)
+    {
+        ActionRegistry registry = actions!;
+        Vcs.Choice[] runnable = [.. MainMenu.RunnableIn(registry, menu, context, id)
+            .Select(action => new Vcs.Choice(registry[action]!.TitleWhere(context), registry.ShortcutsShown(action) ?? Words.Verbatim(string.Empty), action))];
+        Vcs.ChoicePopup popup = new(TitleOf(id), placeholder, runnable, nothing);
+        popups.Show(popup, chosen =>
+        {
+            if (chosen?.Value is string action)
+            {
+                Request(action, context);
+            }
+        });
+        return popup;
+    }
+
     /// <summary>Unload Project: the project shows dimmed with nothing under it, and leaves the language server, the run
     /// configurations, the solution's builds and the test runner until it is reloaded, which the server loads it for (one a
     /// solution filter left out too); the folder keeps the choice.</summary>

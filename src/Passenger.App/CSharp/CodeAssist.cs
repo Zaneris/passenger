@@ -1053,8 +1053,7 @@ public sealed class CodeAssist
     /// with something to make at the caret (<c>CodeActions.FittingAsync</c>), where the menu greys only those that cannot run
     /// in the file at all.</summary>
     private static IReadOnlyList<OwnRefactoring> OwnRefactorings(ActionRegistry registry, ActionContext context) =>
-        [.. MainMenu.ActionsIn(MainMenu.Of(registry.All, MainMenu.Refactor))
-            .Where(id => id != AppActions.RefactorThis && registry.WhyNot(id, context) is null)
+        [.. MainMenu.RunnableIn(registry, MainMenu.Refactor, context, AppActions.RefactorThis)
             .Select(id => new OwnRefactoring(id, registry[id]!.TitleWhere(context), registry.ShortcutsShown(id) ?? Words.Verbatim(string.Empty), () => registry.Run(id, context),
                 CodeActions.ServersOf(id)))];
 

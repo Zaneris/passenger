@@ -147,22 +147,8 @@ public partial class MainWindow
 
     /// <summary>Unit Test Operations: the Tests menu's actions that can run where it was asked, in the menu's order with
     /// their keys, in a popup narrowed as words are typed; the one chosen runs there.</summary>
-    public Vcs.ChoicePopup ShowTestOperations(ActionContext context)
-    {
-        ActionRegistry registry = actions!;
-        Vcs.Choice[] runnable = [.. MainMenu.ActionsIn(MainMenu.Of(registry.All, "Tests"))
-            .Where(id => registry.WhyNot(id, context) is null)
-            .Select(id => new Vcs.Choice(registry[id]!.TitleWhere(context), registry.ShortcutsShown(id) ?? Words.Verbatim(string.Empty), id))];
-        Vcs.ChoicePopup popup = new(ActionTitles.TestsQuickList, TestingWords.SearchActions, runnable, Refusals.NoTestOperations);
-        popups.Show(popup, chosen =>
-        {
-            if (chosen?.Value is string id)
-            {
-                Request(id, context);
-            }
-        });
-        return popup;
-    }
+    public Vcs.ChoicePopup ShowTestOperations(ActionContext context) =>
+        ShowQuickList(context, A.TestsQuickList, "Tests", TestingWords.SearchActions, Refusals.NoTestOperations);
 
     /// <summary>The type the caret is in, in a C# file; null elsewhere.</summary>
     private static DeclaredPlace? TypeAtCaret(ActionContext context) =>
