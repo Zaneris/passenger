@@ -301,7 +301,7 @@ public partial class MainWindow
             }
             foreach (LiveCommand command in request.Commands)
             {
-                said.Append("\n  ").Append(string.Join(' ', command.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)))
+                said.Append("\n  ").Append(SqlConsole.Line(command.Text))
                     .Append($" ({Numbers.Said(command.Milliseconds, 1)} ms")
                     .Append(command.Rows is { } rows and >= 0 ? $", {Numbers.Said(rows)} rows changed" : command.Reads is { } reads ? $", {Numbers.Said(reads)} reads" : string.Empty)
                     .Append(command.Parameters is { Length: > 0 } parameters ? $", {parameters}" : string.Empty)
