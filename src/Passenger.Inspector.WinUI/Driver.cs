@@ -158,8 +158,7 @@ internal sealed class Driver(Inspector inspector) : Driving<Visual, Visual>
 
     protected override bool Within(Visual element, Visual ancestor) => Inspector.Within(element, ancestor);
 
-    protected override string Called(Visual element) =>
-        Words.Called(element.ToString(), element.Name is null && inspector.ObjectOf(element) is { } shown ? Shown.TextOf(shown) : null);
+    protected override string Called(Visual element) => Shown.Called(inspector, element);
 
     protected override string Named(Visual element) => Called(element);
 

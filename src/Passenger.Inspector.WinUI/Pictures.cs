@@ -5,13 +5,10 @@ namespace Passenger.Inspector.WinUI;
 
 /// <summary>A picture of one of a WinUI app's windows as the app itself draws it, through WinUI's own RenderTargetBitmap, so
 /// it is the same on the screen, behind other windows or on a desktop of its own: the window's content and all it holds,
-/// cropped to an element's part or a part asked for, the scale asked for the most it is drawn at. WinUI draws it on its UI
-/// thread in a frame of its own, which the inspector waits for off that thread.</summary>
+/// drawn whole at the scale <see cref="Serving.PictureOf"/> gives, the most WinUI draws it at, then cropped to the part it
+/// keeps. WinUI draws it on its UI thread in a frame of its own, which the inspector waits for off that thread.</summary>
 internal static class Pictures
 {
-    /// <summary>The longer side of a picture of a whole window when no scale is asked for.</summary>
-    private const int Longest = 1600;
-
     /// <summary>How long WinUI has to draw a picture.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(20);
 
@@ -55,7 +52,7 @@ internal static class Pictures
     private static Plan PlanOf(Inspector inspector, Request request)
     {
         Visual shown = inspector.Find(request.Element) ?? throw new Refusal(Words.ElementGone);
-        Visual top = Inspector.TopOf(shown) ?? throw new Refusal($"{shown} is in no window");
+        Visual top = Inspector.TopOf(shown) ?? throw Serving.NoWindow(Shown.Called(inspector, shown));
         object? xamlRoot = inspector.ContentObjectOf(top) is { } made ? Projected.Get(made, "XamlRoot") : null;
         object content = (xamlRoot is null ? null : Projected.Get(xamlRoot, "Content")) ?? throw new Refusal($"{top} shows nothing yet");
         double scaling = Projected.Get(xamlRoot!, "RasterizationScale") is double rasterized ? rasterized : 1;
@@ -66,9 +63,8 @@ internal static class Pictures
         {
             throw new Refusal($"{top} is not laid out yet");
         }
-        double scale = Math.Clamp(request.Scale ?? Math.Min(scaling, Longest / Math.Max(width, height)), 0.05, 8);
-        Box area = request.Area ?? (Inspector.IsWindow(shown) || inspector.ContentOf(top) == shown ? null
-            : inspector.ObjectOf(shown) is { } element ? Shown.BoxIn(element) : null) ?? new Box(0, 0, width, height);
+        Box? box = Inspector.IsWindow(shown) || inspector.ContentOf(top) == shown ? null : inspector.ObjectOf(shown) is { } element ? Shown.BoxIn(element) : null;
+        (Box area, double scale) = Serving.PictureOf(request, box, Shown.Called(inspector, shown), width, height, scaling);
         return new Plan(content, width, height, scale, area);
     }
 
@@ -90,13 +86,9 @@ internal static class Pictures
 
     private static Picture Cropped(byte[] pixels, int drawnWidth, int drawnHeight, Plan plan)
     {
+        PicturePart part = Serving.PartOf(plan.Area, drawnWidth / plan.Width, drawnWidth, drawnHeight);
         int stride = drawnWidth * 4;
-        double drawnScale = drawnWidth / plan.Width;
-        int x = Math.Clamp((int)Math.Floor(plan.Area.X * drawnScale), 0, drawnWidth - 1);
-        int y = Math.Clamp((int)Math.Floor(plan.Area.Y * drawnScale), 0, drawnHeight - 1);
-        int width = Math.Clamp((int)Math.Ceiling(plan.Area.Width * drawnScale), 1, drawnWidth - x);
-        int height = Math.Clamp((int)Math.Ceiling(plan.Area.Height * drawnScale), 1, drawnHeight - y);
-        byte[] png = PngFiles.OfBgra(pixels.AsSpan((y * stride) + (x * 4)), width, height, stride);
-        return new Picture(png, width, height, drawnScale, new Box(x / drawnScale, y / drawnScale, width / drawnScale, height / drawnScale));
+        byte[] png = PngFiles.OfBgra(pixels.AsSpan((part.Y * stride) + (part.X * 4)), part.Width, part.Height, stride);
+        return new Picture(png, part.Width, part.Height, part.Scale, part.Area);
     }
 }
