@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using Passenger.Core;
 using Passenger.Languages.Aspire;
@@ -172,49 +170,10 @@ public static partial class ConfigurationFiles
         return wanted.Length == key.Count && wanted.Zip(key).All(p => p.First == "*" || p.First.Equals(p.Second, StringComparison.OrdinalIgnoreCase));
     }
 
-    /// <summary>A JSON configuration file's keys as .NET reads them: nested objects' names joined by ':', an array's items by
-    /// their index, each with its name's place (an item's, its value's) and its value; none for a file that is not there or
-    /// does not read.</summary>
-    public static IReadOnlyList<GivenKey> Flatten(string? text, string file, GivenBy by)
-    {
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return [];
-        }
-        if (JsonText.Read(text) is not { } root)
-        {
-            return [];
-        }
-        List<GivenKey> keys = [];
-        Walk(root, string.Empty, 0, 0);
-        return keys;
-
-        void Walk(JsonText.Node node, string prefix, int start, int end)
-        {
-            switch (node.Kind)
-            {
-                case JsonText.Kind.Object:
-                    foreach (JsonText.Member member in node.Members)
-                    {
-                        Walk(member.Value, prefix.Length == 0 ? member.Name : $"{prefix}:{member.Name}", member.Start, member.Start + Quoted(text, member.Start));
-                    }
-                    break;
-                case JsonText.Kind.Array:
-                    for (int i = 0; i < node.Items.Count; i++)
-                    {
-                        Walk(node.Items[i], string.Create(CultureInfo.InvariantCulture, $"{prefix}:{i}"), node.Items[i].Start, node.Items[i].End);
-                    }
-                    break;
-                default:
-                    string written = text[node.Start..node.End];
-                    if (prefix.Length > 0 && written != "null")
-                    {
-                        keys.Add(new GivenKey(prefix, by, file, start, end, written.StartsWith('"') ? Unquoted(written) : written));
-                    }
-                    break;
-            }
-        }
-    }
+    /// <summary>A JSON configuration file's keys as .NET reads them (<see cref="ConfigurationKeys"/>), each with its name's
+    /// place and its value; none for a file that is not there or does not read.</summary>
+    public static IReadOnlyList<GivenKey> Flatten(string? text, string file, GivenBy by) =>
+        [.. ConfigurationKeys.Of(text).Select(k => new GivenKey(k.Key, by, file, k.Start, k.End, k.Value))];
 
     /// <summary>The launch profiles' variables, each a key with <c>__</c> read as ':'.</summary>
     private static IEnumerable<GivenKey> LaunchVariables(string? text, string file)
@@ -237,7 +196,7 @@ public static partial class ConfigurationFiles
             {
                 string written = text[variable.Value.Start..variable.Value.End];
                 yield return new GivenKey(variable.Name.Replace("__", ":", StringComparison.Ordinal), GivenBy.LaunchProfile, file, variable.Start,
-                    variable.Start + Quoted(text, variable.Start), written.StartsWith('"') ? Unquoted(written) : written);
+                    variable.Start + ConfigurationKeys.Quoted(text, variable.Start), written.StartsWith('"') ? ConfigurationKeys.Unquoted(written) : written);
             }
         }
     }
@@ -259,27 +218,4 @@ public static partial class ConfigurationFiles
 
     [GeneratedRegex(@"(?<![\w.:-])(?<name>[A-Za-z_][\w.-]*__[\w.:-]+?)(?=\s*[:=""'`])")]
     private static partial Regex Variable();
-
-    /// <summary>How long a quoted name is from its opening quote, both quotes in.</summary>
-    private static int Quoted(string text, int start)
-    {
-        int at = start + 1;
-        while (at < text.Length && text[at] != '"')
-        {
-            at += text[at] == '\\' ? 2 : 1;
-        }
-        return Math.Min(at + 1, text.Length) - start;
-    }
-
-    private static string Unquoted(string written)
-    {
-        try
-        {
-            return JsonSerializer.Deserialize<string>(written) ?? string.Empty;
-        }
-        catch (JsonException)
-        {
-            return written.Trim('"');
-        }
-    }
 }

@@ -1,5 +1,4 @@
 using System.Data.Common;
-using System.Text.Json;
 using Passenger.App.Migrations;
 using Passenger.App.Containers;
 using Passenger.App.Run;
@@ -154,28 +153,10 @@ internal static class DatabaseDiscovery
                 file => FileText.Load(file)?.Text)) is { } secrets && Editors.EditorArea.ReadText(secrets) is { } text)
         {
             string read = PathNames.Canonical(secrets);
-            try
+            // Secrets that read as no JSON give nothing, as settings that read as none do, and the settings' still stand.
+            foreach (FileKey key in ConfigurationKeys.Of(text))
             {
-                using JsonDocument json = JsonDocument.Parse(text, LenientJson.Document);
-                foreach (JsonProperty property in JsonMembers.Properties(json.RootElement, "ConnectionStrings"))
-                {
-                    if (property.Value.ValueKind == JsonValueKind.String)
-                    {
-                        values[property.Name] = property.Value.GetString()!;
-                        readFrom?[property.Name] = [read];
-                    }
-                }
-                foreach (JsonProperty property in json.RootElement.EnumerateObject())
-                {
-                    if (property.Value.ValueKind == JsonValueKind.String)
-                    {
-                        Take(values, property.Name, property.Value.GetString()!, readFrom, [read]);
-                    }
-                }
-            }
-            catch (JsonException)
-            {
-                // Secrets that read as no JSON give nothing, as settings that read as none do, and the settings' still stand.
+                Take(values, key.Key, key.Value, readFrom, [read]);
             }
         }
         return values;
