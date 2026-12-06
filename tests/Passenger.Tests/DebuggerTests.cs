@@ -539,10 +539,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.DoesNotContain("The filter shows", view.TimelineWords, StringComparison.Ordinal);
         // Each moment's row says where it ran and how long before the stop.
         Assert.Matches(@"^Program\.cs:8 · −[\d.]+ (ms|s)$", Ui.Row(view.MomentsList, thrown).GetVisualDescendants().OfType<TextBlock>().Last().Text ?? string.Empty);
-        // A return chosen there stands where the steps stand at it: Main's line calling Add, as Step Back showed it.
+        // A return chosen there stands where the steps stand at it: Main's line calling Add, as Step Back showed it, shown once the click has settled.
         Ui.Click(Ui.Row(view.MomentsList, Shown().Single(r => r.Moment?.Said.Format == "Add() returned 5")));
-        Ui.WaitFor(() => window.Debugger.MomentShown?.Said.Format == "Add() returned 5" && debug.SelectedFrame?.Line == 1,
-            () => $"Add's return chosen in the Timeline to stand at Main's line 1 calling it, where it shows {window.Debugger.MomentShown?.Said.Format} at line {debug.SelectedFrame?.Line}");
+        Assert.True(window.Debugger.MomentShown?.Said.Format == "Add() returned 5" && debug.SelectedFrame?.Line == 1,
+            $"Once the window settled after Add's return was chosen in the Timeline it showed {window.Debugger.MomentShown?.Said.Format} at line {debug.SelectedFrame?.Line}, "
+            + "where the choice was the window's work until it stood at Main's line 1 calling Add");
         Ui.Click(Ui.Row(view.MomentsList, Shown().Single(r => r.Moment?.Said.Format == "Add(2, 3)")));
         Ui.WaitFor(() => window.Debugger.MomentShown?.Said.Format == "Add(2, 3)" && debug.SelectedFrame?.Line == 5, "Add's call chosen again in the Timeline, at its start");
 
@@ -604,13 +605,14 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.Count > 0 && debug.Frames[0].Line == 12, "the stop after the loop");
         DebugSession session = window.Debugger.Session!;
         int stops = session.Stops;
+        // The key's step is the window's work until it has shown where it went, so the window settled after it shows that (#2689).
         foreach (string said in new[] { "Price() returned 36", "Price() returned 27" })
         {
             DapMoment? before = window.Debugger.MomentShown;
             Ui.Press(window, OperatingSystem.IsMacOS() ? "control meta OPEN_BRACKET" : "alt OPEN_BRACKET");
-            Ui.WaitFor(() => window.Debugger.MomentShown is { } now && now.Index != before?.Index, () => $"Step Back's key to show the step before, where it {Ui.Said(window)}");
-            Assert.True(window.Debugger.MomentShown!.Said.Format == said && debug.SelectedFrame?.Line == 11,
-                $"Step Back showed {window.Debugger.MomentShown.Said.Format} at line {debug.SelectedFrame?.Line}, where it goes back one pass to Main's line 11 calling Price, {said} beside it");
+            Assert.True(window.Debugger.MomentShown is { } now && now.Index != before?.Index && now.Said.Format == said && debug.SelectedFrame?.Line == 11,
+                $"Once the window settled after Step Back's key it showed {window.Debugger.MomentShown?.Said.Format ?? "the live stop"} at line {debug.SelectedFrame?.Line}, where the "
+                + $"step was the window's work until it went back one pass to Main's line 11 calling Price, {said} beside it");
         }
         // Smart Step Into at a past moment offers the calls recorded at its line: at Main's line 3, Add's to Show's, the one taken shown.
         Stepped(AppActions.StepBack, "Price() returned 20", 11, "the second pass");
@@ -854,15 +856,16 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         SaysNothingDebuggedOnce(window, "brought by Show Timeline once the program ended");
         window.Close();
 
-        // An action's step through the recording: what it shows, the moment's words, at the line of the frame it stands at.
+        // An action's step through the recording, read once the window settled after it: its moment's words and line (#2689).
         void Stepped(string action, string said, int line, string what)
         {
             (int?, int?) before = (window.Debugger.MomentShown?.Index, debug.SelectedFrame?.Line);
             Assert.True(window.Perform(action), $"{action} did not run: {Ui.Said(window)}");
-            Ui.WaitFor(() => window.Debugger.MomentShown is { } now && (now.Index, debug.SelectedFrame?.Line) != before,
-                () => $"{action} to show {what}, where it {Ui.Said(window)}");
-            Assert.True(window.Debugger.MomentShown!.Said.Format.StartsWith(said, StringComparison.Ordinal) && debug.SelectedFrame?.Line == line,
-                $"{action} showed {window.Debugger.MomentShown.Said.Format} at line {debug.SelectedFrame?.Line}, where it shows {what}, {said} at line {line}");
+            Ui.Settle();
+            Assert.True(window.Debugger.MomentShown is { } now && (now.Index, debug.SelectedFrame?.Line) != before
+                && now.Said.Format.StartsWith(said, StringComparison.Ordinal) && debug.SelectedFrame?.Line == line,
+                $"Once the window settled after {action} it showed {window.Debugger.MomentShown?.Said.Format ?? "the live stop"} at line {debug.SelectedFrame?.Line}, "
+                + $"where it shows {what}, {said} at line {line}; {Ui.Said(window)}");
         }
 
         void ShownAfter(string action, string said, string what)

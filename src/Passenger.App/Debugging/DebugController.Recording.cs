@@ -466,6 +466,7 @@ public sealed partial class DebugController
     public async Task ShowChosenMomentAsync(DebugSession session, DapMoment moment)
     {
         UiThread.Check();
+        using IDisposable held = BackgroundWork.Scope();
         if (moment.Kind != DapMomentKinds.Return && moment.Place.PresentationHint != FrameHints.Subtle)
         {
             await ShowMomentAsync(session, moment);
@@ -572,15 +573,21 @@ public sealed partial class DebugController
     }
 
     /// <summary>A step through the recording once the one before it has shown where it went.</summary>
-    private async Task<Words?> InTurnAsync(Func<Task<Words?>> step)
+    private Task<Words?> InTurnAsync(Func<Task<Words?>> step) => InTurnAsync(_ => step());
+
+    /// <summary>A step in its turn, held as the window's work from the press until it has shown where it went, so a picture
+    /// or a test taken after it sees that; <paramref name="step"/> is given the hold to let go of where it hands over to the
+    /// program's own step, which the stop it comes to says.</summary>
+    private async Task<Words?> InTurnAsync(Func<IDisposable, Task<Words?>> step)
     {
+        using IDisposable held = BackgroundWork.Scope();
         Task before = timeStep;
         TaskCompletionSource done = new(TaskCreationOptions.RunContinuationsAsynchronously);
         timeStep = done.Task;
         try
         {
             await before;
-            return await step();
+            return await step(held);
         }
         finally
         {
@@ -596,10 +603,12 @@ public sealed partial class DebugController
     /// <summary>An action whose meaning a recorded moment shown changes, its meaning taken once the steps through the recording
     /// asked before it have shown where they went, so a key pressed as one goes on means what it would after it: from the
     /// live stop <paramref name="live"/>, from a recorded moment <paramref name="past"/>, whose refusal it says.</summary>
-    private Task LiveOrPastAsync(Func<Task> live, Func<Task<Words?>> past) => SaidAsync(InTurnAsync(async () =>
+    private Task LiveOrPastAsync(Func<Task> live, Func<Task<Words?>> past) => SaidAsync(InTurnAsync(async held =>
     {
         if (MomentShown is null)
         {
+            // The program runs on from here, which no picture waits for.
+            held.Dispose();
             await live();
             return null;
         }
@@ -640,6 +649,8 @@ public sealed partial class DebugController
     public async Task ShowMomentAsync(DebugSession session, DapMoment moment, int chosen = 0, Words? note = null)
     {
         UiThread.Check();
+        // Held until it is shown, so a picture or a test taken after the choice sees it.
+        using IDisposable held = BackgroundWork.Scope();
         momentAsked = moment.Index;
         SnapshotEvent read = await session.MomentAsync(moment.Index);
         if (session != Session || session.State != DebugState.Paused || momentAsked != moment.Index)
