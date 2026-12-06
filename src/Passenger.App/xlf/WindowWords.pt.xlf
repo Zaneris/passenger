@@ -538,15 +538,35 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
         <target state="translated" state-qualifier="leveraged-mt">Onde você deseja abrir a solução “{name}”?</target>
         <note>The question of where to open a solution while another is open; {name} is the solution's.</note>
       </trans-unit>
+      <trans-unit id="OpenProjectAsked">
+        <source>Open Project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Abrir Projeto</target>
+        <note>The title of the question of where to open a C# project (a .csproj opened alone) while another is open.</note>
+      </trans-unit>
+      <trans-unit id="WhereToOpenProject">
+        <source>Where would you like to open the project ''{name}''?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Onde você deseja abrir o projeto “{name}”?</target>
+        <note>The question of where to open a C# project while another is open; {name} is the project's.</note>
+      </trans-unit>
+      <trans-unit id="OpenFolderAsked">
+        <source>Open Folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">Abrir Pasta</target>
+        <note>The title of the question of where to open a folder (one with no solution named) while another is open.</note>
+      </trans-unit>
+      <trans-unit id="WhereToOpenFolder">
+        <source>Where would you like to open the folder ''{name}''?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Onde você deseja abrir a pasta “{name}”?</target>
+        <note>The question of where to open a folder while another is open; {name} is the folder's.</note>
+      </trans-unit>
       <trans-unit id="ThisWindow">
         <source>This Window</source>
         <target state="translated" state-qualifier="leveraged-mt">Esta Janela</target>
-        <note>The answer that opens a solution in the window asking, in place of the one open there.</note>
+        <note>The answer that opens a solution, project or folder in the window asking, in place of the one open there.</note>
       </trans-unit>
       <trans-unit id="NewWindow">
         <source>New Window</source>
         <target state="translated" state-qualifier="leveraged-mt">Nova Janela</target>
-        <note>The answer that opens a solution in a new window.</note>
+        <note>The answer that opens a solution, project or folder in a new window.</note>
       </trans-unit>
       <trans-unit id="AnalysedAs">
         <source>{file} is analyzed as {context}: click to choose another target framework</source>

@@ -291,9 +291,26 @@ public sealed class ProjectWindowsTests : ProjectWindowsFolders
         string gamma = TestFolders.Create("gamma-");
         MainWindow window = Started(LaunchOptions.Empty with { Folder = alpha });
 
+        // Each names what it opens: a solution, a project opened alone, a folder.
+        string solution = TestFolders.Write(gamma, "Gamma.slnx", "<Solution />\n");
+        string project = TestFolders.Write(gamma, "Lone.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\" />\n");
+        foreach ((string opened, string title, string question) in new[]
+            {
+                (solution, "Open Solution", "Where would you like to open the solution 'Gamma'?"),
+                (project, "Open Project", "Where would you like to open the project 'Lone'?"),
+            })
+        {
+            Assert.Null(window.Open(opened));
+            OpenProjectDialog named = Asked(window);
+            Assert.True((named.Title, named.Question) == (title, question), $"Opening {Path.GetFileName(opened)} over a folder asks \"{named.Question}\" under {named.Title}, not \"{question}\" under {title}");
+            Ui.ClickButton(named, "Cancel");
+        }
+        File.Delete(solution);
+        File.Delete(project);
         Assert.Null(window.Open(beta));
         OpenProjectDialog asked = Asked(window);
-        Assert.Equal($"Where would you like to open the solution '{Path.GetFileName(beta)}'?", asked.Question);
+        Assert.True((asked.Title, asked.Question) == ("Open Folder", $"Where would you like to open the folder '{Path.GetFileName(beta)}'?"),
+            $"Opening a folder over another asks \"{asked.Question}\" under {asked.Title}, naming no folder but a solution that is not there");
         // This Window (the default), New Window, Cancel, the row reversed on macOS.
         string[] order = [OpenProjectDialog.ThisWindow, OpenProjectDialog.NewWindow, "Cancel"];
         Assert.Equal(OperatingSystem.IsMacOS() ? order.Reverse() : order, Buttons(asked).Select(b => (string?)b.Content));
