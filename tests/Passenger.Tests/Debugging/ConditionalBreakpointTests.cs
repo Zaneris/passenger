@@ -18,6 +18,7 @@ public class ConditionalBreakpointTests(ITestOutputHelper testOutputHelper)
     private static readonly int MyMethodAsyncEnds = Debuggees.Line("DebuggableConsoleApp", "MyAsyncClass.cs", "return result;") + 1;
     private static readonly int DoOperationCalled = Debuggees.Line("DebuggableConsoleApp", "MultilineSwitchInMethodCall.cs", "Result result = DoOperation();");
     private static readonly int ItemYielded = Debuggees.Line("DebuggableConsoleApp", "RecordedReturnsClass.cs", "yield return i * 10;");
+    private static readonly int TripleYielded = Debuggees.Line("DebuggableConsoleApp", "RecordedReturnsClass.cs", "yield return i * 3;");
 
     /// <summary>The gate's conditions, hit counts and tracepoints as one flow: a breakpoint stopping where its
     /// condition holds, never where it fails, and saying why where it cannot be told or is refused, a hit count of each
@@ -95,8 +96,8 @@ public class ConditionalBreakpointTests(ITestOutputHelper testOutputHelper)
 
     /// <summary>A recording asked for before the program starts keeps the calls of its own code with their arguments and the
     /// returns with their values: at a stop in Test's second call, the timeline holds MyMethod's call with 13 and 6 (Main's
-    /// arguments below it), DoOperation's return with its Success, Selector's return to LINQ, the expression-bodied Named's
-    /// and Half's returns to LINQ, CountAsync's yields at its yield's line, and the async MyMethodAsync's call with 4 and
+    /// arguments below it), DoOperation's return with its Success, Selector's, Named's and Half's returns to LINQ, the async
+    /// CountAsync's and the plain Tripled's yields at their yields' lines, and the async MyMethodAsync's call with 4 and
     /// return of 5, each read as a past stop (a moment's words in the pseudo-locale).</summary>
     private async Task A_recording_keeps_each_calls_arguments_and_each_returns_value_and_shows_either_as_a_past_stop()
     {
@@ -134,6 +135,12 @@ public class ConditionalBreakpointTests(ITestOutputHelper testOutputHelper)
             && yielded?.Place.Line == ItemYielded && said.Contains("CountAsync() returned"),
             $"The timeline held {string.Join(" · ", said)}, where Named's return of \"n2\" and Half's of 0.5 to LINQ, and CountAsync's call with 2, its yields of 10 and 20 "
             + $"at line {ItemYielded} (20 at line {yielded?.Place.Line}) and its return, are among them");
+        // A plain iterator's call, then its yields as LINQ asks for its items, each at the yield's line, then its end (#2684).
+        string[] tripled = [.. timeline.Moments.Select(m => m.Said.Format).Where(s => s.StartsWith("Tripled(", StringComparison.Ordinal))];
+        Assert.True(tripled is ["Tripled(2)", "Tripled() yielded 3", "Tripled() yielded 6", "Tripled() returned"]
+            && timeline.Moments.Where(m => m.Said.Format.StartsWith("Tripled() yielded", StringComparison.Ordinal)).All(m => m.Place.Line == TripleYielded),
+            $"The timeline held of Tripled {string.Join(" · ", tripled)} at lines {string.Join(", ", timeline.Moments.Where(m => m.Said.Format.StartsWith("Tripled(", StringComparison.Ordinal)).Select(m => m.Place.Line))}, "
+            + $"where the plain iterator's call with 2 is followed by its yields of 3 and 6 at line {TripleYielded} as Sum asks for them, then its end");
         Assert.True(entered.Frame.Name.Contains("MyMethod", StringComparison.Ordinal) && entered.Frame.Line == MyMethodOpens
             && (Value(arguments, "myParam"), Value(arguments, "myIntParam")) == ("13", "6"),
             $"MyMethod's call shows {entered.Frame.Name} at line {entered.Frame.Line} with myParam {Value(arguments, "myParam")} and myIntParam {Value(arguments, "myIntParam")}, "

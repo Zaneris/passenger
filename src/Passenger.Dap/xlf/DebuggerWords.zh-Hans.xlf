@@ -1426,7 +1426,7 @@
       <trans-unit id="MomentYieldedValue">
         <source>{call} yielded {value}</source>
         <target state="translated" state-qualifier="leveraged-mt">{call} 生成了 {value}</target>
-        <note>A recorded moment of step back debugging, as its timeline lists it: an async iterator giving an item; {call} the method, as written, {value} the program's value.</note>
+        <note>A recorded moment of step back debugging, as its timeline lists it: an iterator (async or not) giving an item; {call} the method, as written, {value} the program's value.</note>
       </trans-unit>
       <trans-unit id="ReturnedRow">
         <source>{call} returned</source>
@@ -1436,7 +1436,7 @@
       <trans-unit id="YieldedRow">
         <source>{call} yielded</source>
         <target state="translated" state-qualifier="leveraged-mt">{call} 已生成</target>
-        <note>The name of the Variables row whose value is the item an async iterator gave, shown beside that item, at a recorded moment of step back debugging; {call} the method, as written.</note>
+        <note>The name of the Variables row whose value is the item an iterator (async or not) gave, shown beside that item, at a recorded moment of step back debugging; {call} the method, as written.</note>
       </trans-unit>
       <trans-unit id="ErrorRow">
         <source>error</source>

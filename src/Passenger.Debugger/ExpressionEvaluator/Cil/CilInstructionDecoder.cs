@@ -19,6 +19,14 @@ internal readonly record struct CilInstruction(int Offset, OpCode OpCode, object
 
     /// <summary>An argument's or a local's number.</summary>
     public int Index => Convert.ToInt32(Operand);
+
+    /// <summary>The number an ldc.i4 of any form pushes; null for another instruction.</summary>
+    public int? Int32Constant => Code switch
+    {
+        >= ILOpCode.Ldc_i4_m1 and <= ILOpCode.Ldc_i4_8 => (int)Code - (int)ILOpCode.Ldc_i4_0,
+        ILOpCode.Ldc_i4_s or ILOpCode.Ldc_i4 => Convert.ToInt32(Operand, CultureInfo.InvariantCulture),
+        _ => null,
+    };
 }
 
 internal readonly record struct DecodedMethod(IReadOnlyList<CilInstruction> Instructions, IReadOnlyDictionary<int, int> Offsets);

@@ -498,7 +498,7 @@ public partial class ManagedDebugger
         {
             return;
         }
-        // An async method's task is no value of its own; an async iterator's state machine is followed until its consumer runs it.
+        // An async method's task is no value of its own; an iterator's state machine is followed until its consumer runs it.
         if (method.Code != method.Token)
         {
             if (record.Values(region) is [{ Address: ulong machine and not 0 }, ..] && _callMoments.TryGetValue(record.Link, out int iterated))
