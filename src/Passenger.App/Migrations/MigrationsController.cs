@@ -975,7 +975,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
                     return ((EfConnection?)new EfConnection(told.Name, value, database is null ? MigrationsWords.UsedBy(context) : MigrationsWords.UsedThrough(context, database.Where),
                         folder, packages)
                     {
-                        Running = database is not null && database.Environment.ContainsKey($"ConnectionStrings__{told.Name}"),
+                        Running = database is not null && database.Environment.Keys.Any(key => string.Equals(ConfigurationKeys.ConnectionStringOf(key), told.Name, StringComparison.OrdinalIgnoreCase)),
                         FoundIn = readFrom.GetValueOrDefault(told.Name) ?? [],
                     }, (Words?)null);
                 }

@@ -162,16 +162,14 @@ internal static class DatabaseDiscovery
         return values;
     }
 
-    /// <summary>A variable taken as the configuration reads it, where it names a connection string (ConnectionStrings__NAME);
-    /// the <paramref name="files"/> it was read from kept in <paramref name="readFrom"/> by its name where given (none for the
-    /// person's own state).</summary>
+    /// <summary>A variable taken as the configuration reads it, where it names a connection string
+    /// (<see cref="ConfigurationKeys.ConnectionStringOf"/>); the <paramref name="files"/> it was read from kept in
+    /// <paramref name="readFrom"/> by its name where given (none for the person's own state).</summary>
     internal static void Take(Dictionary<string, string> values, string key, string value, Dictionary<string, IReadOnlyList<string>>? readFrom = null,
         IReadOnlyList<string>? files = null)
     {
-        string normalized = key.Replace("__", ":", StringComparison.Ordinal);
-        if (normalized.StartsWith("ConnectionStrings:", StringComparison.OrdinalIgnoreCase))
+        if (ConfigurationKeys.ConnectionStringOf(key) is { } name)
         {
-            string name = normalized[18..];
             values[name] = value;
             readFrom?[name] = files ?? [];
         }

@@ -202,7 +202,7 @@ internal static class ComposeConnections
     /// <summary>Whether an environment sets a connection string, as .NET reads it there (<c>ConnectionStrings__name</c>, or
     /// with a colon; letter case aside), to something.</summary>
     private static bool Sets(IReadOnlyDictionary<string, string?> environment, string name) =>
-        new[] { $"ConnectionStrings__{name}", $"ConnectionStrings:{name}" }.Any(key => environment.TryGetValue(key, out string? value) && !string.IsNullOrEmpty(value));
+        environment.Any(e => string.Equals(ConfigurationKeys.ConnectionStringOf(e.Key), name, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(e.Value));
 
     /// <summary>Where the file runs the backing service a connection string reaches, its connection string there, the value
     /// its fix sets: the service of the name read, else the one of the kind the value its settings give (empty for none),

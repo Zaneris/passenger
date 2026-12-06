@@ -56,8 +56,16 @@ public static class ConfigurationKeys
     /// <summary>The connection strings the file gives, each name (the key under <see cref="ConnectionStringsSection"/>) with
     /// its value, in its order.</summary>
     public static IReadOnlyList<(string Name, string Value)> ConnectionStrings(string? text) =>
-        [.. Of(text).Where(k => k.Key.Length > ConnectionStringsSection.Length + 1 && k.Key[ConnectionStringsSection.Length] == ':'
-            && k.Key.StartsWith(ConnectionStringsSection, StringComparison.OrdinalIgnoreCase)).Select(k => (k.Key[(ConnectionStringsSection.Length + 1)..], k.Value))];
+        [.. Of(text).Select(k => (Name: Named(k.Key), k.Value)).Where(c => c.Name is not null).Select(c => (c.Name!, c.Value))];
+
+    /// <summary>The name of the connection string a configuration key or an environment variable gives, a variable's <c>__</c>
+    /// read as ':' as .NET reads it (<c>ConnectionStrings__Shop</c>, <c>ConnectionStrings:Shop</c>); null for any other.</summary>
+    public static string? ConnectionStringOf(string key) => Named(key.Replace("__", ":", StringComparison.Ordinal));
+
+    /// <summary>The name a key gives under <see cref="ConnectionStringsSection"/>, its letter case aside; null for another key.</summary>
+    private static string? Named(string key) =>
+        key.Length > ConnectionStringsSection.Length + 1 && key[ConnectionStringsSection.Length] == ':'
+        && key.StartsWith(ConnectionStringsSection, StringComparison.OrdinalIgnoreCase) ? key[(ConnectionStringsSection.Length + 1)..] : null;
 
     /// <summary>How long a quoted name is from its opening quote, both quotes in.</summary>
     internal static int Quoted(string text, int start)

@@ -104,7 +104,7 @@ public sealed partial class CSharpDocument
         ConfigurationKey[] reads = [.. (found.Keys ?? [])
             .Where(k => !k.Guarded && k.Kind is ConfigurationKinds.Read or ConfigurationKinds.Section && k.Key.Length > 0 && k.At is not null && k.End is not null
                 && k.Path is { } path && PathNames.Same(path, document.Path)
-                && !(aspire && k.Key.StartsWith("ConnectionStrings:", StringComparison.OrdinalIgnoreCase))
+                && !(aspire && ConfigurationKeys.ConnectionStringOf(k.Key) is not null)
                 && !beside.Any(d => d.Range.Start.Line == k.At.Line && d.Range.Start.Character <= k.End!.Character && k.At.Character <= d.Range.End.Character))
             // A required section's own read is the value's where both read the same string.
             .GroupBy(k => (k.At!.Line, k.At.Character)).Select(g => g.FirstOrDefault(k => k.Kind == ConfigurationKinds.Read) ?? g.First())];
