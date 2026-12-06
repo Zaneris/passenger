@@ -146,15 +146,17 @@ public sealed class RecorderRingTests
         ("a call's time between its records leaves out a hold during it, the recorder's ticks read on the debugger's clock", () =>
         {
             using RecorderRegion region = RecorderRegion.Make(ringSize: 1 << 16)!;
-            // The recorder's clock ticks at half the debugger's here: a record's tick is two of the holds'.
-            region.Write64(RecorderLayout.Header.ClockFrequency, (ulong)System.Diagnostics.Stopwatch.Frequency / 2);
-            region.Write64(RecorderLayout.Header.ClockAtLoad, 500);
+            // The recorder's clock ticks at twice the debugger's here, whatever its frequency: two of a record's ticks are one of the holds'.
+            region.Write64(RecorderLayout.Header.ClockFrequency, (ulong)System.Diagnostics.Stopwatch.Frequency * 2);
+            region.Write64(RecorderLayout.Header.ClockAtLoad, 1000);
             RecorderClock clock = RecorderClock.Of(region, Held((3000, 8000)));
-            (MomentTime call, MomentTime returned) = (clock.At(1000), clock.At(5000));
-            TimeSpan Ticks(long count) => System.Diagnostics.Stopwatch.GetElapsedTime(0, count);
-            Assert.True(returned.Ran - call.Ran == Ticks(3000) && returned.Held - call.Held == Ticks(5000) && call.Ran == Ticks(1000),
-                $"A call recorded at 2,000 returning at 10,000 ran {returned.Ran - call.Ran} with {returned.Held - call.Held} held, {call.Ran} after the load, "
-                + $"where it ran {Ticks(3000)} of its own with {Ticks(5000)} held, {Ticks(1000)} after the load");
+            (MomentTime call, MomentTime returned) = (clock.At(4000), clock.At(20000));
+            // Each moment's time is read as its own span from the load, so two moments' difference may be a tick off one span's.
+            TimeSpan Ticks(long from, long to) => System.Diagnostics.Stopwatch.GetElapsedTime(from, to);
+            Assert.True((call.Ran, call.Held, returned.Ran, returned.Held) == (Ticks(500, 2000), TimeSpan.Zero, Ticks(500, 10000) - Ticks(0, 5000), Ticks(0, 5000)),
+                $"A call recorded at 2,000 returning at 10,000 of the debugger's ticks ran {call.Ran} after the load, {call.Held} held, and returned {returned.Ran} after it, "
+                + $"{returned.Held} held, where it was called {Ticks(500, 2000)} after the load with none held and returned {Ticks(500, 10000) - Ticks(0, 5000)} after it, "
+                + $"the {Ticks(0, 5000)} held during it left out");
         }));
 
     /// <summary>Holds that ended, each its start and end.</summary>
