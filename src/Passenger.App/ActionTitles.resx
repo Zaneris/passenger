@@ -2257,19 +2257,19 @@
     <comment>The title of the action app.vcs.goToIgnoringLine, as the menus, Find Action and its tips show it.</comment>
   </data>
   <data name="ShowLocalHistory" xml:space="preserve">
-    <value>Show Local History…</value>
+    <value>Show Local History</value>
     <comment>The title of the action app.localHistory.show, as the menus, Find Action and its tips show it.</comment>
   </data>
   <data name="ShowLocalHistoryInMenu" xml:space="preserve">
-    <value>Show History…</value>
+    <value>Show History</value>
     <comment>Show Local History's title in the Local History menus.</comment>
   </data>
   <data name="ShowProjectHistory" xml:space="preserve">
-    <value>Show Local History for Project…</value>
+    <value>Show Local History for Project</value>
     <comment>The title of the action app.localHistory.showProject, as the menus, Find Action and its tips show it.</comment>
   </data>
   <data name="ShowProjectHistoryInMenu" xml:space="preserve">
-    <value>Show Project History…</value>
+    <value>Show Project History</value>
     <comment>Show Project History's title in the Local History menus.</comment>
   </data>
   <data name="RecentChanges" xml:space="preserve">

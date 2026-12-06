@@ -2808,23 +2808,23 @@
         <note>The title of the action app.vcs.goToIgnoringLine, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShowLocalHistory">
-        <source>Show Local History…</source>
-        <target state="translated" state-qualifier="leveraged-mt">ローカル履歴の表示…</target>
+        <source>Show Local History</source>
+        <target state="translated" state-qualifier="leveraged-mt">ローカル履歴の表示</target>
         <note>The title of the action app.localHistory.show, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShowLocalHistoryInMenu">
-        <source>Show History…</source>
-        <target state="translated" state-qualifier="leveraged-mt">履歴の表示…</target>
+        <source>Show History</source>
+        <target state="translated" state-qualifier="leveraged-mt">履歴の表示</target>
         <note>Show Local History's title in the Local History menus.</note>
       </trans-unit>
       <trans-unit id="ShowProjectHistory">
-        <source>Show Local History for Project…</source>
-        <target state="translated" state-qualifier="leveraged-mt">プロジェクトのローカル履歴の表示…</target>
+        <source>Show Local History for Project</source>
+        <target state="translated" state-qualifier="leveraged-mt">プロジェクトのローカル履歴の表示</target>
         <note>The title of the action app.localHistory.showProject, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShowProjectHistoryInMenu">
-        <source>Show Project History…</source>
-        <target state="translated" state-qualifier="leveraged-mt">プロジェクトの履歴の表示…</target>
+        <source>Show Project History</source>
+        <target state="translated" state-qualifier="leveraged-mt">プロジェクトの履歴の表示</target>
         <note>Show Project History's title in the Local History menus.</note>
       </trans-unit>
       <trans-unit id="RecentChanges">

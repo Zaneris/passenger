@@ -2808,23 +2808,23 @@
         <note>The title of the action app.vcs.goToIgnoringLine, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShowLocalHistory">
-        <source>Show Local History…</source>
-        <target state="translated" state-qualifier="leveraged-mt">स्थानीय इतिहास दिखाएँ…</target>
+        <source>Show Local History</source>
+        <target state="translated" state-qualifier="leveraged-mt">स्थानीय इतिहास दिखाएँ</target>
         <note>The title of the action app.localHistory.show, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShowLocalHistoryInMenu">
-        <source>Show History…</source>
-        <target state="translated" state-qualifier="leveraged-mt">इतिहास दिखाएँ…</target>
+        <source>Show History</source>
+        <target state="translated" state-qualifier="leveraged-mt">इतिहास दिखाएँ</target>
         <note>Show Local History's title in the Local History menus.</note>
       </trans-unit>
       <trans-unit id="ShowProjectHistory">
-        <source>Show Local History for Project…</source>
-        <target state="translated" state-qualifier="leveraged-mt">प्रोजेक्ट का स्थानीय इतिहास दिखाएँ…</target>
+        <source>Show Local History for Project</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोजेक्ट का स्थानीय इतिहास दिखाएँ</target>
         <note>The title of the action app.localHistory.showProject, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShowProjectHistoryInMenu">
-        <source>Show Project History…</source>
-        <target state="translated" state-qualifier="leveraged-mt">प्रोजेक्ट का इतिहास दिखाएँ…</target>
+        <source>Show Project History</source>
+        <target state="translated" state-qualifier="leveraged-mt">प्रोजेक्ट का इतिहास दिखाएँ</target>
         <note>Show Project History's title in the Local History menus.</note>
       </trans-unit>
       <trans-unit id="RecentChanges">
