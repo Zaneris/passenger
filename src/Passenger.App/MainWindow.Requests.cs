@@ -463,20 +463,6 @@ public partial class MainWindow
         OpenSql($"query-{FileNames.Hash(sql, 16)}", sql, WindowWords.TheQuerySql);
 
     /// <summary>SQL opened whole in a read-only tab, from a copy under the state's cache (<see cref="RequestLog.IsCommandCopy"/>).</summary>
-    private void OpenSql(string name, string text, Words what)
-    {
-        string folder = State.StateStore.CacheIn(StateFolder, RequestLog.CommandCopies);
-        string path = Path.Combine(folder, $"{name}.sql");
-        try
-        {
-            Directory.CreateDirectory(folder);
-            AtomicFile.Write(path, Encoding.UTF8.GetBytes(text));
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            status.Text = WindowWords.NotOpened(what, RefusedException.Of(error));
-            return;
-        }
-        OpenFile(path);
-    }
+    private void OpenSql(string name, string text, Words what) =>
+        IdeErrors.Observe(OpenSqlCopyAsync(Path.Combine(State.StateStore.CacheIn(StateFolder, RequestLog.CommandCopies), $"{name}.sql"), text, what));
 }
