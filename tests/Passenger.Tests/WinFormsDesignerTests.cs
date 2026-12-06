@@ -71,6 +71,8 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             t => t.A_form_opened_before_its_folder_is_drawn_once_the_folder_has_opened());
         Flow.StepApart("a form opened before its projects evaluation lands is drawn from its build once it lands", () => new WinFormsDesignerTests(app),
             t => t.A_form_opened_before_its_projects_evaluation_lands_is_drawn_from_its_build_once_it_lands());
+        Flow.StepApart("a self contained x86 build is designed on the runtime it carries with no x86 net", () => new WinFormsDesignerTests(app),
+            t => t.A_self_contained_x86_build_is_designed_on_the_runtime_it_carries_with_no_x86_net());
         Flow.StepApart("a form of a project built for x86 is drawn from its build by a 32 bit designer", () => new WinFormsDesignerTests(app),
             t => t.A_form_of_a_project_built_for_x86_is_drawn_from_its_build_by_a_32_bit_designer());
     }
@@ -129,6 +131,43 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         {
             evaluated.TrySetResult();
             window.Close();
+        }
+    }
+
+    /// <summary>A form of FormsTreeApp built self-contained for 32-bit x86 is drawn from its build on the runtime the build
+    /// carries, where no x86 .NET is named (the folder the x86 apphost reads first, empty): Windows needs none to run such a
+    /// build, nor does the designer. Its restore takes the x86 runtime packs from nuget.org, as X86ProgramTests' does.</summary>
+    private void A_self_contained_x86_build_is_designed_on_the_runtime_it_carries_with_no_x86_net()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        string folder = PathNames.Canonical(TestFolders.Create("winformsdesigner-x86-carried-"));
+        foreach (string file in Directory.GetFiles(Debuggees.Source("FormsTreeApp")))
+        {
+            File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
+        }
+        WpfApp.Project(folder, "FormsTreeApp", forms: true, "<PlatformTarget>x86</PlatformTarget>", "<RuntimeIdentifier>win-x86</RuntimeIdentifier>", "<SelfContained>true</SelfContained>");
+        TestFolders.Write(folder, "nuget.config", TestRun.FromNuGetOrg);
+        Restore.Run(Path.Combine(folder, "FormsTreeApp.csproj"));
+        string none = Directory.CreateDirectory(Path.Combine(folder, "no-x86-dotnet")).FullName;
+        string? named = Environment.GetEnvironmentVariable(RuntimeVariables.RootFor(AppHosts.X86));
+        Environment.SetEnvironmentVariable(RuntimeVariables.RootFor(AppHosts.X86), none);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.Build(BuildKind.Build);
+            Ui.WaitFor(() => !window.IsBuilding, "the self-contained x86 project's build", TimeSpan.FromMinutes(4));
+            string built = Path.Combine(folder, "bin", "Debug", $"{WpfApp.Framework}-windows", "win-x86", "FormsTreeApp.dll");
+            Assert.True(File.Exists(built) && X86Programs.Requires(built) && File.Exists(Path.ChangeExtension(built, ".exe")),
+                $"The build made no self-contained assembly requiring a 32-bit process, with its apphost, at {built}: {Ui.Said(window)}");
+            window.OpenFile(Path.Combine(folder, "MainForm.cs"));
+            FormDesignPane pane = Drawn(window);
+            Assert.True(pane.Design.DrawnFrom is { } drawn && PathNames.Same(drawn, built),
+                $"The self-contained x86 build {built} was not designed on the runtime it carries, its design drawn from {pane.Design.DrawnFrom ?? "no build"}");
+        }
+        finally
+        {
+            window.Close();
+            Environment.SetEnvironmentVariable(RuntimeVariables.RootFor(AppHosts.X86), named);
         }
     }
 

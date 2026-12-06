@@ -5,7 +5,8 @@ namespace Passenger.UnitTests.Run;
 
 /// <summary>Whether a plan starts a project through its apphost, read from the evaluation's properties as they name a
 /// project's output in a temporary folder: the SDK's own runtime identifier's apphost starts, naming the .NET it takes its
-/// runtime from by the variable it reads first; another's runs under dotnet, saying why.</summary>
+/// runtime from by the variable it reads first; another's runs under dotnet, saying why. And an apphost made to start
+/// another assembly, its name written where the SDK wrote the build's.</summary>
 public sealed class AppHostsTests : IDisposable
 {
     private readonly string root = PathNames.Canonical(Directory.CreateTempSubdirectory("passenger-unit-").FullName);
@@ -27,7 +28,8 @@ public sealed class AppHostsTests : IDisposable
             ("osx-arm64", "v11.0", "DOTNET_ROOT_ARM64"),
             ("osx-x64", "v5.0", RuntimeVariables.Root),
             ("win-x86", "v3.1", RuntimeVariables.RootX86),
-        ], row => The_variable_an_apphost_reads_first_is_its_processors_from_net_6_and_the_shared_one_before(row.Item1, row.Item2, row.Item3))));
+        ], row => The_variable_an_apphost_reads_first_is_its_processors_from_net_6_and_the_shared_one_before(row.Item1, row.Item2, row.Item3))),
+        ("an apphost starts another assembly with its name written where the sdk wrote the builds and nowhere else", An_apphost_starts_another_assembly_with_its_name_written_where_the_sdk_wrote_the_builds_and_nowhere_else));
 
     private void A_framework_dependent_apphost_for_the_sdks_own_machine_starts_naming_the_net_of_its_processor()
     {
@@ -77,6 +79,24 @@ public sealed class AppHostsTests : IDisposable
 
     private void The_variable_an_apphost_reads_first_is_its_processors_from_net_6_and_the_shared_one_before(string runtime, string framework, string variable) =>
         Assert.Equal(variable, AppHosts.RootVariable(runtime, framework));
+
+    /// <summary>An apphost's bytes as the SDK writes them for FormsTreeApp.dll: its name, then zeros to the 1024 bytes kept for
+    /// it, between other bytes, and the name once more where a resource writes it with more after it.</summary>
+    private void An_apphost_starts_another_assembly_with_its_name_written_where_the_sdk_wrote_the_builds_and_nowhere_else()
+    {
+        byte[] resource = [.. "OriginalFilename FormsTreeApp.dll version"u8];
+        byte[] room = new byte[1024];
+        "FormsTreeApp.dll"u8.CopyTo(room);
+        byte[] apphost = [.. "MZ header"u8, .. resource, .. room, .. "code after"u8];
+        byte[] made = AppHosts.Retargeted(apphost, "FormsTreeApp.dll", "Passenger.WinFormsDesigner.dll")
+            ?? throw new Xunit.Sdk.XunitException("The apphost's name of FormsTreeApp.dll was not found where the SDK writes it");
+        byte[] expected = new byte[1024];
+        "Passenger.WinFormsDesigner.dll"u8.CopyTo(expected);
+        Assert.Equal([.. "MZ header"u8, .. resource, .. expected, .. "code after"u8], made);
+        Assert.Null(AppHosts.Retargeted(apphost, "Other.dll", "Passenger.WinFormsDesigner.dll"));
+        Assert.Null(AppHosts.Retargeted([.. room, .. room], "FormsTreeApp.dll", "Passenger.WinFormsDesigner.dll"));
+        Assert.Null(AppHosts.Retargeted(apphost, "FormsTreeApp.dll", new string('a', 1024)));
+    }
 
     /// <summary>An evaluation of a project building into the test's folder, its RunCommand <paramref name="command"/> there,
     /// for <paramref name="runtime"/> or of none (its apphost for <paramref name="defaultHost"/>), under an SDK of

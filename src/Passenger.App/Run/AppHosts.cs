@@ -81,4 +81,70 @@ public static class AppHosts
 
     /// <summary>Whether a runtime identifier is Windows' (win-x86, win10-x64).</summary>
     private static bool OnWindows(string runtime) => runtime.StartsWith("win", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The room an apphost keeps for the name of the assembly it starts, as the SDK writes it there: the name's
+    /// UTF-8, then zeros to the room's end.</summary>
+    private const int NameRoom = 1024;
+
+    /// <summary>An apphost made in a self-contained build's folder (<paramref name="folder"/>, a copy of its own) to start
+    /// <paramref name="assembly"/> there on the runtime the build carries, as no dotnet of the build's processor may be at
+    /// hand: the build's own apphost for its assembly <paramref name="built"/> with the other's name written in
+    /// (<see cref="Retargeted"/>), and the assembly copied beside it with the build's runtime configuration and dependencies
+    /// under its name, where the apphost reads them. The apphost made; null where the build has none naming its assembly.</summary>
+    public static string? Carrying(string folder, string built, string assembly)
+    {
+        string name = Path.GetFileNameWithoutExtension(built);
+        string own = Path.Combine(folder, name + ".exe");
+        if (!File.Exists(own) || Retargeted(File.ReadAllBytes(own), Path.GetFileName(built), Path.GetFileName(assembly)) is not { } made)
+        {
+            return null;
+        }
+        string started = Path.GetFileNameWithoutExtension(assembly);
+        File.Copy(assembly, Path.Combine(folder, Path.GetFileName(assembly)), overwrite: true);
+        foreach (string kind in (string[])[".runtimeconfig.json", ".deps.json"])
+        {
+            if (File.Exists(Path.Combine(folder, name + kind)))
+            {
+                File.Copy(Path.Combine(folder, name + kind), Path.Combine(folder, started + kind), overwrite: true);
+            }
+        }
+        string program = Path.Combine(folder, started + ".exe");
+        AtomicFile.Write(program, made);
+        return program;
+    }
+
+    /// <summary>An apphost's bytes made to start the assembly <paramref name="to"/> where they start <paramref name="from"/>,
+    /// each an assembly's file name beside it: the one place they hold <paramref name="from"/> in the room the SDK writes it
+    /// in (<see cref="NameRoom"/>) given <paramref name="to"/> instead. Null where they hold it so other than once, or
+    /// <paramref name="to"/> would not fit.</summary>
+    public static byte[]? Retargeted(ReadOnlySpan<byte> apphost, string from, string to)
+    {
+        byte[] named = System.Text.Encoding.UTF8.GetBytes(from);
+        byte[] taking = System.Text.Encoding.UTF8.GetBytes(to);
+        if (named.Length == 0 || named.Length >= NameRoom || taking.Length >= NameRoom)
+        {
+            return null;
+        }
+        int at = -1;
+        for (int after = 0, found; (found = apphost[after..].IndexOf(named)) >= 0; after += found + 1)
+        {
+            int start = after + found;
+            if (start + NameRoom <= apphost.Length && !apphost.Slice(start + named.Length, NameRoom - named.Length).ContainsAnyExcept((byte)0))
+            {
+                if (at >= 0)
+                {
+                    return null;
+                }
+                at = start;
+            }
+        }
+        if (at < 0)
+        {
+            return null;
+        }
+        byte[] made = apphost.ToArray();
+        made.AsSpan(at, NameRoom).Clear();
+        taking.CopyTo(made, at);
+        return made;
+    }
 }

@@ -12,6 +12,11 @@ using Passenger.Xaml.Projects;
 
 namespace Passenger.App.Xaml;
 
+/// <summary>What a previewer runs a build for 32-bit x86 on (<see cref="ChildPreviewHost.X86Async"/>): the dotnet of the x86 .NET
+/// installation in <paramref name="Root"/>, or the apphost a self-contained build carries, made to start the previewer
+/// (<paramref name="Carried"/>), which takes the previewer's own arguments alone.</summary>
+internal sealed record X86Start(string? Root, string? Carried);
+
 /// <summary>A previewer of Passenger's own (WPF's, MAUI's) in a process of its own, run through ChildProcesses on a copy of
 /// the project's last build (the state's <c>previews/</c>, so a build never meets its assemblies locked). Each request
 /// goes as a JSON line with App.xaml's text, open or on disk; each answer comes back as one (<see cref="PreviewWire"/>), a
@@ -56,18 +61,31 @@ internal abstract class ChildPreviewHost : IPreviewHost
     /// <summary>Where the builds previewed are copied, a folder per preview named for the IDE's process.</summary>
     private static string Copies => Path.Combine(StateStore.DefaultRoot, "previews");
 
-    /// <summary>The x86 .NET a previewer (Windows Forms' designer too) runs on where the assembly it loads is built for 32-bit
-    /// x86, which no 64-bit process loads, else none; or why not, where that .NET lacks a framework the runtime configuration
-    /// of <paramref name="configured"/> names.</summary>
-    internal static async Task<(string? Root, Words? Refused)> X86Async(string assembly, string configured)
+    /// <summary>What a previewer (Windows Forms' designer too, <paramref name="previewer"/>) runs on where the assembly it loads,
+    /// in a copy of its build, is built for 32-bit x86, which no 64-bit process loads, else none: run on the build's runtime
+    /// (<paramref name="configured"/> the assembly), a self-contained build's apphost made to start it on the runtime the
+    /// build carries (<see cref="AppHosts.Carrying"/>); else the x86 .NET, or why not, where it lacks a framework the runtime
+    /// configuration of <paramref name="configured"/> names.</summary>
+    internal static async Task<(X86Start? Start, Words? Refused)> X86Async(string assembly, string configured, string previewer)
     {
         if (!OperatingSystem.IsWindows() || !await BackgroundWork.Run(() => X86Programs.Requires(assembly)))
         {
             return (null, null);
         }
+        try
+        {
+            if (await BackgroundWork.Run(() => RuntimeConfig.Read(configured) is { SelfContained: true } ? AppHosts.Carrying(Path.GetDirectoryName(assembly)!, assembly, previewer) : null) is { } carried)
+            {
+                return (new X86Start(null, carried), null);
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return (null, XamlWords.CopyFailed(RefusedException.Of(error)));
+        }
         string root = X86Programs.Root(new Dictionary<string, string>());
         return await BackgroundWork.Run(() => X86Programs.Lacking(root, configured, new Dictionary<string, string>())) is { Count: > 0 } lacking
-            ? (root, Refusals.X86RuntimeMissing(root, lacking)) : (root, null);
+            ? (null, Refusals.X86RuntimeMissing(root, lacking)) : (new X86Start(root, null), null);
     }
 
     /// <summary>A build's folder copied for a previewer (Windows Forms' designer too) to load from, and the build as it stood;

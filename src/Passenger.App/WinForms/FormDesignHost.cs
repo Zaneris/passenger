@@ -9,8 +9,9 @@ namespace Passenger.App.WinForms;
 
 /// <summary>Windows Forms' designer (src/Passenger.WinFormsDesigner, under <c>winformsdesigner/</c> on Windows) in a process
 /// of its own, run through ChildProcesses as a XAML previewer is: on the project's runtime configuration and dependencies
-/// from a copy of its last build (the state's <c>previews/</c>, so a build never meets its assemblies locked), on the x86
-/// .NET for a build for 32-bit x86, or on its own configuration where the project has no build to draw from. Each request
+/// from a copy of its last build (the state's <c>previews/</c>, so a build never meets its assemblies locked), for a build
+/// for 32-bit x86 on the runtime a self-contained one carries or else the x86 .NET, or on its own configuration where the
+/// project has no build to draw from. Each request
 /// goes as a JSON line, the newest waiting while one is drawn; each answer comes back as one, told on the window's thread.</summary>
 internal sealed class FormDesignHost : IDisposable
 {
@@ -63,13 +64,14 @@ internal sealed class FormDesignHost : IDisposable
         }
     }
 
-    /// <summary>The designer started: on the copy with the project's runtime configuration and dependencies, on the x86 .NET
-    /// where the build requires it, else on its own configuration; null once started, else why not.</summary>
+    /// <summary>The designer started: on the copy with the project's runtime configuration and dependencies, for a 32-bit
+    /// build on the runtime a self-contained one carries or the x86 .NET (<see cref="ChildPreviewHost.X86Async"/>), else on
+    /// its own configuration; null once started, else why not.</summary>
     private async Task<Words?> RunAsync(string? built, Action<Words> say)
     {
-        List<string> arguments = ["exec"];
+        List<string> hosting = ["exec"];
         string configuration = Path.ChangeExtension(Program, ".runtimeconfig.json");
-        string? x86 = null;
+        X86Start? x86 = null;
         bool own = true;
         string? assembly = null;
         if (built is not null && await ChildPreviewHost.CopyAsync(say, built) is { } copied)
@@ -85,29 +87,30 @@ internal sealed class FormDesignHost : IDisposable
             {
                 configuration = Path.Combine(copied.Shadow, name + ".runtimeconfig.json");
             }
-            (x86, Words? refused) = await ChildPreviewHost.X86Async(copy, own ? Program : copy);
+            (x86, Words? refused) = await ChildPreviewHost.X86Async(copy, own ? Program : copy, Program);
             if (refused is not null)
             {
                 return refused;
             }
-            arguments.AddRange(["--runtimeconfig", configuration]);
+            hosting.AddRange(["--runtimeconfig", configuration]);
             string dependencies = Path.Combine(copied.Shadow, name + ".deps.json");
             if (File.Exists(dependencies))
             {
-                arguments.AddRange(["--depsfile", dependencies]);
+                hosting.AddRange(["--depsfile", dependencies]);
             }
         }
         else
         {
-            arguments.AddRange(["--runtimeconfig", configuration]);
+            hosting.AddRange(["--runtimeconfig", configuration]);
         }
-        arguments.Add(Program);
-        if (assembly is not null)
-        {
-            arguments.AddRange(["--assembly", assembly]);
-        }
+        string[] designer = assembly is null ? [] : ["--assembly", assembly];
         string folder = shadow ?? Path.GetDirectoryName(Program)!;
-        ProcessStartInfo start = x86 is null ? ChildProcesses.DotnetCommand(arguments, folder) : ChildProcesses.DotnetCommand(Path.Combine(x86, Dotnet.HostName), arguments, folder);
+        ProcessStartInfo start = x86 switch
+        {
+            { Carried: { } carried } => ChildProcesses.Command(carried, designer, folder),
+            { Root: { } root } => ChildProcesses.DotnetCommand(Path.Combine(root, Dotnet.HostName), [.. hosting, Program, .. designer], folder),
+            _ => ChildProcesses.DotnetCommand([.. hosting, Program, .. designer], folder),
+        };
         if (own)
         {
             // Its own configuration rolls forward to the newest runtime, which a project on a preview of .NET needs.
