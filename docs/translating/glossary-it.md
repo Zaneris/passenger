@@ -39,6 +39,13 @@ uses for branch.
   Punjabi) for the English word written in the language's script, as the language's developers say it.
 - Names of products, programs, formats and code are never translated (README.md, "What stays as written"), and are not
   listed here.
+- **How each term is weighed:** Visual Studio's Italian where Visual Studio shows it every day (*soluzione*, *punto di
+  interruzione*, *Esegui istruzione/routine*, *Stack di chiamate*, *Espressione di controllo*, *finestra Contenitori*),
+  and the English word where Italian developers write it and Visual Studio's Italian writes it too (*build*, *commit*,
+  *push*, *pull*, *fetch*, *merge*, *rebase*, *staging*, *diff*, *thread*, *heap*, *snapshot*), each such row's note
+  saying why. The sources are Microsoft Learn's Italian pages (the debugger's breakpoints and IntelliTrace step-back,
+  Git's fetch, pull and push and its commits, code coverage, the Containers window), Visual Studio's Italian menus and
+  windows as they show there, and Italian .NET writing; one term is one word everywhere.
 - A term that is missing: choose it by the same sources and rules (Microsoft's terminology for Visual Studio first,
   then what the language's developers say), and add it under "Added while translating" at the end of this file, with
   the file and key where it first appears, in the change that first uses it, so every translation after uses it too.
@@ -52,7 +59,7 @@ uses for branch.
 
 | English | Italiano | Keep | Note |
 |---|---|---|---|
-| solution | soluzione |  | a .sln or .slnx and the projects it lists |
+| solution | soluzione |  | a .sln or .slnx and the projects it lists; Visual Studio's Italian, shown every day (Esplora soluzioni) |
 | project | progetto |  | a .csproj or other project file |
 | solution folder | cartella della soluzione |  | a folder inside a solution |
 | open folder | cartella aperta |  | the folder the window has open |
@@ -71,7 +78,7 @@ uses for branch.
 
 | English | Italiano | Keep | Note |
 |---|---|---|---|
-| build | build (n.), compila (v.) |  | noun; and the verb (Build Solution) |
+| build | build (n.), compila (v.) |  | noun; and the verb (Build Solution), as Visual Studio's Italian menu (Compila soluzione) and Microsoft Learn's Italian (configurazione della build) write them |
 | rebuild | ricompila |  | Rebuild Solution |
 | clean | pulisci |  | Clean Solution |
 | run | esegui; Esecuzione (window) |  | the verb; the Run window takes the noun |
@@ -99,40 +106,40 @@ uses for branch.
 |---|---|---|---|
 | debug | esegui il debug; Debug (window) |  | the verb; the Debug window |
 | debugger | debugger |  |  |
-| breakpoint | punto di interruzione |  |  |
+| breakpoint | punto di interruzione |  | Visual Studio's Italian, shown every day (finestra Punti di interruzione) |
 | method breakpoint | punto di interruzione del metodo |  |  |
-| data breakpoint | punto di interruzione dati |  | breaks when a value changes |
-| condition | condizione |  | a breakpoint's |
+| data breakpoint | punto di interruzione dati |  | breaks when a value changes; Visual Studio's Italian (Debug › Nuovo punto di interruzione › Punto di interruzione dati) |
+| condition | condizione |  | a breakpoint's; Visual Studio's Italian breakpoint settings (Condizioni) |
 | tracepoint | punto di analisi |  | a breakpoint that logs a message |
 | exception | eccezione |  |  |
 | exception settings | impostazioni eccezioni |  |  |
-| watch | espressione di controllo |  | an expression watched while paused |
+| watch | espressione di controllo |  | an expression watched while paused; Visual Studio's Italian window (Espressioni di controllo) |
 | evaluate expression | valuta espressione |  |  |
 | expression | espressione |  |  |
 | value | valore |  |  |
 | variable | variabile |  |  |
-| local variable | variabile locale |  | also the Locals |
-| call stack | stack di chiamate |  | the Frames |
+| local variable | variabile locale |  | also the Locals; Visual Studio's Italian window (Variabili locali) |
+| call stack | stack di chiamate |  | the Frames; Visual Studio's Italian window (Stack di chiamate) |
 | frame (stack) | frame |  | a stack frame |
-| thread | thread |  |  |
-| step over | esegui istruzione/routine |  |  |
+| thread | thread |  | as Visual Studio's Italian and Italian developers write it |
+| step over | esegui istruzione/routine |  | Visual Studio's Italian Debug menu, as are step into and step out |
 | step into | esegui istruzione |  |  |
 | step out | esci da istruzione/routine |  |  |
 | smart step into | esegui istruzione intelligente |  | chooses which call to step into |
 | run to cursor | esegui fino al cursore |  |  |
 | set next statement | imposta istruzione successiva |  |  |
 | Just My Code | Just My Code | keep |  |
-| attach to process | connetti a processo |  |  |
+| attach to process | connetti a processo |  | Visual Studio's Italian Debug menu (Connetti a processo) |
 | detach | scollega |  |  |
 | pause | sospendi |  | Pause Program |
 | resume | riprendi |  | Resume Program |
-| stop | arresta |  |  |
+| stop | arresta |  | the Stop action, which ends a run |
 | restart | riavvia |  |  |
-| Hot Reload | Ricaricamento rapido |  | applies code changes to a running app |
-| Step Back | passo indietro |  | goes back to a recorded moment |
-| Step Forward | passo avanti |  |  |
+| Hot Reload | Ricaricamento rapido |  | applies code changes to a running app; Microsoft's own Italian name (decisions.md) |
+| Step Back | passo indietro |  | goes back to a recorded moment; the name of Visual Studio's Italian IntelliTrace button for the same move (Passo indietro, Alt+[) |
+| Step Forward | passo avanti |  | Visual Studio's Italian IntelliTrace button (Passo avanti, Alt+]) |
 | Record Calls | registra chiamate |  | turns step back debugging's recording on |
-| step back debugging | debug a passi indietro |  | the feature's name; never historical debugging |
+| step back debugging | debug a passi indietro |  | the feature's name, after its Passo indietro; never *debug cronologico*, Visual Studio's Italian for IntelliTrace's historical debugging (decisions.md). Italian writing has no settled word for it (*debugging reversibile* is academic), so the name stays the one its action gives |
 | decompile | decompila |  |  |
 | Compiled Code | Codice compilato |  | tool window: IL and decompiled C# |
 | module | modulo |  | a loaded assembly (Modules) |
@@ -167,7 +174,7 @@ uses for branch.
 | declaration | dichiarazione |  |  |
 | definition | definizione |  |  |
 | implementation | implementazione |  |  |
-| namespace | spazio dei nomi |  |  |
+| namespace | spazio dei nomi |  | Visual Studio's and Microsoft Learn's Italian |
 | type | tipo |  | a code type (class, struct) |
 | class | classe |  |  |
 | interface | interfaccia |  |  |
@@ -232,7 +239,7 @@ uses for branch.
 | navigate | Naviga |  | the menu |
 | preview | anteprima |  | XAML, Markdown, HTML preview |
 | designer | finestra di progettazione |  | View Designer |
-| Toolbox | Casella degli strumenti |  | tool window |
+| Toolbox | Casella degli strumenti |  | tool window; Visual Studio's Italian, shown every day in a designer |
 | control | controllo |  | a UI control |
 | element | elemento |  | a XAML or UI element |
 | binding | binding |  | a data binding |
@@ -242,7 +249,7 @@ uses for branch.
 
 | English | Italiano | Keep | Note |
 |---|---|---|---|
-| tool window | finestra degli strumenti |  |  |
+| tool window | finestra degli strumenti |  | Microsoft Learn's Italian (la finestra degli strumenti Contenitori) |
 | Explorer | Esplora risorse |  | tool window: the folder's and solution's files |
 | Structure | Struttura |  | tool window: the file's outline |
 | stripe | barra laterale |  | the bars of tool window buttons down the window's sides |
@@ -251,7 +258,7 @@ uses for branch.
 | toolbar | barra degli strumenti |  |  |
 | status bar | barra di stato |  |  |
 | menu | menu |  |  |
-| context menu | menu di scelta rapida |  |  |
+| context menu | menu di scelta rapida |  | Microsoft's Italian, in every Learn page that names one |
 | dialog | finestra di dialogo |  |  |
 | window | finestra |  |  |
 | action | azione |  | an IDE command |
@@ -307,25 +314,25 @@ uses for branch.
 | English | Italiano | Keep | Note |
 |---|---|---|---|
 | repository | repository |  |  |
-| commit | commit (n.), esegui il commit (v.) |  | noun and verb |
+| commit | commit (n.), esegui il commit (v.) |  | noun and verb, as Visual Studio's Italian Git window (Eseguire un commit Git) and Italian developers write it |
 | amend | modifica il commit |  | change the last commit |
-| push | esegui il push |  |  |
-| pull | esegui il pull |  |  |
-| fetch | recupera (fetch) |  |  |
-| branch | ramo |  |  |
+| push | push (n.), esegui il push (v.) |  | as Visual Studio's Italian Git menu and window show it (Push) and its Italian docs write the verb |
+| pull | pull (n.), esegui il pull (v.) |  | as Visual Studio's Italian Git menu and window show it (Pull) |
+| fetch | fetch (n.), esegui il fetch (v.) |  | Visual Studio's Italian Git menu and window show Fetch, and its Italian docs write *eseguire il fetch*; never *recupera*, which reads as getting something back |
+| branch | ramo |  | Visual Studio's Italian Git docs and window (ramo locale, ramo remoto) |
 | tag | tag |  | a Git tag |
 | remote | remoto |  |  |
-| merge | esegui il merge |  |  |
+| merge | merge (n.), esegui il merge (v.) |  | Visual Studio's Italian Git docs (conflitti di merge, eseguire il merge) |
 | rebase | esegui il rebase |  |  |
 | cherry-pick | cherry-pick |  |  |
 | stash, unstash | accantona (stash), ripristina accantonamento |  |  |
-| stage, unstage | esegui staging, annulla staging |  | Git's index |
+| stage, unstage | esegui lo staging, annulla lo staging |  | Git's index; Visual Studio's Italian docs write *file in staging*, *effettuare lo staging* |
 | conflict | conflitto |  |  |
 | resolve | risolvi |  |  |
-| Accept Yours, Accept Theirs | Accetta corrente, Accetta in ingresso |  | a conflict's sides: the branch checked out, the one coming in |
+| Accept Yours, Accept Theirs | Accetta la tua, Accetta la loro |  | a conflict's sides: the branch checked out, the one coming in; Passenger's own buttons, beside La tua versione, so the words say whose side each takes |
 | working tree | albero di lavoro |  | the files checked out |
 | worktree | worktree | keep | git worktree |
-| diff | diff |  | Show Diff |
+| diff | diff |  | Show Diff; Visual Studio's Italian docs keep it (visualizzazione diff) |
 | compare | confronta |  | Compare Files, Compare with Branch |
 | revision | revisione |  |  |
 | history | cronologia |  | Show History, the log |
@@ -354,8 +361,8 @@ uses for branch.
 | test | test |  |  |
 | Unit Tests | Unit test |  | tool window |
 | test session | sessione di test |  |  |
-| continuous testing | test continuo |  |  |
-| coverage | copertura |  | Coverage window |
+| continuous testing | test continuo |  | the practice, singular (*Il test continuo è attivo*), as Italian writing names continuous testing; never *test continui* for it |
+| coverage | copertura |  | Coverage window; Visual Studio's Italian window (Risultati della copertura del codice); never *code coverage* in a sentence |
 | passed, failed, skipped | superato, non riuscito, ignorato |  | a test's outcome |
 | step definition | definizione di passaggio |  | a Reqnroll binding |
 | Step Library | Libreria dei passaggi |  | tool window |
@@ -366,7 +373,7 @@ uses for branch.
 
 | English | Italiano | Keep | Note |
 |---|---|---|---|
-| container | contenitore |  |  |
+| container | contenitore |  | Visual Studio's Italian window (Contenitori) and docs (immagini del contenitore); a container image is an *immagine del contenitore* |
 | image | immagine |  | a container image |
 | service | servizio |  | a Compose or .NET service |
 | replica | replica |  |  |
@@ -387,9 +394,9 @@ uses for branch.
 |---|---|---|---|
 | Performance Profiler | Profiler prestazioni |  | tool window |
 | profile | profila |  | the verb: run under the profiler |
-| snapshot | snapshot |  |  |
+| snapshot | snapshot |  | as Visual Studio's Italian (IntelliTrace, memory) writes it |
 | memory snapshot | snapshot della memoria |  | Get Memory Snapshot |
-| heap | heap |  |  |
+| heap | heap |  | as Visual Studio's Italian and Italian developers write it |
 | allocation | allocazione |  |  |
 | recording | registrazione |  |  |
 
@@ -474,7 +481,7 @@ uses for branch.
 | raw string | stringa raw | | AssistWords |
 | code-behind | code-behind | keep | XamlWords |
 | source generator | generatore di origine | | AssistWords |
-| hit (a breakpoint's) / hit count | passaggio / numero di passaggi | | DebuggingWords HitCount |
+| hit (a breakpoint's) / hit count | passaggio / numero di passaggi | | DebuggingWords HitCount; Visual Studio's Italian breakpoint settings (Numero di passaggi) |
 | snapshot point | punto di snapshot | | DebuggingWords KindSnapshotPoint |
 | log message (tracepoint) | messaggio di log | | DebuggingWords LogMessage |
 | Suspend execution / Suspend If | Sospendi l’esecuzione / Sospendi se | | DebuggingWords |
@@ -499,7 +506,7 @@ uses for branch.
 | run of several parts / part | più parti / parte | | LaunchWords SeveralPartsKind |
 | deploy (AppHost step) | distribuisci (distribuzione) | | LaunchWords, AppHostPipeline |
 | publisher (AppHost) | publisher | keep | BuildWords |
-| push / fetch | push / fetch (esegui il push, esegui il fetch) | keep | BuildWords, VcsWords |
+| push / fetch | push / fetch (esegui il push, esegui il fetch) | keep | BuildWords, VcsWords; the Fetch action is Fetch |
 | force push | forza push | | VcsWords ForcePushButton |
 | backing services | servizi di supporto | | LaunchWords KeepBackingServices |
 | dashboard (Aspire) | dashboard | keep | AspireWords, LaunchWords |
@@ -510,10 +517,9 @@ uses for branch.
 | statement (SQL) | istruzione | | DatabaseWords |
 | commit / roll back (a transaction) | commit / rollback | keep | DatabaseWords |
 | credential store | archivio credenziali | | DatabaseWords |
-| test / continuous testing / coverage | test / test continui / code coverage | | TestingWords |
+| test / continuous testing / coverage | test / test continuo / copertura | | TestingWords |
 | migration / startup project / design-time factory | migrazione / progetto di avvio / factory in fase di progettazione | | MigrationsWords |
 | scenario outline | schema dello scenario | | BddWords |
-| Accept Yours / Accept Theirs | Accetta la tua / Accetta la loro | | VcsWords |
 | a diff (the view) | confronto (its content: diff) | | VcsWords |
 | Godot addon (Passenger's) / Godot plugin | estensione / plugin | | GodotWording, Refusals NoGodotAddonIn |
 | autoload (Godot) | autoload | keep | GodotWording |
@@ -528,5 +534,6 @@ uses for branch.
 | Replace Them (the container replace question's button) | Sostituiscili | | ContainerWords, ReplaceThem |
 | a menu path in a sentence | each step's title, " \| " between (Esegui \| Modifica configurazioni; a title's … kept or left as the English writes it) | | LaunchWords, ConfigurationPlace |
 | moment (step back debugging) | momento |  | DebuggingWords, MomentOf |
+| stop (where a debugged program stands) | arresto |  | DebuggingWords; the moment the debugger holds the program: Microsoft Learn's Italian says the debugger *si arresta* or *si interrompe* there, never *sosta* |
 | past stop | arresto passato |  | DebuggingWords, GoingOnFromLiveStop |
 | plot (a column across calls) | tracciare; tracciato |  | ToolWindowWords, PlotColumn |
