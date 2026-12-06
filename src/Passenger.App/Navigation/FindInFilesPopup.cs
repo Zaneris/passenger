@@ -75,6 +75,9 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
     private readonly ListBox results;
     private readonly TextBlock status;
     private readonly CodeEditor preview;
+
+    /// <summary>The preview's room, its height kept whether the editor shows a file or nothing.</summary>
+    private readonly Panel previewPane;
     private readonly Debounce typing;
     private SearchScopeKind kind;
     private CancellationTokenSource? asking;
@@ -197,9 +200,11 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
             ToolWindows.ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Path))),
             ToolWindows.ListMenus.Item(NavigationWords.CopyLine, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.LineText.Trim()))),
         ]);
-        preview = new CodeEditor { IsReadOnly = true, ReadOnlyWhy = Refusals.PreviewReadOnly, ShowErrorStripe = false, Height = PreviewHeight, Focusable = false, Ligatures = ligatures };
+        preview = new CodeEditor { IsReadOnly = true, ReadOnlyWhy = Refusals.PreviewReadOnly, ShowErrorStripe = false, Focusable = false, Ligatures = ligatures, IsVisible = false };
+        previewPane = new Panel { Height = PreviewHeight, Children = { preview } };
+        previewPane.Bind(Panel.BackgroundProperty, previewPane.GetResourceObservable(TokenKeys.Editor_Background));
         // Clear of the frame's rounded foot, which the editor's square corners would cover.
-        Border previewFrame = new() { BorderThickness = Hairlines.Above, Padding = new Thickness(0, 0, 0, Gaps.Normal), Child = preview };
+        Border previewFrame = new() { BorderThickness = Hairlines.Above, Padding = new Thickness(0, 0, 0, Gaps.Normal), Child = previewPane };
         previewFrame.Bind(Border.BorderBrushProperty, previewFrame.GetResourceObservable(TokenKeys.Divider));
         Content = new Border
         {
@@ -426,14 +431,14 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
     protected override Size MeasureOverride(Size availableSize)
     {
         Size laid = base.MeasureOverride(availableSize.WithHeight(double.PositiveInfinity));
-        double whole = laid.Height + (ResultsHeight - results.Height) + (PreviewHeight - preview.Height);
+        double whole = laid.Height + (ResultsHeight - results.Height) + (PreviewHeight - previewPane.Height);
         double give = Math.Clamp((whole - availableSize.Height) / (ResultsHeight - LeastResults + PreviewHeight - LeastPreview), 0, 1);
         double resultsHeight = Math.Round(ResultsHeight - (give * (ResultsHeight - LeastResults)));
         double previewHeight = Math.Round(PreviewHeight - (give * (PreviewHeight - LeastPreview)));
         // Set only as they change, so a layout pass that finds the same heights invalidates nothing.
-        if (resultsHeight != results.Height || previewHeight != preview.Height)
+        if (resultsHeight != results.Height || previewHeight != previewPane.Height)
         {
-            (results.Height, preview.Height) = (resultsHeight, previewHeight);
+            (results.Height, previewPane.Height) = (resultsHeight, previewHeight);
         }
         return base.MeasureOverride(availableSize);
     }
@@ -539,13 +544,17 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
     private void GreyFindWindow(bool found) =>
         ToolButtons.Grey(FindWindow, found ? null : SharedWords.NothingMatches, ActionTips.Named(NavigationWords.OpenInFindWindow, KeyWords.Of(FindWindowKey)));
 
+    /// <summary>Shows the chosen match's file around it; with none chosen the pane stands empty, the editor hidden, never an
+    /// empty page with a line number and its caret's line.</summary>
     private void ShowPreview()
     {
         if (results.SelectedItem is not SearchLine line || textOf(line.Path) is not { } text)
         {
             preview.Show(new TextDocument(), SelectionSet.Single(0), default);
+            preview.IsVisible = false;
             return;
         }
+        preview.IsVisible = true;
         TextDocument shown = new(text.ToString());
         preview.Show(shown, SelectionSet.Single(0), default);
         (preview.Highlighter as IDisposable)?.Dispose();

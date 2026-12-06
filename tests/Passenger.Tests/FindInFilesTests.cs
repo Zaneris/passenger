@@ -90,14 +90,15 @@ public sealed class FindInFilesTests : IDisposable
 
     /// <summary>Find in Files searches and replaces only in the scope chosen: a directory scope inside node_modules or
     /// bin is searched though the folder's search passes over it, Find and Replace in Files turn the open popup to each
-    /// other keeping what it was asked and found, the popup closed is let go with its preview and the file it showed, and
-    /// the matches it keeps in the Find window end a name too long for its row in an ellipsis.</summary>
+    /// other keeping what it was asked and found, its preview shows nothing until a match is chosen, the popup closed is let
+    /// go with its preview and the file it showed, and the matches it keeps in the Find window end a name too long for its
+    /// row in an ellipsis.</summary>
     [AvaloniaFact]
     public void Find_in_files_searches_and_replaces_only_in_the_scope_chosen_and_lets_go_once_closed()
     {
         Flow.StepApart<FindInFilesTests>("a directory scope inside node_modules or bin is searched and replaced in though the folder's search passes over it", t => t.A_directory_scope_inside_node_modules_or_bin_is_searched_and_replaced_in_though_the_folders_search_passes_over_it());
         Flow.StepApart<FindInFilesTests>("Find and Replace in Files turn the open popup to each other keeping what it was asked and found", t => t.Find_and_replace_in_files_turn_the_open_popup_to_each_other_keeping_what_it_was_asked_and_found());
-        Flow.StepApart<FindInFilesTests>("Find in Files closed is let go with its preview and the file it showed", t => t.Find_in_files_closed_is_let_go_with_its_preview_and_the_file_it_showed());
+        Flow.StepApart<FindInFilesTests>("Find in Files' preview shows nothing until a match is chosen, and closed is let go with the file it showed", t => t.Find_in_files_preview_shows_nothing_until_a_match_is_chosen_and_closed_is_let_go_with_the_file_it_showed());
         Flow.StepApart<FindInFilesTests>("matches in files of one name are told apart by their folders as their tabs are", t => t.Matches_in_files_of_one_name_are_told_apart_by_their_folders_as_their_tabs_are());
         Flow.StepApart<FindInFilesTests>("Next and Previous Occurrence step through the Find window's matches from the editor wrapping and opening their groups", t => t.Next_and_previous_occurrence_step_through_the_find_windows_matches_from_the_editor_wrapping_and_opening_their_groups());
         Flow.StepApart<FindInFilesTests>("where the Find window lists nothing Next and Previous Occurrence step through the problems Problems lists", t => t.Where_the_find_window_lists_nothing_next_and_previous_occurrence_step_through_the_problems_problems_lists());
@@ -1216,9 +1217,10 @@ public sealed class FindInFilesTests : IDisposable
     private static bool Shown(FindInFilesPopup popup, string box) =>
         popup.GetVisualDescendants().OfType<TextBox>().Any(b => Avalonia.Automation.AutomationProperties.GetName(b) == box && b.IsEffectivelyVisible);
 
-    /// <summary>Find in Files closed with a match in its preview: the popup, its preview editor and the file it showed go,
-    /// so each search made leaves nothing behind for the window's life.</summary>
-    private void Find_in_files_closed_is_let_go_with_its_preview_and_the_file_it_showed()
+    /// <summary>Find in Files' preview stands empty, no editor's line number or caret's line drawn, before a search and after
+    /// one finding nothing, and shows the chosen match's file between (#2727); closed with a match in its preview, the popup,
+    /// its preview editor and the file it showed go, so each search made leaves nothing behind for the window's life.</summary>
+    private void Find_in_files_preview_shows_nothing_until_a_match_is_chosen_and_closed_is_let_go_with_the_file_it_showed()
     {
         MainWindow window = Open();
         WeakReference<FindInFilesPopup> closed = SearchAndClose(window);
@@ -1232,10 +1234,15 @@ public sealed class FindInFilesTests : IDisposable
     private static WeakReference<FindInFilesPopup> SearchAndClose(MainWindow window)
     {
         FindInFilesPopup popup = window.ShowFindInFiles(replace: false)!;
-        Ui.Search(popup, "count");
         Ui.Settle();
         CodeEditor preview = popup.GetVisualDescendants().OfType<CodeEditor>().Single();
-        Assert.True(preview.Document.Snapshot.ToString().Contains("count", StringComparison.Ordinal), "The preview shows no file with a match");
+        Assert.True(!preview.IsEffectivelyVisible, "Before any search Find in Files' preview draws an empty page, its line 1 and its caret's line, where nothing is chosen to show");
+        Ui.Search(popup, "nowhere in these files");
+        Ui.Settle();
+        Assert.True(!preview.IsEffectivelyVisible, "After a search finding nothing Find in Files' preview draws an empty page, its line 1 and its caret's line, where nothing is chosen to show");
+        Ui.Search(popup, "count");
+        Ui.Settle();
+        Assert.True(preview.IsEffectivelyVisible && preview.Document.Snapshot.ToString().Contains("count", StringComparison.Ordinal), "The preview shows no file with a match");
         Ui.Press(window, "ESCAPE");
         Assert.False(window.IsPopupOpen, "Escape left Find in Files open");
         return new WeakReference<FindInFilesPopup>(popup);
