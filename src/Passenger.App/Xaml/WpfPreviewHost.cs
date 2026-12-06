@@ -57,51 +57,16 @@ internal sealed class WpfPreviewHost : ChildPreviewHost
         }
     }
 
-    /// <summary>The previewer started on the copy with the project's runtime configuration and dependencies, for a build for
-    /// 32-bit x86, whose assembly no 64-bit process loads, on the runtime a self-contained one carries or else the x86 .NET
-    /// (<see cref="ChildPreviewHost.X86Async"/>); null once started, else why not.</summary>
+    /// <summary>The previewer started on the copy (<see cref="ChildPreviewHost.CommandAsync"/>), a class library's packages
+    /// probed for where restore put them, which its dependencies name as a cache does; null once started, else why not.</summary>
     private async Task<Words?> RunAsync(ProjectInputs inputs)
     {
-        string name = Path.GetFileNameWithoutExtension(Assembly);
-        string configuration = Path.Combine(Shadow, name + ".runtimeconfig.json");
-        // A class library has no runtime configuration, and a build for one older than .NET 8 runs no previewer built for 8.
-        string assembly = Assembly;
-        string? runs = await BackgroundWork.Run(() => RuntimeConfig.Read(assembly)?.TargetFramework);
-        bool own = FrameworkNames.Major(runs) is not >= 8;
-        if (own)
-        {
-            configuration = Path.ChangeExtension(Previewer, ".runtimeconfig.json");
-        }
-        (X86Start? x86, Words? refused) = await X86Async(assembly, own ? Previewer : assembly, Previewer);
-        if (refused is not null)
+        (ProcessStartInfo? start, Words? refused) = await CommandAsync(Previewer, Assembly, PackageCaches(inputs));
+        if (start is null)
         {
             return refused;
         }
-        List<string> arguments = ["exec", "--runtimeconfig", configuration];
-        string dependencies = Path.Combine(Shadow, name + ".deps.json");
-        if (File.Exists(dependencies))
-        {
-            arguments.AddRange(["--depsfile", dependencies]);
-        }
-        // A class library's build leaves its packages where restore put them, which its dependencies name as a cache does.
-        foreach (string cache in PackageCaches(inputs))
-        {
-            arguments.AddRange(["--additionalprobingpath", cache]);
-        }
-        string[] previewer = ["--assembly", Assembly];
-        // The previewer, built for any processor, runs as the x86 dotnet or the build's own apphost runs it.
-        ProcessStartInfo start = x86 switch
-        {
-            { Carried: { } carried } => ChildProcesses.Command(carried, previewer, Shadow),
-            { Root: { } root } => ChildProcesses.DotnetCommand(Path.Combine(root, Dotnet.HostName), [.. arguments, Previewer, .. previewer], Shadow),
-            _ => ChildProcesses.DotnetCommand([.. arguments, Previewer, .. previewer], Shadow),
-        };
         start.Environment[RuntimeVariables.XamlDiagnosticsSourceInfo] = "1";
-        if (own)
-        {
-            // Its own configuration rolls forward to the newest runtime, which a project on a preview of .NET needs.
-            start.Environment[RuntimeVariables.RollForwardToPrerelease] = "1";
-        }
         await StartAsync(start, XamlWords.StartingPreviewerOn(Words.Verbatim(Path.GetFileName(Assembly))));
         return null;
     }

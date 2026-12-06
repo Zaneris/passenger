@@ -147,7 +147,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             return;
         }
-        FormDesignHost? started = await FormDesignHost.StartAsync(assembly, Say, Answered, Ended);
+        FormDesignHost? started = await FormDesignHost.StartAsync(Path.GetFileName(files.Code), assembly, Say, Answered, Ended);
         if (disposed || resting || start != starts)
         {
             started?.Dispose();

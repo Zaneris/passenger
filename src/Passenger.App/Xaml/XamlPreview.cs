@@ -598,69 +598,38 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
         tags.Clear();
     }
 
-    /// <summary>What a previewer's process last said, its last five lines, heard on any thread, with the exception it ended
-    /// on (<see cref="LastLines"/>): once it ends, they go to passenger.log with its end, and the pane says that exception, else
-    /// its last line.</summary>
-    /// <param name="previewer">Whose previewer it is, as the log names it: Avalonia, WPF or MAUI.</param>
-    internal sealed class PreviewerLog(XamlPreview preview, string previewer)
+    /// <summary>The file's previewer ended by itself (<see cref="PreviewerLog.Ended"/>): the preview lets go of it and says how,
+    /// its exit code and the exception it ended on, else its last line.</summary>
+    internal void Ended(IPreviewHost host, PreviewerEnd end)
     {
-        private readonly LastLines said = new(5);
-
-        /// <summary>A line the previewer wrote, kept for when it ends.</summary>
-        public void Heard(string? line)
+        Words words = XamlWords.PreviewerEnded(end.Exit, end.Last);
+        if (end.Thrown?.Contains(UncompiledXaml.RuntimeRefusal, StringComparison.Ordinal) == true)
         {
-            if (line is null)
-            {
-                return;
-            }
-            lock (said)
-            {
-                said.Heard(line);
-            }
+            IdeErrors.Observe(UncompiledAsync(host, words));
+            return;
         }
+        Lapsed(host, words);
+    }
 
-        /// <summary>The previewer ended by itself: its exit code and last lines written to passenger.log, the preview let go
-        /// of it, and its exit code and the exception it ended on, else its last line, said in the pane.</summary>
-        public void Ended(IPreviewHost host, int exitCode)
+    /// <summary>A previewer Avalonia's runtime ended for want of a class's compiled XAML: where the build it ran holds
+    /// assemblies whose XAML was never compiled, looked for off the window's thread, the pane says so, offering Rebuild
+    /// Solution, which compiles it; else how the previewer ended.</summary>
+    private async Task UncompiledAsync(IPreviewHost host, Words words)
+    {
+        string folder = Path.GetDirectoryName(host.Build.Assembly)!;
+        IReadOnlyList<string> uncompiled = await BackgroundWork.Run(() => UncompiledXaml.AssembliesIn(folder));
+        if (uncompiled.Count > 0)
         {
-            string? lastSaid;
-            string all;
-            string? thrown;
-            lock (said)
-            {
-                lastSaid = said.Last;
-                all = said.Kept.Count == 0 ? lastSaid ?? XamlWords.SaidNothing.English : string.Join(" | ", said.Kept);
-                thrown = said.Thrown;
-            }
-            Words last = lastSaid is null ? XamlWords.SaidNothing : Words.Verbatim(lastSaid);
-            string how = ExitCodes.Said(exitCode);
-            IdeErrors.Write($"The {previewer} previewer of {Path.GetFileName(preview.Document.Document.Path)} ended with {how}: {all}");
-            Words words = XamlWords.PreviewerEnded(ExitCodes.Words(exitCode), last);
-            if (thrown?.Contains(UncompiledXaml.RuntimeRefusal, StringComparison.Ordinal) == true)
-            {
-                IdeErrors.Observe(UncompiledAsync(host, words));
-                return;
-            }
-            preview.Lapsed(host, words);
+            Lapsed(host, Refusals.XamlUncompiled(uncompiled), AppActions.RebuildSolution);
         }
-
-        /// <summary>A previewer Avalonia's runtime ended for want of a class's compiled XAML: where the build it ran holds
-        /// assemblies whose XAML was never compiled, looked for off the window's thread, the pane says so, offering Rebuild
-        /// Solution, which compiles it; else how the previewer ended.</summary>
-        private async Task UncompiledAsync(IPreviewHost host, Words words)
+        else
         {
-            string folder = Path.GetDirectoryName(host.Build.Assembly)!;
-            IReadOnlyList<string> uncompiled = await BackgroundWork.Run(() => UncompiledXaml.AssembliesIn(folder));
-            if (uncompiled.Count > 0)
-            {
-                preview.Lapsed(host, Refusals.XamlUncompiled(uncompiled), AppActions.RebuildSolution);
-            }
-            else
-            {
-                preview.Lapsed(host, words);
-            }
+            Lapsed(host, words);
         }
     }
+
+    /// <summary>The log of a previewer of the file, its framework's (<paramref name="framework"/>) as the log names it.</summary>
+    internal PreviewerLog LogOf(string framework) => new($"{framework} previewer of {Path.GetFileName(document.Document.Path)}");
 }
 
 /// <summary>A previewer of one framework's XAML, run for one file: told when the file's text changes and when the
