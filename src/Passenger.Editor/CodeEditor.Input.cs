@@ -239,7 +239,15 @@ public sealed partial class CodeEditor
         string? dragged = gestures?.DragFor(gesture);
         string? action = clicked ?? dragged;
         bool left = gesture.Button == MouseButton.Left;
-        // The middle button does only what the keymap gives its gesture, and on the text alone.
+        if (StartsAutoscroll(gesture, point.Position))
+        {
+            Focus();
+            CancelChoices();
+            BeginAutoscroll(point.Position, e.Pointer);
+            e.Handled = true;
+            return;
+        }
+        // Else the middle button does only what the keymap gives its gesture, and on the text alone.
         if (!left && (gesture.Button != MouseButton.Middle || action is null))
         {
             CancelChoices();

@@ -843,6 +843,8 @@ public sealed partial class CodeEditor : Control
         keysHeard = null;
         pointer = null;
         DropReach();
+        EndAutoscroll();
+        ForgetEndingPress();
     }
 
     protected override void OnGotFocus(FocusChangedEventArgs e)
@@ -859,6 +861,7 @@ public sealed partial class CodeEditor : Control
         blink.Stop();
         // A gesture's key let go while another window has the keys goes unheard.
         DropReach();
+        EndAutoscroll();
         ownKeys?.Reset();
         document.BreakUndoGroup();
         Redraw();

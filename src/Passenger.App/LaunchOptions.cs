@@ -38,10 +38,10 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
     }
 
     /// <summary>The flags that may be given more than once: each is one more file or one more step.</summary>
-    private static readonly HashSet<string> Repeatable = ["--file", "--type", "--key", "--click", "--click-name", "--double-click", "--right-click", "--drag", "--drag-hold", "--hover", "--wait", "--open", "--agent"];
+    private static readonly HashSet<string> Repeatable = ["--file", "--type", "--key", "--click", "--click-name", "--double-click", "--right-click", "--middle-click", "--drag", "--drag-hold", "--hover", "--wait", "--open", "--agent"];
 
     /// <summary>What only a screenshot takes: its window, its picture and the steps before it.</summary>
-    private static readonly HashSet<string> ScreenshotOnly = ["--size", "--scale", "--crop", "--window-buttons", "--untrusted", "--first-start", "--type", "--key", "--click", "--click-name", "--double-click", "--right-click", "--drag", "--drag-hold", "--hover", "--wait", "--open", "--agent"];
+    private static readonly HashSet<string> ScreenshotOnly = ["--size", "--scale", "--crop", "--window-buttons", "--untrusted", "--first-start", "--type", "--key", "--click", "--click-name", "--double-click", "--right-click", "--middle-click", "--drag", "--drag-hold", "--hover", "--wait", "--open", "--agent"];
 
     /// <summary>A screenshot's longest side in pixels: a frame 16384 pixels square is already a gigabyte, and the headless
     /// window draws none at 24000.</summary>
@@ -291,13 +291,13 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
                     points.Add((flag, hoverText, new Point(at[0], at[1])));
                     steps.Add(new ScriptStep.Hover(new Point(at[0], at[1])) { Held = holding });
                     break;
-                case "--click" or "--double-click" or "--right-click":
+                case "--click" or "--double-click" or "--right-click" or "--middle-click":
                     string clickText = Value(args, ref i, flag);
                     double[] xy = Numbers(flag, clickText, ',', 2, "X,Y");
                     points.Add((flag, clickText, new Point(xy[0], xy[1])));
                     steps.Add(new ScriptStep.Click(new Point(xy[0], xy[1]), flag == "--double-click" ? 2 : 1)
                     {
-                        Button = flag == "--right-click" ? MouseButton.Right : MouseButton.Left,
+                        Button = flag switch { "--right-click" => MouseButton.Right, "--middle-click" => MouseButton.Middle, _ => MouseButton.Left },
                     });
                     break;
                 case "--click-name":

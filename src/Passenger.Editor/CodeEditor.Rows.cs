@@ -116,6 +116,7 @@ public sealed partial class CodeEditor
     private void PrepareFrame()
     {
         framePending = false;
+        StepAutoscroll();
         WrapOnScreen();
         Size size = Bounds.Size;
         double gutter = GutterWidth;
@@ -408,7 +409,7 @@ public sealed partial class CodeEditor
     }
 
     /// <summary>What goes over the rows: the carets, a snippet's fields and a diff's rules on the text's side of the gutter,
-    /// and the fold preview over all.</summary>
+    /// and the fold preview and autoscroll's mark over all.</summary>
     private void DrawOverlay(DrawingContext context)
     {
         if (frameText is not { } text)
@@ -431,6 +432,7 @@ public sealed partial class CodeEditor
             }
         }
         DrawFoldPreview(context);
+        DrawAutoscrollMark(context);
     }
 
     /// <summary>Where a change's edits reach in the text before it, and how many characters and lines it adds.</summary>
