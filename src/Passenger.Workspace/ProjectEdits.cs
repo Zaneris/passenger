@@ -411,7 +411,7 @@ public static class ProjectEdits
         }
         if (files.FirstOrDefault(f => !SharedProjects.Taking(file.Text, project, f).Any()) is { } imported)
         {
-            return ProjectWords.LinkedByImport(Path.GetFileName(project), Path.GetFileName(imported));
+            return ProjectWords.LinkedByImport(file: Path.GetFileName(imported), project: Path.GetFileName(project));
         }
         string changed = SharedProjects.WithExcluded(file.Text, project, files);
         if (changed != file.Text)
