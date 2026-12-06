@@ -87,7 +87,7 @@ public static class SqlCompletions
     public static (int Start, IReadOnlyList<Candidate> Items) At(string text, int caret, DatabaseKind kind, SqlCatalog? catalog)
     {
         int start = caret;
-        while (start > 0 && IsNamePart(text[start - 1]))
+        while (start > 0 && SqlNames.Continues(text[start - 1]))
         {
             start--;
         }
@@ -141,7 +141,6 @@ public static class SqlCompletions
         return plain ? name : SqlText.QuotedName(kind, name);
     }
 
-    private static bool IsNamePart(char c) => char.IsLetterOrDigit(c) || c is '_' or '$';
 
     /// <summary>The name before a dot, unquoted: plain, or in any of the databases' quotes.</summary>
     private static string? QualifierBefore(string text, int dot)
@@ -155,7 +154,7 @@ public static class SqlCompletions
             return begin < 0 ? null : text[(begin + 1)..(end - 1)];
         }
         int start = end;
-        while (start > 0 && IsNamePart(text[start - 1]))
+        while (start > 0 && SqlNames.Continues(text[start - 1]))
         {
             start--;
         }

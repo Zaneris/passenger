@@ -87,7 +87,7 @@ public static class SqlParameters
                 continue;
             }
             bool prefix = c == '@' || kind == DatabaseKind.Sqlite && c is ':' or '$';
-            if (prefix && end < run.Length && (char.IsLetter(run[end]) || run[end] == '_') && !NamePart(before) && before is not ('@' or '<' or ':'))
+            if (prefix && end < run.Length && SqlNames.Starts(run[end]) && !NamePart(before) && before is not ('@' or '<' or ':'))
             {
                 while (end < run.Length && NamePart(run[end]))
                 {
@@ -106,7 +106,7 @@ public static class SqlParameters
         return found;
     }
 
-    private static bool NamePart(char c) => char.IsLetterOrDigit(c) || c is '_' or '$';
+    private static bool NamePart(char c) => SqlNames.Continues(c);
 
     /// <summary>Whether a run makes a routine (a procedure, function or trigger), whose @names and $1s are its own.</summary>
     private static bool DefinesRoutine(string run, DatabaseKind kind)

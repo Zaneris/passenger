@@ -40,7 +40,7 @@ internal sealed class SqlAssist(AssistContext context, CodeCompletion completion
         int caret = context.Caret;
         bool shell = IsShell(typed);
         bool redis = IsRedis(typed);
-        bool startsName = text.Length == 1 && (char.IsLetter(text[0]) || text[0] == '_' || shell && text[0] == '$')
+        bool startsName = text.Length == 1 && (SqlNames.Starts(text[0]) || shell && text[0] == '$')
             && (caret < 2 || (redis ? char.IsWhiteSpace(written[caret - 2]) : !NamePart(written[caret - 2])));
         bool afterDot = text == "." && caret >= 2 && (NamePart(written[caret - 2]) || written[caret - 2] is '"' or ']' or '`' || shell && written[caret - 2] == ')');
         if ((startsName || afterDot && !redis) && !InLiteral(typed, caret, Around(typed, caret, null)))
@@ -165,7 +165,7 @@ internal sealed class SqlAssist(AssistContext context, CodeCompletion completion
     public override Words? Describe(CompletionItem item) => offered.TryGetValue(item, out SqlCompletions.Candidate candidate)
         ? AssistWords.NameIs(Words.Verbatim(candidate.Label), candidate.Detail) : null;
 
-    private static bool NamePart(char c) => char.IsLetterOrDigit(c) || c is '_' or '$';
+    private static bool NamePart(char c) => SqlNames.Continues(c);
 
     /// <summary>Whether the caret stands in a string or a comment, where nothing is offered, read from where
     /// <paramref name="around"/> begins, a statement's start.</summary>
