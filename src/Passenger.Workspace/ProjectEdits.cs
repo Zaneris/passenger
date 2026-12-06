@@ -674,8 +674,8 @@ public static class ProjectEdits
     /// <summary>A project file's text (the file at <paramref name="project"/> now) following files and folders moved: each path
     /// it names from its folder, or from $(MSBuildThisFileDirectory) (each of an item's Include, Update, Remove or Exclude, a
     /// glob by its folder; an Import's Project and its Condition's Exists; a HintPath), names where that went, unless another
-    /// item of its type takes it there (<see cref="NamedOnce"/>), and a DependentUpon or LastGenOutput names it from its item's
-    /// file. A project moved reads its paths from where it was. Null where nothing changed or the text is no XML.</summary>
+    /// item of its type takes it there (<see cref="NamedOnce"/>), a DependentUpon or LastGenOutput names it from its item's
+    /// file, a Link its file renamed. A project moved reads its paths from where it was. Null where nothing changed, or no XML.</summary>
     public static string? WithItemsMoved(string text, string project, IReadOnlyList<(string From, string To)> moves)
     {
         if (Read(text) is not { } xml)
@@ -741,6 +741,28 @@ public static class ProjectEdits
                 if (value.Trim().Length > 0 && !PathNames.Same(Full(at, value.Trim()), target))
                 {
                     edits.Add((span.Start, span.Length, XmlEntities.Encode(ItemPaths.Named(Written(Path.GetRelativePath(at, target), value)), quote ?? xml.Text[span.Start - 1])));
+                }
+            }
+            // Its file renamed: a Link naming the file by its name takes the new one, where the file shows in the project.
+            string name = Path.GetFileName(Full(before, own));
+            string renamed = Path.GetFileName(Moved(Full(before, own)));
+            if (string.Equals(name, renamed, StringComparison.Ordinal))
+            {
+                continue;
+            }
+            IEnumerable<((int Start, int Length)? Span, char? Quote)> links = ((IEnumerable<((int Start, int Length)? Span, char? Quote)>)[(xml.ValueOf(item, MSBuildNames.Link), null)])
+                .Concat(item.Elements().Where(e => e.Name.LocalName == MSBuildNames.Link && !e.HasElements).Select(e => (xml.InnerOf(e), (char?)'\0')));
+            foreach (((int Start, int Length)? named, char? quote) in links)
+            {
+                if (named is not { } span)
+                {
+                    continue;
+                }
+                string link = ItemPaths.Unescaped(XmlEntities.DecodeText(xml.Written(span))).Trim();
+                int cut = link.LastIndexOfAny(['/', '\\']) + 1;
+                if (PathNames.NamesIn(was).Equals(link[cut..], name))
+                {
+                    edits.Add((span.Start, span.Length, XmlEntities.Encode(ItemPaths.Named(link[..cut] + renamed), quote ?? xml.Text[span.Start - 1])));
                 }
             }
         }
