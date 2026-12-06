@@ -452,11 +452,11 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
         Assert.Equal(["Coins.cs changed"], Files(handled));
     }
 
-    /// <summary>Change Signature onto a name and parameter types another member of the type has (renamed to an existing
-    /// overload's, or a parameter retyped to match one) is refused naming that member, nothing changed, and a change made
-    /// says the files it changed: the build would otherwise break, a second change writing its temporary names into the
-    /// other member. A type or value nested past what the parser is given is refused saying so, the server answering on;
-    /// a parameter renamed leaves its documentation's words as written, its tag alone following it.</summary>
+    /// <summary>Change Signature onto another member's name and parameter types (an overload's, or a parameter retyped to
+    /// match one) is refused naming that member, nothing changed, and a change made says its files: else the build breaks. A
+    /// type or value nested past what the parser is given is refused, the server answering on; a parameter renamed leaves its
+    /// documentation's words as written, the tags following the new order, a removed one's gone and a new one's made, and a
+    /// removed parameter the body still reads is said as left.</summary>
     private async Task An_agent_changing_a_signature_onto_another_members_or_nested_too_deeply_is_refused_saying_why_and_a_change_counts_the_files_it_changed()
     {
         await TakeFolderAsync();
@@ -526,11 +526,21 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
         Assert.Equal(["Tally.cs changed"], Files(changed));
         Assert.Equal("Changed the signature of Tally.Sum in 1 file", changed.GetProperty("said").GetString());
         string summed = File.ReadAllText(PathOf("Tally.cs"));
-        Assert.Contains("public int Sum(int second, int first)\n    {\n        return first + second;", summed, StringComparison.Ordinal);
-        // The comment's words stay as written, as Rename leaves them: only its tags name the parameters.
-        Assert.Contains("/// <summary>Adds b to a.</summary>", summed, StringComparison.Ordinal);
-        Assert.Contains("/// <param name=\"first\">The first.</param>", summed, StringComparison.Ordinal);
-        Assert.Contains("/// <param name=\"second\">The second.</param>", summed, StringComparison.Ordinal);
+        // The comment's words stay as written, as Rename leaves them: only its tags name the parameters, in their new order.
+        Assert.Contains("    /// <summary>Adds b to a.</summary>\n    /// <param name=\"second\">The second.</param>\n    /// <param name=\"first\">The first.</param>\n"
+            + "    public int Sum(int second, int first)\n    {\n        return first + second;", summed, StringComparison.Ordinal);
+
+        // A parameter removed takes its tag with it and a new one gets one, its read in the body said as left, as a call left is.
+        JsonElement removed = await Call(client, McpTools.Refactor, Place("change_signature", "Tally.cs", summed, "int Su", new
+        {
+            parameters = new object[] { new { from = "second" }, new { type = "int", name = "third", callValue = "0" } },
+        }));
+        (int line, int column) = LineColumn(summed, "first + second", summed.IndexOf("first + second", StringComparison.Ordinal));
+        const string why = "a use of the parameter 'first', which the new signature of Tally.Sum removes";
+        Assert.Equal([$"Tally.cs:{line}:{column}: {why}, so it was left as it is"], removed.GetProperty("notApplied").EnumerateArray().Select(n => n.GetString()));
+        Assert.Equal($"Changed the signature of Tally.Sum in 1 file, but left 1 use as it was: Tally.cs:{line}, {why}", removed.GetProperty("said").GetString());
+        Assert.Contains("    /// <summary>Adds b to a.</summary>\n    /// <param name=\"second\">The second.</param>\n    /// <param name=\"third\"></param>\n"
+            + "    public int Sum(int second, int third)\n", File.ReadAllText(PathOf("Tally.cs")), StringComparison.Ordinal);
     }
 
     /// <summary>Push Members Down gives a method to a derived class that declares only another overload of it, and Pull

@@ -267,6 +267,11 @@
         <target state="translated" state-qualifier="leveraged-mt">इस फ़ाइल से बने कोड में {method} का एक उपयोग, जिसे सिग्नेचर बदलें नहीं बदल सकता</target>
         <note>A use Change Signature left as it was, in the C# a generator writes from a file (a Razor component's markup); {method} the method.</note>
       </trans-unit>
+      <trans-unit id="RemovedParameterRead">
+        <source>a use of the parameter ''{parameter}'', which the new signature of {method} removes</source>
+        <target state="translated" state-qualifier="leveraged-mt">पैरामीटर “{parameter}” का एक उपयोग, जिसे {method} का नया सिग्नेचर हटा देता है</target>
+        <note>A use Change Signature left as it was: a parameter it removes still read in the method's code; {parameter} the parameter's name, {method} the method.</note>
+      </trans-unit>
       <trans-unit id="GroupAs">
         <source>{method} as {made}</source>
         <target state="translated" state-qualifier="leveraged-mt">{made} के रूप में {method}</target>

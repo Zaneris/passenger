@@ -159,6 +159,9 @@ public static class Wordings
     public static Wording MadeUseLeft(Wording method) =>
         Of($"a use of {method.English} in code made from this file, which Change Signature cannot change", nameof(MadeUseLeft), Said("method", method));
 
+    public static Wording RemovedParameterRead(string parameter, Wording method) =>
+        Of($"a use of the parameter '{parameter}', which the new signature of {method.English} removes", nameof(RemovedParameterRead), Text("parameter", parameter), Said("method", method));
+
     public static Wording GroupAs(Wording method, Wording made) => Of($"{method.English} as {made.English}", nameof(GroupAs), Said("method", method), Said("made", made));
 
     public static Wording GroupNoLongerFits(Wording group) => Of($"{group.English}, which the new signature no longer fits", nameof(GroupNoLongerFits), Said("group", group));

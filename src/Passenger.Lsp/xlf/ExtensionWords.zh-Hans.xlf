@@ -267,6 +267,11 @@
         <target state="translated" state-qualifier="leveraged-mt">从此文件生成的代码中对 {method} 的一处用法，“更改签名”无法更改它</target>
         <note>A use Change Signature left as it was, in the C# a generator writes from a file (a Razor component's markup); {method} the method.</note>
       </trans-unit>
+      <trans-unit id="RemovedParameterRead">
+        <source>a use of the parameter ''{parameter}'', which the new signature of {method} removes</source>
+        <target state="translated" state-qualifier="leveraged-mt">对参数“{parameter}”的一处用法，{method} 的新签名会删除该参数</target>
+        <note>A use Change Signature left as it was: a parameter it removes still read in the method's code; {parameter} the parameter's name, {method} the method.</note>
+      </trans-unit>
       <trans-unit id="GroupAs">
         <source>{method} as {made}</source>
         <target state="translated" state-qualifier="leveraged-mt">{method} 作为 {made}</target>

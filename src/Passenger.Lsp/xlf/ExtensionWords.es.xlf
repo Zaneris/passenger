@@ -267,6 +267,11 @@
         <target state="translated" state-qualifier="leveraged-mt">un uso de {method} en código generado a partir de este archivo, que Cambiar firma no puede cambiar</target>
         <note>A use Change Signature left as it was, in the C# a generator writes from a file (a Razor component's markup); {method} the method.</note>
       </trans-unit>
+      <trans-unit id="RemovedParameterRead">
+        <source>a use of the parameter ''{parameter}'', which the new signature of {method} removes</source>
+        <target state="translated" state-qualifier="leveraged-mt">un uso del parámetro «{parameter}», que la nueva firma de {method} quita</target>
+        <note>A use Change Signature left as it was: a parameter it removes still read in the method's code; {parameter} the parameter's name, {method} the method.</note>
+      </trans-unit>
       <trans-unit id="GroupAs">
         <source>{method} as {made}</source>
         <target state="translated" state-qualifier="leveraged-mt">{method} como {made}</target>

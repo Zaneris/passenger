@@ -332,11 +332,11 @@ internal static class Signatures
         return solution;
     }
 
-    /// <summary>Every declaration's parameters and return type as asked, every call's arguments in the new order with the
-    /// new parameters' values (a generator's in the file it is made from, <see cref="WithMadeCallsAsync"/>), and every cref's
-    /// parameter types. Each use left as it was that the new signature leaves wrong is named with why, at its place in
-    /// <paramref name="before"/>: a call whose arguments do not all bind or pass as their parameters take them, a method group
-    /// the method no longer fits or whose delegate's calls would reach other parameters, a call made without its name.</summary>
+    /// <summary>Every declaration's parameters, param tags and return type as asked, every call's arguments in the new order
+    /// with the new parameters' values (a generator's in its file, <see cref="WithMadeCallsAsync"/>), and every cref's parameter
+    /// types. Each use left that the new signature leaves wrong is named with why, at its place in <paramref name="before"/>: a
+    /// call whose arguments do not all bind or pass, a method group it no longer fits or whose calls would reach other
+    /// parameters, a call made without its name, a removed parameter's read in a declaration's code.</summary>
     private static async Task<(Solution Solution, IReadOnlyList<UseLeft> Left)> RestructureAsync(Solution before, Solution solution, IReadOnlyList<MethodId> members,
         MethodId main, IReadOnlyList<Parameter> original, SignatureChange change, SyntaxAnnotation marker, CancellationToken cancel)
     {
@@ -464,10 +464,16 @@ internal static class Signatures
         }
         foreach ((Document document, BaseMethodDeclarationSyntax declaration, bool marked) in declarations)
         {
+            foreach ((int at, Wording why) in await RemovedReadsAsync(document, declaration, change, cancel).ConfigureAwait(false))
+            {
+                left.Add(await LeftAsync(before, document, at, why, cancel).ConfigureAwait(false));
+            }
             (await editors.OfAsync(document).ConfigureAwait(false)).ReplaceNode(declaration, (current, _) =>
             {
                 BaseMethodDeclarationSyntax now = (BaseMethodDeclarationSyntax)current;
-                now = now.WithParameterList(Parameters(now.ParameterList, original, change));
+                ParameterListSyntax parameters = Parameters(now.ParameterList, original, change);
+                now = Documented(now, [.. now.ParameterList.Parameters.Select(p => p.Identifier.ValueText)], [.. parameters.Parameters.Select(p => p.Identifier.ValueText)])
+                    .WithParameterList(parameters);
                 if (now is MethodDeclarationSyntax named && Normalized(change.ReturnType) != Normalized(named.ReturnType.ToString()) && change.ReturnType.Trim().Length > 0)
                 {
                     now = named.WithReturnType(CodeBrackets.TypeName(change.ReturnType.Trim())!.WithTriviaFrom(named.ReturnType));
@@ -762,6 +768,149 @@ internal static class Signatures
             parameters.Add(made);
         }
         return list.WithParameters(LaidAs(list.Parameters, parameters));
+    }
+
+    /// <summary>Each read of a parameter the change removes in a declaration's own code (its body, its constructor
+    /// initializer), at its offset, with why it is left: once the parameter is gone the code no longer compiles.</summary>
+    private static async Task<List<(int At, Wording Why)>> RemovedReadsAsync(Document document, BaseMethodDeclarationSyntax declaration, SignatureChange change,
+        CancellationToken cancel)
+    {
+        HashSet<int> kept = [.. change.Parameters.Select(p => p.From)];
+        List<ParameterSyntax> removed = [.. declaration.ParameterList.Parameters.Where((_, at) => !kept.Contains(at))];
+        if (removed.Count == 0 || await document.GetSemanticModelAsync(cancel).ConfigureAwait(false) is not { } model
+            || model.GetDeclaredSymbol(declaration, cancel) is not IMethodSymbol method)
+        {
+            return [];
+        }
+        List<(int At, Wording Why)> reads = [];
+        foreach (ParameterSyntax parameter in removed)
+        {
+            IParameterSymbol? symbol = model.GetDeclaredSymbol(parameter, cancel);
+            string name = parameter.Identifier.ValueText;
+            foreach (IdentifierNameSyntax use in declaration.DescendantNodes().OfType<IdentifierNameSyntax>())
+            {
+                if (use.Identifier.ValueText == name && SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(use, cancel).Symbol, symbol))
+                {
+                    reads.Add((use.SpanStart, Wordings.RemovedParameterRead(name, Named(method, change))));
+                }
+            }
+        }
+        return reads;
+    }
+
+    /// <summary>A declaration's documentation comment with its param tags following the parameters named <paramref name="was"/>
+    /// as they come to be named <paramref name="now"/>: the tags' places taken in the new order, a removed parameter's tag
+    /// gone with its line, and a new parameter given an empty tag after the last where every parameter had one. A comment
+    /// with no tag of a parameter, or one that would not read again as a comment, is left as written.</summary>
+    private static BaseMethodDeclarationSyntax Documented(BaseMethodDeclarationSyntax declaration, IReadOnlyList<string> was, IReadOnlyList<string> now)
+    {
+        SyntaxTriviaList leading = declaration.GetLeadingTrivia();
+        for (int index = 0; index < leading.Count; index++)
+        {
+            if (leading[index].GetStructure() is not DocumentationCommentTriviaSyntax comment)
+            {
+                continue;
+            }
+            // A second tag of a name is no parameter's place, and stays as written.
+            List<(string Name, XmlNodeSyntax Tag)> tags = [];
+            foreach (XmlNodeSyntax node in comment.Content)
+            {
+                if (ParamName(node) is { } named && was.Contains(named) && tags.All(tag => tag.Name != named))
+                {
+                    tags.Add((named, node));
+                }
+            }
+            if (tags.Count == 0)
+            {
+                continue;
+            }
+            List<string> texts = [.. now.Select(name => tags.FirstOrDefault(tag => tag.Name == name).Tag?.ToString()
+                ?? (tags.Count == was.Count ? $"<param name=\"{name}\"></param>" : null)).OfType<string>()];
+            string text = comment.ToFullString();
+            int origin = comment.FullSpan.Start;
+            List<(int Start, int End, string Text)> edits = [];
+            for (int at = 0; at < tags.Count; at++)
+            {
+                (int start, int end) = (tags[at].Tag.Span.Start - origin, tags[at].Tag.Span.End - origin);
+                if (at >= texts.Count)
+                {
+                    edits.Add(TakenOut(text, start, end));
+                    continue;
+                }
+                string written = texts[at];
+                if (at == tags.Count - 1)
+                {
+                    // Each new tag on a line of its own after the last, as that line begins, its indent outside the comment on the first.
+                    string before = text[LineStart(text, start)..start];
+                    string exterior = (LineStart(text, start) == 0 && index > 0 && leading[index - 1].IsKind(SyntaxKind.WhitespaceTrivia) ? leading[index - 1].ToString() : string.Empty)
+                        + before[..ExteriorLength(before)];
+                    string lineBreak = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+                    written += string.Concat(texts.Skip(tags.Count).Select(more => lineBreak + exterior + more));
+                }
+                edits.Add((start, end, written));
+            }
+            foreach ((int start, int end, string written) in edits.OrderByDescending(e => e.Start))
+            {
+                text = text[..start] + written + text[end..];
+            }
+            // The comment begins at its first line's exterior, whose indent lies before it, so a line taken from the start leaves none.
+            text = text.TrimStart(' ', '\t');
+            if (text.Length == 0)
+            {
+                int from = index > 0 && leading[index - 1].IsKind(SyntaxKind.WhitespaceTrivia) ? index - 1 : index;
+                return declaration.WithLeadingTrivia(leading.Take(from).Concat(leading.Skip(index + 1)));
+            }
+            SyntaxTriviaList read = SyntaxFactory.ParseLeadingTrivia(text);
+            return read.Count == 1 && read[0].IsKind(leading[index].Kind()) ? declaration.ReplaceTrivia(leading[index], read[0]) : declaration;
+        }
+        return declaration;
+    }
+
+    /// <summary>The name a documentation comment's param tag names, null for any other node.</summary>
+    private static string? ParamName(XmlNodeSyntax node)
+    {
+        (XmlNameSyntax? name, SyntaxList<XmlAttributeSyntax> attributes) = node switch
+        {
+            XmlElementSyntax element => (element.StartTag.Name, element.StartTag.Attributes),
+            XmlEmptyElementSyntax empty => (empty.Name, empty.Attributes),
+            _ => (null, default),
+        };
+        return name is { Prefix: null } && name.LocalName.ValueText == "param" ? attributes.OfType<XmlNameAttributeSyntax>().FirstOrDefault()?.Identifier.Identifier.ValueText : null;
+    }
+
+    /// <summary>A tag taken out of a comment's text: with its line where nothing else is on it, else alone.</summary>
+    private static (int Start, int End, string Text) TakenOut(string text, int start, int end)
+    {
+        int line = LineStart(text, start);
+        int next = text.IndexOf('\n', end);
+        string before = text[line..start];
+        return next >= 0 && ExteriorLength(before) == before.Length && text[end..next].Trim().Length == 0 ? (line, next + 1, string.Empty) : (start, end, string.Empty);
+    }
+
+    private static int LineStart(string text, int at) => at == 0 ? 0 : text.LastIndexOf('\n', at - 1) + 1;
+
+    /// <summary>How much of a comment's line, from its start, is the comment's exterior: indent, the line's /// or *, and the
+    /// spaces after it.</summary>
+    private static int ExteriorLength(string line)
+    {
+        int at = 0;
+        while (at < line.Length && line[at] is ' ' or '\t')
+        {
+            at++;
+        }
+        if (line.AsSpan(at).StartsWith("///", StringComparison.Ordinal))
+        {
+            at += 3;
+        }
+        else if (at < line.Length && line[at] == '*' && (at + 1 == line.Length || line[at + 1] != '/'))
+        {
+            at++;
+        }
+        while (at < line.Length && line[at] is ' ' or '\t')
+        {
+            at++;
+        }
+        return at;
     }
 
     /// <summary>A parameter as asked, which <see cref="RefactoringChecks.WhyNotSignature"/> read whole before.</summary>

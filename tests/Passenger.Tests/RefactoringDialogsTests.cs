@@ -18,8 +18,9 @@ namespace Passenger.Tests;
 /// compared side by side and made to share one method; Undo takes each back whole.</summary>
 public sealed class RefactoringDialogsTests
 {
-    private const string Calc = "namespace Shop;\n\npublic static class Calc\n{\n    public static int Scale(int value, int factor, int unused) => value * factor;\n\n"
-        + "    public static int Twice(int value) => Scale(value, 2, 0);\n}\n";
+    private const string Calc = "namespace Shop;\n\npublic static class Calc\n{\n    /// <summary>A value scaled.</summary>\n    /// <param name=\"value\">What is scaled.</param>\n"
+        + "    /// <param name=\"factor\">How much.</param>\n    /// <param name=\"unused\">Nothing.</param>\n"
+        + "    public static int Scale(int value, int factor, int unused) => value * factor;\n\n    public static int Twice(int value) => Scale(value, 2, 0);\n}\n";
 
     private const string Till = "namespace Shop;\n\npublic static class Till\n{\n    public static int Total() => Calc.Scale(2, 3, 9) + Calc.Scale(4, factor: 5, unused: 1);\n}\n";
 
@@ -245,7 +246,8 @@ public sealed class RefactoringDialogsTests
     }
 
     /// <summary>Change Signature adds, removes and reorders parameters, and every call passes its arguments in the new order,
-    /// a change of texts alone that makes no Explorer row again and has the project checked no more.</summary>
+    /// the documentation's tags following, a change of texts alone that makes no Explorer row again and has the project
+    /// checked no more.</summary>
     private void ChangeSignature(MainWindow window, List<(string Title, string Text)> asked)
     {
         asked.Clear();
@@ -274,8 +276,11 @@ public sealed class RefactoringDialogsTests
         Assert.Equal(string.Empty, dialog.Problem);
         FilesFollowed.Check(window, "Change Signature", [PathOf("Calc.cs"), PathOf("Till.cs")], () => Next(dialog), textsAlone: true);
 
+        // The documentation's tags follow: in the new order, the one removed gone, the one added there to fill in.
         string calc = Calc.Replace("Scale(int value, int factor, int unused)", "Scale(int factor, int value, int offset)", StringComparison.Ordinal)
-            .Replace("Scale(value, 2, 0)", "Scale(2, value, 0)", StringComparison.Ordinal);
+            .Replace("Scale(value, 2, 0)", "Scale(2, value, 0)", StringComparison.Ordinal)
+            .Replace("    /// <param name=\"value\">What is scaled.</param>\n    /// <param name=\"factor\">How much.</param>\n    /// <param name=\"unused\">Nothing.</param>\n",
+                "    /// <param name=\"factor\">How much.</param>\n    /// <param name=\"value\">What is scaled.</param>\n    /// <param name=\"offset\"></param>\n", StringComparison.Ordinal);
         string till = Till.Replace("Calc.Scale(2, 3, 9) + Calc.Scale(4, factor: 5, unused: 1)", "Calc.Scale(3, 2, 0) + Calc.Scale(factor: 5, 4, 0)", StringComparison.Ordinal);
         Assert.Equal(calc, window.EditorArea.Active?.Text.Snapshot.ToString());
         Assert.Equal(till, File.ReadAllText(PathOf("Till.cs")));
