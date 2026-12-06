@@ -611,6 +611,8 @@ public sealed partial class CodeEditor
         }
         // The rows span the new width, and those come into view are drawn with this frame, not the next.
         rowsStale = true;
+        // The bars measured at arrange took the size before it: Bounds is set only once arranged.
+        UpdateScrollBars();
         PrepareFrame();
     }
 
