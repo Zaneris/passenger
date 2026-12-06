@@ -1018,7 +1018,7 @@ public sealed class GodotScriptAdapter : InProcessAdapter
     {
         try
         {
-            return await answer.WaitAsync(Waits.Of(LiveTree.LiveApp.AnswerLimit));
+            return await answer.WaitAsync(LiveTree.LiveApp.AnswerLimit);
         }
         catch (TimeoutException)
         {

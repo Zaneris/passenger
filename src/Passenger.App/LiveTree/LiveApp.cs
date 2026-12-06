@@ -739,8 +739,9 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
         }
     }
 
-    /// <summary>How long the app may take to answer: its UI thread busy, or the app paused under the debugger.</summary>
-    public static readonly TimeSpan AnswerLimit = TimeSpan.FromSeconds(10);
+    /// <summary>How long the app may take to answer (its UI thread busy, or the app paused under the debugger): a developer
+    /// machine's 10 s, made as much longer as the machine's waits are (<see cref="Waits.Of"/>) here alone.</summary>
+    public static TimeSpan AnswerLimit => Waits.Of(TimeSpan.FromSeconds(10));
 
     /// <summary>What a question the app left unanswered past <see cref="AnswerLimit"/> fails with.</summary>
     public static Words NotAnswered(string app) => LiveTreeWords.NotAnswered(app, Durations.Words(AnswerLimit));

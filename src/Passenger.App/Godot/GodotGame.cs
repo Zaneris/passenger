@@ -895,7 +895,7 @@ public sealed class GodotGame : ILiveGame, ILiveTreeValues, IGodotValues, IDispo
         {
             throw new LiveAppException(GodotWording.PausedBeforeHelper(Name));
         }
-        TimeSpan limit = Waits.Of(AnswerLimit);
+        TimeSpan limit = AnswerLimit;
         AgentAsking? asking = Asking.Value;
         Mcp.AgentCall.Say($"Waiting for {Name} to run its loop, before which Passenger's helper cannot come into its tree");
         Task beat = nextBeat.Task;
@@ -989,7 +989,7 @@ public sealed class GodotGame : ILiveGame, ILiveTreeValues, IGodotValues, IDispo
     private async Task<T> Answer<T>(Task<T> asked, int stopsWhenSent, Words? what = null)
     {
         long since = System.Diagnostics.Stopwatch.GetTimestamp();
-        TimeSpan limit = Waits.Of(AnswerLimit);
+        TimeSpan limit = AnswerLimit;
         AgentAsking? asking = Asking.Value;
         string with = what is null ? "false" : "true";
         Words asked2 = what ?? Words.Verbatim(string.Empty);
