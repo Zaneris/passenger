@@ -455,8 +455,7 @@ public sealed partial class CodeEditor
     {
         x += metrics.CharWidth;
         TextLine label = PlaceholderLabel(region);
-        Rect chip = new(x, y + 2, ChipWidth(region), metrics.LineHeight - 4);
-        context.FillRectangle(palette.InlayHintBack, chip, 3);
+        Rect chip = DrawChip(context, x, ChipWidth(region), y);
         label.Draw(context, new Point(x + metrics.CharWidth / 2, y + (metrics.LineHeight - label.Height) / 2));
         return chip;
     }

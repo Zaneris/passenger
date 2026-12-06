@@ -359,17 +359,33 @@ public sealed partial class CodeEditor
             double top = y + (metrics.LineHeight - text.Height) / 2;
             if (ground)
             {
-                context.FillRectangle(palette.ErrorGround, new Rect(x - metrics.CharWidth / 2, y + 1, text.WidthIncludingTrailingWhitespace + metrics.CharWidth, metrics.LineHeight - 2), 3);
+                context.FillRectangle(palette.ErrorGround, new Rect(x - metrics.CharWidth / 2, y + 1, text.WidthIncludingTrailingWhitespace + metrics.CharWidth, metrics.LineHeight - 2), ChipRadius);
             }
             else if (chip)
             {
-                context.FillRectangle(palette.InlayHintBack, new Rect(x - metrics.CharWidth / 2, y + 2, text.WidthIncludingTrailingWhitespace + metrics.CharWidth, metrics.LineHeight - 4), 3);
+                DrawChip(context, x - metrics.CharWidth / 2, text.WidthIncludingTrailingWhitespace + metrics.CharWidth, y);
             }
             text.Draw(context, new Point(x, top));
             slot.Annotations.Add((annotation, new Rect(x - metrics.CharWidth / 2, (slot.Row * metrics.LineHeight) + y, text.WidthIncludingTrailingWhitespace + metrics.CharWidth, metrics.LineHeight)));
             x += text.WidthIncludingTrailingWhitespace + metrics.CharWidth * 2;
         }
     }
+
+    /// <summary>The chip words beside the code stand on (an inlay hint, a folded region's placeholder, an annotation of the
+    /// chip's look), one shape for each: from <paramref name="left"/>, <paramref name="width"/> wide, within the row whose
+    /// top is <paramref name="y"/>. Its box, which a click on it is read against.</summary>
+    private Rect DrawChip(DrawingContext context, double left, double width, double y)
+    {
+        Rect chip = new(left, y + ChipInset, width, metrics.LineHeight - (2 * ChipInset));
+        context.FillRectangle(palette.InlayHintBack, chip, ChipRadius);
+        return chip;
+    }
+
+    /// <summary>How far a chip stands in from its row's top and bottom.</summary>
+    private const double ChipInset = 2;
+
+    /// <summary>How round a chip's corners are, and those of a ground drawn under words beside the code.</summary>
+    private const float ChipRadius = 3;
 
     /// <summary>An annotation's words, formatted in its look: a chip's upright in a folded placeholder's colour, an error's
     /// and a changed value's in their own.</summary>

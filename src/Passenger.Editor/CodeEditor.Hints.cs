@@ -607,8 +607,7 @@ public sealed partial class CodeEditor
         }
         double pad = metrics.CharWidth / 2;
         double start = x + (gap.PadLeft ? pad : 0);
-        Rect chip = new(start, y + 2, gap.Label.WidthIncludingTrailingWhitespace + pad, metrics.LineHeight - 4);
-        context.FillRectangle(palette.InlayHintBack, chip, 3);
+        DrawChip(context, start, gap.Label.WidthIncludingTrailingWhitespace + pad, y);
         gap.Label.Draw(context, new Point(start + pad / 2, y + (metrics.LineHeight - gap.Label.Height) / 2));
     }
 
