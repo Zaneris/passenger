@@ -1581,6 +1581,10 @@ The databases its files name</value>
     <value>This run started with recording off in Settings, so it records nothing: Restart to Record starts it again, recording</value>
     <comment>Why a run records nothing where Settings (Debugger | Record calls) was off as it started (the recorder loads only as a program starts); Restart to Record is the action's title.</comment>
   </data>
+  <data name="StartedUnrecordedAsked" xml:space="preserve">
+    <value>The agent that started this run asked for no recording, so it records nothing: Restart to Record starts it again, recording</value>
+    <comment>Why a run records nothing where the AI agent that started it, through Passenger's MCP server, asked for no recording, whatever Settings (Debugger | Record calls) says (the recorder loads only as a program starts); Restart to Record is the action's title.</comment>
+  </data>
   <data name="RecordsAlready" xml:space="preserve">
     <value>This run records its calls already</value>
     <comment>Restart to Record where the program debugged records its calls already.</comment>

@@ -377,14 +377,15 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
             && Listed(listed, 6) is { } waiting && waiting.TryGetProperty("waitsFor", out JsonElement waits) && waits.GetString() == "Program.cs:5",
             $"debug_state listed the temporary breakpoint and the one waiting for Program.cs:5 as {listed}");
 
-        // Started recording nothing, for this start alone: its stop tells of no recording, and a step back says why.
+        // Started recording nothing, for this start alone: its stop tells of none, a step back that its start asked so (#2687).
         JsonElement stop = await Call(client, McpTools.DebugStart, new() { ["record"] = false });
         Assert.Equal(("Program.cs:4:5", "1"), (stop.GetProperty("location").GetString(), Local(stop, "i")));
         Assert.True(stop.GetProperty("elapsed").GetString() is { } began && began.StartsWith("ran ", StringComparison.Ordinal) && began.Contains(" since debugging began", StringComparison.Ordinal),
             $"The first stop said the program ran \"{stop.GetProperty("elapsed").GetString()}\", where it says how long the program ran of its own since debugging began");
         CallToolResult unrecorded = await Result(client, McpTools.DebugStep, new() { ["kind"] = "back" });
-        Assert.True(!stop.TryGetProperty("recording", out _) && unrecorded.IsError == true && Text(unrecorded).Contains(Refusals.StartedUnrecorded.English, StringComparison.Ordinal),
-            $"debug_start with record false answered {stop} and a step back {Text(unrecorded)}, where the program records nothing and the step back says so");
+        Assert.True(!stop.TryGetProperty("recording", out _) && unrecorded.IsError == true && Text(unrecorded).Contains(Refusals.StartedUnrecordedAsked.English, StringComparison.Ordinal)
+            && !Text(unrecorded).Contains(Refusals.StartedUnrecorded.English, StringComparison.Ordinal),
+            $"debug_start with record false answered {stop} and a step back {Text(unrecorded)}, where the program records nothing and the step back says its start asked for no recording");
         JsonElement modules = await Call(client, McpTools.DebugState, new() { ["of"] = "modules" });
         JsonElement first = modules.EnumerateArray().First();
         Assert.True(first.GetProperty("name").GetString() == "Sum.dll" && first.GetProperty("userCode").GetBoolean() && first.GetProperty("symbols").GetString() == "Loaded"

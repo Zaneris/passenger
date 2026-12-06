@@ -1972,6 +1972,11 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">Esta ejecución empezó con la grabación desactivada en Configuración, así que no graba nada: Reiniciar para grabar la vuelve a iniciar grabando</target>
         <note>Why a run records nothing where Settings (Debugger | Record calls) was off as it started (the recorder loads only as a program starts); Restart to Record is the action's title.</note>
       </trans-unit>
+      <trans-unit id="StartedUnrecordedAsked">
+        <source>The agent that started this run asked for no recording, so it records nothing: Restart to Record starts it again, recording</source>
+        <target state="translated" state-qualifier="leveraged-mt">El agente que inició esta ejecución pidió no grabar, así que no graba nada: Reiniciar para grabar la vuelve a iniciar grabando</target>
+        <note>Why a run records nothing where the AI agent that started it, through Passenger's MCP server, asked for no recording, whatever Settings (Debugger | Record calls) says (the recorder loads only as a program starts); Restart to Record is the action's title.</note>
+      </trans-unit>
       <trans-unit id="RecordsAlready">
         <source>This run records its calls already</source>
         <target state="translated" state-qualifier="leveraged-mt">Esta ejecución ya graba sus llamadas</target>

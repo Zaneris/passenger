@@ -1972,6 +1972,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">此次运行启动时“设置”中的记录处于关闭状态，因此不会记录任何内容：“重新启动以记录”会重新启动它并进行记录</target>
         <note>Why a run records nothing where Settings (Debugger | Record calls) was off as it started (the recorder loads only as a program starts); Restart to Record is the action's title.</note>
       </trans-unit>
+      <trans-unit id="StartedUnrecordedAsked">
+        <source>The agent that started this run asked for no recording, so it records nothing: Restart to Record starts it again, recording</source>
+        <target state="translated" state-qualifier="leveraged-mt">启动此次运行的代理要求不记录，因此不会记录任何内容：“重新启动以记录”会重新启动它并进行记录</target>
+        <note>Why a run records nothing where the AI agent that started it, through Passenger's MCP server, asked for no recording, whatever Settings (Debugger | Record calls) says (the recorder loads only as a program starts); Restart to Record is the action's title.</note>
+      </trans-unit>
       <trans-unit id="RecordsAlready">
         <source>This run records its calls already</source>
         <target state="translated" state-qualifier="leveraged-mt">此次运行已在记录其调用</target>

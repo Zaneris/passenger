@@ -854,6 +854,23 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.True(window.Perform(AppActions.ShowDebugTimeline), $"Timeline did not show: {Ui.Said(window)}");
         Ui.WaitFor(() => debug.Moments.Count == 0, () => $"the ended program's Timeline to list nothing, where it lists {debug.Moments.Count}");
         SaysNothingDebuggedOnce(window, "brought by Show Timeline once the program ended");
+        // A run whose start asked for no recording, as an agent's may: Step Back and the Timeline say so, never Settings (#2687).
+        window.DebugSelected(record: false);
+        WaitDebugging(window, () => window.Debugger.Session is { State: DebugState.Paused } && debug.Frames.Count > 0, "the stop of a run started asking for no recording");
+        Assert.True(window.Perform(AppActions.ShowDebugTimeline), $"Timeline did not show: {Ui.Said(window)}");
+        EmptyState? unrecordedSaid = null;
+        Ui.WaitFor(() => (unrecordedSaid = view.GetVisualDescendants().OfType<EmptyState>().FirstOrDefault(e => e.IsEffectivelyVisible && e.Offered is not null)) is not null,
+            () => $"the Timeline to say why the run records nothing, where the run {(window.Debugger.Session?.RecordsFromStart == true ? "records" : "records nothing")} "
+                + $"stopped at line {debug.Frames.FirstOrDefault()?.Line}");
+        Assert.True(window.Settings.RecordCalls && window.Debugger.Session is { RecordsFromStart: false }
+            && window.Actions.WhyNot(AppActions.StepBack, window.Actions.Context())?.Shown == Refusals.StartedUnrecordedAsked.Shown
+            && unrecordedSaid!.Text == Refusals.StartedUnrecordedAsked.Shown && unrecordedSaid.Offered?.StartsWith(ActionTitles.RestartToRecord.Shown, StringComparison.Ordinal) == true,
+            $"A run started asking for no recording, {(window.Debugger.Session?.RecordsFromStart == true ? "recording all the same" : "recording nothing")}, Settings "
+            + $"{(window.Settings.RecordCalls ? "recording" : "not recording")}, greys Step Back saying "
+            + $"{window.Actions.WhyNot(AppActions.StepBack, window.Actions.Context())?.Shown ?? "nothing"} and its Timeline says {unrecordedSaid.Text} offering {unrecordedSaid.Offered}, "
+            + "where both say its start asked for no recording and the Timeline offers Restart to Record");
+        Ui.Run(window, AppActions.Stop);
+        WaitDebugging(window, () => !window.Debugger.IsDebugging, "the run started asking for no recording to stop");
         window.Close();
 
         // An action's step through the recording, read once the window settled after it: its moment's words and line (#2689).
@@ -1315,6 +1332,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
                 Assert.True(Thrown(editor) is (16, "InvalidOperationException (thrown, caught in lambda in top-level statements)")
                     && window.Debugger.Stop?.Exception == $"InvalidOperationException: {(recorded ? unread : "on a pool thread")}",
                     $"The first stop, {run}, was {Thrown(editor)?.ToString() ?? "none"} saying {window.Debugger.Stop?.Exception}, {Debugged(window)}, where the pool thread's catch takes what Asked threw at line 17");
+                // Started with recording off in Settings, Step Back greys saying so (#2687).
+                Assert.True(recorded || window.Actions.WhyNot(AppActions.StepBack, window.Actions.Context())?.Shown == Refusals.StartedUnrecorded.Shown,
+                    $"Step Back, {run} with recording off in Settings, greys saying {window.Actions.WhyNot(AppActions.StepBack, window.Actions.Context())?.Shown ?? "nothing"}, where it says Settings had recording off");
                 if (recorded)
                 {
                     Ui.WaitFor(() => Row(window, DapRows.Exception) is not null, "$exception's row at the stop");

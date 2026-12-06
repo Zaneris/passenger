@@ -713,7 +713,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
                 : ToolWindowWords.NoCallsOf(subject.Said)
                 : model.Moments.Count > 0 ? ToolWindowWords.NoMomentFits : model.TimelineEmpty();
             noMoments.Say(why);
-            if (why == Refusals.StartedUnrecorded)
+            if (why == Refusals.StartedUnrecorded || why == Refusals.StartedUnrecordedAsked)
             {
                 noMoments.Offer(AppActions.RestartToRecord, ActionTitles.RestartToRecord);
             }

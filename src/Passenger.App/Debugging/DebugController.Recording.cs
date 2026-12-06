@@ -145,12 +145,17 @@ public sealed partial class DebugController
         }
     }
 
-    /// <summary>A session as it begins records where its start does (<see cref="RecordsStarts"/>).</summary>
+    /// <summary>A session as it begins records where its start does (<see cref="RecordsStarts"/>), else keeps why it does not:
+    /// Settings' recording off, or its start's asking for none.</summary>
     private void RecordFromStart(DebugSession session)
     {
         if (RecordsStarts && session.Engine == DebugEngine.Managed)
         {
             Send(session.RecordAsync(true, CallsASecond));
+        }
+        else if (startsRecording == false)
+        {
+            session.StartedUnrecorded = Refusals.StartedUnrecordedAsked;
         }
     }
 
@@ -329,7 +334,7 @@ public sealed partial class DebugController
     /// stop on an exception, a program that records nothing, none of its throw recorded once read, or, from the live stop,
     /// the throw's one the stop itself stands at; null where it goes.</summary>
     private Words? WhyNotStepBackToThrow(bool call) => NotPaused() ?? (Session!.StopReason != StopReasons.Exception ? Refusals.NotOnException
-        : Session.RecordsNothing ?? (!Session.RecordsFromStart ? Refusals.StartedUnrecorded
+        : Session.RecordsNothing ?? (!Session.RecordsFromStart ? Session.StartedUnrecorded
         : ReadAtStop is { } read && MomentSteps.Throw(read.Moments) is null ? Refusals.ThrowUnrecorded
         : call && ReadAtStop is { } whole && MomentSteps.Throw(whole.Moments) is (_, null) ? Refusals.NoCallHolding
         : !call && MomentShown is null && Throw is { AtStop: true } ? Refusals.ThrownAtStop
@@ -382,7 +387,7 @@ public sealed partial class DebugController
     /// <summary>Why a step back goes nowhere now (a program started recording nothing has recorded nothing; once the
     /// timeline is read, nothing it keeps is one the step goes to); null where it goes.</summary>
     private Words? WhyNotStepBack() => NotPaused() ?? (Session!.RecordsNothing is { } unrecordable ? unrecordable
-        : !Session.RecordsFromStart ? Refusals.StartedUnrecorded
+        : !Session.RecordsFromStart ? Session.StartedUnrecorded
         : !Session.HasRecorded ? Refusals.NothingRecorded
         : ReadAtStop is { Moments.Count: 0 } && RecordsCalls ? null
         : ReadAtStop is { } read ? Nowhere(read, MomentStep.Back)

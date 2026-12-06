@@ -1265,6 +1265,10 @@ public sealed class DebugSession
     /// records its calls.</summary>
     public bool RecordsFromStart { get; private set; }
 
+    /// <summary>Why the run records nothing from its start where it does not (<see cref="RecordsFromStart"/>): Settings had
+    /// recording off as it started, unless its start asked for none (<see cref="DebugController.StartingAsync"/>).</summary>
+    public Words StartedUnrecorded { get; set; } = Refusals.StartedUnrecorded;
+
     /// <summary>Why a program started to record records nothing: shared memory had no room for the region Passenger makes one
     /// held for the debugger (<see cref="RecorderRoom"/>), or as its debugger said once it read the recording (its runtime
     /// did not load the recorder, this Passenger carries none); null otherwise.</summary>

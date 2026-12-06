@@ -1972,6 +1972,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਰਨ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਰਿਕਾਰਡਿੰਗ ਬੰਦ ਹੁੰਦਿਆਂ ਸ਼ੁਰੂ ਹੋਇਆ, ਇਸ ਲਈ ਇਹ ਕੁਝ ਰਿਕਾਰਡ ਨਹੀਂ ਕਰਦਾ: ਰਿਕਾਰਡ ਕਰਨ ਲਈ ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ ਇਸਨੂੰ ਰਿਕਾਰਡ ਕਰਦੇ ਹੋਏ ਮੁੜ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ</target>
         <note>Why a run records nothing where Settings (Debugger | Record calls) was off as it started (the recorder loads only as a program starts); Restart to Record is the action's title.</note>
       </trans-unit>
+      <trans-unit id="StartedUnrecordedAsked">
+        <source>The agent that started this run asked for no recording, so it records nothing: Restart to Record starts it again, recording</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਰਨ ਨੂੰ ਸ਼ੁਰੂ ਕਰਨ ਵਾਲੇ ਏਜੰਟ ਨੇ ਰਿਕਾਰਡਿੰਗ ਨਹੀਂ ਮੰਗੀ, ਇਸ ਲਈ ਇਹ ਕੁਝ ਰਿਕਾਰਡ ਨਹੀਂ ਕਰਦਾ: ਰਿਕਾਰਡ ਕਰਨ ਲਈ ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ ਇਸਨੂੰ ਰਿਕਾਰਡ ਕਰਦੇ ਹੋਏ ਮੁੜ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ</target>
+        <note>Why a run records nothing where the AI agent that started it, through Passenger's MCP server, asked for no recording, whatever Settings (Debugger | Record calls) says (the recorder loads only as a program starts); Restart to Record is the action's title.</note>
+      </trans-unit>
       <trans-unit id="RecordsAlready">
         <source>This run records its calls already</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਰਨ ਪਹਿਲਾਂ ਹੀ ਆਪਣੀਆਂ ਕਾਲਾਂ ਰਿਕਾਰਡ ਕਰ ਰਿਹਾ ਹੈ</target>

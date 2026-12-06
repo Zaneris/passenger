@@ -1972,6 +1972,11 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">यह रन सेटिंग्स में रिकॉर्डिंग बंद रहते शुरू हुआ, इसलिए यह कुछ रिकॉर्ड नहीं करता: रिकॉर्ड करने के लिए फिर से शुरू करें इसे रिकॉर्ड करते हुए फिर से शुरू करता है</target>
         <note>Why a run records nothing where Settings (Debugger | Record calls) was off as it started (the recorder loads only as a program starts); Restart to Record is the action's title.</note>
       </trans-unit>
+      <trans-unit id="StartedUnrecordedAsked">
+        <source>The agent that started this run asked for no recording, so it records nothing: Restart to Record starts it again, recording</source>
+        <target state="translated" state-qualifier="leveraged-mt">इस रन को शुरू करने वाले एजेंट ने रिकॉर्डिंग नहीं माँगी, इसलिए यह कुछ रिकॉर्ड नहीं करता: रिकॉर्ड करने के लिए फिर से शुरू करें इसे रिकॉर्ड करते हुए फिर से शुरू करता है</target>
+        <note>Why a run records nothing where the AI agent that started it, through Passenger's MCP server, asked for no recording, whatever Settings (Debugger | Record calls) says (the recorder loads only as a program starts); Restart to Record is the action's title.</note>
+      </trans-unit>
       <trans-unit id="RecordsAlready">
         <source>This run records its calls already</source>
         <target state="translated" state-qualifier="leveraged-mt">यह रन पहले से अपनी कॉल रिकॉर्ड कर रहा है</target>
