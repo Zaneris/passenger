@@ -429,10 +429,14 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
             justMyCode.IsChecked = model.ShowsJustMyCode;
         };
 
-        // Beside the tabs on one line, the steps through code, then through time, then Evaluate, Just My Code apart at the end.
+        // Beside the tabs on one line: the steps through code, then through time, Evaluate, Just My Code apart at the end.
+        Button more = null!;
+        more = ToolButtons.Of(IconKeys.More, ToolWindowWords.More,
+            () => ToolColumn.ShowMore(more, Steps.GoneWhole.OfType<Button>().Where(tool => tool.IsVisible), PlacementMode.BottomEdgeAlignedRight));
         steps = new ShrinkingRow
         {
             Spacing = Gaps.Hair,
+            Lister = more,
             Children =
             {
                 new Border { Width = 12 },
@@ -460,11 +464,11 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
                 model.Overlays,
                 model.GameAudio,
             ]);
-        foreach (Control going in steps.Children.Skip(5))
+        // Short of room, all after Step Over give way from the end back to More before the row goes under the tabs.
+        foreach (Control going in steps.Children.Skip(2))
         {
             ShrinkingRow.SetGoesWhole(going, true);
         }
-        ShrinkingRow.SetGoesWhole(tools[AppActions.SmartStepInto], true);
         ToolFlow.SetFills(steps, new ToolLayout.Fills(0));
         ToolFlow top = new() { Margin = new Thickness(Gaps.Small, Gaps.Hair), Spacing = Gaps.Hair, Children = { tabs, steps } };
         Border topBar = ToolBars.Top(top);
@@ -972,24 +976,27 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     /// <summary>The width from which the Timeline stands beside the values in a tab too short for its rows under them.</summary>
     private const double TimelineBesideShort = 760;
 
-    /// <summary>The Timeline beside the frames and values where the tab is wide, as a docked window's few rows of height
-    /// leave a call's rows no room under the values, and where it is fairly narrow but too short for a row under them (a
-    /// 1000 by 700 window's); under them where it is narrow (a place beside another in the least window), as its columns need the width, giving way
-    /// down to its bar to the room a stop's values need (<see cref="ValuesKept"/>) until the person moves the divider; none
-    /// where the program neither records nor recorded.</summary>
+    /// <summary>The Timeline beside the frames and values where the tab is wide, or fairly narrow but too short for a row
+    /// under them (a 1000 by 700 window's); under them where it is narrow, as its columns need the width, giving way down to
+    /// its bar to the room a stop's values need (<see cref="ValuesKept"/>), and its bar too where that leaves them fewer than
+    /// <see cref="ValuesLeast"/> rows unless it was asked for, until the person moves the divider; none where the program
+    /// neither records nor recorded.</summary>
     private void LaysTimeline()
     {
         // Each by its least as its style sets it, never as a short row last laid it out.
         double bar = timelineBar.MinHeight;
-        double stop = evaluate.MinHeight + evaluate.Margin.Top + evaluate.Margin.Bottom + ValuesKept * ListRow.Height;
+        double field = evaluate.MinHeight + evaluate.Margin.Top + evaluate.Margin.Bottom;
+        double stop = field + ValuesKept * ListRow.Height;
         double room = framesColumn.Bounds.Height - TimelineDivider;
         // Under the values where the tab is narrow, but beside them where under them it would have room for no row.
         double wide = debugger?.Bounds.Width ?? 0;
-        framesColumn.SetPresentation(stack: debugger is null || wide < TimelineBeside && (wide < TimelineBesideShort || room - stop - bar >= 2 * ListRow.Height),
-            onlyFirst: !model.HasTimeline);
-        framesColumn.SecondLeastHigh = bar;
+        bool under = debugger is null || wide < TimelineBeside && (wide < TimelineBesideShort || room - stop - bar >= 2 * ListRow.Height);
+        framesColumn.SetPresentation(stack: under, onlyFirst: !model.HasTimeline);
+        // Too short for its bar and the values' least, the Timeline gives up its bar too, its divider at the foot to drag up.
+        bool barless = under && !model.TimelineAsked && room - bar < field + ValuesLeast * ListRow.Height;
+        framesColumn.SecondLeastHigh = barless ? 0 : bar;
         // Short of room for a call's titles and a row under its bar, the Timeline keeps its bar alone, never part of a row.
-        framesColumn.FirstKeptHigh = room - stop - bar < 2 * ListRow.Height ? Math.Max(0, room - bar) : stop;
+        framesColumn.FirstKeptHigh = barless ? Math.Max(0, room) : room - stop - bar < 2 * ListRow.Height ? Math.Max(0, room - bar) : stop;
     }
 
     /// <summary>The height of the divider's row between the Timeline and the frames and values.</summary>
@@ -997,6 +1004,10 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
 
     /// <summary>How many of a stop's values Variables keeps in sight under the Timeline, which gives way to them.</summary>
     public const int ValuesKept = 5;
+
+    /// <summary>The fewest of a stop's values Variables keeps in sight with the Timeline's bar under it; with less room the
+    /// Timeline gives up its bar too, unless it was asked for.</summary>
+    public const int ValuesLeast = 2;
 
     /// <summary>The frames and values, and the Timeline under them or beside them, and its divider.</summary>
     public PaneSplit TimelineSplit => framesColumn;

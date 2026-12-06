@@ -972,10 +972,39 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         code.GoTo(new TextPosition(13, 4));
         Ui.WaitFor(() => Calls().Count == 1 && view.TimelineWords == "1 call of Main",
             () => $"This Method at the program's statements to list Main's one call, where it lists {string.Join(", ", Calls().Select(c => c.Moment.Said.Format))} under {view.TimelineWords}");
-        // A getter the serializer read and a lambda LINQ ran stand where Main called the library, or say its line is unknown (#2683).
+        // Stopped again once the serializer read the record.
         window.Debugger.Breakpoints.Toggle(Program, 18);
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == 19, "the stop after the serializer read the record");
+        // Cubicle's short Debug window at 960 by 880 shows a frame and two values, its steps on the tabs' line, the Timeline's bar given up (#2686).
+        Passenger.App.Docking.DockLayout own = window.DockHost.Capture();
+        AppSettings before = window.Settings;
+        (double, double) size = (window.Width, window.Height);
+        try
+        {
+            window.ApplySettings(window.Settings with { Look = SourcedTheme.BuiltIn("Cubicle") });
+            (window.Width, window.Height) = (MainWindow.SmallestWidth, 880);
+            Assert.True(window.Perform(AppActions.RestoreDefaultLayout), $"Restore Default Layout did not run: {Ui.Said(window)}");
+            window.DockHost.Show(ToolWindowIds.Debug);
+            Ui.Settle();
+            Panel tools = (Panel)view.Steps.Parent!;
+            ListBox frameList = view.GetVisualDescendants().OfType<TreeList>().Single(list => list.ItemsSource == debug.FrameRows);
+            Assert.True(tools.Children.All(c => c.Bounds.Y == 0) && !ShrinkingRow.HasGone(view.Steps.Children[1]) && view.Steps.GoneWhole.Count > 0
+                && view.Steps.Lister is { IsEffectivelyVisible: true, Bounds.Width: > 0 }
+                && frameList.Bounds.Height >= ListRow.Height && view.VariablesList.Bounds.Height >= DebugView.ValuesLeast * ListRow.Height,
+                $"In Cubicle's layout at {window.Bounds.Width} by {window.Bounds.Height} the Debug window's tools stand {(tools.Children.All(c => c.Bounds.Y == 0) ? "on one line" : "on two lines")}, "
+                + $"{view.Steps.GoneWhole.Count} of its steps behind More {(view.Steps.Lister?.IsEffectivelyVisible == true ? "shown" : "hidden")}, its frames {frameList.Bounds.Height} high "
+                + $"and its values {view.VariablesList.Bounds.Height} high, where the tools keep one line, Step Over shown and the rest behind More, and a frame and "
+                + $"{DebugView.ValuesLeast} values stand in sight");
+        }
+        finally
+        {
+            window.ApplySettings(before);
+            window.DockHost.Apply(own);
+            (window.Width, window.Height) = size;
+            Ui.Settle();
+        }
+        // A getter the serializer read and a lambda LINQ ran stand where Main called the library, or say its line is unknown (#2683).
         bool framesRead = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64;
         foreach ((string returned, int line) in new[] { ("Days returned 2", 18), ("returned 4", 17) })
         {

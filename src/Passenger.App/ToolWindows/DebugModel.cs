@@ -408,7 +408,10 @@ public sealed class DebugModel
     /// <summary>Whether the chosen program records or recorded, so the Debugger tab has its Timeline pane.</summary>
     public bool HasRecorded { get; private set; }
 
-    /// <summary>Whether the Timeline pane was asked for by its action, so it stands where nothing is recorded too.</summary>
+    /// <summary>Whether the Timeline pane was asked for by its action, so it stands where nothing is recorded too, and keeps its
+    /// bar however short the tab.</summary>
+    public bool TimelineAsked => timelineAsked;
+
     private bool timelineAsked;
 
     /// <summary>Whether the Debugger tab has its Timeline pane: while Settings records calls and a program is chosen, the

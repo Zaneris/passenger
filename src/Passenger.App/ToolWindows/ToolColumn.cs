@@ -24,7 +24,7 @@ public sealed class ToolColumn : Panel
     public ToolColumn()
     {
         ClipToBounds = true;
-        more = ToolButtons.Of(IconKeys.More, ToolWindowWords.More, ShowMore);
+        more = ToolButtons.Of(IconKeys.More, ToolWindowWords.More, () => ShowMore(More, Overflowing, PlacementMode.RightEdgeAlignedTop));
         Children.Add(more);
     }
 
@@ -84,11 +84,13 @@ public sealed class ToolColumn : Panel
     private static Rect Centred(Control child, double y, double width) =>
         new((width - child.DesiredSize.Width) / 2, y, child.DesiredSize.Width, child.DesiredSize.Height);
 
-    /// <summary>More's menu: each button the column has no room for, by its tip, doing what a press of it does.</summary>
-    private void ShowMore()
+    /// <summary>A More button's menu, every toolbar's one way of reaching its buttons with no room (this column's, a row's
+    /// gone whole): each button by its tip, doing what a press of it does, a toggle checked as it is, opened at
+    /// <paramref name="more"/>.</summary>
+    public static void ShowMore(Control more, IEnumerable<Button> overflowing, PlacementMode placement)
     {
-        ContextMenu menu = new() { Placement = PlacementMode.RightEdgeAlignedTop };
-        foreach (Button button in Overflowing)
+        ContextMenu menu = new() { Placement = placement };
+        foreach (Button button in overflowing)
         {
             // Named as a screen reader names the button, its action's keys in the menu's column; greyed, its tip says why.
             Words name = ShownWords.Of(button, AutomationProperties.NameProperty) ?? ShownWords.Of(button, ToolTip.TipProperty)

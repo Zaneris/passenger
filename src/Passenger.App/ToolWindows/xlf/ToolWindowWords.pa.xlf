@@ -105,7 +105,7 @@
       <trans-unit id="More">
         <source>More</source>
         <target state="translated" state-qualifier="leveraged-mt">ਹੋਰ</target>
-        <note>The tip of the button at the foot of a tool window's toolbar down its left, listing the buttons it has no room for.</note>
+        <note>The tip of the button listing the buttons a tool window's toolbar has no room for: at the foot of its toolbar down its left, or at the end of a row of its tools (the Debug window's steps).</note>
       </trans-unit>
       <trans-unit id="CloseSession">
         <source>Close Session</source>

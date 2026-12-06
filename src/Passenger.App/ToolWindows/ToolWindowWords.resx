@@ -94,7 +94,7 @@
   </data>
   <data name="More" xml:space="preserve">
     <value>More</value>
-    <comment>The tip of the button at the foot of a tool window's toolbar down its left, listing the buttons it has no room for.</comment>
+    <comment>The tip of the button listing the buttons a tool window's toolbar has no room for: at the foot of its toolbar down its left, or at the end of a row of its tools (the Debug window's steps).</comment>
   </data>
   <data name="CloseSession" xml:space="preserve">
     <value>Close Session</value>
