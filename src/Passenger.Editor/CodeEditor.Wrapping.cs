@@ -840,10 +840,10 @@ public sealed partial class CodeEditor
     /// <summary>The graphemes' widths in the editor's font now, measured once each.</summary>
     private Advances Measures()
     {
-        double tab = metrics.CharWidth * Indent.TabWidth;
+        double tab = metrics.CharWidth * Math.Max(1, Indent.TabWidth);
         if (advances is null || advances.Tab != tab)
         {
-            advances = new Advances(Measure, tab);
+            advances = new Advances(Measure, tab, metrics.CharWidth);
         }
         return advances;
     }
@@ -883,7 +883,7 @@ public sealed partial class CodeEditor
         }
         chars.Begin(text, line);
         int firstText = 0;
-        double indent = 0;
+        Int128 indent = 0;
         while (firstText < length)
         {
             chars.Cover(firstText, firstText + 1);
@@ -892,14 +892,14 @@ public sealed partial class CodeEditor
             {
                 break;
             }
-            indent += c == '\t' ? measure.Tab : measure.Of(chars.Span(firstText, 1));
+            indent += c == '\t' ? measure.TabFrom(indent) : measure.UnitsOf(chars.Span(firstText, 1));
             firstText++;
         }
         if (firstText == length)
         {
             return null;
         }
-        double drawnIndent = indentWraps && indent <= width / 2 ? indent : 0;
+        double drawnIndent = indentWraps && ToDouble(indent) <= width / 2 ? ToDouble(indent) : 0;
         RowRule rule = new(line.Start, firstText, Fixed(width), Fixed(width - drawnIndent), measure, hints);
         rows.Clear();
         (int end, int firstReach) = RowEnd(chars, 0, rule);
@@ -912,10 +912,10 @@ public sealed partial class CodeEditor
     }
 
     /// <summary>Where a line's row from a column wraps (-1 where the line ends on it), and past what column it read, which an
-    /// edit beyond leaves it as it is: its graphemes' widths and its hints' summed exactly from its start, so it is the same
-    /// whatever came before, and past its room it ends after its last space, comma or semicolon, else before its last dot or
-    /// bracket, else before the grapheme that would not fit. Spaces never wrap: they stay at the end of their row however
-    /// far they reach, so a row starts with text.</summary>
+    /// edit beyond leaves it as it is: its graphemes' widths (a tab's to a stop from the row's start, hints left out) and
+    /// its hints' summed exactly from its start, so it is the same whatever came before, and past its room it ends after its
+    /// last space, comma or semicolon, else before its last dot or bracket, else before the grapheme that would not fit.
+    /// Spaces never wrap: they stay at the end of their row however far they reach, so a row starts with text.</summary>
     private static (int End, int Reach) RowEnd(WrapReading chars, int start, in RowRule rule)
     {
         int length = chars.Length;
@@ -928,6 +928,7 @@ public sealed partial class CodeEditor
             return plain;
         }
         Int128 x = 0;
+        Int128 drawn = 0;
         int good = -1;
         int fair = -1;
         int i = start;
@@ -954,7 +955,7 @@ public sealed partial class CodeEditor
                 hintAt = hints.ColumnOf(h, rule.LineStart);
             }
             int size = chars.Grapheme(i);
-            Int128 advance = c == '\t' ? rule.Tab
+            Int128 advance = c == '\t' ? rule.Measure.TabFrom(drawn)
                 : size == 1 && rule.Uniform >= 0 && c is >= ' ' and <= '~' ? rule.Uniform
                 : Fixed(rule.Measure.Of(chars.Span(i, size)));
             if (x + advance > room && i > start && !IsBlank(c))
@@ -962,6 +963,7 @@ public sealed partial class CodeEditor
                 return (good > start ? good : fair > start ? fair : i, i + size + 2);
             }
             x += advance;
+            drawn += advance;
             i += size;
         }
         return (-1, length + 1);
@@ -1083,8 +1085,8 @@ public sealed partial class CodeEditor
     }
 
     /// <summary>What a line's rows wrap by: where the line starts, where its text begins after its indent, the room of its
-    /// first row and of the rest, the graphemes' widths, the hints sharing the rows, and printable ASCII's one width (or
-    /// -1) and a tab's in <see cref="Unit"/>s.</summary>
+    /// first row and of the rest, the graphemes' and tabs' widths, the hints sharing the rows, and printable ASCII's one
+    /// width (or -1) in <see cref="Unit"/>s.</summary>
     private readonly struct RowRule(int lineStart, int firstText, Int128 firstRoom, Int128 room, Advances measure, RowHints hints)
     {
         public int LineStart { get; } = lineStart;
@@ -1093,8 +1095,7 @@ public sealed partial class CodeEditor
         public Int128 Room { get; } = room;
         public Advances Measure { get; } = measure;
         public RowHints Hints { get; } = hints;
-        public Int128 Uniform { get; } = double.IsNaN(measure.Uniform) ? -1 : Fixed(measure.Uniform);
-        public Int128 Tab { get; } = Fixed(measure.Tab);
+        public Int128 Uniform { get; } = measure.UniformUnits;
     }
 
     /// <summary>The line being wrapped, read from its text a window at a time, so wrapping a few of its rows reads only
