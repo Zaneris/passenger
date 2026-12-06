@@ -358,7 +358,7 @@ Projects in `src/`; `find_symbol` finds the rest from the names here. A pointer'
   variable with no getter is read only as what takes it runs. Text typed for a scene is checked by `GodotVariantText`
   and `GodotVariantBounds`, never `GodotFile`, which keeps what it doesn't know; values kept together go through
   `GodotKeeping`. Shader marks are Passenger's port of Godot's front end (`GodotShaderChecker`). The person's Godot
-  editor is asked through IDE messaging (`GodotIdeLink`), never Passenger's headless editors.
+  editor is asked through IDE messaging (`GodotIdeLink`), never Passenger's headless editors. A request of an engine's editor (`EditorPeer.AskAsync`/`RequestAsync`, `UnityMessenger.AskAsync`) takes a developer machine's limit, the link scaling it (`Waits.Of`), never its caller; a plugin's carried files are read through `PluginFiles.Carried`.
 - **Web languages.** A web server's rename keeps a stylesheet name's sigil (`CodeActions.SigilOf`). `WebLanguages`: one Node.js server per kind but GDScript's (Godot's editor over TCP, one per Godot
   project: `ServerPlace`), every per-kind switch naming each kind; a schema's file is read only through `JsonSchemas.ContentAsync` (`FoundPaths.OfFileAddress`), the JSON server fetching none itself, the YAML server's reads handed to it by Passenger's preload (`module.registerHooks`, Node.js 22.15+/23.5+, `NodeServer.PreloadNeeds`); `JsonSchemas` and `PageStylesheets` reach the web
   only while Settings allows; a page's `<base href>` says nothing of the app's mount, so a link is the browser's address
