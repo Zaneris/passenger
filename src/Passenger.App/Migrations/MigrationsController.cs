@@ -282,14 +282,15 @@ public sealed partial class MigrationsController(MigrationsParts parts)
     private EfEnvironment EnvironmentOf(ProjectModel startup) =>
         parts.Session().MigrationEnvironments.Of(startup) is { } chosen ? new EfEnvironment(chosen) : DefaultOf(startup);
 
-    /// <summary>The environment a startup project runs in where none is chosen, as its run does: the one its run configuration
-    /// names, else the one Passenger's own environment names (which a run inherits), else Development, as dotnet ef takes it.</summary>
+    /// <summary>The environment a startup project runs in where none is chosen, as its run does (<see cref="AspNetCoreVariables.RunEnvironment"/>):
+    /// its run configuration's, else Passenger's own, else Development, as dotnet ef takes it.</summary>
     private EfEnvironment DefaultOf(ProjectModel startup) =>
-        RunsOf(startup) is { } runs && AspNetCoreVariables.EnvironmentOf(runs.Environment.GetValueOrDefault, string.Empty) is { Length: > 0 } configured
-            ? new EfEnvironment(configured, MigrationsWords.RunConfigurationsNote)
-            : AspNetCoreVariables.EnvironmentOf(System.Environment.GetEnvironmentVariable, string.Empty) is { Length: > 0 } inherited
-            ? new EfEnvironment(inherited, MigrationsWords.PassengersOwnNote)
-            : new EfEnvironment("Development", MigrationsWords.DefaultNote);
+        AspNetCoreVariables.RunEnvironment(RunsOf(startup) is { } runs ? runs.Environment.GetValueOrDefault : _ => null, "Development") switch
+        {
+            (string configured, RunEnvironmentFrom.Run) => new EfEnvironment(configured, MigrationsWords.RunConfigurationsNote),
+            (string inherited, RunEnvironmentFrom.Passenger) => new EfEnvironment(inherited, MigrationsWords.PassengersOwnNote),
+            (string otherwise, _) => new EfEnvironment(otherwise, MigrationsWords.DefaultNote),
+        };
 
     /// <summary>Chooses the environment dotnet ef runs the startup project in, kept with the folder: the default's name goes
     /// back to none chosen, following the run configuration. Null once chosen, else why not, said.</summary>

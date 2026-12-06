@@ -49,6 +49,16 @@ public static class AspNetCoreVariables
         : variable(DotnetEnvironment) is { } host && !string.IsNullOrWhiteSpace(host) ? host
         : otherwise;
 
+    /// <summary>The environment a run runs in, by the one rule every reader of it asks (DB Deck, Migrations, configuration
+    /// warnings): the one its own variables name (its run configuration's, its launch profile's), else the one Passenger
+    /// was given (<paramref name="given"/>, its own variables by default), which every run inherits, else
+    /// <paramref name="otherwise"/>, the program's own default (a host's Production, dotnet ef's Development); with which
+    /// of the three named it.</summary>
+    public static (string Name, RunEnvironmentFrom From) RunEnvironment(Func<string, string?> run, string otherwise, Func<string, string?>? given = null) =>
+        EnvironmentOf(run, string.Empty) is { Length: > 0 } own ? (own, RunEnvironmentFrom.Run)
+        : EnvironmentOf(given ?? Environment.GetEnvironmentVariable, string.Empty) is { Length: > 0 } inherited ? (inherited, RunEnvironmentFrom.Passenger)
+        : (otherwise, RunEnvironmentFrom.Default);
+
     /// <summary>Whether an app serves HTTPS: Kestrel told an https address (<see cref="Urls"/>) or an HTTPS port
     /// (<see cref="HttpsPorts"/>).</summary>
     public static bool ServesHttps(IReadOnlyDictionary<string, string> variables) =>
@@ -59,6 +69,15 @@ public static class AspNetCoreVariables
 
     /// <summary>Addresses separated by ';' with each https one as http.</summary>
     public static string AsHttp(string urls) => urls.Replace("https:", "http:", StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>What named the environment a run runs in (<see cref="AspNetCoreVariables.RunEnvironment"/>): its own variables,
+/// Passenger's, which it inherits, or the program's own default.</summary>
+public enum RunEnvironmentFrom
+{
+    Run,
+    Passenger,
+    Default,
 }
 
 /// <summary>OpenTelemetry's environment variables that Passenger reads or sets in the apps it runs, each named once.</summary>

@@ -88,7 +88,7 @@ public sealed class SecretsWatch : IDisposable
             if (appHost && id is not null)
             {
                 AspireAppHostSettings host = new(project, id);
-                foreach (string environment in ConfigurationFiles.Environments(host.LaunchSettings, text))
+                foreach (string environment in ConfigurationFiles.Environments(host.LaunchSettings, text, AspireSecrets.AppHostDefault))
                 {
                     if (AspireSecrets.FileIn(id, environment) is { } aspire)
                     {

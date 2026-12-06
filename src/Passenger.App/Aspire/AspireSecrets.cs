@@ -18,9 +18,13 @@ public static partial class AspireSecrets
     public static string Root => Environment.GetEnvironmentVariable(Variable) is { Length: > 0 } given ? given
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".aspire", "secrets");
 
-    /// <summary>The environment an AppHost of another language runs in: the one its CLI profile names
-    /// (<see cref="AspireAppHosts.CliProfile"/>), else Development. Reads the disk.</summary>
-    public static string EnvironmentOf(string appHost) => AspNetCoreVariables.EnvironmentOf(AspireAppHosts.CliProfile(appHost).GetValueOrDefault, "Development");
+    /// <summary>The environment an AppHost runs in where nothing names one, as the aspire CLI runs it.</summary>
+    public const string AppHostDefault = "Development";
+
+    /// <summary>The environment an AppHost of another language runs in (<see cref="AspNetCoreVariables.RunEnvironment"/>):
+    /// the one its CLI profile names (<see cref="AspireAppHosts.CliProfile"/>), else Passenger's own, else
+    /// <see cref="AppHostDefault"/>. Reads the disk.</summary>
+    public static string EnvironmentOf(string appHost) => AspNetCoreVariables.RunEnvironment(AspireAppHosts.CliProfile(appHost).GetValueOrDefault, AppHostDefault).Name;
 
     /// <summary>The file the aspire CLI keeps an AppHost of another language's secrets of an environment in, there or not:
     /// one there under any letter case, else the environment's name as given.</summary>

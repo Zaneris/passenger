@@ -51,9 +51,10 @@ public sealed record ConfiguredCode(string Project, IReadOnlyList<ConfigurationP
     public IReadOnlyList<(ConfigurationProject Program, GivenKey Given)> Where(Func<string, string?> text, string key, bool section) =>
         [.. Given(text).Where(g => g.Given.File is not null && ConfigurationFiles.Names(g.Given, key, section))];
 
-    /// <summary>The environments the programs run in (<see cref="ConfigurationFiles.Environments"/>), each once.</summary>
+    /// <summary>The environments the programs run in (<see cref="ConfigurationFiles.Environments"/>, a host's own default
+    /// <see cref="ConfigurationFiles.HostDefault"/>), each once.</summary>
     public IReadOnlyList<string> Environments(Func<string, string?> text) =>
-        [.. Programs.SelectMany(p => ConfigurationFiles.Environments(p.LaunchSettings, text)).Distinct(StringComparer.OrdinalIgnoreCase)];
+        [.. Programs.SelectMany(p => ConfigurationFiles.Environments(p.LaunchSettings, text, ConfigurationFiles.HostDefault)).Distinct(StringComparer.OrdinalIgnoreCase)];
 }
 
 /// <summary>What gives a configuration key: a settings file of the project's folder, a launch profile's variable, the
@@ -86,6 +87,9 @@ public sealed record GivenKey(string Key, GivenBy By, string? File, int Start, i
 /// inherits. What a key nothing gives is warned of against, completion leaves out as given, and Go to Declaration goes to.</summary>
 public static partial class ConfigurationFiles
 {
+    /// <summary>The environment a .NET host runs a program in where nothing names one, the program's own default.</summary>
+    public const string HostDefault = "Production";
+
     /// <summary>The user secrets id whose secrets.json a file is, under the secrets' folder (<see cref="UserSecrets.Root"/>);
     /// null for any other file.</summary>
     public static string? SecretsIdOf(string path)
@@ -98,23 +102,24 @@ public static partial class ConfigurationFiles
         return PathNames.Same(PathNames.Canonical(root), PathNames.Canonical(UserSecrets.Root)) ? Path.GetFileName(folder) : null;
     }
 
-    /// <summary>The environments a program runs in from its launch profiles' file, as ASP.NET Core reads each
-    /// (<see cref="AspNetCoreVariables.EnvironmentOf"/>), Development for a profile that names none, or where it has none.</summary>
-    public static IReadOnlyList<string> Environments(string launchSettings, Func<string, string?> text)
+    /// <summary>The environments a program runs in from its launch profiles' file, each as a run of it runs in
+    /// (<see cref="AspNetCoreVariables.RunEnvironment"/>): the profile's, else Passenger's own, else the program's own
+    /// default, <paramref name="otherwise"/>, which is also the one where it has no profile.</summary>
+    public static IReadOnlyList<string> Environments(string launchSettings, Func<string, string?> text, string otherwise)
     {
         HashSet<string> found = new(StringComparer.OrdinalIgnoreCase);
         foreach (Run.LaunchProfile profile in Run.LaunchProfile.Parse(text(launchSettings)))
         {
-            found.Add(AspNetCoreVariables.EnvironmentOf(profile.EnvironmentVariables.GetValueOrDefault, "Development"));
+            found.Add(AspNetCoreVariables.RunEnvironment(profile.EnvironmentVariables.GetValueOrDefault, otherwise).Name);
         }
-        return found.Count == 0 ? ["Development"] : [.. found];
+        return found.Count == 0 ? [AspNetCoreVariables.RunEnvironment(_ => null, otherwise).Name] : [.. found];
     }
 
     /// <summary>Every key the project's sources give, with where.</summary>
     public static IReadOnlyList<GivenKey> Given(ConfigurationProject project, Func<string, string?> text)
     {
         List<GivenKey> given = [];
-        foreach (string file in AppSettingsFiles.Read(Environments(project.LaunchSettings, text)))
+        foreach (string file in AppSettingsFiles.Read(Environments(project.LaunchSettings, text, HostDefault)))
         {
             string path = Path.Combine(project.Folder, file);
             given.AddRange(Flatten(text(path), path, GivenBy.Settings));

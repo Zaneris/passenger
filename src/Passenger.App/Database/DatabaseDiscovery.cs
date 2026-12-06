@@ -29,7 +29,7 @@ internal static class DatabaseDiscovery
             foreach (RunConfiguration? run in runs)
             {
                 Dictionary<string, string> environment = run?.Environment ?? [];
-                string kind = AspNetCoreVariables.EnvironmentOf(environment.GetValueOrDefault, "Production");
+                string kind = AspNetCoreVariables.RunEnvironment(environment.GetValueOrDefault, ConfigurationFiles.HostDefault).Name;
                 Dictionary<string, IReadOnlyList<string>> readFrom = new(StringComparer.OrdinalIgnoreCase);
                 Dictionary<string, string> values = await BackgroundWork.Run(() => Configured(project, kind, readFrom), cancel);
                 foreach ((string key, string value) in environment)
