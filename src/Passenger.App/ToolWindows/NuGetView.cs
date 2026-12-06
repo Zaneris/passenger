@@ -597,14 +597,16 @@ public sealed partial class NuGetView : DockPanel
     }
 
     /// <summary>What the list says while it shows no row, as its rows, its tab, the Updates tab's check and the search now
-    /// stand: none left by the filters, none an update or found, every feed failing, or none installed.</summary>
-    private void SayEmpty()
+    /// stand: none left by the filters, none an update or found, every feed failing, or none installed, or none known as the
+    /// folder is not trusted (said again as its trust changes).</summary>
+    public void SayEmpty()
     {
+        Words none = model.Unread() ?? ToolWindowWords.NoPackagesInstalled;
         listEmpty.Say(all.Count > 0 ? ToolWindowWords.NoPackagesMatchFilters
             : showsUpdates ? (checkingUpdates ? ToolWindowWords.CheckingForUpdates : updateRows.Count > 0 ? ToolWindowWords.NoUpdateMatches
-                : updatesChecked.Packages == 0 ? ToolWindowWords.NoPackagesInstalled : updatesChecked.Incomplete ? ToolWindowWords.NoUpdatesFound : ToolWindowWords.EveryPackageUpToDate)
+                : updatesChecked.Packages == 0 ? none : updatesChecked.Incomplete ? ToolWindowWords.NoUpdatesFound : ToolWindowWords.EveryPackageUpToDate)
             : Query.Trim().Length > 0 ? noneAnswered ? ToolWindowWords.NoFeedAnswered : ToolWindowWords.NoPackageMatches
-            : ToolWindowWords.NoPackagesInstalled);
+            : none);
         listEmpty.IsVisible = rows.Count == 0;
     }
 

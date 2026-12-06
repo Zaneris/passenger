@@ -105,6 +105,10 @@ public sealed class WorkspaceTrustTests
                 Assert.True(window.Actions.WhyNot(action, window.Actions.Context())?.Shown == Refusals.Untrusted.Shown,
                     $"{action} in a file of a folder not trusted was to grey saying so; it says: {window.Actions.WhyNot(action, window.Actions.Context())?.Shown ?? "nothing, and runs"}");
             }
+            Assert.True(window.Tests.Tree.EmptyText.Shown == Refusals.Untrusted.Shown, $"The Unit Tests window was to say the folder is not trusted; it says: {window.Tests.Tree.EmptyText.Shown}");
+            window.Perform(AppActions.ShowNuGet);
+            NuGetView nuget = window.NuGet;
+            Ui.WaitFor(() => nuget.ListSays == Refusals.Untrusted.Shown, () => $"the NuGet window to say the folder is not trusted, where it says: {nuget.ListSays}");
 
             Ui.ClickButton(window, window.Actions[AppActions.TrustFolder]!.Title.English);
             Ui.WaitFor(() => File.Exists(monitored), "Git's status to run the repository's fsmonitor once the folder is trusted");
@@ -112,6 +116,8 @@ public sealed class WorkspaceTrustTests
                 TimeSpan.FromMinutes(3));
             Assert.Null(window.TrustSaid);
             Assert.True(window.Session.Models.Evaluations > 0, "The projects were not evaluated once the folder was trusted");
+            Ui.WaitFor(() => window.Tests.Tree.EmptyText.Shown != Refusals.Untrusted.Shown, () => $"the Unit Tests window to say what the trusted folder's projects hold, where it says: {window.Tests.Tree.EmptyText.Shown}");
+            Ui.WaitFor(() => nuget.ListSays != Refusals.Untrusted.Shown, () => $"the NuGet window to say what the trusted folder's projects hold, where it says: {nuget.ListSays}");
             Assert.Null(window.Actions.WhyNot(AppActions.Build, window.Actions.Context())?.Shown);
             Assert.Null(window.Actions.WhyNot(AppActions.Fetch, window.Actions.Context())?.Shown);
             Ui.WaitFor(() => window.Actions.WhyNot(AppActions.ChooseBuildConfiguration, window.Actions.Context())?.Shown is null,
