@@ -439,6 +439,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         StartDebugging(window);
         DebugModel debug = window.BottomPanel.Debug;
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.Count > 0 && debug.Frames[0].Line == 2, "the stop after Add's call");
+        Words? liveMain = debug.Frames[0].NameWords?.Said;
         // The stop says it holds a recording, its Timeline listing the calls of the caret's method, Main's one, still running.
         DebugView view = window.DebugWindow;
         Ui.WaitFor(() => window.Debugger.Summary?.English.EndsWith(" moments recorded", StringComparison.Ordinal) == true && view.ShowsTimeline
@@ -463,6 +464,22 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         UiLanguage pseudo = UiLanguage.Of(UiLanguage.PseudoTag, Passenger.App.Settings.LanguageSetting.Carried)!;
         Assert.True(returnedRow.NameWords?.In(pseudo) is { } pseudoName && pseudoName != returnedRow.Name && pseudoName.Contains("Add()", StringComparison.Ordinal),
             $"Add's returned row reads {returnedRow.NameWords?.In(pseudo) ?? "no words of the debugger's"} in the pseudo-locale, where the debugger's words name it there");
+        // Main's frame there, the program's top-level statements, is drawn as the live stop named it, in the person's language (#2698).
+        TreeList frameRows = view.GetVisualDescendants().OfType<TreeList>().Single(list => list.ItemsSource == debug.FrameRows);
+        UiLanguage.Put(pseudo);
+        try
+        {
+            Ui.Settle();
+            FrameRow pastMain = debug.FrameRows.Single(r => r.Frame?.Id == debug.Frames[1].Id);
+            string drawn = Drawn(frameRows, pastMain);
+            Assert.True(liveMain?.In(pseudo) is { } livePseudo && livePseudo != liveMain.English && drawn.Contains(livePseudo, StringComparison.Ordinal),
+                $"In the pseudo-locale a past moment's frame of the top-level statements reads {drawn}, where the live stop named it {liveMain?.In(pseudo) ?? "in no words of the debugger's"}");
+        }
+        finally
+        {
+            UiLanguage.Put(Passenger.App.Settings.LanguageSetting.InForce(null));
+            Ui.Settle();
+        }
         // The step's line is marked apart from the live stop's, which keeps its arrow, and says what the call there returned.
         CodeEditor shownIn = window.EditorArea.CodeEditor;
         Assert.True(shownIn.LineMarks.Contains(new LineMark(0, LineMarkKind.PastPoint)) && shownIn.LineMarks.Contains(new LineMark(1, LineMarkKind.ExecutionPoint)),

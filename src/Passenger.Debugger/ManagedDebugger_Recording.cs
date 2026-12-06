@@ -665,10 +665,12 @@ public partial class ManagedDebugger
         Sorted.FirstAtOrAfter(_moments.Count, _moments, static (moments, at) => moments[at].Moment.Index, index) is int at && at < _moments.Count
             && _moments[at].Moment.Index == index ? _moments[at] : null;
 
+    /// <summary>A recorded frame as a past stop's frame <paramref name="id"/>, named as the live stop names its method.</summary>
     private static StackFrameInfo Framed(StackFrameInfo frame, int id) => new()
     {
         Id = id,
         Name = frame.Name,
+        NameWords = frame.NameWords,
         Line = frame.Line,
         EndLine = frame.EndLine,
         Column = frame.Column,
