@@ -264,8 +264,8 @@ public sealed class MarkdownPreviewTests
     /// <summary>The README's layouts on its tab strip: its editor alone, as the preview kept off before there were layouts
     /// opens; both, Editor and Preview pressed again turning them and once more turning them back; its preview alone over
     /// the group, the keys going with it, going where a navigation takes the editor behind it, which shows that place as
-    /// both come back; the next window opening on the layout left, the actions by their ids choosing as the buttons do; and
-    /// none of it offered for a C# file.</summary>
+    /// both come back; the next window opening on the layout left, the actions by their ids choosing as the buttons do;
+    /// none of it offered for a C# file; and an SVG's preview toggle marked as Editor and Preview is.</summary>
     private void A_READMEs_layouts_show_its_editor_its_preview_or_both_turn_the_split_and_open_as_last_left()
     {
         (string folder, string readme) = Shop();
@@ -330,6 +330,16 @@ public sealed class MarkdownPreviewTests
         Ui.Settle();
         Assert.True(!Layout(AppActions.MarkdownPreviewOnly).IsEffectivelyVisible && !window.Perform(AppActions.MarkdownPreviewOnly),
             "A C# file's tab strip offers the README's layouts, or Preview Only ran on it");
+
+        // An SVG's toggle shows its picture beside the editor, so it bears Editor and Preview's mark, turned as it is (#2731).
+        string picture = Path.Combine(folder, "mark.svg");
+        File.WriteAllText(picture, """<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>""");
+        Assert.Null(window.OpenFile(picture));
+        Ui.Settle();
+        PathIcon toggled = Assert.IsType<PathIcon>(group.PreviewToggle.Content);
+        PathIcon split = Assert.IsType<PathIcon>(Layout(AppActions.MarkdownEditorAndPreview).Content);
+        Assert.True(group.PreviewToggle.IsVisible && toggled.Data is not null && toggled.Data == split.Data && (toggled.RenderTransform is null) == (split.RenderTransform is null),
+            "An SVG's preview toggle, which shows its picture beside the editor, bears another mark than Editor and Preview's, as Preview Only's mark did");
         window.Close();
     }
 
