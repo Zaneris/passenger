@@ -86,9 +86,9 @@ public sealed class CodeAssist
     private readonly CodeNavigation navigation;
     private readonly CodeActions actions;
 
-    public CodeAssist(EditorArea editors, Canvas layer, Func<CSharpService?> service)
+    public CodeAssist(EditorArea editors, Canvas layer, Func<CSharpService?> service, Func<Words> whyNoCSharp)
     {
-        context = new AssistContext(editors, service);
+        context = new AssistContext(editors, service, whyNoCSharp);
         popups = new PopupPlacement(context, layer);
         // The cards first, under the completion list and its item's card, as they always lie on the layer.
         quickInfo = new QuickInfo(context, popups, () => completion!.IsOpen);
@@ -1129,7 +1129,7 @@ public sealed class CodeAssist
         : syntax && action.File.Syntax is null ? Refusals.NotCSharp
         : syntax && action.ReadOnlyWhy is { } readOnly ? readOnly
         : !server || context.Current is not null ? null
-        : context.CSharp is null ? Refusals.NoCSharp
+        : context.CSharp is null ? context.WhyNoCSharp
         : GeneratedCode.IsCopy(action.File.Path) ? Refusals.Generated(action.File.Name)
         : Refusals.NotCSharp;
 

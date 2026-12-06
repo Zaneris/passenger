@@ -138,6 +138,11 @@ public sealed class ProblemsModel
     private string? fileName;
     private ProblemRow? chosen;
 
+    /// <summary>Why nothing checked the File tab's file, and nothing loaded the projects Toolset would list (<see
+    /// cref="ShowUnchecked"/>); null where each was.</summary>
+    private Words? fileUnchecked;
+    private Words? toolsetUnchecked;
+
     /// <summary>The tab the rows were made for, whose rows a refresh keeps where it makes them again alike.</summary>
     private ProblemsTab? rowsOf;
 
@@ -783,6 +788,23 @@ public sealed class ProblemsModel
         Refresh();
     }
 
+    /// <summary>Why nothing checked the file shown (<paramref name="file"/>: no C# language server for a C# file) or loaded
+    /// the projects (<paramref name="toolset"/>: the folder not trusted), which the File and Toolset tabs say while they list
+    /// nothing, in place of saying there is nothing; null where each was.</summary>
+    public void ShowUnchecked(Words? file, Words? toolset)
+    {
+        if (Equals(file, fileUnchecked) && Equals(toolset, toolsetUnchecked))
+        {
+            return;
+        }
+        fileUnchecked = file;
+        toolsetUnchecked = toolset;
+        if (Shown is ProblemsTab.File or ProblemsTab.Toolset)
+        {
+            Refresh();
+        }
+    }
+
     /// <summary>The failed bindings, in Bindings, as often as their counts change, with what the apps could not tell of theirs
     /// under them (<see cref="BindingErrors.Untold"/>): the row chosen stays chosen, and another tab shown is left as it is
     /// but for the count on Bindings' own.</summary>
@@ -876,7 +898,7 @@ public sealed class ProblemsModel
         {
             case ProblemsTab.File:
                 FileRows(made, again);
-                EmptyText = fileName is null ? Refusals.NoFile : ToolWindowWords.NoProblemsInFile;
+                EmptyText = fileName is null ? Refusals.NoFile : fileUnchecked ?? ToolWindowWords.NoProblemsInFile;
                 break;
             case ProblemsTab.Solution:
                 Grouped(made, (SolutionProblems ?? []).Where(Filter.Passes));
@@ -891,7 +913,7 @@ public sealed class ProblemsModel
                         made.Add(new ProblemRow(1, Told(problem), null, problem));
                     }
                 }
-                EmptyText = ToolWindowWords.ProjectsLoadedWell;
+                EmptyText = toolsetUnchecked ?? ToolWindowWords.ProjectsLoadedWell;
                 break;
             case ProblemsTab.Bindings:
                 foreach (IGrouping<string, BindingProblem> file in bindings.Where(b => Filter.Passes(b.Problem)).GroupBy(b => b.Problem.Path ?? string.Empty)

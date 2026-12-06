@@ -150,6 +150,7 @@ public sealed class ProjectSession : IAsyncDisposable
         Tests = new TestController(setup.Views.TestTree, setup.BuildForTests, () => Projects, () => Workspace, line => setup.Views.Build.Say(line))
         {
             Work = setup.Work,
+            Refused = () => Trusted ? null : Refusals.Untrusted,
             // The Godot Run starts the game on, found off the window's thread, with the window's user folders for Godot.
             GodotVariables = cancel => BackgroundWork.Run(() => GodotTestRuns.Variables(setup.Settings().GodotExecutable,
                 setup.GodotEnvironment ?? new Dictionary<string, string>(), setup.Settings().GodotTestsWindowed && !setup.Unseen), cancel),
@@ -272,6 +273,7 @@ public sealed class ProjectSession : IAsyncDisposable
         Packages = new FolderPackages(() => Projects, () => Solution?.Path is { } solution ? Path.GetDirectoryName(solution) : Folder)
         {
             Work = setup.Work,
+            Unread = () => Trusted ? null : Refusals.Untrusted,
             SaveFirst = setup.Editors.SaveAllLandedAsync,
             Commands = setup.Editors.Commands,
             History = () => LocalHistory,

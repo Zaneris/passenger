@@ -84,6 +84,10 @@ public sealed partial class FolderPackages
     /// <summary>The window's work under way, which a package change shows itself in until it ends.</summary>
     public ActionWork? Work { get; set; }
 
+    /// <summary>Why the packages the folder's projects take cannot be known: its projects are never read while it is not
+    /// trusted; null while they are.</summary>
+    public Func<Words?> Unread { get; init; } = () => null;
+
     /// <summary>A feed searched in place of the folder's (a test's).</summary>
     public IPackageFeed? Given { get; set; }
 

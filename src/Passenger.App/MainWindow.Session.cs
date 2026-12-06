@@ -709,6 +709,7 @@ public partial class MainWindow
         status.ShowLanguage(LanguageLabel());
         ShowSolutionProblems();
         ShowProjectProblems();
+        ShowUncheckedProblems();
     }
 
     /// <summary>What the status bar said of the folder's want of a .NET SDK, while it says it.</summary>

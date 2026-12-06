@@ -14,12 +14,15 @@ namespace Passenger.App.CSharp;
 /// <summary>What every part of the code assistance shares: the editor shown and its file, the language services that
 /// answer for it, each asked for every time it is used since a server started again is a new one, and what the parts
 /// tell the window (the status bar's words, a place to go, a page to open, usages found, files changed).</summary>
-internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> service)
+internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> service, Func<Words> whyNone)
 {
     public EditorArea Editors => editors;
 
     /// <summary>The folder's C# language server, null without one.</summary>
     public CSharpService? CSharp => service();
+
+    /// <summary>Why the folder has no C# language server (<see cref="CSharp"/> null): it is not trusted, or it has none.</summary>
+    public Words WhyNoCSharp => whyNone();
 
     /// <summary>The window's JavaScript, TypeScript, HTML, CSS and JSON, for a web file shown.</summary>
     public Func<WebLanguages?>? Web { get; set; }
@@ -119,7 +122,7 @@ internal sealed class AssistContext(EditorArea editors, Func<CSharpService?> ser
     /// name): the server that answered may have been started again while they chose.</summary>
     public LspDocument Now(OpenDocument document) => service()?.For(document)?.Lsp ?? WebOf(document)?.Lsp ?? throw new LanguageServerFailed(
         WebOf(document) is not null ? AssistWords.ItsServerNotRunning
-        : service() is { } csharp ? AssistWords.CSharpNotReady(csharp.State) : Refusals.NoCSharp);
+        : service() is { } csharp ? AssistWords.CSharpNotReady(csharp.State) : WhyNoCSharp);
 
     /// <summary>Waits, for a change at an offset of a C# file, until the server holds in their projects the C# files come
     /// under the projects it reaches (<see cref="CSharpService.ReachedAsync"/>), for up to <see cref="Patience.Limit"/>, the

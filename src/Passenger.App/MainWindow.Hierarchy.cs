@@ -33,17 +33,17 @@ public partial class MainWindow
         // What the server finds at the caret, or why it found nothing, the status bar says as it answers.
         actions!.Add(new IdeAction(AppActions.CallHierarchy, ActionTitles.CallHierarchy, ActionGroups.Ide, context => IdeErrors.Observe(ShowCallHierarchyAsync()))
         {
-            WhyNot = Refusals.NeedsFile,
+            WhyNot = NeedsCSharpServer,
             Menus = [new MenuPlace("Navigate", 2, 6)],
         });
         actions.Add(new IdeAction(AppActions.TypeHierarchy, ActionTitles.TypeHierarchy, ActionGroups.Ide, context => IdeErrors.Observe(ShowTypeHierarchyAsync()))
         {
-            WhyNot = Refusals.NeedsFile,
+            WhyNot = NeedsCSharpServer,
             Menus = [new MenuPlace("Navigate", 2, 7)],
         });
         actions.Add(new IdeAction(AppActions.InspectThis, ActionTitles.InspectThis, ActionGroups.Ide, context => IdeErrors.Observe(InspectThisAsync()))
         {
-            WhyNot = Refusals.NeedsFile,
+            WhyNot = NeedsCSharpServer,
             Menus = [new MenuPlace("Navigate", 2, 10)],
             Words = ["Value Origin", "Value Destination", "Data Flow", "Track Value Source", "Incoming Calls", "Outgoing Calls"],
         });
@@ -83,7 +83,11 @@ public partial class MainWindow
     private async Task<(Roslyn.Extension.Inspected? Found, Words? Why)> InspectedAsync()
     {
         Words what = ActionTitles.InspectThis.TrimmedEnd('…');
-        if (Editors.Active is not { } active || session.CSharp is not { } csharp || (csharp.For(active) is null && !GeneratedCode.IsCopy(active.Path)))
+        if (session.CSharp is not { } csharp)
+        {
+            return (null, Said(session.WhyNoCSharp));
+        }
+        if (Editors.Active is not { } active || (csharp.For(active) is null && !GeneratedCode.IsCopy(active.Path)))
         {
             return (null, Said(Refusals.NothingToInspect(null)));
         }
@@ -191,10 +195,14 @@ public partial class MainWindow
     }
 
     /// <summary>The symbol at the caret as a hierarchy's root, in a file of the server's or a generator's code copied, or
-    /// why there is none, said in the status bar: nothing there, the server not ready, or its failure.</summary>
+    /// why there is none, said in the status bar: no server, nothing there, the server not ready, or its failure.</summary>
     private async Task<(HierarchyNode? Top, Words? Why)> Prepare(Words what, Words none, Func<LspDocument, int, Task<HierarchyItem?>> prepare)
     {
-        if (Editors.Active is not { } active || session.CSharp is not { } csharp || (csharp.For(active) is null && !GeneratedCode.IsCopy(active.Path)))
+        if (session.CSharp is not { } csharp)
+        {
+            return (null, Said(session.WhyNoCSharp));
+        }
+        if (Editors.Active is not { } active || (csharp.For(active) is null && !GeneratedCode.IsCopy(active.Path)))
         {
             return (null, Said(none));
         }

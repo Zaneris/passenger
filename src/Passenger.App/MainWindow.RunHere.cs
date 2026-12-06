@@ -18,10 +18,11 @@ public partial class MainWindow
 
         void Here(string id, string verb, Words title, Func<Words, Words> named, string launch) => actions!.Add(new IdeAction(id, title, ActionGroups.Run, c => LaunchHere(c, launch))
         {
-            WhyNot = c => ConfigurationHere(c) is { } here
+            // Untrusted, the folder's projects are never evaluated, so which program a file is in is not known.
+            WhyNot = c => Untrusted() ?? (ConfigurationHere(c) is { } here
                 ? here.IsScript && launch != A.RunProgram ? Refusals.ScriptOnlyRuns(here.Name)
                 : WhyNotHere(here) is { } why ? LaunchWords.CannotDoHere(verb.ToLowerInvariant(), here.Name, why) : null
-                : WhyNoProgram(c),
+                : WhyNoProgram(c)),
             TitleIn = c => ConfigurationHere(c) is { } here ? named(here.Name) : title,
             Works = launch,
         });

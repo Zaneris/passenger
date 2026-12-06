@@ -121,7 +121,7 @@ internal sealed partial class CodeActions
         {
             stage?.Invoke(AssistWords.WaitingForCSharp);
             untaken = await settled(stop);
-            CSharpService service = context.CSharp ?? throw new RefusedException(Refusals.NoCSharp);
+            CSharpService service = context.CSharp ?? throw new RefusedException(context.WhyNoCSharp);
             generated = await service.Generated.GeneratedAmongAsync(code, stop);
         }
         bool stopped = false;

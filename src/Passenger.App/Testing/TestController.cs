@@ -134,6 +134,10 @@ public sealed class TestController : IAsyncDisposable
     /// null with no window to show it in.</summary>
     public ActionWork? Work { get; init; }
 
+    /// <summary>Why no test project of the folder can be known: its projects are never read while it is not trusted; null
+    /// while they are.</summary>
+    public Func<Words?> Refused { get; init; } = () => null;
+
     /// <summary>The run under way as the window shows it.</summary>
     private Working? working;
 
@@ -859,7 +863,7 @@ public sealed class TestController : IAsyncDisposable
         })]);
         Tree.EmptyText = folder is null ? TestingWords.OpenForTests
             : awaitingProjects || Finder.IsLooking ? TestingWords.LookingForTests
-            : tests.Count == 0 ? TestingWords.NoTestProjectsYet
+            : tests.Count == 0 ? Refused() ?? TestingWords.NoTestProjectsYet
             : TestingWords.NoTestsYet;
     }
 
