@@ -929,13 +929,15 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
     /// <summary>Stopped in a lambda written in top-level statements at its third call: This Method at the lambda lists its own
     /// three calls, named as its frames name it, never Main's, a record argument as it prints; at a lambda never called it
-    /// says so, and All Moments, chosen then, says nothing of it; at the program's statements around them, Main's one call.</summary>
+    /// says so, and All Moments, chosen then, says nothing of it; at the program's statements around them, Main's one call.
+    /// Stopped again after them, a getter the serializer read and a lambda LINQ ran stand where Main called the library.</summary>
     private void This_method_at_a_lambda_in_top_level_statements_lists_the_lambdas_own_calls()
     {
         Write("Program.cs", "int total = 0;\nFunc<Plant, int> water = plant =>\n{\n    int minutes = (int)(plant.Litres * 4);\n    if (plant.Name == \"Fern\")\n"
             + "    {\n        Console.WriteLine(minutes);\n    }\n    return minutes;\n};\nFunc<int, int> never = n => n + 1;\n"
             + "foreach (Plant plant in new Plant[] { new(\"Fig\", 1.5), new(\"Ivy\", 3), new(\"Fern\", 6) })\n{\n    total += water(plant);\n}\n"
-            + "Console.WriteLine($\"{total} {never}\");\nrecord Plant(string Name, double Litres)\n{\n    public int Days => (int)Litres;\n}\n");
+            + "Plant rose = new(\"Rose\", 2);\nint[] doubled = [.. new[] { 1, 2 }.Select(n => n * 2)];\nstring text = System.Text.Json.JsonSerializer.Serialize(rose);\n"
+            + "Console.WriteLine($\"{total} {never} {doubled.Length} {text}\");\nrecord Plant(string Name, double Litres)\n{\n    public int Days => (int)Litres;\n}\n");
         MainWindow window = Open();
         window.Debugger.Breakpoints.Toggle(Program, 6);
         StartDebugging(window);
@@ -970,6 +972,21 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         code.GoTo(new TextPosition(13, 4));
         Ui.WaitFor(() => Calls().Count == 1 && view.TimelineWords == "1 call of Main",
             () => $"This Method at the program's statements to list Main's one call, where it lists {string.Join(", ", Calls().Select(c => c.Moment.Said.Format))} under {view.TimelineWords}");
+        // A getter the serializer read and a lambda LINQ ran stand where Main called the library, or say its line is unknown (#2683).
+        window.Debugger.Breakpoints.Toggle(Program, 18);
+        Ui.Run(window, AppActions.Resume);
+        WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == 19, "the stop after the serializer read the record");
+        bool framesRead = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64;
+        foreach ((string returned, int line) in new[] { ("Days returned 2", 18), ("returned 4", 17) })
+        {
+            Assert.True(window.Perform(AppActions.StepBack), $"Step Back did not run: {Ui.Said(window)}");
+            Ui.Settle();
+            DapStackFrame? stood = debug.SelectedFrame;
+            Assert.True(window.Debugger.MomentShown?.Said.Format.Contains(returned, StringComparison.Ordinal) == true
+                && (stood?.Line == line || !framesRead && stood is { Source: null } && stood.Name.EndsWith(DebuggerWords.FrameLineUnrecorded(string.Empty).English, StringComparison.Ordinal)),
+                $"Step Back showed {window.Debugger.MomentShown?.Said.Format} in {stood?.Name} at line {stood?.Line}, where {returned} stands at line {line}, the line of the "
+                + "program's own code that called the library");
+        }
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Ended, "the program to run to its end");
         window.Close();

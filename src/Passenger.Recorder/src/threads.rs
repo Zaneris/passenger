@@ -161,6 +161,15 @@ impl Threads {
         open
     }
 
+    /// The frame of the newest call open on the thread, recorded or not (a state machine's run among them); 0 for none.
+    pub fn open_frame(&self, slot: Slot) -> u64 {
+        let depth = self.region.u32(slot.0 + thread::DEPTH);
+        if depth == 0 {
+            return 0;
+        }
+        self.region.u64(self.frame_at(slot, depth - 1) + frame::ADDRESS)
+    }
+
     /// How many recorded calls a call made now on the thread runs inside.
     pub fn depth_now(&self, slot: Slot) -> u16 {
         let depth = self.region.u32(slot.0 + thread::DEPTH);

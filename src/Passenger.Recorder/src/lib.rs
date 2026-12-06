@@ -247,6 +247,39 @@ struct ArgumentRange {
 }
 
 /// COR_PRF_FUNCTION_ARGUMENT_INFO with room for the ranges a record keeps: their count, their total size, then the ranges.
+/// The most frame records `returned_into` reads up from a call to the open call it runs inside.
+const MOST_FRAMES_UP: usize = 64;
+
+/// Where a call returns to in the code of the open call it runs inside (whose frame is `open`): its own return address
+/// where that code called it, else, called by code no hook follows (a library's), the address that code returns to there,
+/// read up the chain of frame records; its own where the chain leads elsewhere, or where frames are not chained (x64).
+fn returned_into(frame: u64, return_address: u64, open: u64) -> u64 {
+    #[cfg(target_arch = "aarch64")]
+    {
+        if frame == 0 || open <= frame {
+            return return_address;
+        }
+        let mut record = frame;
+        for _ in 0..MOST_FRAMES_UP {
+            // A frame record holds its caller's frame pointer, then the address it returns to in its caller.
+            let caller = unsafe { *(record as *const u64) };
+            if caller == open {
+                return unsafe { *((record + 8) as *const u64) };
+            }
+            if caller <= record || caller > open || caller % 8 != 0 {
+                break;
+            }
+            record = caller;
+        }
+        return_address
+    }
+    #[cfg(not(target_arch = "aarch64"))]
+    {
+        let _ = (frame, open);
+        return_address
+    }
+}
+
 #[repr(C)]
 struct ArgumentInfo {
     count: u32,
@@ -262,7 +295,8 @@ unsafe extern "system" fn enter(client: usize, elt: usize) {
     let Some(slot) = slot_of(calls) else { return };
     let index = client.wrapping_sub(1) as u32;
     let (frame, return_address) = frame_of(elt);
-    let moment = || Moment { time: platform::ticks(), frame, return_address, thread: os_thread_of(calls, slot) };
+    // Asked once the thread's open calls are settled, so the newest is the call this one runs inside.
+    let moment = || Moment { time: platform::ticks(), frame, return_address: returned_into(frame, return_address, calls.threads.open_frame(slot)), thread: os_thread_of(calls, slot) };
     let by_person = || made_by_person(calls, return_address);
     calls.enter(slot, index, platform::coarse_ticks(), frame, moment, |ranges| values_of(calls, index, elt, ranges), by_person, &RuntimeHeap);
 }
@@ -749,6 +783,22 @@ mod tests {
         let mut ranges = [Range::NONE; calls::MOST_VALUES];
         assert_eq!(first_ranges(&mut ranges, |_, _| E_FAIL), 0, "a call the runtime refuses kept values");
         assert_eq!(first_ranges(&mut ranges, |_, _| INSUFFICIENT_BUFFER), 0, "a call the runtime asks no more room of kept values");
+    }
+
+    #[test]
+    #[cfg(target_arch = "aarch64")]
+    fn a_call_made_through_code_no_hook_follows_returns_into_the_open_call_its_frames_chain_up_to() {
+        // Frame records up a stack, each its caller's frame pointer then where it returns in its caller: the call's own, a
+        // library's, another's, then the open call's.
+        let mut stack = vec![0u64; 8];
+        let base = stack.as_mut_ptr() as u64;
+        let record = |i: u64| base + 16 * i;
+        stack[0..6].copy_from_slice(&[record(1), 0xA1, record(2), 0xB2, record(3), 0xC3]);
+        assert_eq!(returned_into(record(0), 0xA1, record(3)), 0xC3, "a call through two library frames returned elsewhere than into the open call");
+        assert_eq!(returned_into(record(2), 0xC3, record(3)), 0xC3, "a call the open call made itself returned elsewhere than its own return address");
+        assert_eq!(returned_into(record(0), 0xA1, 0), 0xA1, "a call with no call open returned elsewhere than its own return address");
+        stack[2] = 0;
+        assert_eq!(returned_into(record(0), 0xA1, record(3)), 0xA1, "a call whose frames chain nowhere returned elsewhere than its own return address");
     }
 
     #[test]

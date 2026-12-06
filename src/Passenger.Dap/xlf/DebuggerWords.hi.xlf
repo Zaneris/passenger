@@ -2158,6 +2158,11 @@
         <target state="translated" state-qualifier="leveraged-mt">टॉप-लेवल स्टेटमेंट्स में {method}</target>
         <note>A frame of a lambda or local function written in a program's top-level statements, as the Debug window's frames name it; {method} its name and parameters, as written (Beat(int beat), lambda(int i)).</note>
       </trans-unit>
+      <trans-unit id="FrameLineUnrecorded">
+        <source>{method}, its line not recorded</source>
+        <target state="translated" state-qualifier="leveraged-mt">{method}, इसकी पंक्ति रिकॉर्ड नहीं हुई</target>
+        <note>A frame of a recorded moment of step back debugging, as the Debug window's frames and an agent's answer name it, where the recording could not tell which of its lines made the call above it (made through code it does not follow, as when .NET's LINQ calls a lambda); {method} the method, as frames name it (Program (top-level statements), Main(string[] args)).</note>
+      </trans-unit>
       <trans-unit id="MainThread">
         <source>Main Thread</source>
         <target state="translated" state-qualifier="leveraged-mt">मुख्य थ्रेड</target>

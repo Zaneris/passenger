@@ -194,6 +194,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         await Flow.StepApartAsync("an agents temporary breakpoint and one waiting for a tracepoint stop as they say and are listed so", () => new McpDebuggingTests(restored), t => t.An_agents_temporary_breakpoint_and_one_waiting_for_a_tracepoint_stop_as_they_say_and_are_listed_so());
         await Flow.StepApartAsync("an agents recorded run steps back into a call it ran past and reads its argument and return", () => new McpDebuggingTests(restored), t => t.An_agents_recorded_run_steps_back_into_a_call_it_ran_past_and_reads_its_argument_and_return());
         await Flow.StepApartAsync("an agents step back before any call of its own goes to mains start saying so", () => new McpDebuggingTests(restored), t => t.An_agents_step_back_before_any_call_of_its_own_goes_to_mains_start_saying_so());
+        await Flow.StepApartAsync("an agents step back to a call library code made stands at the line that called the library", () => new McpDebuggingTests(restored), t => t.An_agents_step_back_to_a_call_library_code_made_stands_at_the_line_that_called_the_library());
         await Flow.StepApartAsync("an agents run whose recorder did not load says so at its stop and a step back", () => new McpDebuggingTests(restored), t => t.An_agents_run_whose_recorder_did_not_load_says_so_at_its_stop_and_a_step_back());
         await Flow.StepApartAsync("an agents step back through a loop reading lines goes turn by turn each with the line it read", () => new McpDebuggingTests(restored), t => t.An_agents_step_back_through_a_loop_reading_lines_goes_turn_by_turn_each_with_the_line_it_read());
     }
@@ -303,6 +304,32 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
 
         static string? Valued(JsonElement moment, string name) => moment.GetProperty("values").EnumerateArray()
             .FirstOrDefault(v => v.GetProperty("name").GetString() == name) is { ValueKind: JsonValueKind.Object } found ? found.GetProperty("value").GetString() : null;
+    }
+
+    /// <summary>A top-level program stopped after LINQ ran its lambda and the serializer read a record's getter: debug_step back
+    /// stands at the getter's return at the line serializing (3), then at the lambda's last return at the LINQ line (2), each
+    /// where the program's own code called the library; where the frames up to it could not be read (x64), saying its line
+    /// was not recorded, never Main's first line (#2683).</summary>
+    private async Task An_agents_step_back_to_a_call_library_code_made_stands_at_the_line_that_called_the_library()
+    {
+        await TakeFolderAsync();
+        Write("Program.cs", "Plant rose = new(\"Rose\", 2);\nint[] doubled = [.. new[] { 1, 2 }.Select(n => n * 2)];\nstring text = System.Text.Json.JsonSerializer.Serialize(rose);\n"
+            + "Console.WriteLine($\"{doubled.Length} {text}\");\nrecord Plant(string Name, double Litres)\n{\n    public int Days => (int)Litres;\n}\n");
+        await using McpClient client = await Start(["--mcp", Folder], languageServer: false);
+        await Call(client, McpTools.BreakpointSet, new() { ["path"] = "Program.cs", ["line"] = 4 });
+        JsonElement stop = await Call(client, McpTools.DebugStart);
+        Assert.True(stop.GetProperty("location").GetString() == "Program.cs:4:1", $"debug_start answered {stop}, where it stops at Program.cs:4");
+        foreach ((string returned, int line) in new[] { ("Days returned 2", 3), ("returned 4", 2) })
+        {
+            JsonElement back = await Call(client, McpTools.DebugStep, new() { ["kind"] = "back" });
+            string at = back.TryGetProperty("at", out JsonElement place) ? place.GetString() ?? string.Empty : string.Empty;
+            Assert.True(back.GetProperty("said").GetString()?.Contains(returned, StringComparison.Ordinal) == true
+                && (at.EndsWith($"Program.cs:{line}", StringComparison.Ordinal)
+                    || System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture != System.Runtime.InteropServices.Architecture.Arm64
+                        && at.EndsWith(Passenger.Dap.DebuggerWords.FrameLineUnrecorded(string.Empty).English, StringComparison.Ordinal)),
+                $"debug_step back answered {back}, where {returned} stands at Program.cs:{line}, the line of the program's own code that called the library");
+        }
+        await Call(client, McpTools.Stop);
     }
 
     /// <summary>A top-level program stopped at its second line, before any call of its own: debug_step back goes to Main's

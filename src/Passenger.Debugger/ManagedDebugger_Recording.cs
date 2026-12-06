@@ -463,7 +463,7 @@ public partial class ManagedDebugger
         // A call made straight from an async method's resumed run is made in that method's code, inside its call.
         int? parentMoment = parent is { } up ? _callMoments.TryGetValue(up.Position, out int moment) ? moment : null : context.Inside(record) ? context.Run?.Call : null;
         RecordedMethod? caller = parent is { } from ? FunctionOf(region, from.Function) : context.Inside(record) ? context.Run?.Kickoff : null;
-        IReadOnlyList<StackFrameInfo> callers = caller is null ? [] : [CallSite(caller, record.Link) ?? caller.Place];
+        IReadOnlyList<StackFrameInfo> callers = caller is null ? [] : [CallSite(caller, record.Link) ?? Unplaced(caller.Place)];
         Capture capture = NewRecordingCapture(null, record.Thread);
         IReadOnlyList<RingValue> values = record.Values(region);
         List<VariableInfo> rows = RecordedRows(capture, method.Module, method.Names, method.Types, values, record.Collections == collections, whole: true);
@@ -587,6 +587,18 @@ public partial class ManagedDebugger
         }
         code.Sites[returnAddress] = site;
         return site;
+    }
+
+    /// <summary>A caller's frame where the line that made the call is not known (made through code no hook follows, whose
+    /// frames the recorder could not read up to the caller's): its method, said so, at no line rather than its first.</summary>
+    private static StackFrameInfo Unplaced(StackFrameInfo place)
+    {
+        StackFrameInfo frame = Framed(place, 0);
+        int module = place.Name.IndexOf('!', StringComparison.Ordinal);
+        Core.Words said = DebuggerWords.FrameLineUnrecorded(place.NameWords ?? Core.Words.Verbatim(place.Name[(module + 1)..]));
+        (frame.Name, frame.NameWords) = ($"{place.Name[..(module + 1)]}{said.English}", said);
+        (frame.Source, frame.Line, frame.Column, frame.EndLine, frame.EndColumn) = (null, 0, 0, null, null);
+        return frame;
     }
 
     /// <summary>A recorded caller's compiled code as the runtime has it now; null where it has none or cannot say.</summary>
