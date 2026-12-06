@@ -80,6 +80,10 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
             Change_signature_of_a_method_a_component_calls_changes_each_call_in_its_markup_and_code_block_and_undo_puts_them_back);
         OpenWindows.CloseAll();
         app.Reset();
+        Flow.Step(nameof(Introduce_parameter_passes_the_value_in_a_components_calls_as_in_the_programs),
+            Introduce_parameter_passes_the_value_in_a_components_calls_as_in_the_programs);
+        OpenWindows.CloseAll();
+        app.Reset();
         Flow.Step(nameof(Move_to_namespace_gives_a_component_using_the_type_a_using_of_its_new_namespace_and_its_written_namespace),
             Move_to_namespace_gives_a_component_using_the_type_a_using_of_its_new_namespace_and_its_written_namespace);
         OpenWindows.CloseAll();
@@ -400,6 +404,31 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         Ui.Run(window, EditorActions.Undo);
         Assert.Equal([("Undo", "Undo Change Signature? It changes Rates.cs and Priced.razor.")], asked);
         Assert.Equal(Priced, File.ReadAllText(priced));
+        window.Close();
+    }
+
+    /// <summary>Introduce Parameter, the calls passing the value, changes a component's calls in its markup and code block as
+    /// it does the program's, in the .razor the code Razor makes of it maps them to, where it waited and refused naming a file
+    /// of that code no disk holds.</summary>
+    private void Introduce_parameter_passes_the_value_in_a_components_calls_as_in_the_programs()
+    {
+        const string Priced = "@page \"/priced\"\n\n<p>@Rates.Of(2)</p>\n\n@code {\n    private int Twice() => Rates.Of(4);\n}\n";
+        app.Write("Components/Rates.cs", "namespace Shop.Components;\n\npublic static class Rates\n{\n    public static int Of(int amount) => amount * 3;\n}\n");
+        string priced = app.Write("Components/Pages/Priced.razor", Priced);
+        string program = File.ReadAllText(app.PathOf("Program.cs")) + "\nConsole.WriteLine(Shop.Components.Rates.Of(5));\n";
+        app.Write("Program.cs", program);
+        MainWindow window = app.Open("Components/Rates.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.Focus();
+        CodeEditsTests.Choose(editor, "3;", length: 1);
+        Ui.Run(window, AppActions.IntroduceParameter);
+        Ui.WaitFor(() => window.Assist.Offered.Count > 0, "Introduce Parameter's choices");
+        CodeEditsTests.PickTitled(window, "Introduce parameter for '3'");
+        Ui.WaitFor(() => window.Assist.Offered.Any(o => o.Contains("call sites", StringComparison.Ordinal)), "how the parameter is to be passed");
+        CodeEditsTests.PickTitled(window, window.Assist.Offered.First(o => o.Contains("call sites", StringComparison.Ordinal)));
+        Ui.WaitFor(() => File.ReadAllText(priced) != Priced, () => $"Introduce Parameter to change Priced.razor's calls; the status bar says {window.Status}");
+        Assert.Equal(Priced.Replace("Rates.Of(2)", "Rates.Of(2, 3)", StringComparison.Ordinal).Replace("Rates.Of(4)", "Rates.Of(4, 3)", StringComparison.Ordinal), File.ReadAllText(priced));
+        Assert.Contains("Console.WriteLine(Shop.Components.Rates.Of(5, 3));", File.ReadAllText(app.PathOf("Program.cs")), StringComparison.Ordinal);
         window.Close();
     }
 

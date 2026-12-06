@@ -481,7 +481,7 @@ public sealed class CodeEditsTests : IClassFixture<CodeEditsTests.Project>
 
     /// <summary>Chooses code in the editor: <paramref name="length"/> characters (all of <paramref name="code"/> when not
     /// given) from <paramref name="skip"/> into its first occurrence.</summary>
-    private static void Choose(CodeEditor editor, string code, int skip = 0, int? length = null)
+    internal static void Choose(CodeEditor editor, string code, int skip = 0, int? length = null)
     {
         int at = editor.Document.Snapshot.ToString().IndexOf(code, StringComparison.Ordinal);
         Assert.True(at >= 0, $"'{code}' is not in the file");
@@ -517,7 +517,7 @@ public sealed class CodeEditsTests : IClassFixture<CodeEditsTests.Project>
     }
 
     /// <summary>Chooses an item of the open list by its words, with the keys a person would press.</summary>
-    private static void PickTitled(MainWindow window, string item)
+    internal static void PickTitled(MainWindow window, string item)
     {
         int at = window.Assist.Offered.ToList().IndexOf(item);
         Assert.True(at >= 0, $"{item} is not offered: {string.Join("; ", window.Assist.Offered)}");

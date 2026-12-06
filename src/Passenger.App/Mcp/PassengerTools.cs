@@ -1240,7 +1240,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             return $"{what} changes nothing it can apply{unrun}";
         }
-        if (await WorkspaceEdits.StaleAsync(Editors, lsp, edit, asked.Since, patience) is { } stale)
+        (edit, Words? unplaced) = await WorkspaceEdits.MadeFromAsync(Editors, lsp, edit);
+        if ((unplaced ?? await WorkspaceEdits.StaleAsync(Editors, lsp, edit, asked.Since, patience)) is { } stale)
         {
             throw new InvalidOperationException($"{what} was not applied: {stale.English}");
         }

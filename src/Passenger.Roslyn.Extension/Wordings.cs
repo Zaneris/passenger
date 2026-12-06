@@ -198,6 +198,9 @@ public static class Wordings
 
     public static Wording FileNotOnDisk => Of("The file is not on disk", nameof(FileNotOnDisk));
 
+    public static Wording MadeChangeUnplaced(string place) =>
+        Of($"it changes the code a source generator makes at {place}, which no file holds as that code writes it", nameof(MadeChangeUnplaced), Text("place", place));
+
     public static Wording MovedUseLeft(string type) =>
         Of($"a use of {type} in code made from this file, which Move to Namespace cannot change", nameof(MovedUseLeft), Text("type", type));
 

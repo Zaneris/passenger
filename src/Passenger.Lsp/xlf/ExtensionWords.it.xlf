@@ -337,6 +337,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Il file non è su disco</target>
         <note>Why a C# refactoring refuses what it is asked: a new file beside one the server holds no path of.</note>
       </trans-unit>
+      <trans-unit id="MadeChangeUnplaced">
+        <source>it changes the code a source generator makes at {place}, which no file holds as that code writes it</source>
+        <target state="translated" state-qualifier="leveraged-mt">modifica il codice che un generatore di origine crea in {place}, che nessun file contiene così come quel codice lo scrive</target>
+        <note>Why a language server's change was not made, after 'Introduce Parameter was not applied:': it reaches C# a generator writes (a Razor component's) where the file it is made from does not hold that code as written; {place} the file and line (Home.razor:17).</note>
+      </trans-unit>
       <trans-unit id="MovedUseLeft">
         <source>a use of {type} in code made from this file, which Move to Namespace cannot change</source>
         <target state="translated" state-qualifier="leveraged-mt">un uso di {type} nel codice generato da questo file, che Sposta in uno spazio dei nomi non può modificare</target>

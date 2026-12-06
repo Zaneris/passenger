@@ -397,26 +397,37 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
         }
     }
 
-    /// <summary>A code action's change made as <see cref="ApplyAsync"/> resolved it: with a command its server runs, by
-    /// <see cref="ServerCommands"/>.</summary>
+    /// <summary>A code action's change made as <see cref="ApplyAsync"/> resolved it, what it changes of source generators'
+    /// code made in the files the code is made from (<see cref="WorkspaceEdits.MadeFromAsync"/>): with a command its server
+    /// runs, by <see cref="ServerCommands"/>.</summary>
     private async Task<(RefactorOutcome Outcome, bool Applied)> ApplyChosenAsync(OpenDocument document, CodeAction chosen, Words what, Asked? asked, Patience? patience)
     {
+        System.Text.Json.JsonElement? edit = chosen.Edit;
+        if (edit is { } reaching)
+        {
+            (System.Text.Json.JsonElement placed, Words? unplaced) = await WorkspaceEdits.MadeFromAsync(context.Editors, context.CSharp?.For(document)?.Lsp, reaching);
+            if (unplaced is not null)
+            {
+                return (RefactorOutcome.Refused(Refusals.NotApplied(what, unplaced)), false);
+            }
+            edit = placed;
+        }
         if (chosen.Command is { } run && (context.CSharp?.For(document)?.Lsp ?? context.WebOf(document)?.Lsp) is { } server && server.Runs(run))
         {
-            RefactorOutcome ran = await ServerCommands.RunAsync(context.Editors, what, what, chosen.Edit, taking => server.ExecuteCommandAsync(run, taking), asked, patience, context.Say);
+            RefactorOutcome ran = await ServerCommands.RunAsync(context.Editors, what, what, edit, taking => server.ExecuteCommandAsync(run, taking), asked, patience, context.Say);
             return (ran, ran.Problem is null && ran.Left.Count == 0 && ran.Files.Count > 0);
         }
-        if (chosen.Edit is { } changes && await StaleAsync(document, changes, asked, patience) is { } stale)
+        if (edit is { } changes && await StaleAsync(document, changes, asked, patience) is { } stale)
         {
             return (RefactorOutcome.Refused(Refusals.NotApplied(what, stale)), false);
         }
-        RefactorOutcome made = chosen.Edit is { } edit ? await ApplyEditAsync(edit, asked, what, what) : new RefactorOutcome(string.Empty, null, [], []);
+        RefactorOutcome made = edit is { } applying ? await ApplyEditAsync(applying, asked, what, what) : new RefactorOutcome(string.Empty, null, [], []);
         if (made.Problem is not null)
         {
             return (made, false);
         }
-        Words said = chosen.Command is { } command ? NotRun(what, command) : chosen.Edit is null ? AssistWords.ChangedNothing(what) : made.Said;
-        return (made with { Said = said }, chosen.Edit is not null && made.Left.Count == 0);
+        Words said = chosen.Command is { } command ? NotRun(what, command) : edit is null ? AssistWords.ChangedNothing(what) : made.Said;
+        return (made with { Said = said }, edit is not null && made.Left.Count == 0);
     }
 
     /// <summary>A workspace edit that changes nothing, for asking whether the server had read the files it answered from.</summary>

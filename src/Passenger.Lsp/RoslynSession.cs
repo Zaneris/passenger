@@ -1161,6 +1161,11 @@ public sealed class LspDocument : IDisposable
     public async Task<IReadOnlyList<Roslyn.Extension.TextHeld>> HeldTextsAsync(IReadOnlyList<string> paths, CancellationToken cancel = default) =>
         (await RoslynExtension.AskWorkspaceAsync<Roslyn.Extension.TextsHeld>(Server, Roslyn.Extension.Handlers.DocumentTexts, new Roslyn.Extension.TextsAsked(paths), cancel).ConfigureAwait(false)).Texts;
 
+    /// <summary>A server's edits of documents source generators made taken to the files of the solution's own the code is
+    /// made from (<see cref="Roslyn.Extension.Handlers.MadeEdits"/>).</summary>
+    public Task<Roslyn.Extension.MadeEditsPlaced> MadeEditsAsync(IReadOnlyList<Roslyn.Extension.MadeDocumentEdits> documents, CancellationToken cancel = default) =>
+        RoslynExtension.AskWorkspaceAsync<Roslyn.Extension.MadeEditsPlaced>(Server, Roslyn.Extension.Handlers.MadeEdits, new Roslyn.Extension.MadeEditsAsked(documents), cancel);
+
     /// <summary>The documents of the solution written on disk at or after a time (UTC), or gone from it since, and those
     /// heard changed that no command has seen the document's server read since, which it may hold as they were.</summary>
     public Task<WrittenLately> WrittenSinceAsync(DateTime since, CancellationToken cancel = default) => WrittenLately.AskAsync(Server, since, cancel);

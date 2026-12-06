@@ -194,6 +194,30 @@ public static class TypeRename
     /// <summary>A workspace edit with more edits in the files they name (<see cref="With(JsonElement, IReadOnlyList{ValueTuple{string, IReadOnlyList{LspTextEdit}}})"/>).</summary>
     public static JsonElement With(JsonElement edit, IReadOnlyList<PlacedEdits> files) => With(edit, [.. files.Select(f => (f.Path, f.Edits))]);
 
+    /// <summary>A workspace edit without the edits of the documents of these URIs, in the shape it came in.</summary>
+    public static JsonElement Without(JsonElement edit, IReadOnlyCollection<string> uris)
+    {
+        JsonObject whole = JsonNode.Parse(edit.GetRawText()) as JsonObject ?? [];
+        if (whole["documentChanges"] is JsonArray documents)
+        {
+            foreach (JsonNode? document in documents.ToList())
+            {
+                if (document?["edits"] is JsonArray && document["textDocument"]?["uri"]?.GetValue<string>() is { } uri && uris.Contains(uri))
+                {
+                    documents.Remove(document);
+                }
+            }
+        }
+        if (whole["changes"] is JsonObject byUri)
+        {
+            foreach (string uri in uris)
+            {
+                byUri.Remove(uri);
+            }
+        }
+        return JsonSerializer.SerializeToElement(whole, Json.Options);
+    }
+
     /// <summary>A workspace edit with more files' edits after its own, in the shape it came in: a file it edits already
     /// takes them among its own, placed in the same text.</summary>
     public static JsonElement With(JsonElement edit, IReadOnlyList<(string Path, IReadOnlyList<LspTextEdit> Edits)> files)
