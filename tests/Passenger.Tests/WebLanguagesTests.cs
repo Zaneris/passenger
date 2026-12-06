@@ -1,6 +1,7 @@
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
+using Passenger.App.Editors;
 using Passenger.App.Navigation;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -83,6 +84,10 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
         app.Reset();
         Flow.Step(nameof(File_structure_lists_a_JSON_files_keys_and_goes_to_the_one_chosen),
             File_structure_lists_a_JSON_files_keys_and_goes_to_the_one_chosen);
+        OpenWindows.CloseAll();
+        app.Reset();
+        Flow.Step(nameof(In_a_JSON_file_of_one_line_the_navigation_bar_names_the_element_the_caret_is_in_by_its_column_following_it_along_the_line),
+            In_a_JSON_file_of_one_line_the_navigation_bar_names_the_element_the_caret_is_in_by_its_column_following_it_along_the_line);
         OpenWindows.CloseAll();
         app.Reset();
         app.Reset();
@@ -469,6 +474,35 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
         CodeEditor editor = window.EditorArea.CodeEditor;
         Assert.Contains("\"build\"", editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line), StringComparison.Ordinal);
         window.Close();
+    }
+
+    /// <summary>A minified JSON file, its two hundred objects on one line: the navigation bar names the object and key the
+    /// caret is in, found by the caret's column, and follows it to another along the line (#2691), from the JSON server's
+    /// symbols.</summary>
+    private static void In_a_JSON_file_of_one_line_the_navigation_bar_names_the_element_the_caret_is_in_by_its_column_following_it_along_the_line()
+    {
+        SkipWithoutNode();
+        string folder = PathNames.Canonical(TestFolders.Create("json-one-line-"));
+        string json = "[" + string.Join(",", Enumerable.Range(0, 200).Select(i => $"{{\"k\":{i},\"v\":\"w{i}\"}}")) + "]\n";
+        string path = Path.Combine(folder, "items.json");
+        File.WriteAllText(path, json);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            Assert.Null(window.OpenFile(path));
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            NavigationBar bar = window.EditorArea.ActiveGroup.Navigation;
+            editor.Focus();
+            editor.Selections = SelectionSet.Single(json.IndexOf("\"w120\"", StringComparison.Ordinal) + 2);
+            Ui.WaitFor(() => bar.Shown.SequenceEqual(["120", "v"]),
+                () => $"the bar naming the 121st object's v, where the caret is on its one line, not {string.Join(" › ", bar.Shown)}: the bar names what holds the caret's line, not the caret");
+            editor.Selections = SelectionSet.Single(json.IndexOf("\"k\":7,", StringComparison.Ordinal) + 5);
+            Ui.WaitFor(() => bar.Shown.SequenceEqual(["7", "k"]), () => $"the bar following the caret along the line to the 8th object's k, not {string.Join(" › ", bar.Shown)}");
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     private void Package_json_completes_and_checks_by_its_schema_goes_from_a_dependency_to_its_package_and_renames_a_script_with_its_runs()

@@ -14,7 +14,7 @@ namespace Passenger.Tests;
 /// <summary>The navigation bar over an editor, as a person uses it: it names where the caret rests in the file's outline
 /// (a C# file's from its own parse, with no language server), each part listing what stands beside it to go to, by the
 /// pointer and by the keys; Jump to Navigation Bar and Previous Region give it the keys, and with the setting off it is
-/// gone, the action listing the caret's part itself; a JSON file of one line's bar follows the caret's column.</summary>
+/// gone, the action listing the caret's part itself.</summary>
 [SameOnEverySystem]
 public sealed class NavigationBarTests : IDisposable
 {
@@ -34,42 +34,12 @@ public sealed class NavigationBarTests : IDisposable
 
     /// <summary>The navigation bar names the namespace, type and member the caret rests in, each part listing what
     /// stands beside it to go to, goes while the file declares nothing (Jump to Navigation Bar saying so) and comes as it
-    /// declares again, Jump to Navigation Bar gives it the keys, and over a JSON file of one line it follows the caret's
-    /// column.</summary>
+    /// declares again, and Jump to Navigation Bar gives it the keys.</summary>
     [AvaloniaFact]
     public void The_navigation_bar_names_where_the_caret_rests_and_takes_the_keys_to_go_along_it()
     {
         Flow.StepApart<NavigationBarTests>("the bar names the namespace, type and member the caret rests in, each part lists what stands beside it to go to, and it goes as the file declares nothing and comes as it declares again", t => t.The_bar_names_the_namespace_type_and_member_the_caret_rests_in_each_part_lists_what_stands_beside_it_and_it_comes_as_an_emptied_file_declares_again());
         Flow.StepApart<NavigationBarTests>("Jump to Navigation Bar gives it the keys to move along it and open a list, and with the bar off lists the caret's part itself", t => t.Jump_to_Navigation_Bar_gives_it_the_keys_to_move_along_it_and_open_a_list_and_with_the_bar_off_lists_the_caret_s_part_itself());
-        Flow.StepApart<NavigationBarTests>("in a JSON file of one line the bar names the element the caret is in by its column, following it along the line", t => t.In_a_JSON_file_of_one_line_the_bar_names_the_element_the_caret_is_in_by_its_column_following_it_along_the_line());
-    }
-
-    /// <summary>A minified JSON file, its two hundred objects on one line: the bar names the object and key the caret is in,
-    /// found by the caret's column, and follows it to another along the line (#2691). Its symbols are the JSON server's, so
-    /// it skips without Node.js.</summary>
-    private void In_a_JSON_file_of_one_line_the_bar_names_the_element_the_caret_is_in_by_its_column_following_it_along_the_line()
-    {
-        WebLanguagesTests.SkipWithoutNode();
-        string json = "[" + string.Join(",", Enumerable.Range(0, 200).Select(i => $"{{\"k\":{i},\"v\":\"w{i}\"}}")) + "]\n";
-        string path = Path.Combine(folder, "items.json");
-        File.WriteAllText(path, json);
-        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
-        try
-        {
-            Assert.Null(window.OpenFile(path));
-            CodeEditor editor = window.EditorArea.CodeEditor;
-            NavigationBar bar = window.EditorArea.ActiveGroup.Navigation;
-            editor.Focus();
-            editor.Selections = SelectionSet.Single(json.IndexOf("\"w120\"", StringComparison.Ordinal) + 2);
-            Ui.WaitFor(() => bar.Shown.SequenceEqual(["120", "v"]),
-                () => $"the bar naming the 121st object's v, where the caret is on its one line, not {string.Join(" › ", bar.Shown)}: the bar names what holds the caret's line, not the caret");
-            editor.Selections = SelectionSet.Single(json.IndexOf("\"k\":7,", StringComparison.Ordinal) + 5);
-            Ui.WaitFor(() => bar.Shown.SequenceEqual(["7", "k"]), () => $"the bar following the caret along the line to the 8th object's k, not {string.Join(" › ", bar.Shown)}");
-        }
-        finally
-        {
-            window.Close();
-        }
     }
 
     private void The_bar_names_the_namespace_type_and_member_the_caret_rests_in_each_part_lists_what_stands_beside_it_and_it_comes_as_an_emptied_file_declares_again()
