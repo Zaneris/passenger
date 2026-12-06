@@ -12,14 +12,15 @@ public sealed class OutboundHttpTests
 {
     /// <summary>What leaves the IDE carries no secret: values shown to a person or an agent are masked through the one
     /// mask (a quoted password holding an escaped quote whole, a signed URL's signature, a command's parameter meeting
-    /// a secret's column), and Passenger's own requests carry a User-Agent naming it but no cookie an earlier answer
-    /// set and no trace header, an answer read whole held to the most its reader takes.</summary>
+    /// a secret's column, a found connection string's password), and Passenger's own requests carry a User-Agent naming
+    /// it but no cookie an earlier answer set and no trace header, an answer read whole held to the most its reader takes.</summary>
     [Fact]
     public async Task What_leaves_the_ide_carries_no_secret()
     {
         Flow.StepApart<SecretValuesTests>("a quoted password holding an escaped quote is masked whole", t => t.A_quoted_password_holding_an_escaped_quote_is_masked_whole());
         Flow.StepApart<SecretValuesTests>("a signed URL's signature is masked in a URL offered, a variable's value and what a program says", t => t.A_signed_urls_signature_is_masked_in_a_url_offered_a_variables_value_and_what_a_program_says());
         Flow.StepApart<SecretValuesTests>("a command's parameter meeting a secret's column anywhere in it is masked", t => t.A_commands_parameter_meeting_a_secrets_column_anywhere_in_it_is_masked());
+        Flow.StepApart<SecretValuesTests>("a found connection string's password is masked in any form", t => t.A_found_connection_strings_password_is_masked_in_any_form());
         await Flow.StepApartAsync("a Source Link request carries Passenger's User Agent and no cookie or trace header", () => new OutboundHttpTests(), t => t.A_Source_Link_request_carries_Passengers_User_Agent_and_no_cookie_or_trace_header());
         await Flow.StepApartAsync("an answer read whole is held to the most its reader takes whether or not it says its length", () => new OutboundHttpTests(), t => t.An_answer_read_whole_is_held_to_the_most_its_reader_takes_whether_or_not_it_says_its_length());
     }

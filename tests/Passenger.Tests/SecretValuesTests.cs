@@ -11,6 +11,20 @@ public sealed class SecretValuesTests
 {
     private const string Masked = ContainerSecrets.Masked;
 
+    /// <summary>A connection string Passenger finds has its secrets marked as it is found, whatever its form, so a password
+    /// a program then says alone is masked: a URL's (postgres://, of which DB Deck opens nothing), a Redis URI's lone user
+    /// part, a string of keys and values, and a Redis configuration's.</summary>
+    internal void A_found_connection_strings_password_is_masked_in_any_form()
+    {
+        foreach ((string found, string password) in (ReadOnlySpan<(string, string)>)[("postgres://shop:Url5ecret@db/shop", "Url5ecret"),
+            ("redis://Lone5ecret@cache:6379", "Lone5ecret"), ("Server=db;Database=shop;User Id=sa;Password=Kv5ecret", "Kv5ecret"), ("cache:6379,password=Cfg5ecret", "Cfg5ecret")])
+        {
+            Passenger.App.Database.DatabaseKinds.MarkFound(found);
+            string said = ContainerSecrets.InSaid($"retrying the shop's database with {password} in a moment");
+            Assert.True(!said.Contains(password, StringComparison.Ordinal), $"The password of {found}, found, shows in what a program says: {said}");
+        }
+    }
+
     /// <summary>A quoted password holding an escaped quote is masked to its real closing quote, as a JSON member and as a
     /// <c>NAME="value"</c>, the words after it kept; one whose quote no other closes is masked to that quote.</summary>
     internal void A_quoted_password_holding_an_escaped_quote_is_masked_whole()
