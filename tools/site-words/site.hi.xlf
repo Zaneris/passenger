@@ -227,9 +227,9 @@
         <target state="translated" state-qualifier="leveraged-mt">स्टेप बैक डीबगिंग</target>
         <note>index: h3 1 (and 1 more page)</note>
       </trans-unit>
-      <trans-unit id="c0949f891147">
-        <source>Nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so whenever it stops, Step Back and Step Forward walk the moments that led there: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an unhandled exception, its card's Step Back to the Throw goes straight to where it was thrown.</source>
-        <target state="translated" state-qualifier="leveraged-mt">न कुछ सेट अप करना, न कुछ चालू करना याद रखना: आप जिस भी प्रोग्राम को डीबग करते हैं, वह चलते हुए रिकॉर्ड करता है, इसलिए जब भी वह रुके, स्टेप बैक और स्टेप फ़ॉरवर्ड उन पलों से गुज़रते हैं जो वहाँ तक ले गए: आपके कोड की हर कॉल अपने आर्ग्युमेंट और रिटर्न वैल्यू के साथ, एक थ्रेड से दूसरे तक फ़ॉलो किए गए async मेथड, और कोड के साथ वैल्यू जैसी वे तब थीं। किसी अनहैंडल्ड एक्सेप्शन पर रुकने पर उसके कार्ड का throw तक स्टेप बैक सीधे वहीं ले जाता है जहाँ उसे थ्रो किया गया था।</target>
+      <trans-unit id="8b9ee5657c6f">
+        <source>Nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so whenever it stops, Step Back and Step Forward walk the moments that led there: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an unhandled exception, its card's Step Back to the Call That Threw goes straight to the call it was thrown in, with the arguments it was given.</source>
+        <target state="translated" state-qualifier="leveraged-mt">न कुछ सेट अप करना, न कुछ चालू करना याद रखना: आप जिस भी प्रोग्राम को डीबग करते हैं, वह चलते हुए रिकॉर्ड करता है, इसलिए जब भी वह रुके, स्टेप बैक और स्टेप फ़ॉरवर्ड उन पलों से गुज़रते हैं जो वहाँ तक ले गए: आपके कोड की हर कॉल अपने आर्ग्युमेंट और रिटर्न वैल्यू के साथ, एक थ्रेड से दूसरे तक फ़ॉलो किए गए async मेथड, और कोड के साथ वैल्यू जैसी वे तब थीं। किसी अनहैंडल्ड एक्सेप्शन पर रुकने पर उसके कार्ड का throw करने वाली कॉल तक स्टेप बैक सीधे उस कॉल पर ले जाता है जिसमें उसे थ्रो किया गया था, उन आर्ग्युमेंट के साथ जो उसे मिले थे।</target>
         <note>index: p 6</note>
       </trans-unit>
       <trans-unit id="ffb835999a9e">

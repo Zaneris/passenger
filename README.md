@@ -20,7 +20,7 @@ in English and nine more languages ([your language](#in-your-language)).
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="site/images/step-back-light.webp">
-  <img src="site/images/step-back-dark.webp" alt="Passenger stopped on an unhandled exception in a C# method: the exception's card under the line that threw it, with its message, Step Back to the Throw, Step Back to the Call That Threw and its stack trace, and below it the Debug window's Timeline listing the method's three recorded calls with their arguments and results, beside the frames and the values">
+  <img src="site/images/step-back-dark.webp" alt="Passenger stopped on an unhandled exception in a C# method: the exception's card under the line that threw it, with its message, Step Back to the Call That Threw and its stack trace, and below it the Debug window's Timeline listing the method's three recorded calls with their arguments and results, beside the frames and the values">
 </picture>
 
 Tools like these are usually found in paid IDEs or add-ons. In Passenger they are part of the IDE, free and open source

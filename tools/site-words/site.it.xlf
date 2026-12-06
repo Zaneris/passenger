@@ -227,9 +227,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Debug a passi indietro</target>
         <note>index: h3 1 (and 1 more page)</note>
       </trans-unit>
-      <trans-unit id="c0949f891147">
-        <source>Nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so whenever it stops, Step Back and Step Forward walk the moments that led there: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an unhandled exception, its card's Step Back to the Throw goes straight to where it was thrown.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Niente da configurare e niente da ricordarsi di attivare: ogni programma di cui si esegue il debug registra mentre è in esecuzione, così a ogni sosta Passo indietro e Passo avanti ripercorrono i momenti che l’hanno preceduta: ogni chiamata del codice con i suoi argomenti e il valore restituito, i metodi async seguiti da un thread all’altro, i valori accanto al codice com’erano allora. Fermi su un’eccezione non gestita, Passo indietro alla generazione, sulla sua scheda, porta dritti al punto in cui è stata generata.</target>
+      <trans-unit id="8b9ee5657c6f">
+        <source>Nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so whenever it stops, Step Back and Step Forward walk the moments that led there: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an unhandled exception, its card's Step Back to the Call That Threw goes straight to the call it was thrown in, with the arguments it was given.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Niente da configurare e niente da ricordarsi di attivare: ogni programma di cui si esegue il debug registra mentre è in esecuzione, così a ogni sosta Passo indietro e Passo avanti ripercorrono i momenti che l’hanno preceduta: ogni chiamata del codice con i suoi argomenti e il valore restituito, i metodi async seguiti da un thread all’altro, i valori accanto al codice com’erano allora. Fermi su un’eccezione non gestita, Passo indietro alla chiamata che l’ha generata, sulla sua scheda, porta dritti alla chiamata in cui è stata generata, con gli argomenti che ha ricevuto.</target>
         <note>index: p 6</note>
       </trans-unit>
       <trans-unit id="ffb835999a9e">

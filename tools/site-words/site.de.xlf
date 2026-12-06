@@ -227,9 +227,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Schritt-zurück-Debugging</target>
         <note>index: h3 1 (and 1 more page)</note>
       </trans-unit>
-      <trans-unit id="c0949f891147">
-        <source>Nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so whenever it stops, Step Back and Step Forward walk the moments that led there: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an unhandled exception, its card's Step Back to the Throw goes straight to where it was thrown.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nichts einzurichten und nichts, woran du denken musst: Jedes Programm, das du debuggst, zeichnet beim Laufen auf. Hält es an, gehen „Schritt zurück“ und „Schritt vor“ durch die Momente, die dorthin geführt haben: jeder Aufruf deines Codes mit Argumenten und Rückgabewert, async-Methoden über Threads hinweg, die Werte neben dem Code, wie sie damals waren. Hält es bei einer unbehandelten Ausnahme, bringt dich „Schritt zurück zum Auslösen“ auf ihrer Karte direkt dorthin, wo sie ausgelöst wurde.</target>
+      <trans-unit id="8b9ee5657c6f">
+        <source>Nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so whenever it stops, Step Back and Step Forward walk the moments that led there: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an unhandled exception, its card's Step Back to the Call That Threw goes straight to the call it was thrown in, with the arguments it was given.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nichts einzurichten und nichts, woran du denken musst: Jedes Programm, das du debuggst, zeichnet beim Laufen auf. Hält es an, gehen „Schritt zurück“ und „Schritt vor“ durch die Momente, die dorthin geführt haben: jeder Aufruf deines Codes mit Argumenten und Rückgabewert, async-Methoden über Threads hinweg, die Werte neben dem Code, wie sie damals waren. Hält es bei einer unbehandelten Ausnahme, bringt dich „Schritt zurück zum auslösenden Aufruf“ auf ihrer Karte direkt zu dem Aufruf, in dem sie ausgelöst wurde, mit den Argumenten, die er bekam.</target>
         <note>index: p 6</note>
       </trans-unit>
       <trans-unit id="ffb835999a9e">

@@ -227,9 +227,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Depuração com passo atrás</target>
         <note>index: h3 1 (and 1 more page)</note>
       </trans-unit>
-      <trans-unit id="c0949f891147">
-        <source>Nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so whenever it stops, Step Back and Step Forward walk the moments that led there: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an unhandled exception, its card's Step Back to the Throw goes straight to where it was thrown.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nada para configurar e nada para lembrar de ativar: cada programa que você depura grava enquanto roda, então a cada parada Passo Atrás e Passo à Frente percorrem os momentos que levaram até ela: cada chamada que seu código fez com seus argumentos e valor de retorno, métodos async acompanhados de uma thread a outra, e os valores ao lado do código como eram. Parado em uma exceção não tratada, Passo Atrás até o Lançamento, no cartão dela, leva direto ao ponto em que ela foi lançada.</target>
+      <trans-unit id="8b9ee5657c6f">
+        <source>Nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so whenever it stops, Step Back and Step Forward walk the moments that led there: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an unhandled exception, its card's Step Back to the Call That Threw goes straight to the call it was thrown in, with the arguments it was given.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nada para configurar e nada para lembrar de ativar: cada programa que você depura grava enquanto roda, então a cada parada Passo Atrás e Passo à Frente percorrem os momentos que levaram até ela: cada chamada que seu código fez com seus argumentos e valor de retorno, métodos async acompanhados de uma thread a outra, e os valores ao lado do código como eram. Parado em uma exceção não tratada, Passo Atrás até a Chamada que a Lançou, no cartão dela, leva direto à chamada em que ela foi lançada, com os argumentos que recebeu.</target>
         <note>index: p 6</note>
       </trans-unit>
       <trans-unit id="ffb835999a9e">

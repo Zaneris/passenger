@@ -227,9 +227,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਸਟੈੱਪ ਬੈਕ ਡੀਬੱਗਿੰਗ</target>
         <note>index: h3 1 (and 1 more page)</note>
       </trans-unit>
-      <trans-unit id="c0949f891147">
-        <source>Nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so whenever it stops, Step Back and Step Forward walk the moments that led there: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an unhandled exception, its card's Step Back to the Throw goes straight to where it was thrown.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਨਾ ਕੁਝ ਸੈੱਟ ਅੱਪ ਕਰਨਾ, ਨਾ ਕੁਝ ਚਾਲੂ ਕਰਨਾ ਯਾਦ ਰੱਖਣਾ: ਤੁਸੀਂ ਜਿਸ ਵੀ ਪ੍ਰੋਗਰਾਮ ਨੂੰ ਡੀਬੱਗ ਕਰਦੇ ਹੋ, ਉਹ ਚੱਲਦੇ ਹੋਏ ਰਿਕਾਰਡ ਕਰਦਾ ਹੈ, ਇਸ ਲਈ ਜਦੋਂ ਵੀ ਉਹ ਰੁਕੇ, ਸਟੈੱਪ ਬੈਕ ਅਤੇ ਸਟੈੱਪ ਫਾਰਵਰਡ ਉਹਨਾਂ ਪਲਾਂ ਵਿੱਚੋਂ ਲੰਘਦੇ ਹਨ ਜੋ ਉੱਥੇ ਤੱਕ ਲੈ ਗਏ: ਤੁਹਾਡੇ ਕੋਡ ਦੀ ਹਰ ਕਾਲ ਆਪਣੇ ਆਰਗੂਮੈਂਟਾਂ ਅਤੇ ਰਿਟਰਨ ਵੈਲਿਊ ਨਾਲ, ਇੱਕ ਥ੍ਰੈੱਡ ਤੋਂ ਦੂਜੇ ਤੱਕ ਫੋਲੋ ਕੀਤੇ async ਮੈਥਡ, ਅਤੇ ਕੋਡ ਦੇ ਨਾਲ ਵੈਲਿਊ ਜਿਵੇਂ ਉਹ ਉਦੋਂ ਸਨ। ਕਿਸੇ ਅਨਹੈਂਡਲਡ ਐਕਸੈਪਸ਼ਨ 'ਤੇ ਰੁਕਣ 'ਤੇ ਉਸਦੇ ਕਾਰਡ ਦਾ throw ਤੱਕ ਸਟੈੱਪ ਬੈਕ ਸਿੱਧਾ ਉੱਥੇ ਲੈ ਜਾਂਦਾ ਹੈ ਜਿੱਥੇ ਉਸਨੂੰ ਥ੍ਰੋ ਕੀਤਾ ਗਿਆ ਸੀ।</target>
+      <trans-unit id="8b9ee5657c6f">
+        <source>Nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so whenever it stops, Step Back and Step Forward walk the moments that led there: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an unhandled exception, its card's Step Back to the Call That Threw goes straight to the call it was thrown in, with the arguments it was given.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਨਾ ਕੁਝ ਸੈੱਟ ਅੱਪ ਕਰਨਾ, ਨਾ ਕੁਝ ਚਾਲੂ ਕਰਨਾ ਯਾਦ ਰੱਖਣਾ: ਤੁਸੀਂ ਜਿਸ ਵੀ ਪ੍ਰੋਗਰਾਮ ਨੂੰ ਡੀਬੱਗ ਕਰਦੇ ਹੋ, ਉਹ ਚੱਲਦੇ ਹੋਏ ਰਿਕਾਰਡ ਕਰਦਾ ਹੈ, ਇਸ ਲਈ ਜਦੋਂ ਵੀ ਉਹ ਰੁਕੇ, ਸਟੈੱਪ ਬੈਕ ਅਤੇ ਸਟੈੱਪ ਫਾਰਵਰਡ ਉਹਨਾਂ ਪਲਾਂ ਵਿੱਚੋਂ ਲੰਘਦੇ ਹਨ ਜੋ ਉੱਥੇ ਤੱਕ ਲੈ ਗਏ: ਤੁਹਾਡੇ ਕੋਡ ਦੀ ਹਰ ਕਾਲ ਆਪਣੇ ਆਰਗੂਮੈਂਟਾਂ ਅਤੇ ਰਿਟਰਨ ਵੈਲਿਊ ਨਾਲ, ਇੱਕ ਥ੍ਰੈੱਡ ਤੋਂ ਦੂਜੇ ਤੱਕ ਫੋਲੋ ਕੀਤੇ async ਮੈਥਡ, ਅਤੇ ਕੋਡ ਦੇ ਨਾਲ ਵੈਲਿਊ ਜਿਵੇਂ ਉਹ ਉਦੋਂ ਸਨ। ਕਿਸੇ ਅਨਹੈਂਡਲਡ ਐਕਸੈਪਸ਼ਨ 'ਤੇ ਰੁਕਣ 'ਤੇ ਉਸਦੇ ਕਾਰਡ ਦਾ throw ਕਰਨ ਵਾਲੀ ਕਾਲ ਤੱਕ ਸਟੈੱਪ ਬੈਕ ਸਿੱਧਾ ਉਸ ਕਾਲ 'ਤੇ ਲੈ ਜਾਂਦਾ ਹੈ ਜਿਸ ਵਿੱਚ ਉਸਨੂੰ ਥ੍ਰੋ ਕੀਤਾ ਗਿਆ ਸੀ, ਉਹਨਾਂ ਆਰਗੂਮੈਂਟਾਂ ਨਾਲ ਜੋ ਉਸਨੂੰ ਮਿਲੇ ਸਨ।</target>
         <note>index: p 6</note>
       </trans-unit>
       <trans-unit id="ffb835999a9e">
