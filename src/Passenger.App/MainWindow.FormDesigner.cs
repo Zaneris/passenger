@@ -102,8 +102,8 @@ public partial class MainWindow
         };
     }
 
-    /// <summary>The designs follow a session from now: its builds, its trust and what changes its files on disk. Those made
-    /// before it (a form opened as its folder opens) end, each one shown made again for it.</summary>
+    /// <summary>The designs follow a session from now: its builds and evaluations, its trust and what changes its files on
+    /// disk. Those made before it (a form opened as its folder opens) end, each one shown made again for it.</summary>
     private void BindDesigns(ProjectSession next)
     {
         foreach (OpenDocument document in designs.Keys.ToList())
@@ -117,7 +117,8 @@ public partial class MainWindow
                 IdeErrors.Observe(shown.Design.RestartAsync());
             }
         });
-        buildRun.BuildFinished += (_, _) => WhileBound(next, () => IdeErrors.Observe(DesignsBuiltAsync()));
+        buildRun.BuildFinished += (_, _) => WhileBound(next, () => IdeErrors.Observe(DesignsFollowBuildsAsync()));
+        next.ProjectsEvaluated += (_, _) => WhileBound(next, () => IdeErrors.Observe(DesignsFollowBuildsAsync()));
         Editors.FollowSidePanes();
         FollowDesigners();
     }
@@ -689,18 +690,13 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>A build ended: each design whose project's build changed starts its designer again on it.</summary>
-    private async Task DesignsBuiltAsync()
+    /// <summary>A build ended or evaluations landed: each design whose project names another build than the one its designer
+    /// was started on starts it again on that one (a form opened before its project's evaluation landed, on the build it names).</summary>
+    private async Task DesignsFollowBuildsAsync()
     {
-        IReadOnlyList<ProjectModel> projects = session.Projects;
         foreach (ShownDesign shown in designs.Values.ToList())
         {
-            FormFiles files = shown.Design.Files;
-            string? newest = await BackgroundWork.Run(() => BuiltFor(projects, files));
-            if (shown.Design.Outdated(newest))
-            {
-                await shown.Design.RestartAsync();
-            }
+            await shown.Design.FollowBuildAsync();
         }
     }
 

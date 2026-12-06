@@ -69,6 +69,8 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             t => t.A_forms_design_in_a_folder_not_trusted_runs_no_designer_saying_so_and_draws_once_the_folder_is_trusted());
         Flow.StepApart("a form opened before its folder is drawn once the folder has opened", () => new WinFormsDesignerTests(app),
             t => t.A_form_opened_before_its_folder_is_drawn_once_the_folder_has_opened());
+        Flow.StepApart("a form opened before its projects evaluation lands is drawn from its build once it lands", () => new WinFormsDesignerTests(app),
+            t => t.A_form_opened_before_its_projects_evaluation_lands_is_drawn_from_its_build_once_it_lands());
         Flow.StepApart("a form of a project built for x86 is drawn from its build by a 32 bit designer", () => new WinFormsDesignerTests(app),
             t => t.A_form_of_a_project_built_for_x86_is_drawn_from_its_build_by_a_32_bit_designer());
     }
@@ -91,6 +93,61 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             $"Once the folder opened the window showed {(shown == before ? "the design made before it, which the folder's session ended" : "a design it does not hold")}, saying \"{shown.Design.Status}\"");
         Drawn(window);
         window.Close();
+    }
+
+    /// <summary>A form opened before its project's evaluation lands, the evaluation held, is drawn without the project's build,
+    /// which the project names none of yet; once the evaluation lands it is drawn from the build, with no Build asked for.</summary>
+    private void A_form_opened_before_its_projects_evaluation_lands_is_drawn_from_its_build_once_it_lands()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        string project = PathNames.Canonical(app.PathOf("FormsTreeApp.csproj"));
+        string built = Built(app.Folder);
+        MainWindow window = new() { Width = 1200, Height = 800, Autosaves = false, StartsLanguageServer = false };
+        window.Show();
+        TaskCompletionSource evaluated = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            Task? held = null;
+            // Held as the folder's session begins, before its first round asks MSBuild, and the form opened then.
+            window.OpenFolder(app.Folder, opened: () =>
+            {
+                held = window.Session.Models.HoldEvaluation(project, evaluated.Task);
+                window.OpenFile(app.PathOf("MainForm.cs"));
+            });
+            // Pumped, not settled: the round held keeps the window's background work going.
+            Ui.PumpUntil(() => held is { IsCompleted: true }, "the project's evaluation to be held");
+            Ui.PumpUntil(() => window.EditorArea.ActiveGroup.Side is FormDesignPane, "the form's design to show while its project's evaluation is held");
+            FormDesignPane pane = (FormDesignPane)window.EditorArea.ActiveGroup.Side!;
+            Ui.PumpUntil(() => pane.Design.Frame is not null, "the form to be drawn while its project's evaluation is held", TimeSpan.FromMinutes(2));
+            Assert.True(pane.Design.DrawnFrom is null, $"The form was drawn from {pane.Design.DrawnFrom} while its project's evaluation, which names its build, was held");
+            evaluated.SetResult();
+            Ui.WaitFor(() => pane.Design.DrawnFrom is { } drawn && PathNames.Same(drawn, built),
+                () => $"the design to be drawn from the project's build {built} once its evaluation landed, not {pane.Design.DrawnFrom ?? "without it"} (\"{pane.Design.Status}\")", TimeSpan.FromMinutes(2));
+            Drawn(window);
+        }
+        finally
+        {
+            evaluated.TrySetResult();
+            window.Close();
+        }
+    }
+
+    /// <summary>The project in <paramref name="folder"/> built as the window's Build builds it; its assembly.</summary>
+    private static string Built(string folder)
+    {
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.Build(BuildKind.Build);
+            Ui.WaitFor(() => !window.IsBuilding, "the project's build", TimeSpan.FromMinutes(4));
+            string built = Path.Combine(PathNames.Canonical(folder), "bin", "Debug", $"{WpfApp.Framework}-windows", "FormsTreeApp.dll");
+            Assert.True(File.Exists(built), $"The build made no assembly at {built}: {Ui.Said(window)}");
+            return built;
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>A form of a project built for 32-bit x86 is drawn from its build by the designer on the x86 .NET, a 32-bit
@@ -123,7 +180,8 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
                 + "built for x86 runs on: install it there, or name one with DOTNET_ROOT_X86");
             window.OpenFile(Path.Combine(folder, "MainForm.cs"));
             FormDesignPane pane = Drawn(window);
-            Assert.False(pane.Design.Outdated(built), $"The design of the x86 project was drawn by a designer not loading its build {built}, which only a 32-bit one can");
+            Assert.True(pane.Design.DrawnFrom is { } drawn && PathNames.Same(drawn, built),
+                $"The design of the x86 project was drawn by a designer not loading its build {built}, which only a 32-bit one can, but {pane.Design.DrawnFrom ?? "no build"}");
         }
         finally
         {

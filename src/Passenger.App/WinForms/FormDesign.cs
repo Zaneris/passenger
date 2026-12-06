@@ -23,6 +23,10 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     private readonly Func<string, TextSnapshot?> texts;
     private readonly Func<FormProject> project;
     private FormDesignHost? host;
+
+    /// <summary>The build the designer was last started on, as its project named it then; null for none.</summary>
+    private string? startedOn;
+
     private string? inspected;
     private int sequence;
     private int starts;
@@ -109,6 +113,9 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// <summary>Whether a designer runs for the form, rather than the pane saying why none does.</summary>
     public bool Running => host is not null;
 
+    /// <summary>The assembly of the build the designer draws from; null while none runs, or one runs without a build.</summary>
+    public string? DrawnFrom => host?.Build?.Assembly;
+
     /// <summary>The Toolbox's items as the designer listed them from the project's build; none until it has.</summary>
     public IReadOnlyList<ToolboxEntry> Toolbox { get; private set; } = [];
 
@@ -147,9 +154,31 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             return;
         }
         host = started;
+        startedOn = assembly;
         listed = false;
         lastSent = 0;
         IdeErrors.Observe(UpdateAsync());
+        // An evaluation or a build that landed while it started may name another build.
+        IdeErrors.Observe(FollowBuildAsync());
+    }
+
+    /// <summary>The designer started again where the project's newest build, as the window holds the project now, is not the
+    /// one it was started on (<see cref="Outdated"/>): an evaluation landed naming a build where there was none, or a build
+    /// made another.</summary>
+    public async Task FollowBuildAsync()
+    {
+        UiThread.Check();
+        if (host is null)
+        {
+            return;
+        }
+        FormFiles files = Files;
+        FormProject now = project();
+        string? newest = await BackgroundWork.Run(() => now.Built(files));
+        if (Outdated(newest))
+        {
+            await RestartAsync();
+        }
     }
 
     /// <summary>The designer code as it stands, read off the window's thread and sent to the designer to draw.</summary>
@@ -357,9 +386,12 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         return StartAsync();
     }
 
-    /// <summary>Whether a build since the designer started changed the build it draws from (or gave it one where it had none).</summary>
+    /// <summary>Whether the project's newest build (<paramref name="newest"/>) is not the one the running designer was started
+    /// on: another, one where it had none, or the build it draws from written again since. A project naming none (another
+    /// configuration chosen, not built yet) leaves it drawing from the one it has.</summary>
     public bool Outdated(string? newest) =>
-        host is not null && (host.Build is { } drawn ? newest is null || !PathNames.Same(drawn.Assembly, newest) || PreviewedBuild.Of(newest, configured: false).Written != drawn.Written : newest is not null);
+        host is not null && newest is not null
+        && (startedOn is null || !PathNames.Same(startedOn, newest) || host.Build is { } drawn && PreviewedBuild.Of(newest, configured: false).Written != drawn.Written);
 
     /// <summary>The design is no longer shown: its designer ends, the last frame kept for when it shows again.</summary>
     public void Rest()
