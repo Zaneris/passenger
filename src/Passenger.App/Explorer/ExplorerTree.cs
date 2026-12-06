@@ -1338,16 +1338,21 @@ public sealed class ExplorerTree
         IReadOnlyDictionary<string, string> parents = FileNesting.Parents([.. held.Select(f => f.Path)], files.DependentUpon, nesting.ByName);
         ILookup<string, string> nestedUnder = NestedUnder(held.Select(f => f.Path), parents);
         List<ExplorerNode> shown = [];
+        ProjectModel project = Current(given);
+        // A file the project holds from outside its folder, but a package's, is a link the project's own row takes out.
+        string? Linker(string path) => files.Items is null && !project.IsProgram && !PathNames.IsUnder(path, project.Folder)
+            && Packages.PackageFolders.PackageOf(path) is null ? project.Path : null;
         foreach ((string name, string path) in held.Where(f => !parents.ContainsKey(f.Path)))
         {
             List<string> nested = [.. nestedUnder[path]];
             shown.Add(OfPackage(nested.Count == 0
-                ? new ExplorerNode(NodeKind.File, name, path, depth, dimmed, null) { Shared = files.Items }
+                ? new ExplorerNode(NodeKind.File, name, path, depth, dimmed, null) { Shared = files.Items, LinkedBy = Linker(path) }
                 : new ExplorerNode(NodeKind.File, name, path, depth, dimmed, node =>
-                    [.. nested.Select(n => OfPackage(new ExplorerNode(NodeKind.File, Path.GetFileName(n), n, node.Depth + 1, dimmed, null) { Shared = files.Items }))])
+                    [.. nested.Select(n => OfPackage(new ExplorerNode(NodeKind.File, Path.GetFileName(n), n, node.Depth + 1, dimmed, null) { Shared = files.Items, LinkedBy = Linker(n) }))])
                 {
                     Nested = string.Join('/', nested.Select(Path.GetFileName)),
                     Shared = files.Items,
+                    LinkedBy = Linker(path),
                 }));
         }
         // A shared project's folder shows what its items file leaves out too, dimmed, for Include in Project to take in.
@@ -1542,6 +1547,10 @@ public sealed class ExplorerNode : Observable, ITreeRow
     /// <summary>A file in a shared project's folder that its items file leaves out, shown dimmed for Include in Project.</summary>
     public bool Unlisted { get; init; }
 
+    /// <summary>For a file a project holds from outside its own folder (a link), that project's file, out of which Delete
+    /// takes the link, the file staying where it is; null for every other row.</summary>
+    public string? LinkedBy { get; init; }
+
     /// <summary>The names of the files nested under a file, or of the packages a package brings, which make it another row
     /// when they change.</summary>
     internal string? Nested { get; init; }
@@ -1618,9 +1627,9 @@ public sealed class ExplorerNode : Observable, ITreeRow
         || Kind is NodeKind.ProjectReference or NodeKind.SharedProject && Referenced is not null || Kind == NodeKind.AssemblyReference && Owner is not null);
 
     /// <summary>What Delete only takes out of the solution or its project, its files staying on disk: a project, a
-    /// solution folder, a file it lists, a project or assembly reference, a shared project's import.</summary>
+    /// solution folder, a file it lists, a project or assembly reference, a shared project's import, a project's link.</summary>
     public bool LeavesFilesBehind => Kind is NodeKind.Project or NodeKind.SolutionFolder or NodeKind.ProjectReference or NodeKind.AssemblyReference or NodeKind.SharedProject
-        || IsSolutionItem;
+        || IsSolutionItem || LinkedBy is not null;
 
     /// <summary>Whether a folder holds anything its rows would show, found before its children are read: from its
     /// project's files where it is an evaluated project's, else from the disk off the window's thread (<see cref="Probe"/>),

@@ -1727,6 +1727,26 @@ Make them writable?</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} से {other} का संदर्भ निकालें</target>
         <note>The name Undo gives Remove on a project reference.</note>
       </trans-unit>
+      <trans-unit id="LinkRemoved">
+        <source>Removed the link to {file} from {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} से {file} का लिंक निकाला गया</target>
+        <note>The status bar once Delete took a file a project links from outside its folder out of the project, the file staying on disk; {file} the file's path from the project's folder (../Shared/Util.cs), {name} the project's name.</note>
+      </trans-unit>
+      <trans-unit id="RemoveLinkTitle">
+        <source>Remove Link</source>
+        <target state="translated" state-qualifier="leveraged-mt">लिंक निकालें</target>
+        <note>The title of the question before Delete takes a file a project links from outside its folder out of the project.</note>
+      </trans-unit>
+      <trans-unit id="RemoveLinkAsked">
+        <source>Remove the link to {file} from {name}{nested, plural, =0 {? The file stays where it is.} one {, with the link to # file nested under it? The files stay where they are.} other {, with the links to # files nested under it? The files stay where they are.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} से {file} का लिंक{nested, plural, =0 { निकालें? फ़ाइल जहाँ है, वहीं रहती है।} one { (उसके अंदर की # फ़ाइल के लिंक सहित) निकालें? फ़ाइलें जहाँ हैं, वहीं रहती हैं।} other { (उसके अंदर की # फ़ाइलों के लिंक सहित) निकालें? फ़ाइलें जहाँ हैं, वहीं रहती हैं।}}</target>
+        <note>The question before Delete takes a file a project links from outside its folder out of the project, other projects perhaps linking it too; {file} the file's path from the project's folder (../Shared/Util.cs), {name} the project's name, {nested} how many files nested under it (View.xaml.cs under View.xaml) the project links too, whose links go with it.</note>
+      </trans-unit>
+      <trans-unit id="RemoveLinkCommand">
+        <source>Remove the Link to {file} from {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} से {file} का लिंक निकालें</target>
+        <note>The name Undo gives Delete on a file a project links from outside its folder; {file} the file's path from the project's folder (../Shared/Util.cs), {name} the project's name.</note>
+      </trans-unit>
       <trans-unit id="NothingToPaste">
         <source>Nothing to paste: no files or folders were cut or copied</source>
         <target state="translated" state-qualifier="leveraged-mt">चिपकाने को कुछ नहीं: कोई फ़ाइल या फ़ोल्डर काटा या कॉपी नहीं किया गया</target>

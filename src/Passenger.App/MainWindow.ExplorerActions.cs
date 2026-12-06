@@ -274,9 +274,10 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Delete on a row: what is the solution's own (a project, a solution folder, a file it lists) and a
-    /// project or assembly reference leave it, their files staying on disk; a file or folder goes to the Trash, and so
-    /// does every one chosen with it, asked once, but those inside another, a file with those nested under it.</summary>
+    /// <summary>Delete on a row: what is the solution's own (a project, a solution folder, a file it lists), a project or
+    /// assembly reference and a project's link to a file from elsewhere leave it, their files staying on disk; a file or
+    /// folder goes to the Trash, and so does every one chosen with it, asked once, but those inside another, a file with
+    /// those nested under it.</summary>
     private async Task DeleteRowAsync(ExplorerNode row)
     {
         if (RowsDeleted(row) is { Count: > 1 } rows)
@@ -303,6 +304,9 @@ public partial class MainWindow
                 break;
             case { Kind: NodeKind.Project, Path: { } project }:
                 await RemoveProjectAsync(project);
+                break;
+            case { LinkedBy: { } project, Path: { } linked }:
+                await RemoveLinkAsync(project, linked);
                 break;
             case { Path: { } path }:
                 await DeleteWithNestedAsync([path]);
@@ -343,13 +347,15 @@ public partial class MainWindow
             {
                 return WindowWords.CannotBeDeleted(each.Name);
             }
-            if (each is { Kind: NodeKind.ProjectReference or NodeKind.AssemblyReference or NodeKind.SharedProject, Owner: { } project } && Refusals.ReadOnlyProject(project) is { } readOnly)
+            if ((each is { Kind: NodeKind.ProjectReference or NodeKind.AssemblyReference or NodeKind.SharedProject, Owner: { } project } ? project : each.LinkedBy) is { } changed
+                && Refusals.ReadOnlyProject(changed) is { } readOnly)
             {
                 return readOnly;
             }
         }
         return rows.Count > 1 && rows.FirstOrDefault(n => n.LeavesFilesBehind) is { } leaving
-            ? leaving is { Kind: NodeKind.ProjectReference or NodeKind.AssemblyReference or NodeKind.SharedProject, Owner: { } owner } ? Refusals.RemovedAlone(leaving.Name, Path.GetFileNameWithoutExtension(owner))
+            ? (leaving is { Kind: NodeKind.ProjectReference or NodeKind.AssemblyReference or NodeKind.SharedProject, Owner: { } owner } ? owner : leaving.LinkedBy) is { } holder
+                ? Refusals.RemovedAlone(leaving.Name, Path.GetFileNameWithoutExtension(holder))
                 : Refusals.RemovedAloneFromSolution(leaving.Name)
             : null;
     }

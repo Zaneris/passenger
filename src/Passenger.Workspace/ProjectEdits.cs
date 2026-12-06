@@ -394,6 +394,33 @@ public static class ProjectEdits
         return null;
     });
 
+    /// <summary>Files a project links from outside its folder taken out of it and left on disk, as Exclude from Project takes
+    /// a shared project's (<see cref="SharedProjects.WithExcluded"/>): each name of one in its items taken out, one its own
+    /// wildcard still takes left out by a Remove. Null once done, else why not: a file the project's own text takes nowhere
+    /// (a file it imports links it); one it would still take throws, saying so.</summary>
+    public static Words? RemoveLinks(string project, IReadOnlyCollection<string> files)
+    {
+        ProjectText file = new(project);
+        if (Read(file.Text) is not { } xml)
+        {
+            return ProjectWords.NotXml(Path.GetFileName(project));
+        }
+        if (xml.Root.Name.LocalName != "Project")
+        {
+            return ProjectWords.NotProjectFile(Path.GetFileName(project));
+        }
+        if (files.FirstOrDefault(f => !SharedProjects.Taking(file.Text, project, f).Any()) is { } imported)
+        {
+            return ProjectWords.LinkedByImport(Path.GetFileName(project), Path.GetFileName(imported));
+        }
+        string changed = SharedProjects.WithExcluded(file.Text, project, files);
+        if (changed != file.Text)
+        {
+            file.Write(changed);
+        }
+        return null;
+    }
+
     /// <summary>The project (at its path now) keeping its empty folders as <see cref="WithFoldersKept"/> writes them. Whether
     /// it changed.</summary>
     public static bool KeepFolders(string project, IReadOnlyCollection<string> keep, Func<string, bool> letGo)

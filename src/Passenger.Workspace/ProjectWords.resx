@@ -196,6 +196,10 @@
     <value>{projitems} would still take {file} as {type}</value>
     <comment>Why a shared project's items could not be changed, said as a sentence of its own or after a colon; {projitems} the .projitems file's name. {file} the file's name; {type} the item type that takes it (Compile).</comment>
   </data>
+  <data name="LinkedByImport" xml:space="preserve">
+    <value>{file} is linked by a file {project} imports, not by {project} itself</value>
+    <comment>Why a file a project links from outside its folder could not be taken out of it, said after a colon; {project} the project file's name (Lib.csproj), {file} the file's name.</comment>
+  </data>
   <data name="SharedNotXml" xml:space="preserve">
     <value>{projitems} does not read as XML: {why}</value>
     <comment>Why a shared project's items could not be changed, said as a sentence of its own or after a colon; {projitems} the .projitems file's name. {why} why, a sentence.</comment>

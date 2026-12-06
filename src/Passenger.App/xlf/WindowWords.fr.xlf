@@ -1727,6 +1727,26 @@ Autoriser l’écriture ?</target>
         <target state="translated" state-qualifier="leveraged-mt">Retirer la référence à {other} de {name}</target>
         <note>The name Undo gives Remove on a project reference.</note>
       </trans-unit>
+      <trans-unit id="LinkRemoved">
+        <source>Removed the link to {file} from {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Lien vers {file} retiré de {name}</target>
+        <note>The status bar once Delete took a file a project links from outside its folder out of the project, the file staying on disk; {file} the file's path from the project's folder (../Shared/Util.cs), {name} the project's name.</note>
+      </trans-unit>
+      <trans-unit id="RemoveLinkTitle">
+        <source>Remove Link</source>
+        <target state="translated" state-qualifier="leveraged-mt">Retirer le lien</target>
+        <note>The title of the question before Delete takes a file a project links from outside its folder out of the project.</note>
+      </trans-unit>
+      <trans-unit id="RemoveLinkAsked">
+        <source>Remove the link to {file} from {name}{nested, plural, =0 {? The file stays where it is.} one {, with the link to # file nested under it? The files stay where they are.} other {, with the links to # files nested under it? The files stay where they are.}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Retirer le lien vers {file} de {name}{nested, plural, =0 { ? Le fichier reste où il est.} one {, avec le lien vers # fichier imbriqué dessous ? Les fichiers restent où ils sont.} many {, avec les liens vers # de fichiers imbriqués dessous ? Les fichiers restent où ils sont.} other {, avec les liens vers # fichiers imbriqués dessous ? Les fichiers restent où ils sont.}}</target>
+        <note>The question before Delete takes a file a project links from outside its folder out of the project, other projects perhaps linking it too; {file} the file's path from the project's folder (../Shared/Util.cs), {name} the project's name, {nested} how many files nested under it (View.xaml.cs under View.xaml) the project links too, whose links go with it.</note>
+      </trans-unit>
+      <trans-unit id="RemoveLinkCommand">
+        <source>Remove the Link to {file} from {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Retirer le lien vers {file} de {name}</target>
+        <note>The name Undo gives Delete on a file a project links from outside its folder; {file} the file's path from the project's folder (../Shared/Util.cs), {name} the project's name.</note>
+      </trans-unit>
       <trans-unit id="NothingToPaste">
         <source>Nothing to paste: no files or folders were cut or copied</source>
         <target state="translated" state-qualifier="leveraged-mt">Rien à coller : aucun fichier ni dossier n’a été coupé ou copié</target>

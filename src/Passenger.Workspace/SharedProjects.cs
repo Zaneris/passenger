@@ -200,7 +200,8 @@ public static class SharedProjects
     /// <summary>An items file's text with files left on disk taken out of it, as Exclude from Project takes them: each name
     /// of them taken out (<see cref="WithRemoved"/>), then, for each type still taking one by a wildcard, a Remove naming it
     /// written after the last item of that type taking it (in a group of its own where that has a condition), as MSBuild
-    /// reads one in order. One it would still take throws, saying what takes it.</summary>
+    /// reads one in order. One it would still take throws, saying what takes it. A project file's text takes its links out
+    /// alike, a Remove naming its file from the project's folder.</summary>
     public static string WithExcluded(string text, string projitems, IReadOnlyCollection<string> files)
     {
         XmlText xml = new(WithRemoved(text, projitems, files));
@@ -214,7 +215,7 @@ public static class SharedProjects
                 {
                     continue;
                 }
-                string removal = $"<{last.Name.LocalName} Remove=\"{XmlEntities.Encode(Written(folder, file, forward), '"')}\" />";
+                string removal = $"<{last.Name.LocalName} Remove=\"{XmlEntities.Encode(Written(folder, file, forward, IsItemsFile(projitems)), '"')}\" />";
                 // Beside a conditioned item it would hold only where that does: after every item, it holds in each build.
                 if (ProjectItems.Unconditioned(last))
                 {
@@ -257,11 +258,12 @@ public static class SharedProjects
         return includes.Any(v => v.Contains('/')) && !includes.Any(v => v.Contains('\\'));
     }
 
-    /// <summary>A file named from <c>$(MSBuildThisFileDirectory)</c>, as Visual Studio writes it.</summary>
-    private static string Written(string folder, string file, bool forward)
+    /// <summary>A file named from <c>$(MSBuildThisFileDirectory)</c>, as Visual Studio writes it in an items file
+    /// (<paramref name="imported"/>), else from the project's own folder.</summary>
+    private static string Written(string folder, string file, bool forward, bool imported = true)
     {
         string relative = System.IO.Path.GetRelativePath(folder, file);
-        return ProjectItems.ThisFolder + ItemPaths.Named(forward ? relative.Replace('\\', '/') : relative.Replace('/', '\\'));
+        return (imported ? ProjectItems.ThisFolder : string.Empty) + ItemPaths.Named(forward ? relative.Replace('\\', '/') : relative.Replace('/', '\\'));
     }
 
     /// <summary>An item taken out, its item group with it where it was the last.</summary>

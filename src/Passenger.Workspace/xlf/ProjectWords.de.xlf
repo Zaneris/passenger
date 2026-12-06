@@ -232,6 +232,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{projitems} würde {file} weiterhin als {type} aufnehmen</target>
         <note>Why a shared project's items could not be changed, said as a sentence of its own or after a colon; {projitems} the .projitems file's name. {file} the file's name; {type} the item type that takes it (Compile).</note>
       </trans-unit>
+      <trans-unit id="LinkedByImport">
+        <source>{file} is linked by a file {project} imports, not by {project} itself</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} wird von einer Datei verknüpft, die {project} importiert, nicht von {project} selbst</target>
+        <note>Why a file a project links from outside its folder could not be taken out of it, said after a colon; {project} the project file's name (Lib.csproj), {file} the file's name.</note>
+      </trans-unit>
       <trans-unit id="SharedNotXml">
         <source>{projitems} does not read as XML: {why}</source>
         <target state="translated" state-qualifier="leveraged-mt">{projitems} lässt sich nicht als XML lesen: {why}</target>
