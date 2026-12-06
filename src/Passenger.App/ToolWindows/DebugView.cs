@@ -1192,18 +1192,8 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
 
     private Button Tool(string action, string icon, Words tip) => tools[action] = ToolButtons.Of(action, icon, tip, model.Request);
 
-    /// <summary>A thread by its name, its id after only where another thread shown has the same name; one unnamed by its id.</summary>
-    private Words ThreadLabel(DapThread thread)
-    {
-        if (string.IsNullOrEmpty(thread.Name) || thread.Name == "<No Name>")
-        {
-            return DebuggingWords.ThreadNumbered(Id(thread.Id)).Capitalized();
-        }
-        Words name = thread.NameWords?.Said ?? Words.Verbatim(thread.Name);
-        return model.Threads.Any(other => other.Id != thread.Id && other.Name == thread.Name) ? DebuggingWords.ThreadNamed(name, Id(thread.Id)) : name;
-    }
-
-    private static string Id(int id) => id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    /// <summary>A thread as the threads list names it (<see cref="ThreadNames.Listed"/>).</summary>
+    private Words ThreadLabel(DapThread thread) => ThreadNames.Listed(thread, model.Threads);
 
     /// <summary>Says again the place each row names, a frame's, a moment's, a call's caller's and the live stop's, whose code
     /// an edit made while paused may have moved.</summary>

@@ -3287,10 +3287,6 @@ public sealed partial class DebugController : IDisposable
             ? Clauses.Then(Said(tab.Session!, tab.Name, tab == chosen), notDebugged)
             : Said(tab.Session!, tab.Name, tab == chosen);
 
-    /// <summary>A thread as the status bar names it: by the name the program or the debugger gave it, else by its id.</summary>
-    private static Words ThreadWords(DapThread thread) => thread.NameWords?.Said
-        ?? (string.IsNullOrEmpty(thread.Name) || thread.Name == "<No Name>" ? DebuggingWords.ThreadNumbered(thread.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)) : Words.Verbatim(thread.Name));
-
     /// <summary>Why a program paused, in Passenger's words where the protocol names the reason, else as its adapter wrote it.</summary>
     private static Words StopReasonWords(string? reason) => reason switch
     {
@@ -3561,7 +3557,7 @@ public sealed partial class DebugController : IDisposable
         executionPoint = thread == session.StoppedThread && shows && top?.Source?.Path is { } path ? (path, top.Line - 1) : executionPoint;
         if (thread == session.StoppedThread)
         {
-            stoppedOn = threads.Any(t => t.IsMain == true) && threads.FirstOrDefault(t => t.Id == thread) is { IsMain: not true } on ? ThreadWords(on) : null;
+            stoppedOn = threads.Any(t => t.IsMain == true) && threads.FirstOrDefault(t => t.Id == thread) is { IsMain: not true } on ? ThreadNames.Of(on) : null;
             Stop = new DebugStop(thread, session.StopReason, stack, top, stopException?.Text) { Binding = bindingStop?.Problem };
             PlaceThrow();
             IdeErrors.Observe(SayQuietAsync());

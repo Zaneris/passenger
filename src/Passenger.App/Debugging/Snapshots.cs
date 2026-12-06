@@ -84,7 +84,7 @@ public sealed class TakenSnapshot(SnapshotEvent taken, Words point, string progr
     /// those recorded, what happened and how long before the stop, its thread only where the stop's is another ("Moment 54
     /// of 54 · PriceAsync() returned 24.50 · 600 ms before the stop").</summary>
     public Words Said => Moment is { } recorded ? Note is { } note ? DebuggingWords.MomentNoted(MomentSaid(recorded), note) : MomentSaid(recorded)
-        : DebuggingWords.SnapshotSaid(number: Numbers.Words(Number), point: Point, time: Time, thread: ThreadWords, paused: Durations.Words(Paused));
+        : DebuggingWords.SnapshotSaid(number: Numbers.Words(Number), point: Point, time: Time, thread: ThreadNames.Of(Thread), paused: Durations.Words(Paused));
 
     private Words MomentSaid(DapMoment recorded)
     {
@@ -102,10 +102,6 @@ public sealed class TakenSnapshot(SnapshotEvent taken, Words point, string progr
         return StopThread is int stop && stop != recorded.ThreadId ? DebuggingWords.MomentOnThread(said, ThreadName) : said;
     }
 
-    private Words ThreadWords => Taken.ThreadNameWords?.Said ?? (string.IsNullOrEmpty(Taken.ThreadName) ? DebuggingWords.ThreadNumbered(ThreadId) : Taken.ThreadName);
-
-    private string ThreadId => Taken.ThreadId.ToString(System.Globalization.CultureInfo.InvariantCulture);
-
     /// <summary>Why a frame below its top shows no values: what it reads.</summary>
     public Words Unread(DapStackFrame frame) => Moment is not null ? DebuggingWords.RecordingReadsOwnFrame
         : frame.PresentationHint == FrameHints.Subtle ? DebuggingWords.SnapshotReadsUserCode : DebuggingWords.SnapshotReadsTopFrames;
@@ -113,7 +109,6 @@ public sealed class TakenSnapshot(SnapshotEvent taken, Words point, string progr
     /// <summary>When it was taken, to the millisecond, by the machine's clock where Passenger runs.</summary>
     public Words Time => Moments.Words(Taken.At, MomentParts.ClockMilliseconds);
 
-    /// <summary>Its thread as a person reads it.</summary>
-    public Words ThreadName => Taken.ThreadNameWords is { } named ? DebuggingWords.ThreadNamed(named.Said, ThreadId)
-        : string.IsNullOrEmpty(Taken.ThreadName) ? DebuggingWords.ThreadNumbered(ThreadId) : DebuggingWords.ThreadNamed(Taken.ThreadName, ThreadId);
+    /// <summary>Its thread as a person reads it, told apart from the program's others by its id.</summary>
+    public Words ThreadName => ThreadNames.WithId(Thread);
 }
