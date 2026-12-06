@@ -30,8 +30,8 @@ public static class CrashFile
         }
     }
 
-    /// <summary>The crash kept since the last start, said once (<see cref="IdeErrors.Recall"/>) and its file removed, the
-    /// log keeping its text.</summary>
+    /// <summary>The crash kept since the last start, said once (<see cref="IdeErrors.Recall"/>), masked as every IDE error is,
+    /// and its file removed, the log keeping its text.</summary>
     public static Task SayLastAsync() => BackgroundWork.Run(() =>
     {
         string path = PathOf;
@@ -42,7 +42,7 @@ public static class CrashFile
         try
         {
             DateTime written = File.GetLastWriteTime(path);
-            string text = File.ReadAllText(path);
+            string text = IdeErrors.Masked(File.ReadAllText(path));
             File.Delete(path);
             if (CrashText.Read(text, written) is { } crash)
             {

@@ -62,8 +62,8 @@ public sealed class IdeErrorsTests : IDisposable
     /// <summary>Report in IDE Internal Errors opens GitHub's new issue page for Passenger in the person's browser filled in
     /// with the chosen error, one caught now or the crash the last run ended on, and Help's Report a Problem with none: the
     /// repository's form, the error's type and the method it was thrown in as the title, its exception and stack, and this
-    /// Passenger's facts, with no secret, open folder, home folder, user name or computer name in it, a stack too long for
-    /// the address cut where a line ends, saying so and naming the log; an agent's ide_action of it is refused (#2645).</summary>
+    /// Passenger's facts, with no secret (masked in IDE Internal Errors and the log too), open folder, home folder, user
+    /// or computer name in it, a long stack cut at a line's end, naming the log; an agent's ide_action refused (#2645).</summary>
     private void Report_in_IDE_Internal_Errors_and_Helps_Report_a_Problem_open_GitHubs_new_issue_page_filled_in_with_nothing_private_and_a_long_stack_cut()
     {
         string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -85,6 +85,11 @@ public sealed class IdeErrorsTests : IDisposable
             IdeError crash = Assert.Single(IdeErrors.Errors, e => e.EndedRun);
             ErrorsPopup popup = window.ShowErrors();
             Ui.Settle();
+            string details = popup.GetVisualDescendants().OfType<TextBox>().Single(box => box.IsReadOnly).Text ?? string.Empty;
+            IdeErrors.Flush();
+            Assert.True(details.Contains("with password=", StringComparison.Ordinal) && !details.Contains(secret, StringComparison.Ordinal)
+                && !Ui.Shared(IdeErrors.LogPath).Contains(secret, StringComparison.Ordinal),
+                $"IDE Internal Errors and the log were to mask the secret an error says, as its report does; the details read:\n{details}");
             Button report = popup.GetVisualDescendants().OfType<Button>().Single(button => button.Name == ErrorsPopup.ReportName);
             Ui.Click(report);
             Ui.Settle();
