@@ -80,9 +80,10 @@ public partial class MainWindow
             // Each preview runs the project's build, or said why it drew nothing: it starts again as the trust now stands.
             RestartPreviews(null);
             buildRun.FollowTrust();
-            // The Unit Tests and NuGet windows say what the projects hold, which are read only while the folder is trusted.
+            // The Unit Tests, NuGet and Problems windows say what the projects hold, which are read only while the folder is trusted.
             FindTests();
             nuget?.SayEmpty();
+            ShowUncheckedProblems();
             UpdateStatus();
         }
         ShowTrust();
