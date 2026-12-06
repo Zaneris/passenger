@@ -109,12 +109,12 @@
       </trans-unit>
       <trans-unit id="NoEfCoreIn">
         <source>{project} does not use EF Core: choose the startup project that runs the context</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} non usa EF Core: scegliere il progetto di avvio che esegue il contesto</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} non usa EF Core: scegli il progetto di avvio che esegue il contesto</target>
         <note>The chosen startup project's restore names no EF Core.</note>
       </trans-unit>
       <trans-unit id="FixFirst">
         <source>{gap}: {fix} first</source>
-        <target state="translated" state-qualifier="leveraged-mt">{gap}: usare prima {fix}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{gap}: usa prima {fix}</target>
         <note>What keeps dotnet ef from working ({gap}), and its fix's title, to run first.</note>
       </trans-unit>
       <trans-unit id="Stopped">
@@ -124,7 +124,7 @@
       </trans-unit>
       <trans-unit id="NoEfTool">
         <source>dotnet ef is not installed here: {fix} first</source>
-        <target state="translated" state-qualifier="leveraged-mt">dotnet ef non è installato qui: usare prima {fix}</target>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet ef non è installato qui: usa prima {fix}</target>
         <note>dotnet ef is not found for the startup project's folder, and the fix's title to run first.</note>
       </trans-unit>
       <trans-unit id="FindingDatabase">
@@ -139,7 +139,7 @@
       </trans-unit>
       <trans-unit id="BuildStartupFirst">
         <source>Build the startup project first: its restore says which EF Core it has</source>
-        <target state="translated" state-qualifier="leveraged-mt">Compilare prima il progetto di avvio: il suo ripristino indica quale EF Core ha</target>
+        <target state="translated" state-qualifier="leveraged-mt">Compila prima il progetto di avvio: il suo ripristino indica quale EF Core ha</target>
         <note>A fix asked for before the startup project was ever restored.</note>
       </trans-unit>
       <trans-unit id="FixCancelled">
@@ -224,7 +224,7 @@
       </trans-unit>
       <trans-unit id="NotEfCore">
         <source>{startup} does not use EF Core: choose the startup project that runs the context</source>
-        <target state="translated" state-qualifier="leveraged-mt">{startup} non usa EF Core: scegliere il progetto di avvio che esegue il contesto</target>
+        <target state="translated" state-qualifier="leveraged-mt">{startup} non usa EF Core: scegli il progetto di avvio che esegue il contesto</target>
         <note>A gap: the startup project chosen has no EF Core, so it cannot run the context.</note>
       </trans-unit>
       <trans-unit id="ChooseStartupFix">
@@ -289,7 +289,7 @@
       </trans-unit>
       <trans-unit id="SeveralContexts">
         <source>The project has several contexts: choose one</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il progetto ha più contesti: sceglierne uno</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il progetto ha più contesti: scegline uno</target>
         <note>A gap: dotnet ef found more than one DbContext and was told none.</note>
       </trans-unit>
       <trans-unit id="ChooseContextFix">
@@ -314,7 +314,7 @@
       </trans-unit>
       <trans-unit id="AppliedAlready">
         <source>{migration} is applied to the database: update the database to the migration before it first</source>
-        <target state="translated" state-qualifier="leveraged-mt">{migration} è applicata al database: aggiornare prima il database alla migrazione precedente</target>
+        <target state="translated" state-qualifier="leveraged-mt">{migration} è applicata al database: aggiorna prima il database alla migrazione precedente</target>
         <note>A gap: removing a migration the database has applied.</note>
       </trans-unit>
       <trans-unit id="ToolsUnrestored">
@@ -464,12 +464,12 @@
       </trans-unit>
       <trans-unit id="RemoveQuestion">
         <source>Remove {name}? Its files are deleted and the model snapshot goes back to the migration before it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rimuovere {name}? I suoi file vengono eliminati e lo snapshot del modello torna alla migrazione precedente.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi rimuovere {name}? I suoi file vengono eliminati e lo snapshot del modello torna alla migrazione precedente.</target>
         <note>Remove Last Migration's question.</note>
       </trans-unit>
       <trans-unit id="RemoveUnreadQuestion">
         <source>Remove {name}? Its files are deleted and the model snapshot goes back to the migration before it. The database could not be read, so whether it has the migration is not known.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rimuovere {name}? I suoi file vengono eliminati e lo snapshot del modello torna alla migrazione precedente. Impossibile leggere il database, quindi non si sa se contiene la migrazione.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi rimuovere {name}? I suoi file vengono eliminati e lo snapshot del modello torna alla migrazione precedente. Impossibile leggere il database, quindi non si sa se contiene la migrazione.</target>
         <note>Remove Last Migration's question where the database could not be read.</note>
       </trans-unit>
       <trans-unit id="Remove">
@@ -614,7 +614,7 @@
       </trans-unit>
       <trans-unit id="RefreshToList">
         <source>Refresh to list the migrations, as dotnet ef reads them and the database has them</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aggiornare per elencare le migrazioni, come le legge dotnet ef e come le ha il database</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aggiorna per elencare le migrazioni, come le legge dotnet ef e come le ha il database</target>
         <note>The Migrations window before its first listing.</note>
       </trans-unit>
       <trans-unit id="NoneYet">
@@ -764,12 +764,12 @@
       </trans-unit>
       <trans-unit id="ScriptPlainQuestion">
         <source>{gap}. Script them without idempotence?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{gap}. Generare lo script senza idempotenza?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{gap}. Vuoi generare lo script senza idempotenza?</target>
         <note>The question asked when SQLite took no idempotent script ({gap}, why).</note>
       </trans-unit>
       <trans-unit id="EnvironmentsOffered">
         <source>Offered: {environments}; input one, or another name, to choose it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Offerti: {environments}; immetterne uno, o un altro nome, per sceglierlo</target>
+        <target state="translated" state-qualifier="leveraged-mt">Offerti: {environments}; immettine uno, o un altro nome, per sceglierlo</target>
         <note>An agent's answer listing the environments offered.</note>
       </trans-unit>
       <trans-unit id="RunsIn">

@@ -4,12 +4,12 @@
     <body>
       <trans-unit id="NothingRunning">
         <source>Nothing is running to profile: Run or Debug a configuration first, or Profile one</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nulla in esecuzione da profilare: eseguire o eseguire il debug di una configurazione, oppure profilarne una</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nulla in esecuzione da profilare: esegui o esegui il debug di una configurazione, oppure profilane una</target>
         <note>Attach Profiler found no program of the folder's running.</note>
       </trans-unit>
       <trans-unit id="NoneChosen">
         <source>Attach Profiler chose no program: Run or Debug a configuration first, or start a .NET program in a container</source>
-        <target state="translated" state-qualifier="leveraged-mt">Connetti il profiler non ha scelto alcun programma: eseguire o eseguire il debug di una configurazione, oppure avviare un programma .NET in un contenitore</target>
+        <target state="translated" state-qualifier="leveraged-mt">Connetti il profiler non ha scelto alcun programma: esegui o esegui il debug di una configurazione, oppure avvia un programma .NET in un contenitore</target>
         <note>Attach Profiler's choice among the containers' programs was closed with none chosen.</note>
       </trans-unit>
       <trans-unit id="NoneProfiling">
@@ -34,12 +34,12 @@
       </trans-unit>
       <trans-unit id="GoesOn">
         <source>{program} goes on after its snapshot: Kill it first, or Attach Profiler to profile it again</source>
-        <target state="translated" state-qualifier="leveraged-mt">{program} continua dopo il suo snapshot: terminarlo prima, oppure connettere il profiler per profilarlo di nuovo</target>
+        <target state="translated" state-qualifier="leveraged-mt">{program} continua dopo il suo snapshot: terminalo prima, oppure connetti il profiler per profilarlo di nuovo</target>
         <note>Profile refused: the program it started last still runs after its snapshot.</note>
       </trans-unit>
       <trans-unit id="RunConsoleTaken">
         <source>Run's program uses the Run console: stop it first, or Attach Profiler to profile it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il programma di Esegui usa la console di Esecuzione: arrestarlo prima, oppure connettere il profiler per profilarlo</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il programma di Esegui usa la console di Esecuzione: arrestalo prima, oppure connetti il profiler per profilarlo</target>
         <note>Profile refused: the Run console is another program's.</note>
       </trans-unit>
       <trans-unit id="Starting">
@@ -69,7 +69,7 @@
       </trans-unit>
       <trans-unit id="ProfilingFromNow">
         <source>Profiling {program} from now: Get Snapshot when it has done what is to be measured</source>
-        <target state="translated" state-qualifier="leveraged-mt">Profilatura di {program} da ora: acquisire uno snapshot quando ha fatto ciò che si vuole misurare</target>
+        <target state="translated" state-qualifier="leveraged-mt">Profilatura di {program} da ora: acquisisci uno snapshot quando ha fatto ciò che vuoi misurare</target>
         <note>Attach Profiler began recording a running program.</note>
       </trans-unit>
       <trans-unit id="FramesAlone">
@@ -94,7 +94,7 @@
       </trans-unit>
       <trans-unit id="WatchYetToStart">
         <source>{program} runs under dotnet watch, which has yet to start {app}: Attach Profiler once it runs</source>
-        <target state="translated" state-qualifier="leveraged-mt">{program} viene eseguito con dotnet watch, che non ha ancora avviato {app}: connettere il profiler quando è in esecuzione</target>
+        <target state="translated" state-qualifier="leveraged-mt">{program} viene eseguito con dotnet watch, che non ha ancora avviato {app}: connetti il profiler quando è in esecuzione</target>
         <note>Attach Profiler refused: dotnet watch has not started the program yet.</note>
       </trans-unit>
       <trans-unit id="Recording">
@@ -531,7 +531,7 @@
       </trans-unit>
       <trans-unit id="ProfilingUntilSnapshot">
         <source>Profiling {name}: Get Snapshot once it has done what is to be measured</source>
-        <target state="translated" state-qualifier="leveraged-mt">Profilatura di {name}: acquisire uno snapshot quando ha fatto ciò che si vuole misurare</target>
+        <target state="translated" state-qualifier="leveraged-mt">Profilatura di {name}: acquisisci uno snapshot quando ha fatto ciò che vuoi misurare</target>
         <note>The Profiler window's middle while a program is profiled.</note>
       </trans-unit>
       <trans-unit id="ReadingStretch">
@@ -601,7 +601,7 @@
       </trans-unit>
       <trans-unit id="TakeIntoOutputAsked">
         <source>{why}. Take it anyway?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{why}. Acquisirlo comunque?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{why}. Vuoi acquisirlo comunque?</target>
         <note>The question before a memory snapshot only the program's runtime can write, into the program's own output: why it must be so.</note>
       </trans-unit>
       <trans-unit id="TakeSnapshotAnswer">
@@ -661,12 +661,12 @@
       </trans-unit>
       <trans-unit id="AvaloniaFramesInContainer">
         <source>No Avalonia frames in this run: it ran in container {container}, where Passenger puts no inspector to record an Avalonia app's frames, layout and rendering. Profile the app on this machine (Profile, or Attach Profiler to what Run or Debug started there) for them.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nessun fotogramma Avalonia in questa esecuzione: è stata eseguita nel contenitore {container}, dove Passenger non mette alcun ispettore per registrare fotogrammi, layout e rendering di un’app Avalonia. Profilare l’app su questo computer (Profila, oppure Connetti il profiler a ciò che lì hanno avviato Esegui o Esegui il debug) per ottenerli.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nessun fotogramma Avalonia in questa esecuzione: è stata eseguita nel contenitore {container}, dove Passenger non mette alcun ispettore per registrare fotogrammi, layout e rendering di un’app Avalonia. Profila l’app su questo computer (Profila, oppure Connetti il profiler a ciò che lì hanno avviato Esegui o Esegui il debug) per ottenerli.</target>
         <note>The Frames page of a run in a container. {container} is the container's name; Profile and Attach Profiler are commands' titles.</note>
       </trans-unit>
       <trans-unit id="AvaloniaFramesSummary">
         <source>{frames, plural, one {{frames, number} frame} other {{frames, number} frames}}: {median} ms on the UI thread at the median, {longest} ms at the longest (frame {number}); measuring {measuring} ms, arranging {arranging} ms, rendering {rendering} ms, the compositor {compositor} ms in all. Choose a frame for its own.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{frames, plural, one {{frames, number} fotogramma} many {{frames, number} di fotogrammi} other {{frames, number} fotogrammi}}: {median} ms sul thread dell’interfaccia alla mediana, {longest} ms al più lungo (fotogramma {number}); misurazione {measuring} ms, disposizione {arranging} ms, rendering {rendering} ms, compositore {compositor} ms in totale. Scegliere un fotogramma per vedere i suoi.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{frames, plural, one {{frames, number} fotogramma} many {{frames, number} di fotogrammi} other {{frames, number} fotogrammi}}: {median} ms sul thread dell’interfaccia alla mediana, {longest} ms al più lungo (fotogramma {number}); misurazione {measuring} ms, disposizione {arranging} ms, rendering {rendering} ms, compositore {compositor} ms in totale. Scegli un fotogramma per vedere i suoi.</target>
         <note>The Avalonia Frames page's line over its table: the frames' times. {number} is the longest frame's number; the other arguments are milliseconds, written.</note>
       </trans-unit>
       <trans-unit id="AvaloniaFrameSummary">

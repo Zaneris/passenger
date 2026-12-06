@@ -224,7 +224,7 @@
       </trans-unit>
       <trans-unit id="OpenForTests">
         <source>Open a folder or solution to see its tests</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aprire una cartella o una soluzione per vederne i test</target>
+        <target state="translated" state-qualifier="leveraged-mt">Apri una cartella o una soluzione per vederne i test</target>
         <note>The Unit Tests window with no folder open.</note>
       </trans-unit>
       <trans-unit id="LookingForTests">

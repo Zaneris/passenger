@@ -4,7 +4,7 @@
     <body>
       <trans-unit id="RemoveRemoteAsks">
         <source>Remove the remote {remote}? {branches, plural, =0 {It has no branches here} one {Its # branch here goes with it} other {Its # branches here go with it}}{tracking, plural, =0 {} one {, and {tracked} tracks nothing from then on} other {, and {tracked} track nothing from then on}}. The repository at {url} keeps everything: adding the remote again and fetching brings its branches back.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rimuovere il remoto {remote}? {branches, plural, =0 {Non ha rami qui} one {Il suo ramo qui viene rimosso con esso} many {I suoi # di rami qui vengono rimossi con esso} other {I suoi # rami qui vengono rimossi con esso}}{tracking, plural, =0 {} one {, e da allora {tracked} non traccia più nulla} other {, e da allora {tracked} non tracciano più nulla}}. Il repository in {url} conserva tutto: aggiungere di nuovo il remoto ed eseguirne il fetch riporta i suoi rami.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi rimuovere il remoto {remote}? {branches, plural, =0 {Non ha rami qui} one {Il suo ramo qui viene rimosso con esso} many {I suoi # di rami qui vengono rimossi con esso} other {I suoi # rami qui vengono rimossi con esso}}{tracking, plural, =0 {} one {, e da allora {tracked} non traccia più nulla} other {, e da allora {tracked} non tracciano più nulla}}. Il repository in {url} conserva tutto: aggiungere di nuovo il remoto ed eseguirne il fetch riporta i suoi rami.</target>
         <note>Remove Remote's question: {tracked} lists the local branches that track the remote's.</note>
       </trans-unit>
       <trans-unit id="RenamesRemote">
@@ -149,7 +149,7 @@
       </trans-unit>
       <trans-unit id="UnmergedBeforeUpdate">
         <source>Files are in conflict: resolve them, then update</source>
-        <target state="translated" state-qualifier="leveraged-mt">File in conflitto: risolverli, quindi aggiornare</target>
+        <target state="translated" state-qualifier="leveraged-mt">File in conflitto: risolvili, quindi aggiorna</target>
         <note>Why Update Project is refused: files in conflict.</note>
       </trans-unit>
       <trans-unit id="UpdatingBranch">
@@ -309,7 +309,7 @@
       </trans-unit>
       <trans-unit id="SshNeedsKey">
         <source>Signing with SSH needs a key: choose one, or type its file</source>
-        <target state="translated" state-qualifier="leveraged-mt">La firma con SSH richiede una chiave: sceglierne una, o digitarne il file</target>
+        <target state="translated" state-qualifier="leveraged-mt">La firma con SSH richiede una chiave: scegline una, o digitane il file</target>
         <note>Commit Signing refused: no SSH key.</note>
       </trans-unit>
       <trans-unit id="NotSshKey">
@@ -459,7 +459,7 @@
       </trans-unit>
       <trans-unit id="RebaseDetached">
         <source>A detached head has no branch to rebase: check out a branch first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un HEAD scollegato non ha un ramo su cui eseguire il rebase: eseguire prima il checkout di un ramo</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un HEAD scollegato non ha un ramo su cui eseguire il rebase: esegui prima il checkout di un ramo</target>
         <note>Why a rebase is refused: no branch is checked out.</note>
       </trans-unit>
       <trans-unit id="RebasedOn">
@@ -859,7 +859,7 @@
       </trans-unit>
       <trans-unit id="InConflictResolveFirst">
         <source>{name} is in conflict: resolve it first</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} è in conflitto: risolverlo prima</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} è in conflitto: risolvilo prima</target>
         <note>Why Stage or Unstage is refused: a chosen file is in conflict.</note>
       </trans-unit>
       <trans-unit id="FilesCount">
@@ -994,7 +994,7 @@
       </trans-unit>
       <trans-unit id="ResolveToContinue">
         <source>Resolve conflicts in order to continue rebase</source>
-        <target state="translated" state-qualifier="leveraged-mt">Risolvere i conflitti per proseguire il rebase</target>
+        <target state="translated" state-qualifier="leveraged-mt">Risolvi i conflitti per proseguire il rebase</target>
         <note>Why Continue Rebase is refused: conflicts are left.</note>
       </trans-unit>
       <trans-unit id="MoveNotTaken">
@@ -1094,14 +1094,14 @@
       </trans-unit>
       <trans-unit id="RemoveStashTitle">
         <source>Remove Stash stash@'{'{index, number}'}'?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rimuovere l’accantonamento stash@'{'{index, number}'}'?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi rimuovere l’accantonamento stash@'{'{index, number}'}'?</target>
         <note>The question's title before a stash is dropped; {index} is its place in git's list.</note>
       </trans-unit>
       <trans-unit id="RemoveStashQuestion">
         <source>Do you want to remove stash@'{'{index, number}'}'?
 "{message}"
 Undo brings it back while git keeps its commit.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rimuovere stash@'{'{index, number}'}'?
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi rimuovere stash@'{'{index, number}'}'?
 "{message}"
 Annulla lo riporta finché git ne conserva il commit.</target>
         <note>The question before a stash is dropped; {message} is the stash's message.</note>
@@ -1173,7 +1173,7 @@ Annulla lo riporta finché git ne conserva il commit.</target>
       </trans-unit>
       <trans-unit id="ChangedSinceFound">
         <source>The file changed since its differences were found: roll the change back again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il file è cambiato dopo il rilevamento delle differenze: ripristinare di nuovo la modifica</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il file è cambiato dopo il rilevamento delle differenze: ripristina di nuovo la modifica</target>
         <note>Why a change was not rolled back: the file changed meanwhile.</note>
       </trans-unit>
       <trans-unit id="DiffClosed">
@@ -1328,12 +1328,12 @@ Annulla lo riporta finché git ne conserva il commit.</target>
       </trans-unit>
       <trans-unit id="DiscardAcceptLeft">
         <source>There are unsaved changes in the result file. Discard changes and accept left anyway?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il file di risultato contiene modifiche non salvate. Eliminare le modifiche e accettare comunque la sinistra?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il file di risultato contiene modifiche non salvate. Vuoi eliminare le modifiche e accettare comunque la sinistra?</target>
         <note>Asked before Accept Left once the result was changed.</note>
       </trans-unit>
       <trans-unit id="DiscardAcceptRight">
         <source>There are unsaved changes in the result file. Discard changes and accept right anyway?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il file di risultato contiene modifiche non salvate. Eliminare le modifiche e accettare comunque la destra?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il file di risultato contiene modifiche non salvate. Vuoi eliminare le modifiche e accettare comunque la destra?</target>
         <note>Asked before Accept Right once the result was changed.</note>
       </trans-unit>
       <trans-unit id="DiscardAndAcceptLeft">
@@ -1358,28 +1358,28 @@ Annulla lo riporta finché git ne conserva il commit.</target>
       </trans-unit>
       <trans-unit id="ExitUnapplied">
         <source>Are you sure you want to exit without applying changes?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Uscire senza applicare le modifiche?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi uscire senza applicare le modifiche?</target>
         <note>Asked before the merge window closes unapplied.</note>
       </trans-unit>
       <trans-unit id="UnprocessedChanges">
         <source>{changes, plural, one {There is # change} other {There are # changes}} left unprocessed.
 Save changes and mark the conflict resolved anyway?</source>
         <target state="translated" state-qualifier="leveraged-mt">{changes, plural, one {Resta # modifica} many {Restano # di modifiche} other {Restano # modifiche}} non elaborate.
-Salvare le modifiche e contrassegnare comunque il conflitto come risolto?</target>
+Vuoi salvare le modifiche e contrassegnare comunque il conflitto come risolto?</target>
         <note>Asked before Apply Changes with changes left.</note>
       </trans-unit>
       <trans-unit id="UnprocessedConflicts">
         <source>{conflicts, plural, one {There is # conflict} other {There are # conflicts}} left unprocessed.
 Save changes and mark the conflict resolved anyway?</source>
         <target state="translated" state-qualifier="leveraged-mt">{conflicts, plural, one {Resta # conflitto} many {Restano # di conflitti} other {Restano # conflitti}} non elaborati.
-Salvare le modifiche e contrassegnare comunque il conflitto come risolto?</target>
+Vuoi salvare le modifiche e contrassegnare comunque il conflitto come risolto?</target>
         <note>Asked before Apply Changes with conflicts left.</note>
       </trans-unit>
       <trans-unit id="UnprocessedBoth">
         <source>{changes, plural, one {There is # change} other {There are # changes}} and {conflicts, plural, one {# conflict} other {# conflicts}} left unprocessed.
 Save changes and mark the conflict resolved anyway?</source>
         <target state="translated" state-qualifier="leveraged-mt">{changes, plural, one {Resta # modifica} many {Restano # di modifiche} other {Restano # modifiche}} e {conflicts, plural, one {# conflitto} many {# di conflitti} other {# conflitti}} non elaborati.
-Salvare le modifiche e contrassegnare comunque il conflitto come risolto?</target>
+Vuoi salvare le modifiche e contrassegnare comunque il conflitto come risolto?</target>
         <note>Asked before Apply Changes with changes and conflicts left.</note>
       </trans-unit>
       <trans-unit id="ConflictsTitle">
@@ -1469,7 +1469,7 @@ Salvare le modifiche e contrassegnare comunque il conflitto come risolto?</targe
       </trans-unit>
       <trans-unit id="TrustPlace">
         <source>Trust {place}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Considerare attendibile {place}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi considerare attendibile {place}?</target>
         <note>ssh's question whether to trust a host, its title.</note>
       </trans-unit>
       <trans-unit id="GitAsks">
@@ -1564,17 +1564,17 @@ Salvare le modifiche e contrassegnare comunque il conflitto come risolto?</targe
       </trans-unit>
       <trans-unit id="NoSshKeyFound">
         <source>No SSH key was found in ~/.ssh or an agent: type a key's file, or make one with ssh-keygen</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nessuna chiave SSH trovata in ~/.ssh o in un agente: digitare il file di una chiave, o crearne una con ssh-keygen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nessuna chiave SSH trovata in ~/.ssh o in un agente: digita il file di una chiave, o creane una con ssh-keygen</target>
         <note>Commit Signing found no SSH key.</note>
       </trans-unit>
       <trans-unit id="NoCertificate">
         <source>gpgsm has no certificate to sign with, or is not installed: type a certificate's id</source>
-        <target state="translated" state-qualifier="leveraged-mt">gpgsm non ha alcun certificato con cui firmare, o non è installato: digitare l’ID di un certificato</target>
+        <target state="translated" state-qualifier="leveraged-mt">gpgsm non ha alcun certificato con cui firmare, o non è installato: digita l’ID di un certificato</target>
         <note>Commit Signing found no X.509 certificate.</note>
       </trans-unit>
       <trans-unit id="NoGpgKey">
         <source>gpg has no secret key, or is not installed: type a key's id, or leave it empty for the committer's own</source>
-        <target state="translated" state-qualifier="leveraged-mt">gpg non ha alcuna chiave segreta, o non è installato: digitare l’ID di una chiave, o lasciarlo vuoto per quella dell’autore del commit</target>
+        <target state="translated" state-qualifier="leveraged-mt">gpg non ha alcuna chiave segreta, o non è installato: digita l’ID di una chiave, o lascialo vuoto per quella dell’autore del commit</target>
         <note>Commit Signing found no GPG key.</note>
       </trans-unit>
       <trans-unit id="KeyListedIn">
@@ -1699,7 +1699,7 @@ Salvare le modifiche e contrassegnare comunque il conflitto come risolto?</targe
       </trans-unit>
       <trans-unit id="ChooseRemoteFirst">
         <source>Choose a remote first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Scegliere prima un remoto</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegli prima un remoto</target>
         <note>Why Edit or Remove Remote is greyed.</note>
       </trans-unit>
       <trans-unit id="AddRemoteTitle">
@@ -1714,7 +1714,7 @@ Salvare le modifiche e contrassegnare comunque il conflitto come risolto?</targe
       </trans-unit>
       <trans-unit id="UrlMasked">
         <source>It holds a password or token, shown masked: type the whole URL to change it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Contiene una password o un token, mostrato mascherato: digitare l’URL completo per modificarlo.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Contiene una password o un token, mostrato mascherato: digita l’URL completo per modificarlo.</target>
         <note>Edit Remote's note under a URL with a secret.</note>
       </trans-unit>
       <trans-unit id="FetchNow">
@@ -1754,12 +1754,12 @@ Salvare le modifiche e contrassegnare comunque il conflitto come risolto?</targe
       </trans-unit>
       <trans-unit id="ChangeNameOrUrl">
         <source>Change its name or its URL first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Modificarne prima il nome o l’URL</target>
+        <target state="translated" state-qualifier="leveraged-mt">Modificane prima il nome o l’URL</target>
         <note>Why Edit Remote will not save: nothing changed.</note>
       </trans-unit>
       <trans-unit id="NameRemoteAndUrl">
         <source>Name the remote and give its URL.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Assegnare un nome al remoto e indicarne l’URL.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Assegna un nome al remoto e indicane l’URL.</target>
         <note>Add Remote's preview before anything is typed.</note>
       </trans-unit>
       <trans-unit id="NothingYet">
@@ -1984,17 +1984,17 @@ Salvare le modifiche e contrassegnare comunque il conflitto come risolto?</targe
       </trans-unit>
       <trans-unit id="ChooseBranch">
         <source>Choose the branch to check out</source>
-        <target state="translated" state-qualifier="leveraged-mt">Scegliere il ramo di cui eseguire il checkout</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegli il ramo di cui eseguire il checkout</target>
         <note>Why New Worktree will not create: no branch chosen.</note>
       </trans-unit>
       <trans-unit id="IsBranchAlready">
         <source>{branch} is a branch already: choose it as a branch there is</source>
-        <target state="translated" state-qualifier="leveraged-mt">{branch} è già un ramo: sceglierlo come ramo esistente</target>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} è già un ramo: sceglilo come ramo esistente</target>
         <note>Why New Worktree will not create: the new branch's name is taken.</note>
       </trans-unit>
       <trans-unit id="SayStartCommit">
         <source>Say which commit the branch starts from: a hash, a branch or HEAD</source>
-        <target state="translated" state-qualifier="leveraged-mt">Indicare da quale commit parte il ramo: un hash, un ramo o HEAD</target>
+        <target state="translated" state-qualifier="leveraged-mt">Indica da quale commit parte il ramo: un hash, un ramo o HEAD</target>
         <note>Why New Worktree will not create: no commit to start from.</note>
       </trans-unit>
       <trans-unit id="LookingUpCommit">
@@ -2009,12 +2009,12 @@ Salvare le modifiche e contrassegnare comunque il conflitto come risolto?</targe
       </trans-unit>
       <trans-unit id="SayFolder">
         <source>Say which folder the worktree goes in</source>
-        <target state="translated" state-qualifier="leveraged-mt">Indicare in quale cartella va il worktree</target>
+        <target state="translated" state-qualifier="leveraged-mt">Indica in quale cartella va il worktree</target>
         <note>Why New Worktree will not create: no folder.</note>
       </trans-unit>
       <trans-unit id="WholePath">
         <source>Give the folder's whole path</source>
-        <target state="translated" state-qualifier="leveraged-mt">Indicare il percorso completo della cartella</target>
+        <target state="translated" state-qualifier="leveraged-mt">Indica il percorso completo della cartella</target>
         <note>Why New Worktree will not create: the folder's path is not whole.</note>
       </trans-unit>
       <trans-unit id="HoldsFiles">
@@ -2139,7 +2139,7 @@ Salvare le modifiche e contrassegnare comunque il conflitto come risolto?</targe
       </trans-unit>
       <trans-unit id="SayCommitToTag">
         <source>Say which commit to tag: a hash, a branch or HEAD</source>
-        <target state="translated" state-qualifier="leveraged-mt">Indicare a quale commit applicare il tag: un hash, un ramo o HEAD</target>
+        <target state="translated" state-qualifier="leveraged-mt">Indica a quale commit applicare il tag: un hash, un ramo o HEAD</target>
         <note>Why New Tag will not create: no commit.</note>
       </trans-unit>
       <trans-unit id="LookingUpNameCommit">
@@ -2169,7 +2169,7 @@ Salvare le modifiche e contrassegnare comunque il conflitto come risolto?</targe
       </trans-unit>
       <trans-unit id="NameTagAndCommit">
         <source>Name the tag, and say which commit it names.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Assegnare un nome al tag e indicare quale commit indica.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Assegna un nome al tag e indica quale commit indica.</target>
         <note>New Tag's preview before anything is typed.</note>
       </trans-unit>
       <trans-unit id="MakesTag">
@@ -2279,7 +2279,7 @@ Salvare le modifiche e contrassegnare comunque il conflitto come risolto?</targe
       </trans-unit>
       <trans-unit id="RebaseAbout">
         <source>Drag a commit to move it, and choose what happens to each: the history it makes shows beside them before anything runs.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Trascinare un commit per spostarlo, e scegliere cosa succede a ciascuno: la cronologia che crea viene mostrata accanto prima di eseguire qualsiasi cosa.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Trascina un commit per spostarlo, e scegli cosa succede a ciascuno: la cronologia che crea viene mostrata accanto prima di eseguire qualsiasi cosa.</target>
         <note>Interactive Rebase's explanation.</note>
       </trans-unit>
       <trans-unit id="NoCommitChosen">
@@ -2464,12 +2464,12 @@ Salvare le modifiche e contrassegnare comunque il conflitto come risolto?</targe
       </trans-unit>
       <trans-unit id="ChooseFileInExplorer">
         <source>Choose a file in the Explorer</source>
-        <target state="translated" state-qualifier="leveraged-mt">Scegliere un file in Esplora risorse</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegli un file in Esplora risorse</target>
         <note>Why an action on a file's history (Show History, Compare with…) is greyed in the Explorer: no file is chosen.</note>
       </trans-unit>
       <trans-unit id="ChooseFileOrFolderInExplorer">
         <source>Choose a file or folder in the Explorer</source>
-        <target state="translated" state-qualifier="leveraged-mt">Scegliere un file o una cartella in Esplora risorse</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegli un file o una cartella in Esplora risorse</target>
         <note>Why Show History is greyed in the Explorer: no file or folder is chosen.</note>
       </trans-unit>
       <trans-unit id="HistoryOfLine">
@@ -2633,7 +2633,7 @@ Salvare le modifiche e contrassegnare comunque il conflitto come risolto?</targe
 Click to check out another branch or make a new one</source>
         <target state="translated" state-qualifier="leveraged-mt">Ramo Git: {branch}
 
-Fare clic per eseguire il checkout di un altro ramo o crearne uno nuovo</target>
+Fai clic per eseguire il checkout di un altro ramo o crearne uno nuovo</target>
         <note>The tip of the status bar's Git branch widget.</note>
       </trans-unit>
       <trans-unit id="NoChangesToCommit">
@@ -2642,7 +2642,7 @@ Fare clic per eseguire il checkout di un altro ramo o crearne uno nuovo</target>
 Click to open the Commit window</source>
         <target state="translated" state-qualifier="leveraged-mt">Nessuna modifica di cui eseguire il commit
 
-Fare clic per aprire la finestra Commit</target>
+Fai clic per aprire la finestra Commit</target>
         <note>The tip of the status bar's Git changes widget where nothing is changed.</note>
       </trans-unit>
       <trans-unit id="ChangesToCommit">
@@ -2651,7 +2651,7 @@ Fare clic per aprire la finestra Commit</target>
 Click to open the Commit window</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# file modificato} many {# di file modificati} other {# file modificati}} di cui eseguire il commit
 
-Fare clic per aprire la finestra Commit</target>
+Fai clic per aprire la finestra Commit</target>
         <note>The tip of the status bar's Git changes widget.</note>
       </trans-unit>
       <trans-unit id="ChangesToCommitUnversioned">
@@ -2660,7 +2660,7 @@ Fare clic per aprire la finestra Commit</target>
 Click to open the Commit window</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# file modificato} many {# di file modificati} other {# file modificati}} di cui eseguire il commit, {unversioned, number} senza controllo della versione
 
-Fare clic per aprire la finestra Commit</target>
+Fai clic per aprire la finestra Commit</target>
         <note>The tip of the status bar's Git changes widget where some changed files are unversioned.</note>
       </trans-unit>
       <trans-unit id="SyncTip">
@@ -2671,7 +2671,7 @@ Click to compare {branch} with {upstream} in the Git window</source>
         <target state="translated" state-qualifier="leveraged-mt">{incoming, plural, one {# commit in entrata} many {# di commit in entrata} other {# commit in entrata}} da {upstream}, all’ultimo fetch
 {outgoing, plural, one {# commit in uscita} many {# di commit in uscita} other {# commit in uscita}} di {branch} di cui eseguire il push
 
-Fare clic per confrontare {branch} con {upstream} nella finestra Git</target>
+Fai clic per confrontare {branch} con {upstream} nella finestra Git</target>
         <note>The tip of the status bar's Git widget of commits to pull and push.</note>
       </trans-unit>
       <trans-unit id="DetachedTracksNone">
@@ -2706,32 +2706,32 @@ Fare clic per confrontare {branch} con {upstream} nella finestra Git</target>
       </trans-unit>
       <trans-unit id="ForgetWorktree">
         <source>Forget the worktree {name}? Its folder is gone already.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dimenticare il worktree {name}? La sua cartella non esiste più.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi dimenticare il worktree {name}? La sua cartella non esiste più.</target>
         <note>Remove Worktree's question where the worktree's folder is gone.</note>
       </trans-unit>
       <trans-unit id="ForgetWorktreeBranchStays">
         <source>Forget the worktree {name}? Its folder is gone already. The branch {branch} and its commits stay.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dimenticare il worktree {name}? La sua cartella non esiste più. Il ramo {branch} e i suoi commit restano.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi dimenticare il worktree {name}? La sua cartella non esiste più. Il ramo {branch} e i suoi commit restano.</target>
         <note>Remove Worktree's question where the worktree's folder is gone, naming the branch that stays.</note>
       </trans-unit>
       <trans-unit id="TrashWorktree">
         <source>Move the folder of the worktree {name}, {folder}, to the Trash and have git forget the worktree? {changed, plural, one {# file changed there that no commit holds goes to the Trash with it, to be found there.} other {# files changed there that no commit holds go to the Trash with it, to be found there.}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Spostare nel Cestino la cartella del worktree {name}, {folder}, e far dimenticare a git il worktree? {changed, plural, one {# file modificato lì che nessun commit contiene finisce nel Cestino con essa, dove si trova.} many {# di file modificati lì che nessun commit contiene finiscono nel Cestino con essa, dove si trovano.} other {# file modificati lì che nessun commit contiene finiscono nel Cestino con essa, dove si trovano.}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi spostare nel Cestino la cartella del worktree {name}, {folder}, e far dimenticare a git il worktree? {changed, plural, one {# file modificato lì che nessun commit contiene finisce nel Cestino con essa, dove si trova.} many {# di file modificati lì che nessun commit contiene finiscono nel Cestino con essa, dove si trovano.} other {# file modificati lì che nessun commit contiene finiscono nel Cestino con essa, dove si trovano.}}</target>
         <note>Remove Worktree's question where files changed in the worktree no commit holds.</note>
       </trans-unit>
       <trans-unit id="TrashWorktreeBranchStays">
         <source>Move the folder of the worktree {name}, {folder}, to the Trash and have git forget the worktree? {changed, plural, one {# file changed there that no commit holds goes to the Trash with it, to be found there.} other {# files changed there that no commit holds go to the Trash with it, to be found there.}} The branch {branch} and its commits stay.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Spostare nel Cestino la cartella del worktree {name}, {folder}, e far dimenticare a git il worktree? {changed, plural, one {# file modificato lì che nessun commit contiene finisce nel Cestino con essa, dove si trova.} many {# di file modificati lì che nessun commit contiene finiscono nel Cestino con essa, dove si trovano.} other {# file modificati lì che nessun commit contiene finiscono nel Cestino con essa, dove si trovano.}} Il ramo {branch} e i suoi commit restano.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi spostare nel Cestino la cartella del worktree {name}, {folder}, e far dimenticare a git il worktree? {changed, plural, one {# file modificato lì che nessun commit contiene finisce nel Cestino con essa, dove si trova.} many {# di file modificati lì che nessun commit contiene finiscono nel Cestino con essa, dove si trovano.} other {# file modificati lì che nessun commit contiene finiscono nel Cestino con essa, dove si trovano.}} Il ramo {branch} e i suoi commit restano.</target>
         <note>Remove Worktree's question where files changed in the worktree no commit holds, naming the branch that stays.</note>
       </trans-unit>
       <trans-unit id="TrashCommittedWorktree">
         <source>Move the folder of the worktree {name}, {folder}, to the Trash and have git forget the worktree? Its changes are all committed; what git ignores there (build output, local settings) goes to the Trash with it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Spostare nel Cestino la cartella del worktree {name}, {folder}, e far dimenticare a git il worktree? Tutte le sue modifiche sono sottoposte a commit; ciò che git ignora lì (output di build, impostazioni locali) finisce nel Cestino con essa.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi spostare nel Cestino la cartella del worktree {name}, {folder}, e far dimenticare a git il worktree? Tutte le sue modifiche sono sottoposte a commit; ciò che git ignora lì (output di build, impostazioni locali) finisce nel Cestino con essa.</target>
         <note>Remove Worktree's question where every change in the worktree is committed.</note>
       </trans-unit>
       <trans-unit id="TrashCommittedWorktreeBranchStays">
         <source>Move the folder of the worktree {name}, {folder}, to the Trash and have git forget the worktree? Its changes are all committed; what git ignores there (build output, local settings) goes to the Trash with it. The branch {branch} and its commits stay.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Spostare nel Cestino la cartella del worktree {name}, {folder}, e far dimenticare a git il worktree? Tutte le sue modifiche sono sottoposte a commit; ciò che git ignora lì (output di build, impostazioni locali) finisce nel Cestino con essa. Il ramo {branch} e i suoi commit restano.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi spostare nel Cestino la cartella del worktree {name}, {folder}, e far dimenticare a git il worktree? Tutte le sue modifiche sono sottoposte a commit; ciò che git ignora lì (output di build, impostazioni locali) finisce nel Cestino con essa. Il ramo {branch} e i suoi commit restano.</target>
         <note>Remove Worktree's question where every change in the worktree is committed, naming the branch that stays.</note>
       </trans-unit>
       <trans-unit id="RemoveAnswer">
@@ -2741,7 +2741,7 @@ Fare clic per confrontare {branch} con {upstream} nella finestra Git</target>
       </trans-unit>
       <trans-unit id="WorktreeShownElsewhere">
         <source>A window shows {name}: close it there first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Una finestra mostra {name}: chiuderlo prima lì</target>
+        <target state="translated" state-qualifier="leveraged-mt">Una finestra mostra {name}: chiudilo prima lì</target>
         <note>Why Remove Worktree is greyed: a window of Passenger has the worktree open.</note>
       </trans-unit>
       <trans-unit id="Bring">
@@ -2761,7 +2761,7 @@ Fare clic per confrontare {branch} con {upstream} nella finestra Git</target>
       </trans-unit>
       <trans-unit id="UnstashOnReturn">
         <source>Unstash them as {branch} is checked out again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ripristinali dall’accantonamento quando si esegue di nuovo il checkout di {branch}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ripristinali dall’accantonamento quando esegui di nuovo il checkout di {branch}</target>
         <note>The check box under a checkout's question of uncommitted changes: the stash is unstashed once the branch left is checked out again.</note>
       </trans-unit>
       <trans-unit id="UncommittedChanges">
@@ -2771,7 +2771,7 @@ Fare clic per confrontare {branch} con {upstream} nella finestra Git</target>
       </trans-unit>
       <trans-unit id="UncommittedAsked">
         <source>Your changes to {count, plural, one {{name}} other {these # files}} are not committed. Bring them to {to}, stash them, or discard them?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Le tue modifiche a {count, plural, one {{name}} other {questi # file}} non sono sottoposte a commit. Portarle in {to}, accantonarle o eliminarle?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le tue modifiche a {count, plural, one {{name}} other {questi # file}} non sono sottoposte a commit. Vuoi portarle in {to}, accantonarle o eliminarle?</target>
         <note>A checkout's question of uncommitted changes: {name} is the one file's name; {to} the branch checked out.</note>
       </trans-unit>
       <trans-unit id="CannotBringSentence">
@@ -2786,7 +2786,7 @@ Fare clic per confrontare {branch} con {upstream} nella finestra Git</target>
       </trans-unit>
       <trans-unit id="DiscardAsked">
         <source>Discard the changes to {count, plural, one {{name}} other {these # files}} and check out {to}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eliminare le modifiche a {count, plural, one {{name}} other {questi # file}} ed eseguire il checkout di {to}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi eliminare le modifiche a {count, plural, one {{name}} other {questi # file}} ed eseguire il checkout di {to}?</target>
         <note>The question before a checkout discards uncommitted changes: {name} is the one file's name; {to} the branch checked out.</note>
       </trans-unit>
       <trans-unit id="DiscardAnswerDo">
@@ -2841,7 +2841,7 @@ Fare clic per confrontare {branch} con {upstream} nella finestra Git</target>
       </trans-unit>
       <trans-unit id="InTheWayAsked">
         <source>Your changes to {files} are in the way of {what}. Stash them, or discard them?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Le tue modifiche a {files} ostacolano {what}. Accantonarle o eliminarle?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le tue modifiche a {files} ostacolano {what}. Vuoi accantonarle o eliminarle?</target>
         <note>The question of uncommitted changes git would write over in a cherry-pick, a revert or a merge: {files} names the files in its way; {what} is the operation, as a clause (the cherry-pick of a1b2c3d).</note>
       </trans-unit>
       <trans-unit id="UnstashAfter">
@@ -2851,7 +2851,7 @@ Fare clic per confrontare {branch} con {upstream} nella finestra Git</target>
       </trans-unit>
       <trans-unit id="DiscardBefore">
         <source>Discard the changes to {count, plural, one {{name}} other {these # files}} before {what}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eliminare le modifiche a {count, plural, one {{name}} other {questi # file}} e procedere con {what}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi eliminare le modifiche a {count, plural, one {{name}} other {questi # file}} e procedere con {what}?</target>
         <note>The question before uncommitted changes in a cherry-pick's, a revert's or a merge's way are discarded: {name} is the one file's name; {what} the operation, as a clause (the cherry-pick of a1b2c3d).</note>
       </trans-unit>
       <trans-unit id="UnstashedAfter">
@@ -2876,7 +2876,7 @@ Fare clic per confrontare {branch} con {upstream} nella finestra Git</target>
       </trans-unit>
       <trans-unit id="AbortRebaseAsked">
         <source>Abort rebase in {repository}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Interrompere il rebase in {repository}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi interrompere il rebase in {repository}?</target>
         <note>The question before a rebase is aborted.</note>
       </trans-unit>
       <trans-unit id="AbortMergeTitle">
@@ -2886,7 +2886,7 @@ Fare clic per confrontare {branch} con {upstream} nella finestra Git</target>
       </trans-unit>
       <trans-unit id="AbortMergeAsked">
         <source>Abort merge?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Interrompere il merge?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi interrompere il merge?</target>
         <note>The question before a merge is aborted.</note>
       </trans-unit>
       <trans-unit id="AbortCherryPickTitle">
@@ -2896,7 +2896,7 @@ Fare clic per confrontare {branch} con {upstream} nella finestra Git</target>
       </trans-unit>
       <trans-unit id="AbortCherryPickAsked">
         <source>Abort cherry-pick?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Interrompere il cherry-pick?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi interrompere il cherry-pick?</target>
         <note>The question before a cherry-pick is aborted.</note>
       </trans-unit>
       <trans-unit id="AbortRevertTitle">
@@ -2906,7 +2906,7 @@ Fare clic per confrontare {branch} con {upstream} nella finestra Git</target>
       </trans-unit>
       <trans-unit id="AbortRevertAsked">
         <source>Abort revert?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Interrompere il revert?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi interrompere il revert?</target>
         <note>The question before a revert is aborted.</note>
       </trans-unit>
       <trans-unit id="AbortAnswer">
@@ -2941,7 +2941,7 @@ Fare clic per confrontare {branch} con {upstream} nella finestra Git</target>
       </trans-unit>
       <trans-unit id="ContinueRebaseAsked">
         <source>All conflicts have been resolved. Do you want to continue rebase?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tutti i conflitti sono stati risolti. Proseguire il rebase?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Tutti i conflitti sono stati risolti. Vuoi proseguire il rebase?</target>
         <note>The question, once a rebase's last conflict is resolved, whether to continue it.</note>
       </trans-unit>
       <trans-unit id="ContinueRebaseAnswer">
@@ -3006,7 +3006,7 @@ Fare clic per confrontare {branch} con {upstream} nella finestra Git</target>
       </trans-unit>
       <trans-unit id="ForcePushAsked">
         <source>Force push {branch} to {there}? The commits there that {branch} lacks are replaced. Git replaces only what {branch} once held, as {there} was last fetched: where someone pushed there since, it refuses and nothing is replaced.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Forzare il push di {branch} in {there}? I commit lì presenti che mancano a {branch} vengono sostituiti. Git sostituisce solo ciò che {branch} ha avuto, secondo l’ultimo fetch di {there}: se qualcuno ha eseguito un push lì nel frattempo, lo rifiuta e nulla viene sostituito.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi forzare il push di {branch} in {there}? I commit lì presenti che mancano a {branch} vengono sostituiti. Git sostituisce solo ciò che {branch} ha avuto, secondo l’ultimo fetch di {there}: se qualcuno ha eseguito un push lì nel frattempo, lo rifiuta e nulla viene sostituito.</target>
         <note>The question before a force push: the branch and where it goes (origin/main).</note>
       </trans-unit>
       <trans-unit id="StashBinary">
@@ -3046,7 +3046,7 @@ Fare clic per confrontare {branch} con {upstream} nella finestra Git</target>
       </trans-unit>
       <trans-unit id="DropStashAsked">
         <source>Drop the stash "{message}" without putting its changes back? Undo brings it back while git keeps its commit, {commit}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eliminare l’accantonamento "{message}" senza ripristinarne le modifiche? Annulla lo riporta finché git ne conserva il commit, {commit}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi eliminare l’accantonamento "{message}" senza ripristinarne le modifiche? Annulla lo riporta finché git ne conserva il commit, {commit}.</target>
         <note>Drop Stash's question: the stash's message and its commit's short hash.</note>
       </trans-unit>
       <trans-unit id="DropAnswer">
@@ -3076,7 +3076,7 @@ Fare clic per confrontare {branch} con {upstream} nella finestra Git</target>
       </trans-unit>
       <trans-unit id="ReplaceRemoteTagAsked">
         <source>{remote} has its own tag {tag}, naming another commit. Push this one in its place? Whoever fetches from {remote} gets this one from then on; whoever fetched {remote}'s keeps it until they fetch tags again with --force.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{remote} ha un proprio tag {tag}, che indica un altro commit. Eseguire il push di questo al suo posto? Chi esegue il fetch da {remote} riceve questo da allora in poi; chi ha recuperato quello di {remote} lo conserva finché non esegue di nuovo il fetch dei tag con --force.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{remote} ha un proprio tag {tag}, che indica un altro commit. Vuoi eseguire il push di questo al suo posto? Chi esegue il fetch da {remote} riceve questo da allora in poi; chi ha recuperato quello di {remote} lo conserva finché non esegue di nuovo il fetch dei tag con --force.</target>
         <note>The question before a tag replaces the remote's own of its name.</note>
       </trans-unit>
       <trans-unit id="ReplaceAnswer">
@@ -3096,7 +3096,7 @@ Fare clic per confrontare {branch} con {upstream} nella finestra Git</target>
       </trans-unit>
       <trans-unit id="DeleteRemoteTagAsked">
         <source>Delete tag {tag} on {remote}? Whoever fetches from {remote} gets it no more; a repository that fetched it, this one too, keeps its own until it is deleted there.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eliminare il tag {tag} su {remote}? Chi esegue il fetch da {remote} non lo riceve più; un repository che lo ha recuperato, anche questo, conserva il proprio finché non viene eliminato lì.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi eliminare il tag {tag} su {remote}? Chi esegue il fetch da {remote} non lo riceve più; un repository che lo ha recuperato, anche questo, conserva il proprio finché non viene eliminato lì.</target>
         <note>The question before a tag is deleted on a remote.</note>
       </trans-unit>
       <trans-unit id="DeleteAnswer">
@@ -3121,7 +3121,7 @@ Fare clic per confrontare {branch} con {upstream} nella finestra Git</target>
       </trans-unit>
       <trans-unit id="NotFullyMergedAsked">
         <source>The branch {branch} was not fully merged to {head}. Delete it and its unmerged commits?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il ramo {branch} non è stato sottoposto completamente a merge in {head}. Eliminarlo insieme ai suoi commit non sottoposti a merge?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il ramo {branch} non è stato sottoposto completamente a merge in {head}. Vuoi eliminarlo insieme ai suoi commit non sottoposti a merge?</target>
         <note>The question before a branch with commits HEAD lacks is deleted; {head} is the branch checked out, or HEAD.</note>
       </trans-unit>
       <trans-unit id="DeleteRemoteBranchTitle">
@@ -3131,7 +3131,7 @@ Fare clic per confrontare {branch} con {upstream} nella finestra Git</target>
       </trans-unit>
       <trans-unit id="DeleteRemoteBranchAsked">
         <source>Delete remote branch {branch}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eliminare il ramo remoto {branch}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi eliminare il ramo remoto {branch}?</target>
         <note>The question before a remote's branch is deleted on the remote.</note>
       </trans-unit>
       <trans-unit id="NewBranchFrom">
@@ -3276,7 +3276,7 @@ Fare clic per confrontare {branch} con {upstream} nella finestra Git</target>
       </trans-unit>
       <trans-unit id="ChooseOldestCommit">
         <source>Choose the oldest commit to rebase in the Git log first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Scegliere prima nel log di Git il commit più vecchio da sottoporre a rebase</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegli prima nel log di Git il commit più vecchio da sottoporre a rebase</target>
         <note>Why Interactively Rebase from Here is greyed: no commit is chosen in the Git log.</note>
       </trans-unit>
       <trans-unit id="NoDiffHasKeys">
@@ -3311,7 +3311,7 @@ Fare clic per confrontare {branch} con {upstream} nella finestra Git</target>
       </trans-unit>
       <trans-unit id="ResetToHereAsked">
         <source>Move {branch} to {commit} and drop every change since, committed or not?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Spostare {branch} a {commit} ed eliminare ogni modifica da allora, con o senza commit?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi spostare {branch} a {commit} ed eliminare ogni modifica da allora, con o senza commit?</target>
         <note>The question before a hard reset: the branch (or HEAD) and the commit's short hash.</note>
       </trans-unit>
       <trans-unit id="ResetAnswer">
@@ -3336,7 +3336,7 @@ Fare clic per confrontare {branch} con {upstream} nella finestra Git</target>
       </trans-unit>
       <trans-unit id="RollbackAsked">
         <source>Roll back the changes to {count, plural, one {{name}} other {these # files}}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ripristinare le modifiche a {count, plural, one {{name}} other {questi # file}}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi ripristinare le modifiche a {count, plural, one {{name}} other {questi # file}}?</target>
         <note>Rollback's question: {name} is the one file's name.</note>
       </trans-unit>
       <trans-unit id="RollbackAnswer">
@@ -3366,12 +3366,12 @@ Fare clic per confrontare {branch} con {upstream} nella finestra Git</target>
       </trans-unit>
       <trans-unit id="OpenedSinceDiff">
         <source>{file} was opened since its diff was shown: roll the change back there</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} è stato aperto dopo la visualizzazione del confronto: ripristinare lì la modifica</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} è stato aperto dopo la visualizzazione del confronto: ripristina lì la modifica</target>
         <note>Why a diff's change was not put back in a file: it was opened since.</note>
       </trans-unit>
       <trans-unit id="ChangedSinceDiff">
         <source>{file} changed on disk since its diff read it: roll the change back again</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} è cambiato sul disco dopo che il confronto lo ha letto: ripristinare di nuovo la modifica</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} è cambiato sul disco dopo che il confronto lo ha letto: ripristina di nuovo la modifica</target>
         <note>Why a diff's change was not put back in a file: it changed on disk since.</note>
       </trans-unit>
       <trans-unit id="OnlyWorkingTreeDiffStages">

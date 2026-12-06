@@ -52,11 +52,11 @@
     <meta name="theme-color" content="#2F6BF2"/>
     <link rel="stylesheet" href="/style.css"/>
     <template id="site-words">
-        <span data-word="noRelease">Non c’è ancora nessuna versione: Passenger è nelle prime fasi di sviluppo. Fino alla prima, si può compilare dal codice sorgente.</span>
+        <span data-word="noRelease">Non c’è ancora nessuna versione: Passenger è nelle prime fasi di sviluppo. Fino alla prima, puoi compilarlo dal codice sorgente.</span>
         <span data-word="howToBuild">Come compilarlo</span>
         <span data-word="linuxNoRelease">Non c’è ancora nessuna versione, quindi questi passi valgono per quando uscirà la prima build Linux.</span>
         <span data-word="notReleased">Non ancora rilasciato</span>
-        <span data-word="primaryNoRelease">Ancora nessuna versione. Passenger si può già compilare dal codice sorgente.</span>
+        <span data-word="primaryNoRelease">Ancora nessuna versione. Puoi già compilare Passenger dal codice sorgente.</span>
         <span data-word="released">Passenger {tag}, rilasciato il {date}.</span>
         <span data-word="releaseNotes">Note di rilascio</span>
         <span data-word="notIn">Non presente in {tag}</span>
@@ -116,7 +116,7 @@
         <div class="wrap">
             <p class="kicker">Accessibilità</p>
             <h1>Un IDE C# che il tuo lettore di schermo sa leggere</h1>
-            <p class="lede">Dalla 0.4.0, un’utilità per la lettura dello schermo legge l’editor di codice e il terminale di Passenger come legge un campo di testo, annuncia ciò che Passenger comunica e si orienta nella finestra da tastiera. Questa pagina dice cosa riceve oggi ogni sistema, e cosa manca ancora.</p>
+            <p class="lede">Dalla 0.4.0, un’utilità per la lettura dello schermo legge l’editor di codice e il terminale di Passenger come legge un campo di testo, annuncia ciò che Passenger ti comunica e si orienta nella finestra da tastiera. Questa pagina dice cosa riceve oggi ogni sistema, e cosa manca ancora.</p>
             <div class="actions">
                 <a class="button primary" href="/it/#download">Scarica Passenger</a>
                 <a class="button" href="https://github.com/Zaneris/passenger/issues">Dicci cosa ti ostacola</a>
@@ -132,21 +132,21 @@
                 <div class="card">
     <h3>Windows: Assistente vocale, NVDA e JAWS</h3>
                     <p>L’editor di codice e il terminale vengono letti tramite il pattern di testo di UI Automation, come un campo di testo di sistema: per carattere, parola, riga e testo intero, seguendo il cursore e ogni selezione, esaminando qualsiasi riga lontana dal cursore e cercando testo.</p>
-                    <p>Anche ciò che Passenger comunica, i popup del codice e ogni albero vengono annunciati.</p>
+                    <p>Anche ciò che Passenger ti comunica, i popup del codice e ogni albero vengono annunciati.</p>
                 
 </div>
 
                 <div class="card">
     <h3>macOS: VoiceOver</h3>
                     <p>L’editor di codice e il terminale vengono letti come un’area di testo di sistema: per carattere, parola e riga, seguendo e annunciando la selezione, esaminando qualsiasi riga, e sentendo cosa ha digitato o cancellato ogni tasto e dove è andato il cursore.</p>
-                    <p>Anche ciò che Passenger comunica, i popup del codice e ogni albero vengono annunciati.</p>
+                    <p>Anche ciò che Passenger ti comunica, i popup del codice e ogni albero vengono annunciati.</p>
                 
 </div>
 
                 <div class="card">
     <h3>Linux: Orca, in parte</h3>
                     <p>Orca legge la riga in cui si trova il cursore nell’editor di codice e nel terminale, di nuovo quando il cursore passa a un’altra riga o la riga cambia, e ogni albero con il livello e la posizione di ogni riga.</p>
-                    <p>La lettura per carattere e per parola e il seguire la selezione su Linux non ci sono ancora, e ciò che Passenger comunica raggiunge Orca solo come testo cambiato, che potrebbe non leggere ad alta voce.</p>
+                    <p>La lettura per carattere e per parola e il seguire la selezione su Linux non ci sono ancora, e ciò che Passenger ti comunica raggiunge Orca solo come testo cambiato, che potrebbe non leggere ad alta voce.</p>
                 
 </div>
 
@@ -154,11 +154,11 @@
         </section>
 
         <section id="heard">
-            <h2>Annunciato mentre si lavora</h2>
-            <p class="intro">Ciò che cambia sullo schermo mentre si lavora viene comunicato al lettore di schermo, mentre i tasti restano dove si è.</p>
+            <h2>Annunciato mentre lavori</h2>
+            <p class="intro">Ciò che cambia sullo schermo mentre lavori viene comunicato al tuo lettore di schermo, mentre i tasti restano dove sei.</p>
             <dl class="facts">
                 <div>
-                    <dt>Ciò che Passenger comunica</dt>
+                    <dt>Ciò che Passenger ti comunica</dt>
                     <dd>I messaggi della barra di stato, un rifiuto o un errore subito, ogni fase di un’operazione lunga e il suo esito, una notifica o la domanda di un agente appena arriva, ciascuno annunciato una volta, con i tasti che restano dov’erano.</dd>
                 </div>
                 <div>
@@ -167,11 +167,11 @@
                 </div>
                 <div>
                     <dt>Informazioni parametri</dt>
-                    <dd>La firma appena compare, poi il parametro raggiunto dal cursore quando si digita una virgola o ci si sposta nella chiamata.</dd>
+                    <dd>La firma appena compare, poi il parametro raggiunto dal cursore quando digiti una virgola o ti sposti nella chiamata.</dd>
                 </div>
                 <div>
                     <dt>Schede e correzioni</dt>
-                    <dd>Una scheda aperta da un tasto, Documentazione rapida o Valutazione rapida espressione, viene letta appena compare, e l’elenco di correzioni e refactoring parla mentre lo si scorre.</dd>
+                    <dd>Una scheda aperta da un tasto, Documentazione rapida o Valutazione rapida espressione, viene letta appena compare, e l’elenco di correzioni e refactoring parla mentre lo scorri.</dd>
                 </div>
                 <div>
                     <dt>Alberi</dt>
@@ -246,7 +246,7 @@
             <h2>Non ancora</h2>
             <p class="intro">Cosa trova ancora nella 0.5.0 chi usa un lettore di schermo. Se c’è altro che ti ostacola, <a href="https://github.com/Zaneris/passenger/issues">apri una issue</a> indicando il sistema e il lettore di schermo.</p>
             <ul class="limits">
-                <li><strong>Su Linux</strong>, la lettura per carattere e per parola, il seguire la selezione e il sentire con certezza ciò che Passenger comunica.</li>
+                <li><strong>Su Linux</strong>, la lettura per carattere e per parola, il seguire la selezione e il sentire con certezza ciò che Passenger ti comunica.</li>
             </ul>
         </section>
     </div>

@@ -19,7 +19,7 @@
       </trans-unit>
       <trans-unit id="SelectActivity">
         <source>Select activity to view changes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Selezionare un’attività per visualizzare le modifiche</target>
+        <target state="translated" state-qualifier="leveraged-mt">Seleziona un’attività per visualizzare le modifiche</target>
         <note>The diff's place while no row of the history is chosen.</note>
       </trans-unit>
       <trans-unit id="SearchByFileName">

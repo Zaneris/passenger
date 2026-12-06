@@ -64,7 +64,7 @@
       </trans-unit>
       <trans-unit id="RunOrDebug">
         <source>--run and --debug each start a run configuration; give one of them</source>
-        <target state="translated" state-qualifier="leveraged-mt">--run e --debug avviano ciascuno una configurazione di esecuzione; indicarne uno</target>
+        <target state="translated" state-qualifier="leveraged-mt">--run e --debug avviano ciascuno una configurazione di esecuzione; indicane uno</target>
         <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. </note>
       </trans-unit>
       <trans-unit id="HoverTakes">
@@ -109,7 +109,7 @@
       </trans-unit>
       <trans-unit id="McpOrAttach">
         <source>--mcp starts a Passenger of its own and --mcp-attach joins a running one; give one of them</source>
-        <target state="translated" state-qualifier="leveraged-mt">--mcp avvia un proprio Passenger e --mcp-attach si unisce a uno in esecuzione; indicarne uno</target>
+        <target state="translated" state-qualifier="leveraged-mt">--mcp avvia un proprio Passenger e --mcp-attach si unisce a uno in esecuzione; indicane uno</target>
         <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. </note>
       </trans-unit>
       <trans-unit id="AttachTakesOnly">

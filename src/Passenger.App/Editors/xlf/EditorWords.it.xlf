@@ -8,7 +8,7 @@
 Follows the file chosen in the Commit window; pin the tab or edit in it to keep it</source>
         <target state="translated" state-qualifier="leveraged-mt">{path}
 
-Segue il file scelto nella finestra Commit; bloccare la scheda o modificarvi il testo per mantenerla</target>
+Segue il file scelto nella finestra Commit; blocca la scheda o modificane il testo per mantenerla</target>
         <note>The tip of a diff's tab that follows the Commit window's choice; {path} is its file's path.</note>
       </trans-unit>
       <trans-unit id="UndoNamed">
@@ -53,12 +53,12 @@ Segue il file scelto nella finestra Commit; bloccare la scheda o modificarvi il 
       </trans-unit>
       <trans-unit id="OpenToStart">
         <source>Open a solution, project or folder to start</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aprire una soluzione, un progetto o una cartella per iniziare</target>
+        <target state="translated" state-qualifier="leveraged-mt">Apri una soluzione, un progetto o una cartella per iniziare</target>
         <note>The editors' words while no folder is open, under Passenger's name.</note>
       </trans-unit>
       <trans-unit id="OpenFromExplorer">
         <source>Open a file from the Explorer, or find one by name</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aprire un file da Esplora risorse o trovarne uno per nome</target>
+        <target state="translated" state-qualifier="leveraged-mt">Apri un file da Esplora risorse o trovane uno per nome</target>
         <note>The editors' words while a folder is open and no file shows, under its name, above a link to Go to File.</note>
       </trans-unit>
       <trans-unit id="WindowTitle">
@@ -158,7 +158,7 @@ Segue il file scelto nella finestra Commit; bloccare la scheda o modificarvi il 
       </trans-unit>
       <trans-unit id="ShowTextToReplace">
         <source>Show the file's Text to replace in it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mostrare la scheda Testo del file per sostituire al suo interno</target>
+        <target state="translated" state-qualifier="leveraged-mt">Mostra la scheda Testo del file per sostituire al suo interno</target>
         <note>The tip of the Find bar's replace row over a table, where it replaces nothing: the file's Text tab is where it does.</note>
       </trans-unit>
       <trans-unit id="Searching">
@@ -273,7 +273,7 @@ Segue il file scelto nella finestra Commit; bloccare la scheda o modificarvi il 
       </trans-unit>
       <trans-unit id="NoWebKitGtk">
         <source>The HTML preview needs WebKitGTK 4.1, which this system lacks: install it (libwebkit2gtk-4.1-0 on Ubuntu and Debian, webkit2gtk4.1 on Fedora) and open the file again</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’anteprima HTML richiede WebKitGTK 4.1, che manca in questo sistema: installarlo (libwebkit2gtk-4.1-0 su Ubuntu e Debian, webkit2gtk4.1 su Fedora) e riaprire il file</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’anteprima HTML richiede WebKitGTK 4.1, che manca in questo sistema: installalo (libwebkit2gtk-4.1-0 su Ubuntu e Debian, webkit2gtk4.1 su Fedora) e riapri il file</target>
         <note>An HTML file's preview on a Linux without the web view it needs, in the page's place.</note>
       </trans-unit>
       <trans-unit id="OpenWhereWent">
@@ -458,32 +458,32 @@ Segue il file scelto nella finestra Commit; bloccare la scheda o modificarvi il 
       </trans-unit>
       <trans-unit id="UndoAsks">
         <source>Undo {command}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Annullare {command}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi annullare {command}?</target>
         <note>The question before Undo takes back a command of several files; {command} is its name (Rename Widget to Gadget).</note>
       </trans-unit>
       <trans-unit id="RedoAsks">
         <source>Redo {command}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ripetere {command}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi ripetere {command}?</target>
         <note>The question before Redo makes a command of several files again; {command} is its name.</note>
       </trans-unit>
       <trans-unit id="UndoAsksOne">
         <source>Undo {command}? It {does}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Annullare {command}? L’operazione {does}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi annullare {command}? L’operazione {does}.</target>
         <note>The question before Undo takes back a command of several files, saying what it does; {does} is one of the clauses that follow (changes Uses.cs).</note>
       </trans-unit>
       <trans-unit id="RedoAsksOne">
         <source>Redo {command}? It {does}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ripetere {command}? L’operazione {does}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi ripetere {command}? L’operazione {does}.</target>
         <note>The question before Redo makes a command of several files again, saying what it does; {does} is one of the clauses that follow.</note>
       </trans-unit>
       <trans-unit id="UndoAsksMany">
         <source>Undo {command}? It {does}, and {last}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Annullare {command}? L’operazione {does} e {last}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi annullare {command}? L’operazione {does} e {last}.</target>
         <note>The question before Undo takes back a command of several files, saying all it does; {does} is all but the last of the clauses that follow, {last} the last.</note>
       </trans-unit>
       <trans-unit id="RedoAsksMany">
         <source>Redo {command}? It {does}, and {last}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ripetere {command}? L’operazione {does} e {last}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi ripetere {command}? L’operazione {does} e {last}.</target>
         <note>The question before Redo makes a command of several files again, saying all it does; {does} is all but the last of the clauses that follow, {last} the last.</note>
       </trans-unit>
       <trans-unit id="ClauseThen">

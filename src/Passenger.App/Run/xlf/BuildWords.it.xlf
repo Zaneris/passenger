@@ -239,7 +239,7 @@
       </trans-unit>
       <trans-unit id="NoPresets">
         <source>{folder} has no {file}: make an export preset in Godot's editor ({place})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{folder} non ha {file}: creare un preset di esportazione nell’editor di Godot ({place})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} non ha {file}: crea un preset di esportazione nell’editor di Godot ({place})</target>
         <note>A Godot export refused: the game's folder has no export_presets.cfg; {place} is where Godot's editor makes one (Project | Export).</note>
       </trans-unit>
       <trans-unit id="NoPreset">
@@ -249,7 +249,7 @@
       </trans-unit>
       <trans-unit id="PresetNamesNoFile">
         <source>The preset {preset} names no file to export to (its export_path): give one, or set it in Godot's editor ({place})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il preset {preset} non indica alcun file in cui esportare (il suo export_path): indicarne uno, o impostarlo nell’editor di Godot ({place})</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il preset {preset} non indica alcun file in cui esportare (il suo export_path): indicane uno, o impostalo nell’editor di Godot ({place})</target>
         <note>A Godot export refused: its preset names no file to export to; {place} is where Godot's editor sets it (Project | Export).</note>
       </trans-unit>
       <trans-unit id="CannotExport">
@@ -264,12 +264,12 @@
       </trans-unit>
       <trans-unit id="TemplatesMissing">
         <source>{preset} cannot be exported: Godot {version} has no {missing} among its export templates: install them from a {archive} in Publish</source>
-        <target state="translated" state-qualifier="leveraged-mt">{preset} non può essere esportato: Godot {version} non ha {missing} tra i suoi modelli di esportazione: installarli da un {archive} in Pubblica</target>
+        <target state="translated" state-qualifier="leveraged-mt">{preset} non può essere esportato: Godot {version} non ha {missing} tra i suoi modelli di esportazione: installali da un {archive} in Pubblica</target>
         <note>A Godot export refused: the Godot that exports lacks the export templates it needs, and how to install them.</note>
       </trans-unit>
       <trans-unit id="TemplatesMissingIn">
         <source>{preset} cannot be exported: Godot {version} has no {missing} among its export templates ({folder}): install them from a {archive} in Publish</source>
-        <target state="translated" state-qualifier="leveraged-mt">{preset} non può essere esportato: Godot {version} non ha {missing} tra i suoi modelli di esportazione ({folder}): installarli da un {archive} in Pubblica</target>
+        <target state="translated" state-qualifier="leveraged-mt">{preset} non può essere esportato: Godot {version} non ha {missing} tra i suoi modelli di esportazione ({folder}): installali da un {archive} in Pubblica</target>
         <note>A Godot export refused: the Godot that exports lacks export templates in its templates' folder, and how to install them.</note>
       </trans-unit>
       <trans-unit id="ExportStopped">

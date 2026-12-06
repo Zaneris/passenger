@@ -384,22 +384,22 @@
       </trans-unit>
       <trans-unit id="MakeAutoloadGlobalAsked">
         <source>Make Autoload Global?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rendere globale l’autoload?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi rendere globale l’autoload?</target>
         <note>A Godot project page's change of project.godot: the question's title, making an autoload a global its scripts name.</note>
       </trans-unit>
       <trans-unit id="MakeAutoloadNodeAsked">
         <source>Make Autoload a Node?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rendere l’autoload un nodo?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi rendere l’autoload un nodo?</target>
         <note>A Godot project page's change of project.godot: the question's title, making an autoload a node alone.</note>
       </trans-unit>
       <trans-unit id="MakeAutoloadGlobalQuestion">
         <source>Make {name} ({res}) a global in {file}? Its scripts then name it as a global, as Godot's Autoload settings' Global Variable box does.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rendere {name} ({res}) globale in {file}? I suoi script lo indicano allora come globale, come fa la casella Global Variable delle impostazioni Autoload di Godot.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi rendere {name} ({res}) globale in {file}? I suoi script lo indicano allora come globale, come fa la casella Global Variable delle impostazioni Autoload di Godot.</target>
         <note>A Godot project page's change of project.godot: the question; {name} is the autoload, {res} its res:// path, {file} project.godot; Autoload and Global Variable are Godot's settings.</note>
       </trans-unit>
       <trans-unit id="MakeAutoloadNodeQuestion">
         <source>Make {name} ({res}) a node in {file}? Its scripts then reach it by its node's path alone.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rendere {name} ({res}) un nodo in {file}? I suoi script lo raggiungono allora solo tramite il percorso del suo nodo.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi rendere {name} ({res}) un nodo in {file}? I suoi script lo raggiungono allora solo tramite il percorso del suo nodo.</target>
         <note>A Godot project page's change of project.godot: the question; {name} is the autoload, {res} its res:// path, {file} project.godot.</note>
       </trans-unit>
       <trans-unit id="MakeGlobal">
@@ -439,12 +439,12 @@
       </trans-unit>
       <trans-unit id="ChangeMainSceneAsked">
         <source>Change Main Scene?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Cambiare la scena principale?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi cambiare la scena principale?</target>
         <note>A Godot project page's change of project.godot: the question's title.</note>
       </trans-unit>
       <trans-unit id="ChangeMainSceneQuestion">
         <source>Make {scene} the main scene in {file}? The game starts there when it runs, as Godot's Run Project does.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rendere {scene} la scena principale in {file}? Il gioco inizia lì quando viene eseguito, come fa Run Project di Godot.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi rendere {scene} la scena principale in {file}? Il gioco inizia lì quando viene eseguito, come fa Run Project di Godot.</target>
         <note>A Godot project page's change of project.godot: the question; {scene} is the scene's res:// path, {file} project.godot; Run Project is Godot's command.</note>
       </trans-unit>
       <trans-unit id="MakeMainScene">
@@ -474,12 +474,12 @@
       </trans-unit>
       <trans-unit id="AddActionAsked">
         <source>Add Input Action?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aggiungere l’azione di input?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi aggiungere l’azione di input?</target>
         <note>A Godot project page's change of project.godot: the question's title.</note>
       </trans-unit>
       <trans-unit id="AddActionQuestion">
         <source>Add the input action {name} to {file}? It takes no events until some are added.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aggiungere l’azione di input {name} a {file}? Non accetta eventi finché non ne vengono aggiunti.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi aggiungere l’azione di input {name} a {file}? Non accetta eventi finché non ne vengono aggiunti.</target>
         <note>A Godot project page's change of project.godot: the question; {name} is the action, {file} project.godot.</note>
       </trans-unit>
       <trans-unit id="AddAction">
@@ -509,12 +509,12 @@
       </trans-unit>
       <trans-unit id="RemoveActionAsked">
         <source>Remove Input Action?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rimuovere l’azione di input?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi rimuovere l’azione di input?</target>
         <note>A Godot project page's change of project.godot: the question's title.</note>
       </trans-unit>
       <trans-unit id="RemoveActionQuestion">
         <source>Remove the input action {name} and its {count, plural, one {# event} other {# events}} from {file}? Code asking for it then finds no such action.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rimuovere l’azione di input {name} e {count, plural, one {il suo # evento} many {i suoi # di eventi} other {i suoi # eventi}} da {file}? Il codice che la chiede non trova più tale azione.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi rimuovere l’azione di input {name} e {count, plural, one {il suo # evento} many {i suoi # di eventi} other {i suoi # eventi}} da {file}? Il codice che la chiede non trova più tale azione.</target>
         <note>A Godot project page's change of project.godot: the question; {name} is the action, {count} how many key or button events it has.</note>
       </trans-unit>
       <trans-unit id="RemoveAction">
@@ -544,12 +544,12 @@
       </trans-unit>
       <trans-unit id="AddEventAsked">
         <source>Add Input Event?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aggiungere l’evento di input?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi aggiungere l’evento di input?</target>
         <note>A Godot project page's change of project.godot: the question's title.</note>
       </trans-unit>
       <trans-unit id="AddEventQuestion">
         <source>Add {event} to the input action {name} in {file}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aggiungere {event} all’azione di input {name} in {file}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi aggiungere {event} all’azione di input {name} in {file}?</target>
         <note>A Godot project page's change of project.godot: the question; {event} is a key or mouse button, {name} the action.</note>
       </trans-unit>
       <trans-unit id="AddEvent">
@@ -579,12 +579,12 @@
       </trans-unit>
       <trans-unit id="RemoveEventAsked">
         <source>Remove Input Event?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rimuovere l’evento di input?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi rimuovere l’evento di input?</target>
         <note>A Godot project page's change of project.godot: the question's title.</note>
       </trans-unit>
       <trans-unit id="RemoveEventQuestion">
         <source>Remove {event} from the input action {name} in {file}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rimuovere {event} dall’azione di input {name} in {file}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi rimuovere {event} dall’azione di input {name} in {file}?</target>
         <note>A Godot project page's change of project.godot: the question.</note>
       </trans-unit>
       <trans-unit id="RemoveEvent">
@@ -619,22 +619,22 @@
       </trans-unit>
       <trans-unit id="ClearLayerNameAsked">
         <source>Clear Layer Name?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Cancellare il nome del livello?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi cancellare il nome del livello?</target>
         <note>A Godot project page's change of project.godot: the question's title.</note>
       </trans-unit>
       <trans-unit id="NameLayerAsked">
         <source>Name Layer?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Assegnare un nome al livello?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi assegnare un nome al livello?</target>
         <note>A Godot project page's change of project.godot: the question's title.</note>
       </trans-unit>
       <trans-unit id="ClearLayerNameQuestion">
         <source>Take the name of {layer} out of {file}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Togliere il nome di {layer} da {file}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi togliere il nome di {layer} da {file}?</target>
         <note>A Godot project page's change of project.godot: the question; {layer} is Layer's words.</note>
       </trans-unit>
       <trans-unit id="NameLayerQuestion">
         <source>Name {layer} {name} in {file}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Chiamare {name} il {layer} in {file}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi chiamare {name} il {layer} in {file}?</target>
         <note>A Godot project page's change of project.godot: the question; {layer} is Layer's words, {name} the name.</note>
       </trans-unit>
       <trans-unit id="ClearName">
@@ -939,12 +939,12 @@
       </trans-unit>
       <trans-unit id="PluginAsked">
         <source>{enable, select, true {Enable Plugin?} other {Disable Plugin?}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{enable, select, true {Abilitare il plugin?} other {Disabilitare il plugin?}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{enable, select, true {Vuoi abilitare il plugin?} other {Vuoi disabilitare il plugin?}}</target>
         <note>A Godot project's page over its project.godot: the question's title before a plugin is enabled or disabled.</note>
       </trans-unit>
       <trans-unit id="PluginQuestion">
         <source>{enable, select, true {Enable} other {Disable}} {name} ({res}) in {file}? Passenger writes the plugins it enables there; Godot's editor takes them as it next starts.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{enable, select, true {Abilitare} other {Disabilitare}} {name} ({res}) in {file}? Passenger vi scrive i plugin che abilita; l’editor di Godot li applica al prossimo avvio.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi {enable, select, true {abilitare} other {disabilitare}} {name} ({res}) in {file}? Passenger vi scrive i plugin che abilita; l’editor di Godot li applica al prossimo avvio.</target>
         <note>A Godot project's page over its project.godot: the question before a plugin is enabled or disabled; {name} is the plugin, {res} its plugin.cfg, {file} project.godot.</note>
       </trans-unit>
       <trans-unit id="PluginYes">
@@ -994,7 +994,7 @@
       </trans-unit>
       <trans-unit id="EditorOpenOn">
         <source>Godot's editor is open on {project}, and writes its own settings as it quits: close it, then {action} in the Tools menu writes them</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’editor di Godot è aperto su {project}, e scrive le proprie impostazioni all’uscita: chiuderlo, poi {action} nel menu Strumenti le scrive</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’editor di Godot è aperto su {project}, e scrive le proprie impostazioni all’uscita: chiudilo, poi {action} nel menu Strumenti le scrive</target>
         <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: why it did not write; {project} is the project's folder, {action} the action's title.</note>
       </trans-unit>
       <trans-unit id="AskingToWriteSettings">
@@ -1009,7 +1009,7 @@
       </trans-unit>
       <trans-unit id="MakeScriptEditorAsked">
         <source>Make Passenger Godot's Script Editor?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rendere Passenger l’editor di script di Godot?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi rendere Passenger l’editor di script di Godot?</target>
         <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the question's title.</note>
       </trans-unit>
       <trans-unit id="MakeScriptEditorQuestion">
@@ -1034,7 +1034,7 @@
       </trans-unit>
       <trans-unit id="ScriptEditorSet">
         <source>Godot {version}'s editor now opens its scripts in Passenger: {settings} set in {file}; restart Godot's editor if it is open, which takes them as it starts</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’editor di Godot {version} apre ora i suoi script in Passenger: {settings} impostato in {file}; riavviare l’editor di Godot se è aperto, che lo applica all’avvio</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’editor di Godot {version} apre ora i suoi script in Passenger: {settings} impostato in {file}; riavvia l’editor di Godot se è aperto, che lo applica all’avvio</target>
         <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: done; {settings} lists the settings written, {file} the settings file.</note>
       </trans-unit>
       <trans-unit id="AddonInstalledHere">
@@ -1054,7 +1054,7 @@
       </trans-unit>
       <trans-unit id="ByHandQuestion">
         <source>{why}. In Godot's editor, open {place}, turn on Advanced Settings, and set these:</source>
-        <target state="translated" state-qualifier="leveraged-mt">{why}. Nell’editor di Godot, aprire {place}, attivare Advanced Settings e impostare questi valori:</target>
+        <target state="translated" state-qualifier="leveraged-mt">{why}. Nell’editor di Godot, apri {place}, attiva Advanced Settings e imposta questi valori:</target>
         <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: the question showing the values to set by hand; {why} is why Passenger could not write them; {place} is Godot's Editor | Editor Settings; Advanced Settings is Godot's.</note>
       </trans-unit>
       <trans-unit id="ProjectMenu">
@@ -1104,7 +1104,7 @@
       </trans-unit>
       <trans-unit id="SetByHand">
         <source>Passenger cannot write Godot's editor settings: {why}; set them in Godot's Editor Settings{copied, select, true {, the values copied} other {}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger non può scrivere le impostazioni dell’editor di Godot: {why}; impostarle in Editor Settings di Godot{copied, select, true {, con i valori copiati} other {}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger non può scrivere le impostazioni dell’editor di Godot: {why}; impostale in Editor Settings di Godot{copied, select, true {, con i valori copiati} other {}}</target>
         <note>Godot Script Editor, which makes Godot's editor open its scripts in Passenger: its outcome where the values are set by hand; {why} is why, {copied} whether the person copied the values.</note>
       </trans-unit>
       <trans-unit id="VersionUnknown">
@@ -1144,7 +1144,7 @@
       </trans-unit>
       <trans-unit id="InstallAddonAsked">
         <source>Install Passenger's Godot Addon?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Installare l’estensione Godot di Passenger?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi installare l’estensione Godot di Passenger?</target>
         <note>Install Passenger's Godot Addon: the question's title.</note>
       </trans-unit>
       <trans-unit id="InstallAddonQuestion">
@@ -1299,7 +1299,7 @@
       </trans-unit>
       <trans-unit id="NoSceneRuns">
         <source>No scene of the project runs {file}: attach it to a node in Godot's editor first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nessuna scena del progetto esegue {file}: collegarlo prima a un nodo nell’editor di Godot</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nessuna scena del progetto esegue {file}: collegalo prima a un nodo nell’editor di Godot</target>
         <note>Open in Godot Editor: why it failed; {file} is the script's file.</note>
       </trans-unit>
       <trans-unit id="NoNodeAtPath">
@@ -1314,12 +1314,12 @@
       </trans-unit>
       <trans-unit id="WriteTemplatesAsked">
         <source>Write C# Script Templates for Godot?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Scrivere i modelli di script C# per Godot?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi scrivere i modelli di script C# per Godot?</target>
         <note>Write C# Script Templates for Godot: the question's title.</note>
       </trans-unit>
       <trans-unit id="WriteTemplatesQuestion">
         <source>Godot's Attach Script dialog will offer "{template}" for each base class checked: a partial class {shape, select, none {in no namespace} file {in the file-scoped namespace {space}} other {in the namespace {space}}}, indented and braced as the project's .editorconfig says, written into {folder} in the project, which {project} then leaves out of its build. Pick it once there, and Godot keeps it for that base class.</source>
-        <target state="translated" state-qualifier="leveraged-mt">La finestra di dialogo Attach Script di Godot offrirà "{template}" per ogni classe base selezionata: una classe parziale {shape, select, none {senza spazio dei nomi} file {nello spazio dei nomi con ambito file {space}} other {nello spazio dei nomi {space}}}, con rientro e parentesi graffe come indica il .editorconfig del progetto, scritta in {folder} nel progetto, che {project} esclude poi dalla sua build. Sceglierla lì una volta, e Godot la mantiene per quella classe base.</target>
+        <target state="translated" state-qualifier="leveraged-mt">La finestra di dialogo Attach Script di Godot offrirà "{template}" per ogni classe base selezionata: una classe parziale {shape, select, none {senza spazio dei nomi} file {nello spazio dei nomi con ambito file {space}} other {nello spazio dei nomi {space}}}, con rientro e parentesi graffe come indica il .editorconfig del progetto, scritta in {folder} nel progetto, che {project} esclude poi dalla sua build. Sceglila lì una volta, e Godot la mantiene per quella classe base.</target>
         <note>Write C# Script Templates for Godot: the question; {template} is the template's name, {shape} the namespace it is written in, {space} the namespace's name, {folder} script_templates, {project} the C# project's file; Attach Script is Godot's dialog.</note>
       </trans-unit>
       <trans-unit id="WriteTemplates">
@@ -1349,7 +1349,7 @@
       </trans-unit>
       <trans-unit id="TemplatesWritten">
         <source>Godot's Attach Script dialog offers {template} for {bases}, {shape, select, none {in no namespace} file {in the file-scoped namespace {space}} other {in the namespace {space}}}: pick it there once, and Godot keeps it</source>
-        <target state="translated" state-qualifier="leveraged-mt">La finestra di dialogo Attach Script di Godot offre {template} per {bases}, {shape, select, none {senza spazio dei nomi} file {nello spazio dei nomi con ambito file {space}} other {nello spazio dei nomi {space}}}: sceglierla lì una volta, e Godot la mantiene</target>
+        <target state="translated" state-qualifier="leveraged-mt">La finestra di dialogo Attach Script di Godot offre {template} per {bases}, {shape, select, none {senza spazio dei nomi} file {nello spazio dei nomi con ambito file {space}} other {nello spazio dei nomi {space}}}: sceglila lì una volta, e Godot la mantiene</target>
         <note>Write C# Script Templates for Godot: done; {bases} lists the base classes, {shape} the namespace they are written in, {space} its name.</note>
       </trans-unit>
       <trans-unit id="TemplatesUnfit">
@@ -1439,7 +1439,7 @@
       </trans-unit>
       <trans-unit id="InstallTemplatesAsked">
         <source>Install Export Templates?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Installare i modelli di esportazione?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi installare i modelli di esportazione?</target>
         <note>Install Godot's export templates: the question's title.</note>
       </trans-unit>
       <trans-unit id="InstallTemplatesQuestion">
@@ -1474,7 +1474,7 @@
       </trans-unit>
       <trans-unit id="WriteOverAsked">
         <source>Write Over What Godot Holds?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sovrascrivere ciò che contiene Godot?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi sovrascrivere ciò che contiene Godot?</target>
         <note>The question's title before Passenger writes files Godot's editor holds unsaved.</note>
       </trans-unit>
       <trans-unit id="WriteOverQuestion">
@@ -1614,12 +1614,12 @@
       </trans-unit>
       <trans-unit id="EndedUnkept">
         <source>{game} ended with {count, plural, one {# value} other {# values}} changed and not kept. Keep one where it comes from, or all of them:</source>
-        <target state="translated" state-qualifier="leveraged-mt">{game} è terminato con {count, plural, one {# valore modificato e non mantenuto} many {# di valori modificati e non mantenuti} other {# valori modificati e non mantenuti}}. Mantenerne uno dove proviene, o tutti:</target>
+        <target state="translated" state-qualifier="leveraged-mt">{game} è terminato con {count, plural, one {# valore modificato e non mantenuto} many {# di valori modificati e non mantenuti} other {# valori modificati e non mantenuti}}. Mantienine uno dove proviene, o tutti:</target>
         <note>Keeping values set in a running Godot game: over the list of a game's values not kept.</note>
       </trans-unit>
       <trans-unit id="EndedUnkeptNext">
         <source>{game} ended with {count, plural, one {# value} other {# values}} changed and not kept. Keep one where it comes from, or all of them: {next} come next.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{game} è terminato con {count, plural, one {# valore modificato e non mantenuto} many {# di valori modificati e non mantenuti} other {# valori modificati e non mantenuti}}. Mantenerne uno dove proviene, o tutti: poi vengono {next}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{game} è terminato con {count, plural, one {# valore modificato e non mantenuto} many {# di valori modificati e non mantenuti} other {# valori modificati e non mantenuti}}. Mantienine uno dove proviene, o tutti: poi vengono {next}.</target>
         <note>Keeping values set in a running Godot game: over the list of a game's values not kept; {next} lists the other games' values waiting (Main's and Level's).</note>
       </trans-unit>
       <trans-unit id="KeepLink">
@@ -1664,7 +1664,7 @@
       </trans-unit>
       <trans-unit id="EditorHoldsLoop">
         <source>Godot's editor holds {game}'s loop and its picking: pause, step and pick nodes in its Game view</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’editor di Godot trattiene il ciclo di {game} e la sua selezione: sospendere, avanzare e scegliere i nodi nella sua vista Game</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’editor di Godot trattiene il ciclo di {game} e la sua selezione: sospendi, avanza e scegli i nodi nella sua vista Game</target>
         <note>Why the Live Visual Tree's game tools are greyed for a game Godot's editor plays; Game view is Godot's.</note>
       </trans-unit>
       <trans-unit id="NoPicture">
@@ -1829,7 +1829,7 @@
       </trans-unit>
       <trans-unit id="LoopRunsHoldIt">
         <source>{game}'s loop runs: hold it to step it a frame</source>
-        <target state="translated" state-qualifier="leveraged-mt">il ciclo di {game} è in esecuzione: trattenerlo per avanzarlo di un fotogramma</target>
+        <target state="translated" state-qualifier="leveraged-mt">il ciclo di {game} è in esecuzione: trattienilo per avanzarlo di un fotogramma</target>
         <note>Why Next Frame did nothing.</note>
       </trans-unit>
       <trans-unit id="HelperNoFrame">
@@ -1864,7 +1864,7 @@
       </trans-unit>
       <trans-unit id="HeadlessOnXvfb">
         <source>{game} runs headless, and Godot draws nothing for a headless game, so there is no picture of it: an agent's own Passenger draws its games on Linux on an X server of its own that shows nowhere, Xvfb, {xvfb, select, missing {which is not installed here: install it (the xvfb package), then run the game again} other {which did not start here (Passenger's log says why)}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{game} viene eseguito in modalità headless, e Godot non disegna nulla per un gioco headless, quindi non ne esiste un’immagine: il Passenger di un agente disegna i suoi giochi su Linux su un proprio server X che non viene mostrato da nessuna parte, Xvfb, {xvfb, select, missing {che non è installato qui: installarlo (il pacchetto xvfb), quindi eseguire di nuovo il gioco} other {che non si è avviato qui (il log di Passenger indica il motivo)}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{game} viene eseguito in modalità headless, e Godot non disegna nulla per un gioco headless, quindi non ne esiste un’immagine: il Passenger di un agente disegna i suoi giochi su Linux su un proprio server X che non viene mostrato da nessuna parte, Xvfb, {xvfb, select, missing {che non è installato qui: installalo (il pacchetto xvfb), quindi esegui di nuovo il gioco} other {che non si è avviato qui (il log di Passenger indica il motivo)}}</target>
         <note>Why a Godot game has no picture, for an agent's Passenger on Linux; Xvfb is the X server's name.</note>
       </trans-unit>
       <trans-unit id="HeadlessUnseen">
@@ -1874,7 +1874,7 @@
       </trans-unit>
       <trans-unit id="HeadlessByArgument">
         <source>{game} runs headless (--headless among its arguments), and Godot draws nothing for a headless game, so there is no picture of it: run it without --headless to take one</source>
-        <target state="translated" state-qualifier="leveraged-mt">{game} viene eseguito in modalità headless (--headless tra i suoi argomenti), e Godot non disegna nulla per un gioco headless, quindi non ne esiste un’immagine: eseguirlo senza --headless per acquisirne una</target>
+        <target state="translated" state-qualifier="leveraged-mt">{game} viene eseguito in modalità headless (--headless tra i suoi argomenti), e Godot non disegna nulla per un gioco headless, quindi non ne esiste un’immagine: eseguilo senza --headless per acquisirne una</target>
         <note>Why a Godot game has no picture; --headless is Godot's argument.</note>
       </trans-unit>
       <trans-unit id="OrGdscript">
@@ -2004,12 +2004,12 @@
       </trans-unit>
       <trans-unit id="PickColourGame">
         <source>Pick a color: the game takes each one as the pointer moves</source>
-        <target state="translated" state-qualifier="leveraged-mt">Scegliere un colore: il gioco li applica man mano che il puntatore si sposta</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegli un colore: il gioco li applica man mano che il puntatore si sposta</target>
         <note>A Godot value's editor in the properties pane: a colour swatch's tip in a running game.</note>
       </trans-unit>
       <trans-unit id="PickColourScene">
         <source>Pick a color: the scene is written once one is chosen</source>
-        <target state="translated" state-qualifier="leveraged-mt">Scegliere un colore: la scena viene scritta quando ne viene scelto uno</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegli un colore: la scena viene scritta quando ne viene scelto uno</target>
         <note>A Godot value's editor in the properties pane: a colour swatch's tip in a scene.</note>
       </trans-unit>
       <trans-unit id="Properties">
@@ -2024,12 +2024,12 @@
       </trans-unit>
       <trans-unit id="ChooseAnother">
         <source>{path}: choose another of the project's</source>
-        <target state="translated" state-qualifier="leveraged-mt">{path}: sceglierne un altro del progetto</target>
+        <target state="translated" state-qualifier="leveraged-mt">{path}: scegline un altro del progetto</target>
         <note>A Godot value's editor in the properties pane: a resource's button's tip.</note>
       </trans-unit>
       <trans-unit id="ChooseOne">
         <source>Choose one of the project's</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sceglierne uno del progetto</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegline uno del progetto</target>
         <note>A Godot value's editor in the properties pane: an empty resource's button's tip.</note>
       </trans-unit>
       <trans-unit id="ResourcePropertiesTip">
@@ -2039,12 +2039,12 @@
       </trans-unit>
       <trans-unit id="EntriesTip">
         <source>{count, plural, one {# entry} other {# entries}}: set its keys and values</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# voce} many {# di voci} other {# voci}}: impostarne chiavi e valori</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# voce} many {# di voci} other {# voci}}: impostane chiavi e valori</target>
         <note>A Godot value's editor in the properties pane: a dictionary's button's tip.</note>
       </trans-unit>
       <trans-unit id="ItemsCountTip">
         <source>{count, plural, one {# item} other {# items}}: set them</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# elemento} many {# di elementi} other {# elementi}}: impostarli</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# elemento} many {# di elementi} other {# elementi}}: impostali</target>
         <note>A Godot value's editor in the properties pane: an array's button's tip.</note>
       </trans-unit>
       <trans-unit id="ValueNotSet">
@@ -2099,7 +2099,7 @@
       </trans-unit>
       <trans-unit id="NoGameDebugged">
         <source>No game is being debugged: Debug a Godot game, or the Unity Editor as it plays, its tab chosen in the Debug window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nessun gioco in debug: eseguire il debug di un gioco Godot, o dell’editor di Unity in modalità Play, con la sua scheda scelta nella finestra Debug</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nessun gioco in debug: esegui il debug di un gioco Godot, o dell’editor di Unity in modalità Play, con la sua scheda scelta nella finestra Debug</target>
         <note>Why Mute Game Audio is greyed: no Godot game, nor a Unity Editor's Play mode, is being debugged.</note>
       </trans-unit>
       <trans-unit id="MutingGame">
@@ -2204,7 +2204,7 @@
       </trans-unit>
       <trans-unit id="NodesRunClass">
         <source>{count, plural, one {# node} other {# nodes}} run {class}: choose one in the Live Visual Tree</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# nodo esegue} many {# di nodi eseguono} other {# nodi eseguono}} {class}: sceglierne uno nell’albero visuale attivo</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# nodo esegue} many {# di nodi eseguono} other {# nodi eseguono}} {class}: scegline uno nell’albero visuale attivo</target>
         <note>A hint beside a GDScript class running in several nodes of a game; {class} is the class's name.</note>
       </trans-unit>
       <trans-unit id="ChosenOfNodes">
@@ -2354,7 +2354,7 @@
       </trans-unit>
       <trans-unit id="NoGodotToAnswer">
         <source>no Godot was found to answer for it: install Godot, then choose its executable in {place}, set {variable} to it, or put it on the PATH</source>
-        <target state="translated" state-qualifier="leveraged-mt">nessun Godot trovato che risponda per esso: installare Godot, quindi sceglierne l’eseguibile in {place}, impostare {variable} su di esso o metterlo nel PATH</target>
+        <target state="translated" state-qualifier="leveraged-mt">nessun Godot trovato che risponda per esso: installa Godot, quindi scegline l’eseguibile in {place}, imposta {variable} su di esso o mettilo nel PATH</target>
         <note>Why a GDScript file has no language server; {place} is a place in Settings, {variable} an environment variable's name.</note>
       </trans-unit>
       <trans-unit id="NoGodotLabel">

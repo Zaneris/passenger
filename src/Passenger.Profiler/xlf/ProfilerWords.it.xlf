@@ -359,7 +359,7 @@
       </trans-unit>
       <trans-unit id="HeapDumpLostEvents">
         <source>The runtime's heap dump lost {count} of its events, more than its buffer held: try again with the program quieter</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il dump dell’heap del runtime ha perso {count} dei suoi eventi, più di quanti ne contenesse il buffer: riprovare con il programma meno attivo</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il dump dell’heap del runtime ha perso {count} dei suoi eventi, più di quanti ne contenesse il buffer: riprova con il programma meno attivo</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: {count} a number.</note>
       </trans-unit>
       <trans-unit id="HeapDumpLostObjects">

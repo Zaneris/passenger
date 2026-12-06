@@ -9,7 +9,7 @@
       </trans-unit>
       <trans-unit id="Subtitle">
         <source>Version {version}. Start a new solution, open a solution, project, folder or file, or clone a repository.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Versione {version}. Creare una nuova soluzione, aprire una soluzione, un progetto, una cartella o un file, oppure clonare un repository.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Versione {version}. Crea una nuova soluzione, apri una soluzione, un progetto, una cartella o un file, oppure clona un repository.</target>
         <note>The Welcome page's words under its title; {version} is Passenger's.</note>
       </trans-unit>
       <trans-unit id="NewSolution">
@@ -86,7 +86,7 @@
         <source>No recent solutions yet
 The solutions, projects and folders you open are listed here</source>
         <target state="translated" state-qualifier="leveraged-mt">Ancora nessuna soluzione recente
-Qui vengono elencati le soluzioni, i progetti e le cartelle aperti</target>
+Qui vengono elencati le soluzioni, i progetti e le cartelle che apri</target>
         <note>The Welcome page's list before anything was opened.</note>
       </trans-unit>
       <trans-unit id="Missing">
@@ -136,12 +136,12 @@ Qui vengono elencati le soluzioni, i progetti e le cartelle aperti</target>
       </trans-unit>
       <trans-unit id="ChooseThemeContrast">
         <source>Your system asks for high contrast, so {contrast} shows while it does. Choose the theme for when it no longer asks, then dark or light. {place} changes either at any time.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il sistema richiede il contrasto elevato, quindi viene mostrato {contrast} finché lo richiede. Scegliere il tema per quando non lo richiederà più, poi scuro o chiaro. In {place} si possono cambiare in qualsiasi momento.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il tuo sistema richiede il contrasto elevato, quindi viene mostrato {contrast} finché lo richiede. Scegli il tema per quando non lo richiederà più, poi scuro o chiaro. Puoi cambiarli in qualsiasi momento in {place}.</target>
         <note>The first start's theme question while the system asks for high contrast; {place} is where Settings changes it.</note>
       </trans-unit>
       <trans-unit id="ChooseTheme">
         <source>Choose a theme to begin, then dark or light. {place} changes either at any time.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Scegliere un tema per iniziare, poi scuro o chiaro. In {place} si possono cambiare in qualsiasi momento.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegli un tema per iniziare, poi scuro o chiaro. Puoi cambiarli in qualsiasi momento in {place}.</target>
         <note>The first start's theme question; {place} is where Settings changes it.</note>
       </trans-unit>
       <trans-unit id="DarkOrLight">
@@ -151,7 +151,7 @@ Qui vengono elencati le soluzioni, i progetti e le cartelle aperti</target>
       </trans-unit>
       <trans-unit id="ComesInBoth">
         <source>{theme} comes in both. {place} changes it at any time.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{theme} è disponibile in entrambe le varianti. In {place} si può cambiare in qualsiasi momento.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{theme} è disponibile in entrambe le varianti. Puoi cambiarla in qualsiasi momento in {place}.</target>
         <note>The first start's dark or light question.</note>
       </trans-unit>
       <trans-unit id="Dark">
@@ -171,7 +171,7 @@ Qui vengono elencati le soluzioni, i progetti e le cartelle aperti</target>
       </trans-unit>
       <trans-unit id="ChooseKeys">
         <source>Choose the keys your hands know. {keymap} changes them and any shortcut at any time, and {typing} turns Vim mode on or off.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Scegliere i tasti che le mani conoscono già. In {keymap} si possono cambiare, insieme a qualsiasi scelta rapida, in qualsiasi momento e in {typing} si attiva o disattiva la modalità Vim.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegli i tasti che le tue mani conoscono già. Puoi cambiarli in qualsiasi momento in {keymap}, insieme a qualsiasi scelta rapida, e in {typing} attivi o disattivi la modalità Vim.</target>
         <note>The first start's keymap question; {keymap} and {typing} are where Settings changes them.</note>
       </trans-unit>
       <trans-unit id="VisualStudioMacKeys">

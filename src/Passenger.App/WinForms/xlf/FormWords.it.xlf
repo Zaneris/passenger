@@ -131,7 +131,7 @@
       </trans-unit>
       <trans-unit id="PickColour">
         <source>Pick a color: the form's code is written once one is chosen</source>
-        <target state="translated" state-qualifier="leveraged-mt">Scegliere un colore: il codice del form viene scritto quando se ne sceglie uno</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegli un colore: il codice del form viene scritto quando ne scegli uno</target>
         <note>The tip of a colour property's swatch.</note>
       </trans-unit>
       <trans-unit id="EditItems">

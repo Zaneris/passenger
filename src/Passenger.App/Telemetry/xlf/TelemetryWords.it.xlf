@@ -79,12 +79,12 @@
       </trans-unit>
       <trans-unit id="Ended">
         <source>Telemetry ended. Refresh to reconnect.</source>
-        <target state="translated" state-qualifier="leveraged-mt">La telemetria è terminata. Aggiornare per riconnettersi.</target>
+        <target state="translated" state-qualifier="leveraged-mt">La telemetria è terminata. Aggiorna per riconnetterti.</target>
         <note>A page's words once the dashboard's stream ended.</note>
       </trans-unit>
       <trans-unit id="FailedReconnect">
         <source>{reason}. Refresh to reconnect.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{reason}. Aggiornare per riconnettersi.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{reason}. Aggiorna per riconnetterti.</target>
         <note>A page's words once its read failed; {reason} says what failed.</note>
       </trans-unit>
       <trans-unit id="NoDashboard">

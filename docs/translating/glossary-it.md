@@ -3,12 +3,22 @@
 Passenger's words in Italiano: how the language is written, and the word each term takes. Read README.md, beside this file, first.
 
 ## Tone and conventions
-**Address: none where it can be helped**, as Visual Studio's and VS Code's Italian do: impersonal and infinitive
-forms (*Salvare le modifiche?*, *Non è possibile aprire il file*). Where a sentence must address the reader, *tu*
-(decisions.md).
+**Address: tu.** Passenger speaks to the reader as Italian developers write to one another, and as Microsoft's
+Italian does (*Vuoi salvare le modifiche?*): *tu* (*tu*, *tuo*, *ti*, *te*), never *Lei*, and never an impersonal *si*
+or a bare infinitive standing in for the reader, which reads as a manual's, not a colleague's. An instruction is the
+imperative (*Apri*, *Scegli*, *Fai clic*, *Riprova*, *Installalo*, *Connettiti*), a negative one *non* with the
+infinitive (*Non chiudere*); a question asks *Vuoi …?* (*Vuoi eliminare il file?*); a clause conjugates for the
+reader (*quando salvi*, *finché non la consideri attendibile*); what is the reader's is *tuo* where the English says
+*your* and Italian would say it (*il tuo codice*), dropped where Italian drops it (*nel browser*). An infinitive stays
+where the grammar asks for one: after a preposition (*per*, *di*, *da*: *Fai clic per {place}*, whose places,
+*aprire la finestra*, are infinitives), as a subject (*Trascinare un’icona sposta la finestra*), in a list of what an
+agent may do, and in a Settings page's description. A *si* about things, reflexive or passive (*la finestra si apre*,
+*si imposta tramite la sua scena*), addresses nobody and stays. Most of Passenger's words address nobody and need no
+pronoun.
 
-**Titles** (menus, actions, buttons) are the imperative Microsoft's Italian uses: *Apri file*, *Salva tutto*, *Trova
-utilizzi*, *Esegui il commit*. Tool windows and dialog titles are noun phrases (*Cronologia locale*). Sentence case.
+**Titles** (menus, actions, buttons) are the imperative Microsoft's Italian uses, the same form an instruction takes:
+*Apri file*, *Salva tutto*, *Trova utilizzi*, *Esegui il commit*. Tool windows and dialog titles are noun phrases
+(*Cronologia locale*); a dialog title that asks is a question (*Vuoi considerare attendibile {place}?*). Sentence case.
 
 **Quotation marks** around a name are «…» (CLDR's first for Italian): `«{name}»`.
 
@@ -450,7 +460,7 @@ uses for branch.
 | folding (Code Folding) | ripiegamento | | MenuTitles, Folding |
 | headless (Godot, a browser) | headless | keep | SettingsWords, GodotTestsWindowedNote |
 | popup | popup | | SettingsWords, FindResultsNote |
-| you (where a sentence must address the reader) | tu | | McpWords, AgentAskingTip |
+| you (the reader, everywhere) | tu (tuo, ti, te) | | McpWords, AgentAskingTip |
 | untracked (Git) | non tracciato | | AssistWords |
 | record (C#) | record | keep | AssistWords |
 | hooks (Reqnroll) | hook | keep | AssistWords |

@@ -64,12 +64,12 @@
       </trans-unit>
       <trans-unit id="NamedAtTop">
         <source>A project named {project} is in the solution''s top already, which can hold only one of a name: put it in another solution folder</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un progetto denominato {project} è già nel livello superiore della soluzione, che può contenerne solo uno con quel nome: metterlo in un’altra cartella della soluzione</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un progetto denominato {project} è già nel livello superiore della soluzione, che può contenerne solo uno con quel nome: mettilo in un’altra cartella della soluzione</target>
         <note>Why a project was not put at a .slnx solution's top: another of its file name is there.</note>
       </trans-unit>
       <trans-unit id="NamedInFolder">
         <source>A project named {project} is in the solution folder {folder} already, which can hold only one of a name: put it in another solution folder</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un progetto denominato {project} è già nella cartella della soluzione {folder}, che può contenerne solo uno con quel nome: metterlo in un’altra cartella della soluzione</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un progetto denominato {project} è già nella cartella della soluzione {folder}, che può contenerne solo uno con quel nome: mettilo in un’altra cartella della soluzione</target>
         <note>Why a project was not put in a .slnx solution's folder: another of its file name is there.</note>
       </trans-unit>
       <trans-unit id="AlreadyReferences">

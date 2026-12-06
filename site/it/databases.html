@@ -52,11 +52,11 @@
     <meta name="theme-color" content="#2F6BF2"/>
     <link rel="stylesheet" href="/style.css"/>
     <template id="site-words">
-        <span data-word="noRelease">Non c’è ancora nessuna versione: Passenger è nelle prime fasi di sviluppo. Fino alla prima, si può compilare dal codice sorgente.</span>
+        <span data-word="noRelease">Non c’è ancora nessuna versione: Passenger è nelle prime fasi di sviluppo. Fino alla prima, puoi compilarlo dal codice sorgente.</span>
         <span data-word="howToBuild">Come compilarlo</span>
         <span data-word="linuxNoRelease">Non c’è ancora nessuna versione, quindi questi passi valgono per quando uscirà la prima build Linux.</span>
         <span data-word="notReleased">Non ancora rilasciato</span>
-        <span data-word="primaryNoRelease">Ancora nessuna versione. Passenger si può già compilare dal codice sorgente.</span>
+        <span data-word="primaryNoRelease">Ancora nessuna versione. Puoi già compilare Passenger dal codice sorgente.</span>
         <span data-word="released">Passenger {tag}, rilasciato il {date}.</span>
         <span data-word="releaseNotes">Note di rilascio</span>
         <span data-word="notIn">Non presente in {tag}</span>
@@ -116,7 +116,7 @@
         <div class="wrap">
             <p class="kicker">Ponte DB</p>
             <h1>I tuoi database, accanto al codice</h1>
-            <p class="lede">Il Ponte DB sono gli strumenti per database di Passenger: ci si collega ai database che si usano, anche nel cloud, se ne sfogliano gli schemi, si scrive SQL con il completamento dal database attivo, e se ne leggono e modificano i dati, senza un secondo strumento né una seconda licenza. Trova le connessioni che l’app usa già. Gratuito e open source, su Windows, macOS e Linux.</p>
+            <p class="lede">Il Ponte DB sono gli strumenti per database di Passenger: collegati ai database che usi, anche nel cloud, sfogliane gli schemi, scrivi SQL con il completamento dal database attivo, e leggine e modificane i dati, senza un secondo strumento né una seconda licenza. Trova le connessioni che la tua app usa già. Gratuito e open source, su Windows, macOS e Linux.</p>
             <div class="actions">
                 <a class="button primary" href="/it/#download">Scarica Passenger</a>
                 <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">Novità della 0.5.0</a>
@@ -135,7 +135,7 @@
 
         <section id="databases">
             <h2>Tutti i database più diffusi</h2>
-            <p class="intro">Ciascuno tramite un driver open source incluso in Passenger, niente da installare. Nulla si collega finché non lo chiedi, e le password restano nell’archivio credenziali del sistema, mai in un file.</p>
+            <p class="intro">Ciascuno tramite un driver open source incluso in Passenger, niente da installare. Nulla si collega finché non lo chiedi, e le password restano nell’archivio credenziali del tuo sistema, mai in un file.</p>
             <div class="grid">
                 <div class="card">
     <h3>Relazionali</h3>
@@ -151,7 +151,7 @@
 
                 <div class="card">
     <h3>Azure</h3>
-                    <p>Azure SQL Database e Managed Instance, e Azure Database per PostgreSQL e MySQL, trovati dalle sottoscrizioni a cui si accede e collegati con Entra ID.</p>
+                    <p>Azure SQL Database e Managed Instance, e Azure Database per PostgreSQL e MySQL, trovati dalle sottoscrizioni a cui accedi e collegati con Entra ID.</p>
                 
 </div>
 
@@ -181,13 +181,13 @@
             <div class="grid two">
                 <div class="card">
     <h3>Una console che conosce lo schema</h3>
-                    <p>Una console per connessione, completata e verificata rispetto allo schema attivo mentre si scrive, formattata secondo <code>.editorconfig</code>, con i parametri richiesti, più set di risultati e una cronologia in cui cercare. Un file <code>.sql</code> si esegue da Esplora file.</p>
+                    <p>Una console per connessione, completata e verificata rispetto allo schema attivo mentre scrivi, formattata secondo il tuo <code>.editorconfig</code>, con i parametri richiesti, più set di risultati e una cronologia in cui cercare. Un file <code>.sql</code> si esegue da Esplora file.</p>
                 
 </div>
 
                 <div class="card">
     <h3>Modifiche che invii tu</h3>
-                    <p>Le righe di una tabella si aprono tra i file, ordinate, filtrate e suddivise in pagine. Modifiche, righe aggiunte ed eliminate attendono finché non le invii in un’unica transazione, e una console esegue il commit a mano o da sola.</p>
+                    <p>Le righe di una tabella si aprono tra i tuoi file, ordinate, filtrate e suddivise in pagine. Modifiche, righe aggiunte ed eliminate attendono finché non le invii in un’unica transazione, e una console esegue il commit a mano o da sola.</p>
                 
 </div>
 
@@ -199,7 +199,7 @@
 
                 <div class="card">
     <h3>Produzione, protetta</h3>
-                    <p>Si contrassegna una connessione come di sola lettura, o di produzione, che chiede conferma prima di qualsiasi istruzione che modifichi i dati. Le letture di SQL Server vengono tenute in sola lettura anche dal server stesso, dove può.</p>
+                    <p>Contrassegna una connessione come di sola lettura, o di produzione, che chiede conferma prima di qualsiasi istruzione che modifichi i dati. Le letture di SQL Server vengono tenute in sola lettura anche dal server stesso, dove può.</p>
                 
 </div>
 
@@ -239,8 +239,8 @@
         <section id="limits">
             <h2>Buono a sapersi</h2>
             <ul class="limits">
-                <li><strong>Il motore di DuckDB</strong> si scarica una volta dalla versione di Passenger stessa, la prima volta che si apre un database DuckDB, verificato rispetto ai checksum della versione.</li>
-                <li><strong>SQLite e DuckDB</strong> girano dentro Passenger, quindi restano limitati alla cartella aperta: nessun file al di fuori, nessuno prima che la cartella sia considerata attendibile, nessuna rete e nessuna estensione.</li>
+                <li><strong>Il motore di DuckDB</strong> si scarica una volta dalla versione di Passenger stessa, la prima volta che apri un database DuckDB, verificato rispetto ai checksum della versione.</li>
+                <li><strong>SQLite e DuckDB</strong> girano dentro Passenger, quindi restano limitati alla cartella che hai aperto: nessun file al di fuori, nessuno prima che tu la consideri attendibile, nessuna rete e nessuna estensione.</li>
                 <li><strong>L’accesso al cloud</strong> usa i flussi di accesso propri di Azure e AWS e i tuoi profili AWS; Passenger non esegue alcuna riga di comando del cloud.</li>
             </ul>
         </section>

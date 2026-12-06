@@ -24,12 +24,12 @@
       </trans-unit>
       <trans-unit id="AlreadyRunning">
         <source>Already running: {program} has the Run console; stop it first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Già in esecuzione: {program} ha la console di Esecuzione; arrestarlo prima</target>
+        <target state="translated" state-qualifier="leveraged-mt">Già in esecuzione: {program} ha la console di Esecuzione; arrestalo prima</target>
         <note>A start that needs the Run console while another program has it; {program} is that program's run configuration.</note>
       </trans-unit>
       <trans-unit id="AlreadyRunningProgram">
         <source>Already running: a program has the Run console; stop it first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Già in esecuzione: un programma ha la console di Esecuzione; arrestarlo prima</target>
+        <target state="translated" state-qualifier="leveraged-mt">Già in esecuzione: un programma ha la console di Esecuzione; arrestalo prima</target>
         <note>A start that needs the Run console while a program of no known name has it.</note>
       </trans-unit>
       <trans-unit id="CopyDidNotStart">
@@ -54,7 +54,7 @@
       </trans-unit>
       <trans-unit id="ProfiledHasConsole">
         <source>{program}, which Profile started, uses the Run console: Kill it first</source>
-        <target state="translated" state-qualifier="leveraged-mt">{program}, avviato da Profila, usa la console di Esecuzione: terminarlo prima</target>
+        <target state="translated" state-qualifier="leveraged-mt">{program}, avviato da Profila, usa la console di Esecuzione: terminalo prima</target>
         <note>A start that needs the Run console while a program Profile started has it.</note>
       </trans-unit>
       <trans-unit id="NoGameToRunAgain">
@@ -144,12 +144,12 @@
       </trans-unit>
       <trans-unit id="PageCertificateUntrusted">
         <source>the development certificate its page {address} is served with is not trusted on this machine, so the browser refuses the page: run dotnet dev-certs https --trust in a terminal, then debug again</source>
-        <target state="translated" state-qualifier="leveraged-mt">il certificato di sviluppo con cui viene servita la sua pagina {address} non è considerato attendibile su questo computer, quindi il browser rifiuta la pagina: eseguire dotnet dev-certs https --trust in un terminale, quindi eseguire di nuovo il debug</target>
+        <target state="translated" state-qualifier="leveraged-mt">il certificato di sviluppo con cui viene servita la sua pagina {address} non è considerato attendibile su questo computer, quindi il browser rifiuta la pagina: esegui dotnet dev-certs https --trust in un terminale, quindi esegui di nuovo il debug</target>
         <note>Why a Blazor app's page cannot be debugged in the browser, after the app's name (BrowserNotDebugged's why); dotnet dev-certs https --trust is a command, kept as written.</note>
       </trans-unit>
       <trans-unit id="PageCertificateMissing">
         <source>its page {address} is served over HTTPS, and this machine has no development certificate: run dotnet dev-certs https --trust in a terminal, then debug again</source>
-        <target state="translated" state-qualifier="leveraged-mt">la sua pagina {address} viene servita su HTTPS, e questo computer non ha alcun certificato di sviluppo: eseguire dotnet dev-certs https --trust in un terminale, quindi eseguire di nuovo il debug</target>
+        <target state="translated" state-qualifier="leveraged-mt">la sua pagina {address} viene servita su HTTPS, e questo computer non ha alcun certificato di sviluppo: esegui dotnet dev-certs https --trust in un terminale, quindi esegui di nuovo il debug</target>
         <note>Why a Blazor app's page cannot be debugged in the browser, after the app's name (BrowserNotDebugged's why); dotnet dev-certs https --trust is a command, kept as written.</note>
       </trans-unit>
       <trans-unit id="NotBuilt">
@@ -184,7 +184,7 @@
       </trans-unit>
       <trans-unit id="GodotRunsOnly">
         <source>{name} cannot run: Godot loads a game's {configuration} build alone, where the build configuration chosen builds {project} as {built} (as an export does): choose {configuration} to run it</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} non può essere eseguita: Godot carica solo la build {configuration} di un gioco, mentre la configurazione di compilazione scelta compila {project} come {built} (come un’esportazione): scegliere {configuration} per eseguirlo</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} non può essere eseguita: Godot carica solo la build {configuration} di un gioco, mentre la configurazione di compilazione scelta compila {project} come {built} (come un’esportazione): scegli {configuration} per eseguirlo</target>
         <note>A Godot game whose project the chosen build configuration builds otherwise than the one Godot loads ({configuration}, such as Debug).</note>
       </trans-unit>
       <trans-unit id="InContainers">
@@ -239,7 +239,7 @@
       </trans-unit>
       <trans-unit id="WouldReplace">
         <source>{name} was not run: it would replace {containers} of {project}, which Passenger did not make for this folder, and {why}; remove them first, or run it from the window</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} non è stata eseguita: sostituirebbe {containers} di {project}, che Passenger non ha creato per questa cartella, e {why}; rimuoverli prima, oppure eseguirla dalla finestra</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} non è stata eseguita: sostituirebbe {containers} di {project}, che Passenger non ha creato per questa cartella, e {why}; rimuovili prima, oppure eseguila dalla finestra</target>
         <note>A container run that would replace containers of its Compose project ({project}) Passenger did not make, where nobody can be asked ({why}, NobodyToAsk or AgentStartedRun).</note>
       </trans-unit>
       <trans-unit id="LeftAsTheyAre">
@@ -319,7 +319,7 @@
       </trans-unit>
       <trans-unit id="NoContainerRun">
         <source>No container run is under way: Run, Debug or Profile a container configuration first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nessuna esecuzione di contenitori in corso: eseguire, eseguire il debug o profilare prima una configurazione di contenitori</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nessuna esecuzione di contenitori in corso: esegui, esegui il debug o profila prima una configurazione di contenitori</target>
         <note>A service action, or Detach, where no container run is under way.</note>
       </trans-unit>
       <trans-unit id="CouldNotAttach">
@@ -369,7 +369,7 @@
       </trans-unit>
       <trans-unit id="ServiceOfNoProject">
         <source>{service} is not a .NET service of {run}: no project of the solution is known to run it; choose its project in a copy of {run} ({place})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{service} non è un servizio .NET di {run}: non è noto alcun progetto della soluzione che lo esegua; sceglierne il progetto in una copia di {run} ({place})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{service} non è un servizio .NET di {run}: non è noto alcun progetto della soluzione che lo esegua; scegline il progetto in una copia di {run} ({place})</target>
         <note>A service action on a compose service no project of the solution is known to run; {place} is where Edit Configurations is in the menus (Run | Edit Configurations).</note>
       </trans-unit>
       <trans-unit id="NotDotnetService">
@@ -519,7 +519,7 @@
       </trans-unit>
       <trans-unit id="AppHostSourceChanged">
         <source>The AppHost source changed; open its gutter action again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il codice sorgente dell’AppHost è cambiato; riaprire la sua azione del margine</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il codice sorgente dell’AppHost è cambiato; riapri la sua azione del margine</target>
         <note>A run icon's action on an AppHost's resource whose source changed since its menu opened.</note>
       </trans-unit>
       <trans-unit id="AppHostResourceChanged">
@@ -534,7 +534,7 @@
       </trans-unit>
       <trans-unit id="PlaysInPersonsEditor">
         <source>{name} plays in the person's own Godot editor, which an agent's own Passenger does not ask: choose a configuration that runs the game here</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} viene eseguita nell’editor Godot della persona, che il Passenger di un agente non interroga: scegliere una configurazione che esegua il gioco qui</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} viene eseguita nell’editor Godot della persona, che il Passenger di un agente non interroga: scegli una configurazione che esegua il gioco qui</target>
         <note>An agent's own Passenger asked to play a game in the person's Godot editor, which it never asks.</note>
       </trans-unit>
       <trans-unit id="NoSceneOpen">
@@ -569,22 +569,22 @@
       </trans-unit>
       <trans-unit id="GodotEditorNotOpen">
         <source>Godot's editor is not open on {project}: open it, then run {name} again</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’editor Godot non è aperto su {project}: aprirlo, quindi eseguire di nuovo {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’editor Godot non è aperto su {project}: aprilo, quindi esegui di nuovo {name}</target>
         <note>A play in Godot's editor where it is not open on the project, and no configuration opens it.</note>
       </trans-unit>
       <trans-unit id="GodotEditorNotOpenOpens">
         <source>Godot's editor is not open on {project}: {editor} opens it, then run {name} again</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’editor Godot non è aperto su {project}: {editor} lo apre, quindi eseguire di nuovo {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’editor Godot non è aperto su {project}: {editor} lo apre, quindi esegui di nuovo {name}</target>
         <note>A play in Godot's editor where it is not open on the project; {editor} is the run configuration that opens it.</note>
       </trans-unit>
       <trans-unit id="OpenGodotEditorTitle">
         <source>Open Godot's Editor?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aprire l’editor Godot?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi aprire l’editor Godot?</target>
         <note>The title of the question asked where a play in Godot's editor finds it not open.</note>
       </trans-unit>
       <trans-unit id="OpenGodotEditorQuestion">
         <source>Godot's editor is not open on {project}, so it cannot play {name}. Open it now, then run {name} again once it is up.</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’editor Godot non è aperto su {project}, quindi non può eseguire {name}. Aprirlo ora, quindi eseguire di nuovo {name} quando è pronto.</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’editor Godot non è aperto su {project}, quindi non può eseguire {name}. Aprilo ora, quindi esegui di nuovo {name} quando è pronto.</target>
         <note>The question asked where a play in Godot's editor finds it not open.</note>
       </trans-unit>
       <trans-unit id="OpenInGodotEditor">
@@ -594,7 +594,7 @@
       </trans-unit>
       <trans-unit id="GodotEditorOpens">
         <source>Godot's editor opens on {project}: run {name} again once it is up</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’editor Godot si apre su {project}: eseguire di nuovo {name} quando è pronto</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’editor Godot si apre su {project}: esegui di nuovo {name} quando è pronto</target>
         <note>Godot's editor opening on the project after the person chose to open it for a play.</note>
       </trans-unit>
       <trans-unit id="GodotEditorNotOpened">
@@ -759,7 +759,7 @@
       </trans-unit>
       <trans-unit id="ServiceProfiled">
         <source>Profiling {services} of {name}: Get Snapshot when it has done what is to be measured</source>
-        <target state="translated" state-qualifier="leveraged-mt">Profilatura di {services} di {name}: acquisire uno snapshot quando ha fatto ciò che si vuole misurare</target>
+        <target state="translated" state-qualifier="leveraged-mt">Profilatura di {services} di {name}: acquisisci uno snapshot quando ha fatto ciò che vuoi misurare</target>
         <note>A run of services up, the service named profiled.</note>
       </trans-unit>
       <trans-unit id="RunningReloadedAgain">
@@ -799,7 +799,7 @@
       </trans-unit>
       <trans-unit id="EditorReloads">
         <source>Godot's editor loads the project's C# into a context it unloads, and loads it again from each new build: Build the project to apply an edit to its tool scripts, which start again with the new build</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’editor Godot carica il C# del progetto in un contesto che scarica, e lo ricarica da ogni nuova build: compilare il progetto per applicare una modifica ai suoi script tool, che ripartono con la nuova build</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’editor Godot carica il C# del progetto in un contesto che scarica, e lo ricarica da ogni nuova build: compila il progetto per applicare una modifica ai suoi script tool, che ripartono con la nuova build</target>
         <note>What Hot Reload is to Godot's editor, which loads a new build of the project's C# by itself.</note>
       </trans-unit>
       <trans-unit id="RunsUnreloaded">
@@ -809,37 +809,37 @@
       </trans-unit>
       <trans-unit id="WatchRestarts">
         <source>Hot Reload: {ended}; dotnet watch starts it again when a change is saved, or Rerun starts it now</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ricaricamento rapido: {ended}; dotnet watch lo riavvia quando si salva una modifica, oppure Esegui di nuovo lo avvia ora</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ricaricamento rapido: {ended}; dotnet watch lo riavvia quando salvi una modifica, oppure Esegui di nuovo lo avvia ora</target>
         <note>Under Run with Hot Reload, the program dotnet watch ran ended ({ended}, as "Api ended with exit code 1"), and dotnet watch waits for a change.</note>
       </trans-unit>
       <trans-unit id="WatchRestartsShown">
         <source>{ended}: dotnet watch starts it again when a change is saved</source>
-        <target state="translated" state-qualifier="leveraged-mt">{ended}: dotnet watch lo riavvia quando si salva una modifica</target>
+        <target state="translated" state-qualifier="leveraged-mt">{ended}: dotnet watch lo riavvia quando salvi una modifica</target>
         <note>The Run window's line while dotnet watch waits for a change to start the program that ended.</note>
       </trans-unit>
       <trans-unit id="WatchBuildFailed">
         <source>Hot Reload: {name}'s build failed; dotnet watch builds it again when a change is saved</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ricaricamento rapido: la build di {name} non è riuscita; dotnet watch lo ricompila quando si salva una modifica</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ricaricamento rapido: la build di {name} non è riuscita; dotnet watch lo ricompila quando salvi una modifica</target>
         <note>Under Run with Hot Reload, dotnet watch's build of the program failed with no error read, and it waits for a change.</note>
       </trans-unit>
       <trans-unit id="WatchBuildFailedShown">
         <source>{name}'s build failed: dotnet watch builds it again when a change is saved</source>
-        <target state="translated" state-qualifier="leveraged-mt">La build di {name} non è riuscita: dotnet watch lo ricompila quando si salva una modifica</target>
+        <target state="translated" state-qualifier="leveraged-mt">La build di {name} non è riuscita: dotnet watch lo ricompila quando salvi una modifica</target>
         <note>The Run window's line while dotnet watch waits for a change to build again.</note>
       </trans-unit>
       <trans-unit id="WatchBuildError">
         <source>Hot Reload: {name}'s build failed: {error}; dotnet watch builds it again when a change is saved</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ricaricamento rapido: la build di {name} non è riuscita: {error}; dotnet watch lo ricompila quando si salva una modifica</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ricaricamento rapido: la build di {name} non è riuscita: {error}; dotnet watch lo ricompila quando salvi una modifica</target>
         <note>Under Run with Hot Reload, dotnet watch's build of the program failed with one error, said.</note>
       </trans-unit>
       <trans-unit id="WatchBuildErrors">
         <source>Hot Reload: {name}'s build failed: {error}, and {more, plural, one {# more error} other {# more errors}}; dotnet watch builds it again when a change is saved</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ricaricamento rapido: la build di {name} non è riuscita: {error}, e {more, plural, one {un altro errore} many {altri # di errori} other {altri # errori}}; dotnet watch lo ricompila quando si salva una modifica</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ricaricamento rapido: la build di {name} non è riuscita: {error}, e {more, plural, one {un altro errore} many {altri # di errori} other {altri # errori}}; dotnet watch lo ricompila quando salvi una modifica</target>
         <note>Under Run with Hot Reload, dotnet watch's build of the program failed: its first error, and how many more.</note>
       </trans-unit>
       <trans-unit id="WatchBuildErrorsShown">
         <source>{name}'s build failed with {count, plural, one {# error} other {# errors}}: dotnet watch builds it again when a change is saved</source>
-        <target state="translated" state-qualifier="leveraged-mt">La build di {name} non è riuscita con {count, plural, one {# errore} many {# di errori} other {# errori}}: dotnet watch lo ricompila quando si salva una modifica</target>
+        <target state="translated" state-qualifier="leveraged-mt">La build di {name} non è riuscita con {count, plural, one {# errore} many {# di errori} other {# errori}}: dotnet watch lo ricompila quando salvi una modifica</target>
         <note>The Run window's line while dotnet watch waits for a change after a build with errors.</note>
       </trans-unit>
       <trans-unit id="ErrorAt">
@@ -1174,17 +1174,17 @@
       </trans-unit>
       <trans-unit id="FastModeOneRuntime">
         <source>{configuration} cannot run {service} in fast mode: {project} is built for one runtime, and fast mode runs a framework-dependent build with dotnet; choose Build images, as deployed in {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{configuration} non può eseguire {service} in modalità rapida: {project} è compilato per un solo runtime, e la modalità rapida esegue con dotnet una build dipendente dal framework; scegliere Compila immagini, come in distribuzione in {place}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} non può eseguire {service} in modalità rapida: {project} è compilato per un solo runtime, e la modalità rapida esegue con dotnet una build dipendente dal framework; scegli Compila immagini, come in distribuzione in {place}</target>
         <note>A compose service fast mode cannot run: its project is self-contained. {configuration} is the run configuration, {service} the service, {project} its project, {place} where Edit Configurations is in the menus (Run | Edit Configurations).</note>
       </trans-unit>
       <trans-unit id="FastModeOneRuntimeOf">
         <source>{configuration} cannot run {service} in fast mode: {project} is built for one runtime ({runtime}), and fast mode runs a framework-dependent build with dotnet; choose Build images, as deployed in {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{configuration} non può eseguire {service} in modalità rapida: {project} è compilato per un solo runtime ({runtime}), e la modalità rapida esegue con dotnet una build dipendente dal framework; scegliere Compila immagini, come in distribuzione in {place}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} non può eseguire {service} in modalità rapida: {project} è compilato per un solo runtime ({runtime}), e la modalità rapida esegue con dotnet una build dipendente dal framework; scegli Compila immagini, come in distribuzione in {place}</target>
         <note>A compose service fast mode cannot run: its project names a runtime identifier ({runtime}: linux-x64). {configuration} is the run configuration, {service} the service, {project} its project, {place} where Edit Configurations is in the menus (Run | Edit Configurations).</note>
       </trans-unit>
       <trans-unit id="FastModeNoRuntimeStage">
         <source>{configuration} cannot run {service} in fast mode: its Dockerfile has no runtime stage to run Passenger's build in (a stage named base, or one its final stage is FROM); choose Build images, as deployed in {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{configuration} non può eseguire {service} in modalità rapida: il suo Dockerfile non ha alcuna fase di runtime in cui eseguire la build di Passenger (una fase denominata base, o quella da cui parte la sua fase finale); scegliere Compila immagini, come in distribuzione in {place}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} non può eseguire {service} in modalità rapida: il suo Dockerfile non ha alcuna fase di runtime in cui eseguire la build di Passenger (una fase denominata base, o quella da cui parte la sua fase finale); scegli Compila immagini, come in distribuzione in {place}</target>
         <note>A compose service fast mode cannot run: its Dockerfile has no stage to mount Passenger's build into; {place} is where Edit Configurations is in the menus (Run | Edit Configurations).</note>
       </trans-unit>
       <trans-unit id="ContainerServiceStarts">
@@ -1364,7 +1364,7 @@
       </trans-unit>
       <trans-unit id="CertificateAnswers">
         <source>Create and Trust has dotnet dev-certs make the certificate and trust it, which the system may ask you to allow. Run over HTTP serves HTTP on the same ports for this run, where HTTPS would have been served.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Crea e considera attendibile fa creare il certificato a dotnet dev-certs e lo rende attendibile, cosa che il sistema potrebbe chiedere di consentire. Esegui su HTTP serve HTTP sulle stesse porte per questa esecuzione, dove sarebbe stato servito HTTPS.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Crea e considera attendibile fa creare il certificato a dotnet dev-certs e lo rende attendibile, cosa che il sistema potrebbe chiederti di consentire. Esegui su HTTP serve HTTP sulle stesse porte per questa esecuzione, dove sarebbe stato servito HTTPS.</target>
         <note>The certificate question's account of its two answers.</note>
       </trans-unit>
       <trans-unit id="StartedNoGodot">
@@ -1399,17 +1399,17 @@
       </trans-unit>
       <trans-unit id="RunAnythingHint">
         <source>Run a configuration or a command line; {keys} debugs</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eseguire una configurazione o una riga di comando; {keys} esegue il debug</target>
+        <target state="translated" state-qualifier="leveraged-mt">Esegui una configurazione o una riga di comando; {keys} esegue il debug</target>
         <note>Run Anything's hint under its search: {keys} are the keys that debug the choice instead.</note>
       </trans-unit>
       <trans-unit id="DebugChoiceHint">
         <source>Debug a configuration; {keys} runs it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eseguire il debug di una configurazione; {keys} la esegue</target>
+        <target state="translated" state-qualifier="leveraged-mt">Esegui il debug di una configurazione; {keys} la esegue</target>
         <note>The Debug… popup's hint: {keys} are the keys that run the choice instead.</note>
       </trans-unit>
       <trans-unit id="RunChoiceHint">
         <source>Run a configuration; {keys} debugs it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eseguire una configurazione; {keys} ne esegue il debug</target>
+        <target state="translated" state-qualifier="leveraged-mt">Esegui una configurazione; {keys} ne esegue il debug</target>
         <note>The Run… popup's hint: {keys} are the keys that debug the choice instead.</note>
       </trans-unit>
       <trans-unit id="CannotDoHere">
@@ -1444,7 +1444,7 @@
       </trans-unit>
       <trans-unit id="ChooseDevice">
         <source>Choose a device</source>
-        <target state="translated" state-qualifier="leveraged-mt">Scegliere un dispositivo</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegli un dispositivo</target>
         <note>The toolbar's run target widget with no device chosen.</note>
       </trans-unit>
       <trans-unit id="RunsOnTarget">
@@ -1494,7 +1494,7 @@
       </trans-unit>
       <trans-unit id="NoGodotFound">
         <source>no Godot was found to run it: install Godot's .NET build, then choose its executable in {place}, set {variable} to it, or put it on the PATH</source>
-        <target state="translated" state-qualifier="leveraged-mt">nessun Godot trovato per eseguirlo: installare la build .NET di Godot, quindi sceglierne l’eseguibile in {place}, impostare {variable} su di esso o metterlo nel PATH</target>
+        <target state="translated" state-qualifier="leveraged-mt">nessun Godot trovato per eseguirlo: installa la build .NET di Godot, quindi scegline l’eseguibile in {place}, imposta {variable} su di esso o mettilo nel PATH</target>
         <note>Why no Godot runs a Godot project's game: {place} is Settings' Godot page, {variable} the environment variable Godot is found by (GODOT).</note>
       </trans-unit>
       <trans-unit id="NoGodotProjectFile">
@@ -1504,12 +1504,12 @@
       </trans-unit>
       <trans-unit id="GodotLoadsOtherAssembly">
         <source>Godot loads the game's C# from {assembly}.dll, as its {file}'s dotnet/project/assembly_name says, but {project} builds {built}: name the one assembly in both</source>
-        <target state="translated" state-qualifier="leveraged-mt">Godot carica il C# del gioco da {assembly}.dll, come indica dotnet/project/assembly_name del suo {file}, ma {project} compila {built}: indicare lo stesso assembly in entrambi</target>
+        <target state="translated" state-qualifier="leveraged-mt">Godot carica il C# del gioco da {assembly}.dll, come indica dotnet/project/assembly_name del suo {file}, ma {project} compila {built}: indica lo stesso assembly in entrambi</target>
         <note>Why a Godot game cannot run: project.godot ({file}) names another assembly than its project builds.</note>
       </trans-unit>
       <trans-unit id="OtherGodotPath">
         <source>it runs Godot with a --path that is not {project}'s Godot project ({folder}): make its --path name that folder, or leave it out</source>
-        <target state="translated" state-qualifier="leveraged-mt">esegue Godot con un --path che non è il progetto Godot di {project} ({folder}): fare in modo che il suo --path indichi quella cartella, oppure ometterlo</target>
+        <target state="translated" state-qualifier="leveraged-mt">esegue Godot con un --path che non è il progetto Godot di {project} ({folder}): fai in modo che il suo --path indichi quella cartella, oppure omettilo</target>
         <note>Why a launch profile running Godot cannot run: its --path names another folder.</note>
       </trans-unit>
       <trans-unit id="NoSceneOfGameOpen">
@@ -1519,7 +1519,7 @@
       </trans-unit>
       <trans-unit id="NoMainScene">
         <source>its {file} names no main scene for the game to start in: choose one in Godot's editor ({place}), or give one in the configuration's arguments (res://main.tscn)</source>
-        <target state="translated" state-qualifier="leveraged-mt">il suo {file} non indica alcuna scena principale in cui avviare il gioco: sceglierne una nell’editor Godot ({place}), oppure indicarne una negli argomenti della configurazione (res://main.tscn)</target>
+        <target state="translated" state-qualifier="leveraged-mt">il suo {file} non indica alcuna scena principale in cui avviare il gioco: scegline una nell’editor Godot ({place}), oppure indicane una negli argomenti della configurazione (res://main.tscn)</target>
         <note>Why a Godot game cannot run: project.godot ({file}) names no main scene; {place} is where Godot's editor sets it (Project Settings | Application | Run | Main Scene).</note>
       </trans-unit>
       <trans-unit id="PublishButton">
@@ -1589,7 +1589,7 @@
       </trans-unit>
       <trans-unit id="PublishOnceBuilt">
         <source>{building}: publish once it has ended</source>
-        <target state="translated" state-qualifier="leveraged-mt">{building}: pubblicare quando è terminata</target>
+        <target state="translated" state-qualifier="leveraged-mt">{building}: pubblica quando è terminata</target>
         <note>Why a publish does not start now: a build runs ({building}).</note>
       </trans-unit>
       <trans-unit id="GodotTemplatesDownload">
@@ -1674,22 +1674,22 @@
       </trans-unit>
       <trans-unit id="NoExportPresets">
         <source>The project has no {file}: make an export preset in Godot's editor ({place})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il progetto non ha {file}: creare un preset di esportazione nell’editor di Godot ({place})</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il progetto non ha {file}: crea un preset di esportazione nell’editor di Godot ({place})</target>
         <note>The Godot export dialog where the project has no export presets ({file}: export_presets.cfg); {place} is where Godot's editor makes one (Project | Export).</note>
       </trans-unit>
       <trans-unit id="GiveExportFile">
         <source>Give the file to export to</source>
-        <target state="translated" state-qualifier="leveraged-mt">Indicare il file in cui esportare</target>
+        <target state="translated" state-qualifier="leveraged-mt">Indica il file in cui esportare</target>
         <note>The Godot export dialog with no file named to export to.</note>
       </trans-unit>
       <trans-unit id="InstallTemplatesFirst">
         <source>Install the templates {preset} takes first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Installare prima i modelli richiesti da {preset}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Installa prima i modelli richiesti da {preset}</target>
         <note>The Godot export dialog where the preset's templates are missing.</note>
       </trans-unit>
       <trans-unit id="NothingPublishedYet">
         <source>Nothing has been published here yet: {action} first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ancora nulla è stato pubblicato qui: usare prima {action}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ancora nulla è stato pubblicato qui: usa prima {action}</target>
         <note>Publish Again refused: nothing was published in this folder; {action} is the Publish action's title.</note>
       </trans-unit>
       <trans-unit id="PortableRuntime">
@@ -1889,12 +1889,12 @@
       </trans-unit>
       <trans-unit id="SingleFileNeedsRuntime">
         <source>A single file is one system's: choose a target runtime</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un singolo file è di un solo sistema: scegliere un runtime di destinazione</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un singolo file è di un solo sistema: scegli un runtime di destinazione</target>
         <note>Why Produce a single file is greyed.</note>
       </trans-unit>
       <trans-unit id="ReadyToRunNeedsRuntime">
         <source>ReadyToRun code is one system's: choose a target runtime</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il codice ReadyToRun è di un solo sistema: scegliere un runtime di destinazione</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il codice ReadyToRun è di un solo sistema: scegli un runtime di destinazione</target>
         <note>Why Compile ReadyToRun is greyed.</note>
       </trans-unit>
       <trans-unit id="TrimNeedsSelfContained">
@@ -2194,7 +2194,7 @@
       </trans-unit>
       <trans-unit id="TwoComposeParts">
         <source>it starts two Compose parts, where the folder runs one Compose application at a time: name their files in one part</source>
-        <target state="translated" state-qualifier="leveraged-mt">avvia due parti Compose, mentre la cartella esegue un’applicazione Compose alla volta: indicarne i file in una sola parte</target>
+        <target state="translated" state-qualifier="leveraged-mt">avvia due parti Compose, mentre la cartella esegue un’applicazione Compose alla volta: indicane i file in una sola parte</target>
         <note>Why a run of several parts cannot start here.</note>
       </trans-unit>
       <trans-unit id="PartSays">
@@ -2239,7 +2239,7 @@
       </trans-unit>
       <trans-unit id="PartIsAppHost">
         <source>{project} is an AppHost, which starts its resources itself: run its own configuration</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} è un AppHost, che avvia da sé le sue risorse: eseguirne la configurazione propria</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} è un AppHost, che avvia da sé le sue risorse: eseguine la configurazione propria</target>
         <note>Why a run of several parts cannot start here.</note>
       </trans-unit>
       <trans-unit id="FromScript">
@@ -2589,7 +2589,7 @@
       </trans-unit>
       <trans-unit id="OpenAppHostSolution">
         <source>Open the AppHost's solution to read its resources</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aprire la soluzione dell’AppHost per leggerne le risorse</target>
+        <target state="translated" state-qualifier="leveraged-mt">Apri la soluzione dell’AppHost per leggerne le risorse</target>
         <note>Edit Configurations: what an Aspire configuration's resources table says where no solution is open to read them from.</note>
       </trans-unit>
       <trans-unit id="GodotStartGame">
@@ -3159,7 +3159,7 @@
       </trans-unit>
       <trans-unit id="PackagesNeedDeveloperMode">
         <source>Windows registers a packaged app from its build only with Developer Mode on: turn it on in {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Windows registra un’app in pacchetto dalla sua build solo con la Modalità sviluppatore attiva: attivarla in {place}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Windows registra un’app in pacchetto dalla sua build solo con la Modalità sviluppatore attiva: attivala in {place}</target>
         <note>Why a packaged Windows app cannot run from its build; {place} is Windows' own page that turns it on (Settings | System | For developers).</note>
       </trans-unit>
       <trans-unit id="NoPackageLayout">
@@ -3189,12 +3189,12 @@
       </trans-unit>
       <trans-unit id="PackageInstalledOtherwise">
         <source>{installed} is installed on this machine other than from a build, which registering the build would take the place of: remove it in {place} first</source>
-        <target state="translated" state-qualifier="leveraged-mt">{installed} è installato su questo computer in modo diverso da una build, e registrare la build ne prenderebbe il posto: rimuoverlo prima in {place}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{installed} è installato su questo computer in modo diverso da una build, e registrare la build ne prenderebbe il posto: rimuovilo prima in {place}</target>
         <note>Why a packaged Windows app cannot run, after "{name} cannot run:"; {installed} is the installed package's full name; {place} is Windows' own page of apps (Settings | Apps).</note>
       </trans-unit>
       <trans-unit id="PackageDependencyLacking">
         <source>its package depends on {package} {version} or newer, which is not installed for this user: install the Windows App Runtime of that version from Microsoft's Windows App SDK downloads</source>
-        <target state="translated" state-qualifier="leveraged-mt">il suo pacchetto dipende da {package} {version} o successiva, che non è installato per questo utente: installare il Windows App Runtime di quella versione dai download del Windows App SDK di Microsoft</target>
+        <target state="translated" state-qualifier="leveraged-mt">il suo pacchetto dipende da {package} {version} o successiva, che non è installato per questo utente: installa il Windows App Runtime di quella versione dai download del Windows App SDK di Microsoft</target>
         <note>Why a packaged Windows app cannot run, after "{name} cannot run:"; {package} and {version} are the package it depends on (Microsoft.WindowsAppRuntime.1.8 8000.616.304.0).</note>
       </trans-unit>
       <trans-unit id="PackageNotRegisteredSaying">
@@ -3279,12 +3279,12 @@
       </trans-unit>
       <trans-unit id="ProfileReplaceAsked">
         <source>{file} is there already. Replace it with the new profile {profile}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} esiste già. Sostituirlo con il nuovo profilo {profile}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} esiste già. Vuoi sostituirlo con il nuovo profilo {profile}?</target>
         <note>The question before the publish dialog replaces a publish profile file there already with a new profile of that name.</note>
       </trans-unit>
       <trans-unit id="ProfileSaveAsked">
         <source>Save the changes to {file}? What else it says stays as it is.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Salvare le modifiche in {file}? Il resto del contenuto rimane com’è.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi salvare le modifiche in {file}? Il resto del contenuto rimane com’è.</target>
         <note>The question before the publish dialog writes its changes into a publish profile there already.</note>
       </trans-unit>
       <trans-unit id="ReplaceAnswer">
@@ -3304,7 +3304,7 @@
       </trans-unit>
       <trans-unit id="ProfileChangedMeanwhile">
         <source>{file} changed while the question was open, so it was left as it is now: save again to change it</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} è cambiato mentre la domanda era aperta, quindi è stato lasciato com’è ora: salvare di nuovo per modificarlo</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} è cambiato mentre la domanda era aperta, quindi è stato lasciato com’è ora: salva di nuovo per modificarlo</target>
         <note>Why the publish dialog's profile was not written: its file changed while the question before writing it was open.</note>
       </trans-unit>
       <trans-unit id="ProfileNotWritten">
@@ -3369,7 +3369,7 @@
       </trans-unit>
       <trans-unit id="PublishLibrary">
         <source>{project} is a library: set IsPublishable to true in it to publish it</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} è una libreria: impostarvi IsPublishable su true per pubblicarla</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} è una libreria: impostavi IsPublishable su true per pubblicarla</target>
         <note>Why Publish is greyed for a library.</note>
       </trans-unit>
       <trans-unit id="PublishWindowsOnly">
@@ -3379,7 +3379,7 @@
       </trans-unit>
       <trans-unit id="ChooseOnePublishes">
         <source>Choose one project to publish</source>
-        <target state="translated" state-qualifier="leveraged-mt">Scegliere un progetto da pubblicare</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegli un progetto da pubblicare</target>
         <note>Why Publish is greyed: several projects are chosen in the Explorer.</note>
       </trans-unit>
       <trans-unit id="NothingPublishes">

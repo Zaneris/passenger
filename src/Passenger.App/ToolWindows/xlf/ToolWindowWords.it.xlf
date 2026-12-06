@@ -144,7 +144,7 @@
       </trans-unit>
       <trans-unit id="NoSyntaxSource">
         <source>Open a C# file to see its syntax tree.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aprire un file C# per vederne l’albero della sintassi.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Apri un file C# per vederne l’albero della sintassi.</target>
         <note>The Syntax Tree window's words while no C# file is shown.</note>
       </trans-unit>
       <trans-unit id="ReadingSyntax">
@@ -510,7 +510,7 @@
       </trans-unit>
       <trans-unit id="OnlyYourUsages">
         <source>Show only usages in your code</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mostra solo gli utilizzi nel proprio codice</target>
+        <target state="translated" state-qualifier="leveraged-mt">Mostra solo gli utilizzi nel tuo codice</target>
         <note>The tip of the Find window's toggle showing the usages in the person's own code alone.</note>
       </trans-unit>
       <trans-unit id="OnlyGeneratedUsages">
@@ -525,7 +525,7 @@
       </trans-unit>
       <trans-unit id="NoUsagesInYourCode">
         <source>No usages in your code</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nessun utilizzo nel proprio codice</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nessun utilizzo nel tuo codice</target>
         <note>The Find window's words when a search's usages are all in generated code and only the person's own are shown.</note>
       </trans-unit>
       <trans-unit id="UsagesShownHere">
@@ -862,7 +862,7 @@
       </trans-unit>
       <trans-unit id="NoMethodChosen">
         <source>Put the caret in a method to list its recorded calls</source>
-        <target state="translated" state-qualifier="leveraged-mt">Posizionare il cursore in un metodo per elencarne le chiamate registrate</target>
+        <target state="translated" state-qualifier="leveraged-mt">Posiziona il cursore in un metodo per elencarne le chiamate registrate</target>
         <note>The Debug window's Timeline's words where it lists one method's calls and the caret is in no method.</note>
       </trans-unit>
       <trans-unit id="ReadingCalls">
@@ -992,7 +992,7 @@
       </trans-unit>
       <trans-unit id="AddressPrompt">
         <source>Enter a hexadecimal address or an address expression</source>
-        <target state="translated" state-qualifier="leveraged-mt">Immettere un indirizzo esadecimale o un’espressione di indirizzo</target>
+        <target state="translated" state-qualifier="leveraged-mt">Immetti un indirizzo esadecimale o un’espressione di indirizzo</target>
         <note>The Memory tab's words before an address is given.</note>
       </trans-unit>
       <trans-unit id="AddressPlaceholder">
@@ -1297,7 +1297,7 @@
       </trans-unit>
       <trans-unit id="ChooseCommitToSee">
         <source>Choose a commit to see its files and message</source>
-        <target state="translated" state-qualifier="leveraged-mt">Scegliere un commit per vederne i file e il messaggio</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegli un commit per vederne i file e il messaggio</target>
         <note>The Git window's place for a commit's changed files and message while no commit is chosen.</note>
       </trans-unit>
       <trans-unit id="NoCommitChangedLines">
@@ -1332,22 +1332,22 @@
       </trans-unit>
       <trans-unit id="ChooseStashFirst">
         <source>Choose a stash first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Scegliere prima un accantonamento</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegli prima un accantonamento</target>
         <note>Why the Stashes tab's buttons are greyed while no stash is chosen.</note>
       </trans-unit>
       <trans-unit id="ChooseStash">
         <source>Choose a stash to see what it holds and what Pop, Apply and Drop do with it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Scegliere un accantonamento per vedere cosa contiene e cosa ne fanno Ripristina ed elimina, Applica ed Elimina.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegli un accantonamento per vedere cosa contiene e cosa ne fanno Ripristina ed elimina, Applica ed Elimina.</target>
         <note>The Stashes tab's words while no stash is chosen.</note>
       </trans-unit>
       <trans-unit id="PopPutsBack">
         <source>Pop puts {what} back into your files and drops the stash; Apply puts them back and keeps it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ripristina ed elimina riporta {what} nei file ed elimina l’accantonamento; Applica li riporta e lo mantiene.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ripristina ed elimina riporta {what} nei tuoi file ed elimina l’accantonamento; Applica li riporta e lo mantiene.</target>
         <note>What the Stashes tab's buttons do with the chosen stash; {what} is what it holds (the changes to a.cs and b.cs).</note>
       </trans-unit>
       <trans-unit id="StashConflicts">
         <source>Where your files changed the same lines since, git stops for the conflicts and the stash stays.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dove i file hanno modificato le stesse righe nel frattempo, git si ferma per i conflitti e l’accantonamento resta.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Dove i tuoi file hanno modificato le stesse righe nel frattempo, git si ferma per i conflitti e l’accantonamento resta.</target>
         <note>What Pop and Apply do where the files changed since the stash was made.</note>
       </trans-unit>
       <trans-unit id="DropDeletes">
@@ -1517,7 +1517,7 @@
       </trans-unit>
       <trans-unit id="ExcludeFromMerge">
         <source>Are you sure you want to exclude these changed files from merge commit?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Escludere questi file modificati dal commit di merge?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi escludere questi file modificati dal commit di merge?</target>
         <note>The question asked as a merge's commit leaves changed files out.</note>
       </trans-unit>
       <trans-unit id="MovesFirst">
@@ -1547,7 +1547,7 @@
       </trans-unit>
       <trans-unit id="RollbackWhole">
         <source>Rollback puts back whole files, and only some changes to {file} are chosen: select the files to roll back</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ripristina riporta file interi e sono state scelte solo alcune modifiche di {file}: selezionare i file da ripristinare</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ripristina riporta file interi e sono state scelte solo alcune modifiche di {file}: seleziona i file da ripristinare</target>
         <note>Why the Commit window's Rollback puts nothing back while some of a file's changes are chosen.</note>
       </trans-unit>
       <trans-unit id="NoChanges">
@@ -1789,7 +1789,7 @@
       </trans-unit>
       <trans-unit id="WorktreeShownRemove">
         <source>This window shows {worktree}: open another to remove it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Questa finestra mostra {worktree}: aprirne un’altra per rimuoverlo</target>
+        <target state="translated" state-qualifier="leveraged-mt">Questa finestra mostra {worktree}: aprine un’altra per rimuoverlo</target>
         <note>Why the working tree this window shows cannot be removed from here.</note>
       </trans-unit>
       <trans-unit id="HeadNode">
@@ -1881,7 +1881,7 @@
         <source>Filter {tests}
 Hold {key} to select multiple filters</source>
         <target state="translated" state-qualifier="leveraged-mt">Filtra {tests}
-Tenere premuto {key} per selezionare più filtri</target>
+Tieni premuto {key} per selezionare più filtri</target>
         <note>The tip of a Tests window's filter: {tests} the tests it shows (Passed Tests), {key} the key that adds a filter to those chosen (Ctrl, ⌘).</note>
       </trans-unit>
       <trans-unit id="RemoveFromSession">
@@ -1911,7 +1911,7 @@ Tenere premuto {key} per selezionare più filtri</target>
       </trans-unit>
       <trans-unit id="ChooseTestToSee">
         <source>Choose a test to see how it ran</source>
-        <target state="translated" state-qualifier="leveraged-mt">Scegliere un test per vedere com’è andato</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegli un test per vedere com’è andato</target>
         <note>The Tests window's details while no test is chosen.</note>
       </trans-unit>
       <trans-unit id="TestNotRunYet">
@@ -2086,7 +2086,7 @@ Tenere premuto {key} per selezionare più filtri</target>
       </trans-unit>
       <trans-unit id="NoPackagesInstalled">
         <source>No packages installed: search the feeds to add one</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nessun pacchetto installato: cercare nei feed per aggiungerne uno</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nessun pacchetto installato: cerca nei feed per aggiungerne uno</target>
         <note>The NuGet window's words while no project references a package.</note>
       </trans-unit>
       <trans-unit id="InstalledCount">
@@ -2176,7 +2176,7 @@ Tenere premuto {key} per selezionare più filtri</target>
       </trans-unit>
       <trans-unit id="KnownVulnerabilityIn">
         <source>Known security vulnerability in {versions}. It could be exploited in certain scenarios. See the advisories below for details.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vulnerabilità di sicurezza nota in {versions}. Potrebbe essere sfruttata in determinati scenari. Per i dettagli, vedere gli avvisi seguenti.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vulnerabilità di sicurezza nota in {versions}. Potrebbe essere sfruttata in determinati scenari. Per i dettagli, vedi gli avvisi seguenti.</target>
         <note>The word on a package's vulnerable versions.</note>
       </trans-unit>
       <trans-unit id="Advisory">
@@ -2211,7 +2211,7 @@ Tenere premuto {key} per selezionare più filtri</target>
       </trans-unit>
       <trans-unit id="UseInstead">
         <source>Use instead:</source>
-        <target state="translated" state-qualifier="leveraged-mt">Usare invece:</target>
+        <target state="translated" state-qualifier="leveraged-mt">Usa invece:</target>
         <note>Before the package a deprecated one names to use instead.</note>
       </trans-unit>
       <trans-unit id="ProjectsShown">
@@ -2361,7 +2361,7 @@ Tenere premuto {key} per selezionare più filtri</target>
       </trans-unit>
       <trans-unit id="UseInsteadTip">
         <source>Use {instead} instead</source>
-        <target state="translated" state-qualifier="leveraged-mt">Usare invece {instead}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Usa invece {instead}</target>
         <note>A line of a deprecated tag's tip: what its owner names to use in its place.</note>
       </trans-unit>
       <trans-unit id="SeverityLow">
@@ -2796,7 +2796,7 @@ Tenere premuto {key} per selezionare più filtri</target>
       </trans-unit>
       <trans-unit id="DeleteFeedQuestion">
         <source>Are you sure you want to delete feed {feed}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eliminare il feed {feed}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi eliminare il feed {feed}?</target>
         <note>The question asked before a feed is deleted.</note>
       </trans-unit>
       <trans-unit id="ChangeNotWritten">
@@ -2846,7 +2846,7 @@ Tenere premuto {key} per selezionare più filtri</target>
       </trans-unit>
       <trans-unit id="SelectSyntaxItem">
         <source>Select a syntax item to see its details</source>
-        <target state="translated" state-qualifier="leveraged-mt">Selezionare un elemento della sintassi per vederne i dettagli</target>
+        <target state="translated" state-qualifier="leveraged-mt">Seleziona un elemento della sintassi per vederne i dettagli</target>
         <note>The Syntax Tree window's details while no syntax item is chosen.</note>
       </trans-unit>
       <trans-unit id="SyntaxKindRow">

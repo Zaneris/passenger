@@ -324,12 +324,12 @@
       </trans-unit>
       <trans-unit id="ChooseTemplate">
         <source>Choose a template</source>
-        <target state="translated" state-qualifier="leveraged-mt">Scegliere un modello</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegli un modello</target>
         <note>Why Create is greyed.</note>
       </trans-unit>
       <trans-unit id="ComesWith">
         <source>{template} comes with {pack}, which is not installed: Install it first</source>
-        <target state="translated" state-qualifier="leveraged-mt">{template} è incluso in {pack}, che non è installato: installarlo prima</target>
+        <target state="translated" state-qualifier="leveraged-mt">{template} è incluso in {pack}, che non è installato: installalo prima</target>
         <note>Why Create is greyed; Install is the button.</note>
       </trans-unit>
       <trans-unit id="DirectoryNeeded">
@@ -379,12 +379,12 @@
       </trans-unit>
       <trans-unit id="IntegerNeeded">
         <source>{label}: please enter an integer number</source>
-        <target state="translated" state-qualifier="leveraged-mt">{label}: immettere un numero intero</target>
+        <target state="translated" state-qualifier="leveraged-mt">{label}: immetti un numero intero</target>
         <note>Why Create is greyed: a template's option of a whole number.</note>
       </trans-unit>
       <trans-unit id="FloatNeeded">
         <source>{label}: please enter a float number</source>
-        <target state="translated" state-qualifier="leveraged-mt">{label}: immettere un numero a virgola mobile</target>
+        <target state="translated" state-qualifier="leveraged-mt">{label}: immetti un numero a virgola mobile</target>
         <note>Why Create is greyed: a template's option of a number.</note>
       </trans-unit>
       <trans-unit id="NotCSharpName">
@@ -624,42 +624,42 @@
       </trans-unit>
       <trans-unit id="OfferMaui">
         <source>Install the .NET MAUI workload for creating apps for Android, iOS, Mac Catalyst and Windows from one project</source>
-        <target state="translated" state-qualifier="leveraged-mt">Installare il carico di lavoro .NET MAUI per creare app per Android, iOS, Mac Catalyst e Windows da un solo progetto</target>
+        <target state="translated" state-qualifier="leveraged-mt">Installa il carico di lavoro .NET MAUI per creare app per Android, iOS, Mac Catalyst e Windows da un solo progetto</target>
         <note>What a package's offer says it is for.</note>
       </trans-unit>
       <trans-unit id="OfferAndroid">
         <source>Install the .NET android workload for creating Android apps</source>
-        <target state="translated" state-qualifier="leveraged-mt">Installare il carico di lavoro android di .NET per creare app Android</target>
+        <target state="translated" state-qualifier="leveraged-mt">Installa il carico di lavoro android di .NET per creare app Android</target>
         <note>What a package's offer says it is for; android is the workload's id.</note>
       </trans-unit>
       <trans-unit id="OfferIos">
         <source>Install the .NET ios workload for creating iOS apps</source>
-        <target state="translated" state-qualifier="leveraged-mt">Installare il carico di lavoro ios di .NET per creare app iOS</target>
+        <target state="translated" state-qualifier="leveraged-mt">Installa il carico di lavoro ios di .NET per creare app iOS</target>
         <note>What a package's offer says it is for; ios is the workload's id.</note>
       </trans-unit>
       <trans-unit id="OfferMacCatalyst">
         <source>Install the .NET maccatalyst workload for creating Mac Catalyst apps</source>
-        <target state="translated" state-qualifier="leveraged-mt">Installare il carico di lavoro maccatalyst di .NET per creare app Mac Catalyst</target>
+        <target state="translated" state-qualifier="leveraged-mt">Installa il carico di lavoro maccatalyst di .NET per creare app Mac Catalyst</target>
         <note>What a package's offer says it is for; maccatalyst is the workload's id.</note>
       </trans-unit>
       <trans-unit id="OfferAvalonia">
         <source>Install Avalonia templates for creating cross-platform desktop, mobile and browser apps</source>
-        <target state="translated" state-qualifier="leveraged-mt">Installare i modelli Avalonia per creare app multipiattaforma desktop, per dispositivi mobili e per browser</target>
+        <target state="translated" state-qualifier="leveraged-mt">Installa i modelli Avalonia per creare app multipiattaforma desktop, per dispositivi mobili e per browser</target>
         <note>What a package's offer says it is for.</note>
       </trans-unit>
       <trans-unit id="OfferAspire">
         <source>Install Aspire templates for creating cloud-native apps</source>
-        <target state="translated" state-qualifier="leveraged-mt">Installare i modelli Aspire per creare app cloud native</target>
+        <target state="translated" state-qualifier="leveraged-mt">Installa i modelli Aspire per creare app cloud native</target>
         <note>What a package's offer says it is for.</note>
       </trans-unit>
       <trans-unit id="OfferFunctions">
         <source>Install Azure Functions templates for creating serverless apps</source>
-        <target state="translated" state-qualifier="leveraged-mt">Installare i modelli Azure Functions per creare app serverless</target>
+        <target state="translated" state-qualifier="leveraged-mt">Installa i modelli Azure Functions per creare app serverless</target>
         <note>What a package's offer says it is for.</note>
       </trans-unit>
       <trans-unit id="OfferAi">
         <source>Install Microsoft AI Extensions templates for creating and integrating AI services</source>
-        <target state="translated" state-qualifier="leveraged-mt">Installare i modelli Microsoft AI Extensions per creare e integrare servizi di IA</target>
+        <target state="translated" state-qualifier="leveraged-mt">Installa i modelli Microsoft AI Extensions per creare e integrare servizi di IA</target>
         <note>What a package's offer says it is for.</note>
       </trans-unit>
       <trans-unit id="GodotCSharpDescription">

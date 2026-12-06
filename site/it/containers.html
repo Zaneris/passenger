@@ -52,11 +52,11 @@
     <meta name="theme-color" content="#2F6BF2"/>
     <link rel="stylesheet" href="/style.css"/>
     <template id="site-words">
-        <span data-word="noRelease">Non c’è ancora nessuna versione: Passenger è nelle prime fasi di sviluppo. Fino alla prima, si può compilare dal codice sorgente.</span>
+        <span data-word="noRelease">Non c’è ancora nessuna versione: Passenger è nelle prime fasi di sviluppo. Fino alla prima, puoi compilarlo dal codice sorgente.</span>
         <span data-word="howToBuild">Come compilarlo</span>
         <span data-word="linuxNoRelease">Non c’è ancora nessuna versione, quindi questi passi valgono per quando uscirà la prima build Linux.</span>
         <span data-word="notReleased">Non ancora rilasciato</span>
-        <span data-word="primaryNoRelease">Ancora nessuna versione. Passenger si può già compilare dal codice sorgente.</span>
+        <span data-word="primaryNoRelease">Ancora nessuna versione. Puoi già compilare Passenger dal codice sorgente.</span>
         <span data-word="released">Passenger {tag}, rilasciato il {date}.</span>
         <span data-word="releaseNotes">Note di rilascio</span>
         <span data-word="notIn">Non presente in {tag}</span>
@@ -145,7 +145,7 @@
 
                 <div class="card">
     <h3>Veloce, o come in produzione</h3>
-                    <p>Per impostazione predefinita Passenger compila da sé i servizi .NET ed esegue ciascuno dalla sua build, montata nella fase runtime della sua immagine: una modifica al codice non richiede di ricostruire l’immagine, ed Esegui di nuovo riavvia solo i servizi la cui build è cambiata, sulle stesse porte. Oppure si eseguono le immagini come le compila Compose.</p>
+                    <p>Per impostazione predefinita Passenger compila da sé i servizi .NET ed esegue ciascuno dalla sua build, montata nella fase runtime della sua immagine: una modifica al codice non richiede di ricostruire l’immagine, ed Esegui di nuovo riavvia solo i servizi la cui build è cambiata, sulle stesse porte. Oppure esegui le immagini come le compila Compose.</p>
                 
 </div>
 
@@ -157,7 +157,7 @@
 
                 <div class="card">
     <h3>Un servizio alla volta</h3>
-                    <p>Dalla riga di un servizio nella finestra Contenitori, o dall’icona di esecuzione accanto a esso nel file Compose: debug, connessione, esecuzione senza debugger, riavvio o profilazione mentre gli altri continuano. Un servizio impostato su Non avviare si può avviare più tardi nella stessa esecuzione.</p>
+                    <p>Dalla riga di un servizio nella finestra Contenitori, o dall’icona di esecuzione accanto a esso nel file Compose: eseguine il debug, connettiti, eseguilo senza debugger, riavvialo o profilalo mentre gli altri continuano. Un servizio impostato su Non avviare si può avviare più tardi nella stessa esecuzione.</p>
                 
 </div>
 
@@ -181,13 +181,13 @@
 
                 <div class="card">
     <h3>Log e tracce di un’app Compose</h3>
-                    <p>Attivando Raccogli log e tracce, il dashboard di Aspire gira accanto ai servizi: i loro log strutturati e le tracce compaiono nella scheda Telemetria della finestra Contenitori, con gli span di una richiesta ricomposti tra i servizi. L’esecuzione di un semplice progetto offre la stessa scelta, con i suoi record accanto alla console.</p>
+                    <p>Attiva Raccogli log e tracce e il dashboard di Aspire gira accanto ai tuoi servizi: i loro log strutturati e le tracce compaiono nella scheda Telemetria della finestra Contenitori, con gli span di una richiesta ricomposti tra i servizi. L’esecuzione di un semplice progetto offre la stessa scelta, con i suoi record accanto alla console.</p>
                 
 </div>
 
                 <div class="card">
     <h3>Assistenza al codice in Dockerfile e file Compose</h3>
-                    <p>Server di linguaggio per entrambi, le verifiche proprie di BuildKit e la lettura di Compose stesso mentre si scrive: errori sulle loro righe, ogni <code>${VAR}</code> seguita dal suo valore (un segreto come puntini), Vai a dichiarazione, Rinomina e completamento di servizi, volumi e reti, e correzioni per un nome che nulla dichiara. Una stringa di connessione che un servizio legge ma non riceve mai viene segnalata, con la sua correzione.</p>
+                    <p>Server di linguaggio per entrambi, le verifiche proprie di BuildKit e la lettura di Compose stesso mentre scrivi: errori sulle loro righe, ogni <code>${VAR}</code> seguita dal suo valore (un segreto come puntini), Vai a dichiarazione, Rinomina e completamento di servizi, volumi e reti, e correzioni per un nome che nulla dichiara. Una stringa di connessione che un servizio legge ma non riceve mai viene segnalata, con la sua correzione.</p>
                 
 </div>
 
@@ -220,7 +220,7 @@
             <div class="grid two">
                 <div class="card">
     <h3>Esegui, debug, ricarica e profila l’intera app</h3>
-                    <p>Debug esegue il debug di tutti i servizi insieme, ciascuno nella sua scheda Debug, o di quelli segnati. Il Ricaricamento rapido raggiunge ognuno; Profila registra il servizio scelto dalla sua prima istruzione. Esegui di nuovo ricompila e riavvia solo ciò che è cambiato, anche l’AppHost quando è cambiato il suo codice. Le app Azure Functions aggiunte da un AppHost vengono sottoposte a debug con esso.</p>
+                    <p>Debug esegue il debug di tutti i servizi insieme, ciascuno nella sua scheda Debug, o di quelli che segni. Il Ricaricamento rapido raggiunge ognuno; Profila registra il servizio che scegli dalla sua prima istruzione. Esegui di nuovo ricompila e riavvia solo ciò che è cambiato, anche l’AppHost quando è cambiato il suo codice. Le app Azure Functions aggiunte da un AppHost vengono sottoposte a debug con esso.</p>
                 
 </div>
 
@@ -280,7 +280,7 @@
             <h2>Cosa chiedono i servizi al database</h2>
             <div class="feature flip">
                 <div class="text">
-                    <p>La finestra Richieste segue i servizi di un’esecuzione Compose o di un AppHost come segue un programma avviato: ogni richiesta servita, l’SQL eseguito da ciascuna, gli N+1 e i comandi lenti segnalati. La finestra Migrazioni lavora sul database usato dall’esecuzione, sulla porta in cui il motore lo ha pubblicato, e il <a href="/it/databases">Ponte DB</a> elenca ogni database avviato dall’esecuzione finché gira, da sfogliare e interrogare.</p>
+                    <p>La finestra Richieste segue i servizi di un’esecuzione Compose o di un AppHost come segue un programma che avvii: ogni richiesta servita, l’SQL eseguito da ciascuna, gli N+1 e i comandi lenti segnalati. La finestra Migrazioni lavora sul database usato dall’esecuzione, sulla porta in cui il motore lo ha pubblicato, e il <a href="/it/databases">Ponte DB</a> elenca ogni database avviato dall’esecuzione finché gira, da sfogliare e interrogare.</p>
                     <a class="more" href="/it/#web">Richieste, SQL e migrazioni</a>
                 </div>
                 <figure class="shot">

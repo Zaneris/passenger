@@ -14,7 +14,7 @@
       </trans-unit>
       <trans-unit id="SpecifyNamespace">
         <source>Specify namespace</source>
-        <target state="translated" state-qualifier="leveraged-mt">Specificare lo spazio dei nomi</target>
+        <target state="translated" state-qualifier="leveraged-mt">Specifica lo spazio dei nomi</target>
         <note>Why a C# refactoring refuses what it is asked: Move to Namespace given no namespace.</note>
       </trans-unit>
       <trans-unit id="NotANamespaceName">
@@ -49,22 +49,22 @@
       </trans-unit>
       <trans-unit id="ChooseInterfaceMembers">
         <source>Choose the members the interface is to have</source>
-        <target state="translated" state-qualifier="leveraged-mt">Scegliere i membri che l’interfaccia deve avere</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegli i membri che l’interfaccia deve avere</target>
         <note>Why a C# refactoring refuses what it is asked: Extract Interface given no member.</note>
       </trans-unit>
       <trans-unit id="ChooseMembersToPullUp">
         <source>Select the members to pull up</source>
-        <target state="translated" state-qualifier="leveraged-mt">Selezionare i membri da spostare in alto</target>
+        <target state="translated" state-qualifier="leveraged-mt">Seleziona i membri da spostare in alto</target>
         <note>Why a C# refactoring refuses what it is asked: Pull Members Up given no member.</note>
       </trans-unit>
       <trans-unit id="ChooseMembersToPushDown">
         <source>Select the members to push down</source>
-        <target state="translated" state-qualifier="leveraged-mt">Selezionare i membri da spostare in basso</target>
+        <target state="translated" state-qualifier="leveraged-mt">Seleziona i membri da spostare in basso</target>
         <note>Why a C# refactoring refuses what it is asked: Push Members Down given no member.</note>
       </trans-unit>
       <trans-unit id="ChooseDerivedClasses">
         <source>Choose the classes derived from ''{type}'' to push members down to</source>
-        <target state="translated" state-qualifier="leveraged-mt">Scegliere le classi derivate da «{type}» in cui spostare in basso i membri</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegli le classi derivate da «{type}» in cui spostare in basso i membri</target>
         <note>Why a C# refactoring refuses what it is asked: Push Members Down given no class to push to; {type} the class the members leave.</note>
       </trans-unit>
       <trans-unit id="MethodUnnamed">
@@ -169,17 +169,17 @@
       </trans-unit>
       <trans-unit id="SignatureImplementsOutside">
         <source>Change Signature is applied to {method} that also implements {other} that will not be converted. Please resolve the conflict manually.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Cambia firma viene applicato a {method}, che implementa anche {other}, che non verrà convertito. Risolvere il conflitto manualmente.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Cambia firma viene applicato a {method}, che implementa anche {other}, che non verrà convertito. Risolvi il conflitto manualmente.</target>
         <note>Why a C# refactoring refuses what it is asked; {method} the method, {other} the interface's method outside the solution's code it implements.</note>
       </trans-unit>
       <trans-unit id="SignatureOverridesOutside">
         <source>Change Signature is applied to {method} that also overrides {other} that will not be changed. Please resolve the conflict manually.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Cambia firma viene applicato a {method}, che esegue anche l’override di {other}, che non verrà modificato. Risolvere il conflitto manualmente.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Cambia firma viene applicato a {method}, che esegue anche l’override di {other}, che non verrà modificato. Risolvi il conflitto manualmente.</target>
         <note>Why a C# refactoring refuses what it is asked; {method} the method, {other} the method outside the solution's code it overrides.</note>
       </trans-unit>
       <trans-unit id="NoMethodHere">
         <source>Change Signature changes a method or a constructor: put the caret on one, or on a call of one</source>
-        <target state="translated" state-qualifier="leveraged-mt">Cambia firma modifica un metodo o un costruttore: posizionare il cursore su uno di essi o su una sua chiamata</target>
+        <target state="translated" state-qualifier="leveraged-mt">Cambia firma modifica un metodo o un costruttore: posiziona il cursore su uno di essi o su una sua chiamata</target>
         <note>Why a C# refactoring refuses what it is asked: no method or constructor at the caret.</note>
       </trans-unit>
       <trans-unit id="SignatureOutsideSolution">
@@ -189,7 +189,7 @@
       </trans-unit>
       <trans-unit id="SameParameterTypes">
         <source>{type} already has {other} with the parameter types of {method}: Change Signature cannot tell the two apart, so change one by hand first</source>
-        <target state="translated" state-qualifier="leveraged-mt">{type} ha già {other} con i tipi di parametro di {method}: Cambia firma non può distinguerli, quindi modificarne prima uno a mano</target>
+        <target state="translated" state-qualifier="leveraged-mt">{type} ha già {other} con i tipi di parametro di {method}: Cambia firma non può distinguerli, quindi modificane prima uno a mano</target>
         <note>Why a C# refactoring refuses what it is asked; {type} the type's name, {other} its other member as code names it, {method} the method changed.</note>
       </trans-unit>
       <trans-unit id="NameTaken">
@@ -309,7 +309,7 @@
       </trans-unit>
       <trans-unit id="NoTypeForInterface">
         <source>Extract Interface extracts from a class, a struct or a record: put the caret on one</source>
-        <target state="translated" state-qualifier="leveraged-mt">Estrai interfaccia estrae da una classe, uno struct o un record: posizionare il cursore su uno di essi</target>
+        <target state="translated" state-qualifier="leveraged-mt">Estrai interfaccia estrae da una classe, uno struct o un record: posiziona il cursore su uno di essi</target>
         <note>Why a C# refactoring refuses what it is asked: no class, struct or record at the caret.</note>
       </trans-unit>
       <trans-unit id="TypeInNamespace">
@@ -349,17 +349,17 @@
       </trans-unit>
       <trans-unit id="NoTypeToMove">
         <source>Move moves a type: put the caret on one</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sposta sposta un tipo: posizionare il cursore su uno di essi</target>
+        <target state="translated" state-qualifier="leveraged-mt">Sposta sposta un tipo: posiziona il cursore su uno di essi</target>
         <note>Why a C# refactoring refuses what it is asked: no type at the caret.</note>
       </trans-unit>
       <trans-unit id="NoClassForMembers">
         <source>Pull Members Up and Push Members Down move a class''s members: put the caret on one</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sposta membri in alto e Sposta membri in basso spostano i membri di una classe: posizionare il cursore su una di esse</target>
+        <target state="translated" state-qualifier="leveraged-mt">Sposta membri in alto e Sposta membri in basso spostano i membri di una classe: posiziona il cursore su una di esse</target>
         <note>Why a C# refactoring refuses what it is asked: no class at the caret.</note>
       </trans-unit>
       <trans-unit id="ChooseBaseType">
         <source>Choose a base type of ''{type}'' in this solution to pull members up to</source>
-        <target state="translated" state-qualifier="leveraged-mt">Scegliere un tipo di base di «{type}» in questa soluzione in cui spostare in alto i membri</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegli un tipo di base di «{type}» in questa soluzione in cui spostare in alto i membri</target>
         <note>Why a C# refactoring refuses what it is asked: Pull Members Up given no base type; {type} the class.</note>
       </trans-unit>
       <trans-unit id="OverridesAsGiven">
@@ -374,12 +374,12 @@
       </trans-unit>
       <trans-unit id="PushDownToo">
         <source>: push it down to {classes} too</source>
-        <target state="translated" state-qualifier="leveraged-mt">: spostarlo in basso anche in {classes}</target>
+        <target state="translated" state-qualifier="leveraged-mt">: spostalo in basso anche in {classes}</target>
         <note>What a refusal of Push Members Down adds to say what would do; {classes} the classes, listed.</note>
       </trans-unit>
       <trans-unit id="KeepAbstractIn">
         <source>: keep it abstract in ''{type}''</source>
-        <target state="translated" state-qualifier="leveraged-mt">: mantenerlo astratto in «{type}»</target>
+        <target state="translated" state-qualifier="leveraged-mt">: mantienilo astratto in «{type}»</target>
         <note>What a refusal of Push Members Down adds to say what would do; {type} the class.</note>
       </trans-unit>
       <trans-unit id="OverriderLoses">
@@ -509,7 +509,7 @@
       </trans-unit>
       <trans-unit id="PullUpWith">
         <source>: pull {count, plural, one {it} other {them}} up with ''{member}''</source>
-        <target state="translated" state-qualifier="leveraged-mt">: {count, plural, one {spostarlo} other {spostarli}} in alto con «{member}»</target>
+        <target state="translated" state-qualifier="leveraged-mt">: {count, plural, one {spostalo} other {spostali}} in alto con «{member}»</target>
         <note>What a refusal of Pull Members Up adds to say what would do; {count} how many members it uses, {member} the member's name.</note>
       </trans-unit>
       <trans-unit id="ToolkitMakesNoProperty">
@@ -519,7 +519,7 @@
       </trans-unit>
       <trans-unit id="AspireFixStale">
         <source>The Aspire reference was not added: the source changed since the fix was offered, and the reference is no longer missing there; request the fix again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il riferimento Aspire non è stato aggiunto: il codice sorgente è cambiato da quando è stata offerta la correzione, e il riferimento non manca più lì; richiedere di nuovo la correzione</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il riferimento Aspire non è stato aggiunto: il codice sorgente è cambiato da quando è stata offerta la correzione, e il riferimento non manca più lì; richiedi di nuovo la correzione</target>
         <note>Why Aspire's fix of a missing reference was not made.</note>
       </trans-unit>
       <trans-unit id="AppHostNotLoaded">
@@ -624,7 +624,7 @@
       </trans-unit>
       <trans-unit id="CreateFakeWhere">
         <source>Create Fake makes a fake of an interface, or of a class with members a fake can override: put the caret on its name</source>
-        <target state="translated" state-qualifier="leveraged-mt">Crea oggetto fittizio crea un oggetto fittizio di un’interfaccia, o di una classe con membri di cui un oggetto fittizio possa eseguire l’override: posizionare il cursore sul suo nome</target>
+        <target state="translated" state-qualifier="leveraged-mt">Crea oggetto fittizio crea un oggetto fittizio di un’interfaccia, o di una classe con membri di cui un oggetto fittizio possa eseguire l’override: posiziona il cursore sul suo nome</target>
         <note>Why Create Fake does nothing at the caret.</note>
       </trans-unit>
       <trans-unit id="ProjectDoesNotSee">
@@ -654,12 +654,12 @@
       </trans-unit>
       <trans-unit id="CloneGone">
         <source>{place} no longer holds the clone''s statements: find the clones again</source>
-        <target state="translated" state-qualifier="leveraged-mt">{place} non contiene più le istruzioni del clone: cercare di nuovo i cloni</target>
+        <target state="translated" state-qualifier="leveraged-mt">{place} non contiene più le istruzioni del clone: cerca di nuovo i cloni</target>
         <note>Why Extract Method from clones is refused; {place} the clone's file and line (Shop.cs:12).</note>
       </trans-unit>
       <trans-unit id="ClonesUnlike">
         <source>The clones are no longer alike: find the clones again</source>
-        <target state="translated" state-qualifier="leveraged-mt">I cloni non sono più simili: cercare di nuovo i cloni</target>
+        <target state="translated" state-qualifier="leveraged-mt">I cloni non sono più simili: cerca di nuovo i cloni</target>
         <note>Why Extract Method from clones is refused.</note>
       </trans-unit>
       <trans-unit id="CloneInNoMember">

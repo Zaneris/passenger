@@ -19,12 +19,12 @@
       </trans-unit>
       <trans-unit id="NeedsBuild">
         <source>Build the project to see the compiled code for {file}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Compilare il progetto per vedere il codice compilato di {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Compila il progetto per vedere il codice compilato di {file}</target>
         <note>The window's words where the project has no build output yet.</note>
       </trans-unit>
       <trans-unit id="NoPdb">
         <source>This build has no matching portable PDB: build with portable or embedded debug information</source>
-        <target state="translated" state-qualifier="leveraged-mt">Questa build non ha un PDB portabile corrispondente: compilare con informazioni di debug portabili o incorporate</target>
+        <target state="translated" state-qualifier="leveraged-mt">Questa build non ha un PDB portabile corrispondente: compila con informazioni di debug portabili o incorporate</target>
         <note>The window's words where the build's PDB is missing or another kind.</note>
       </trans-unit>
       <trans-unit id="Unread">
@@ -44,17 +44,17 @@
       </trans-unit>
       <trans-unit id="CouldNotOpen">
         <source>Could not open {name}. Try refreshing Compiled Code.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Impossibile aprire {name}. Provare ad aggiornare Codice compilato.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Impossibile aprire {name}. Prova ad aggiornare Codice compilato.</target>
         <note>A link to a symbol that no longer opens.</note>
       </trans-unit>
       <trans-unit id="NotCSharp">
         <source>Open a C# file to see its compiled code</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aprire un file C# per vederne il codice compilato</target>
+        <target state="translated" state-qualifier="leveraged-mt">Apri un file C# per vederne il codice compilato</target>
         <note>The window's words where the editor shows no C# file.</note>
       </trans-unit>
       <trans-unit id="NoProject">
         <source>Open a C# file that belongs to a loaded project</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aprire un file C# che appartenga a un progetto caricato</target>
+        <target state="translated" state-qualifier="leveraged-mt">Apri un file C# che appartenga a un progetto caricato</target>
         <note>The window's words where the C# file is in no loaded project.</note>
       </trans-unit>
       <trans-unit id="NoOutputPath">
@@ -204,7 +204,7 @@
       </trans-unit>
       <trans-unit id="Stale">
         <source>This is the code of a build before the file's last change: build to see it as the file is now.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Questo è il codice di una build precedente all’ultima modifica del file: compilare per vederlo com’è ora il file.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Questo è il codice di una build precedente all’ultima modifica del file: compila per vederlo com’è ora il file.</target>
         <note>The banner over the compiled code where the file was changed (saved or not) since the build it shows.</note>
       </trans-unit>
     </body>
