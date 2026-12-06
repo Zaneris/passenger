@@ -583,8 +583,8 @@
         <note>A command's row menu item opening its text in an editor.</note>
       </trans-unit>
       <trans-unit id="OpenInSqlConsole">
-        <source>Open in SQL Console</source>
-        <target state="translated" state-qualifier="leveraged-mt">SQL कंसोल में खोलें</target>
+        <source>Open in Query Console</source>
+        <target state="translated" state-qualifier="leveraged-mt">क्वेरी कंसोल में खोलें</target>
         <note>A command's row menu item.</note>
       </trans-unit>
       <trans-unit id="NoRequestsYet">

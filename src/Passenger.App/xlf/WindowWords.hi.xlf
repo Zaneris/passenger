@@ -2220,13 +2220,13 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
         <note>A database command a request ran, as what could not be opened.</note>
       </trans-unit>
       <trans-unit id="OpeningCommandConsole">
-        <source>Opening the command in a SQL console of {database}…</source>
-        <target state="translated" state-qualifier="leveraged-mt">कमांड को {database} के SQL कंसोल में खोला जा रहा है…</target>
+        <source>Opening the command in a query console of {database}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">कमांड को {database} के क्वेरी कंसोल में खोला जा रहा है…</target>
         <note>What Open in SQL Console is doing.</note>
       </trans-unit>
       <trans-unit id="OpenedCommandConsole">
-        <source>Opened the command in a SQL console of {database}</source>
-        <target state="translated" state-qualifier="leveraged-mt">कमांड को {database} के SQL कंसोल में खोला गया</target>
+        <source>Opened the command in a query console of {database}</source>
+        <target state="translated" state-qualifier="leveraged-mt">कमांड को {database} के क्वेरी कंसोल में खोला गया</target>
         <note>What Open in SQL Console came to.</note>
       </trans-unit>
       <trans-unit id="TheQuerySql">

@@ -2220,13 +2220,13 @@ La codifica «{encoding}» non supporta alcuni caratteri del testo, il primo dei
         <note>A database command a request ran, as what could not be opened.</note>
       </trans-unit>
       <trans-unit id="OpeningCommandConsole">
-        <source>Opening the command in a SQL console of {database}…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Apertura del comando in una console SQL di {database}…</target>
+        <source>Opening the command in a query console of {database}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Apertura del comando in una console di query di {database}…</target>
         <note>What Open in SQL Console is doing.</note>
       </trans-unit>
       <trans-unit id="OpenedCommandConsole">
-        <source>Opened the command in a SQL console of {database}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Comando aperto in una console SQL di {database}</target>
+        <source>Opened the command in a query console of {database}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Comando aperto in una console di query di {database}</target>
         <note>What Open in SQL Console came to.</note>
       </trans-unit>
       <trans-unit id="TheQuerySql">

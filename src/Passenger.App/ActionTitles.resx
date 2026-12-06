@@ -377,7 +377,7 @@
     <comment>The title of the action app.endpoints.openApiDocument, as the menus, Find Action and its tips show it.</comment>
   </data>
   <data name="RequestsCommandConsole" xml:space="preserve">
-    <value>Open Command in SQL Console</value>
+    <value>Open Command in Query Console</value>
     <comment>The title of the action app.requests.commandConsole, as the menus, Find Action and its tips show it.</comment>
   </data>
   <data name="DatabaseRefresh" xml:space="preserve">

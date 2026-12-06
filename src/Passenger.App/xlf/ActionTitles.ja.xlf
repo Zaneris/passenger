@@ -458,8 +458,8 @@
         <note>The title of the action app.endpoints.openApiDocument, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="RequestsCommandConsole">
-        <source>Open Command in SQL Console</source>
-        <target state="translated" state-qualifier="leveraged-mt">コマンドを SQL コンソールで開く</target>
+        <source>Open Command in Query Console</source>
+        <target state="translated" state-qualifier="leveraged-mt">コマンドを クエリ コンソールで開く</target>
         <note>The title of the action app.requests.commandConsole, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseRefresh">

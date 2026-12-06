@@ -477,7 +477,7 @@
     <comment>A command's row menu item opening its text in an editor.</comment>
   </data>
   <data name="OpenInSqlConsole" xml:space="preserve">
-    <value>Open in SQL Console</value>
+    <value>Open in Query Console</value>
     <comment>A command's row menu item.</comment>
   </data>
   <data name="NoRequestsYet" xml:space="preserve">

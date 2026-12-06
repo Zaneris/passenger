@@ -1777,11 +1777,11 @@ Encoding ''{encoding}'' does not support some characters from the text, ''{chara
     <comment>A database command a request ran, as what could not be opened.</comment>
   </data>
   <data name="OpeningCommandConsole" xml:space="preserve">
-    <value>Opening the command in a SQL console of {database}…</value>
+    <value>Opening the command in a query console of {database}…</value>
     <comment>What Open in SQL Console is doing.</comment>
   </data>
   <data name="OpenedCommandConsole" xml:space="preserve">
-    <value>Opened the command in a SQL console of {database}</value>
+    <value>Opened the command in a query console of {database}</value>
     <comment>What Open in SQL Console came to.</comment>
   </data>
   <data name="TheQuerySql" xml:space="preserve">
