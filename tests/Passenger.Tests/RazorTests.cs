@@ -80,6 +80,10 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
             Change_signature_of_a_method_a_component_calls_changes_each_call_in_its_markup_and_code_block_and_undo_puts_them_back);
         OpenWindows.CloseAll();
         app.Reset();
+        Flow.Step(nameof(Move_to_namespace_gives_a_component_using_the_type_a_using_of_its_new_namespace_and_its_written_namespace),
+            Move_to_namespace_gives_a_component_using_the_type_a_using_of_its_new_namespace_and_its_written_namespace);
+        OpenWindows.CloseAll();
+        app.Reset();
         app.Reset();
     }
 
@@ -396,6 +400,41 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         Ui.Run(window, EditorActions.Undo);
         Assert.Equal([("Undo", "Undo Change Signature? It changes Rates.cs and Priced.razor.")], asked);
         Assert.Equal(Priced, File.ReadAllText(priced));
+        window.Close();
+    }
+
+    /// <summary>Move to Namespace of a type a component names gives the component a using of the namespace it moves to beside
+    /// the one it had, and its name written with its namespace the new namespace: left as they were, the component would no
+    /// longer build, with nothing said. Go to Declaration from the component's use still reaches the type.</summary>
+    private void Move_to_namespace_gives_a_component_using_the_type_a_using_of_its_new_namespace_and_its_written_namespace()
+    {
+        const string Sale = "@page \"/sale\"\n@using Shop.Models\n\n<p>@coupon.Off off, @(new Shop.Models.Coupon().Off) for all</p>\n\n"
+            + "@code {\n    private readonly Coupon coupon = new();\n}\n";
+        app.Write("Components/Coupon.cs", "namespace Shop.Models;\n\npublic class Coupon\n{\n    public int Off { get; set; } = 5;\n}\n");
+        app.Write("Components/Voucher.cs", "namespace Shop.Models;\n\npublic class Voucher\n{\n}\n");
+        string sale = app.Write("Components/Pages/Sale.razor", Sale);
+        MainWindow window = app.Open("Components/Coupon.cs");
+        List<(string Title, string Text)> asked = RefactoringDialogsTests.Answer(window);
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, "class Coup");
+        Ui.Run(window, AppActions.Move);
+        Ui.Press(window, "DOWN");
+        Ui.Press(window, "ENTER");
+        MoveTypeDialog dialog = RefactoringDialogsTests.Shown<MoveTypeDialog>(window, "Move to Namespace");
+        dialog.TargetBox.Focus();
+        dialog.TargetBox.SelectAll();
+        dialog.KeyTextInput("Shop.Deals");
+        RefactoringDialogsTests.Next(dialog);
+
+        Assert.Equal(Sale.Replace("@using Shop.Models\n", "@using Shop.Models\n@using Shop.Deals\n", StringComparison.Ordinal)
+            .Replace("new Shop.Models.Coupon()", "new Shop.Deals.Coupon()", StringComparison.Ordinal), File.ReadAllText(sale));
+        Assert.StartsWith("Moved class Coupon to namespace Shop.Deals", window.Status, StringComparison.Ordinal);
+        window.OpenFile(sale);
+        Ui.Settle();
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, "readonly Coup");
+        Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));
+        Ui.WaitFor(() => window.EditorArea.Active?.Path == app.Named("Components/Coupon.cs"), () => $"Go to Declaration from the component's Coupon to reach the type "
+            + $"in its new namespace; the window shows {window.EditorArea.Active?.Path} and the status bar said: {window.Status}");
+        Assert.Contains("namespace Shop.Deals;", window.EditorArea.Active!.Text.Snapshot.ToString(), StringComparison.Ordinal);
         window.Close();
     }
 

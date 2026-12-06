@@ -280,6 +280,10 @@
     <value>The file is not on disk</value>
     <comment>Why a C# refactoring refuses what it is asked: a new file beside one the server holds no path of.</comment>
   </data>
+  <data name="MovedUseLeft" xml:space="preserve">
+    <value>a use of {type} in code made from this file, which Move to Namespace cannot change</value>
+    <comment>A use Move to Namespace left as it was, in the C# a generator writes from a file (a Razor component's markup), written with a namespace the file does not hold as the code does; {type} the type's name.</comment>
+  </data>
   <data name="FileExists" xml:space="preserve">
     <value>Unable to move {type} because a file with the name ''{fileName}'' already exists</value>
     <comment>Why a C# refactoring refuses what it is asked; {type} the type's name, {fileName} the new file's name.</comment>

@@ -337,6 +337,11 @@
         <target state="translated" state-qualifier="leveraged-mt">El archivo no está en el disco</target>
         <note>Why a C# refactoring refuses what it is asked: a new file beside one the server holds no path of.</note>
       </trans-unit>
+      <trans-unit id="MovedUseLeft">
+        <source>a use of {type} in code made from this file, which Move to Namespace cannot change</source>
+        <target state="translated" state-qualifier="leveraged-mt">un uso de {type} en código generado a partir de este archivo, que Mover a un espacio de nombres no puede cambiar</target>
+        <note>A use Move to Namespace left as it was, in the C# a generator writes from a file (a Razor component's markup), written with a namespace the file does not hold as the code does; {type} the type's name.</note>
+      </trans-unit>
       <trans-unit id="FileExists">
         <source>Unable to move {type} because a file with the name ''{fileName}'' already exists</source>
         <target state="translated" state-qualifier="leveraged-mt">No se puede mover {type} porque ya existe un archivo con el nombre «{fileName}»</target>

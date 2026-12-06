@@ -522,7 +522,7 @@ internal static class Signatures
         ReferenceLocation place, IMethodSymbol method, SignatureChange change, bool sameCalls, CancellationToken cancel)
     {
         SyntaxNode node = root.FindNode(place.Location.SourceSpan, getInnermostNodeForTie: true);
-        if (await SourceOfAsync(solution, generated, node.Span, cancel).ConfigureAwait(false) is not { } source || node.AncestorsAndSelf().Any(n => n is CrefSyntax))
+        if (await MadeCode.SourceOfAsync(solution, generated, node.Span, cancel).ConfigureAwait(false) is not { } source || node.AncestorsAndSelf().Any(n => n is CrefSyntax))
         {
             return null;
         }
@@ -537,32 +537,6 @@ internal static class Signatures
         }
         return sameCalls && name is null ? null : (null, Left(Wordings.MadeUseLeft(Named(method, change))));
     }
-
-    /// <summary>The span of a file of the project's own that a span of a generator's code is written from, by the code's line
-    /// directives, where that file holds the same text there; null where it is none.</summary>
-    private static async Task<(AdditionalDocument File, SourceText Text, TextSpan Span)?> SourceOfAsync(Solution solution, SourceGeneratedDocument generated, TextSpan span, CancellationToken cancel)
-    {
-        SyntaxTree tree = (await generated.GetSyntaxTreeAsync(cancel).ConfigureAwait(false))!;
-        FileLinePositionSpan mapped = tree.GetMappedLineSpan(span, cancel);
-        if (!mapped.HasMappedPath
-            || DocumentIdsOf(solution, MappedPath(tree, mapped.Path)).Select(solution.GetAdditionalDocument).OfType<AdditionalDocument>().FirstOrDefault() is not { FilePath: { } } file)
-        {
-            return null;
-        }
-        SourceText text = await file.GetTextAsync(cancel).ConfigureAwait(false);
-        if (OffsetOf(text, mapped.StartLinePosition) is not { } start || OffsetOf(text, mapped.EndLinePosition) is not { } end || end < start)
-        {
-            return null;
-        }
-        TextSpan at = TextSpan.FromBounds(start, end);
-        return text.ToString(at) == (await generated.GetTextAsync(cancel).ConfigureAwait(false)).ToString(span) ? (file, text, at) : null;
-    }
-
-    /// <summary>A line and character's offset in a text, null where the text has no such place.</summary>
-    private static int? OffsetOf(SourceText text, LinePosition position) =>
-        position.Line < text.Lines.Count && position.Character <= text.Lines[position.Line].End - text.Lines[position.Line].Start
-            ? text.Lines[position.Line].Start + position.Character
-            : null;
 
     /// <summary>The files generators' code is made from, each call there written as in that code with its arguments as
     /// planned (<see cref="MadeUseAsync"/>), a call inside another's changed with it; a call whose new text cannot be placed
@@ -589,10 +563,10 @@ internal static class Signatures
             foreach ((MadeCall call, SyntaxAnnotation mark) in outer)
             {
                 // A call whose whole text the file does not hold where its name is (an argument made by the generator) stays.
-                if (await SourceOfAsync(solution, document, call.Call.Span, cancel).ConfigureAwait(false) is not { } source
+                if (await MadeCode.SourceOfAsync(solution, document, call.Call.Span, cancel).ConfigureAwait(false) is not { } source
                     || changed.GetAnnotatedNodes(mark).FirstOrDefault() is not { } now)
                 {
-                    if (await SourceOfAsync(solution, document, call.Call.GetFirstToken().Span, cancel).ConfigureAwait(false) is { } at)
+                    if (await MadeCode.SourceOfAsync(solution, document, call.Call.GetFirstToken().Span, cancel).ConfigureAwait(false) is { } at)
                     {
                         left.Add(new UseLeft(at.File.FilePath!, PlaceAt(at.Text, at.Span.Start), Wordings.CallUnmatched(call.Method)));
                     }

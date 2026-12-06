@@ -198,6 +198,9 @@ public static class Wordings
 
     public static Wording FileNotOnDisk => Of("The file is not on disk", nameof(FileNotOnDisk));
 
+    public static Wording MovedUseLeft(string type) =>
+        Of($"a use of {type} in code made from this file, which Move to Namespace cannot change", nameof(MovedUseLeft), Text("type", type));
+
     public static Wording FileExists(string type, string fileName) =>
         Of($"Unable to move {type} because a file with the name '{fileName}' already exists", nameof(FileExists), Text("type", type), Text("fileName", fileName));
 
