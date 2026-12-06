@@ -99,6 +99,14 @@ public sealed class SqlConsole(string path)
 
     internal void Raise() => Changed?.Invoke(this, EventArgs.Empty);
 
+    /// <summary>A statement as a console is given it to run (one from its history, a running program's command): its text
+    /// to its last word, a semicolon after it where it ends without one, and a line break.</summary>
+    public static string Ended(string statement)
+    {
+        string text = statement.TrimEnd();
+        return text.EndsWith(';') ? text + "\n" : text + ";\n";
+    }
+
     /// <summary>What one statement came to: its result sets' rows, the rows it changed, or why it failed.</summary>
     public static Words Outcome(SqlResult result) => result.Error is { } error ? DatabaseWords.StatementFailed(ContainerSecrets.InSaid(error))
         : result.Sets.Count > 0 ? result.Sets.Select(s => s.More ? DatabaseWords.FirstRows(RowLimit) : DatabaseWords.RowsCount(s.RowCount)).Aggregate(Clauses.Beside)

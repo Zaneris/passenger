@@ -452,7 +452,7 @@ public partial class MainWindow
             }
             LiveCommand command = chosen.Command;
             await IntoConsoleAsync(reaching!, told.Name.Length > 0 ? told.Name : reaching!.Database,
-                (command.Parameters is { Length: > 0 } parameters ? $"-- {parameters}\n" : string.Empty) + command.Text.TrimEnd() + (command.Text.TrimEnd().EndsWith(';') ? "\n" : ";\n"));
+                (command.Parameters is { Length: > 0 } parameters ? $"-- {parameters}\n" : string.Empty) + SqlConsole.Ended(command.Text));
             work.Tell(true, WindowWords.OpenedCommandConsole(named));
         }
     }
