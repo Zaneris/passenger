@@ -117,11 +117,6 @@
         <target state="translated" state-qualifier="leveraged-mt">筛选度量值</target>
         <note>The name of the Code Metrics window's search field, which narrows its rows to those whose name holds the words.</note>
       </trans-unit>
-      <trans-unit id="NothingFits">
-        <source>No project, namespace, type or member measured fits the filter</source>
-        <target state="translated" state-qualifier="leveraged-mt">没有符合筛选条件的已度量项目、命名空间、类型或成员</target>
-        <note>The Code Metrics window where its filter leaves no row.</note>
-      </trans-unit>
       <trans-unit id="NoProjects">
         <source>No C# project was found to measure</source>
         <target state="translated" state-qualifier="leveraged-mt">未找到可度量的 C# 项目</target>

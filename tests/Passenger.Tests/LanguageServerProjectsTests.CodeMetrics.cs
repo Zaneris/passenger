@@ -83,14 +83,19 @@ public sealed partial class LanguageServerProjectsTests
         ExplorerNode appProject = Assert.Single(root.Children!, node => node.Name == "App");
         Ui.ChooseFromRowMenu(window, appProject, "Tools", "Calculate Code Metrics");
         Ui.WaitFor(() => MetricRows(view).Any(row => RowName(row) == "App"), "the selected project's metrics");
-        Assert.Equal("App", RowName(Assert.Single(MetricRows(view))));
+        // A lone project is listed open, as in Coverage.
+        Grid[] scoped = [.. MetricRows(view)];
+        Assert.True(scoped is [var lone, _, ..] && RowName(lone) == "App" && lone.DataContext is ITreeRow { IsExpanded: true }
+            && scoped.Skip(1).All(row => row.DataContext is ITreeRow { Depth: 1 }),
+            $"Code Metrics of App alone listed [{string.Join(", ", scoped.Select(RowName))}], where its project stands open over its namespaces");
         Assert.Equal(app, MetricValues(view, "App", 0));
 
         window.SetUnloaded(Path.Combine(folder, "Lib", "Lib.csproj"), true);
         Ui.ChooseFromRowMenu(window, root, "Tools", "Calculate Code Metrics");
         Ui.WaitFor(() => view.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == "Every project measured but Lib"),
             "the solution report to name its unloaded project");
-        Assert.Equal(["Solution summary", "App"], MetricRows(view).Select(RowName));
+        Assert.Equal(["Solution summary", "App"], MetricRows(view).Select(RowName).Take(2));
+        Assert.True(MetricRow(view, "App", 0).DataContext is ITreeRow { IsExpanded: true }, "The solution's lone project measured is listed closed, where Coverage lists one open");
         Assert.Equal(app[6..], MetricValues(view, "Solution summary", 0)[6..]);
     }
 
@@ -155,13 +160,20 @@ public sealed partial class LanguageServerProjectsTests
         Assert.Equal(["App", "App", "Reporter", "Format(bool)"], MetricRows(view).Select(RowName));
         window.KeyTextInput("ted");
         Ui.Settle();
-        Assert.True(!list.IsVisible && view.GetVisualDescendants().OfType<TextBlock>().Any(t => t.IsEffectivelyVisible && t.Text == "No project, namespace, type or member measured fits the filter"),
+        Assert.True(!list.IsVisible && view.GetVisualDescendants().OfType<TextBlock>().Any(t => t.IsEffectivelyVisible && t.Text == "Nothing measured fits the filter"),
             $"A filter fitting no row leaves [{string.Join(", ", MetricRows(view).Select(RowName))}] listed, where the window says nothing fits");
         filter.Text = string.Empty;
         Ui.Settle();
         string[] cleared = [.. MetricRows(view).Select(RowName)];
         Assert.True(cleared is ["Solution summary", "App", "App", "Reporter", ..] && cleared.Contains("Format(bool)"),
             $"The filter emptied lists [{string.Join(", ", cleared)}], where the summary comes back and the rows it opened stay open");
+        // A row the words fit is listed with every row under it, as in Coverage: a type's name lists its members.
+        filter.Text = "Reporter";
+        Ui.Settle();
+        Assert.True(MetricRows(view).Select(RowName).ToArray() is ["App", "App", "Reporter", ..] and var listed && listed.Contains("Format(bool)"),
+            $"The filter Reporter lists [{string.Join(", ", MetricRows(view).Select(RowName))}], where Reporter is listed with its members");
+        filter.Text = string.Empty;
+        Ui.Settle();
         // The side bar calculates again, as the window has nothing chosen in the Explorer the whole solution's.
         Hearing heard = ActionWork.Hear();
         Ui.Click(view.GetVisualDescendants().OfType<Button>().Single(button => button.Name == AppActions.CalculateCodeMetrics));

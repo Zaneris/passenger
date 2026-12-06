@@ -445,7 +445,7 @@
       <trans-unit id="NothingMeasuredFits">
         <source>Nothing measured fits the filter</source>
         <target state="translated" state-qualifier="leveraged-mt">ਮਾਪਿਆ ਕੁਝ ਵੀ ਫਿਲਟਰ ਨਾਲ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ</target>
-        <note>The Coverage window's words when its filter hides every row.</note>
+        <note>The Coverage and Code Metrics windows' words when the filter hides every row.</note>
       </trans-unit>
       <trans-unit id="CoveredTip">
         <source>{name}

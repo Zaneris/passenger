@@ -11,54 +11,36 @@ using Passenger.Editor;
 
 namespace Passenger.App.ToolWindows;
 
-/// <summary>A row of the Coverage window's tree: a project, namespace, type or member at its depth, open or not, the rows
-/// under it as the filter and the order leave them.</summary>
-public sealed class CoverageRow(CoverageNode node, int depth) : Observable, ITreeRow
-{
-    private bool expanded;
-
-    public CoverageNode Node { get; } = node;
-
-    public int Depth { get; } = depth;
-
-    /// <summary>The rows under it, as listed now.</summary>
-    internal List<CoverageRow> Below { get; } = [];
-
-    public bool Expands => Below.Count > 0;
-
-    public bool IsExpanded
-    {
-        get => expanded;
-        internal set => Set(ref expanded, value);
-    }
-}
-
 /// <summary>The Coverage window: what the last run with coverage measured, by project, namespace, type and member, each with
 /// the share of its lines the tests ran and the share of its branches they took (how many of how many in its tip), sorted by
-/// any column (a title's click, again for the other way) and narrowed by the filter's words; a row's member or type is gone
-/// to by Enter, F4 or a double-click. Its side bar runs every test with coverage, exports the coverage as Cobertura and
-/// clears it. Its summary says what the coverage came to and what it left out (tests run where it is not measured).</summary>
+/// any column and narrowed by the filter's words as Code Metrics' are (<see cref="MeasuredTree{TNode}"/>); a row's member or
+/// type is gone to by Enter, F4 or a double-click. Its side bar runs every test with coverage, exports the coverage as
+/// Cobertura and clears it. Its summary says what the coverage came to and what it left out (tests run where it is not
+/// measured).</summary>
 public sealed class CoverageView : DockPanel
 {
     private const double LinesWidth = 52;
     private const double BranchesWidth = 68;
 
-    private readonly TreeRows<CoverageRow> rows = [];
     private readonly TreeList list;
+    private readonly MeasuredTree<CoverageNode> tree;
     private readonly EmptyState placeholder;
     private readonly TextBox filter = SearchBox.Finding(ToolWindowWords.FilterCoverage);
     private readonly TextBlock summary = MutedText.Summary();
     private readonly ColumnTitles titles;
     private readonly Panel table;
-    private List<CoverageRow> top = [];
     private CoverageReport? report;
-
-    /// <summary>The column the rows are ordered by (0 the name), and whether the most comes first.</summary>
-    private (int Column, bool Descending) order = (0, false);
 
     public CoverageView()
     {
-        TypedText.Hear(filter, List);
+        list = new TreeList { Classes = { StyleClasses.Tree } };
+        tree = new MeasuredTree<CoverageNode>(list, node => node.Children, node => node.Name, node => node.FullName,
+            (node, column) => column == 1 ? node.Counts.LineRate : node.Counts.BranchRate);
+        TypedText.Hear(filter, () =>
+        {
+            tree.Filter(Filter);
+            Placed();
+        });
         Children.Add(ToolBars.Side(
             ToolButtons.Of(AppActions.CoverAllTests, IconKeys.Coverage, ActionTitles.CoverAllTests, Request),
             ToolButtons.Of(AppActions.ExportCoverage, IconKeys.Export, ActionTitles.ExportCoverage, Request),
@@ -66,19 +48,18 @@ public sealed class CoverageView : DockPanel
         Children.Add(ToolBars.Filter(filter));
         Children.Add(summary);
         titles = ColumnTitles.OfNumbers((ToolWindowWords.NameColumn, 0), (ToolWindowWords.LinesColumn, LinesWidth), (ToolWindowWords.BranchesColumn, BranchesWidth)).Sorting(Sort);
-        list = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = rows };
         ListFilter.Over(filter, list);
         ReusedRows.Use(list, Row);
         list.Styles.Add(new Style(x => x.OfType<ListBoxItem>())
         {
             Setters = { new Setter(ContentControl.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch) },
         });
-        TreeKeys.Attach<CoverageRow>(list, Toggle, row =>
+        TreeKeys.Attach<MeasuredRow<CoverageNode>>(list, Toggle, row =>
         {
             GoToRequested?.Invoke(this, row.Node);
             return row.Node.Path is not null;
         });
-        ListMenus.Attach(list, () => list.SelectedItem is not CoverageRow chosen ? [] :
+        ListMenus.Attach(list, () => list.SelectedItem is not MeasuredRow<CoverageNode> chosen ? [] :
         [
             ListMenus.Source(() => GoToRequested?.Invoke(this, chosen.Node), chosen.Node.Path is null ? Refusals.CoverageUnplaced : null),
             ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Node.Name))),
@@ -99,7 +80,7 @@ public sealed class CoverageView : DockPanel
     private void Request(string action) => ActionRequested?.Invoke(this, action);
 
     /// <summary>The rows listed, as the filter, the order and the rows opened leave them.</summary>
-    public IReadOnlyList<CoverageRow> Rows => rows;
+    public IReadOnlyList<MeasuredRow<CoverageNode>> Rows => tree.Rows;
 
     /// <summary>What the window says over the rows: what the coverage came to, and what it left out.</summary>
     public string Summary => summary.Text ?? string.Empty;
@@ -129,60 +110,29 @@ public sealed class CoverageView : DockPanel
         Words? said = measured?.Said;
         MutedText.Say(summary, said is null ? null
             : (leftOut.Count == 0 ? said : Clauses.Then(said, ToolWindowWords.NotMeasured(Plural.Listed(leftOut)))).Capitalized());
-        List();
+        tree.Show(measured?.Projects ?? []);
+        Placed();
     }
 
     /// <summary>Orders the rows by a column, as its title's click does, the least first (a number's the least covered): again
     /// by the same one the other way.</summary>
-    public void Sort(int column)
-    {
-        order = (column, order.Column == column && !order.Descending);
-        List();
-    }
+    public void Sort(int column) => tree.Sort(column);
 
     /// <summary>Opens or closes a row, as a click on its chevron does.</summary>
-    public void Toggle(CoverageRow row)
-    {
-        if (row.IsExpanded || row.Expands)
-        {
-            row.IsExpanded = !row.IsExpanded;
-            rows.Follow(row, () => TreeRows<CoverageRow>.Shown(row.Below, r => r.Below));
-        }
-    }
+    public void Toggle(MeasuredRow<CoverageNode> row) => tree.Toggle(row);
 
     /// <summary>Every row opened.</summary>
-    public void ExpandAll()
-    {
-        foreach (CoverageRow row in All(top))
-        {
-            row.IsExpanded = row.Expands;
-        }
-        Relist();
-    }
+    public void ExpandAll() => tree.ExpandAll();
 
     /// <summary>Every row closed.</summary>
-    public void CollapseAll()
-    {
-        foreach (CoverageRow row in All(top))
-        {
-            row.IsExpanded = false;
-        }
-        Relist();
-    }
+    public void CollapseAll() => tree.CollapseAll();
 
-    /// <summary>The rows the filter leaves in order, those open before open again, a project alone opened, and a filter's
-    /// match opened down to it.</summary>
-    private void List()
+    /// <summary>The rows, or in their place what the window says: how to measure coverage before any, that the run measured
+    /// none of the folder's own code, or that nothing fits the filter.</summary>
+    private void Placed()
     {
-        string[] words = Filter.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-        HashSet<CoverageNode> open = new(All(top).Where(r => r.IsExpanded).Select(r => r.Node), ReferenceEqualityComparer.Instance);
-        top = [.. Made(report?.Projects ?? [], 0, words, open)];
-        if (top.Count == 1)
-        {
-            top[0].IsExpanded = top[0].Expands;
-        }
-        placeholder.IsVisible = top.Count == 0;
-        table.IsVisible = top.Count > 0;
+        placeholder.IsVisible = tree.IsEmpty;
+        table.IsVisible = !tree.IsEmpty;
         if (report is null)
         {
             placeholder.Say(ToolWindowWords.TestedLinesShownHere);
@@ -192,65 +142,20 @@ public sealed class CoverageView : DockPanel
             placeholder.Say(report.Files.Count == 0 ? ToolWindowWords.NoOwnCodeMeasured : ToolWindowWords.NothingMeasuredFits);
         }
         placeholder.Offer(report is null ? AppActions.CoverAllTests : null, ActionTitles.CoverAllTests);
-        Relist();
     }
-
-    /// <summary>A level's rows in order, those the filter leaves: a row whose name or a row's under it holds every word, opened
-    /// while words narrow it.</summary>
-    private List<CoverageRow> Made(IReadOnlyList<CoverageNode> nodes, int depth, string[] words, IReadOnlySet<CoverageNode> open)
-    {
-        List<CoverageRow> made = [];
-        foreach (CoverageNode node in Ordered(nodes))
-        {
-            CoverageRow row = new(node, depth);
-            bool fits = words.All(w => node.FullName.Contains(w, StringComparison.OrdinalIgnoreCase));
-            row.Below.AddRange(Made(node.Children, depth + 1, fits ? [] : words, open));
-            if (fits || row.Below.Count > 0)
-            {
-                row.IsExpanded = row.Below.Count > 0 && ((words.Length > 0 && !fits) || open.Contains(node));
-                made.Add(row);
-            }
-        }
-        return made;
-    }
-
-    private IEnumerable<CoverageNode> Ordered(IReadOnlyList<CoverageNode> nodes)
-    {
-        Func<CoverageNode, double> key = order.Column switch
-        {
-            1 => n => n.Counts.LineRate ?? -1,
-            2 => n => n.Counts.BranchRate ?? -1,
-            _ => _ => 0,
-        };
-        IOrderedEnumerable<CoverageNode> sorted = order.Column == 0
-            ? order.Descending ? nodes.OrderByDescending(n => n.Name, StringComparer.OrdinalIgnoreCase) : nodes.OrderBy(n => n.Name, StringComparer.OrdinalIgnoreCase)
-            : order.Descending ? nodes.OrderByDescending(key) : nodes.OrderBy(key);
-        return sorted.ThenBy(n => n.Name, StringComparer.OrdinalIgnoreCase);
-    }
-
-    /// <summary>The rows listed again from the top, each open row's under it.</summary>
-    private void Relist()
-    {
-        object? chosen = list.SelectedItem is CoverageRow was ? was.Node : null;
-        rows.Clear();
-        rows.InsertRange(0, TreeRows<CoverageRow>.Shown(top, r => r.Below));
-        list.SelectedItem = rows.FirstOrDefault(r => ReferenceEquals(r.Node, chosen));
-    }
-
-    private static IEnumerable<CoverageRow> All(IEnumerable<CoverageRow> level) => level.SelectMany(r => All(r.Below).Prepend(r));
 
     /// <summary>A row for whichever node the list hands its container: its chevron and name, cut short where the window is
     /// narrow, its lines' share and its branches' share, how many of how many in its tip.</summary>
     private Control Row()
     {
-        RowExpander chevron = RowExpander.Of<CoverageRow>(Toggle);
+        RowExpander chevron = RowExpander.Of<MeasuredRow<CoverageNode>>(Toggle);
         DockPanel.SetDock(chevron, Dock.Left);
         TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         SymbolBadge badge = SymbolBadge.Of();
         DockPanel named = new() { Children = { chevron, badge.Badge, name } };
         TextBlock[] numbers = [ColumnTitles.Number(), ColumnTitles.Number()];
         Grid row = titles.Row([named, .. numbers]);
-        return row.Showing<CoverageRow>(shown =>
+        return row.Showing<MeasuredRow<CoverageNode>>(shown =>
         {
             CoverageNode node = shown.Node;
             chevron.Expands = shown.Expands;

@@ -11,9 +11,9 @@ using Passenger.Roslyn.Extension;
 namespace Passenger.App.ToolWindows;
 
 /// <summary>The Code Metrics window: each project's, namespace's, type's and member's metrics as the language server measured
-/// them, the solution's summed up first, sorted by any column; a row with a place of its own gone to by Enter or a
-/// double-click. Its side bar calculates them again, its filter narrows the rows to those whose name holds every word typed
-/// (and what holds them), and before any report its words name the action that fills it.</summary>
+/// them, the solution's summed up first, sorted by any column and narrowed by the filter's words as Coverage's are
+/// (<see cref="MeasuredTree{TNode}"/>); a row with a place of its own gone to by Enter or a double-click. Its side bar
+/// calculates them again, and before any report its words name the action that fills it.</summary>
 internal sealed class CodeMetricsView : Panel
 {
     private const double NameWidth = 240;
@@ -36,37 +36,40 @@ internal sealed class CodeMetricsView : Panel
     private readonly EmptyState placeholder = new();
     private readonly TextBox filter = SearchBox.Finding(CodeMetricsWords.FilterMetrics);
     private readonly ColumnTitles titles;
-    private readonly TreeRows<Row> rows = [];
     private readonly TreeList list;
+    private readonly MeasuredTree<Measured> tree;
     private readonly DockPanel results;
-    private IReadOnlyList<Row> projects = [];
-    private Row? totals;
-    private (int Column, bool Descending) order;
+    private Measured? totals;
+
+    /// <summary>Whether a report is shown, which the filter narrows.</summary>
+    private bool reported;
 
     internal CodeMetricsView(Action<CodeMetricsSource> goTo)
     {
+        list = new TreeList { Classes = { StyleClasses.Tree } };
+        tree = new MeasuredTree<Measured>(list, node => node.Children, node => node.Name.Shown, node => node.FullName,
+            (node, column) => Metrics[column - 1].Value(node.Values));
         DockPanel.SetDock(scopeName, Dock.Left);
         scopeName.Margin = new Thickness(0, 0, Gaps.Wide, 0);
         scopeName.MaxWidth = 240;
         scopeName.TextTrimming = TextTrimming.CharacterEllipsis;
-        TypedText.Hear(filter, Relist);
+        TypedText.Hear(filter, Narrowed);
         DockPanel named = new() { Children = { scopeName, summary } };
         ToolFlow.SetFills(named, new ToolLayout.Fills(120));
         Border context = ToolBars.Top(ToolBars.Flow(named, filter));
         titles = ColumnTitles.OfNumbers([(CodeMetricsWords.Scope, 0), .. Metrics.Select(metric => (metric.Title, metric.Width))])
-            .Tips(column => column == 0 ? null : Metrics[column - 1].Tip).Sorting(Sort);
-        list = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = rows };
+            .Tips(column => column == 0 ? null : Metrics[column - 1].Tip).Sorting(tree.Sort);
         ListFilter.Over(filter, list);
         list.Styles.Add(new Style(x => x.OfType<ListBoxItem>())
         {
             Setters = { new Setter(ContentControl.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch) },
         });
         ReusedRows.Use(list, MakeRow);
-        TreeKeys.Attach<Row>(list, Toggle, Open);
-        ListMenus.Attach(list, () => list.SelectedItem is not Row chosen ? [] :
+        TreeKeys.Attach<MeasuredRow<Measured>>(list, tree.Toggle, Open);
+        ListMenus.Attach(list, () => list.SelectedItem is not MeasuredRow<Measured> chosen ? [] :
         [
-            ListMenus.Source(() => Open(chosen), chosen.Source is null ? Refusals.MetricsRowUnplaced : null),
-            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Name.Shown))),
+            ListMenus.Source(() => Open(chosen), chosen.Node.Source is null ? Refusals.MetricsRowUnplaced : null),
+            ListMenus.Item(SharedWords.CopyName, () => IdeErrors.Observe(ClipboardText.CopyAsync(this, chosen.Node.Name.Shown))),
         ]);
         ScrollViewer table = new()
         {
@@ -85,9 +88,9 @@ internal sealed class CodeMetricsView : Panel
         placeholder.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         Clear();
 
-        bool Open(Row row)
+        bool Open(MeasuredRow<Measured> row)
         {
-            if (row.Source is not { } source)
+            if (row.Node.Source is not { } source)
             {
                 return false;
             }
@@ -109,9 +112,9 @@ internal sealed class CodeMetricsView : Panel
 
     internal void Say(Words? words)
     {
-        projects = [];
+        reported = false;
         totals = null;
-        rows.Clear();
+        tree.Show([]);
         results.IsVisible = false;
         placeholder.Say(words);
         placeholder.IsVisible = true;
@@ -130,143 +133,77 @@ internal sealed class CodeMetricsView : Panel
         scopeName.Text = scope;
         Words said = skipped.Count == 0 ? CodeMetricsWords.Analyzed(report.Projects.Count) : CodeMetricsWords.Partial(Plural.Listed(skipped));
         ShownWords.Set(summary, TextBlock.TextProperty, !solution && skipped.Count == 0 ? CodeMetricsWords.Project : said);
-        totals = solution && report.Solution is { } all ? new Row(CodeMetricsWords.SolutionSummary, all, 0, []) : null;
-        projects = [.. report.Projects.Select(project => new Row(Words.Verbatim(Path.GetFileNameWithoutExtension(project.Path)), project.Values,
-            0, project.Children, project.Path))];
-        Relist();
-        placeholder.IsVisible = false;
+        totals = solution && report.Solution is { } all ? new Measured(CodeMetricsWords.SolutionSummary, string.Empty, all, []) : null;
+        reported = true;
+        tree.Show([.. report.Projects.Select(Project)], totals);
         // Once there is a report, what the placeholder says is that nothing of it fits a filter.
         placeholder.Offer(null, null);
         results.IsVisible = true;
+        Placed();
         return (true, said);
     }
 
-    private void Sort(int column)
+    /// <summary>The rows the filter's words leave, and once there is a report what the window says where they leave none.</summary>
+    private void Narrowed()
     {
-        order = (column, order.Column == column && !order.Descending);
-        Relist();
+        tree.Filter(filter.Text ?? string.Empty);
+        if (reported)
+        {
+            Placed();
+        }
     }
 
-    /// <summary>The rows as they stand, sorted and filtered: with words typed, those whose name holds every one, and the rows
-    /// holding them, opened to show them; the solution's summary only while nothing narrows them.</summary>
-    private void Relist()
+    /// <summary>The rows, or in their place that nothing measured fits the filter.</summary>
+    private void Placed()
     {
-        if (projects.Count == 0)
-        {
-            return;
-        }
-        object? selected = list.SelectedItem;
-        string[] words = (filter.Text ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-        if (words.Length > 0)
-        {
-            foreach (Row project in projects)
-            {
-                Open(project, words);
-            }
-        }
-        IEnumerable<Row> shown = TreeRows<Row>.Shown(Below(projects, words), row => Below(row.Children, words));
-        rows.Show(totals is { } total && words.Length == 0 ? [total, .. shown] : [.. shown]);
-        list.SelectedItem = selected;
-        bool none = rows.Count == 0;
-        placeholder.Say(none ? CodeMetricsWords.NothingFits : null);
-        placeholder.IsVisible = none;
-        list.IsVisible = !none;
-    }
-
-    /// <summary>A level's rows in order, those the words leave (every row with none).</summary>
-    private IEnumerable<Row> Below(IEnumerable<Row> level, string[] words) => Ordered(words.Length == 0 ? level : level.Where(row => Fits(row, words)));
-
-    /// <summary>Whether a row's name holds every word, or a row under it does, as the measured tree is walked once for each
-    /// filter.</summary>
-    private static bool Fits(Row row, string[] words) => row.Fits ??= words.All(w => row.Name.Shown.Contains(w, StringComparison.OrdinalIgnoreCase))
-        || row.Children.Any(child => Fits(child, words));
-
-    /// <summary>Opens each row holding a row the words fit, so what they find shows, the fits read afresh for these words.</summary>
-    private static bool Open(Row row, string[] words)
-    {
-        Stack<Row> left = new([row]);
-        List<Row> all = [];
-        while (left.TryPop(out Row? at))
-        {
-            at.Fits = null;
-            all.Add(at);
-            foreach (Row below in at.Children)
-            {
-                left.Push(below);
-            }
-        }
-        foreach (Row each in all)
-        {
-            if (each.Expands && each.Children.Any(child => Fits(child, words)))
-            {
-                each.IsExpanded = true;
-            }
-        }
-        return Fits(row, words);
-    }
-
-    private IOrderedEnumerable<Row> Ordered(IEnumerable<Row> level)
-    {
-        if (order.Column == 0)
-        {
-            return order.Descending ? level.OrderByDescending(row => row.Name.Shown, StringComparer.OrdinalIgnoreCase)
-                : level.OrderBy(row => row.Name.Shown, StringComparer.OrdinalIgnoreCase);
-        }
-
-        Func<CodeMetricsValues, long?> value = Metrics[order.Column - 1].Value;
-        IOrderedEnumerable<Row> sorted = order.Descending ? level.OrderByDescending(row => value(row.Values)) : level.OrderBy(row => value(row.Values));
-        return sorted.ThenBy(row => row.Name.Shown, StringComparer.OrdinalIgnoreCase);
+        placeholder.Say(tree.IsEmpty ? ToolWindowWords.NothingMeasuredFits : null);
+        placeholder.IsVisible = tree.IsEmpty;
+        list.IsVisible = !tree.IsEmpty;
     }
 
     /// <summary>Every row opened, at every depth.</summary>
-    internal void ExpandAll() => OpenAll(true);
+    internal void ExpandAll() => tree.ExpandAll();
 
     /// <summary>Every row closed, at every depth.</summary>
-    internal void CollapseAll() => OpenAll(false);
+    internal void CollapseAll() => tree.CollapseAll();
 
-    /// <summary>Opens or closes every row, the rows under each made only where they open.</summary>
-    private void OpenAll(bool open)
+    /// <summary>A project's node and every node under it, each with the names above it before its own, as the filter reads them.</summary>
+    private static Measured Project(CodeMetricsProject project)
     {
-        Stack<Row> left = new(projects);
-        while (left.TryPop(out Row? row))
+        string name = Path.GetFileNameWithoutExtension(project.Path);
+        return new Measured(Words.Verbatim(name), name, project.Values, [.. project.Children.Select(child => Below(child, name))], project.Path);
+
+        static Measured Below(CodeMetricsNode node, string above)
         {
-            row.IsExpanded = open && row.Expands;
-            foreach (Row below in open ? row.Children : row.Made)
-            {
-                left.Push(below);
-            }
+            string full = node.Name.Length == 0 ? above : $"{above}.{node.Name}";
+            return new Measured(node.Name.Length == 0 ? CodeMetricsWords.GlobalNamespace : Words.Verbatim(node.Name), full, node.Values,
+                [.. node.Children.Select(child => Below(child, full))], Source: node.Source, Kind: node.Kind);
         }
-        Relist();
-    }
-
-    private void Toggle(Row row)
-    {
-        row.IsExpanded = !row.IsExpanded;
-        string[] words = (filter.Text ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-        rows.Follow(row, () => TreeRows<Row>.Shown(Below(row.Children, words), child => Below(child.Children, words)));
     }
 
     private Control MakeRow()
     {
-        RowExpander chevron = RowExpander.Of<Row>(Toggle);
+        RowExpander chevron = RowExpander.Of<MeasuredRow<Measured>>(tree.Toggle);
         DockPanel.SetDock(chevron, Dock.Left);
         TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         SymbolBadge badge = SymbolBadge.Of();
         DockPanel label = new() { Children = { chevron, badge.Badge, name } };
         TextBlock[] numbers = [.. Metrics.Select(_ => ColumnTitles.Number())];
         Grid grid = titles.Row([label, .. numbers]);
-        return grid.Showing<Row>(row =>
+        return grid.Showing<MeasuredRow<Measured>>(row =>
         {
+            Measured node = row.Node;
+            bool sum = ReferenceEquals(node, totals);
             chevron.Expands = row.Expands;
             chevron.IsOpen = row.IsExpanded;
             label.Margin = ListRow.Indent(row.Depth);
-            badge.Show(row.Kind is { } kind ? KindBadges.Of(kind) : null);
-            Put(name, row.Name, ReferenceEquals(row, totals));
-            ShownWords.Set(name, ToolTip.TipProperty, row.ProjectPath is { } path ? Words.Verbatim(path) : null);
+            badge.Show(node.Kind is { } kind ? KindBadges.Of(kind) : null);
+            Put(name, node.Name, sum);
+            ShownWords.Set(name, ToolTip.TipProperty, node.ProjectPath is { } path ? Words.Verbatim(path) : null);
             for (int i = 0; i < numbers.Length; i++)
             {
-                Words? value = Metrics[i].Value(row.Values) is { } number ? Numbers.Words(number) : null;
-                Put(numbers[i], value, ReferenceEquals(row, totals));
+                Words? value = Metrics[i].Value(node.Values) is { } number ? Numbers.Words(number) : null;
+                Put(numbers[i], value, sum);
             }
         });
     }
@@ -277,29 +214,9 @@ internal sealed class CodeMetricsView : Panel
         cell.Classes.Set(StyleClasses.Strong, strong);
     }
 
-    private sealed class Row(Words name, CodeMetricsValues values, int depth, IReadOnlyList<CodeMetricsNode> children,
-        string? projectPath = null, CodeMetricsSource? source = null, string? kind = null) : Observable, ITreeRow
-    {
-        private bool expanded;
-        private IReadOnlyList<Row>? rows;
-
-        public Words Name { get; } = name;
-
-        /// <summary>Its symbol's kind as the server names it; null for a project or the totals.</summary>
-        public string? Kind { get; } = kind;
-        public CodeMetricsValues Values { get; } = values;
-        public string? ProjectPath { get; } = projectPath;
-        public CodeMetricsSource? Source { get; } = source;
-        public int Depth { get; } = depth;
-        public bool Expands => children.Count > 0;
-        public IReadOnlyList<Row> Children => rows ??= [.. children.Select(child => new Row(
-            child.Name.Length == 0 ? CodeMetricsWords.GlobalNamespace : Words.Verbatim(child.Name), child.Values, Depth + 1, child.Children, source: child.Source, kind: child.Kind))];
-
-        /// <summary>The rows under it made so far: none until it is first opened.</summary>
-        public IReadOnlyList<Row> Made => rows ?? [];
-
-        /// <summary>Whether the filter's words fit it or a row under it, as last read; null until read for the words typed.</summary>
-        public bool? Fits { get; set; }
-        public bool IsExpanded { get => expanded; set => Set(ref expanded, value); }
-    }
+    /// <summary>A row's node: a project, namespace, type or member as the report measured it, or the solution's summary; its
+    /// name as shown, the names above it before its own, its symbol's kind as the server names it (none for a project or the
+    /// summary), and the project's path or the one place its code is written, where it has one.</summary>
+    private sealed record Measured(Words Name, string FullName, CodeMetricsValues Values, IReadOnlyList<Measured> Children,
+        string? ProjectPath = null, CodeMetricsSource? Source = null, string? Kind = null);
 }

@@ -366,7 +366,7 @@
   </data>
   <data name="NothingMeasuredFits" xml:space="preserve">
     <value>Nothing measured fits the filter</value>
-    <comment>The Coverage window's words when its filter hides every row.</comment>
+    <comment>The Coverage and Code Metrics windows' words when the filter hides every row.</comment>
   </data>
   <data name="CoveredTip" xml:space="preserve">
     <value>{name}
