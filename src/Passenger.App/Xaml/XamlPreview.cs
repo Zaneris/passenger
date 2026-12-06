@@ -634,9 +634,13 @@ internal sealed record PreviewedBuild(string Assembly, DateTime Written, bool Co
 
     /// <summary>Whether this is still the project's newest build, unwritten since; read off the window's thread.</summary>
     public bool Stands(ProjectInputs inputs) =>
-        Written != DateTime.MinValue
-            && (Library is not null ? File.Exists(Library) ? Assembly : null : Finder is { } finder ? finder(inputs) : XamlPreview.Output(inputs, Configured)) is { } newest
-            && PathNames.Same(newest, Assembly) && Newest(Path.GetDirectoryName(newest)!) == Written;
+        (Library is not null ? File.Exists(Library) ? Assembly : null : Finder is { } finder ? finder(inputs) : XamlPreview.Output(inputs, Configured)) is { } newest
+            && Stands(newest);
+
+    /// <summary>Whether this is still the build at <paramref name="newest"/>, the newest its project names, unwritten since;
+    /// read off the window's thread.</summary>
+    public bool Stands(string newest) =>
+        Written != DateTime.MinValue && PathNames.Same(newest, Assembly) && Newest(Path.GetDirectoryName(newest)!) == Written;
 
     /// <summary>The newest write among a folder's files; the least time where it cannot be read, which no build stands as.</summary>
     private static DateTime Newest(string folder)

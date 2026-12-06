@@ -180,14 +180,14 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             await StartAsync();
             return;
         }
-        if (host is null)
+        if (host is not { } running)
         {
             return;
         }
         FormFiles files = Files;
         FormProject now = project();
-        string? newest = await BackgroundWork.Run(() => now.Built(files));
-        if (Outdated(newest))
+        string? started = startedOn;
+        if (await BackgroundWork.Run(() => Outdated(started, running.Build, now.Built(files))) && host == running)
         {
             await RestartAsync();
         }
@@ -404,12 +404,12 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         return StartAsync();
     }
 
-    /// <summary>Whether the project's newest build (<paramref name="newest"/>) is not the one the running designer was started
-    /// on: another, one where it had none, or the build it draws from written again since. A project naming none (another
-    /// configuration chosen, not built yet) leaves it drawing from the one it has.</summary>
-    public bool Outdated(string? newest) =>
-        host is not null && newest is not null
-        && (startedOn is null || !PathNames.Same(startedOn, newest) || host.Build is { } drawn && PreviewedBuild.Of(newest, configured: false).Written != drawn.Written);
+    /// <summary>Whether the project's newest build (<paramref name="newest"/>) is not the one a designer was started on
+    /// (<paramref name="started"/>, drawing from <paramref name="drawn"/>): another, one where it had none, or the build it
+    /// draws from written again since (<see cref="PreviewedBuild.Stands(string)"/>). A project naming none (another
+    /// configuration chosen, not built yet) leaves it drawing from the one it has. Read off the window's thread.</summary>
+    private static bool Outdated(string? started, PreviewedBuild? drawn, string? newest) =>
+        newest is not null && (started is null || !PathNames.Same(started, newest) || drawn is not null && !drawn.Stands(newest));
 
     /// <summary>The design is no longer shown: its designer ends, the last frame kept for when it shows again.</summary>
     public void Rest()
