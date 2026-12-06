@@ -37,9 +37,7 @@
     <EmbeddedResource Include="Godot/PassengerShaderProbes.gd" LogicalName="Godot/PassengerShaderProbes.gd" />
     <EmbeddedResource Include="Godot/PassengerClasses.gd" LogicalName="Godot/PassengerClasses.gd" />
     <!-- Passenger's own addon for Godot's editor, written into a Godot project when the person asks (Godot/GodotAddonFiles.cs). -->
-    <EmbeddedResource Include="Godot/Addon/plugin.cfg" LogicalName="Godot/Addon/plugin.cfg" />
-    <EmbeddedResource Include="Godot/Addon/passenger.gd" LogicalName="Godot/Addon/passenger.gd" />
-    <EmbeddedResource Include="Godot/Addon/scenes.gd" LogicalName="Godot/Addon/scenes.gd" />
+    <EmbeddedResource Include="Godot/Addon/**" LogicalName="Godot/Addon/%(RecursiveDir)%(Filename)%(Extension)" />
     <!-- Passenger's own package for Unity's editor, written into a Unity project's Packages folder when the person asks
          (Unity/UnityPackageFiles.cs); Unity compiles its C#, never Passenger. -->
     <Compile Remove="Unity/Package/**" />
