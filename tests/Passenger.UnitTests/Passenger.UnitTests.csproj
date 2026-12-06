@@ -688,6 +688,7 @@
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Godot/GodotMembers.cs" Link="App/GodotMembers.cs" />
     <Compile Include="../../src/Passenger.App/Godot/GodotLiveReads.cs" Link="App/GodotLiveReads.cs" />
+    <Compile Include="../../src/Passenger.App/Debugging/InlineValues.Said.cs" Link="App/InlineValues.Said.cs" />
   </ItemGroup>
 
   <!-- A Godot class's or member's place in Godot's class reference, and what a GDScript card names, from names and texts
