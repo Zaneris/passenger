@@ -189,7 +189,7 @@
       </trans-unit>
       <trans-unit id="8233330a07a3">
         <source>Step back through a debug session to what led to the bug, see which code a stop won't run, change the code while it runs, on your machine or a phone, see where the time and memory go, query and edit your databases, and design your windows as you type. Your coding agent can use all of it too.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Torna indietro in una sessione di debug fino a ciò che ha causato il bug, guarda quale codice una sosta non eseguirà, cambia il codice mentre gira, sul tuo computer o su un telefono, scopri dove vanno tempo e memoria, interroga e modifica i tuoi database e progetta le finestre mentre scrivi. Anche il tuo agente di programmazione può usare tutto questo.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Torna indietro in una sessione di debug fino a ciò che ha causato il bug, e guarda quale codice una sosta non eseguirà. Modifica il codice mentre gira, sul tuo computer o su un telefono. Scopri dove vanno tempo e memoria, interroga e modifica i tuoi database e progetta le finestre mentre scrivi. Anche il tuo agente di programmazione può usare tutto questo.</target>
         <note>index: p 1</note>
       </trans-unit>
       <trans-unit id="11506c59ef23">
@@ -229,7 +229,7 @@
       </trans-unit>
       <trans-unit id="8b9ee5657c6f">
         <source>Nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so whenever it stops, Step Back and Step Forward walk the moments that led there: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an unhandled exception, its card's Step Back to the Call That Threw goes straight to the call it was thrown in, with the arguments it was given.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Niente da configurare e niente da ricordarti di attivare: ogni programma di cui esegui il debug registra mentre è in esecuzione, così a ogni sosta Passo indietro e Passo avanti ripercorrono i momenti che l’hanno preceduta: ogni chiamata del tuo codice con i suoi argomenti e il valore restituito, i metodi async seguiti da un thread all’altro, i valori accanto al codice com’erano allora. Se il programma si è fermato su un’eccezione non gestita, Passo indietro alla chiamata che l’ha generata, sulla sua scheda, ti porta dritto alla chiamata in cui è stata generata, con gli argomenti che ha ricevuto.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Non c’è niente da configurare né da ricordarti di attivare. Ogni programma di cui esegui il debug registra mentre gira, così a ogni sosta Passo indietro e Passo avanti ripercorrono i momenti che l’hanno preceduta: ogni chiamata del tuo codice con argomenti e valore restituito, i metodi async seguiti da un thread all’altro, i valori accanto al codice com’erano allora. Se il programma si è fermato su un’eccezione non gestita, Passo indietro alla chiamata che l’ha generata, sulla sua scheda, ti porta dritto a quella chiamata, con gli argomenti che ha ricevuto.</target>
         <note>index: p 6</note>
       </trans-unit>
       <trans-unit id="ffb835999a9e">
@@ -564,7 +564,7 @@
       </trans-unit>
       <trans-unit id="c14ac811cfbf">
         <source>An Android device or emulator, an iOS simulator on a Mac, or the Mac itself for Mac Catalyst: Run installs and starts the app there, its log in the Run window, and a .NET 11 device test project's tests run and debug there, each result in the Tests window. A MAUI app opened on Windows runs its Windows head from the same chooser.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un dispositivo o emulatore Android, un simulatore iOS su Mac, o il Mac stesso per Mac Catalyst: Esegui vi installa e avvia l’app, con il suo log nella finestra Esecuzione, e i test di un progetto di test per dispositivi .NET 11 vengono eseguiti e sottoposti a debug lì, ogni risultato nella finestra Test. Un’app MAUI aperta su Windows esegue la sua destinazione Windows dallo stesso selettore.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un dispositivo o emulatore Android, un simulatore iOS su Mac, o il Mac stesso per Mac Catalyst: Esegui vi installa e avvia l’app, con il suo log nella finestra Esecuzione. I test di un progetto di test per dispositivi .NET 11 si eseguono e si sottopongono a debug lì, ogni risultato nella finestra Test. Un’app MAUI aperta su Windows esegue la sua destinazione Windows dallo stesso selettore.</target>
         <note>index: p 21</note>
       </trans-unit>
       <trans-unit id="f633c84dc024">
@@ -704,7 +704,7 @@
       </trans-unit>
       <trans-unit id="bf7a18355ed0">
         <source>Step back through the moments that led to a stop, recorded as every program you debug runs, and see the code a stop won't run with the values its locals will take.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ripercorri i momenti che hanno portato a una sosta, registrati mentre gira ogni programma di cui esegui il debug, e guarda il codice che una sosta non eseguirà con i valori che assumeranno le variabili locali.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ripercorri i momenti che hanno portato a una sosta, registrati mentre gira ogni programma di cui esegui il debug. Poi guarda il codice che una sosta non eseguirà, con i valori che assumeranno le variabili locali.</target>
         <note>index: p 36</note>
       </trans-unit>
       <trans-unit id="bcb332381fc0">
@@ -824,7 +824,7 @@
       </trans-unit>
       <trans-unit id="19f6f5357eac">
         <source>Passenger is built with Avalonia, and it gives XAML the help C# gets, from the project's own assemblies and the framework's own compiler and previewer, for Avalonia, WPF, WinUI and .NET MAUI alike, and Windows Forms gets a designer of its own. &lt;a href="/designers"&gt;The designers in depth&lt;/a&gt;.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger è costruito con Avalonia e dà allo XAML lo stesso aiuto che riceve C#, dagli assembly del progetto e dal compilatore e dall’anteprima del framework stesso, per Avalonia, WPF, WinUI e .NET MAUI allo stesso modo, e Windows Forms ha una sua finestra di progettazione. &lt;a href="/designers"&gt;La progettazione nel dettaglio&lt;/a&gt;.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger è costruito con Avalonia, e dà allo XAML lo stesso aiuto che riceve il C#: dagli assembly del progetto e dal compilatore e dall’anteprima del framework stesso, per Avalonia, WPF, WinUI e .NET MAUI allo stesso modo. Windows Forms ha una sua finestra di progettazione. &lt;a href="/designers"&gt;La progettazione nel dettaglio&lt;/a&gt;.</target>
         <note>index: p 48</note>
       </trans-unit>
       <trans-unit id="a7b7971e17a5">
@@ -849,12 +849,12 @@
       </trans-unit>
       <trans-unit id="6ce684a20261">
         <source>Debug an Avalonia app, or a WPF app on Windows, and the Live Visual Tree shows its controls as they are, each property with where its value came from and each style with why it applies or not. In Avalonia the XAML shows each binding's value after its line, and a breakpoint goes on an element.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Avvia il debug di un’app Avalonia, o di un’app WPF su Windows, e l’Albero visuale attivo ne mostra i controlli così come sono, ogni proprietà con l’origine del suo valore e ogni stile con il motivo per cui si applica o no. In Avalonia lo XAML mostra il valore di ogni binding dopo la sua riga, e un punto di interruzione si mette su un elemento.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Avvia il debug di un’app Avalonia, o di un’app WPF su Windows: l’Albero visuale attivo ne mostra i controlli così come sono, ogni proprietà con l’origine del suo valore e ogni stile con il motivo per cui si applica o no. In Avalonia lo XAML mostra il valore di ogni binding dopo la sua riga, e puoi mettere un punto di interruzione su un elemento.</target>
         <note>index: p 51</note>
       </trans-unit>
       <trans-unit id="65bab931f5fa">
         <source>Save a XAML file and XAML Hot Reload puts it in the running Avalonia, WPF or MAUI app. A binding that fails is a row in Problems with a fix, and can stop the debugger like an exception, and a breakpoint in a MAUI or WPF page's XAML stops where its element is made.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Salva un file XAML e il Ricaricamento rapido XAML lo applica all’app Avalonia, WPF o MAUI in esecuzione. Un binding che non riesce diventa una riga in Problemi con la correzione, e può fermare il debugger come un’eccezione, e un punto di interruzione nello XAML di una pagina MAUI o WPF si ferma dove viene creato il suo elemento.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Salva un file XAML e il Ricaricamento rapido XAML lo applica all’app Avalonia, WPF o MAUI in esecuzione. Un binding che non riesce diventa una riga in Problemi con la correzione e può fermare il debugger come un’eccezione. Un punto di interruzione nello XAML di una pagina MAUI o WPF si ferma dove viene creato il suo elemento.</target>
         <note>index: p 52</note>
       </trans-unit>
       <trans-unit id="466711811952">
@@ -954,7 +954,7 @@
       </trans-unit>
       <trans-unit id="9ef293386331">
         <source>The Migrations window lists each context's migrations and whether the database has them: add, remove, update, script and bundle. Before &lt;code&gt;dotnet&amp;nbsp;ef&lt;/code&gt; runs it finds what would stop it (the tool missing or of another version, the Design package, a provider behind) and offers the fix. Each action runs in the environment you choose, Staging or Production among them, and during a compose run or an AppHost it works on the database that run uses.</source>
-        <target state="translated" state-qualifier="leveraged-mt">La finestra Migrazioni elenca le migrazioni di ogni contesto e se il database le contiene: aggiungere, rimuovere, aggiornare, generare script e bundle. Prima che &lt;code&gt;dotnet&amp;nbsp;ef&lt;/code&gt; parta, trova ciò che lo fermerebbe (lo strumento mancante o di un’altra versione, il pacchetto Design, un provider rimasto indietro) e propone la correzione. Ogni azione gira nell’ambiente scelto, Staging o Production compresi, e durante un’esecuzione Compose o di un AppHost lavora sul database che quell’esecuzione usa.</target>
+        <target state="translated" state-qualifier="leveraged-mt">La finestra Migrazioni elenca le migrazioni di ogni contesto e se il database le contiene: aggiungi, rimuovi, aggiorna, genera script e bundle. Prima che &lt;code&gt;dotnet&amp;nbsp;ef&lt;/code&gt; parta, trova ciò che lo fermerebbe (lo strumento mancante o di un’altra versione, il pacchetto Design, un provider rimasto indietro) e ti propone la correzione. Ogni azione gira nell’ambiente che scegli, Staging o Production compresi. Durante un’esecuzione Compose o di un AppHost lavora sul database che quell’esecuzione usa.</target>
         <note>index: p 62</note>
       </trans-unit>
       <trans-unit id="35d427b2d3ab">
@@ -1144,7 +1144,7 @@
       </trans-unit>
       <trans-unit id="41eb5eee0f90">
         <source>&lt;strong&gt;Coming from Visual Studio?&lt;/strong&gt; Visual Studio's keys are the default, chords included. Coming from VS Code, IntelliJ IDEA or Emacs, choose its keys at the first start or in Settings; from Vim, turn on &lt;a href="#vim"&gt;Vim mode&lt;/a&gt;. Coming from Rider, each keymap is the one Rider gives the same name, so its actions are where your hands expect them.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Arrivi da Visual Studio?&lt;/strong&gt; I tasti di Visual Studio sono quelli predefiniti, accordi compresi. Da VS Code, IntelliJ IDEA o Emacs, scegli i loro tasti al primo avvio o nelle Impostazioni; da Vim, attiva la &lt;a href="#vim"&gt;modalità Vim&lt;/a&gt;. Da Rider, ogni mappa dei tasti corrisponde a quella di Rider con lo stesso nome, così le sue azioni sono dove le mani se le aspettano.</target>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Arrivi da Visual Studio?&lt;/strong&gt; I tasti di Visual Studio sono quelli predefiniti, accordi compresi. Arrivi da VS Code, IntelliJ IDEA o Emacs? Scegli i loro tasti al primo avvio o nelle Impostazioni; da Vim, attiva la &lt;a href="#vim"&gt;modalità Vim&lt;/a&gt;. Da Rider, ogni mappa dei tasti corrisponde a quella di Rider con lo stesso nome, così le sue azioni sono dove le tue mani se le aspettano.</target>
         <note>index: p 82</note>
       </trans-unit>
       <trans-unit id="bfa296bfb763">
@@ -1164,7 +1164,7 @@
       </trans-unit>
       <trans-unit id="c74c13b66831">
         <source>C# comes from Roslyn: diagnostics, completion, signature help, quick fixes and refactorings such as Change Signature, Extract Interface, Move and Safe Delete, Go to Declaration, Implementation and Base Symbols, Find Usages, hierarchies and decompiled library sources. Problems lists the whole solution's without a build, and Razor and Blazor files get C# and HTML help together. A regex, JSON or SQL in a string is colored as its own language.</source>
-        <target state="translated" state-qualifier="leveraged-mt">C# viene da Roslyn: diagnostica, completamento, aiuto sulla firma, correzioni rapide e refactoring come Cambia firma, Estrai interfaccia, Sposta ed Eliminazione sicura, Vai a dichiarazione, implementazione e simboli di base, Trova utilizzi, gerarchie e sorgenti di librerie decompilati. Problemi elenca quelli di tutta la soluzione senza compilare, e i file Razor e Blazor ricevono insieme l’aiuto C# e HTML. Una regex, un JSON o un SQL dentro una stringa vengono colorati come il loro linguaggio.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il C# viene da Roslyn: diagnostica, completamento, aiuto sulla firma, correzioni rapide e refactoring come Cambia firma, Estrai interfaccia, Sposta ed Eliminazione sicura, Vai a dichiarazione, implementazione e simboli di base, Trova utilizzi, gerarchie e sorgenti di librerie decompilati. Problemi elenca i problemi di tutta la soluzione senza compilare. I file Razor e Blazor ricevono insieme l’aiuto C# e HTML, e una regex, un JSON o un SQL dentro una stringa vengono colorati come il loro linguaggio.</target>
         <note>index: p 85</note>
       </trans-unit>
       <trans-unit id="f848ce9867a9">
@@ -1234,7 +1234,7 @@
       </trans-unit>
       <trans-unit id="394b57ba2273">
         <source>JavaScript, TypeScript, HTML, CSS, SCSS, Less, JSON, Dockerfiles and YAML through their language servers on Node.js or Bun: completion, checks, navigation and formatting, TypeScript on the project's own version and JSON against its schema. The project's own ESLint, Oxlint and Biome show their problems as you type with their fixes, its Prettier, Oxfmt or Biome formats on Reformat Code and on save, and a class attribute completes from every stylesheet the page uses.</source>
-        <target state="translated" state-qualifier="leveraged-mt">JavaScript, TypeScript, HTML, CSS, SCSS, Less, JSON, Dockerfile e YAML tramite i loro server di linguaggio su Node.js o Bun: completamento, verifiche, navigazione e formattazione, TypeScript nella versione del progetto e JSON rispetto al suo schema. ESLint, Oxlint e Biome del progetto mostrano i loro problemi mentre scrivi, con le correzioni, Prettier, Oxfmt o Biome formattano con Riformatta codice e al salvataggio, e un attributo class si completa da ogni foglio di stile usato dalla pagina.</target>
+        <target state="translated" state-qualifier="leveraged-mt">JavaScript, TypeScript, HTML, CSS, SCSS, Less, JSON, Dockerfile e YAML tramite i loro server di linguaggio su Node.js o Bun: completamento, verifiche, navigazione e formattazione, TypeScript nella versione del progetto e JSON rispetto al suo schema. ESLint, Oxlint e Biome del progetto mostrano i loro problemi mentre scrivi, con le correzioni. Prettier, Oxfmt o Biome formattano con Riformatta codice e al salvataggio, e un attributo class si completa da ogni foglio di stile usato dalla pagina.</target>
         <note>index: p 90</note>
       </trans-unit>
       <trans-unit id="9b7b058b7abc">
@@ -1274,7 +1274,7 @@
       </trans-unit>
       <trans-unit id="18676f4d1322">
         <source>Signposts above each type and member count its usages, implementations and authors, a dependency map shows how your projects depend on each other with layer rules checked as you type, Find Code Clones finds what the solution repeats, Code Metrics measures it, and the Compiled Code and Syntax Tree windows show what the compiler makes of it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Indicatori sopra ogni tipo e membro ne contano utilizzi, implementazioni e autori, una mappa delle dipendenze mostra come i tuoi progetti dipendono l’uno dall’altro con regole sui livelli verificate mentre scrivi, Trova cloni del codice trova ciò che la soluzione ripete, Metriche del codice lo misura, e le finestre Codice compilato e Albero della sintassi mostrano cosa ne fa il compilatore.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Indicatori sopra ogni tipo e membro ne contano utilizzi, implementazioni e autori. Una mappa delle dipendenze mostra come i tuoi progetti dipendono l’uno dall’altro, con regole sui livelli verificate mentre scrivi. Trova cloni del codice trova ciò che la soluzione ripete, Metriche del codice lo misura, e le finestre Codice compilato e Albero della sintassi mostrano cosa ne fa il compilatore.</target>
         <note>index: p 93</note>
       </trans-unit>
       <trans-unit id="c67a784ee20f">
@@ -2124,7 +2124,7 @@
       </trans-unit>
       <trans-unit id="56f87662b41a">
         <source>Connect Claude Code, Codex, OpenCode or any MCP agent to Passenger, and it works through the IDE, not only your files: it asks the language server rather than guessing from the text, and checks what it changed by building, testing, running and debugging it, as you would.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Collega Claude Code, Codex, OpenCode o qualsiasi agente MCP a Passenger, e l’agente lavora attraverso l’IDE, non solo nei tuoi file: interroga il server di linguaggio invece di indovinare dal testo, e verifica ciò che ha cambiato compilando, testando, eseguendo ed eseguendo il debug, come faresti tu.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Collega Claude Code, Codex, OpenCode o qualsiasi agente MCP a Passenger: l’agente lavora attraverso l’IDE, non solo nei tuoi file. Interroga il server di linguaggio invece di indovinare dal testo, e verifica ciò che ha cambiato compilando, testando, eseguendo ed eseguendo il debug, come faresti tu.</target>
         <note>agents: p 2</note>
       </trans-unit>
       <trans-unit id="a044b6731216">
@@ -2689,7 +2689,7 @@
       </trans-unit>
       <trans-unit id="b38772eee735">
         <source>DB Deck is Passenger's database tools: connect to the databases you use, in the cloud too, browse their schemas, write SQL with completion from the live database, and read and edit their data, without a second tool or a second license. It finds the connections your app already uses. Free and open source, on Windows, macOS and Linux.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il Ponte DB sono gli strumenti per database di Passenger: collegati ai database che usi, anche nel cloud, sfogliane gli schemi, scrivi SQL con il completamento dal database attivo, e leggine e modificane i dati, senza un secondo strumento né una seconda licenza. Trova le connessioni che la tua app usa già. Gratuito e open source, su Windows, macOS e Linux.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il Ponte DB sono gli strumenti per database di Passenger. Collegati ai database che usi, anche nel cloud, sfogliane gli schemi, scrivi SQL con il completamento dal database attivo, e leggine e modificane i dati, senza un secondo strumento né una seconda licenza. Trova le connessioni che la tua app usa già. Gratuito e open source, su Windows, macOS e Linux.</target>
         <note>databases: p 2</note>
       </trans-unit>
       <trans-unit id="1d2353ad4e50">
@@ -2899,12 +2899,12 @@
       </trans-unit>
       <trans-unit id="068fe3ff5a6a">
         <source>Passenger's own debugger records every program you debug, with nothing to turn on, so you can step back from any stop, grays the code a stop won't run, and captures a running program's values without stopping it. It debugs your code on your machine, in a container, on a phone and in the browser, the same way each time. Free and open source, on Windows, macOS and Linux.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il debugger di Passenger registra ogni programma di cui esegui il debug, senza nulla da attivare, così puoi tornare indietro da qualsiasi sosta; rende grigio il codice che una sosta non eseguirà e cattura i valori di un programma in esecuzione senza fermarlo. Esegue il debug del tuo codice sul tuo computer, in un contenitore, su un telefono e nel browser, sempre allo stesso modo. Gratuito e open source, su Windows, macOS e Linux.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il debugger di Passenger registra ogni programma di cui esegui il debug, senza nulla da attivare: puoi tornare indietro da qualsiasi sosta. Rende grigio il codice che una sosta non eseguirà e cattura i valori di un programma in esecuzione senza fermarlo. Esegue il debug del tuo codice sul tuo computer, in un contenitore, su un telefono e nel browser, sempre allo stesso modo. Gratuito e open source, su Windows, macOS e Linux.</target>
         <note>debugging: p 2</note>
       </trans-unit>
       <trans-unit id="fc466adfa290">
         <source>A bug's cause is often a few calls before the line where you stopped. There's nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so you can step back whenever it stops instead of starting it again, from an unhandled exception straight to its throw.</source>
-        <target state="translated" state-qualifier="leveraged-mt">La causa di un bug sta spesso qualche chiamata prima della riga in cui ti sei fermato. Non c’è niente da configurare né da ricordarti di attivare: ogni programma di cui esegui il debug registra mentre è in esecuzione, così puoi tornare indietro a ogni sosta invece di riavviare il programma, da un’eccezione non gestita fino al punto in cui è stata generata.</target>
+        <target state="translated" state-qualifier="leveraged-mt">La causa di un bug sta spesso qualche chiamata prima della riga in cui ti sei fermato. Non c’è niente da configurare né da ricordarti di attivare: ogni programma di cui esegui il debug registra mentre gira. Così puoi tornare indietro a ogni sosta invece di riavviare il programma, da un’eccezione non gestita fino al punto in cui è stata generata.</target>
         <note>debugging: p 3</note>
       </trans-unit>
       <trans-unit id="fa3a34f6b6e0">

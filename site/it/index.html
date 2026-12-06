@@ -177,7 +177,7 @@
             <a class="news" href="#new"><span class="tag">Novità della 0.5.0</span>
                 <span class="what">Debug a passi indietro, Ponte DB, una finestra di progettazione Windows Forms e Passenger in dieci lingue</span><span class="short">Novità</span><span class="arrow" aria-hidden="true">→</span></a>
             <h1><span class="lead">Debugger, profiler e Ricaricamento&nbsp;rapido, già&nbsp;inclusi.</span> L’IDE gratuito per C# e .NET.</h1>
-            <p class="lede">Torna indietro in una sessione di debug fino a ciò che ha causato il bug, guarda quale codice una sosta non eseguirà, cambia il codice mentre gira, sul tuo computer o su un telefono, scopri dove vanno tempo e memoria, interroga e modifica i tuoi database e progetta le finestre mentre scrivi. Anche il tuo agente di programmazione può usare tutto questo.</p>
+            <p class="lede">Torna indietro in una sessione di debug fino a ciò che ha causato il bug, e guarda quale codice una sosta non eseguirà. Modifica il codice mentre gira, sul tuo computer o su un telefono. Scopri dove vanno tempo e memoria, interroga e modifica i tuoi database e progetta le finestre mentre scrivi. Anche il tuo agente di programmazione può usare tutto questo.</p>
             <div class="actions">
                 <a class="button primary" id="primary-download" href="#download">Scarica</a>
                 <a class="button" href="https://github.com/Zaneris/passenger">Codice sorgente su GitHub</a>
@@ -203,7 +203,7 @@
             <div class="feature">
                 <div class="text">
                     <h3>Debug a passi indietro</h3>
-                    <p>Niente da configurare e niente da ricordarti di attivare: ogni programma di cui esegui il debug registra mentre è in esecuzione, così a ogni sosta Passo indietro e Passo avanti ripercorrono i momenti che l’hanno preceduta: ogni chiamata del tuo codice con i suoi argomenti e il valore restituito, i metodi async seguiti da un thread all’altro, i valori accanto al codice com’erano allora. Se il programma si è fermato su un’eccezione non gestita, Passo indietro alla chiamata che l’ha generata, sulla sua scheda, ti porta dritto alla chiamata in cui è stata generata, con gli argomenti che ha ricevuto.</p>
+                    <p>Non c’è niente da configurare né da ricordarti di attivare. Ogni programma di cui esegui il debug registra mentre gira, così a ogni sosta Passo indietro e Passo avanti ripercorrono i momenti che l’hanno preceduta: ogni chiamata del tuo codice con argomenti e valore restituito, i metodi async seguiti da un thread all’altro, i valori accanto al codice com’erano allora. Se il programma si è fermato su un’eccezione non gestita, Passo indietro alla chiamata che l’ha generata, sulla sua scheda, ti porta dritto a quella chiamata, con gli argomenti che ha ricevuto.</p>
                     <h3>Il codice successivo, prima che venga eseguito</h3>
                     <p>A ogni sosta l’editor rende grigio il codice che i valori attuali non eseguiranno e mostra i valori che assumeranno le variabili locali, anche nei metodi async, calcolati senza eseguire nulla del tuo codice.</p>
                     <a class="more" href="/it/debugging">Il debug nel dettaglio</a>
@@ -342,7 +342,7 @@
             <div class="grid">
                 <div class="card" id="devices">
     <h3>Android, iOS e Mac Catalyst</h3>
-                    <p>Un dispositivo o emulatore Android, un simulatore iOS su Mac, o il Mac stesso per Mac Catalyst: Esegui vi installa e avvia l’app, con il suo log nella finestra Esecuzione, e i test di un progetto di test per dispositivi .NET 11 vengono eseguiti e sottoposti a debug lì, ogni risultato nella finestra Test. Un’app MAUI aperta su Windows esegue la sua destinazione Windows dallo stesso selettore.</p>
+                    <p>Un dispositivo o emulatore Android, un simulatore iOS su Mac, o il Mac stesso per Mac Catalyst: Esegui vi installa e avvia l’app, con il suo log nella finestra Esecuzione. I test di un progetto di test per dispositivi .NET 11 si eseguono e si sottopongono a debug lì, ogni risultato nella finestra Test. Un’app MAUI aperta su Windows esegue la sua destinazione Windows dallo stesso selettore.</p>
                 
 </div>
 
@@ -435,7 +435,7 @@
             <div class="grid two">
                 <div class="card">
     <h3>Torna indietro e guarda avanti</h3>
-                    <p>Ripercorri i momenti che hanno portato a una sosta, registrati mentre gira ogni programma di cui esegui il debug, e guarda il codice che una sosta non eseguirà con i valori che assumeranno le variabili locali.</p>
+                    <p>Ripercorri i momenti che hanno portato a una sosta, registrati mentre gira ogni programma di cui esegui il debug. Poi guarda il codice che una sosta non eseguirà, con i valori che assumeranno le variabili locali.</p>
                 
 </div>
 
@@ -516,7 +516,7 @@
         <div class="wrap" id="avalonia">
             <p class="kicker">XAML</p>
             <h2>Guarda il tuo XAML mentre lo scrivi, e mentre gira</h2>
-            <p class="intro">Passenger è costruito con Avalonia e dà allo XAML lo stesso aiuto che riceve C#, dagli assembly del progetto e dal compilatore e dall’anteprima del framework stesso, per Avalonia, WPF, WinUI e .NET MAUI allo stesso modo, e Windows Forms ha una sua finestra di progettazione. <a href="/it/designers">La progettazione nel dettaglio</a>.</p>
+            <p class="intro">Passenger è costruito con Avalonia, e dà allo XAML lo stesso aiuto che riceve il C#: dagli assembly del progetto e dal compilatore e dall’anteprima del framework stesso, per Avalonia, WPF, WinUI e .NET MAUI allo stesso modo. Windows Forms ha una sua finestra di progettazione. <a href="/it/designers">La progettazione nel dettaglio</a>.</p>
 
             <div class="feature">
                 <div class="text">
@@ -536,8 +536,8 @@
             <div class="feature flip">
                 <div class="text">
                     <h3>L’app in esecuzione, dal suo XAML</h3>
-                    <p>Avvia il debug di un’app Avalonia, o di un’app WPF su Windows, e l’Albero visuale attivo ne mostra i controlli così come sono, ogni proprietà con l’origine del suo valore e ogni stile con il motivo per cui si applica o no. In Avalonia lo XAML mostra il valore di ogni binding dopo la sua riga, e un punto di interruzione si mette su un elemento.</p>
-                    <p>Salva un file XAML e il Ricaricamento rapido XAML lo applica all’app Avalonia, WPF o MAUI in esecuzione. Un binding che non riesce diventa una riga in Problemi con la correzione, e può fermare il debugger come un’eccezione, e un punto di interruzione nello XAML di una pagina MAUI o WPF si ferma dove viene creato il suo elemento.</p>
+                    <p>Avvia il debug di un’app Avalonia, o di un’app WPF su Windows: l’Albero visuale attivo ne mostra i controlli così come sono, ogni proprietà con l’origine del suo valore e ogni stile con il motivo per cui si applica o no. In Avalonia lo XAML mostra il valore di ogni binding dopo la sua riga, e puoi mettere un punto di interruzione su un elemento.</p>
+                    <p>Salva un file XAML e il Ricaricamento rapido XAML lo applica all’app Avalonia, WPF o MAUI in esecuzione. Un binding che non riesce diventa una riga in Problemi con la correzione e può fermare il debugger come un’eccezione. Un punto di interruzione nello XAML di una pagina MAUI o WPF si ferma dove viene creato il suo elemento.</p>
                 </div>
                 <figure class="shot">
     <picture>
@@ -604,7 +604,7 @@
 
                 <div class="card" id="migrations">
     <h3>Migrazioni EF Core che funzionano</h3>
-                    <p>La finestra Migrazioni elenca le migrazioni di ogni contesto e se il database le contiene: aggiungere, rimuovere, aggiornare, generare script e bundle. Prima che <code>dotnet&nbsp;ef</code> parta, trova ciò che lo fermerebbe (lo strumento mancante o di un’altra versione, il pacchetto Design, un provider rimasto indietro) e propone la correzione. Ogni azione gira nell’ambiente scelto, Staging o Production compresi, e durante un’esecuzione Compose o di un AppHost lavora sul database che quell’esecuzione usa.</p>
+                    <p>La finestra Migrazioni elenca le migrazioni di ogni contesto e se il database le contiene: aggiungi, rimuovi, aggiorna, genera script e bundle. Prima che <code>dotnet&nbsp;ef</code> parta, trova ciò che lo fermerebbe (lo strumento mancante o di un’altra versione, il pacchetto Design, un provider rimasto indietro) e ti propone la correzione. Ogni azione gira nell’ambiente che scegli, Staging o Production compresi. Durante un’esecuzione Compose o di un AppHost lavora sul database che quell’esecuzione usa.</p>
                 
 </div>
 
@@ -723,7 +723,7 @@
             <p class="intro">Passenger è .NET dalla finestra al debugger, sulle librerie di cui ha bisogno un IDE C#: Roslyn, MSBuild, ICorDebug, EventPipe, VSTest e Microsoft.Testing.Platform.</p>
 
             <div class="switch">
-                <p><strong>Arrivi da Visual Studio?</strong> I tasti di Visual Studio sono quelli predefiniti, accordi compresi. Da VS Code, IntelliJ IDEA o Emacs, scegli i loro tasti al primo avvio o nelle Impostazioni; da Vim, attiva la <a href="#vim">modalità Vim</a>. Da Rider, ogni mappa dei tasti corrisponde a quella di Rider con lo stesso nome, così le sue azioni sono dove le mani se le aspettano.</p>
+                <p><strong>Arrivi da Visual Studio?</strong> I tasti di Visual Studio sono quelli predefiniti, accordi compresi. Arrivi da VS Code, IntelliJ IDEA o Emacs? Scegli i loro tasti al primo avvio o nelle Impostazioni; da Vim, attiva la <a href="#vim">modalità Vim</a>. Da Rider, ogni mappa dei tasti corrisponde a quella di Rider con lo stesso nome, così le sue azioni sono dove le tue mani se le aspettano.</p>
                 <p><strong>Un IDE .NET completo su Mac.</strong> Visual Studio per Mac è stato ritirato ad agosto 2024. Passenger gira in modo nativo sui Mac con Apple Silicon e Intel, e il suo debugger si connette senza nulla da configurare.</p>
             </div>
 
@@ -731,7 +731,7 @@
                 <div class="text">
                     <h3>L’editor e C#</h3>
                     <p>Un controllo di testo tutto suo su una rope immutabile: più cursori, struttura a blocchi, ritorno a capo automatico, modelli live, postfissi e di contorno, suggerimenti inline, e divisioni e schede in finestre proprie. Un tasto costa quello che cambia, non la dimensione del file.</p>
-                    <p>C# viene da Roslyn: diagnostica, completamento, aiuto sulla firma, correzioni rapide e refactoring come Cambia firma, Estrai interfaccia, Sposta ed Eliminazione sicura, Vai a dichiarazione, implementazione e simboli di base, Trova utilizzi, gerarchie e sorgenti di librerie decompilati. Problemi elenca quelli di tutta la soluzione senza compilare, e i file Razor e Blazor ricevono insieme l’aiuto C# e HTML. Una regex, un JSON o un SQL dentro una stringa vengono colorati come il loro linguaggio.</p>
+                    <p>Il C# viene da Roslyn: diagnostica, completamento, aiuto sulla firma, correzioni rapide e refactoring come Cambia firma, Estrai interfaccia, Sposta ed Eliminazione sicura, Vai a dichiarazione, implementazione e simboli di base, Trova utilizzi, gerarchie e sorgenti di librerie decompilati. Problemi elenca i problemi di tutta la soluzione senza compilare. I file Razor e Blazor ricevono insieme l’aiuto C# e HTML, e una regex, un JSON o un SQL dentro una stringa vengono colorati come il loro linguaggio.</p>
                 </div>
                 <figure class="shot">
     <picture>
@@ -801,7 +801,7 @@
             <div class="feature flip">
                 <div class="text">
                     <h3>I linguaggi web</h3>
-                    <p>JavaScript, TypeScript, HTML, CSS, SCSS, Less, JSON, Dockerfile e YAML tramite i loro server di linguaggio su Node.js o Bun: completamento, verifiche, navigazione e formattazione, TypeScript nella versione del progetto e JSON rispetto al suo schema. ESLint, Oxlint e Biome del progetto mostrano i loro problemi mentre scrivi, con le correzioni, Prettier, Oxfmt o Biome formattano con Riformatta codice e al salvataggio, e un attributo class si completa da ogni foglio di stile usato dalla pagina.</p>
+                    <p>JavaScript, TypeScript, HTML, CSS, SCSS, Less, JSON, Dockerfile e YAML tramite i loro server di linguaggio su Node.js o Bun: completamento, verifiche, navigazione e formattazione, TypeScript nella versione del progetto e JSON rispetto al suo schema. ESLint, Oxlint e Biome del progetto mostrano i loro problemi mentre scrivi, con le correzioni. Prettier, Oxfmt o Biome formattano con Riformatta codice e al salvataggio, e un attributo class si completa da ogni foglio di stile usato dalla pagina.</p>
                 </div>
                 <figure class="shot">
     <picture>
@@ -843,7 +843,7 @@
             <div class="grid">
                 <div class="card" id="understanding">
     <h3>Il codice, compreso</h3>
-                    <p>Indicatori sopra ogni tipo e membro ne contano utilizzi, implementazioni e autori, una mappa delle dipendenze mostra come i tuoi progetti dipendono l’uno dall’altro con regole sui livelli verificate mentre scrivi, Trova cloni del codice trova ciò che la soluzione ripete, Metriche del codice lo misura, e le finestre Codice compilato e Albero della sintassi mostrano cosa ne fa il compilatore.</p>
+                    <p>Indicatori sopra ogni tipo e membro ne contano utilizzi, implementazioni e autori. Una mappa delle dipendenze mostra come i tuoi progetti dipendono l’uno dall’altro, con regole sui livelli verificate mentre scrivi. Trova cloni del codice trova ciò che la soluzione ripete, Metriche del codice lo misura, e le finestre Codice compilato e Albero della sintassi mostrano cosa ne fa il compilatore.</p>
                 
 </div>
 
