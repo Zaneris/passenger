@@ -827,7 +827,7 @@ public sealed class ContainersView : DockPanel
         (IReadOnlyList<string>? words, Words? whyNot) = given is null ? ContainerCommands.For(action, row, EngineOf(row).Known) : (given, null);
         if (words is null)
         {
-            return whyNot ?? ContainerWords.Cannot(row.Name, action);
+            return whyNot ?? ContainerWords.Cannot(action, row.Name);
         }
         if (parts.Work.Begin(id, ContainerCommands.Stage(action, row)) is not { } working)
         {

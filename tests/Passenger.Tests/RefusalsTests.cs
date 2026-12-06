@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Passenger.App;
+using Passenger.App.Containers;
 using Passenger.Core;
 
 namespace Passenger.Tests;
@@ -131,6 +132,28 @@ public sealed class RefusalsTests
         Assert.True(found.Length == 0, $"{found.Length} words say nothing is debugged apart from Refusals.NothingDebugged, so one state reads differently in "
             + $"the Debug window's tabs, a greyed action and an agent's answer: say it through Refusals.NothingDebugged:\n{string.Join("\n", found)}");
         Assert.Matches(other, "Not debugging");
+    }
+
+    /// <summary>A container action refused reads whole in the person's language: in the pseudo-locale, which says each of a
+    /// resource's words otherwise, no action or kind the engine's command names stands in it as English (#2722).</summary>
+    [Fact]
+    public void A_container_actions_refusal_reads_whole_in_the_persons_language()
+    {
+        UiLanguage pseudo = UiLanguage.Of(UiLanguage.PseudoTag, Passenger.App.Settings.LanguageSetting.Carried)!;
+        string[] actions = ["start", "stop", "restart", "pause", "remove", "pull"];
+        Regex english = new(@"\b(?:start|stop|restart|pause|remove|pull|image|volume|network)\b", RegexOptions.IgnoreCase);
+        List<string> said = [.. actions.Select(action => ContainerWords.Cannot(action, "web").In(pseudo))];
+        foreach (string kind in (string[])["image", "volume", "network"])
+        {
+            ContainerRow row = new(ContainerRowKind.Image, 1, kind, "web")
+            {
+                Object = new EngineObject(kind, "0123456789ab", "web", "", new Dictionary<string, string>()),
+            };
+            said.AddRange(actions.Select(action => ContainerCommands.For(action, row).WhyNot).OfType<Words>().Select(why => why.In(pseudo)));
+        }
+        string[] found = [.. said.Where(words => english.IsMatch(words))];
+        Assert.True(said.Count > actions.Length && found.Length == 0, $"{found.Length} container refusals say the engine's English word in the pseudo-locale, so a person "
+            + $"reads it in English inside their own language's sentence: {string.Join("; ", found)}");
     }
 
     /// <summary>The App's source files, by their paths from the repository's root, each read as C#.</summary>
