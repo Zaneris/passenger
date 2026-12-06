@@ -80,8 +80,8 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
             Change_signature_of_a_method_a_component_calls_changes_each_call_in_its_markup_and_code_block_and_undo_puts_them_back);
         OpenWindows.CloseAll();
         app.Reset();
-        Flow.Step(nameof(Introduce_parameter_passes_the_value_in_a_components_calls_as_in_the_programs),
-            Introduce_parameter_passes_the_value_in_a_components_calls_as_in_the_programs);
+        Flow.Step(nameof(Introduce_parameter_passes_the_value_in_a_components_calls_and_call_hierarchy_names_the_programs_top_level_statements),
+            Introduce_parameter_passes_the_value_in_a_components_calls_and_call_hierarchy_names_the_programs_top_level_statements);
         OpenWindows.CloseAll();
         app.Reset();
         Flow.Step(nameof(Move_to_namespace_gives_a_component_using_the_type_a_using_of_its_new_namespace_and_its_written_namespace),
@@ -409,8 +409,8 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
 
     /// <summary>Introduce Parameter, the calls passing the value, changes a component's calls in its markup and code block as
     /// it does the program's, in the .razor the code Razor makes of it maps them to, where it waited and refused naming a file
-    /// of that code no disk holds.</summary>
-    private void Introduce_parameter_passes_the_value_in_a_components_calls_as_in_the_programs()
+    /// of that code no disk holds; and Call Hierarchy names the program's top-level statements as the debugger does.</summary>
+    private void Introduce_parameter_passes_the_value_in_a_components_calls_and_call_hierarchy_names_the_programs_top_level_statements()
     {
         const string Priced = "@page \"/priced\"\n\n<p>@Rates.Of(2)</p>\n\n@code {\n    private int Twice() => Rates.Of(4);\n}\n";
         app.Write("Components/Rates.cs", "namespace Shop.Components;\n\npublic static class Rates\n{\n    public static int Of(int amount) => amount * 3;\n}\n");
@@ -429,6 +429,12 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         Ui.WaitFor(() => File.ReadAllText(priced) != Priced, () => $"Introduce Parameter to change Priced.razor's calls; the status bar says {window.Status}");
         Assert.Equal(Priced.Replace("Rates.Of(2)", "Rates.Of(2, 3)", StringComparison.Ordinal).Replace("Rates.Of(4)", "Rates.Of(4, 3)", StringComparison.Ordinal), File.ReadAllText(priced));
         Assert.Contains("Console.WriteLine(Shop.Components.Rates.Of(5, 3));", File.ReadAllText(app.PathOf("Program.cs")), StringComparison.Ordinal);
+
+        Ui.PlaceAfter(editor, "int O");
+        Assert.Null(Ui.Await(window.ShowCallHierarchyAsync(), "the call hierarchy"));
+        List<string> callers = [.. window.Hierarchy.Rows.Where(r => r.Depth == 1).Select(r => r.Node.Name.English)];
+        Assert.True(callers.Contains("Program (top-level statements)") && !callers.Any(c => c.Contains("<top-level", StringComparison.Ordinal)),
+            $"Call Hierarchy's callers of Rates.Of: {string.Join("; ", callers)}");
         window.Close();
     }
 

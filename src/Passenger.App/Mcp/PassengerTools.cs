@@ -889,7 +889,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             _ => [.. (await server.SubtypesAsync(item)).Select(t => (t, t.SelectionRange))],
         };
         IReadOnlyList<Place> places = await Places(await csharp.WrittenAsync([.. found.Select(f => new LspLocation(f.Item.Uri, f.At))], cancel), cancel);
-        return [.. found.Select((f, i) => new HierarchyEntry(f.Item.Name, f.Item.Detail, places[i].Path, places[i].Line, places[i].Column, places[i].Text))];
+        return [.. found.Select((f, i) => new HierarchyEntry(ToolWindows.HierarchyNames.Of(f.Item).English, f.Item.Detail, places[i].Path, places[i].Line, places[i].Column, places[i].Text))];
     }
 
     /// <summary>Why the symbol at an offset, of the name there, has no hierarchy of the kind asked, naming the directions

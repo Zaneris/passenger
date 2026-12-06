@@ -13,7 +13,24 @@ using Passenger.Text;
 namespace Passenger.App.ToolWindows;
 
 /// <summary>A symbol in a hierarchy, and where going to it lands: a caller at its call, anything else at its name.</summary>
-public sealed record HierarchyNode(HierarchyItem Item, string Path, TextPosition Where);
+public sealed record HierarchyNode(HierarchyItem Item, string Path, TextPosition Where)
+{
+    /// <summary>The symbol's name as the window shows it (<see cref="HierarchyNames.Of"/>).</summary>
+    public Words Name => HierarchyNames.Of(Item);
+}
+
+/// <summary>A hierarchy's symbol named for the window and an agent alike: a program's top-level statements by their class,
+/// as the debugger names their frames ("Program (top-level statements)"), where the server gives the compiler's name for
+/// the method it makes of them; any other as the server names it.</summary>
+public static class HierarchyNames
+{
+    /// <summary>The name the server gives the method made of a program's top-level statements, after its class.</summary>
+    private const string TopLevel = "<top-level-statements-entry-point>";
+
+    public static Words Of(HierarchyItem item) => item.Name.IndexOf("." + TopLevel, StringComparison.Ordinal) is int at and > 0
+        ? Passenger.Dap.DebuggerWords.TopLevelStatements(item.Name[..at])
+        : Words.Verbatim(item.Name);
+}
 
 /// <summary>One of a hierarchy's two directions: its toggle's label and how a node's next level is found.</summary>
 public sealed record HierarchyDirection(Words Label, Func<HierarchyItem, Task<IReadOnlyList<HierarchyNode>>> Load);
@@ -200,7 +217,7 @@ public sealed class HierarchyView : DockPanel
         {
             // Opened empty, as a leaf is; the hierarchy shown again asks afresh.
             row.Children = [];
-            Failed?.Invoke(this, ToolWindowWords.LevelUnlisted(way.Label, row.Node.Item.Name, failed.Why));
+            Failed?.Invoke(this, ToolWindowWords.LevelUnlisted(way.Label, row.Node.Name, failed.Why));
         }
         if (!rows.Contains(row))
         {
@@ -288,7 +305,7 @@ public sealed class HierarchyView : DockPanel
             chevron.Expands = row.Expands;
             chevron.IsOpen = row.IsExpanded;
             badge.Show(KindBadges.Of(row.Node.Item.Kind));
-            name.Text = row.Node.Item.Name;
+            ShownWords.Set(name, TextBlock.TextProperty, row.Node.Name);
             name.Classes.Set(StyleClasses.Strong, row.Depth == 0);
             detail.Text = string.Create(CultureInfo.InvariantCulture, $"{row.Node.Item.Detail}  {System.IO.Path.GetFileName(row.Node.Path)}:{row.Node.Where.Line + 1}");
         });
