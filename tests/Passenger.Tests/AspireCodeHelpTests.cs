@@ -711,7 +711,8 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
         {
             window.Confirm = (_, _, _) => Task.FromResult(true);
             WaitForMissing(window, "shop", "db");
-            Assert.Contains(window.EditorArea.Active!.Markers, m => m.Message == "AppHost resource 'shop' does not reference 'db'. Add withReference(db) to 'shop'.");
+            Assert.Contains(window.EditorArea.Active!.Markers, m => m.Message == "AppHost resource 'shop' does not reference 'db'. Add withReference(db) to 'shop'."
+                && m.Worded?.In(UiLanguage.Of("de", Passenger.App.Settings.LanguageSetting.Carried)!) is { } german && german != m.Message);
 
             CodeEditor editor = window.EditorArea.CodeEditor;
             Ui.PlaceAfter(editor, "GetConnectionString(\"or");

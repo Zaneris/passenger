@@ -108,7 +108,7 @@ internal sealed partial class CSharpAssist
             .. features.AspireMissingOn(line).DistinctBy(m => (m.Service, m.Resource)).Select(m => Fix(m.Range, m.Service, m.Resource, m.AppHost))];
 
         EditorFix Fix(TextRange range, string named, string resource, string? appHost) =>
-            new(AssistWords.AddWithReference(call: Words.Verbatim(CallOf(appHost)), resource: Words.Verbatim(resource), service: Words.Verbatim(named)), AssistWords.AppHostReference, range, string.Empty)
+            new(AssistWords.AddWithReference(call: Words.Verbatim(AppHostScripts.ReferenceCallOf(appHost)), resource: Words.Verbatim(resource), service: Words.Verbatim(named)), AssistWords.AppHostReference, range, string.Empty)
         {
             // Where its warning stands as it is chosen, while it does; the extension says when the reference is no longer missing.
             Again = _ => context.CSharp?.For(file)?.AspireMissingOn(null).FirstOrDefault(m => m.Service == named && m.Resource == resource) is { } now
@@ -117,13 +117,9 @@ internal sealed partial class CSharpAssist
                 : (at, patience) => actions.MakeAsync(AssistWords.AddAspireReference, file, at.Start,
                     current => current.ExtensionAsync<Refactored>(Handlers.AspireReferenceFix,
                         new AspireFixRequest(current.PlaceOf(at.Start), named, resource)),
-                    _ => AssistWords.AddedWithReference(call: Words.Verbatim(CallOf(null)), resource: Words.Verbatim(resource), service: Words.Verbatim(named)), patience),
+                    _ => AssistWords.AddedWithReference(call: Words.Verbatim(AppHostScripts.ReferenceCallOf(null)), resource: Words.Verbatim(resource), service: Words.Verbatim(named)), patience),
         };
     }
-
-    /// <summary>The call that gives a resource a reference in an AppHost: in its language for one of another language, else C#'s.</summary>
-    private static string CallOf(string? appHost) =>
-        appHost is not null && AppHostScripts.LanguageOf(appHost) is { } language ? AppHostScripts.ReferenceCall(language) : "WithReference";
 
     /// <summary>A reference an AppHost of another language lacks given in its own language: a line after the later of the
     /// statements that keep the two resources (<see cref="AppHostScripts.ReferenceLine"/>), worked out on the AppHost's text
@@ -131,7 +127,7 @@ internal sealed partial class CSharpAssist
     /// resource in no name. The service's warnings are pulled again.</summary>
     private async Task<RefactorOutcome> ScriptReferenceAsync(OpenDocument file, string appHost, string service, string resource)
     {
-        Words call = Words.Verbatim(CallOf(appHost));
+        Words call = Words.Verbatim(AppHostScripts.ReferenceCallOf(appHost));
         Words refused = Wordings.AspireFixStale.Said;
         if (AppHostScripts.LanguageOf(appHost) is not { } language || await BackgroundWork.Run(() => AppHostChecks.SdkOf(appHost, language)) is not { } sdk)
         {

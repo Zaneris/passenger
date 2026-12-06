@@ -1624,6 +1624,11 @@ Renommer quand même {old} en {name}, en laissant {count, plural, one {cet empla
         <target state="translated" state-qualifier="leveraged-mt">{name} est déclaré en dehors du code du dossier</target>
         <note>Why Go to Declaration or Find Usages from XAML goes nowhere: {name}, the symbol, is declared outside the open folder's code.</note>
       </trans-unit>
+      <trans-unit id="AppHostLacksReference">
+        <source>AppHost resource ''{service}'' does not reference ''{resource}''. Add {call}({resource}) to ''{service}''.</source>
+        <target state="translated" state-qualifier="leveraged-mt">La ressource « {service} » de l’AppHost ne référence pas « {resource} ». Ajoutez {call}({resource}) à « {service} ».</target>
+        <note>A warning on a service's read of a resource its AppHost does not pass it: {service} the service's resource name, {resource} the resource's, {call} the AppHost's call in its language (WithReference, withReference or with_reference, as written).</note>
+      </trans-unit>
       <trans-unit id="AddWithReference">
         <source>Add {call}({resource}) to {service}</source>
         <target state="translated" state-qualifier="leveraged-mt">Ajouter {call}({resource}) à {service}</target>

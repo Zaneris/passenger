@@ -500,23 +500,22 @@ public static partial class AppHostScripts
             return null;
         }
         AppHostResource later = giving.Bound.End >= referenced.Bound.End ? giving : referenced;
-        string call = language switch
-        {
-            AppHostLanguage.Python => $"{given}.with_reference({taken})",
-            AppHostLanguage.Go => $"{given}.WithReference({taken})",
-            _ => $"await {given}.withReference({taken});",
-        };
+        string call = language == AppHostLanguage.TypeScript ? $"await {given}.{ReferenceCall(language)}({taken});" : $"{given}.{ReferenceCall(language)}({taken})";
         string newline = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
         return (TextNavigation.LineEnd(text, later.Bound.End), newline + TextNavigation.IndentOf(text, later.Bound.Start) + call);
     }
 
-    /// <summary>The name a resource's reference is called by in an AppHost's language, as its fix writes it.</summary>
-    public static string ReferenceCall(AppHostLanguage language) => language switch
+    /// <summary>The name a resource's reference is called by in an AppHost's language, as its fix and its warning write it.</summary>
+    public static string ReferenceCall(AppHostLanguage? language) => language switch
     {
         AppHostLanguage.Python => "with_reference",
-        AppHostLanguage.Go => "WithReference",
-        _ => "withReference",
+        AppHostLanguage.TypeScript => "withReference",
+        _ => "WithReference",
     };
+
+    /// <summary>The name a resource's reference is called by in an AppHost: in its language for one of another language, else
+    /// C#'s, for a C# AppHost's file or none (<paramref name="appHost"/> null).</summary>
+    public static string ReferenceCallOf(string? appHost) => ReferenceCall(appHost is null ? null : LanguageOf(appHost));
 
     /// <summary>Where an AppHost writes a resource's name, to rename it: where it adds it, and each name given a call that
     /// takes one that is it, letter case aside, in the order of their places.</summary>

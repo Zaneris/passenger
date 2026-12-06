@@ -135,20 +135,15 @@ public sealed partial class CSharpDocument
         {
             AspireGivenGraph? given = service.AspireGraphOf is { } graphOf ? await graphOf(document.Path) : null;
             AspireHelp help = await lsp.ExtensionAsync<AspireHelp>(Handlers.AspireCodeHelp, new AspireHelpRequest(null, Given: given), cancel);
-            string call = given is not null && AppHostScripts.LanguageOf(given.AppHost) is { } language
-                ? AppHostScripts.ReferenceCall(language) : "WithReference";
+            Words call = Words.Verbatim(AppHostScripts.ReferenceCallOf(given?.AppHost));
             // The service's own settings may give a name no resource has, in the environment an AppHost runs its services in.
             AspireUnknownConnection[] unknown = help.Unknown is { Count: > 0 } named
                 ? await BackgroundWork.Run(() => named.Where(u => BackingService.Configured(Path.GetDirectoryName(u.Project)!, u.Name, "Development") is null).ToArray())
                 : [];
-            return [.. unknown.Select(Unknown), .. help.Missing.Select(m => new Diagnostic
-            {
-                Range = new LspRange(new LspPosition(m.Start.Line, m.Start.Character), new LspPosition(m.End.Line, m.End.Character)),
-                Severity = DiagnosticSeverity.Warning,
-                Source = AspireDiagnosticSource,
-                Message = $"AppHost resource '{m.Service}' does not reference '{m.Resource}'. Add {call}({m.Resource}) to '{m.Service}'.",
-                Data = DataOf(new AspireReferenceMark(m.Service, m.Resource, given?.AppHost)),
-            })];
+            return [.. unknown.Select(Unknown), .. help.Missing.Select(m => Own(AspireDiagnosticSource,
+                AssistWords.AppHostLacksReference(service: Words.Verbatim(m.Service), resource: Words.Verbatim(m.Resource), call: call),
+                new LspRange(new LspPosition(m.Start.Line, m.Start.Character), new LspPosition(m.End.Line, m.End.Character)),
+                new AspireReferenceMark(m.Service, m.Resource, given?.AppHost)))];
         }
         catch (LanguageServerFailed)
         {

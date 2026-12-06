@@ -1306,6 +1306,10 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <value>{name} is declared outside the folder''s code</value>
     <comment>Why Go to Declaration or Find Usages from XAML goes nowhere: {name}, the symbol, is declared outside the open folder's code.</comment>
   </data>
+  <data name="AppHostLacksReference" xml:space="preserve">
+    <value>AppHost resource ''{service}'' does not reference ''{resource}''. Add {call}({resource}) to ''{service}''.</value>
+    <comment>A warning on a service's read of a resource its AppHost does not pass it: {service} the service's resource name, {resource} the resource's, {call} the AppHost's call in its language (WithReference, withReference or with_reference, as written).</comment>
+  </data>
   <data name="AddWithReference" xml:space="preserve">
     <value>Add {call}({resource}) to {service}</value>
     <comment>An Aspire fix's title: make the AppHost pass the resource {resource} to the service {service} ({call}: the AppHost's call in its language, WithReference, withReference or with_reference, as written).</comment>
