@@ -2865,12 +2865,12 @@ Click to toggle the increments at the ends of lines</value>
     <comment>The card over a function's cognitive complexity above its first line: its name and score, then that a click shows or hides what adds to it at the ends of its lines.</comment>
   </data>
   <data name="ComplexitySignpost" xml:space="preserve">
-    <value>complexity {score, number}</value>
-    <comment>A signpost above a function's first line, after a colored dot, beside its usages' count ("5 usages"): its cognitive complexity, a short word for it, lowercase as the signposts' words are, and its score.</comment>
+    <value>cognitive complexity {score, number}</value>
+    <comment>A signpost above a function's first line, after a colored dot, beside its usages' count ("5 usages"): its cognitive complexity, named whole so it reads apart from Code Metrics' cyclomatic complexity, lowercase as the signposts' words are, and its score.</comment>
   </data>
   <data name="ComplexitySignpostOf" xml:space="preserve">
-    <value>complexity {score, number} ({function})</value>
-    <comment>A signpost above a line where several functions begin (a method and the lambdas in it), after a colored dot: one function's cognitive complexity, as "complexity 3", and its name.</comment>
+    <value>cognitive complexity {score, number} ({function})</value>
+    <comment>A signpost above a line where several functions begin (a method and the lambdas in it), after a colored dot: one function's cognitive complexity, as "cognitive complexity 3", and its name.</comment>
   </data>
   <data name="ServerToLoadRestored" xml:space="preserve">
     <value>the C# language server to load {project} again with what its restore brought</value>
