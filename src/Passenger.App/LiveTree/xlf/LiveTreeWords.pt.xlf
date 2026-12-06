@@ -358,8 +358,8 @@
         <note>The Live Visual Tree window: the details pane of a game engine's scene (a Godot game's, a Unity Editor's Play mode) while no node is chosen.</note>
       </trans-unit>
       <trans-unit id="NothingShown">
-        <source>Debug an Avalonia, WPF, WinUI, .NET MAUI or Windows Forms app to see its windows and controls here, or run a Godot game or play the Unity Editor linked here to see its scene.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Depure um aplicativo Avalonia, WPF, WinUI, .NET MAUI ou Windows Forms para ver as janelas e os controles dele aqui, ou execute um jogo Godot ou coloque no modo Play o editor do Unity vinculado aqui para ver a cena dele.</target>
+        <source>Debug an Avalonia, WPF, WinUI, .NET MAUI or Windows Forms app to see its windows and controls here, or run a Godot game or play the Unity Editor connected here to see its scene.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Depure um aplicativo Avalonia, WPF, WinUI, .NET MAUI ou Windows Forms para ver as janelas e os controles dele aqui, ou execute um jogo Godot ou coloque no modo Play o editor do Unity conectado aqui para ver a cena dele.</target>
         <note>The Live Visual Tree window: what it says while it follows no app.</note>
       </trans-unit>
       <trans-unit id="WaitingForMonitors">
