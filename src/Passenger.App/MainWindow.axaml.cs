@@ -262,7 +262,7 @@ public partial class MainWindow : IdeWindow
                 session.Debug.Breakpoints.Toggle(active.Path, click.Line);
             }
         });
-        assist = new CodeAssist(Editors, Editors.AssistLayer, () => session.CSharp)
+        assist = new CodeAssist(Editors, Editors.AssistLayer, () => session.CSharp, () => session.WhyNoCSharp)
         {
             Xaml = () => session.Xaml, MSBuild = () => session.MSBuild, Web = () => session.Web, GodotScenes = () => session.GodotScenes,
             GodotShaders = () => session.GodotShaders,
@@ -289,7 +289,7 @@ public partial class MainWindow : IdeWindow
         assist.Bdd = () => bdd ??= new Bdd.BddSource(() => session, Editors, StepsAsync, NamespaceFor);
         // Once the window has drawn, so its first frame waits for none of it.
         Opened += (_, _) => Dispatcher.UIThread.Post(assist.LayOutAhead, DispatcherPriority.Background);
-        usages =new UsageHighlighting(Editors, () => session.CSharp);
+        usages = new UsageHighlighting(Editors, () => session.CSharp, () => session.WhyNoCSharp);
         usages.Message += (_, message) => status.Text = message;
         Bottom.Problems.Chosen += (_, problem) =>
         {

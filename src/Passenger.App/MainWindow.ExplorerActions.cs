@@ -134,7 +134,7 @@ public partial class MainWindow
     {
         if (session.CSharp is not { } csharp)
         {
-            Refuse(Refusals.NoCSharp);
+            Refuse(session.WhyNoCSharp);
             return;
         }
         if (await csharp.Generated.CopyOfAsync(made) is { } copy)

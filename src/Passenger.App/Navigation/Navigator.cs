@@ -388,7 +388,7 @@ public sealed class Navigator
     {
         if (Session.CSharp is not { Session: { } server } csharp)
         {
-            parts.Status.Text = Refusals.NoCSharp;
+            parts.Status.Text = Session.WhyNoCSharp;
             return;
         }
         Lsp.LspLocation asked = new(uri, new Lsp.LspRange(at, at));
@@ -431,7 +431,7 @@ public sealed class Navigator
         CSharpService? csharp = Session.CSharp;
         if (csharp?.Session is not { IsLoaded: true } server)
         {
-            throw new Lsp.LanguageServerFailed(csharp is null ? Refusals.NoCSharp : NavigationWords.ServerNotReady(csharp.State));
+            throw new Lsp.LanguageServerFailed(csharp is null ? Session.WhyNoCSharp : NavigationWords.ServerNotReady(csharp.State));
         }
         IReadOnlyList<Lsp.SymbolInformation> found = await server.SymbolsAsync(asked, cancel);
         string? root = Session.Folder;

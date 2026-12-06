@@ -16,11 +16,11 @@ namespace Passenger.Tests;
 /// Folder, and then each; its trust taken back in Settings, and its answer forgotten.</summary>
 public sealed class WorkspaceTrustTests
 {
-    /// <summary>A folder not trusted runs none of its code until the person trusts it, and trusting starts what was held back:
-    /// its targets, Git's programs, the monitor and the language server, its XAML read asking no share but the person's
-    /// package cache, its own TypeScript where the carried one served meanwhile, a project added to its solution without the
-    /// restore that would run its MSBuild files, a mobile project kept from before with none of its targets run, the SDK its
-    /// global.json, or one above a trusted folder, names, and no build or compose run asked from beside the toolbar.</summary>
+    /// <summary>A folder not trusted runs none of its code until the person trusts it, saying so where that leaves nothing to
+    /// show, and trusting starts what was held back: its targets, Git's programs, the monitor and the language server, its
+    /// XAML read asking no share but the person's package cache, its own TypeScript where the carried one served meanwhile, a
+    /// project added to its solution without the restore that would run its MSBuild files, a mobile project kept from before
+    /// with none of its targets run, the SDK its or a global.json above names, and no build or compose run from beside the toolbar.</summary>
     [AvaloniaFact]
     public void An_untrusted_folder_runs_none_of_its_code_until_the_person_trusts_it()
     {
@@ -96,6 +96,14 @@ public sealed class WorkspaceTrustTests
                 AppActions.Push, AppActions.Fetch, AppActions.UpdateProject, AppActions.ChooseBuildConfiguration])
             {
                 Assert.Equal(Refusals.Untrusted.Shown, window.Actions.WhyNot(action, window.Actions.Context())?.Shown);
+            }
+            // What needs the language server or the projects' evaluations says why there is none, never that nothing is there.
+            window.OpenFile(Path.Combine(folder, "Program.cs"));
+            Ui.Settle();
+            foreach (string action in (string[])[AppActions.FindUsages, AppActions.GoToDeclaration, AppActions.CallHierarchy, AppActions.TypeHierarchy, AppActions.RunHere])
+            {
+                Assert.True(window.Actions.WhyNot(action, window.Actions.Context())?.Shown == Refusals.Untrusted.Shown,
+                    $"{action} in a file of a folder not trusted was to grey saying so; it says: {window.Actions.WhyNot(action, window.Actions.Context())?.Shown ?? "nothing, and runs"}");
             }
 
             Ui.ClickButton(window, window.Actions[AppActions.TrustFolder]!.Title.English);

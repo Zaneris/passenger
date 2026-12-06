@@ -110,6 +110,10 @@ public partial class MainWindow
     /// <summary>Why nothing of the open folder's code runs: it is not trusted (<see cref="ProjectSession.Trusted"/>).</summary>
     private Words? Untrusted() => session.Folder is not null && !session.Trusted ? Refusals.Untrusted : null;
 
+    /// <summary>Why an action asking the C# language server of the file shown cannot run: no file, or no server, as the folder
+    /// is not trusted or has none (<see cref="ProjectSession.WhyNoCSharp"/>).</summary>
+    private Words? NeedsCSharpServer(ActionContext context) => Refusals.NeedsFile(context) ?? (session.CSharp is null ? session.WhyNoCSharp : null);
+
     /// <summary>Why an action working in a tool window that serves one kind of project cannot run: the window serves nothing
     /// in the open folder, in the words its own action greys with (<see cref="Docking.ToolWindow.Unserved"/>).</summary>
     private Words? Unserved([IdentifierOf(typeof(ToolWindowIds))] string window) => Dock[window].Unserved;
@@ -301,10 +305,11 @@ public partial class MainWindow
         Add(A.CodeBlockEndWithSelection, ActionTitles.CodeBlockEndWithSelection, ActionGroups.Editor, _ => ToCodeBlock(end: true, extend: true), Refusals.NeedsFile);
         Add(A.GoToRegion, ActionTitles.GoToRegion, ActionGroups.Navigate, _ => GoToRegion(), WhyNoCSharpStructure, ("Navigate", 1, 7), words: ["Regions", "#region"]);
         Add(A.QuickImplementations, ActionTitles.QuickImplementations, ActionGroups.Code, _ => IdeErrors.Observe(Assist.QuickImplementationsAsync(TitleOf(A.QuickImplementations))),
-            WhyNoCSharpStructure, words: ["Quick Definition", "Peek Definition", "Peek Implementation"]);
+            c => WhyNoCSharpStructure(c) ?? NeedsCSharpServer(c), words: ["Quick Definition", "Peek Definition", "Peek Implementation"]);
         Add(A.ErrorDescription, ActionTitles.ErrorDescription, ActionGroups.Code, _ => IdeErrors.Observe(Assist.ErrorDescriptionAsync(TitleOf(A.ErrorDescription))), Refusals.NeedsFile,
             words: ["Problem", "Diagnostic"]);
-        Add(A.ExpressionTypeInfo, ActionTitles.ExpressionTypeInfo, ActionGroups.Code, _ => IdeErrors.Observe(Assist.ExpressionTypeAsync(TitleOf(A.ExpressionTypeInfo))), WhyNoCSharpStructure,
+        Add(A.ExpressionTypeInfo, ActionTitles.ExpressionTypeInfo, ActionGroups.Code, _ => IdeErrors.Observe(Assist.ExpressionTypeAsync(TitleOf(A.ExpressionTypeInfo))),
+            c => WhyNoCSharpStructure(c) ?? NeedsCSharpServer(c),
             words: ["Type of Expression"]);
         Add(A.CollapseSelection, ActionTitles.CollapseSelection, ActionGroups.Editor, _ => CollapseSelection(), Refusals.NeedsFile, words: ["Fold Selection", "Folding"]);
         Add(A.CollapseBlock, ActionTitles.CollapseBlock, ActionGroups.Editor, _ => CollapseBlock(), Refusals.NeedsFile, words: ["Fold Block", "Folding"]);
