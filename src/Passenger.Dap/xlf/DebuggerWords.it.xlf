@@ -57,6 +57,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Una parentesi graffa in un messaggio di log si scrive \'{' o \'}', non "{doubled}": le parentesi graffe contengono un’espressione letta a ogni passaggio, come in count is '{count}'.</target>
         <note>Why a tracepoint's message is refused: {doubled} is a brace written twice; the backslashes, braces and count is {count} stay as written.</note>
       </trans-unit>
+      <trans-unit id="DisplayBraceMisread">
+        <source>A brace in a [DebuggerDisplay] is written \'{' or \'}', not "{doubled}": braces hold an expression read on the value, as in Count = '{Items.Count}'.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Una parentesi graffa in un [DebuggerDisplay] si scrive \'{' o \'}', non "{doubled}": le parentesi graffe contengono un’espressione letta sul valore, come in Count = '{Items.Count}'.</target>
+        <note>A value's row in Variables where its type's [DebuggerDisplay] writes a brace twice, shown in place of the value: {doubled} is the brace written twice; [DebuggerDisplay], the backslashes, braces and Count = {Items.Count} stay as written.</note>
+      </trans-unit>
       <trans-unit id="NoModuleYet">
         <source>No module loaded yet holds this file's code: the breakpoint binds as one loads</source>
         <target state="translated" state-qualifier="leveraged-mt">Nessun modulo caricato finora contiene il codice di questo file: il punto di interruzione viene associato quando ne viene caricato uno</target>

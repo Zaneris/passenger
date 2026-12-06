@@ -276,6 +276,7 @@ internal static class Displays
 		Money money = new() { Amount = 12.5m, Currency = "USD" };
 		QuotedMoney quoted = new() { Amount = 12.5m, Currency = "USD" };
 		Braced braced = new();
+		DoubleBraced doubled = new();
 		Missing missing = new();
 		Link tail = new("tail", null);
 		Link head = new("head", tail);
@@ -350,6 +351,10 @@ internal sealed class QuotedMoney { public decimal Amount; public string Currenc
 
 [DebuggerDisplay("\\{{Value}\\}")]
 internal sealed class Braced { public int Value = 3; }
+
+// A brace written twice, as a format string writes one, where a display writes \{.
+[DebuggerDisplay("{{Count = {Items.Count}}}")]
+internal sealed class DoubleBraced { public List<int> Items = [1, 2]; }
 
 [DebuggerDisplay("Value={Value} Bad={NoSuchMember}")]
 internal sealed class Missing { public int Value = 2; }

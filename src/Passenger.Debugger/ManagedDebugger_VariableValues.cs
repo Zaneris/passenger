@@ -30,18 +30,22 @@ public readonly record struct CorDebugValueValueResult(string FriendlyTypeName, 
 
 /// <summary>A value as a variables window shows it: its type and value columns, the proxy its children
 /// come from, whether it is an error, and the name its [DebuggerDisplay] gives the row, if any.</summary>
-public readonly record struct FormattedValue(string FriendlyTypeName, string Value, string? DebuggerProxyTypeName, bool ResultIsError, string? DisplayName = null);
+public readonly record struct FormattedValue(string FriendlyTypeName, string Value, string? DebuggerProxyTypeName, bool ResultIsError, string? DisplayName = null)
+{
+    /// <summary>The debugger's words in the value's place, which the IDE says in the person's language; null for a value read.</summary>
+    public Words? Said { get; init; }
+}
 public partial class ManagedDebugger
 {
     public async Task<(string friendlyTypeName, string value, ICorDebugValue? debuggerProxyInstance, bool resultIsError)> GetValueForCorDebugValueAsync(ICorDebugValue corDebugValue, ThreadId threadId, FrameStackDepth frameStackDepth, bool escapeStringValue)
     {
-        (string friendlyTypeName, string value, ICorDebugValue? proxyInstance, bool resultIsError, _) = await GetDisplayedValueAsync(corDebugValue, threadId, frameStackDepth, escapeStringValue);
+        (string friendlyTypeName, string value, ICorDebugValue? proxyInstance, bool resultIsError, _, _) = await GetDisplayedValueAsync(corDebugValue, threadId, frameStackDepth, escapeStringValue);
         return (friendlyTypeName, value, proxyInstance, resultIsError);
     }
 
     /// <summary>A value as its row shows it, with the name its [DebuggerDisplay] gives the row, which a
-    /// member or an element takes in place of its own.</summary>
-    public async Task<(string friendlyTypeName, string value, ICorDebugValue? debuggerProxyInstance, bool resultIsError, string? displayName)> GetDisplayedValueAsync(ICorDebugValue corDebugValue, ThreadId threadId, FrameStackDepth frameStackDepth, bool escapeStringValue)
+    /// member or an element takes in place of its own, and the debugger's words where they stand in its place.</summary>
+    public async Task<(string friendlyTypeName, string value, ICorDebugValue? debuggerProxyInstance, bool resultIsError, string? displayName, Words? said)> GetDisplayedValueAsync(ICorDebugValue corDebugValue, ThreadId threadId, FrameStackDepth frameStackDepth, bool escapeStringValue)
     {
         ArgumentNullException.ThrowIfNull(corDebugValue);
         ResolvedCorDebugValue resolvedValue = ResolveCorDebugValue(corDebugValue);
@@ -62,7 +66,7 @@ public partial class ManagedDebugger
                 _logger?.Invoke($"The proxy {debuggerProxyTypeName} is in no module the program has loaded");
             }
         }
-        return (formatted.FriendlyTypeName, formatted.Value, proxyInstance, formatted.ResultIsError, formatted.DisplayName);
+        return (formatted.FriendlyTypeName, formatted.Value, proxyInstance, formatted.ResultIsError, formatted.DisplayName, formatted.Said);
     }
 
     private async Task<FormattedValue> FormatCorDebugValueAsync(ResolvedCorDebugValue resolvedValue, ThreadId threadId, FrameStackDepth frameStackDepth, bool escapeStringValue, int nesting = 0)
@@ -138,6 +142,11 @@ public partial class ManagedDebugger
         }
         else if (formatKind is CorDebugValueFormatKind.DebuggerDisplay && display is not null)
         {
+            if (DisplayFormat.DisplayMisread(display.Value) is { } misread)
+            {
+                // Its braces would be read otherwise than its type's author meant: how to write one, in its place.
+                return new FormattedValue(display.Type ?? friendlyTypeName, misread.English, debuggerProxyTypeName, true) { Said = misread };
+            }
             if (nesting >= DisplayNesting)
             {
                 value = TypeAlone(friendlyTypeName);

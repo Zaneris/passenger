@@ -961,7 +961,7 @@ public partial class ManagedDebugger
     /// under it, its proxy's if it has one, reached from <paramref name="expression"/>, the member's.</summary>
     private async Task AddRootHiddenObject(ICorDebugValue value, ThreadId threadId, FrameStackDepth stackDepth, List<VariableInfo> result, string? expression)
     {
-        (_, _, ICorDebugValue? proxy, _, _) = await GetDisplayedValueAsync(value, threadId, stackDepth, true);
+        (_, _, ICorDebugValue? proxy, _, _, _) = await GetDisplayedValueAsync(value, threadId, stackDepth, true);
         if (proxy is not null)
         {
             ICorDebugType view = proxy.UnwrapDebugValueToObject().ExactType;
@@ -1070,12 +1070,13 @@ public partial class ManagedDebugger
     private async Task<VariableInfo> ValueRow(string name, string? expression, ICorDebugValue value, ThreadId threadId, FrameStackDepth stackDepth,
         DeclaredType? declared = null, bool displayed = false, bool namesPointee = true, Func<ICorDebugValue>? opens = null)
     {
-        (string type, string shown, ICorDebugValue? proxy, bool failed, string? displayName) = await GetDisplayedValueAsync(value, threadId, stackDepth, true);
+        (string type, string shown, ICorDebugValue? proxy, bool failed, string? displayName, Words? said) = await GetDisplayedValueAsync(value, threadId, stackDepth, true);
         return new VariableInfo
         {
             Name = displayed ? (displayName ?? name) : name,
             EvaluateName = expression,
             Value = shown,
+            Failure = said,
             Type = type,
             PresentationHint = failed ? FailedHint(shown) : null,
             VariablesReference = GetVariablesReference(opens?.Invoke() ?? value, threadId, stackDepth, proxy, namesPointee ? name : null, declared, expression),

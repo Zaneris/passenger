@@ -57,6 +57,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਲੌਗ ਸੁਨੇਹੇ ਵਿੱਚ ਬ੍ਰੇਸ \'{' ਜਾਂ \'}' ਲਿਖੀ ਜਾਂਦੀ ਹੈ, "{doubled}" ਨਹੀਂ: ਬ੍ਰੇਸਾਂ ਵਿੱਚ ਇੱਕ ਐਕਸਪ੍ਰੈਸ਼ਨ ਹੁੰਦਾ ਹੈ ਜੋ ਹਰ ਹਿੱਟ 'ਤੇ ਪੜ੍ਹਿਆ ਜਾਂਦਾ ਹੈ, ਜਿਵੇਂ count is '{count}'।</target>
         <note>Why a tracepoint's message is refused: {doubled} is a brace written twice; the backslashes, braces and count is {count} stay as written.</note>
       </trans-unit>
+      <trans-unit id="DisplayBraceMisread">
+        <source>A brace in a [DebuggerDisplay] is written \'{' or \'}', not "{doubled}": braces hold an expression read on the value, as in Count = '{Items.Count}'.</source>
+        <target state="translated" state-qualifier="leveraged-mt">[DebuggerDisplay] ਵਿੱਚ ਬ੍ਰੇਸ \'{' ਜਾਂ \'}' ਲਿਖੀ ਜਾਂਦੀ ਹੈ, "{doubled}" ਨਹੀਂ: ਬ੍ਰੇਸਾਂ ਵਿੱਚ ਇੱਕ ਐਕਸਪ੍ਰੈਸ਼ਨ ਹੁੰਦਾ ਹੈ ਜੋ ਮੁੱਲ 'ਤੇ ਪੜ੍ਹਿਆ ਜਾਂਦਾ ਹੈ, ਜਿਵੇਂ Count = '{Items.Count}'।</target>
+        <note>A value's row in Variables where its type's [DebuggerDisplay] writes a brace twice, shown in place of the value: {doubled} is the brace written twice; [DebuggerDisplay], the backslashes, braces and Count = {Items.Count} stay as written.</note>
+      </trans-unit>
       <trans-unit id="NoModuleYet">
         <source>No module loaded yet holds this file's code: the breakpoint binds as one loads</source>
         <target state="translated" state-qualifier="leveraged-mt">ਹੁਣ ਤੱਕ ਲੋਡ ਹੋਏ ਕਿਸੇ ਮੋਡੀਊਲ ਵਿੱਚ ਇਸ ਫ਼ਾਈਲ ਦਾ ਕੋਡ ਨਹੀਂ ਹੈ: ਬ੍ਰੇਕਪੁਆਇੰਟ ਕਿਸੇ ਦੇ ਲੋਡ ਹੋਣ 'ਤੇ ਬਾਈਂਡ ਹੁੰਦਾ ਹੈ</target>

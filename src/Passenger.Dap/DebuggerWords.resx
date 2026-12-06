@@ -56,6 +56,10 @@
     <value>A brace in a log message is written \'{' or \'}', not "{doubled}": braces hold an expression read at each hit, as in count is '{count}'.</value>
     <comment>Why a tracepoint's message is refused: {doubled} is a brace written twice; the backslashes, braces and count is {count} stay as written.</comment>
   </data>
+  <data name="DisplayBraceMisread" xml:space="preserve">
+    <value>A brace in a [DebuggerDisplay] is written \'{' or \'}', not "{doubled}": braces hold an expression read on the value, as in Count = '{Items.Count}'.</value>
+    <comment>A value's row in Variables where its type's [DebuggerDisplay] writes a brace twice, shown in place of the value: {doubled} is the brace written twice; [DebuggerDisplay], the backslashes, braces and Count = {Items.Count} stay as written.</comment>
+  </data>
   <data name="NoModuleYet" xml:space="preserve">
     <value>No module loaded yet holds this file's code: the breakpoint binds as one loads</value>
     <comment>Why a breakpoint is not bound yet, while the program runs: none of its loaded assemblies holds the file's code.</comment>
