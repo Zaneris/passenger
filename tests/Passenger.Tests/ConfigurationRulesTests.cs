@@ -13,7 +13,7 @@ public sealed class ConfigurationRulesTests
     [Fact]
     public void A_connection_strings_section_is_read_only_through_ConfigurationKeys()
     {
-        List<string> found = DesignRulesTests.Named(@"(?<!\$)""ConnectionStrings(?:""|:""|__"")", ["src/Passenger.App/", "src/Passenger.Workspace/"],
+        List<string> found = SourceFiles.Lines(@"(?<!\$)""ConnectionStrings(?:""|:""|__"")", ["src/Passenger.App/", "src/Passenger.Workspace/"],
             ["src/Passenger.Workspace/ConfigurationKeys.cs", "src/Passenger.App/Migrations/EfTemplates.cs"]);
         Assert.True(found.Count == 0, "A connection string is read by a rule of its own, so one place finds a connection string another passes over: read "
             + $"a configuration file's keys through ConfigurationKeys.Of or ConnectionStrings, a key's or variable's name through ConnectionStringOf:\n{string.Join('\n', found)}");

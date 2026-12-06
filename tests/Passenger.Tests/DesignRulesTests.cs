@@ -1,6 +1,3 @@
-using System.Text.RegularExpressions;
-using Passenger.Tests.Debugging.Helpers;
-
 namespace Passenger.Tests;
 
 /// <summary>What the previews, the designers and the inspectors of a running app share is written once: a previewer's or a
@@ -20,7 +17,7 @@ public sealed class DesignRulesTests
     /// ending its peer, whose end then says less than a previewer's, or nothing.</summary>
     private static void A_previewers_or_a_designers_standard_streams_are_taken_only_by_PreviewerProcess()
     {
-        List<string> found = Named(@"\bStandardInput\b|ChildProcesses\.OutputStream\b", ["src/Passenger.App/Xaml", "src/Passenger.App/WinForms"], ["src/Passenger.App/Xaml/PreviewerProcess.cs"]);
+        List<string> found = SourceFiles.Lines(@"\bStandardInput\b|ChildProcesses\.OutputStream\b", ["src/Passenger.App/Xaml", "src/Passenger.App/WinForms"], ["src/Passenger.App/Xaml/PreviewerProcess.cs"]);
         Assert.True(found.Count == 0, "A previewer or designer speaks to its process by itself, so how it starts, writes, reads and ends is its own: start "
             + $"it through PreviewerProcess:\n{string.Join('\n', found)}");
     }
@@ -30,34 +27,8 @@ public sealed class DesignRulesTests
     /// framework's of the same window.</summary>
     private static void An_inspector_reads_the_part_and_scale_of_a_picture_asked_for_only_in_Serving()
     {
-        List<string> found = Named(@"\.Scale\s*\?\?|\brequest\.Scale\b", ["src/Passenger.Inspector"], ["src/Passenger.Inspector/Serving.cs"]);
+        List<string> found = SourceFiles.Lines(@"\.Scale\s*\?\?|\brequest\.Scale\b", ["src/Passenger.Inspector"], ["src/Passenger.Inspector/Serving.cs"]);
         Assert.True(found.Count == 0, "An inspector keeps the part and scale of a picture by a rule of its own: take them from Serving.PictureOf and "
             + $"Serving.PartOf:\n{string.Join('\n', found)}");
-    }
-
-    /// <summary>Each line of src's C# under a folder starting with one of <paramref name="under"/>, but in <paramref name="homes"/>,
-    /// matching <paramref name="pattern"/>, comments passed over.</summary>
-    internal static List<string> Named(string pattern, string[] under, string[] homes)
-    {
-        string root = Debuggees.Root;
-        List<string> found = [];
-        foreach (string file in Directory.EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
-        {
-            string relative = Path.GetRelativePath(root, file).Replace('\\', '/');
-            if (!under.Any(u => relative.StartsWith(u, StringComparison.Ordinal)) || homes.Contains(relative)
-                || relative.Contains("/obj/", StringComparison.Ordinal) || relative.Contains("/bin/", StringComparison.Ordinal))
-            {
-                continue;
-            }
-            string[] lines = File.ReadAllLines(file);
-            for (int line = 0; line < lines.Length; line++)
-            {
-                if (!lines[line].TrimStart().StartsWith("//", StringComparison.Ordinal) && Regex.IsMatch(lines[line], pattern))
-                {
-                    found.Add($"{relative}:{line + 1}: {lines[line].Trim()}");
-                }
-            }
-        }
-        return found;
     }
 }

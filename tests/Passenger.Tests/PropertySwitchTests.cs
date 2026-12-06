@@ -46,12 +46,10 @@ public sealed class PropertySwitchTests
     [Fact]
     public void No_property_switch_is_written_but_by_PropertySwitch()
     {
-        string root = Debugging.Helpers.Debuggees.Root;
         List<string> found = [];
-        foreach (string file in Directory.EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        foreach ((string relative, string file) in SourceFiles.CSharp())
         {
-            string relative = Path.GetRelativePath(root, file).Replace('\\', '/');
-            if (relative is "src/Passenger.Core/PropertySwitch.cs" || relative.Contains("/obj/", StringComparison.Ordinal) || relative.Contains("/bin/", StringComparison.Ordinal))
+            if (relative is "src/Passenger.Core/PropertySwitch.cs")
             {
                 continue;
             }

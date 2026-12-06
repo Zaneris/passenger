@@ -18,15 +18,9 @@ public sealed class AgreeingWordsTests
     [Fact]
     public void A_word_agreeing_with_a_count_is_chosen_only_through_Plural()
     {
-        string root = Debugging.Helpers.Debuggees.Root;
         List<string> found = [];
-        foreach (string file in Directory.EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        foreach ((string relative, string file) in SourceFiles.CSharp())
         {
-            string relative = Path.GetRelativePath(root, file).Replace('\\', '/');
-            if (relative.Contains("/obj/", StringComparison.Ordinal) || relative.Contains("/bin/", StringComparison.Ordinal))
-            {
-                continue;
-            }
             SyntaxTree tree = CSharpSyntaxTree.ParseText(File.ReadAllText(file), cancellationToken: TestContext.Current.CancellationToken);
             foreach (ConditionalExpressionSyntax choice in tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes().OfType<ConditionalExpressionSyntax>())
             {

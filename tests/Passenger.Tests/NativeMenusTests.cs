@@ -6,7 +6,6 @@ using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.Welcome;
 using Passenger.Core;
-using Passenger.Tests.Debugging.Helpers;
 
 namespace Passenger.Tests;
 
@@ -85,25 +84,7 @@ public sealed partial class NativeMenusTests
     [Fact]
     public void No_menu_macOS_shows_is_given_outside_NativeMenus()
     {
-        const string Home = "src/Passenger.App/NativeMenus.cs";
-        string root = Debuggees.Root;
-        List<string> found = [];
-        foreach (string file in Directory.EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
-        {
-            string relative = PathNames.Relative(file, root)!;
-            if (relative == Home || relative.Contains("/obj/", StringComparison.Ordinal) || relative.Contains("/bin/", StringComparison.Ordinal))
-            {
-                continue;
-            }
-            string[] lines = File.ReadAllLines(file);
-            for (int line = 0; line < lines.Length; line++)
-            {
-                if (!lines[line].TrimStart().StartsWith("//", StringComparison.Ordinal) && GivesMenu().IsMatch(lines[line]))
-                {
-                    found.Add($"{relative}:{line + 1}: {lines[line].Trim()}");
-                }
-            }
-        }
+        List<string> found = SourceFiles.Lines(GivesMenu().ToString(), homes: ["src/Passenger.App/NativeMenus.cs"]);
         Assert.True(found.Count == 0, "A menu macOS shows given outside NativeMenus may be given a second NativeMenu, which Avalonia's macOS exporter "
             + $"refuses with an internal error, the menu going on showing what it showed: fill it through NativeMenus.Fill:\n{string.Join('\n', found)}");
     }
