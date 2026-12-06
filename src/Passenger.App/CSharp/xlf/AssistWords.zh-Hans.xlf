@@ -2950,8 +2950,8 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <note>A warning on an Aspire AppHost's parameter; {name} its name.</note>
       </trans-unit>
       <trans-unit id="NoResourceNamed">
-        <source>No resource of the AppHost is named ''{name}'', and the service''s appsettings give no connection string of that name.</source>
-        <target state="translated" state-qualifier="leveraged-mt">AppHost 中没有名为“{name}”的资源，服务的 appsettings 也未提供该名称的连接字符串。</target>
+        <source>No resource of the AppHost is named ''{name}'', and nothing the service runs with gives a connection string of that name.</source>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost 中没有名为“{name}”的资源，服务运行时所用的配置也均未提供该名称的连接字符串。</target>
         <note>A warning on a connection string's name a service reads; {name} the name.</note>
       </trans-unit>
       <trans-unit id="AppHostNamesNoResource">
@@ -2965,8 +2965,8 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <note>A warning on a name an AppHost of another language than C# gives where a resource's name is taken; {name} the name, {near} a resource's name spelled nearly so.</note>
       </trans-unit>
       <trans-unit id="NoResourceNamedNear">
-        <source>No resource of the AppHost is named ''{name}'', and the service''s appsettings give no connection string of that name. Did you mean ''{near}''?</source>
-        <target state="translated" state-qualifier="leveraged-mt">AppHost 中没有名为“{name}”的资源，服务的 appsettings 也未提供该名称的连接字符串。是否指的是“{near}”？</target>
+        <source>No resource of the AppHost is named ''{name}'', and nothing the service runs with gives a connection string of that name. Did you mean ''{near}''?</source>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost 中没有名为“{name}”的资源，服务运行时所用的配置也均未提供该名称的连接字符串。是否指的是“{near}”？</target>
         <note>A warning on a connection string's name a service reads; {name} the name, {near} a resource's name spelled nearly so.</note>
       </trans-unit>
       <trans-unit id="CompletionKindLocal">

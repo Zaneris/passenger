@@ -2950,8 +2950,8 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <note>A warning on an Aspire AppHost's parameter; {name} its name.</note>
       </trans-unit>
       <trans-unit id="NoResourceNamed">
-        <source>No resource of the AppHost is named ''{name}'', and the service''s appsettings give no connection string of that name.</source>
-        <target state="translated" state-qualifier="leveraged-mt">AppHost ਦਾ ਕੋਈ ਸੰਸਾਧਨ “{name}” ਨਾਂ ਦਾ ਨਹੀਂ ਹੈ, ਅਤੇ ਸੇਵਾ ਦੀਆਂ appsettings ਉਸ ਨਾਂ ਦੀ ਕੋਈ ਕਨੈਕਸ਼ਨ ਸਟ੍ਰਿੰਗ ਨਹੀਂ ਦਿੰਦੀਆਂ।</target>
+        <source>No resource of the AppHost is named ''{name}'', and nothing the service runs with gives a connection string of that name.</source>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost ਦਾ ਕੋਈ ਸੰਸਾਧਨ “{name}” ਨਾਂ ਦਾ ਨਹੀਂ ਹੈ, ਅਤੇ ਸੇਵਾ ਜਿਨ੍ਹਾਂ ਨਾਲ ਚੱਲਦੀ ਹੈ ਉਨ੍ਹਾਂ ਵਿੱਚੋਂ ਕੋਈ ਉਸ ਨਾਂ ਦੀ ਕਨੈਕਸ਼ਨ ਸਟ੍ਰਿੰਗ ਨਹੀਂ ਦਿੰਦਾ।</target>
         <note>A warning on a connection string's name a service reads; {name} the name.</note>
       </trans-unit>
       <trans-unit id="AppHostNamesNoResource">
@@ -2965,8 +2965,8 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <note>A warning on a name an AppHost of another language than C# gives where a resource's name is taken; {name} the name, {near} a resource's name spelled nearly so.</note>
       </trans-unit>
       <trans-unit id="NoResourceNamedNear">
-        <source>No resource of the AppHost is named ''{name}'', and the service''s appsettings give no connection string of that name. Did you mean ''{near}''?</source>
-        <target state="translated" state-qualifier="leveraged-mt">AppHost ਦਾ ਕੋਈ ਸੰਸਾਧਨ “{name}” ਨਾਂ ਦਾ ਨਹੀਂ ਹੈ, ਅਤੇ ਸੇਵਾ ਦੀਆਂ appsettings ਉਸ ਨਾਂ ਦੀ ਕੋਈ ਕਨੈਕਸ਼ਨ ਸਟ੍ਰਿੰਗ ਨਹੀਂ ਦਿੰਦੀਆਂ। ਕੀ ਤੁਹਾਡਾ ਮਤਲਬ “{near}” ਸੀ?</target>
+        <source>No resource of the AppHost is named ''{name}'', and nothing the service runs with gives a connection string of that name. Did you mean ''{near}''?</source>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost ਦਾ ਕੋਈ ਸੰਸਾਧਨ “{name}” ਨਾਂ ਦਾ ਨਹੀਂ ਹੈ, ਅਤੇ ਸੇਵਾ ਜਿਨ੍ਹਾਂ ਨਾਲ ਚੱਲਦੀ ਹੈ ਉਨ੍ਹਾਂ ਵਿੱਚੋਂ ਕੋਈ ਉਸ ਨਾਂ ਦੀ ਕਨੈਕਸ਼ਨ ਸਟ੍ਰਿੰਗ ਨਹੀਂ ਦਿੰਦਾ। ਕੀ ਤੁਹਾਡਾ ਮਤਲਬ “{near}” ਸੀ?</target>
         <note>A warning on a connection string's name a service reads; {name} the name, {near} a resource's name spelled nearly so.</note>
       </trans-unit>
       <trans-unit id="CompletionKindLocal">

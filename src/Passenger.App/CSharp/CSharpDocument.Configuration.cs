@@ -55,11 +55,12 @@ public sealed partial class CSharpDocument
         });
     }
 
-    /// <summary>A settings file, user secrets or launch profile changed: pulled again when the file was warned of a key or may
-    /// read one, or is an AppHost's, whose parameters' values are read there.</summary>
+    /// <summary>A settings file, user secrets or launch profile changed: pulled again when the file was warned of a key or of
+    /// Aspire's, or may read a key, or is an AppHost's, whose parameters' values are read there.</summary>
     internal void ConfigurationChanged()
     {
-        if (diagnostics.Placed.Any(d => d.Source == ConfigurationDiagnosticSource) || MayReadConfiguration || AspireRole == Aspire.AspireRole.AppHost)
+        if (diagnostics.Placed.Any(d => d.Source is ConfigurationDiagnosticSource or AspireDiagnosticSource) || MayReadConfiguration
+            || AspireRole == Aspire.AspireRole.AppHost)
         {
             Pull(TimeSpan.Zero);
         }

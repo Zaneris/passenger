@@ -2950,8 +2950,8 @@ Vuoi rinominarlo comunque in {name}, lasciando {count, plural, one {quel punto c
         <note>A warning on an Aspire AppHost's parameter; {name} its name.</note>
       </trans-unit>
       <trans-unit id="NoResourceNamed">
-        <source>No resource of the AppHost is named ''{name}'', and the service''s appsettings give no connection string of that name.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nessuna risorsa dell’AppHost si chiama «{name}», e le impostazioni dell’app del servizio non forniscono alcuna stringa di connessione con quel nome.</target>
+        <source>No resource of the AppHost is named ''{name}'', and nothing the service runs with gives a connection string of that name.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nessuna risorsa dell’AppHost si chiama «{name}», e niente con cui viene eseguito il servizio fornisce una stringa di connessione con quel nome.</target>
         <note>A warning on a connection string's name a service reads; {name} the name.</note>
       </trans-unit>
       <trans-unit id="AppHostNamesNoResource">
@@ -2965,8 +2965,8 @@ Vuoi rinominarlo comunque in {name}, lasciando {count, plural, one {quel punto c
         <note>A warning on a name an AppHost of another language than C# gives where a resource's name is taken; {name} the name, {near} a resource's name spelled nearly so.</note>
       </trans-unit>
       <trans-unit id="NoResourceNamedNear">
-        <source>No resource of the AppHost is named ''{name}'', and the service''s appsettings give no connection string of that name. Did you mean ''{near}''?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nessuna risorsa dell’AppHost si chiama «{name}», e le impostazioni dell’app del servizio non forniscono alcuna stringa di connessione con quel nome. Intendevi «{near}»?</target>
+        <source>No resource of the AppHost is named ''{name}'', and nothing the service runs with gives a connection string of that name. Did you mean ''{near}''?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nessuna risorsa dell’AppHost si chiama «{name}», e niente con cui viene eseguito il servizio fornisce una stringa di connessione con quel nome. Intendevi «{near}»?</target>
         <note>A warning on a connection string's name a service reads; {name} the name, {near} a resource's name spelled nearly so.</note>
       </trans-unit>
       <trans-unit id="CompletionKindLocal">

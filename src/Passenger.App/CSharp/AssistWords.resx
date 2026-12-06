@@ -2364,7 +2364,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <comment>A warning on an Aspire AppHost's parameter; {name} its name.</comment>
   </data>
   <data name="NoResourceNamed" xml:space="preserve">
-    <value>No resource of the AppHost is named ''{name}'', and the service''s appsettings give no connection string of that name.</value>
+    <value>No resource of the AppHost is named ''{name}'', and nothing the service runs with gives a connection string of that name.</value>
     <comment>A warning on a connection string's name a service reads; {name} the name.</comment>
   </data>
   <data name="AppHostNamesNoResource" xml:space="preserve">
@@ -2376,7 +2376,7 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <comment>A warning on a name an AppHost of another language than C# gives where a resource's name is taken; {name} the name, {near} a resource's name spelled nearly so.</comment>
   </data>
   <data name="NoResourceNamedNear" xml:space="preserve">
-    <value>No resource of the AppHost is named ''{name}'', and the service''s appsettings give no connection string of that name. Did you mean ''{near}''?</value>
+    <value>No resource of the AppHost is named ''{name}'', and nothing the service runs with gives a connection string of that name. Did you mean ''{near}''?</value>
     <comment>A warning on a connection string's name a service reads; {name} the name, {near} a resource's name spelled nearly so.</comment>
   </data>
   <data name="CompletionKindLocal" xml:space="preserve">

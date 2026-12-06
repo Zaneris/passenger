@@ -746,23 +746,28 @@ public sealed class AspireCodeHelpTests : IClassFixture<AspireCodeHelpTests.Proj
     }
 
     /// <summary>A connection string a service reads by a name no resource of its AppHost has, by GetConnectionString or a
-    /// ConnectionStrings: key, is warned of on the name unless the service's appsettings give it; Show Context Actions there
-    /// offers Passenger's own Change to the declared name near it first, one edit Undo takes back, and its warning goes once
-    /// the name is a resource's. An agent's code_actions lists the same fix first and apply_code_action makes it, saved.</summary>
+    /// ConnectionStrings: key, is warned of on the name unless something the service runs with gives it, read as a
+    /// configuration key's warning reads it (its appsettings, its launch profile); Show Context Actions there offers
+    /// Passenger's own Change to the declared name near it first, one edit Undo takes back, and its warning goes once the name
+    /// is a resource's. An agent's code_actions lists the same fix first and apply_code_action makes it, saved.</summary>
     private void A_connection_string_no_resource_names_is_warned_of_unless_settings_give_it_and_changed_to_the_declared_name_near_it()
     {
         string service = Project.Service.Replace("builder.Build().Run();", "var typo = builder.Configuration.GetConnectionString(\"conected\");\n"
-            + "var keyed = builder.Configuration[\"ConnectionStrings:connectd\"];\nvar given = builder.Configuration.GetConnectionString(\"settled\");\nbuilder.Build().Run();",
+            + "var keyed = builder.Configuration[\"ConnectionStrings:connectd\"];\nvar given = builder.Configuration.GetConnectionString(\"settled\");\n"
+            + "var profiled = builder.Configuration.GetConnectionString(\"profiled\");\nbuilder.Build().Run();",
             StringComparison.Ordinal);
-        project.Write("Api/Program.cs", service);
-        project.Write("Api/appsettings.json", "{\n  \"ConnectionStrings\": {\n    \"settled\": \"Host=localhost;Database=settled\"\n  }\n}\n");
+        Directory.CreateDirectory(project.PathOf("Api/Properties"));
+        project.Write([("Api/Program.cs", service),
+            ("Api/appsettings.json", "{\n  \"ConnectionStrings\": {\n    \"settled\": \"Host=localhost;Database=settled\"\n  }\n}\n"),
+            ("Api/Properties/launchSettings.json",
+                "{\"profiles\":{\"Api\":{\"commandName\":\"Project\",\"environmentVariables\":{\"ConnectionStrings__profiled\":\"Host=localhost;Database=profiled\"}}}}\n")]);
         MainWindow window = project.Open(project.PathOf("Api/Program.cs"));
         try
         {
             CodeEditor editor = window.EditorArea.CodeEditor;
             Ui.WaitFor(() => Unknown(window).SetEquals(["conected", "connectd"]), $"the names no resource has, and only those, to be warned of: {string.Join(", ", Unknown(window))}");
             Assert.Contains(window.EditorArea.Active!.Markers, m => m.Kind == MarkerKind.Warning && m.Message
-                == "No resource of the AppHost is named 'conected', and the service's appsettings give no connection string of that name. Did you mean 'connected'?");
+                == "No resource of the AppHost is named 'conected', and nothing the service runs with gives a connection string of that name. Did you mean 'connected'?");
 
             Ui.PlaceAfter(editor, "GetConnectionString(\"cone");
             Ui.Run(window, AppActions.QuickFix);
