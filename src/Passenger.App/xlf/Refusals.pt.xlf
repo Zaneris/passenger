@@ -588,8 +588,8 @@ Os bancos de dados que os arquivos dela indicam</target>
         <note>The Step Library, in a folder holding no project that takes Reqnroll's or SpecFlow's packages.</note>
       </trans-unit>
       <trans-unit id="NoInspectedApp">
-        <source>The open folder holds no Avalonia, WPF, Windows Forms, .NET MAUI or Godot app, and no app is inspected</source>
-        <target state="translated" state-qualifier="leveraged-mt">A pasta aberta não contém nenhum aplicativo Avalonia, WPF, Windows Forms, .NET MAUI ou Godot, e nenhum aplicativo está sendo inspecionado</target>
+        <source>The open folder holds no Avalonia, WPF, WinUI, Windows Forms, .NET MAUI or Godot app, and no app is inspected</source>
+        <target state="translated" state-qualifier="leveraged-mt">A pasta aberta não contém nenhum aplicativo Avalonia, WPF, WinUI, Windows Forms, .NET MAUI ou Godot, e nenhum aplicativo está sendo inspecionado</target>
         <note>Live Visual Tree, in a folder holding no app Passenger's inspector looks into, with none inspected now.</note>
       </trans-unit>
       <trans-unit id="InspectorGone">

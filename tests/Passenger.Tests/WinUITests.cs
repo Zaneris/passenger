@@ -85,6 +85,8 @@ public sealed class WinUITests : IClassFixture<WinUITests.Gallery>
         MainWindow window = app.Open(app.PathOf("MainWindow.xaml.cs"));
         try
         {
+            // The Live Visual Tree serves the folder for its WinUI app before any run, as it does an Avalonia, WPF, Windows Forms or MAUI app's.
+            Ui.WaitFor(() => window.Session.Holds.HasFlag(FolderHolds.InspectedApp), () => $"the folder to be taken for one holding an inspected app; it holds {window.Session.Holds}");
             Ui.Launched(window, window.RunAsync(), "the app's build and start", Slow);
             Ui.WaitFor(() => Output(window).Contains(Gallery.Up, StringComparison.Ordinal),
                 () => $"the app to say its window is up, in the Run window; it shows:\n{Output(window)}\n{Ui.Said(window)}", Slow);

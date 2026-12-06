@@ -588,8 +588,8 @@ Godot 的无界面编辑器
         <note>The Step Library, in a folder holding no project that takes Reqnroll's or SpecFlow's packages.</note>
       </trans-unit>
       <trans-unit id="NoInspectedApp">
-        <source>The open folder holds no Avalonia, WPF, Windows Forms, .NET MAUI or Godot app, and no app is inspected</source>
-        <target state="translated" state-qualifier="leveraged-mt">打开的文件夹中没有 Avalonia、WPF、Windows Forms、.NET MAUI 或 Godot 应用，也没有正在检查的应用</target>
+        <source>The open folder holds no Avalonia, WPF, WinUI, Windows Forms, .NET MAUI or Godot app, and no app is inspected</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开的文件夹中没有 Avalonia、WPF、WinUI、Windows Forms、.NET MAUI 或 Godot 应用，也没有正在检查的应用</target>
         <note>Live Visual Tree, in a folder holding no app Passenger's inspector looks into, with none inspected now.</note>
       </trans-unit>
       <trans-unit id="InspectorGone">

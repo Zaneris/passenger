@@ -173,9 +173,9 @@ public static class DesktopPrograms
 
     /// <summary>Whether Passenger's inspector looks into the app a project builds, by what it and the projects it references
     /// say: an Avalonia or WPF app of this computer's desktop (<see cref="TakesXaml"/>), a Windows Forms app
-    /// (<see cref="TakesForms"/>), or a .NET MAUI app.</summary>
+    /// (<see cref="TakesForms"/>), a WinUI app or a .NET MAUI app.</summary>
     public static bool Inspected(ProjectModel project, IReadOnlyList<ProjectModel> projects) =>
-        TakesXaml(project, projects) || TakesForms(project, projects) || OfProject(project, projects) == Maui;
+        TakesXaml(project, projects) || TakesForms(project, projects) || OfProject(project, projects) is { } app && (app == Maui || app == LaunchWords.WinUIApp);
 
     /// <summary>Whether a framework's own packages, as evaluated, bring Avalonia's desktop platforms (<see cref="AvaloniaDesktop"/>),
     /// so its app runs on this computer's desktop.</summary>
