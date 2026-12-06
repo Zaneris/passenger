@@ -20,7 +20,7 @@ public sealed class MouseSelectionTests : IDisposable
 
     /// <summary>Persian in a string and Hebrew and Persian in a comment, each among Latin and digits: right-to-left runs the
     /// formatter draws reversed inside left-to-right lines.</summary>
-    private const string RightToLeft = "namespace Probe;\n\npublic static class Greetings\n{\n    public const string Persian = \"ab کتاب دنیا خوب 42 cd\";\n    // שלום עולם 2026 and کتاب دنیا خوب\n}\n";
+    private const string RightToLeft = "namespace Probe;\n\npublic static class Greetings\n{\n    public const string Persian = \"ab کتاب دنیا خوب 42 cd\";\n    // שלום עולם 2026 and کتاب دنیا خوب\n    // שלום\fX\n}\n";
 
     private readonly string folder = TestFolders.Create("mouse-selection-");
 
@@ -70,7 +70,8 @@ public sealed class MouseSelectionTests : IDisposable
 
     /// <summary>In right-to-left text a selection grown by a drag or by Shift+Right is drawn over the characters it holds and
     /// none beside them, wherever the reversed run puts them; a click on a character's right half puts the caret before it
-    /// and on its left half after it; and Find's marks sit on their matches (#2703).</summary>
+    /// and on its left half after it; Find's marks sit on their matches (#2703); and a control character's mark after a
+    /// Hebrew word stands right of it, where its character stands in the line's own direction (#2730).</summary>
     internal void Right_to_left_text_is_drawn_selected_clicked_and_found_where_its_characters_stand()
     {
         string file = Path.Combine(folder, "Greetings.cs");
@@ -95,6 +96,15 @@ public sealed class MouseSelectionTests : IDisposable
             int to = persian + "کتاب دن".Length;
             Ui.DragDrawn(window, Place(window, editor, from), Place(window, editor, to));
             AssertDrawnSelected(window, editor, from, to, "A drag across part of a Persian string");
+
+            int formFeed = written.IndexOf('\f');
+            int word = formFeed - "שלום".Length;
+            double hebrewRight = Enumerable.Range(word + 1, "שלום".Length - 1).Max(at => editor.PointOf(at).X);
+            (double markLeft, double markRight) = Cell(editor, formFeed);
+            (double xLeft, _) = Cell(editor, formFeed + 1);
+            Assert.True(markLeft > hebrewRight && markRight > markLeft && xLeft >= markRight - 0.5,
+                $"\"שלום\" then a form feed and X: the form feed's mark ^L is drawn from {markLeft} to {markRight}, the Hebrew's letters reaching {hebrewRight} and X from {xLeft}, "
+                + "where the mark stands right of the Hebrew word and left of X, as its character stands in the line's left-to-right order");
 
             int caret = hebrew + 1;
             editor.Selections = SelectionSet.Single(caret);

@@ -1627,24 +1627,30 @@ public sealed partial class CodeEditor
     }
 
     /// <summary>A control character drawn as its mark (<see cref="ControlCharacters"/>), as wide as the mark's columns: the
-    /// line's one character it stands for, where the formatter would break the line at it or draw a box.</summary>
-    private sealed class ControlRun(TextLine mark, TextRunProperties look) : DrawableTextRun
+    /// line's one character it stands for, where the formatter would break the line at it or draw a box. Its run is the
+    /// mark's glyphs as the formatter shapes them (in the face that has them), at the line's own direction, as a tab's is,
+    /// so it stands where its character does beside right-to-left text; its one character is the mark's first, which no
+    /// formatter takes for a break or a blank.</summary>
+    private static class ControlRun
     {
-        public override int Length => 1;
-
-        public override TextRunProperties Properties => look;
-
-        public override Size Size => new(mark.WidthIncludingTrailingWhitespace, mark.Height);
-
-        public override double Baseline => mark.Baseline;
-
-        public override void Draw(DrawingContext drawingContext, Point origin) => mark.Draw(drawingContext, origin);
-
         /// <summary>The run of the control character at a place of a line's text, in a look; null where it is none.</summary>
-        public static ControlRun? At(string text, int at, TextRunProperties look) =>
-            ControlCharacters.MarkOf(text[at]) is { } shown
-                ? new ControlRun(TextFormatter.Current.FormatLine(new SingleRun(shown, look), 0, double.PositiveInfinity, new LineProperties(look, 0))!, look)
-                : null;
+        public static ShapedTextRun? At(string text, int at, TextRunProperties look)
+        {
+            if (ControlCharacters.MarkOf(text[at]) is not { } shown)
+            {
+                return null;
+            }
+            // A mark is ASCII or one character, so the formatter shapes it as one run in one face.
+            using TextLine mark = TextFormatter.Current.FormatLine(new SingleRun(shown, look), 0, double.PositiveInfinity, new LineProperties(look, 0))!;
+            ShapedTextRun drawn = mark.TextRuns.OfType<ShapedTextRun>().Single();
+            ShapedBuffer from = drawn.ShapedBuffer;
+            ShapedBuffer glyphs = new(shown.AsMemory(0, 1), from.Length, from.GlyphTypeface, from.FontRenderingEmSize, 0);
+            for (int i = 0; i < from.Length; i++)
+            {
+                glyphs[i] = new GlyphInfo(from[i].GlyphIndex, 0, from[i].GlyphAdvance, from[i].GlyphOffset);
+            }
+            return new ShapedTextRun(glyphs, drawn.Properties);
+        }
 
         /// <summary>Where the text from a place up to <paramref name="end"/> meets its first control character, else that end.</summary>
         public static int Before(string text, int at, int end) => ControlCharacters.FirstMarked(text.AsSpan(at, end - at)) is var found && found >= 0 ? at + found : end;
