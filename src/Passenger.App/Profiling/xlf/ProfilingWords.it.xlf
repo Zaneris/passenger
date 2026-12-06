@@ -471,7 +471,7 @@
       </trans-unit>
       <trans-unit id="FlameGraphTab">
         <source>Flame Graph</source>
-        <target state="translated" state-qualifier="leveraged-mt">Grafico a fiamma</target>
+        <target state="translated" state-qualifier="leveraged-mt">Flame graph</target>
         <note>A Profiler window's tab.</note>
       </trans-unit>
       <trans-unit id="FramesTab">

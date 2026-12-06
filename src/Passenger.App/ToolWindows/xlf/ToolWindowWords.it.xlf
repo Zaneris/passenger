@@ -1237,7 +1237,7 @@
       </trans-unit>
       <trans-unit id="RevertCommit">
         <source>Revert Commit</source>
-        <target state="translated" state-qualifier="leveraged-mt">Annulla commit (revert)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Esegui il revert</target>
         <note>A commit's menu item in the Git log, making a commit that undoes it.</note>
       </trans-unit>
       <trans-unit id="ResetToHere">

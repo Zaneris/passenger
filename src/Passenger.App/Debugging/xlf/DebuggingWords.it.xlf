@@ -904,7 +904,7 @@
       </trans-unit>
       <trans-unit id="KindTracepoint">
         <source>Tracepoint</source>
-        <target state="translated" state-qualifier="leveraged-mt">Punto di analisi</target>
+        <target state="translated" state-qualifier="leveraged-mt">Tracepoint</target>
         <note>A breakpoint that logs and goes on, as its hover's first line begins.</note>
       </trans-unit>
       <trans-unit id="KindSnapshotPoint">
@@ -919,7 +919,7 @@
       </trans-unit>
       <trans-unit id="KindMethodTracepoint">
         <source>Method tracepoint</source>
-        <target state="translated" state-qualifier="leveraged-mt">Punto di analisi del metodo</target>
+        <target state="translated" state-qualifier="leveraged-mt">Tracepoint del metodo</target>
         <note>A method breakpoint that logs and goes on, as its hover's first line begins.</note>
       </trans-unit>
       <trans-unit id="KindMethodSnapshotPoint">
