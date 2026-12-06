@@ -556,6 +556,14 @@ public sealed partial class SettingsDialog : IdeWindow
                 AddBuildWindow();
                 Add(Declared.ShowBuildResults);
             },
+            // Windows Forms draws only on Windows: elsewhere a form opens as the form layout stands, its code by default.
+            [Declared.OpenFormsInDesigner] = () =>
+            {
+                if (OperatingSystem.IsWindows())
+                {
+                    Add(Declared.OpenFormsInDesigner);
+                }
+            },
             // WSL Containers is Windows' alone, so elsewhere the engine is always docker's.
             [Declared.ContainerEngine] = () =>
             {

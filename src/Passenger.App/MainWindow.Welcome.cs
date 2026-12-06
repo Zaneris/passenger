@@ -121,7 +121,7 @@ public partial class MainWindow
         }
         if (File.Exists(full) && !WorkspaceModel.Opens(full))
         {
-            Words? problem = OpenFile(full);
+            Words? problem = OpenFile(full, Navigation.OpenedAs.Whole);
             SayOnWelcome(problem);
             return problem?.English;
         }
@@ -179,7 +179,7 @@ public partial class MainWindow
             SayOnWelcome(gone);
             return;
         }
-        SayOnWelcome(OpenFile(full));
+        SayOnWelcome(OpenFile(full, Navigation.OpenedAs.Whole));
     }
 
     /// <summary>The project widget: New Solution, Open Solution, Open Folder, Open File and Clone Repository, then with

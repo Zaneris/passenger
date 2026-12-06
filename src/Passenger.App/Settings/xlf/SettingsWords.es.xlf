@@ -387,6 +387,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Un archivo de Avalonia o WPF se abre junto a su vista previa y, mientras se ejecuta su aplicación, el árbol visual dinámico; un elemento elegido en cualquiera de ellos se elige en los demás.</target>
         <note>Settings row note: XamlWorkspace.</note>
       </trans-unit>
+      <trans-unit id="OpenFormsInDesignerLabel">
+        <source>Open forms in the designer</source>
+        <target state="translated" state-qualifier="leveraged-mt">Abrir los formularios en el diseñador</target>
+        <note>Settings row label: OpenFormsInDesigner. A form is a Windows Forms form or user control; the designer is the Windows Forms designer.</note>
+      </trans-unit>
+      <trans-unit id="OpenFormsInDesignerNote">
+        <source>A Windows Forms form or user control opened from the {explorer}, {goToFile} or the system shows its design and the {toolbox}, its code a key away ({viewCode}). Opened at a place in its code (a declaration, a search result, a breakpoint), it shows its code. Off, a form opens as its code.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Un formulario o control de usuario de Windows Forms abierto desde el {explorer}, con {goToFile} o desde el sistema muestra su diseño y el {toolbox}, con su código a una tecla de distancia ({viewCode}). Abierto en un lugar de su código (una declaración, un resultado de búsqueda, un punto de interrupción), muestra su código. Desactivado, un formulario se abre como código.</target>
+        <note>Settings row note: OpenFormsInDesigner; {explorer} and {toolbox} are the tool windows' titles (Explorer, Toolbox), {goToFile} and {viewCode} the actions' (Go to File, View Code).</note>
+      </trans-unit>
       <trans-unit id="SolutionWideAnalysisLabel">
         <source>Solution-wide analysis</source>
         <target state="translated" state-qualifier="leveraged-mt">Análisis de toda la solución</target>
@@ -1616,6 +1626,11 @@
         <source>xaml workspace axaml preview designer live visual tree selection properties avalonia wpf layout side by side</source>
         <target state="translated" state-qualifier="leveraged-mt">área de trabajo vista previa diseñador árbol visual dinámico selección propiedades en paralelo</target>
         <note>Settings' search: the words that find the row “Open XAML files in the XAML workspace”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="OpenFormsInDesignerWords">
+        <source>windows forms winforms form user control designer design view code toolbox open layout</source>
+        <target state="translated" state-qualifier="leveraged-mt">windows forms winforms formulario control de usuario diseñador diseño ver código cuadro de herramientas abrir</target>
+        <note>Settings' search: the words that find the row “Open forms in the designer”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SolutionWideAnalysisWords">
         <source>errors problems whole solution analysis inspections without build cost memory processor slow large</source>

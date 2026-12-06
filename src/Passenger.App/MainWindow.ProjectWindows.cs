@@ -44,7 +44,7 @@ public partial class MainWindow
             }
             else
             {
-                OpenFile(file);
+                OpenFile(file, Navigation.OpenedAs.Whole);
             }
         }
         if (files.Count > 0 && Editors.Active?.Path is { } shown && PathNames.Same(shown, files[^1]))

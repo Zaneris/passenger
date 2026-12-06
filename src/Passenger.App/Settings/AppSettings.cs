@@ -136,6 +136,11 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// Tree, an element chosen in any of the three chosen in the others.</summary>
     public bool XamlWorkspace { get; init; }
 
+    /// <summary>On Windows, a Windows Forms form or user control opened whole (from the Explorer, Go to File or the system)
+    /// shows its design, the form layout turned to it where it showed the code alone; off, it shows its code. Opened at a
+    /// place in its code, it shows its code either way.</summary>
+    public bool OpenFormsInDesigner { get; init; } = true;
+
     /// <summary>Parameter name hints: an argument's parameter shown before it where the call does not say it.</summary>
     public bool ParameterHints { get; init; } = true;
 

@@ -86,7 +86,7 @@ public partial class MainWindow : IdeWindow
         // A search popup (Go to File, Find Action) stands just under the toolbar and the editor tabs, as tall as the theme draws them.
         OverlayHost.Bind(MarginProperty, OverlayHost.GetResourceObservable(TokenKeys.TabStripHeight,
             tabs => new Thickness(0, Toolbar.Height + (tabs is double strip ? strip : 0) + Gaps.Small, 0, 0)));
-        navigator = new Navigation.Navigator(new Navigation.NavigatorParts(Editors, () => session, popups, status, path => OpenFile(path), Editors.TextOf)
+        navigator = new Navigation.Navigator(new Navigation.NavigatorParts(Editors, () => session, popups, status, (path, opened) => OpenFile(path, opened), Editors.TextOf)
         {
             Declare = () => Request(AppActions.GoToDeclaration),
         });
@@ -108,7 +108,7 @@ public partial class MainWindow : IdeWindow
         {
             add();
         }
-        Explorer.FileOpened += (_, path) => OpenFile(path);
+        Explorer.FileOpened += (_, path) => OpenFile(path, Navigation.OpenedAs.Whole);
         Explorer.GeneratedOpened += (_, made) => IdeErrors.Observe(OpenGeneratedAsync(made));
         Explorer.Tree.GeneratedAsked += project =>
         {
@@ -119,7 +119,7 @@ public partial class MainWindow : IdeWindow
         Explorer.IndexedFiles = IndexedFiles;
         Explorer.FileClicked += (_, path) =>
         {
-            if (OpenFile(path) is null)
+            if (OpenFile(path, Navigation.OpenedAs.Whole) is null)
             {
                 Explorer.FocusRows();
             }
@@ -397,7 +397,7 @@ public partial class MainWindow : IdeWindow
                 IdeErrors.Observe(OpenSnapshotAsync(Path.GetFullPath(file)));
                 continue;
             }
-            OpenFile(file);
+            OpenFile(file, options.Caret is not null && file == options.Files[^1] ? Navigation.OpenedAs.AtPlace : Navigation.OpenedAs.Whole);
         }
         if (options.Caret is { } caret && Editors.Active is not null)
         {
@@ -435,7 +435,11 @@ public partial class MainWindow : IdeWindow
     }
 
     /// <summary>Opens a file in the editor; null once it is open, else why not, which the status bar says too.</summary>
-    public Words? OpenFile(string path)
+    public Words? OpenFile(string path) => OpenFile(path, null);
+
+    /// <summary>Opens a file as a person opened it (<paramref name="opened"/>), a Windows Forms form's file showing its design
+    /// or its code by how (<see cref="ShowFormAsOpened"/>); null once it is open, else why not, which the status bar says too.</summary>
+    public Words? OpenFile(string path, Navigation.OpenedAs? opened)
     {
         string full = PathNames.Canonical(Path.IsPathRooted(path) || session.Folder is not { } open ? path : Path.Combine(open, path));
         if (Editors.Open(full) is { } problem)
@@ -444,10 +448,17 @@ public partial class MainWindow : IdeWindow
             return problem;
         }
         session.Opened(full);
-        // Behind the file shown (an agent's), it is not the Explorer's to follow.
-        if (Editors.Active?.Path == full && settings.AlwaysSelectOpenedFile)
+        // Behind the file shown (an agent's), it is neither the Explorer's to follow nor the form layout's.
+        if (Editors.Active is { } shown && shown.Path == full)
         {
-            Explorer.Reveal(full);
+            if (settings.AlwaysSelectOpenedFile)
+            {
+                Explorer.Reveal(full);
+            }
+            if (opened is { } how)
+            {
+                ShowFormAsOpened(shown, how);
+            }
         }
         return null;
     }

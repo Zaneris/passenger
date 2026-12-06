@@ -422,7 +422,7 @@ public partial class MainWindow
         {
             if (row is not null)
             {
-                OpenFile(row.Path);
+                OpenFile(row.Path, Navigation.OpenedAs.Whole);
             }
         });
         return popup;

@@ -213,6 +213,10 @@ public static class Declared
             SettingsWords.XamlWorkspaceWords,
             SettingsWords.XamlWorkspaceNote));
 
+    public static readonly ToggleSetting OpenFormsInDesigner = new(s => s.OpenFormsInDesigner, (s, v) => s with { OpenFormsInDesigner = v },
+        new(D.EditorPage, SettingsWords.OpenFormsInDesignerLabel, SettingsWords.OpenFormsInDesignerWords,
+            SettingsWords.OpenFormsInDesignerNote(ToolWindowTitles.Explorer, ActionTitles.GoToFile, ToolWindowTitles.Toolbox, ActionTitles.FormCodeOnly)));
+
     public static readonly ToggleSetting VimMode = new(s => s.VimMode, (s, v) => s with { VimMode = v },
         new(D.TypingPage, SettingsWords.VimModeLabel, SettingsWords.VimModeWords));
 
