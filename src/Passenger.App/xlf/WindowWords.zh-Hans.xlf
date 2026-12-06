@@ -1872,6 +1872,11 @@ Make them writable?</source>
         <target state="translated" state-qualifier="leveraged-mt">已添加解决方案文件夹 {name}</target>
         <note>The status bar once New Solution Folder made one.</note>
       </trans-unit>
+      <trans-unit id="AddSolutionFolderCommand">
+        <source>New Solution Folder {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">新建解决方案文件夹 {name}</target>
+        <note>The name Undo gives New Solution Folder.</note>
+      </trans-unit>
       <trans-unit id="SolutionFolderRenamed">
         <source>Renamed solution folder {old} to {name}</source>
         <target state="translated" state-qualifier="leveraged-mt">已将解决方案文件夹 {old} 重命名为 {name}</target>
@@ -1922,10 +1927,20 @@ Make them writable?</source>
         <target state="translated" state-qualifier="leveraged-mt">已从 {folder} 中移除 {name}</target>
         <note>The status bar once a file left a solution folder.</note>
       </trans-unit>
+      <trans-unit id="RemoveItemCommand">
+        <source>Remove Item {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">移除项 {name}</target>
+        <note>The name Undo gives Remove on a file a solution folder lists.</note>
+      </trans-unit>
       <trans-unit id="AddExistingProjectCommand">
         <source>Add Existing Project {names}</source>
         <target state="translated" state-qualifier="leveraged-mt">添加现有项目 {names}</target>
         <note>The name Undo gives Add Existing Project.</note>
+      </trans-unit>
+      <trans-unit id="AddExistingItemCommand">
+        <source>Add Existing Item {names}</source>
+        <target state="translated" state-qualifier="leveraged-mt">添加现有项 {names}</target>
+        <note>The name Undo gives Add Existing Item.</note>
       </trans-unit>
       <trans-unit id="SolutionNotChanged">
         <source>{solution} could not be changed: {why}</source>

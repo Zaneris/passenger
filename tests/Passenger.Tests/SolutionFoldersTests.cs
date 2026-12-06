@@ -240,6 +240,28 @@ public sealed class SolutionFoldersTests : IDisposable
         Assert.True(File.Exists(Path.Combine(folder, "docs", "notes.md")), "Removing the solution folder deleted its file");
         Assert.True(original.AsSpan().SequenceEqual(File.ReadAllBytes(solution)),
             $"With the folder removed, the solution file is not as it was before it was added:\n{Read(solution, "the solution folder removed")}");
+
+        // Each change was one command of Undo, so as many Undos take the solution back through them all to where it began.
+        List<string> undone = [];
+        window.Confirm = (_, question, _) =>
+        {
+            undone.Add(question);
+            return Task.FromResult(true);
+        };
+        string[] commands = ["Remove Solution Folder Utilities", "New Solution Folder Scripts", "Add Existing Item notes.md", "Add Existing Project Importer",
+            "Rename Tools to Utilities", "New Solution Folder Tools"];
+        foreach (string command in commands)
+        {
+            int before = heard;
+            // The Explorer takes Undo while it has the keys, which reading the solution again after a change may leave nowhere.
+            Ui.ClickRow(window, Row(window, NodeKind.Solution, "Shop"));
+            Ui.Run(window, Passenger.Editor.EditorActions.Undo);
+            Ui.WaitFor(() => heard > before, () => $"Undo to take back {command}, where it asked [{string.Join(" | ", undone)}] and said {window.Status}");
+            Ui.Settle();
+        }
+        Assert.Equal(commands.Select(c => $"Undo {c}? It changes {Path.GetFileName(solution)}."), undone);
+        Assert.True(original.AsSpan().SequenceEqual(File.ReadAllBytes(solution)),
+            $"Undo of every change did not put the solution back as it began:\n{Read(solution, "every change undone")}");
         window.Close();
     }
 

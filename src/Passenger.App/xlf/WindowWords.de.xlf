@@ -1872,6 +1872,11 @@ Beschreibbar machen?</target>
         <target state="translated" state-qualifier="leveraged-mt">Projektmappenordner {name} hinzugefügt</target>
         <note>The status bar once New Solution Folder made one.</note>
       </trans-unit>
+      <trans-unit id="AddSolutionFolderCommand">
+        <source>New Solution Folder {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Neuer Projektmappenordner {name}</target>
+        <note>The name Undo gives New Solution Folder.</note>
+      </trans-unit>
       <trans-unit id="SolutionFolderRenamed">
         <source>Renamed solution folder {old} to {name}</source>
         <target state="translated" state-qualifier="leveraged-mt">Projektmappenordner {old} in {name} umbenannt</target>
@@ -1922,10 +1927,20 @@ Beschreibbar machen?</target>
         <target state="translated" state-qualifier="leveraged-mt">{name} aus {folder} entfernt</target>
         <note>The status bar once a file left a solution folder.</note>
       </trans-unit>
+      <trans-unit id="RemoveItemCommand">
+        <source>Remove Item {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Element {name} entfernen</target>
+        <note>The name Undo gives Remove on a file a solution folder lists.</note>
+      </trans-unit>
       <trans-unit id="AddExistingProjectCommand">
         <source>Add Existing Project {names}</source>
         <target state="translated" state-qualifier="leveraged-mt">Vorhandenes Projekt {names} hinzufügen</target>
         <note>The name Undo gives Add Existing Project.</note>
+      </trans-unit>
+      <trans-unit id="AddExistingItemCommand">
+        <source>Add Existing Item {names}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Vorhandenes Element {names} hinzufügen</target>
+        <note>The name Undo gives Add Existing Item.</note>
       </trans-unit>
       <trans-unit id="SolutionNotChanged">
         <source>{solution} could not be changed: {why}</source>

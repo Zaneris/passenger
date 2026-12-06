@@ -1872,6 +1872,11 @@ Torná-los graváveis?</target>
         <target state="translated" state-qualifier="leveraged-mt">Pasta de solução {name} adicionada</target>
         <note>The status bar once New Solution Folder made one.</note>
       </trans-unit>
+      <trans-unit id="AddSolutionFolderCommand">
+        <source>New Solution Folder {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nova Pasta de Solução {name}</target>
+        <note>The name Undo gives New Solution Folder.</note>
+      </trans-unit>
       <trans-unit id="SolutionFolderRenamed">
         <source>Renamed solution folder {old} to {name}</source>
         <target state="translated" state-qualifier="leveraged-mt">Pasta de solução {old} renomeada para {name}</target>
@@ -1922,10 +1927,20 @@ Torná-los graváveis?</target>
         <target state="translated" state-qualifier="leveraged-mt">{name} removido de {folder}</target>
         <note>The status bar once a file left a solution folder.</note>
       </trans-unit>
+      <trans-unit id="RemoveItemCommand">
+        <source>Remove Item {name}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Remover Item {name}</target>
+        <note>The name Undo gives Remove on a file a solution folder lists.</note>
+      </trans-unit>
       <trans-unit id="AddExistingProjectCommand">
         <source>Add Existing Project {names}</source>
         <target state="translated" state-qualifier="leveraged-mt">Adicionar Projeto Existente {names}</target>
         <note>The name Undo gives Add Existing Project.</note>
+      </trans-unit>
+      <trans-unit id="AddExistingItemCommand">
+        <source>Add Existing Item {names}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Adicionar Item Existente {names}</target>
+        <note>The name Undo gives Add Existing Item.</note>
       </trans-unit>
       <trans-unit id="SolutionNotChanged">
         <source>{solution} could not be changed: {why}</source>

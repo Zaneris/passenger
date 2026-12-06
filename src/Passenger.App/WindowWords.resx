@@ -1502,6 +1502,10 @@ Make them writable?</value>
     <value>Added solution folder {name}</value>
     <comment>The status bar once New Solution Folder made one.</comment>
   </data>
+  <data name="AddSolutionFolderCommand" xml:space="preserve">
+    <value>New Solution Folder {name}</value>
+    <comment>The name Undo gives New Solution Folder.</comment>
+  </data>
   <data name="SolutionFolderRenamed" xml:space="preserve">
     <value>Renamed solution folder {old} to {name}</value>
     <comment>The status bar once a solution folder was renamed.</comment>
@@ -1542,9 +1546,17 @@ Make them writable?</value>
     <value>Removed {name} from {folder}</value>
     <comment>The status bar once a file left a solution folder.</comment>
   </data>
+  <data name="RemoveItemCommand" xml:space="preserve">
+    <value>Remove Item {name}</value>
+    <comment>The name Undo gives Remove on a file a solution folder lists.</comment>
+  </data>
   <data name="AddExistingProjectCommand" xml:space="preserve">
     <value>Add Existing Project {names}</value>
     <comment>The name Undo gives Add Existing Project.</comment>
+  </data>
+  <data name="AddExistingItemCommand" xml:space="preserve">
+    <value>Add Existing Item {names}</value>
+    <comment>The name Undo gives Add Existing Item.</comment>
   </data>
   <data name="SolutionNotChanged" xml:space="preserve">
     <value>{solution} could not be changed: {why}</value>

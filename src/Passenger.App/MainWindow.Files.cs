@@ -528,7 +528,7 @@ public partial class MainWindow
         }
         // Its second question waits between its writes, so of the open files it takes only what it writes.
         using CommandHistory.Recording removing = Editors.Commands.RecordWrites(WindowWords.RemoveProjectCommand(name));
-        if (await EditSolutionAsync(file => SolutionEdits.RemoveProject(file, project), WindowWords.ProjectRemoved(name, solution.Name), [project], WindowWords.RemoveProjectCommand(name), removing) is { } problem)
+        if (await EditSolutionAsync(file => SolutionEdits.RemoveProject(file, project), WindowWords.ProjectRemoved(name, solution.Name), WindowWords.RemoveProjectCommand(name), [project], removing) is { } problem)
         {
             status.Text = WindowWords.ProjectNotRemoved(name, await removing.TakenBackAsync(problem));
             return false;
