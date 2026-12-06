@@ -1001,6 +1001,13 @@ public sealed class NuGetTests : IDisposable
             $"Lib's pinned [1.0.0] is shown as {ShownVersion(nuget, "Lib")}, {(nuget.Selected.IsVulnerable ? "marked" : "unmarked")}, not as the vulnerable 1.0.0");
         Assert.True(nuget.ChosenVersion == "1.0.1" && Labels(nuget, "Lib").SequenceEqual(["Update", "Remove"]),
             $"The window offers {nuget.ChosenVersion} as [{string.Join(", ", Labels(nuget, "Lib"))}], not 1.0.1, which fixes 1.0.0, as an Update");
+        // App's line, which installs it, stands in Lib's columns: its version where Lib's is, its Install where Lib's Update is.
+        Button install = Action(nuget, "App", "Install") ?? throw new Xunit.Sdk.XunitException("App's line offers no Install");
+        TextBlock appVersion = Line(nuget, "App")!.Children.OfType<TextBlock>().First();
+        TextBlock libVersion = Line(nuget, "Lib")!.Children.OfType<TextBlock>().First();
+        Assert.True(LeftOf(nuget, install) == LeftOf(nuget, Action(nuget, "Lib", "Update")!) && LeftOf(nuget, appVersion) == LeftOf(nuget, libVersion),
+            $"App's Install starts at {LeftOf(nuget, install)} and its version at {LeftOf(nuget, appVersion)}, Lib's Update at {LeftOf(nuget, Action(nuget, "Lib", "Update")!)} "
+            + $"and its version at {LeftOf(nuget, libVersion)}, so the project lines' versions and buttons stand in no one column");
 
         Choose(nuget, "1.0.0");
         Assert.True(Labels(nuget, "Lib").SequenceEqual(["Remove"]), $"The version Lib pins is offered as [{string.Join(", ", Labels(nuget, "Lib"))}]");
@@ -1714,11 +1721,14 @@ public sealed class NuGetTests : IDisposable
 
     /// <summary>The button of a label on a project's line.</summary>
     internal static Button? Action(NuGetView nuget, string project, string label) =>
-        Line(nuget, project)?.Children.OfType<Button>().FirstOrDefault(button => (string?)button.Content == label);
+        Line(nuget, project)?.GetLogicalDescendants().OfType<Button>().FirstOrDefault(button => (string?)button.Content == label);
 
-    /// <summary>The words on a project's line's buttons.</summary>
+    /// <summary>The words on a project's line's buttons, in their columns' order.</summary>
     private static IEnumerable<string> Labels(NuGetView nuget, string project) =>
-        Line(nuget, project)?.Children.OfType<Button>().Select(b => b.Content).OfType<string>() ?? [];
+        Line(nuget, project)?.GetLogicalDescendants().OfType<Button>().Select(b => b.Content).OfType<string>() ?? [];
+
+    /// <summary>Where a part of a project's line starts across the window.</summary>
+    private static double LeftOf(NuGetView nuget, Control part) => part.TranslatePoint(default, nuget)?.X ?? double.NaN;
 
     /// <summary>The version a project's line shows for the chosen package: the one in force there, or nothing.</summary>
     internal static string? ShownVersion(NuGetView nuget, string project) => Line(nuget, project)?.Children.OfType<TextBlock>().FirstOrDefault()?.Text;

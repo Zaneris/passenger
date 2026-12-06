@@ -963,7 +963,10 @@ public sealed partial class NuGetView : DockPanel
         }
         details.Children.Add(vulnerabilities);
         details.Children.Add(deprecated);
-        details.Children.Add(new StackPanel { Name = "projects", Spacing = Gaps.Tight, Margin = new Thickness(0, Gaps.Normal, 0, 0) });
+        StackPanel projects = new() { Name = "projects", Spacing = Gaps.Tight, Margin = new Thickness(0, Gaps.Normal, 0, 0) };
+        // Its lines' buttons share their columns' widths (Slot).
+        Grid.SetIsSharedSizeScope(projects, true);
+        details.Children.Add(projects);
         // Asked first, so the word on vulnerabilities and the projects' actions say the audit is still being read.
         Task chosen = Task.WhenAll(ChosenVulnerabilityAsync(row, vulnerabilities, cancel), ChosenDeprecationAsync(row, deprecated, cancel));
         ShowVulnerable(row, vulnerabilities);
@@ -1209,6 +1212,7 @@ public sealed partial class NuGetView : DockPanel
         panel.Children.Add(projectsHeader);
         IReadOnlyList<(ProjectModel Project, IReadOnlyList<InstalledVersion> At, IReadOnlyList<TransitiveUse> Brought)> listed = ProjectsListed(row, out int all);
         ShownWords.Set(projectCount, TextBlock.TextProperty, listed.Count == all ? null : ToolWindowWords.ProjectsShown(listed.Count, all));
+        List<(ProjectLabel Name, TextBlock Version, Panel Mark, Button? Fix, Button? Move, Button? Remove, List<Control> Tags)> lines = [];
         foreach ((ProjectModel project, IReadOnlyList<InstalledVersion> at, IReadOnlyList<TransitiveUse> brought) in listed)
         {
             bool has = at.Count > 0;
@@ -1216,7 +1220,7 @@ public sealed partial class NuGetView : DockPanel
             TransitiveUse? broughtVulnerable = brought.FirstOrDefault(b => Known.Of(row.Id, b.Version).Count > 0);
             (Words Shown, Words? Told) said = LineVersions(at, brought);
             Words? told = !has && brought.Count > 0 && ChosenVersion is { } putIn
-                ? said.Told is { } lines ? Clauses.Below(lines, ToolWindowWords.InstallReferencesDirectly(Words.Verbatim(putIn))) : ToolWindowWords.InstallReferencesDirectly(Words.Verbatim(putIn))
+                ? said.Told is { } toldLines ? Clauses.Below(toldLines, ToolWindowWords.InstallReferencesDirectly(Words.Verbatim(putIn))) : ToolWindowWords.InstallReferencesDirectly(Words.Verbatim(putIn))
                 : said.Told;
             TextBlock version = new() { [ShownWords.TextProperty] = said.Shown, Width = 110, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
             ShownWords.Set(version, ToolTip.TipProperty, told);
@@ -1246,19 +1250,15 @@ public sealed partial class NuGetView : DockPanel
             ProjectLabel name = new() { VerticalAlignment = VerticalAlignment.Center };
             name.Show(project);
             ToolFlow.SetFills(name, new ToolLayout.Fills(100, 220));
-            ToolFlow line = new()
-            {
-                Spacing = Gaps.Normal,
-                Children = { name, version, mark },
-            };
             // Beside the mark: the one click from a vulnerable version brought in to a reference of the project's own that fixes it.
-            if (TransitiveFix.Of(row.Id, brought, at, project.TargetFrameworks, Known, versions) is { } fix)
-            {
-                line.Children.Add(Action(ToolWindowWords.FixPackage, putsIn: true, () => FixAsync(project, fix), FixTip(fix, central: CentralPackages.PropsOf(project) is not null)));
-            }
+            Button? fixing = TransitiveFix.Of(row.Id, brought, at, project.TargetFrameworks, Known, versions) is { } fix
+                ? Action(ToolWindowWords.FixPackage, putsIn: true, () => FixAsync(project, fix), FixTip(fix, central: CentralPackages.PropsOf(project) is not null))
+                : null;
+            Button? moving = null;
+            Button? removing = null;
             if (!has)
             {
-                line.Children.Add(Action(ToolWindowWords.InstallPackage, putsIn: true, () => InstallAsync(project)));
+                moving = Action(ToolWindowWords.InstallPackage, putsIn: true, () => InstallAsync(project));
             }
             else
             {
@@ -1270,27 +1270,66 @@ public sealed partial class NuGetView : DockPanel
                         ? ToolWindowWords.MovesEveryFramework(Words.Verbatim(chosen), at.Where(v => v.Version is not null)
                             .Select(v => ToolWindowWords.FrameworkFrom(Words.Verbatim(v.Framework ?? string.Empty), Words.Verbatim(v.Version!))).Aggregate(Clauses.Beside))
                         : null;
-                    line.Children.Add(Action(Moved(move, chosen, at), putsIn: true, () => InstallAsync(project), every is null ? outside : outside is null ? every : Clauses.Below(every, outside)));
+                    moving = Action(Moved(move, chosen, at), putsIn: true, () => InstallAsync(project), every is null ? outside : outside is null ? every : Clauses.Below(every, outside));
                 }
-                line.Children.Add(Action(ToolWindowWords.RemovePackage, putsIn: false, () => RemoveAsync(project)));
+                removing = Action(ToolWindowWords.RemovePackage, putsIn: false, () => RemoveAsync(project));
             }
-            // After the buttons, so they stand in one column whichever lines have the tags.
+            List<Control> tags = [];
             if (brought.Count > 0)
             {
                 Border tag = Tagged(ToolWindowWords.TransitiveTag);
                 tag.Margin = new Thickness(0);
                 ShownWords.Set(tag, ToolTip.TipProperty, told);
-                line.Children.Add(tag);
+                tags.Add(tag);
             }
             if (DeprecatedOf(row.Id, at.Select(v => v.Version).OfType<string>().Concat(brought.Select(b => b.Version))) is { } deprecated)
             {
                 Border tag = Tagged(ToolWindowWords.DeprecatedTag);
                 tag.Margin = new Thickness(0);
                 ShownWords.Set(tag, ToolTip.TipProperty, DeprecationTip(deprecated.Version, deprecated.Said));
-                line.Children.Add(tag);
+                tags.Add(tag);
             }
+            lines.Add((name, version, mark, fixing, moving, removing, tags));
+        }
+        // Each kind of button in a column of its own (Slot), a kind no line has taking no room, the tags after them.
+        bool fixes = lines.Any(l => l.Fix is not null);
+        bool moves = lines.Any(l => l.Move is not null);
+        bool removes = lines.Any(l => l.Remove is not null);
+        foreach ((ProjectLabel name, TextBlock version, Panel mark, Button? fix, Button? move, Button? remove, List<Control> tags) in lines)
+        {
+            ToolFlow line = new() { Spacing = Gaps.Normal, Children = { name, version, mark } };
+            if (fixes)
+            {
+                line.Children.Add(Slot(FixColumn, fix));
+            }
+            if (moves)
+            {
+                line.Children.Add(Slot(MoveColumn, move));
+            }
+            if (removes)
+            {
+                line.Children.Add(Slot(RemoveColumn, remove));
+            }
+            line.Children.AddRange(tags);
             panel.Children.Add(line);
         }
+    }
+
+    private const string FixColumn = "NuGetFix";
+    private const string MoveColumn = "NuGetMove";
+    private const string RemoveColumn = "NuGetRemove";
+
+    /// <summary>A project line's place for one kind of button, as wide as that kind's widest on the chosen package's lines
+    /// (their shared size group), empty where the line has none of it.</summary>
+    private static Grid Slot(string column, Button? button)
+    {
+        Grid slot = new() { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = column } }, VerticalAlignment = VerticalAlignment.Center };
+        if (button is not null)
+        {
+            button.HorizontalAlignment = HorizontalAlignment.Left;
+            slot.Children.Add(button);
+        }
+        return slot;
     }
 
     /// <summary>What a project's button for the chosen version says: Update or Downgrade, a downgrade naming the frameworks
