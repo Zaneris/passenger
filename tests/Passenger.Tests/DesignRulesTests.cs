@@ -37,7 +37,7 @@ public sealed class DesignRulesTests
 
     /// <summary>Each line of src's C# under a folder starting with one of <paramref name="under"/>, but in <paramref name="homes"/>,
     /// matching <paramref name="pattern"/>, comments passed over.</summary>
-    private static List<string> Named(string pattern, string[] under, string[] homes)
+    internal static List<string> Named(string pattern, string[] under, string[] homes)
     {
         string root = Debuggees.Root;
         List<string> found = [];
