@@ -430,7 +430,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             + "    return a + b;\n}\nvoid Fail() => throw new InvalidOperationException(\"no\");\nvoid Show(Pair pair) => Console.WriteLine(pair);\nint total = 0;\n"
             + "for (int i = 1; i <= 4; i++) { total += Price(i); }\nConsole.WriteLine($\"total {total}\"); for (int n = 1; n <= 2; n++) { await CostAsync(new Pair(n, 2)); } try { Fail(); } catch (InvalidOperationException) { throw; }\n"
             + "int Price(int quantity) => quantity * 10 - Discount(quantity);\nint Discount(int quantity) => quantity >= 3 ? quantity : 0;\n"
-            + "async Task<decimal> CostAsync(Pair pair) { await Task.Delay(5); return pair.A * 1.5m; }\nrecord Pair(int A, int B);\n");
+            + "async Task<decimal> CostAsync(Pair pair) { long began = System.Diagnostics.Stopwatch.GetTimestamp(); await Task.Delay(5); "
+            + "Console.WriteLine($\"waited {System.Diagnostics.Stopwatch.GetElapsedTime(began).Ticks}\"); return pair.A * 1.5m; }\nrecord Pair(int A, int B);\n");
         MainWindow window = Open();
         window.Debugger.Breakpoints.Toggle(Program, 1);
         // Nothing turned on: a fresh state's settings record every program debugged.
@@ -863,10 +864,16 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Click(view.TimelineViews[TimelineShows.Calls]);
         Ui.WaitFor(() => Calls().Count == 2 && Calls()[0].Moment.Said.Format.StartsWith("CostAsync(", StringComparison.Ordinal),
             () => $"This Method to list CostAsync's two calls, where it lists {string.Join(", ", Calls().Select(c => c.Moment.Said.Format))}");
+        // Each call's time, what it ran and what the debugger held, spans the await it measured itself, however long the system's timer let it wait.
+        double[] Waited() => [.. System.Text.RegularExpressions.Regex.Matches(window.BottomPanel.Debug.Console.Document.Snapshot.ToString(), @"waited (\d+)")
+            .Select(m => TimeSpan.FromTicks(long.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)).TotalMilliseconds)];
+        Ui.WaitFor(() => Waited().Length == 2, () => $"CostAsync's two calls to print how long each waited, where the console says {window.BottomPanel.Debug.Console.Document.Snapshot}");
+        double[] waited = Waited();
         Assert.True((string.Join(" | ", Calls().Select(c => c.Values.Single())), string.Join(" ", Calls().Select(c => c.Result)), string.Join(" ", Calls().Select(c => c.Ended)))
-            == ("Pair { A = 1, B = 2 } | Pair { A = 2, B = 2 }", "1.5 3.0", "returned returned") && Calls().All(c => c.Milliseconds >= 4),
-            $"CostAsync's calls read {string.Join(" | ", Calls().Select(c => $"{c.Values.Single()} returned {c.Result} ({c.Ended} after {c.Milliseconds} ms)"))}, where each "
-            + "was given a Pair, returned A times 1.5 and ran past its 5 ms await");
+            == ("Pair { A = 1, B = 2 } | Pair { A = 2, B = 2 }", "1.5 3.0", "returned returned") && waited.Length == 2
+            && Calls().Zip(waited).All(c => c.First.Milliseconds + c.First.Held >= c.Second - 0.001 && c.Second > 0),
+            $"CostAsync's calls read {string.Join(" | ", Calls().Select(c => $"{c.Values.Single()} returned {c.Result} ({c.Ended} after {c.Milliseconds} ms, {c.Held} ms held)"))}, "
+            + $"where each was given a Pair, returned A times 1.5 and ran past its await, which took {string.Join(" and ", waited)} ms by the program's own clock");
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Ended, "the program to run to its end");
         // Once the program has ended, its Timeline lists nothing, and Show Timeline brings the Debugger tab saying once that nothing is debugged.
