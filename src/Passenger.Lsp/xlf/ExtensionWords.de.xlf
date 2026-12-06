@@ -422,6 +422,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Code</target>
         <note>What uses a member, where it is in no type or member.</note>
       </trans-unit>
+      <trans-unit id="TopLevelStatements">
+        <source>{type} (top-level statements)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} (Anweisungen der obersten Ebene)</target>
+        <note>Code that uses a member, where it is a program's top-level statements, as the Debug window's frames name them; {type} the class the compiler puts them in, as written (Program).</note>
+      </trans-unit>
       <trans-unit id="Apart">
         <source>{first}; {rest}</source>
         <target state="translated" state-qualifier="leveraged-mt">{first}; {rest}</target>

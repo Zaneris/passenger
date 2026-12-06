@@ -245,6 +245,8 @@ public static class Wordings
     /// <summary>Code that is in no type or member, as a use names what it is in.</summary>
     public static Wording SomeCode => Of("code", nameof(SomeCode));
 
+    public static Wording TopLevelStatements(string type) => Of($"{type} (top-level statements)", nameof(TopLevelStatements), Text("type", type));
+
     /// <summary>Uses one after the other, apart by semicolons.</summary>
     public static Wording Apart(IReadOnlyList<Wording> uses) =>
         uses.Count == 1 ? uses[0] : Of($"{uses[0].English}; {Apart(uses.Skip(1).ToList()).English}", nameof(Apart), Said("first", uses[0]), Said("rest", Apart(uses.Skip(1).ToList())));

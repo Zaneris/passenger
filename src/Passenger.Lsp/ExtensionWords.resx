@@ -348,6 +348,10 @@
     <value>code</value>
     <comment>What uses a member, where it is in no type or member.</comment>
   </data>
+  <data name="TopLevelStatements" xml:space="preserve">
+    <value>{type} (top-level statements)</value>
+    <comment>Code that uses a member, where it is a program's top-level statements, as the Debug window's frames name them; {type} the class the compiler puts them in, as written (Program).</comment>
+  </data>
   <data name="Apart" xml:space="preserve">
     <value>{first}; {rest}</value>
     <comment>Uses one after the other; {first} the first, {rest} the rest.</comment>

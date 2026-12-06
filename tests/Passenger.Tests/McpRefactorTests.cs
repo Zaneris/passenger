@@ -597,17 +597,20 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>Push Members Down of a member the base's own code still calls, one a class not chosen calls as its own, or one
-    /// reached through the base's type, is refused naming each use, nothing changed; members nothing left behind uses go,
-    /// the chosen class's override of one becoming its own virtual member, and the project builds.</summary>
+    /// reached through the base's type (in top-level statements too, named as the Debug window names them), is refused
+    /// naming each use, nothing changed; members nothing left behind uses go, the chosen class's override of one becoming
+    /// its own virtual member, and the project builds.</summary>
     private async Task An_agent_pushing_down_a_member_still_used_where_it_would_be_gone_finds_it_refused()
     {
         await TakeFolderAsync();
         const string Shape = "namespace Shop;\n\npublic class Shape\n{\n    public virtual string Describe() => \"shape\";\n\n    public string Summary() => Describe() + \"!\";\n\n"
-            + "    public string Label() => \"label\";\n\n    public int Corners() => 0;\n\n    public virtual int Sides() => 0;\n\n    public string Badge() => \"badge\";\n}\n";
+            + "    public string Label() => \"label\";\n\n    public int Corners() => 0;\n\n    public virtual int Sides() => 0;\n\n    public string Badge() => \"badge\";\n\n"
+            + "    public string Name() => \"shape\";\n}\n";
         const string Square = "namespace Shop;\n\npublic class Square : Shape\n{\n    public override string Describe() => \"square\";\n\n    public override int Sides() => 4;\n\n"
             + "    public string Tag() => Badge() + Sides();\n}\n";
         const string Circle = "namespace Shop;\n\npublic class Circle : Shape\n{\n    public string Show(Shape other) => Label() + other.Corners();\n}\n";
-        Shop(("Shape.cs", Shape), ("Square.cs", Square), ("Circle.cs", Circle));
+        const string Program = "Console.WriteLine(new Shop.Shape().Name());\n";
+        Shop(("Shape.cs", Shape), ("Square.cs", Square), ("Circle.cs", Circle), ("Program.cs", Program));
         await using McpClient client = await Start(["--mcp", Folder]);
 
         foreach ((string member, string said) in new[]
@@ -615,6 +618,7 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
             ("Describe", "'Describe' would be gone from code still using it: Shape.Summary in Shape.cs, through 'Shape'"),
             ("Label", "'Label' would be gone from code still using it: Circle.Show in Circle.cs, through 'Circle': push it down to 'Circle' too"),
             ("Corners", "'Corners' would be gone from code still using it: Circle.Show in Circle.cs, through 'Shape'"),
+            ("Name", "'Name' would be gone from code still using it: Program (top-level statements) in Program.cs, through 'Shape'"),
         })
         {
             CallToolResult refused = await Result(client, McpTools.Refactor, Place("push_members_down", "Shape.cs", Shape, "class Sha", new { targets = new[] { "Square" }, members = new[] { member } }));
