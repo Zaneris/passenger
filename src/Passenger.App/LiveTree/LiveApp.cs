@@ -187,6 +187,10 @@ public sealed class LiveApp : ILiveTreeSource, IDisposable
     /// inspector watches them; null for one of those.</summary>
     public Words? WhyNotWatched => Kind is LiveAppKind.Avalonia or LiveAppKind.Wpf ? null : LiveTreeWords.BreakWatchesApps;
 
+    /// <summary>Why Select Element points at none of its elements: a WinUI app's inspector draws nothing over its windows, so
+    /// its elements are chosen in the tree; null for every other app.</summary>
+    public Words? WhyNotPicked => Kind == LiveAppKind.WinUI ? LiveTreeWords.SelectElementNotWinUI : null;
+
     /// <summary>The plan as it is launched: the inspector among its startup hooks, and the socket to connect to; none for
     /// Passenger's own windows (<see cref="Own"/>).</summary>
     public LaunchPlan? Plan { get; }

@@ -317,6 +317,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Interrompi quando il valore cambia controlla le proprietà di un’app Avalonia o WPF</target>
         <note>The Live Visual Tree window: why Break When Value Changes is greyed for a Godot game, or a .NET MAUI, WinUI or Windows Forms app.</note>
       </trans-unit>
+      <trans-unit id="SelectElementNotWinUI">
+        <source>Select Element is not available for a WinUI app: choose its elements in the tree</source>
+        <target state="translated" state-qualifier="leveraged-mt">Seleziona elemento non è disponibile per un’app WinUI: scegline gli elementi nell’albero</target>
+        <note>The Live Visual Tree window: why Select Element is greyed for a WinUI app, whose windows nothing is drawn over.</note>
+      </trans-unit>
       <trans-unit id="BreakNeedsDebugger">
         <source>Break When Value Changes needs the app debugged</source>
         <target state="translated" state-qualifier="leveraged-mt">Interrompi quando il valore cambia richiede l’app sottoposta a debug</target>
@@ -353,8 +358,8 @@
         <note>The Live Visual Tree window: the details pane of a game engine's scene (a Godot game's, a Unity Editor's Play mode) while no node is chosen.</note>
       </trans-unit>
       <trans-unit id="NothingShown">
-        <source>Debug an Avalonia, WPF or WinUI app to see its windows and controls here, or run a Godot game to see its nodes.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Esegui il debug di un’app Avalonia, WPF o WinUI per vederne qui le finestre e i controlli, oppure esegui un gioco Godot per vederne i nodi.</target>
+        <source>Debug an Avalonia, WPF, WinUI, .NET MAUI or Windows Forms app to see its windows and controls here, or run a Godot game or play the Unity Editor linked here to see its scene.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Esegui il debug di un’app Avalonia, WPF, WinUI, .NET MAUI o Windows Forms per vederne qui le finestre e i controlli, oppure esegui un gioco Godot o porta in modalità Play l’editor di Unity collegato qui per vederne la scena.</target>
         <note>The Live Visual Tree window: what it says while it follows no app.</note>
       </trans-unit>
       <trans-unit id="WaitingForMonitors">
@@ -458,8 +463,8 @@
         <note>The Live Visual Tree window: the note over the tree while the app is paused in the debugger.</note>
       </trans-unit>
       <trans-unit id="NothingDebugged">
-        <source>No Avalonia, WPF or WinUI app is being debugged, nor a Godot game running</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nessuna app Avalonia, WPF o WinUI in debug e nessun gioco Godot in esecuzione</target>
+        <source>No Avalonia, WPF, WinUI, .NET MAUI or Windows Forms app is being debugged, nor a Godot game or the Unity Editor's Play mode running</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nessuna app Avalonia, WPF, WinUI, .NET MAUI o Windows Forms in debug, e nessun gioco Godot né modalità Play dell’editor di Unity in esecuzione</target>
         <note>The Live Visual Tree window: why it cannot ask an app.</note>
       </trans-unit>
       <trans-unit id="NoWindowsYet">

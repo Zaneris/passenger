@@ -134,6 +134,8 @@ public sealed class WinUITests : IClassFixture<WinUITests.Gallery>
             ModelContextProtocol.McpException unwatched = Assert.Throws<ModelContextProtocol.McpException>(
                 () => Ui.Await(agent.SetBreakpoint(control: "#Go", property: "Content"), "an agent's property breakpoint"));
             Assert.Equal(LiveTreeWords.BreakWatchesApps.English, unwatched.Message);
+            // Select Element points at no WinUI element, its inspector drawing nothing over the app: greyed, saying why in the window's words.
+            Assert.Equal(LiveTreeWords.SelectElementNotWinUI.English, window.Actions.WhyNot(AppActions.SelectElement, window.Actions.Context())?.English);
             // XAML Binding Errors stops the app where the click moves the caption's DataContext to a person, which lacks Greting.
             BreakpointStore breakpoints = window.Debugger.Breakpoints;
             breakpoints.Update(breakpoints.BindingErrors, enabled: true, suspend: true, null, null, null);

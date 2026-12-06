@@ -84,7 +84,7 @@ public sealed partial class LiveTreeController
         window.HalfDragged += (_, share) => KeepSplit(share);
         parts.Actions.Add(new IdeAction(AppActions.SelectElement, ActionTitles.SelectElement, ActionGroups.Debug, context => IdeErrors.Observe(PickAsync(!picking)))
         {
-            WhyNot = _ => WhyNotAsk() ?? (app as ILiveGame)?.EditorHolds,
+            WhyNot = _ => WhyNotPick(),
         });
         parts.Actions.Add(new IdeAction(AppActions.LiveTreeRefresh, ActionTitles.LiveTreeRefresh, ActionGroups.Debug, context => IdeErrors.Observe(RefreshAsync()))
         {
@@ -1234,12 +1234,16 @@ public sealed partial class LiveTreeController
         }
     }
 
+    /// <summary>Why Select Element cannot point at the app's elements: none to ask, a game's editor holding it, or an app whose
+    /// inspector picks none (<see cref="LiveApp.WhyNotPicked"/>).</summary>
+    private Words? WhyNotPick() => WhyNotAsk() ?? (app as ILiveGame)?.EditorHolds ?? (app as LiveApp)?.WhyNotPicked;
+
     /// <summary>Select Element on or off in the app; the status bar says what to do, or why it cannot.</summary>
     public async Task PickAsync(bool on)
     {
         UiThread.Check();
         Picking(on);
-        if (WhyNotAsk() is { } why)
+        if (WhyNotPick() is { } why)
         {
             Picking(false);
             parts.Refuse(LiveTreeWords.Titled(ActionTitles.SelectElement, why));
