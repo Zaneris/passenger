@@ -364,7 +364,7 @@
       </trans-unit>
       <trans-unit id="PropertyNotChosen">
         <source>At least one property must be selected</source>
-        <target state="translated" state-qualifier="leveraged-mt">È necessario selezionare almeno una proprietà</target>
+        <target state="translated" state-qualifier="leveraged-mt">Seleziona almeno una proprietà</target>
         <note>Why Extract XAML Style cannot go on: none of the element's properties is checked.</note>
       </trans-unit>
     </body>
