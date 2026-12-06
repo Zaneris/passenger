@@ -19,15 +19,11 @@ namespace Passenger.App.Xaml;
 /// the last frame kept, and starts again as it is shown. A UI-thread object.</summary>
 public sealed class XamlPreview : Editors.IRestingView, IDisposable
 {
-    /// <summary>How long an update waits for the previewer's answer before what it held is let go.</summary>
-    private static readonly TimeSpan Answer = TimeSpan.FromSeconds(60);
-
     private readonly XamlDocument document;
-    private IPreviewHost? host;
-    private IDisposable? waiting;
 
-    /// <summary>Ends the wait of the hold under way (<see cref="Hold"/>) as it is let go.</summary>
-    private CancellationTokenSource? answered;
+    /// <summary>The window's waits held while the previewer draws what it was sent.</summary>
+    private readonly AnswerHold drawing = new();
+    private IPreviewHost? host;
     private bool disposed;
 
     /// <summary>Counts starts, so one overtaken by another (a build finishing while it copied) lets its previewer go.</summary>
@@ -496,33 +492,9 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
     internal void Tell() => Changed?.Invoke(this, EventArgs.Empty);
 
     /// <summary>Holds screenshots and tests for the previewer's answer to what was just sent, a while at most.</summary>
-    internal void Hold()
-    {
-        if (waiting is not null)
-        {
-            return;
-        }
-        IDisposable held = BackgroundWork.Scope();
-        waiting = held;
-        answered = new CancellationTokenSource();
-        IdeErrors.Observe(Task.Delay(Answer, answered.Token).ContinueWith(_ => UiThread.Post(() =>
-        {
-            if (waiting == held)
-            {
-                Let();
-            }
-        }), TaskScheduler.Default));
-    }
+    internal void Hold() => drawing.Hold();
 
-    internal void Let()
-    {
-        // The hold's clock goes with it: its callback would keep the preview, its document and its window until it fired.
-        answered?.Cancel();
-        answered?.Dispose();
-        answered = null;
-        waiting?.Dispose();
-        waiting = null;
-    }
+    internal void Let() => drawing.Let();
 
     /// <summary>The file's path in its project's assembly, as Avalonia's previewer reads it (<c>/Views/MainWindow.axaml</c>).</summary>
     internal string ProjectPath() => "/" + XamlProject.PathIn(document.Loading.Folder, document.Document.Path);

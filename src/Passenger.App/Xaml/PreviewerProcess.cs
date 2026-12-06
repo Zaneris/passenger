@@ -147,3 +147,45 @@ internal sealed class PreviewerLog(string previewer)
 /// <summary>How a previewer ended: its exit code as the pane says it, the exception it ended on, else its last line, and the
 /// exception alone, where it ended on one.</summary>
 internal sealed record PreviewerEnd(Words Exit, Words Last, string? Thrown);
+
+/// <summary>The window's background work held while a previewer draws what it was sent, so screenshots and tests wait for its
+/// answer, let go of as the answer comes or a minute later at most. A UI-thread object.</summary>
+internal sealed class AnswerHold
+{
+    /// <summary>How long a hold waits for the previewer's answer before it is let go.</summary>
+    private static readonly TimeSpan Answer = TimeSpan.FromSeconds(60);
+
+    private IDisposable? waiting;
+
+    /// <summary>Ends the wait of the hold under way as it is let go.</summary>
+    private CancellationTokenSource? answered;
+
+    /// <summary>Held from now, unless held already.</summary>
+    public void Hold()
+    {
+        if (waiting is not null)
+        {
+            return;
+        }
+        IDisposable held = BackgroundWork.Scope();
+        waiting = held;
+        answered = new CancellationTokenSource();
+        IdeErrors.Observe(Task.Delay(Answer, answered.Token).ContinueWith(_ => UiThread.Post(() =>
+        {
+            if (waiting == held)
+            {
+                Let();
+            }
+        }), TaskScheduler.Default));
+    }
+
+    public void Let()
+    {
+        // The hold's clock goes with it: its callback would keep the hold, and what holds it, until it fired.
+        answered?.Cancel();
+        answered?.Dispose();
+        answered = null;
+        waiting?.Dispose();
+        waiting = null;
+    }
+}

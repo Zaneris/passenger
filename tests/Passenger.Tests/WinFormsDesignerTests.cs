@@ -908,12 +908,49 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
     private void A_hand_edit_of_the_designer_code_is_drawn_and_what_it_cannot_draw_is_said_at_its_line()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        List<int> designers = [];
+        void OnStarted(object? sender, ChildStart start)
+        {
+            if (start.Command.Contains("Passenger.WinFormsDesigner", StringComparison.Ordinal))
+            {
+                lock (designers)
+                {
+                    designers.Add(start.ProcessId);
+                }
+            }
+        }
+        int[] Designers()
+        {
+            lock (designers)
+            {
+                return [.. designers];
+            }
+        }
+        ChildProcesses.Started += OnStarted;
+        try
+        {
+            A_hand_edit_is_drawn_said_at_its_line_and_drawn_again_by_a_new_designer_once_its_designer_ends(Designers);
+        }
+        finally
+        {
+            ChildProcesses.Started -= OnStarted;
+        }
+    }
+
+    /// <summary>A hand edit drawn by the time the window settles, the designer's answer holding its waits as a XAML previewer's
+    /// does; what it cannot make of a statement said at its line, in the person's language; and a designer that ends by itself
+    /// (a crash, here killed) let go of, the pane saying how and passenger.log keeping it as a previewer's end, the next edit
+    /// starting another, which draws it.</summary>
+    private void A_hand_edit_is_drawn_said_at_its_line_and_drawn_again_by_a_new_designer_once_its_designer_ends(Func<int[]> designers)
+    {
         MainWindow window = app.Open(app.PathOf("MainForm.Designer.cs"), languageServer: false);
         Ui.Click(Layout(window.EditorArea.ActiveGroup, AppActions.FormCodeAndDesign));
         FormDesignPane pane = Drawn(window);
         CodeEditor editor = window.EditorArea.CodeEditor;
         Replace(editor, "Count.Location = new Point(12, 36);", "Count.Location = new Point(40, 36);");
-        Ui.WaitFor(() => Component(pane, "Count").X == 40, $"the design to draw the button where the code now puts it, not at {Component(pane, "Count").X}", TimeSpan.FromSeconds(30));
+        Ui.Settle();
+        Assert.True(Component(pane, "Count").X == 40,
+            $"Once the window settled after the edit the design drew the button at {Component(pane, "Count").X}, not 40 where the code now puts it: a screenshot then shows the design before the edit");
         Replace(editor, "Count.Name = \"Count\";", "Count.Name = \"Count\";\n        Count.Nonsense = 3;");
         int line = Array.FindIndex(editor.Document.Snapshot.ToString().Split('\n'), l => l.Contains("Count.Nonsense", StringComparison.Ordinal)) + 1;
         Ui.WaitFor(() => pane.Design.Notes.Any(n => n.English.StartsWith($"Line {line}: ", StringComparison.Ordinal) && n.English.Contains("Nonsense", StringComparison.Ordinal)),
@@ -936,6 +973,19 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         {
             UiLanguage.Put(UiLanguage.English);
         }
+
+        int[] started = designers();
+        Assert.True(started.Length > 0, "No designer was heard starting for the form drawn");
+        OwnProcess.Of(started[^1]).Kill(alone: true);
+        Ui.WaitFor(() => pane.Design.Status.English.StartsWith("The designer ended with ", StringComparison.Ordinal), () => $"the pane saying the designer ended, not \"{pane.Design.Status}\"");
+        Assert.False(pane.Design.Running, "The design kept the designer that ended as its own");
+        IdeErrors.Flush();
+        string? logged = Ui.Shared(IdeErrors.LogPath).Split('\n').LastOrDefault(l => l.Contains("The Windows Forms designer of MainForm.cs ended with ", StringComparison.Ordinal));
+        Assert.True(logged is not null, "passenger.log has nothing of the designer's end, as it has of a XAML previewer's");
+        Replace(editor, "Count.Location = new Point(40, 36);", "Count.Location = new Point(52, 36);");
+        Ui.WaitFor(() => designers().Length > started.Length, () => $"a new designer started by the edit after the last ended (the pane says \"{pane.Design.Status}\")", TimeSpan.FromSeconds(30));
+        Ui.WaitFor(() => pane.Design.Frame is not null && Component(pane, "Count").X == 52, () => $"the new designer to draw the button where the edit put it (the pane says \"{pane.Design.Status}\")", TimeSpan.FromMinutes(2));
+        Assert.True(pane.Design.Running, $"The new designer is not running: the pane says \"{pane.Design.Status}\"");
         window.Close();
     }
 
