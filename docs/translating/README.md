@@ -106,7 +106,9 @@ Every value is a message as ICU's MessageFormat writes it (`src/Passenger.Core/M
 - **Plurals** choose by the language's CLDR categories, not English's: `{count, plural, one {# file} other {# files}}`,
   `#` the count written in the language's digits. Write each category your language has (its glossary's "Plurals"),
   `other` always, and keep every exact case the English has (`=0 {No file found}`), as it says something no category
-  does. Never a category your language lacks (`few` in German).
+  does. Never a category your language lacks (`few` in German). Where the English's `other` says the count (`#`), so
+  does yours: a language of `other` alone writes an English `one` naming the one thing as `=1`
+  (`{count, plural, =1 {{name}} other {これら # 個のファイル}}`), which `just xlf check` holds.
 - **Selects** choose by a value from the code: `{kind, select, file {The file moved} folder {The folder moved} other
   {It moved}}`. The keys (`file`, `folder`, `other`, `mac`, `true`) are the code's: never translate them; translate each
   case's words, and keep every case.

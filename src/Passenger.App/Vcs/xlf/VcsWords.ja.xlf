@@ -2771,7 +2771,7 @@ Click to compare {branch} with {upstream} in the Git window</source>
       </trans-unit>
       <trans-unit id="UncommittedAsked">
         <source>Your changes to {count, plural, one {{name}} other {these # files}} are not committed. Bring them to {to}, stash them, or discard them?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {{name}}} への変更はコミットされていません。{to} に持ち越しますか、スタッシュしますか、それとも破棄しますか?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =1 {{name}} other {これら # 個のファイル}} への変更はコミットされていません。{to} に持ち越しますか、スタッシュしますか、それとも破棄しますか?</target>
         <note>A checkout's question of uncommitted changes: {name} is the one file's name; {to} the branch checked out.</note>
       </trans-unit>
       <trans-unit id="CannotBringSentence">
@@ -2786,7 +2786,7 @@ Click to compare {branch} with {upstream} in the Git window</source>
       </trans-unit>
       <trans-unit id="DiscardAsked">
         <source>Discard the changes to {count, plural, one {{name}} other {these # files}} and check out {to}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {{name}}} への変更を破棄して {to} をチェックアウトしますか?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =1 {{name}} other {これら # 個のファイル}} への変更を破棄して {to} をチェックアウトしますか?</target>
         <note>The question before a checkout discards uncommitted changes: {name} is the one file's name; {to} the branch checked out.</note>
       </trans-unit>
       <trans-unit id="DiscardAnswerDo">
@@ -3336,7 +3336,7 @@ Click to compare {branch} with {upstream} in the Git window</source>
       </trans-unit>
       <trans-unit id="RollbackAsked">
         <source>Roll back the changes to {count, plural, one {{name}} other {these # files}}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {{name}}} への変更をロールバックしますか?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =1 {{name}} other {これら # 個のファイル}} への変更をロールバックしますか?</target>
         <note>Rollback's question: {name} is the one file's name.</note>
       </trans-unit>
       <trans-unit id="RollbackAnswer">
