@@ -1133,12 +1133,12 @@
       </trans-unit>
       <trans-unit id="NoToolsFor">
         <source>{container}'s image is for {architecture}, for which Passenger has no container tools</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’immagine di {container} è per {architecture}, per cui Passenger non ha strumenti per container</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’immagine di {container} è per {architecture}, per cui Passenger non ha strumenti per contenitori</target>
         <note>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {architecture} the image's processor (arm/v7).</note>
       </trans-unit>
       <trans-unit id="ProcessorUnsaid">
         <source>The container engine did not say its processor: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il motore dei container non ha indicato il suo processore: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il motore dei contenitori non ha indicato il suo processore: {why}</target>
         <note>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {why} what the engine said, a sentence.</note>
       </trans-unit>
       <trans-unit id="NoImageNamed">
@@ -1148,12 +1148,12 @@
       </trans-unit>
       <trans-unit id="ContainerSystemUnread">
         <source>Could not read the system of container {container}: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Impossibile leggere il sistema del container {container}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Impossibile leggere il sistema del contenitore {container}: {why}</target>
         <note>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {why} why, a sentence.</note>
       </trans-unit>
       <trans-unit id="PathUnanswered">
         <source>Container {container} did not say within {limit} whether it has {path}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il container {container} non ha indicato entro {limit} se contiene {path}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il contenitore {container} non ha indicato entro {limit} se contiene {path}</target>
         <note>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {limit} how long Passenger waited; {path} a path in the container.</note>
       </trans-unit>
       <trans-unit id="ImageSystemUnread">
@@ -1163,17 +1163,17 @@
       </trans-unit>
       <trans-unit id="ToolsMismatch">
         <source>Passenger's container tools at {folder} are version {other}, and this Passenger is {version}: they were not used (just container-tools {name} makes this version's)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gli strumenti per container di Passenger in {folder} sono alla versione {other}, e questo Passenger è {version}: non sono stati usati (just container-tools {name} crea quelli di questa versione)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Gli strumenti per contenitori di Passenger in {folder} sono alla versione {other}, e questo Passenger è {version}: non sono stati usati (just container-tools {name} crea quelli di questa versione)</target>
         <note>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {folder} their folder; {other} and {version} versions; just container-tools {name} a command, as written.</note>
       </trans-unit>
       <trans-unit id="ToolsNotCopied">
         <source>Could not copy Passenger's container tools into {container}: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Impossibile copiare gli strumenti per container di Passenger in {container}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Impossibile copiare gli strumenti per contenitori di Passenger in {container}: {why}</target>
         <note>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {why} why, a sentence.</note>
       </trans-unit>
       <trans-unit id="ToolsDidNotRun">
         <source>Passenger's container tools copied into {container} did not run: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gli strumenti per container di Passenger copiati in {container} non sono stati eseguiti: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Gli strumenti per contenitori di Passenger copiati in {container} non sono stati eseguiti: {why}</target>
         <note>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {why} why, a sentence.</note>
       </trans-unit>
       <trans-unit id="ProgramsTooMany">
@@ -1198,7 +1198,7 @@
       </trans-unit>
       <trans-unit id="ProgramNotStarted">
         <source>no .NET program running {assembly} started in its container {container} within a minute</source>
-        <target state="translated" state-qualifier="leveraged-mt">nessun programma .NET che esegue {assembly} è stato avviato nel suo container {container} entro un minuto</target>
+        <target state="translated" state-qualifier="leveraged-mt">nessun programma .NET che esegue {assembly} è stato avviato nel suo contenitore {container} entro un minuto</target>
         <note>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {assembly} the program's assembly; a clause said after a colon.</note>
       </trans-unit>
       <trans-unit id="ProgramGone">

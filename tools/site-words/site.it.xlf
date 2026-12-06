@@ -74,7 +74,7 @@
       </trans-unit>
       <trans-unit id="1beb9fc55508">
         <source>Debugging and profiling .NET services in Docker Compose and Dockerfile containers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Debug e profilazione di servizi .NET in container Docker Compose e Dockerfile</target>
+        <target state="translated" state-qualifier="leveraged-mt">Debug e profilazione di servizi .NET in contenitori Docker Compose e Dockerfile</target>
         <note>index: JSON-LD featureList 12</note>
       </trans-unit>
       <trans-unit id="e53ddb2f7ee3">
@@ -189,7 +189,7 @@
       </trans-unit>
       <trans-unit id="8233330a07a3">
         <source>Step back through a debug session to what led to the bug, see which code a stop won't run, change the code while it runs, on your machine or a phone, see where the time and memory go, query and edit your databases, and design your windows as you type. Your coding agent can use all of it too.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Torna indietro in una sessione di debug fino a ciò che ha causato il bug, e guarda quale codice una sosta non eseguirà. Modifica il codice mentre gira, sul tuo computer o su un telefono. Scopri dove vanno tempo e memoria, interroga e modifica i tuoi database e progetta le finestre mentre scrivi. Anche il tuo agente di programmazione può usare tutto questo.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Torna indietro in una sessione di debug fino a ciò che ha causato il bug, e guarda quale codice un arresto non eseguirà. Modifica il codice mentre gira, sul tuo computer o su un telefono. Scopri dove vanno tempo e memoria, interroga e modifica i tuoi database e progetta le finestre mentre scrivi. Anche il tuo agente di programmazione può usare tutto questo.</target>
         <note>index: p 1</note>
       </trans-unit>
       <trans-unit id="11506c59ef23">
@@ -209,7 +209,7 @@
       </trans-unit>
       <trans-unit id="aa714d608c3e">
         <source>Passenger stopped at a breakpoint at the start of a C# method: the early return and the clamp to 30 minutes, which the stop's values say won't run, grayed, and the values the locals will take shown after the lines ahead, missing 0.4 and minutes 1</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger fermo su un punto di interruzione all’inizio di un metodo C#: il return anticipato e il limite a 30 minuti, che secondo i valori della sosta non verranno eseguiti, sono in grigio, e i valori che assumeranno le variabili locali compaiono dopo le righe successive, missing a 0.4 e minutes a 1</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger fermo su un punto di interruzione all’inizio di un metodo C#: il return anticipato e il limite a 30 minuti, che secondo i valori dell’arresto non verranno eseguiti, sono in grigio, e i valori che assumeranno le variabili locali compaiono dopo le righe successive, missing a 0.4 e minutes a 1</target>
         <note>index: img alt 1 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="acde9be8ffca">
@@ -229,7 +229,7 @@
       </trans-unit>
       <trans-unit id="8b9ee5657c6f">
         <source>Nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so whenever it stops, Step Back and Step Forward walk the moments that led there: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an unhandled exception, its card's Step Back to the Call That Threw goes straight to the call it was thrown in, with the arguments it was given.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Non c’è niente da configurare né da ricordarti di attivare. Ogni programma di cui esegui il debug registra mentre gira, così a ogni sosta Passo indietro e Passo avanti ripercorrono i momenti che l’hanno preceduta: ogni chiamata del tuo codice con argomenti e valore restituito, i metodi async seguiti da un thread all’altro, i valori accanto al codice com’erano allora. Se il programma si è fermato su un’eccezione non gestita, Passo indietro alla chiamata che l’ha generata, sulla sua scheda, ti porta dritto a quella chiamata, con gli argomenti che ha ricevuto.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Non c’è niente da configurare né da ricordarti di attivare. Ogni programma di cui esegui il debug registra mentre gira, così a ogni arresto Passo indietro e Passo avanti ripercorrono i momenti che l’hanno preceduto: ogni chiamata del tuo codice con argomenti e valore restituito, i metodi async seguiti da un thread all’altro, i valori accanto al codice com’erano allora. Se il programma si è fermato su un’eccezione non gestita, Passo indietro alla chiamata che l’ha generata, sulla sua scheda, ti porta dritto a quella chiamata, con gli argomenti che ha ricevuto.</target>
         <note>index: p 6</note>
       </trans-unit>
       <trans-unit id="ffb835999a9e">
@@ -239,7 +239,7 @@
       </trans-unit>
       <trans-unit id="4f3a6d1d977e">
         <source>At every stop the editor grays the code the current values say won't run, and shows the values its locals will take, in async methods too, worked out without running any of yours.</source>
-        <target state="translated" state-qualifier="leveraged-mt">A ogni sosta l’editor rende grigio il codice che i valori attuali non eseguiranno e mostra i valori che assumeranno le variabili locali, anche nei metodi async, calcolati senza eseguire nulla del tuo codice.</target>
+        <target state="translated" state-qualifier="leveraged-mt">A ogni arresto l’editor rende grigio il codice che i valori attuali non eseguiranno e mostra i valori che assumeranno le variabili locali, anche nei metodi async, calcolati senza eseguire nulla del tuo codice.</target>
         <note>index: p 7</note>
       </trans-unit>
       <trans-unit id="184128ddc73c">
@@ -304,7 +304,7 @@
       </trans-unit>
       <trans-unit id="fd3e98253ab1">
         <source>A running program's stack and values captured at a line without stopping it, each capture read later as a stop.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Lo stack e i valori di un programma in esecuzione catturati su una riga senza fermarlo, ogni cattura leggibile in seguito come una sosta.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Lo stack e i valori di un programma in esecuzione catturati su una riga senza fermarlo, ogni cattura leggibile in seguito come un arresto.</target>
         <note>index: p 12</note>
       </trans-unit>
       <trans-unit id="7f6653669d75">
@@ -364,7 +364,7 @@
       </trans-unit>
       <trans-unit id="d9fb574351b5">
         <source>Step back from any stop, with nothing to turn on, and see the code a stop won't run.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Torna indietro da qualsiasi sosta, senza nulla da attivare, e guarda il codice che una sosta non eseguirà.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Torna indietro da qualsiasi arresto, senza nulla da attivare, e guarda il codice che un arresto non eseguirà.</target>
         <note>index: span 4</note>
       </trans-unit>
       <trans-unit id="c640860b9d7c">
@@ -704,7 +704,7 @@
       </trans-unit>
       <trans-unit id="bf7a18355ed0">
         <source>Step back through the moments that led to a stop, recorded as every program you debug runs, and see the code a stop won't run with the values its locals will take.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ripercorri i momenti che hanno portato a una sosta, registrati mentre gira ogni programma di cui esegui il debug. Poi guarda il codice che una sosta non eseguirà, con i valori che assumeranno le variabili locali.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ripercorri i momenti che hanno portato a un arresto, registrati mentre gira ogni programma di cui esegui il debug. Poi guarda il codice che un arresto non eseguirà, con i valori che assumeranno le variabili locali.</target>
         <note>index: p 36</note>
       </trans-unit>
       <trans-unit id="bcb332381fc0">
@@ -754,7 +754,7 @@
       </trans-unit>
       <trans-unit id="5895906e8c85">
         <source>Mark Object, values pinned in the editor, each stop's time since the last, a Modules window, and a Memory tab showing the bytes where a variable points.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Contrassegna oggetto, valori fissati nell’editor, il tempo di ogni sosta dalla precedente, una finestra Moduli e una scheda Memoria che mostra i byte a cui punta una variabile.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Contrassegna oggetto, valori fissati nell’editor, il tempo di ogni arresto dalla precedente, una finestra Moduli e una scheda Memoria che mostra i byte a cui punta una variabile.</target>
         <note>index: p 41</note>
       </trans-unit>
       <trans-unit id="176f5ecc51d0">
@@ -1059,7 +1059,7 @@
       </trans-unit>
       <trans-unit id="a51e1a13b65c">
         <source>Publish ships the SDK's container image, several tags and platforms, to your registry. An image's known vulnerabilities show through your own Docker Scout, when you ask.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Pubblica invia l’immagine container dell’SDK, con più tag e piattaforme, al tuo registro. Le vulnerabilità note di un’immagine si vedono tramite il tuo Docker Scout, quando lo chiedi.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pubblica invia l’immagine del contenitore dell’SDK, con più tag e piattaforme, al tuo registro. Le vulnerabilità note di un’immagine si vedono tramite il tuo Docker Scout, quando lo chiedi.</target>
         <note>index: p 72</note>
       </trans-unit>
       <trans-unit id="94080ff06121">
@@ -1289,7 +1289,7 @@
       </trans-unit>
       <trans-unit id="852ad4aae869">
         <source>A Solution view as MSBuild evaluates it, shared projects and source generators' files included, builds in the configuration and platform you choose with their errors in Problems, run configurations from your launch profiles and a Node package's scripts, runs of several parts started in order, Run Anything on a double Ctrl, consoles whose stack frames link to their lines, and Publish to a folder, a container image or an AppHost's own deploy steps.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Una vista Soluzione come la valuta MSBuild, con i progetti condivisi e i file dei generatori di origine, build nella configurazione e piattaforma che scegli con gli errori in Problemi, configurazioni di esecuzione dai tuoi profili di avvio e dagli script di un pacchetto Node, esecuzioni in più parti avviate in ordine, Esegui qualsiasi cosa con un doppio Ctrl, console i cui frame dello stack rimandano alle loro righe, e Pubblica in una cartella, un’immagine container o con i passaggi di distribuzione propri di un AppHost.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Una vista Soluzione come la valuta MSBuild, con i progetti condivisi e i file dei generatori di origine, build nella configurazione e piattaforma che scegli con gli errori in Problemi, configurazioni di esecuzione dai tuoi profili di avvio e dagli script di un pacchetto Node, esecuzioni in più parti avviate in ordine, Esegui qualsiasi cosa con un doppio Ctrl, console i cui frame dello stack rimandano alle loro righe, e Pubblica in una cartella, un’immagine del contenitore o con i passaggi di distribuzione propri di un AppHost.</target>
         <note>index: p 95</note>
       </trans-unit>
       <trans-unit id="e6ebeaeb81e4">
@@ -2159,7 +2159,7 @@
       </trans-unit>
       <trans-unit id="f7691ef21f09">
         <source>A Godot game is tried the same way: its scene tree and values, a picture of its frame, clicks and keys, a breakpoint's stop in C# or GDScript, and every copy running. On macOS, on Windows, and on Linux where Xvfb is installed, a game or an app it runs for itself puts no window on your screen. Through Passenger's addon it changes scenes in your Godot editor, each change one step of Godot's Undo.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un gioco Godot si prova allo stesso modo: albero della scena e valori, un’immagine del fotogramma, clic e tasti, la sosta di un punto di interruzione in C# o GDScript, e ogni copia in esecuzione. Su macOS, su Windows e su Linux dove è installato Xvfb, un gioco o un’app che avvia per sé non mette nessuna finestra sul tuo schermo. Tramite il componente aggiuntivo di Passenger modifica le scene nel tuo editor di Godot, ogni modifica un passo dell’Annulla di Godot.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un gioco Godot si prova allo stesso modo: albero della scena e valori, un’immagine del fotogramma, clic e tasti, l’arresto di un punto di interruzione in C# o GDScript, e ogni copia in esecuzione. Su macOS, su Windows e su Linux dove è installato Xvfb, un gioco o un’app che avvia per sé non mette nessuna finestra sul tuo schermo. Tramite il componente aggiuntivo di Passenger modifica le scene nel tuo editor di Godot, ogni modifica un passo dell’Annulla di Godot.</target>
         <note>agents: p 5</note>
       </trans-unit>
       <trans-unit id="7c87ab2ed0d4">
@@ -2194,7 +2194,7 @@
       </trans-unit>
       <trans-unit id="7737c911b98f">
         <source>Breakpoints and snapshot points, launch or attach, several sessions, steps back and forward through a recording, the code a stop won't run, evaluation, values set, the program's console, and a profile's hot spots and memory.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Punti di interruzione e di snapshot, avvio o connessione, più sessioni, passi indietro e avanti in una registrazione, il codice che una sosta non eseguirà, valutazione, valori impostati, la console del programma, e i punti caldi e la memoria di un profilo.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Punti di interruzione e di snapshot, avvio o connessione, più sessioni, passi indietro e avanti in una registrazione, il codice che un arresto non eseguirà, valutazione, valori impostati, la console del programma, e i punti caldi e la memoria di un profilo.</target>
         <note>agents: dd 3</note>
       </trans-unit>
       <trans-unit id="604dce445e32">
@@ -2264,7 +2264,7 @@
       </trans-unit>
       <trans-unit id="8d1a17ff2c50">
         <source>The agent joins the Passenger window you have open over the folder it works in. Its breakpoints and stops show in your editor, its runs in your Run window, and the status bar names what it is doing. Set it up before Passenger is even running: the agent has its tools from the start, and its first call opens the folder in Passenger, starting it if need be. It never joins a window on another folder, and its tools reach only the folder you have open and, once you trust it, the projects its solution names beside it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’agente si unisce alla finestra di Passenger che hai aperto sulla cartella in cui lavora. I suoi punti di interruzione e le sue soste compaiono nel tuo editor, le sue esecuzioni nella tua finestra Esecuzione, e la barra di stato dice cosa sta facendo. Configuralo ancora prima che Passenger sia avviato: l’agente ha i suoi strumenti fin dall’inizio, e la sua prima chiamata apre la cartella in Passenger, avviandolo se serve. Non si unisce mai a una finestra su un’altra cartella, e i suoi strumenti raggiungono solo la cartella che hai aperto e, una volta che la consideri attendibile, i progetti che la sua soluzione indica accanto.</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’agente si unisce alla finestra di Passenger che hai aperto sulla cartella in cui lavora. I suoi punti di interruzione e i suoi arresti compaiono nel tuo editor, le sue esecuzioni nella tua finestra Esecuzione, e la barra di stato dice cosa sta facendo. Configuralo ancora prima che Passenger sia avviato: l’agente ha i suoi strumenti fin dall’inizio, e la sua prima chiamata apre la cartella in Passenger, avviandolo se serve. Non si unisce mai a una finestra su un’altra cartella, e i suoi strumenti raggiungono solo la cartella che hai aperto e, una volta che la consideri attendibile, i progetti che la sua soluzione indica accanto.</target>
         <note>agents: p 7</note>
       </trans-unit>
       <trans-unit id="e112d95c1647">
@@ -2289,7 +2289,7 @@
       </trans-unit>
       <trans-unit id="ce31b474c342">
         <source>A call that takes a while (a build, a test run, a debug session waiting for a stop) tells the agent what it is doing every 10 seconds when the agent asks for progress, so an agent that gives up on a silent call waits on.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Una chiamata che richiede tempo (una build, un’esecuzione di test, una sessione di debug in attesa di una sosta) dice all’agente cosa sta facendo ogni 10 secondi quando l’agente chiede l’avanzamento, così un agente che abbandonerebbe una chiamata silenziosa continua ad attendere.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Una chiamata che richiede tempo (una build, un’esecuzione di test, una sessione di debug in attesa di un arresto) dice all’agente cosa sta facendo ogni 10 secondi quando l’agente chiede l’avanzamento, così un agente che abbandonerebbe una chiamata silenziosa continua ad attendere.</target>
         <note>agents: p 10</note>
       </trans-unit>
       <trans-unit id="fd3877468d88">
@@ -2489,7 +2489,7 @@
       </trans-unit>
       <trans-unit id="6b2fce9a99b9">
         <source>A Dockerfile and &lt;code&gt;.dockerignore&lt;/code&gt; for a project, or the SDK's container properties, and a &lt;code&gt;compose.yaml&lt;/code&gt; with the backing services your packages call for (Postgres, SQL Server, MongoDB, Redis, RabbitMQ), each with a healthcheck and its connection string. Undo takes either back.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un Dockerfile e un &lt;code&gt;.dockerignore&lt;/code&gt; per un progetto, o le proprietà container dell’SDK, e un &lt;code&gt;compose.yaml&lt;/code&gt; con i servizi di supporto richiesti dai pacchetti (Postgres, SQL Server, MongoDB, Redis, RabbitMQ), ciascuno con il suo healthcheck e la sua stringa di connessione. Annulla li ritira entrambi.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un Dockerfile e un &lt;code&gt;.dockerignore&lt;/code&gt; per un progetto, o le proprietà dei contenitori dell’SDK, e un &lt;code&gt;compose.yaml&lt;/code&gt; con i servizi di supporto richiesti dai pacchetti (Postgres, SQL Server, MongoDB, Redis, RabbitMQ), ciascuno con il suo healthcheck e la sua stringa di connessione. Annulla li ritira entrambi.</target>
         <note>containers: p 13</note>
       </trans-unit>
       <trans-unit id="d44243e153ef">
@@ -2574,12 +2574,12 @@
       </trans-unit>
       <trans-unit id="51f7930ca3a4">
         <source>Container images</source>
-        <target state="translated" state-qualifier="leveraged-mt">Immagini container</target>
+        <target state="translated" state-qualifier="leveraged-mt">Immagini dei contenitori</target>
         <note>containers: h3 16</note>
       </trans-unit>
       <trans-unit id="90748fed26e7">
         <source>Publish builds the SDK's container image with several tags and platforms, into your engine or pushed to a registry your &lt;code&gt;docker&lt;/code&gt; is logged in to.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Pubblica compila l’immagine container dell’SDK con più tag e piattaforme, nel tuo motore o con push su un registro a cui il tuo &lt;code&gt;docker&lt;/code&gt; ha effettuato l’accesso.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pubblica compila l’immagine del contenitore dell’SDK con più tag e piattaforme, nel tuo motore o con push su un registro a cui il tuo &lt;code&gt;docker&lt;/code&gt; ha effettuato l’accesso.</target>
         <note>containers: p 22</note>
       </trans-unit>
       <trans-unit id="d0d93647d494">
@@ -2869,7 +2869,7 @@
       </trans-unit>
       <trans-unit id="384b54b929d1">
         <source>Step back through a .NET debug session, see which code a stop won't run, and capture snapshots without stopping, in a free and open-source C# IDE.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Torna indietro in una sessione di debug .NET, guarda quale codice una sosta non eseguirà e cattura snapshot senza fermare il programma, in un IDE C# gratuito e open source.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Torna indietro in una sessione di debug .NET, guarda quale codice un arresto non eseguirà e cattura snapshot senza fermare il programma, in un IDE C# gratuito e open source.</target>
         <note>debugging: meta description 1</note>
       </trans-unit>
       <trans-unit id="b863269ea03e">
@@ -2899,12 +2899,12 @@
       </trans-unit>
       <trans-unit id="068fe3ff5a6a">
         <source>Passenger's own debugger records every program you debug, with nothing to turn on, so you can step back from any stop, grays the code a stop won't run, and captures a running program's values without stopping it. It debugs your code on your machine, in a container, on a phone and in the browser, the same way each time. Free and open source, on Windows, macOS and Linux.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il debugger di Passenger registra ogni programma di cui esegui il debug, senza nulla da attivare: puoi tornare indietro da qualsiasi sosta. Rende grigio il codice che una sosta non eseguirà e cattura i valori di un programma in esecuzione senza fermarlo. Esegue il debug del tuo codice sul tuo computer, in un contenitore, su un telefono e nel browser, sempre allo stesso modo. Gratuito e open source, su Windows, macOS e Linux.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il debugger di Passenger registra ogni programma di cui esegui il debug, senza nulla da attivare: puoi tornare indietro da qualsiasi arresto. Rende grigio il codice che un arresto non eseguirà e cattura i valori di un programma in esecuzione senza fermarlo. Esegue il debug del tuo codice sul tuo computer, in un contenitore, su un telefono e nel browser, sempre allo stesso modo. Gratuito e open source, su Windows, macOS e Linux.</target>
         <note>debugging: p 2</note>
       </trans-unit>
       <trans-unit id="fc466adfa290">
         <source>A bug's cause is often a few calls before the line where you stopped. There's nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so you can step back whenever it stops instead of starting it again, from an unhandled exception straight to its throw.</source>
-        <target state="translated" state-qualifier="leveraged-mt">La causa di un bug sta spesso qualche chiamata prima della riga in cui ti sei fermato. Non c’è niente da configurare né da ricordarti di attivare: ogni programma di cui esegui il debug registra mentre gira. Così puoi tornare indietro a ogni sosta invece di riavviare il programma, da un’eccezione non gestita fino al punto in cui è stata generata.</target>
+        <target state="translated" state-qualifier="leveraged-mt">La causa di un bug sta spesso qualche chiamata prima della riga in cui ti sei fermato. Non c’è niente da configurare né da ricordarti di attivare: ogni programma di cui esegui il debug registra mentre gira. Così puoi tornare indietro a ogni arresto invece di riavviare il programma, da un’eccezione non gestita fino al punto in cui è stata generata.</target>
         <note>debugging: p 3</note>
       </trans-unit>
       <trans-unit id="fa3a34f6b6e0">
@@ -2914,7 +2914,7 @@
       </trans-unit>
       <trans-unit id="ce914e98982f">
         <source>At a stop, Step Back and Step Forward walk what led there one step at a time, on the lines of the method you're in, as past stops: each call it made, at the line that made it, with its arguments and the value it returned, then its start and the line that called it, back to where the program began. Step Into goes into a call and Step Out back to its caller, with the frames and the values beside the code as they were. The Timeline lists every call of the method you're in, each argument in a column of its own, over an overview of the whole run, and plots any number across the calls. Each call's time is your program's own, the time the debugger held it left out.</source>
-        <target state="translated" state-qualifier="leveraged-mt">A una sosta, Passo indietro e Passo avanti percorrono un passo alla volta ciò che vi ha portato, sulle righe del metodo in cui ti trovi, come soste passate: ogni chiamata che ha fatto, alla riga che l’ha fatta, con i suoi argomenti e il valore restituito, poi il suo inizio e la riga che l’ha chiamato, fino a dove il programma è iniziato. Esegui istruzione entra in una chiamata ed Esci da istruzione/routine torna al chiamante, con i frame e i valori accanto al codice com’erano. La Sequenza temporale elenca ogni chiamata del metodo in cui ti trovi, ogni argomento in una colonna propria, sopra una panoramica di tutta l’esecuzione, e traccia qualsiasi numero lungo le chiamate. Il tempo di ogni chiamata è quello del tuo programma, senza il tempo in cui il debugger l’ha trattenuto.</target>
+        <target state="translated" state-qualifier="leveraged-mt">A un arresto, Passo indietro e Passo avanti percorrono un passo alla volta ciò che vi ha portato, sulle righe del metodo in cui ti trovi, come arresti passati: ogni chiamata che ha fatto, alla riga che l’ha fatta, con i suoi argomenti e il valore restituito, poi il suo inizio e la riga che l’ha chiamato, fino a dove il programma è iniziato. Esegui istruzione entra in una chiamata ed Esci da istruzione/routine torna al chiamante, con i frame e i valori accanto al codice com’erano. La Sequenza temporale elenca ogni chiamata del metodo in cui ti trovi, ogni argomento in una colonna propria, sopra una panoramica di tutta l’esecuzione, e traccia qualsiasi numero lungo le chiamate. Il tempo di ogni chiamata è quello del tuo programma, senza il tempo in cui il debugger l’ha trattenuto.</target>
         <note>debugging: p 4</note>
       </trans-unit>
       <trans-unit id="5ce0b32b33d2">
@@ -2924,7 +2924,7 @@
       </trans-unit>
       <trans-unit id="2655006f1c28">
         <source>Async methods are followed across the threads they run on, so stepping back from a stop after an &lt;code&gt;await&lt;/code&gt; goes through everything that led to it. Exceptions thrown and caught, and the breakpoints passed by without stopping, are moments too, as are an async iterator's items and what a lambda returned to LINQ.</source>
-        <target state="translated" state-qualifier="leveraged-mt">I metodi async vengono seguiti tra i thread su cui girano, così tornare indietro da una sosta dopo un &lt;code&gt;await&lt;/code&gt; ripassa per tutto ciò che l’ha preceduta. Anche le eccezioni generate e intercettate, e i punti di interruzione superati senza fermarsi, sono momenti, come gli elementi di un iteratore async e ciò che una lambda ha restituito a LINQ.</target>
+        <target state="translated" state-qualifier="leveraged-mt">I metodi async vengono seguiti tra i thread su cui girano, così tornare indietro da un arresto dopo un &lt;code&gt;await&lt;/code&gt; ripassa per tutto ciò che l’ha preceduto. Anche le eccezioni generate e intercettate, e i punti di interruzione superati senza fermarsi, sono momenti, come gli elementi di un iteratore async e ciò che una lambda ha restituito a LINQ.</target>
         <note>debugging: p 5</note>
       </trans-unit>
       <trans-unit id="4f24e7f9ae7e">
@@ -2944,7 +2944,7 @@
       </trans-unit>
       <trans-unit id="adb6f90a7c8b">
         <source>Values are read as the debugger reads a stop's, running none of your program's code, so recording never changes what the program does.</source>
-        <target state="translated" state-qualifier="leveraged-mt">I valori vengono letti come il debugger legge quelli di una sosta, senza eseguire codice del tuo programma, quindi la registrazione non cambia mai ciò che il programma fa.</target>
+        <target state="translated" state-qualifier="leveraged-mt">I valori vengono letti come il debugger legge quelli di un arresto, senza eseguire codice del tuo programma, quindi la registrazione non cambia mai ciò che il programma fa.</target>
         <note>debugging: p 7</note>
       </trans-unit>
       <trans-unit id="2371199cb48b">
@@ -2969,7 +2969,7 @@
       </trans-unit>
       <trans-unit id="879c7c277368">
         <source>At every stop, the editor grays the code ahead in the stopped method that the current values say won't run: an &lt;code&gt;if&lt;/code&gt;'s other branch, a &lt;code&gt;switch&lt;/code&gt;'s other cases, a loop that won't turn, and what an early &lt;code&gt;return&lt;/code&gt; skips. The lines ahead show the values their locals will take, as the lines behind show the values they took: numbers, strings, enums and nullables, in async methods too, and on the stop's own line after an arrow.</source>
-        <target state="translated" state-qualifier="leveraged-mt">A ogni sosta l’editor rende grigio il codice successivo del metodo fermo che i valori attuali non eseguiranno: l’altro ramo di un &lt;code&gt;if&lt;/code&gt;, gli altri casi di uno &lt;code&gt;switch&lt;/code&gt;, un ciclo che non girerà e ciò che un &lt;code&gt;return&lt;/code&gt; anticipato salta. Le righe successive mostrano i valori che assumeranno le loro variabili locali, come quelle precedenti mostrano i valori assunti: numeri, stringhe, enumerazioni e tipi nullable, anche nei metodi async, e sulla riga stessa della sosta dopo una freccia.</target>
+        <target state="translated" state-qualifier="leveraged-mt">A ogni arresto l’editor rende grigio il codice successivo del metodo fermo che i valori attuali non eseguiranno: l’altro ramo di un &lt;code&gt;if&lt;/code&gt;, gli altri casi di uno &lt;code&gt;switch&lt;/code&gt;, un ciclo che non girerà e ciò che un &lt;code&gt;return&lt;/code&gt; anticipato salta. Le righe successive mostrano i valori che assumeranno le loro variabili locali, come quelle precedenti mostrano i valori assunti: numeri, stringhe, enumerazioni e tipi nullable, anche nei metodi async, e sulla riga stessa dell’arresto dopo una freccia.</target>
         <note>debugging: p 10</note>
       </trans-unit>
       <trans-unit id="957839c31aa3">
@@ -2979,7 +2979,7 @@
       </trans-unit>
       <trans-unit id="7148b5fae756">
         <source>Snapshot points: a stop that doesn't stop</source>
-        <target state="translated" state-qualifier="leveraged-mt">Punti di snapshot: una sosta che non ferma</target>
+        <target state="translated" state-qualifier="leveraged-mt">Punti di snapshot: un arresto che non ferma</target>
         <note>debugging: h2 3</note>
       </trans-unit>
       <trans-unit id="2850b46b70c3">
@@ -2989,12 +2989,12 @@
       </trans-unit>
       <trans-unit id="d0bcd232f213">
         <source>Read later, as a stop</source>
-        <target state="translated" state-qualifier="leveraged-mt">Leggili dopo, come una sosta</target>
+        <target state="translated" state-qualifier="leveraged-mt">Leggili dopo, come un arresto</target>
         <note>debugging: h3 7</note>
       </trans-unit>
       <trans-unit id="f41476bc1e26">
         <source>The Snapshots tab lists each capture, newest first, kept through and after the session. Open one and it reads as a past stop in Frames and Variables, lists, dictionaries and records included.</source>
-        <target state="translated" state-qualifier="leveraged-mt">La scheda Snapshot elenca ogni cattura, la più recente per prima, conservata durante e dopo la sessione. Aprine una e la leggi come una sosta passata in Frame e Variabili, elenchi, dizionari e record compresi.</target>
+        <target state="translated" state-qualifier="leveraged-mt">La scheda Snapshot elenca ogni cattura, la più recente per prima, conservata durante e dopo la sessione. Aprine una e la leggi come un arresto passato in Frame e Variabili, elenchi, dizionari e record compresi.</target>
         <note>debugging: p 13</note>
       </trans-unit>
       <trans-unit id="8c4e17483d1c">
@@ -3074,7 +3074,7 @@
       </trans-unit>
       <trans-unit id="87ec4e8db7bd">
         <source>The values each line used, drawn after it, those a step changed in a color of their own, the values methods returned, and each stop's time since the last, without a watch to set up.</source>
-        <target state="translated" state-qualifier="leveraged-mt">I valori usati da ogni riga, disegnati subito dopo, quelli che un passo ha cambiato in un colore proprio, i valori restituiti dai metodi e il tempo di ogni sosta dalla precedente, senza dover impostare espressioni di controllo.</target>
+        <target state="translated" state-qualifier="leveraged-mt">I valori usati da ogni riga, disegnati subito dopo, quelli che un passo ha cambiato in un colore proprio, i valori restituiti dai metodi e il tempo di ogni arresto dalla precedente, senza dover impostare espressioni di controllo.</target>
         <note>debugging: p 20</note>
       </trans-unit>
       <trans-unit id="1d7d7f2d3fd7">
@@ -3084,7 +3084,7 @@
       </trans-unit>
       <trans-unit id="dc21fe7938a3">
         <source>Frames outside your code fold into one row, the thread a stop came on is marked, and each program's tab says whether it is running or paused.</source>
-        <target state="translated" state-qualifier="leveraged-mt">I frame fuori dal tuo codice si raccolgono in una sola riga, il thread su cui è arrivata la sosta è segnato e la scheda di ogni programma dice se è in esecuzione o sospeso.</target>
+        <target state="translated" state-qualifier="leveraged-mt">I frame fuori dal tuo codice si raccolgono in una sola riga, il thread su cui è arrivato l’arresto è segnato e la scheda di ogni programma dice se è in esecuzione o sospeso.</target>
         <note>debugging: p 21</note>
       </trans-unit>
       <trans-unit id="61a32285863d">
@@ -3094,7 +3094,7 @@
       </trans-unit>
       <trans-unit id="1f419eb6445a">
         <source>Mark Object gives a value an id that follows it across stops and frames, and a value pinned in the editor updates at each stop.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Contrassegna oggetto dà a un valore un ID che lo segue tra soste e frame, e un valore fissato nell’editor si aggiorna a ogni sosta.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Contrassegna oggetto dà a un valore un ID che lo segue tra arresti e frame, e un valore fissato nell’editor si aggiorna a ogni arresto.</target>
         <note>debugging: p 22</note>
       </trans-unit>
       <trans-unit id="045d41c8c11b">
@@ -3114,7 +3114,7 @@
       </trans-unit>
       <trans-unit id="104666852e57">
         <source>Edit the code, paused or running, and Hot Reload puts it in the program, stops and locals correct in the changed code. An edit it can't apply is listed with why.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Modifica il codice, in pausa o in esecuzione, e il Ricaricamento rapido lo applica al programma, con soste e variabili locali corrette nel codice modificato. Una modifica che non può applicare viene elencata con il motivo.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Modifica il codice, in pausa o in esecuzione, e il Ricaricamento rapido lo applica al programma, con arresti e variabili locali corrette nel codice modificato. Una modifica che non può applicare viene elencata con il motivo.</target>
         <note>debugging: p 25</note>
       </trans-unit>
       <trans-unit id="72b17600c90d">
@@ -3159,7 +3159,7 @@
       </trans-unit>
       <trans-unit id="c181f030919e">
         <source>An agent sets breakpoints, steps back and forward, reads the code a stop won't run and the snapshots taken, through Passenger's &lt;a href="/agents"&gt;MCP server&lt;/a&gt;.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un agente imposta punti di interruzione, fa passi avanti e indietro, legge il codice che una sosta non eseguirà e gli snapshot presi, tramite il &lt;a href="/agents"&gt;server MCP&lt;/a&gt; di Passenger.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un agente imposta punti di interruzione, fa passi avanti e indietro, legge il codice che un arresto non eseguirà e gli snapshot presi, tramite il &lt;a href="/agents"&gt;server MCP&lt;/a&gt; di Passenger.</target>
         <note>debugging: p 30</note>
       </trans-unit>
       <trans-unit id="2a88bd2d2bab">
@@ -3459,7 +3459,7 @@
       </trans-unit>
       <trans-unit id="feb1bb5987d9">
         <source>Both languages, one stop</source>
-        <target state="translated" state-qualifier="leveraged-mt">Due linguaggi, una sosta</target>
+        <target state="translated" state-qualifier="leveraged-mt">Due linguaggi, un solo arresto</target>
         <note>godot: h3 1</note>
       </trans-unit>
       <trans-unit id="663a23704998">
@@ -3759,7 +3759,7 @@
       </trans-unit>
       <trans-unit id="dba525cff50f">
         <source>Passenger's window in German, stopped at a breakpoint in C#: the Explorer's Abhängigkeiten, the Debug window's tabs Konsole, Arbeitsspeicher and Momentaufnahmen and its Timeline's Diese Methode, the time since debugging began said in German at the stop's line, and the status bar's angehalten</source>
-        <target state="translated" state-qualifier="leveraged-mt">La finestra di Passenger in tedesco, ferma su un punto di interruzione in C#: le Abhängigkeiten di Esplora file, le schede Konsole, Arbeitsspeicher e Momentaufnahmen della finestra Debug e il Diese Methode della sua Sequenza temporale, il tempo dall’inizio del debug detto in tedesco sulla riga della sosta, e l’angehalten della barra di stato</target>
+        <target state="translated" state-qualifier="leveraged-mt">La finestra di Passenger in tedesco, ferma su un punto di interruzione in C#: le Abhängigkeiten di Esplora file, le schede Konsole, Arbeitsspeicher e Momentaufnahmen della finestra Debug e il Diese Methode della sua Sequenza temporale, il tempo dall’inizio del debug detto in tedesco sulla riga dell’arresto, e l’angehalten della barra di stato</target>
         <note>languages: img alt 1</note>
       </trans-unit>
       <trans-unit id="a382152e8a26">

@@ -2684,7 +2684,7 @@
       </trans-unit>
       <trans-unit id="Fetch">
         <source>Fetch</source>
-        <target state="translated" state-qualifier="leveraged-mt">Recupera (fetch)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Fetch</target>
         <note>The title of the action app.vcs.fetch, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="UpdateSubmodules">

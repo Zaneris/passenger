@@ -629,7 +629,7 @@
       </trans-unit>
       <trans-unit id="PushedTagReplacing">
         <source>Pushed tag {tag} to {remote} in place of its own: whoever fetched the old one keeps it until they fetch tags again with --force</source>
-        <target state="translated" state-qualifier="leveraged-mt">Push del tag {tag} in {remote} eseguito al posto del suo: chi ha recuperato il vecchio lo conserva finché non esegue di nuovo il fetch dei tag con --force</target>
+        <target state="translated" state-qualifier="leveraged-mt">Push del tag {tag} in {remote} eseguito al posto del suo: chi ha eseguito il fetch del vecchio lo conserva finché non esegue di nuovo il fetch dei tag con --force</target>
         <note>What a tag's push in place of the remote's did.</note>
       </trans-unit>
       <trans-unit id="PushedTag">
@@ -649,7 +649,7 @@
       </trans-unit>
       <trans-unit id="DeletedTagOn">
         <source>Deleted tag {tag} on {remote}: a repository that fetched it keeps its own, this one's too, until it is deleted there</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tag {tag} eliminato su {remote}: un repository che lo ha recuperato conserva il proprio, anche questo, finché non viene eliminato lì</target>
+        <target state="translated" state-qualifier="leveraged-mt">Tag {tag} eliminato su {remote}: un repository che ne ha eseguito il fetch conserva il proprio, anche questo, finché non viene eliminato lì</target>
         <note>What Delete on Remote did.</note>
       </trans-unit>
       <trans-unit id="TagNotDeletedOn">
@@ -714,7 +714,7 @@
       </trans-unit>
       <trans-unit id="RemoteAdded">
         <source>Added the remote {name}, at {url}: Fetch brings its branches in</source>
-        <target state="translated" state-qualifier="leveraged-mt">Remoto {name} aggiunto, in {url}: Recupera ne porta i rami</target>
+        <target state="translated" state-qualifier="leveraged-mt">Remoto {name} aggiunto, in {url}: Fetch ne porta i rami</target>
         <note>What Add Remote did, not fetching.</note>
       </trans-unit>
       <trans-unit id="RemoteAddedFetchStopped">
@@ -1779,7 +1779,7 @@ Vuoi salvare le modifiche e contrassegnare comunque il conflitto come risolto?</
       </trans-unit>
       <trans-unit id="FetchesNothingYet">
         <source>Fetches nothing yet: Fetch, in the Git menu, brings its branches in.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Non esegue ancora alcun fetch: Recupera (fetch), nel menu Git, ne porta i rami.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Non esegue ancora alcun fetch: Fetch, nel menu Git, ne porta i rami.</target>
         <note>Add Remote's preview, not fetching.</note>
       </trans-unit>
       <trans-unit id="FetchesFromNow">
@@ -2204,7 +2204,7 @@ Vuoi salvare le modifiche e contrassegnare comunque il conflitto come risolto?</
       </trans-unit>
       <trans-unit id="PushesTagInPlace">
         <source>Pushes it to {remote} in place of the {name} there, if it has one: whoever fetched that one keeps it until they fetch tags again with --force.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ne esegue il push in {remote} al posto del {name} lì presente, se c’è: chi ha recuperato quello lo conserva finché non esegue di nuovo il fetch dei tag con --force.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ne esegue il push in {remote} al posto del {name} lì presente, se c’è: chi ha eseguito il fetch di quello lo conserva finché non esegue di nuovo il fetch dei tag con --force.</target>
         <note>New Tag's preview, pushing a moved tag.</note>
       </trans-unit>
       <trans-unit id="KeepsTagHere">
@@ -3076,7 +3076,7 @@ Fai clic per confrontare {branch} con {upstream} nella finestra Git</target>
       </trans-unit>
       <trans-unit id="ReplaceRemoteTagAsked">
         <source>{remote} has its own tag {tag}, naming another commit. Push this one in its place? Whoever fetches from {remote} gets this one from then on; whoever fetched {remote}'s keeps it until they fetch tags again with --force.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{remote} ha un proprio tag {tag}, che indica un altro commit. Vuoi eseguire il push di questo al suo posto? Chi esegue il fetch da {remote} riceve questo da allora in poi; chi ha recuperato quello di {remote} lo conserva finché non esegue di nuovo il fetch dei tag con --force.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{remote} ha un proprio tag {tag}, che indica un altro commit. Vuoi eseguire il push di questo al suo posto? Chi esegue il fetch da {remote} riceve questo da allora in poi; chi ha eseguito il fetch di quello di {remote} lo conserva finché non esegue di nuovo il fetch dei tag con --force.</target>
         <note>The question before a tag replaces the remote's own of its name.</note>
       </trans-unit>
       <trans-unit id="ReplaceAnswer">
@@ -3096,7 +3096,7 @@ Fai clic per confrontare {branch} con {upstream} nella finestra Git</target>
       </trans-unit>
       <trans-unit id="DeleteRemoteTagAsked">
         <source>Delete tag {tag} on {remote}? Whoever fetches from {remote} gets it no more; a repository that fetched it, this one too, keeps its own until it is deleted there.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Vuoi eliminare il tag {tag} su {remote}? Chi esegue il fetch da {remote} non lo riceve più; un repository che lo ha recuperato, anche questo, conserva il proprio finché non viene eliminato lì.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi eliminare il tag {tag} su {remote}? Chi esegue il fetch da {remote} non lo riceve più; un repository che ne ha eseguito il fetch, anche questo, conserva il proprio finché non viene eliminato lì.</target>
         <note>The question before a tag is deleted on a remote.</note>
       </trans-unit>
       <trans-unit id="DeleteAnswer">

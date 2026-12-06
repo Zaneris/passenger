@@ -104,7 +104,7 @@
       </trans-unit>
       <trans-unit id="ReadingCoverage">
         <source>Reading the tests' coverage…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Lettura del code coverage dei test…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Lettura della copertura dei test…</target>
         <note>A run's last stage: the coverage it measured read.</note>
       </trans-unit>
       <trans-unit id="NoCoverage">
@@ -284,27 +284,27 @@
       </trans-unit>
       <trans-unit id="ContinuousWaits">
         <source>Continuous testing waits: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">I test continui attendono: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il test continuo attende: {why}</target>
         <note>A continuous testing round put off for the person's own work ({why}, as "the tests are running").</note>
       </trans-unit>
       <trans-unit id="ContinuousOn">
         <source>Continuous testing is on: a save runs the tests its changes reach</source>
-        <target state="translated" state-qualifier="leveraged-mt">I test continui sono attivi: un salvataggio esegue i test raggiunti dalle sue modifiche</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il test continuo è attivo: un salvataggio esegue i test raggiunti dalle sue modifiche</target>
         <note>Continuous Testing's toggle's tip while it is on and no round has run yet.</note>
       </trans-unit>
       <trans-unit id="ContinuousStopped">
         <source>Continuous testing stopped</source>
-        <target state="translated" state-qualifier="leveraged-mt">I test continui si sono arrestati</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il test continuo si è arrestato</target>
         <note>A continuous testing round stopped.</note>
       </trans-unit>
       <trans-unit id="ContinuousCouldNotRun">
         <source>Continuous testing could not run the tests: {problem}</source>
-        <target state="translated" state-qualifier="leveraged-mt">I test continui non hanno potuto eseguire i test: {problem}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il test continuo non ha potuto eseguire i test: {problem}</target>
         <note>A continuous testing round that failed, and the system's words why.</note>
       </trans-unit>
       <trans-unit id="ContinuousNoProjects">
         <source>Continuous testing found no test projects</source>
-        <target state="translated" state-qualifier="leveraged-mt">I test continui non hanno trovato progetti di test</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il test continuo non ha trovato progetti di test</target>
         <note>A continuous testing round in a folder with no test project.</note>
       </trans-unit>
       <trans-unit id="ContinuousBuilding">
@@ -314,7 +314,7 @@
       </trans-unit>
       <trans-unit id="ContinuousUnbuilt">
         <source>Continuous testing could not build {project}: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">I test continui non hanno potuto compilare {project}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il test continuo non ha potuto compilare {project}: {why}</target>
         <note>A continuous testing round whose build failed, and the build's errors or how it ended.</note>
       </trans-unit>
       <trans-unit id="ContinuousFindingBuilt">
@@ -399,7 +399,7 @@
       </trans-unit>
       <trans-unit id="RunNamedWithCoverage">
         <source>Run ''{name}'' with Coverage</source>
-        <target state="translated" state-qualifier="leveraged-mt">Esegui «{name}» con code coverage</target>
+        <target state="translated" state-qualifier="leveraged-mt">Esegui «{name}» con copertura</target>
         <note>A test's run icon's menu item: runs it measuring the lines it runs.</note>
       </trans-unit>
       <trans-unit id="TestsProgram">
@@ -439,7 +439,7 @@
       </trans-unit>
       <trans-unit id="ContinuousBuiltNone">
         <source>Continuous testing built no test project in its own folder</source>
-        <target state="translated" state-qualifier="leveraged-mt">I test continui non hanno compilato alcun progetto di test nella propria cartella</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il test continuo non ha compilato alcun progetto di test nella propria cartella</target>
         <note>A continuous testing round whose builds left nothing to run.</note>
       </trans-unit>
       <trans-unit id="CoverageExported">
@@ -449,12 +449,12 @@
       </trans-unit>
       <trans-unit id="CoverageNotExported">
         <source>The coverage could not be exported: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Impossibile esportare il code coverage: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Impossibile esportare la copertura: {why}</target>
         <note>Export Coverage failed, and why.</note>
       </trans-unit>
       <trans-unit id="ExportCoverageCommand">
         <source>Export Coverage</source>
-        <target state="translated" state-qualifier="leveraged-mt">Esporta code coverage</target>
+        <target state="translated" state-qualifier="leveraged-mt">Esporta copertura</target>
         <note>The name Undo and Local History give Export Coverage's writing of a Cobertura file.</note>
       </trans-unit>
       <trans-unit id="GroupingHierarchy">
@@ -603,7 +603,7 @@
       </trans-unit>
       <trans-unit id="ContinuousBrokeOff">
         <source>Continuous testing's run broke off: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’esecuzione dei test continui si è interrotta: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’esecuzione del test continuo si è interrotta: {why}</target>
         <note>The Build window's line where a round of continuous testing broke off: what its runner said, as written.</note>
       </trans-unit>
       <trans-unit id="RunnerGaveNoReason">
@@ -901,7 +901,7 @@
       </trans-unit>
       <trans-unit id="CoverageUnread">
         <source>The coverage report {file} could not be read: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Impossibile leggere il report di code coverage {file}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Impossibile leggere il report di copertura {file}: {why}</target>
         <note>The Build console after a run with coverage: a coverage report left out, {file} its name, {why} the system's or the JSON reader's words.</note>
       </trans-unit>
       <trans-unit id="UnityTestsUnrun">

@@ -439,7 +439,7 @@
       </trans-unit>
       <trans-unit id="NoPortInContainer">
         <source>Process {process} has no diagnostic port to reach in this container: it has ended, is no .NET program, or its runtime was started with {variable}=0</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il processo {process} non ha alcuna porta di diagnostica raggiungibile in questo container: è terminato, non è un programma .NET oppure il suo runtime è stato avviato con {variable}=0</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il processo {process} non ha alcuna porta di diagnostica raggiungibile in questo contenitore: è terminato, non è un programma .NET oppure il suo runtime è stato avviato con {variable}=0</target>
         <note>Why the profiler could not record or take a memory snapshot of a program in a container, said in the Performance Profiler and the status bar: {process} its process id; {variable} the runtime's environment variable that turns its diagnostics off, as written.</note>
       </trans-unit>
       <trans-unit id="CouldNotReachProcess">

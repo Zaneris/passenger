@@ -4,7 +4,7 @@
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Passenger: debug a passi indietro per .NET, gratis</title>
-    <meta name="description" content="Torna indietro in una sessione di debug .NET, guarda quale codice una sosta non eseguirà e cattura snapshot senza fermare il programma, in un IDE C# gratuito e open source."/>
+    <meta name="description" content="Torna indietro in una sessione di debug .NET, guarda quale codice un arresto non eseguirà e cattura snapshot senza fermare il programma, in un IDE C# gratuito e open source."/>
     <link rel="canonical" href="https://passenger-ide.net/it/debugging"/>
     <link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging"/>
     <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging"/>
@@ -34,7 +34,7 @@
     <meta property="og:locale:alternate" content="pa_IN"/>
     <meta property="og:url" content="https://passenger-ide.net/it/debugging"/>
     <meta property="og:title" content="Passenger: debug a passi indietro per .NET, gratis"/>
-    <meta property="og:description" content="Torna indietro in una sessione di debug .NET, guarda quale codice una sosta non eseguirà e cattura snapshot senza fermare il programma, in un IDE C# gratuito e open source."/>
+    <meta property="og:description" content="Torna indietro in una sessione di debug .NET, guarda quale codice un arresto non eseguirà e cattura snapshot senza fermare il programma, in un IDE C# gratuito e open source."/>
     <meta property="og:image" content="https://passenger-ide.net/images/it/social-572bf4e0.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
@@ -44,7 +44,7 @@
     <meta name="twitter:site" content="@Zaneris"/>
     <meta name="twitter:creator" content="@Zaneris"/>
     <meta name="twitter:title" content="Passenger: debug a passi indietro per .NET, gratis"/>
-    <meta name="twitter:description" content="Torna indietro in una sessione di debug .NET, guarda quale codice una sosta non eseguirà e cattura snapshot senza fermare il programma, in un IDE C# gratuito e open source."/>
+    <meta name="twitter:description" content="Torna indietro in una sessione di debug .NET, guarda quale codice un arresto non eseguirà e cattura snapshot senza fermare il programma, in un IDE C# gratuito e open source."/>
     <meta name="twitter:image" content="https://passenger-ide.net/images/it/social-572bf4e0.png"/>
     <meta name="twitter:image:alt" content="Codice C# nel debugger di Passenger, fermo su un punto di interruzione: il codice che i valori attuali non eseguiranno è in grigio e accanto compaiono i valori in arrivo, insieme alla scritta «Debug a passi indietro. L’IDE gratuito per C# e .NET.»"/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
@@ -117,7 +117,7 @@
         <div class="wrap">
             <p class="kicker">Debugger</p>
             <h1>Torna indietro nel tuo programma .NET, e guarda dove andrà dopo</h1>
-            <p class="lede">Il debugger di Passenger registra ogni programma di cui esegui il debug, senza nulla da attivare: puoi tornare indietro da qualsiasi sosta. Rende grigio il codice che una sosta non eseguirà e cattura i valori di un programma in esecuzione senza fermarlo. Esegue il debug del tuo codice sul tuo computer, in un contenitore, su un telefono e nel browser, sempre allo stesso modo. Gratuito e open source, su Windows, macOS e Linux.</p>
+            <p class="lede">Il debugger di Passenger registra ogni programma di cui esegui il debug, senza nulla da attivare: puoi tornare indietro da qualsiasi arresto. Rende grigio il codice che un arresto non eseguirà e cattura i valori di un programma in esecuzione senza fermarlo. Esegue il debug del tuo codice sul tuo computer, in un contenitore, su un telefono e nel browser, sempre allo stesso modo. Gratuito e open source, su Windows, macOS e Linux.</p>
             <div class="actions">
                 <a class="button primary" href="/it/#download">Scarica Passenger</a>
                 <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">Novità della 0.5.0</a>
@@ -136,13 +136,13 @@
 
         <section id="step-back">
             <h2>Debug a passi indietro</h2>
-            <p class="intro">La causa di un bug sta spesso qualche chiamata prima della riga in cui ti sei fermato. Non c’è niente da configurare né da ricordarti di attivare: ogni programma di cui esegui il debug registra mentre gira. Così puoi tornare indietro a ogni sosta invece di riavviare il programma, da un’eccezione non gestita fino al punto in cui è stata generata.</p>
+            <p class="intro">La causa di un bug sta spesso qualche chiamata prima della riga in cui ti sei fermato. Non c’è niente da configurare né da ricordarti di attivare: ogni programma di cui esegui il debug registra mentre gira. Così puoi tornare indietro a ogni arresto invece di riavviare il programma, da un’eccezione non gestita fino al punto in cui è stata generata.</p>
             <div class="feature">
                 <div class="text">
                     <h3>Indietro e avanti in ciò che è stato eseguito</h3>
-                    <p>A una sosta, Passo indietro e Passo avanti percorrono un passo alla volta ciò che vi ha portato, sulle righe del metodo in cui ti trovi, come soste passate: ogni chiamata che ha fatto, alla riga che l’ha fatta, con i suoi argomenti e il valore restituito, poi il suo inizio e la riga che l’ha chiamato, fino a dove il programma è iniziato. Esegui istruzione entra in una chiamata ed Esci da istruzione/routine torna al chiamante, con i frame e i valori accanto al codice com’erano. La Sequenza temporale elenca ogni chiamata del metodo in cui ti trovi, ogni argomento in una colonna propria, sopra una panoramica di tutta l’esecuzione, e traccia qualsiasi numero lungo le chiamate. Il tempo di ogni chiamata è quello del tuo programma, senza il tempo in cui il debugger l’ha trattenuto.</p>
+                    <p>A un arresto, Passo indietro e Passo avanti percorrono un passo alla volta ciò che vi ha portato, sulle righe del metodo in cui ti trovi, come arresti passati: ogni chiamata che ha fatto, alla riga che l’ha fatta, con i suoi argomenti e il valore restituito, poi il suo inizio e la riga che l’ha chiamato, fino a dove il programma è iniziato. Esegui istruzione entra in una chiamata ed Esci da istruzione/routine torna al chiamante, con i frame e i valori accanto al codice com’erano. La Sequenza temporale elenca ogni chiamata del metodo in cui ti trovi, ogni argomento in una colonna propria, sopra una panoramica di tutta l’esecuzione, e traccia qualsiasi numero lungo le chiamate. Il tempo di ogni chiamata è quello del tuo programma, senza il tempo in cui il debugger l’ha trattenuto.</p>
                     <h3>I momenti che contano</h3>
-                    <p>I metodi async vengono seguiti tra i thread su cui girano, così tornare indietro da una sosta dopo un <code>await</code> ripassa per tutto ciò che l’ha preceduta. Anche le eccezioni generate e intercettate, e i punti di interruzione superati senza fermarsi, sono momenti, come gli elementi di un iteratore async e ciò che una lambda ha restituito a LINQ.</p>
+                    <p>I metodi async vengono seguiti tra i thread su cui girano, così tornare indietro da un arresto dopo un <code>await</code> ripassa per tutto ciò che l’ha preceduto. Anche le eccezioni generate e intercettate, e i punti di interruzione superati senza fermarsi, sono momenti, come gli elementi di un iteratore async e ciò che una lambda ha restituito a LINQ.</p>
                     <h3>Da un’eccezione alla sua causa</h3>
                     <p>Quando il programma si ferma su un’eccezione, una scheda sotto la riga che l’ha generata ne mostra il messaggio intero, dice se non è gestita o quale catch la intercetta, collega ogni frame del suo stack alla sua riga e con un clic torna alla generazione, o alla chiamata che l’ha generata.</p>
                 </div>
@@ -150,7 +150,7 @@
             <div class="grid">
                 <div class="card">
     <h3>Niente del tuo codice gira per registrare</h3>
-                    <p>I valori vengono letti come il debugger legge quelli di una sosta, senza eseguire codice del tuo programma, quindi la registrazione non cambia mai ciò che il programma fa.</p>
+                    <p>I valori vengono letti come il debugger legge quelli di un arresto, senza eseguire codice del tuo programma, quindi la registrazione non cambia mai ciò che il programma fa.</p>
                 
 </div>
 
@@ -173,13 +173,13 @@
             <h2>Il codice successivo, prima che venga eseguito</h2>
             <div class="feature flip">
                 <div class="text">
-                    <p>A ogni sosta l’editor rende grigio il codice successivo del metodo fermo che i valori attuali non eseguiranno: l’altro ramo di un <code>if</code>, gli altri casi di uno <code>switch</code>, un ciclo che non girerà e ciò che un <code>return</code> anticipato salta. Le righe successive mostrano i valori che assumeranno le loro variabili locali, come quelle precedenti mostrano i valori assunti: numeri, stringhe, enumerazioni e tipi nullable, anche nei metodi async, e sulla riga stessa della sosta dopo una freccia.</p>
+                    <p>A ogni arresto l’editor rende grigio il codice successivo del metodo fermo che i valori attuali non eseguiranno: l’altro ramo di un <code>if</code>, gli altri casi di uno <code>switch</code>, un ciclo che non girerà e ciò che un <code>return</code> anticipato salta. Le righe successive mostrano i valori che assumeranno le loro variabili locali, come quelle precedenti mostrano i valori assunti: numeri, stringhe, enumerazioni e tipi nullable, anche nei metodi async, e sulla riga stessa dell’arresto dopo una freccia.</p>
                     <p>Il debugger lo ricava dal codice compilato del metodo e dai valori del frame, senza eseguire nulla del tuo. Dove una condizione chiama un metodo che non può leggere, si ferma lì e lascia il resto com’è, invece di tirare a indovinare. È attivo per impostazione predefinita, e le Impostazioni lo disattivano.</p>
                 </div>
                 <figure class="shot">
     <picture>
         <source media="(prefers-color-scheme: light)" srcset="/images/it/debug-ahead-light.webp" width="2400" height="1500"/>
-        <img src="/images/it/debug-ahead-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger fermo su un punto di interruzione all’inizio di un metodo C#: il return anticipato e il limite a 30 minuti, che secondo i valori della sosta non verranno eseguiti, sono in grigio, e i valori che assumeranno le variabili locali compaiono dopo le righe successive, missing a 0.4 e minutes a 1"/>
+        <img src="/images/it/debug-ahead-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger fermo su un punto di interruzione all’inizio di un metodo C#: il return anticipato e il limite a 30 minuti, che secondo i valori dell’arresto non verranno eseguiti, sono in grigio, e i valori che assumeranno le variabili locali compaiono dopo le righe successive, missing a 0.4 e minutes a 1"/>
     </picture>
 </figure>
 
@@ -187,12 +187,12 @@
         </section>
 
         <section id="snapshots">
-            <h2>Punti di snapshot: una sosta che non ferma</h2>
+            <h2>Punti di snapshot: un arresto che non ferma</h2>
             <p class="intro">Per un programma che non deve andare in pausa, come un’app web che risponde alle richieste: a un punto di snapshot il debugger cattura lo stack e i valori dei frame più alti del codice, poi lascia proseguire il programma.</p>
             <div class="grid">
                 <div class="card">
-    <h3>Leggili dopo, come una sosta</h3>
-                    <p>La scheda Snapshot elenca ogni cattura, la più recente per prima, conservata durante e dopo la sessione. Aprine una e la leggi come una sosta passata in Frame e Variabili, elenchi, dizionari e record compresi.</p>
+    <h3>Leggili dopo, come un arresto</h3>
+                    <p>La scheda Snapshot elenca ogni cattura, la più recente per prima, conservata durante e dopo la sessione. Aprine una e la leggi come un arresto passato in Frame e Variabili, elenchi, dizionari e record compresi.</p>
                 
 </div>
 
@@ -246,19 +246,19 @@
             <div class="grid two">
                 <div class="card">
     <h3>Dove li leggi</h3>
-                    <p>I valori usati da ogni riga, disegnati subito dopo, quelli che un passo ha cambiato in un colore proprio, i valori restituiti dai metodi e il tempo di ogni sosta dalla precedente, senza dover impostare espressioni di controllo.</p>
+                    <p>I valori usati da ogni riga, disegnati subito dopo, quelli che un passo ha cambiato in un colore proprio, i valori restituiti dai metodi e il tempo di ogni arresto dalla precedente, senza dover impostare espressioni di controllo.</p>
                 
 </div>
 
                 <div class="card">
     <h3>Dove ti trovi</h3>
-                    <p>I frame fuori dal tuo codice si raccolgono in una sola riga, il thread su cui è arrivata la sosta è segnato e la scheda di ogni programma dice se è in esecuzione o sospeso.</p>
+                    <p>I frame fuori dal tuo codice si raccolgono in una sola riga, il thread su cui è arrivato l’arresto è segnato e la scheda di ogni programma dice se è in esecuzione o sospeso.</p>
                 
 </div>
 
                 <div class="card">
     <h3>Contrassegnati e fissati</h3>
-                    <p>Contrassegna oggetto dà a un valore un ID che lo segue tra soste e frame, e un valore fissato nell’editor si aggiorna a ogni sosta.</p>
+                    <p>Contrassegna oggetto dà a un valore un ID che lo segue tra arresti e frame, e un valore fissato nell’editor si aggiorna a ogni arresto.</p>
                 
 </div>
 
@@ -277,7 +277,7 @@
             <div class="grid">
                 <div class="card">
     <h3>Ricaricamento rapido durante il debug</h3>
-                    <p>Modifica il codice, in pausa o in esecuzione, e il Ricaricamento rapido lo applica al programma, con soste e variabili locali corrette nel codice modificato. Una modifica che non può applicare viene elencata con il motivo.</p>
+                    <p>Modifica il codice, in pausa o in esecuzione, e il Ricaricamento rapido lo applica al programma, con arresti e variabili locali corrette nel codice modificato. Una modifica che non può applicare viene elencata con il motivo.</p>
                 
 </div>
 
@@ -307,7 +307,7 @@
 
                 <div class="card">
     <h3>Il tuo agente di programmazione</h3>
-                    <p>Un agente imposta punti di interruzione, fa passi avanti e indietro, legge il codice che una sosta non eseguirà e gli snapshot presi, tramite il <a href="/it/agents">server MCP</a> di Passenger.</p>
+                    <p>Un agente imposta punti di interruzione, fa passi avanti e indietro, legge il codice che un arresto non eseguirà e gli snapshot presi, tramite il <a href="/it/agents">server MCP</a> di Passenger.</p>
                 
 </div>
 

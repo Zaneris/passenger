@@ -80,7 +80,7 @@
         "Server MCP per gli agenti di programmazione",
         "Richieste HTTP in tempo reale con il loro SQL, le query N+1 segnalate",
         "Finestra delle migrazioni EF Core",
-        "Debug e profilazione di servizi .NET in container Docker Compose e Dockerfile",
+        "Debug e profilazione di servizi .NET in contenitori Docker Compose e Dockerfile",
         "AppHost Aspire eseguiti, sottoposti a debug e profilati, con le metriche in grafico",
         "Componenti Blazor WebAssembly sottoposti a debug nel browser",
         "Giochi Godot 4 in C# e GDScript, eseguiti, sottoposti a debug, profilati e aggiornati con il Ricaricamento rapido",
@@ -177,7 +177,7 @@
             <a class="news" href="#new"><span class="tag">Novità della 0.5.0</span>
                 <span class="what">Debug a passi indietro, Ponte DB, una finestra di progettazione Windows Forms e Passenger in dieci lingue</span><span class="short">Novità</span><span class="arrow" aria-hidden="true">→</span></a>
             <h1><span class="lead">Debugger, profiler e Ricaricamento&nbsp;rapido, già&nbsp;inclusi.</span> L’IDE gratuito per C# e .NET.</h1>
-            <p class="lede">Torna indietro in una sessione di debug fino a ciò che ha causato il bug, e guarda quale codice una sosta non eseguirà. Modifica il codice mentre gira, sul tuo computer o su un telefono. Scopri dove vanno tempo e memoria, interroga e modifica i tuoi database e progetta le finestre mentre scrivi. Anche il tuo agente di programmazione può usare tutto questo.</p>
+            <p class="lede">Torna indietro in una sessione di debug fino a ciò che ha causato il bug, e guarda quale codice un arresto non eseguirà. Modifica il codice mentre gira, sul tuo computer o su un telefono. Scopri dove vanno tempo e memoria, interroga e modifica i tuoi database e progetta le finestre mentre scrivi. Anche il tuo agente di programmazione può usare tutto questo.</p>
             <div class="actions">
                 <a class="button primary" id="primary-download" href="#download">Scarica</a>
                 <a class="button" href="https://github.com/Zaneris/passenger">Codice sorgente su GitHub</a>
@@ -187,7 +187,7 @@
             <figure class="shot">
     <picture>
         <source media="(prefers-color-scheme: light)" srcset="/images/it/debug-ahead-light.webp" width="2400" height="1500"/>
-        <img src="/images/it/debug-ahead-dark.webp" width="2400" height="1500" fetchpriority="high" alt="Passenger fermo su un punto di interruzione all’inizio di un metodo C#: il return anticipato e il limite a 30 minuti, che secondo i valori della sosta non verranno eseguiti, sono in grigio, e i valori che assumeranno le variabili locali compaiono dopo le righe successive, missing a 0.4 e minutes a 1"/>
+        <img src="/images/it/debug-ahead-dark.webp" width="2400" height="1500" fetchpriority="high" alt="Passenger fermo su un punto di interruzione all’inizio di un metodo C#: il return anticipato e il limite a 30 minuti, che secondo i valori dell’arresto non verranno eseguiti, sono in grigio, e i valori che assumeranno le variabili locali compaiono dopo le righe successive, missing a 0.4 e minutes a 1"/>
     </picture>
 </figure>
 
@@ -203,9 +203,9 @@
             <div class="feature">
                 <div class="text">
                     <h3>Debug a passi indietro</h3>
-                    <p>Non c’è niente da configurare né da ricordarti di attivare. Ogni programma di cui esegui il debug registra mentre gira, così a ogni sosta Passo indietro e Passo avanti ripercorrono i momenti che l’hanno preceduta: ogni chiamata del tuo codice con argomenti e valore restituito, i metodi async seguiti da un thread all’altro, i valori accanto al codice com’erano allora. Se il programma si è fermato su un’eccezione non gestita, Passo indietro alla chiamata che l’ha generata, sulla sua scheda, ti porta dritto a quella chiamata, con gli argomenti che ha ricevuto.</p>
+                    <p>Non c’è niente da configurare né da ricordarti di attivare. Ogni programma di cui esegui il debug registra mentre gira, così a ogni arresto Passo indietro e Passo avanti ripercorrono i momenti che l’hanno preceduto: ogni chiamata del tuo codice con argomenti e valore restituito, i metodi async seguiti da un thread all’altro, i valori accanto al codice com’erano allora. Se il programma si è fermato su un’eccezione non gestita, Passo indietro alla chiamata che l’ha generata, sulla sua scheda, ti porta dritto a quella chiamata, con gli argomenti che ha ricevuto.</p>
                     <h3>Il codice successivo, prima che venga eseguito</h3>
-                    <p>A ogni sosta l’editor rende grigio il codice che i valori attuali non eseguiranno e mostra i valori che assumeranno le variabili locali, anche nei metodi async, calcolati senza eseguire nulla del tuo codice.</p>
+                    <p>A ogni arresto l’editor rende grigio il codice che i valori attuali non eseguiranno e mostra i valori che assumeranno le variabili locali, anche nei metodi async, calcolati senza eseguire nulla del tuo codice.</p>
                     <a class="more" href="/it/debugging">Il debug nel dettaglio</a>
                 </div>
                 <figure class="shot">
@@ -247,7 +247,7 @@
 
                 <div class="card">
     <h3>Punti di snapshot</h3>
-                    <p>Lo stack e i valori di un programma in esecuzione catturati su una riga senza fermarlo, ogni cattura leggibile in seguito come una sosta.</p>
+                    <p>Lo stack e i valori di un programma in esecuzione catturati su una riga senza fermarlo, ogni cattura leggibile in seguito come un arresto.</p>
                 
 </div>
 
@@ -286,7 +286,7 @@
             <p class="intro">Strumenti come questi si trovano di solito in IDE o componenti aggiuntivi a pagamento. In Passenger fanno parte dell’IDE, gratuiti e open source con licenza MIT, sia per il lavoro sia per i progetti personali.</p>
             <ul class="checks">
                 <li><a href="/it/debugging"><strong>Debug a passi indietro</strong>
-                    <span>Torna indietro da qualsiasi sosta, senza nulla da attivare, e guarda il codice che una sosta non eseguirà.</span></a></li>
+                    <span>Torna indietro da qualsiasi arresto, senza nulla da attivare, e guarda il codice che un arresto non eseguirà.</span></a></li>
                 <li><a href="/it/databases"><strong>Strumenti per database</strong>
                     <span>Il Ponte DB, per SQL Server, PostgreSQL, MongoDB, Redis e altri, anche su Azure e AWS.</span></a></li>
                 <li><a href="/it/designers"><strong>Una finestra di progettazione Windows Forms</strong>
@@ -435,7 +435,7 @@
             <div class="grid two">
                 <div class="card">
     <h3>Torna indietro e guarda avanti</h3>
-                    <p>Ripercorri i momenti che hanno portato a una sosta, registrati mentre gira ogni programma di cui esegui il debug. Poi guarda il codice che una sosta non eseguirà, con i valori che assumeranno le variabili locali.</p>
+                    <p>Ripercorri i momenti che hanno portato a un arresto, registrati mentre gira ogni programma di cui esegui il debug. Poi guarda il codice che un arresto non eseguirà, con i valori che assumeranno le variabili locali.</p>
                 
 </div>
 
@@ -465,7 +465,7 @@
 
                 <div class="card">
     <h3>Fino ai byte</h3>
-                    <p>Contrassegna oggetto, valori fissati nell’editor, il tempo di ogni sosta dalla precedente, una finestra Moduli e una scheda Memoria che mostra i byte a cui punta una variabile.</p>
+                    <p>Contrassegna oggetto, valori fissati nell’editor, il tempo di ogni arresto dalla precedente, una finestra Moduli e una scheda Memoria che mostra i byte a cui punta una variabile.</p>
                 
 </div>
 
@@ -668,7 +668,7 @@
 
                 <div class="card">
     <h3>Immagini pubblicate e verificate</h3>
-                    <p>Pubblica invia l’immagine container dell’SDK, con più tag e piattaforme, al tuo registro. Le vulnerabilità note di un’immagine si vedono tramite il tuo Docker Scout, quando lo chiedi.</p>
+                    <p>Pubblica invia l’immagine del contenitore dell’SDK, con più tag e piattaforme, al tuo registro. Le vulnerabilità note di un’immagine si vedono tramite il tuo Docker Scout, quando lo chiedi.</p>
                 
 </div>
 
@@ -855,7 +855,7 @@
 
                 <div class="card">
     <h3>Compilare, eseguire e pubblicare</h3>
-                    <p>Una vista Soluzione come la valuta MSBuild, con i progetti condivisi e i file dei generatori di origine, build nella configurazione e piattaforma che scegli con gli errori in Problemi, configurazioni di esecuzione dai tuoi profili di avvio e dagli script di un pacchetto Node, esecuzioni in più parti avviate in ordine, Esegui qualsiasi cosa con un doppio Ctrl, console i cui frame dello stack rimandano alle loro righe, e Pubblica in una cartella, un’immagine container o con i passaggi di distribuzione propri di un AppHost.</p>
+                    <p>Una vista Soluzione come la valuta MSBuild, con i progetti condivisi e i file dei generatori di origine, build nella configurazione e piattaforma che scegli con gli errori in Problemi, configurazioni di esecuzione dai tuoi profili di avvio e dagli script di un pacchetto Node, esecuzioni in più parti avviate in ordine, Esegui qualsiasi cosa con un doppio Ctrl, console i cui frame dello stack rimandano alle loro righe, e Pubblica in una cartella, un’immagine del contenitore o con i passaggi di distribuzione propri di un AppHost.</p>
                 
 </div>
 
