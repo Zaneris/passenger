@@ -55,10 +55,27 @@ public partial class MainWindow
         Closed += (_, _) => ilRead?.Cancel();
     }
 
+    /// <summary>A symbol the compiled code links opened where it is written: its own source, where its PDB names one; a
+    /// library's where Go to Declaration in C# takes it (<see cref="CSharpService.LibraryDeclaredAsync"/>), else in Passenger's
+    /// own decompile of its type (<see cref="Xaml.LibrarySources"/>), as a XAML name of a library's leads.</summary>
     private async Task OpenCompiledSymbolAsync(CompiledSymbol symbol)
     {
         ProjectSession current = session;
-        ToolWindows.FileLink? target = await BackgroundWork.Run(() => LowLevelSymbols.Definition(symbol));
+        string? from = ilRequest?.Source;
+        (ToolWindows.FileLink? source, LibrarySymbol? library) = await BackgroundWork.Run(() => LowLevelSymbols.Definition(symbol));
+        ToolWindows.FileLink? target = source;
+        if (target is null && library is not null && current == session && from is not null && session.CSharp is { } csharp
+            && await csharp.LibraryDeclaredAsync(from, library.Type, library.Member, library.Kind, symbol.Id) is { } declared)
+        {
+            string path = DocumentUris.ToPath(declared.Uri);
+            target = new ToolWindows.FileLink(path, ServerPlaces.PositionOf(Editors, path, declared.Range.Start));
+        }
+        if (target is null && library is not null
+            && await BackgroundWork.Run(() => Xaml.LibrarySources.Decompile(symbol.Assembly, Path.GetFileNameWithoutExtension(symbol.Assembly), library.Outermost,
+                library.Name, library.EnumMember)) is { } decompiled)
+        {
+            target = new ToolWindows.FileLink(decompiled.Path, decompiled.Position);
+        }
         if (current != session)
         {
             return;

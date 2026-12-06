@@ -54,15 +54,19 @@ public static partial class LibrarySources
 
     /// <summary>A library type's decompiled file, and where in it a member (or the type itself) is declared; null when its
     /// assembly cannot be read.</summary>
-    public static (string Path, TextPosition Position)? Decompile(ClrType type, ClrMember? member)
+    public static (string Path, TextPosition Position)? Decompile(ClrType type, ClrMember? member) =>
+        type.Origin.AssemblyPath is { } reference
+            ? Decompile(Implementation(reference), type.Origin.AssemblyName, type.FullName.Split('+')[0], member?.Name ?? type.Name,
+                enumMember: member is { Kind: MemberKind.Field } && type.Kind == ClrTypeKind.Enum)
+            : null;
+
+    /// <summary>The decompiled file of a library's outermost type (by its metadata name, <c>System.Collections.Generic.List`1</c>)
+    /// in an assembly with its code, one a type of each version, written once, and where a name it declares is declared in
+    /// it (<paramref name="enumMember"/>, an enum's member); null when the assembly cannot be read. Every copy of a type
+    /// Passenger decompiles for reading is this one, whatever leads to it.</summary>
+    public static (string Path, TextPosition Position)? Decompile(string assembly, string assemblyName, string outermost, string name, bool enumMember)
     {
-        if (type.Origin.AssemblyPath is not { } reference)
-        {
-            return null;
-        }
-        string assembly = Implementation(reference);
-        string outermost = type.FullName.Split('+')[0];
-        if (Entry("Decompiled", type.Origin.AssemblyName, assembly) is not { } folder || Inside(folder, outermost.Replace('`', '_') + ".cs") is not { } path)
+        if (Entry("Decompiled", assemblyName, assembly) is not { } folder || Inside(folder, outermost.Replace('`', '_') + ".cs") is not { } path)
         {
             return null;
         }
@@ -74,13 +78,13 @@ public static partial class LibrarySources
                 WriteWhole(path, System.Text.Encoding.UTF8.GetBytes(decompiler.DecompileTypeAsString(new FullTypeName(outermost))));
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or BadImageFormatException or InvalidOperationException
-                or ICSharpCode.Decompiler.Metadata.MetadataFileNotSupportedException)
+                or ICSharpCode.Decompiler.Metadata.MetadataFileNotSupportedException or DecompilerException)
             {
                 return null;
             }
         }
         string[] lines = File.ReadAllLines(path);
-        return (path, Declaration(lines, member?.Name ?? type.Name, enumMember: member is { Kind: MemberKind.Field } && type.Kind == ClrTypeKind.Enum));
+        return (path, Declaration(lines, name, enumMember));
     }
 
     /// <summary>The folder of one version of an assembly's files (<c>kind/Name/stamp</c>), marked as used now, the cache

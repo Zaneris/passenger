@@ -599,10 +599,6 @@ internal sealed partial class XamlAssist : LanguageAssist
     /// cref="LibraryPlaceAsync"/>), in the server's lines.</summary>
     private async Task<LspLocation?> LibraryDeclaredAsync(ClrType type, ClrMember? member, XamlFile file)
     {
-        if (context.CSharp is not { Session: { IsLoaded: true, Server.ExtensionProblem: null } session } csharp)
-        {
-            return null;
-        }
         string? kind = member?.Kind switch
         {
             MemberKind.Property => "P",
@@ -611,22 +607,10 @@ internal sealed partial class XamlAssist : LanguageAssist
             MemberKind.Event => "E",
             _ => null,
         };
-        try
-        {
-            // A library's own XAML is asked of the project it is read for.
-            IReadOnlyList<LspLocation> places = await session.LibraryDeclarationAsync(file.Project.Inputs.ReadFor ?? file.Path, type.FullName, kind is null ? null : member!.Name, kind);
-            if (places.Count == 0)
-            {
-                return null;
-            }
-            (places, _) = await UnloadedSources.OfAsync(places, csharp.UnloadedNow?.Invoke() ?? []);
-            LspLocation place = (await csharp.Generated.CopiedAsync(places))[0];
-            return DocumentUris.GeneratedName(place.Uri) is null ? place : null;
-        }
-        catch (LanguageServerFailed)
-        {
-            return null;
-        }
+        // A library's own XAML is asked of the project it is read for.
+        return context.CSharp is { } csharp
+            ? await csharp.LibraryDeclaredAsync(file.Project.Inputs.ReadFor ?? file.Path, type.FullName, kind is null ? null : member!.Name, kind)
+            : null;
     }
 
     /// <summary>Where a source generator's code declares a type of the project's own, or a member of it (<paramref name="member"/>),

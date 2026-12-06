@@ -300,14 +300,16 @@ public sealed record LibraryFileGiven(
 /// <summary>Whether the server holds a file of a library's code given it (<see cref="Handlers.LibraryHold"/>).</summary>
 public sealed record LibraryFileHeld([property: JsonPropertyName("held")] bool Held);
 
-/// <summary>A library's type, or a member of it, that a XAML file names, whose declaration is asked for in the compilation of
-/// the project holding the file (<see cref="Handlers.LibraryDeclaration"/>): the type by its metadata name (a nested type's after a
-/// <c>+</c>), a member by its name and kind, as a documentation id's letter (P, F, M or E).</summary>
+/// <summary>A library's type, or a member of it, that a file names (a XAML file, or the compiled code of a C# file), whose
+/// declaration is asked for in the compilation of the project holding the file (<see cref="Handlers.LibraryDeclaration"/>):
+/// the type by its metadata name (a nested type's after a <c>+</c>), a member by its name and kind, as a documentation id's
+/// letter (P, F, M or E), and by its documentation id where the file names one overload of several.</summary>
 public sealed record LibraryAsked(
     [property: JsonPropertyName("path")] string Path,
     [property: JsonPropertyName("type")] string Type,
     [property: JsonPropertyName("member")] string? Member,
-    [property: JsonPropertyName("kind")] string? Kind);
+    [property: JsonPropertyName("kind")] string? Kind,
+    [property: JsonPropertyName("id")] string? Id = null);
 
 /// <summary>Where a library's symbol is declared, as Go to Declaration finds it in C# (<see cref="Handlers.LibraryDeclaration"/>)
 /// or in the library's code asked from (<see cref="Handlers.LibraryDeclaredHere"/>), or where the solution uses it

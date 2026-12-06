@@ -494,6 +494,25 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
             Ui.WaitFor(() => window.EditorArea.Active?.Text.Snapshot.ToString().Contains("class MarkerAttribute", StringComparison.Ordinal) == true,
                 "the clicked attribute's declaration", TimeSpan.FromSeconds(10));
 
+            // A library's member the compiled code links opens where Go to Declaration in C# opens it.
+            Assert.Null(window.OpenFile(first));
+            Ui.PlaceAfter(window.EditorArea.CodeEditor, "Task.Yi");
+            Ui.Run(window, AppActions.GoToDeclaration);
+            Ui.WaitFor(() => window.EditorArea.Active is { } shown && !PathNames.Same(shown.Path, PathNames.Canonical(first)), "Go to Declaration of Task.Yield", Restore.Limit);
+            (string Path, int Line) declared = (window.EditorArea.Active!.Path, window.EditorArea.CodeEditor.CaretPosition.Line);
+            Assert.Null(window.OpenFile(first));
+            Ui.WaitFor(() => Text().Contains("Yield()", StringComparison.Ordinal), "the file's low-level C# again");
+            int yield = Text().IndexOf("Yield()", StringComparison.Ordinal) + 1;
+            Assert.NotNull(output.LinkOn(yield));
+            output.GoTo(output.Document.Snapshot.GetPosition(yield));
+            Ui.Settle();
+            Ui.Click(output, output.PointOf(yield + 1) + new Point(0, output.LineHeight / 2));
+            Ui.WaitFor(() => window.EditorArea.Active is { } opened && !PathNames.Same(opened.Path, PathNames.Canonical(first)),
+                "the clicked library member's declaration", TimeSpan.FromSeconds(10));
+            Assert.True(PathNames.Same(window.EditorArea.Active!.Path, declared.Path) && window.EditorArea.CodeEditor.CaretPosition.Line == declared.Line,
+                $"Task.Yield in the compiled code opened {window.EditorArea.Active.Path}:{window.EditorArea.CodeEditor.CaretPosition.Line + 1}, where Go to Declaration in C# "
+                + $"opens {declared.Path}:{declared.Line + 1}: a library's code is reached two ways");
+
             Assert.Null(window.OpenFile(second));
             Ui.WaitFor(() => Text().Contains("OtherCount", StringComparison.Ordinal), "the second file's compiled output");
             Assert.DoesNotContain("CountAsync", Text(), StringComparison.Ordinal);

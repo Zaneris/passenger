@@ -188,9 +188,9 @@ public sealed class LibraryUsages : IExtensionWorkspaceMessageHandler<LibraryCar
     }
 }
 
-/// <summary>Where a library's type, or a member of it, that a XAML file names is declared, as Go to Declaration finds it in C#
-/// (<see cref="LibraryCode.DeclaredAsync"/>), in the first project holding the file whose compilation has the type; a member
-/// of that name and kind the type declares, else the type itself.</summary>
+/// <summary>Where a library's type, or a member of it, that a file names is declared, as Go to Declaration finds it in C#
+/// (<see cref="LibraryCode.DeclaredAsync"/>), in the first project holding the file whose compilation has the type; the member
+/// its documentation id names, else one of that name and kind the type declares, else the type itself.</summary>
 public sealed class LibraryDeclaration : IExtensionWorkspaceMessageHandler<LibraryAsked, LibraryDeclared>
 {
     public async Task<LibraryDeclared> ExecuteAsync(LibraryAsked message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken)
@@ -207,7 +207,8 @@ public sealed class LibraryDeclaration : IExtensionWorkspaceMessageHandler<Libra
             {
                 continue;
             }
-            ISymbol symbol = type.GetMembers(message.Member ?? string.Empty).FirstOrDefault(m => KindOf(m) == message.Kind) ?? (ISymbol)type;
+            ISymbol symbol = (message.Id is { } id ? DocumentationCommentId.GetFirstSymbolForDeclarationId(id, compilation) : null)
+                ?? type.GetMembers(message.Member ?? string.Empty).FirstOrDefault(m => KindOf(m) == message.Kind) ?? (ISymbol)type;
             LspLocation[] places = await LibraryCode.DeclaredAsync(symbol, project, solution.Workspace, writer, options, cancellationToken).ConfigureAwait(false);
             return new LibraryDeclared([.. places.Select(p => new UriSpan(p.DocumentUri.UriString,
                 new Place(p.Range.Start.Line, p.Range.Start.Character), new Place(p.Range.End.Line, p.Range.End.Character)))]);
