@@ -917,8 +917,8 @@ public sealed partial class MigrationsController(MigrationsParts parts)
 
     /// <summary>The database the chosen context's migrations go to, as dotnet ef reaches it: the connection its design-time
     /// factory, else its registration or the context, names (<see cref="EfConnections"/>), read from the startup project's run as a command gives it (a compose run's or an AppHost's
-    /// database first) then the settings its environment reads; else the connection string its code writes whole. Why not
-    /// where none is told or the window is busy, said.</summary>
+    /// database first) then the settings its environment reads; else the connection string its code writes whole, its secrets
+    /// marked as found (<see cref="Passenger.App.Database.DatabaseKinds.MarkFound"/>). Why not where none is told or the window is busy, said.</summary>
     public async Task<(EfConnection? Found, Words? Why)> ConnectionAsync(string action)
     {
         UiThread.Check();
@@ -987,6 +987,7 @@ public sealed partial class MigrationsController(MigrationsParts parts)
             {
                 return (null, Said(new EfDone(false, why!)).Said);
             }
+            Passenger.App.Database.DatabaseKinds.MarkFound(found.Value);
             work.Tell(true, MigrationsWords.MigrationsUse(context, found.Name));
             return (found, null);
         }
