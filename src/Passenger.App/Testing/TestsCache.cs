@@ -113,7 +113,7 @@ internal sealed class TestsCache(string path)
     public long Size => File.Exists(path) ? new FileInfo(path).Length : 0;
 
     /// <summary>The version of Passenger the entries were read by: another's are passed over.</summary>
-    private static string Writer => $"{Product.Version}+{Product.Commit}";
+    private static string Writer => Product.Named;
 
     private static Held Load(string path)
     {

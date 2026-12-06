@@ -6516,6 +6516,19 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.Matches(byHand, "        if (Clipboard is { } clipboard)");
     }
 
+    /// <summary>This build is named one way wherever it is named, Product.Named (its version and its commit's first
+    /// characters), or by its commit alone through Product.ShortCommit, as the log, a crash, a report and About each named
+    /// it their own way: the commit read anywhere else in the App, the editor or the terminal fails here, naming its line.</summary>
+    [Fact]
+    public void This_build_is_named_one_way_through_Product_Named()
+    {
+        Regex byHand = new(@"\bProduct\.Commit\b");
+        string[] found = [.. UiFiles().SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(found.Length == 0, $"{found.Length} places name this build by its commit by hand, so the log, a crash, a report or About name it "
+            + $"otherwise than the rest: name it with Product.Named, its commit alone with Product.ShortCommit:\n{string.Join("\n", found)}");
+        Assert.Matches(byHand, "        IdeErrors.Write($\"Passenger {Product.Version} ({Product.Commit ?? \"no commit\"}) on {RuntimeInformation.OSDescription}\");");
+    }
+
     /// <summary>A button that copies words for the person to paste elsewhere, then says Copied, is a CopyButton (Copy
     /// Command beside a refusal, each agent's setup in Settings), so every one copies and says so one way: a button worded
     /// Copy, Copy and a name, or Copied by hand fails here, naming its line.</summary>
