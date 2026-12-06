@@ -103,12 +103,7 @@ public static class ProblemReport
                 body.Append("The rest is cut here to fit GitHub's address: `").Append(facts.Log).Append("` keeps it whole.\n\n");
             }
         }
-        body.Append("**This Passenger:**\n\n");
-        foreach ((string name, string value) in facts.Listed)
-        {
-            body.Append("- ").Append(name).Append(": ").Append(value).Append('\n');
-        }
-        return body.ToString();
+        return body.Append("**This Passenger:**\n\n").Append(facts.Said).ToString();
     }
 
     /// <summary>The first characters of an error, to the end of the last line they hold whole, or all of them within its
@@ -144,13 +139,17 @@ public static class ProblemReport
         $"{NewIssue.AbsoluteUri}?{(title.Length > 0 ? $"title={Uri.EscapeDataString(title)}&" : string.Empty)}body={Uri.EscapeDataString(body)}";
 }
 
-/// <summary>What this Passenger is and runs on, as a report lists it, and the log that keeps an error whole.</summary>
+/// <summary>What this Passenger is and runs on, as a report lists it and About's Copy and Close copies it, and the log that
+/// keeps an error whole.</summary>
 [VerbatimWords("an issue's facts for Passenger's repository, in English as its maintainers read them")]
 public sealed record ReportFacts(string Version, string System, string Processor, string Runtime, string Theme, string Language, string Log)
 {
     /// <summary>Each fact by its name, in the order a report lists them.</summary>
     public IReadOnlyList<(string Name, string Value)> Listed =>
         [("Version", Version), ("System", System), ("Processor", Processor), ("Runtime", Runtime), ("Theme", Theme), ("Language", Language)];
+
+    /// <summary>The facts as a report's list says them, a line each ("- Version: 0.5.0 (5039509c5a1b)").</summary>
+    public string Said => string.Concat(Listed.Select(fact => $"- {fact.Name}: {fact.Value}\n"));
 
     /// <summary>This Passenger's facts, the theme and language as the window has them (<see cref="ThemeOf"/>,
     /// <see cref="LanguageOf"/>); read off the window's thread, as Linux's names its distribution in a file.</summary>

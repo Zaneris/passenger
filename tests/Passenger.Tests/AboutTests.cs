@@ -47,8 +47,17 @@ public sealed partial class AboutTests : IDisposable
                 $"About does not name the commit the IDE was built from, {head[..12]}: it shows\n{shown}");
             Assert.True(shown.Contains(RuntimeInformation.FrameworkDescription, StringComparison.Ordinal),
                 $"About does not name the runtime the IDE runs on, {RuntimeInformation.FrameworkDescription}: it shows\n{shown}");
-            Assert.Contains(head, about.Text);
+            // Copy and Close copies what a report lists of this Passenger, masked as a report is (#2731).
+            Ui.Click(about.GetVisualDescendants().OfType<Button>().Single(b => (string?)b.Content == WindowWords.CopyAndClose.Shown));
+            Ui.WaitFor(() => !about.IsVisible, "Copy and Close to copy the facts and close About");
+            string copied = Ui.Clipboard(window) ?? string.Empty;
+            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            Assert.True(copied.StartsWith($"- Version: {version} ({head[..12]})\n- System: ", StringComparison.Ordinal)
+                && copied.Contains($"\n- Runtime: {Product.Runtime}\n- Theme: ", StringComparison.Ordinal) && copied.Contains("\n- Language: ", StringComparison.Ordinal)
+                && !copied.Contains(home, StringComparison.OrdinalIgnoreCase),
+                $"About's Copy and Close was to copy the facts Report a Problem lists of this Passenger, with nothing private; it copied:\n{copied}");
 
+            about = OpenAbout(window);
             Ui.Click(Link(about, AboutDialog.NoticesLink));
             Assert.False(about.IsVisible, "About stays open over the notices its link opened");
             Assert.Equal(PathNames.Canonical(Path.Combine(AppContext.BaseDirectory, "THIRD-PARTY-NOTICES.txt")), window.EditorArea.Active?.Path);
