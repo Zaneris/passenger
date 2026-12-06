@@ -262,6 +262,11 @@
         <target state="translated" state-qualifier="leveraged-mt">una llamada a {method} cuyos argumentos no coinciden todos con sus parámetros</target>
         <note>A use Change Signature left as it was; {method} the method.</note>
       </trans-unit>
+      <trans-unit id="MadeUseLeft">
+        <source>a use of {method} in code made from this file, which Change Signature cannot change</source>
+        <target state="translated" state-qualifier="leveraged-mt">un uso de {method} en código generado a partir de este archivo, que Cambiar firma no puede cambiar</target>
+        <note>A use Change Signature left as it was, in the C# a generator writes from a file (a Razor component's markup); {method} the method.</note>
+      </trans-unit>
       <trans-unit id="GroupAs">
         <source>{method} as {made}</source>
         <target state="translated" state-qualifier="leveraged-mt">{method} como {made}</target>
@@ -421,6 +426,11 @@
         <source>code</source>
         <target state="translated" state-qualifier="leveraged-mt">código</target>
         <note>What uses a member, where it is in no type or member.</note>
+      </trans-unit>
+      <trans-unit id="TopLevelStatements">
+        <source>{type} (top-level statements)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} (instrucciones de nivel superior)</target>
+        <note>Code that uses a member, where it is a program's top-level statements, as the Debug window's frames name them; {type} the class the compiler puts them in, as written (Program).</note>
       </trans-unit>
       <trans-unit id="Apart">
         <source>{first}; {rest}</source>

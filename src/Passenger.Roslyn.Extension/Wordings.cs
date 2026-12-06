@@ -156,6 +156,9 @@ public static class Wordings
     public static Wording CallUnmatched(Wording method) =>
         Of($"a call of {method.English} whose arguments do not all match its parameters", nameof(CallUnmatched), Said("method", method));
 
+    public static Wording MadeUseLeft(Wording method) =>
+        Of($"a use of {method.English} in code made from this file, which Change Signature cannot change", nameof(MadeUseLeft), Said("method", method));
+
     public static Wording GroupAs(Wording method, Wording made) => Of($"{method.English} as {made.English}", nameof(GroupAs), Said("method", method), Said("made", made));
 
     public static Wording GroupNoLongerFits(Wording group) => Of($"{group.English}, which the new signature no longer fits", nameof(GroupNoLongerFits), Said("group", group));
@@ -244,6 +247,8 @@ public static class Wordings
 
     /// <summary>Code that is in no type or member, as a use names what it is in.</summary>
     public static Wording SomeCode => Of("code", nameof(SomeCode));
+
+    public static Wording TopLevelStatements(string type) => Of($"{type} (top-level statements)", nameof(TopLevelStatements), Text("type", type));
 
     /// <summary>Uses one after the other, apart by semicolons.</summary>
     public static Wording Apart(IReadOnlyList<Wording> uses) =>

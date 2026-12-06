@@ -262,6 +262,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{method} ਦੀ ਇੱਕ ਕਾਲ ਜਿਸ ਦੇ ਸਾਰੇ ਆਰਗੂਮੈਂਟ ਉਸ ਦੇ ਪੈਰਾਮੀਟਰਾਂ ਨਾਲ ਮੇਲ ਨਹੀਂ ਖਾਂਦੇ</target>
         <note>A use Change Signature left as it was; {method} the method.</note>
       </trans-unit>
+      <trans-unit id="MadeUseLeft">
+        <source>a use of {method} in code made from this file, which Change Signature cannot change</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਫ਼ਾਈਲ ਤੋਂ ਬਣੇ ਕੋਡ ਵਿੱਚ {method} ਦੀ ਇੱਕ ਵਰਤੋਂ, ਜਿਸ ਨੂੰ ਸਿਗਨੇਚਰ ਬਦਲੋ ਨਹੀਂ ਬਦਲ ਸਕਦਾ</target>
+        <note>A use Change Signature left as it was, in the C# a generator writes from a file (a Razor component's markup); {method} the method.</note>
+      </trans-unit>
       <trans-unit id="GroupAs">
         <source>{method} as {made}</source>
         <target state="translated" state-qualifier="leveraged-mt">{made} ਵਜੋਂ {method}</target>
@@ -421,6 +426,11 @@
         <source>code</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕੋਡ</target>
         <note>What uses a member, where it is in no type or member.</note>
+      </trans-unit>
+      <trans-unit id="TopLevelStatements">
+        <source>{type} (top-level statements)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} (ਟੌਪ-ਲੈਵਲ ਸਟੇਟਮੈਂਟਸ)</target>
+        <note>Code that uses a member, where it is a program's top-level statements, as the Debug window's frames name them; {type} the class the compiler puts them in, as written (Program).</note>
       </trans-unit>
       <trans-unit id="Apart">
         <source>{first}; {rest}</source>
