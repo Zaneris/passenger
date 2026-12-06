@@ -80,7 +80,7 @@
         "Server MCP per gli agenti di programmazione",
         "Richieste HTTP in tempo reale con il loro SQL, le query N+1 segnalate",
         "Finestra delle migrazioni EF Core",
-        "Debug e profilazione di servizi .NET in contenitori Docker Compose e Dockerfile",
+        "Debug e profilazione di servizi .NET in container Docker Compose e Dockerfile",
         "AppHost Aspire eseguiti, sottoposti a debug e profilati, con le metriche in grafico",
         "Componenti Blazor WebAssembly sottoposti a debug nel browser",
         "Giochi Godot 4 in C# e GDScript, eseguiti, sottoposti a debug, profilati e aggiornati con il Ricaricamento rapido",
@@ -142,7 +142,7 @@
             <a class="wide" href="/it/designers">Progettazione</a>
             <a class="wide" href="#mobile">Mobile</a>
             <a class="wide" href="#agents">Agenti</a>
-            <a class="wide" href="/it/containers">Contenitori</a>
+            <a class="wide" href="/it/containers">Container</a>
             <a class="wide" href="/it/languages">Lingue</a>
             <a class="wide" href="/it/accessibility">Accessibilità</a>
             <a href="#download">Scarica</a>
@@ -309,8 +309,8 @@
                     <span>Ogni richiesta servita da un’app in esecuzione, le query che ha eseguito, gli N+1 segnalati.</span></a></li>
                 <li><a href="#migrations"><strong>Migrazioni EF Core</strong>
                     <span>Elencate, aggiunte e applicate, con ciò che fermerebbe <code>dotnet&nbsp;ef</code> corretto prima.</span></a></li>
-                <li><a href="/it/containers"><strong>Debug nei contenitori</strong>
-                    <span>Ogni servizio .NET di un file Compose o di un Dockerfile, dentro il suo contenitore.</span></a></li>
+                <li><a href="/it/containers"><strong>Debug nei container</strong>
+                    <span>Ogni servizio .NET di un file Compose o di un Dockerfile, dentro il suo container.</span></a></li>
                 <li><a href="/it/containers#aspire"><strong>Aspire: l’IDE del tuo AppHost</strong>
                     <span>Ogni risorsa sottoposta a debug, ricaricata e profilata, con le metriche in grafico.</span></a></li>
                 <li><a href="#blazor"><strong>Blazor WebAssembly, in debug</strong>
@@ -430,7 +430,7 @@
         <div class="wrap">
             <p class="kicker">Debugger</p>
             <h2>Correggi i bug mentre il programma gira</h2>
-            <p class="intro">Il debugger di Passenger, costruito su ICorDebug e sul proxy di debug per browser di .NET, funziona allo stesso modo sul computer, in un contenitore, su un telefono e nel browser. <a href="/it/debugging">Il debug nel dettaglio</a>.</p>
+            <p class="intro">Il debugger di Passenger, costruito su ICorDebug e sul proxy di debug per browser di .NET, funziona allo stesso modo sul computer, in un container, su un telefono e nel browser. <a href="/it/debugging">Il debug nel dettaglio</a>.</p>
 
             <div class="grid two">
                 <div class="card">
@@ -459,7 +459,7 @@
 
                 <div class="card">
     <h3>Connettiti a tutto ciò che gira</h3>
-                    <p>Un programma .NET già in esecuzione, anche in un contenitore, e su Mac senza nulla da configurare. Più programmi in debug contemporaneamente, ciascuno nella sua scheda, anche quelli a 32 bit su Windows, e con Just My Code disattivato entri nel codice di una libreria, da Source Link o decompilato.</p>
+                    <p>Un programma .NET già in esecuzione, anche in un container, e su Mac senza nulla da configurare. Più programmi in debug contemporaneamente, ciascuno nella sua scheda, anche quelli a 32 bit su Windows, e con Just My Code disattivato entri nel codice di una libreria, da Source Link o decompilato.</p>
                 
 </div>
 
@@ -474,7 +474,7 @@
             <div class="feature flip" id="blazor">
                 <div class="text">
                     <h3>Blazor, anche nel browser</h3>
-                    <p>Avvia il debug di una Blazor Web App e il suo server si ferma in una scheda mentre i suoi componenti WebAssembly si fermano nel browser, nella scheda accanto: punti di interruzione, passi, Variabili, espressioni di controllo e la scheda al passaggio del mouse, anche con Aspire e nei contenitori.</p>
+                    <p>Avvia il debug di una Blazor Web App e il suo server si ferma in una scheda mentre i suoi componenti WebAssembly si fermano nel browser, nella scheda accanto: punti di interruzione, passi, Variabili, espressioni di controllo e la scheda al passaggio del mouse, anche con Aspire e nei container.</p>
                     <p>Con il Ricaricamento rapido la modifica di un componente si vede subito e un foglio di stile salvato si applica sul posto, senza ricaricare la pagina. La pagina si apre in Chrome, Edge, Chromium o Brave, con un profilo tutto di Passenger.</p>
                 </div>
                 <figure class="shot">
@@ -492,7 +492,7 @@
         <div class="wrap">
             <p class="kicker">Profiler</p>
             <h2>Guarda dove vanno tempo e memoria</h2>
-            <p class="intro">Un profiler tutto di Passenger, basato sull’EventPipe del runtime, per un programma che avvii, uno già in esecuzione o un servizio nel suo contenitore.</p>
+            <p class="intro">Un profiler tutto di Passenger, basato sull’EventPipe del runtime, per un programma che avvii, uno già in esecuzione o un servizio nel suo container.</p>
 
             <div class="feature">
                 <div class="text">
@@ -626,17 +626,17 @@
 
     <section id="services">
         <div class="wrap">
-            <p class="kicker">Contenitori e Aspire</p>
+            <p class="kicker">Container e Aspire</p>
             <h2>Esegui il debug dei servizi Docker Compose e Aspire</h2>
             <p class="intro">Passenger esegue un’app fatta di più servizi come se fosse una sola. I file Compose, i Dockerfile e gli AppHost Aspire diventano configurazioni di esecuzione all’apertura della soluzione, e ogni servizio .NET al loro interno gira con il debugger, il Ricaricamento rapido e il profiler di Passenger, ovunque giri.</p>
 
             <div class="feature">
                 <div class="text">
                     <h3>Ogni servizio nel debugger</h3>
-                    <p>Debug trattiene ogni servizio .NET all’avvio, si connette dentro il suo contenitore e poi lo lascia proseguire, così un punto di interruzione in <code>Main</code> si ferma. Ogni servizio ha una scheda Debug con il suo log come console, e il Ricaricamento rapido li raggiunge tutti. Una modifica al codice non richiede di ricostruire l’immagine, ed Esegui di nuovo riavvia solo i servizi la cui build è cambiata.</p>
+                    <p>Debug trattiene ogni servizio .NET all’avvio, si connette dentro il suo container e poi lo lascia proseguire, così un punto di interruzione in <code>Main</code> si ferma. Ogni servizio ha una scheda Debug con il suo log come console, e il Ricaricamento rapido li raggiunge tutti. Una modifica al codice non richiede di ricostruire l’immagine, ed Esegui di nuovo riavvia solo i servizi la cui build è cambiata.</p>
                     <h3>L’IDE di Aspire</h3>
                     <p>Esegui o avvia il debug di un AppHost e Aspire chiede a Passenger di avviare ogni progetto. La finestra Aspire mostra le sue risorse, le loro console, log e tracce, mette in grafico le metriche di ciascuna e disegna l’AppHost come un grafo, e l’assistenza al codice verifica ogni stringa di connessione rispetto all’AppHost.</p>
-                    <a class="more" href="/it/containers">Contenitori e Aspire nel dettaglio</a>
+                    <a class="more" href="/it/containers">Container e Aspire nel dettaglio</a>
                 </div>
                 <figure class="shot">
     <picture>
@@ -650,13 +650,13 @@
             <div class="grid">
                 <div class="card">
     <h3>Un servizio alla volta</h3>
-                    <p>Dalla riga di un servizio, o dall’icona di esecuzione accanto a esso nel file Compose: debug, connessione, riavvio o profilazione nel suo contenitore mentre gli altri continuano.</p>
+                    <p>Dalla riga di un servizio, o dall’icona di esecuzione accanto a esso nel file Compose: debug, connessione, riavvio o profilazione nel suo container mentre gli altri continuano.</p>
                 
 </div>
 
                 <div class="card">
-    <h3>La finestra Contenitori</h3>
-                    <p>Progetti Compose e i loro servizi, contenitori, immagini, volumi e reti: log, statistiche, file, dettagli e una shell.</p>
+    <h3>La finestra Container</h3>
+                    <p>Progetti Compose e i loro servizi, container, immagini, volumi e reti: log, statistiche, file, dettagli e una shell.</p>
                 
 </div>
 
@@ -668,7 +668,7 @@
 
                 <div class="card">
     <h3>Immagini pubblicate e verificate</h3>
-                    <p>Pubblica invia l’immagine del contenitore dell’SDK, con più tag e piattaforme, al tuo registro. Le vulnerabilità note di un’immagine si vedono tramite il tuo Docker Scout, quando lo chiedi.</p>
+                    <p>Pubblica invia l’immagine del container dell’SDK, con più tag e piattaforme, al tuo registro. Le vulnerabilità note di un’immagine si vedono tramite il tuo Docker Scout, quando lo chiedi.</p>
                 
 </div>
 
@@ -680,7 +680,7 @@
 
                 <div class="card">
     <h3>Niente resta indietro</h3>
-                    <p>Arresta, la chiusura della cartella o un crash smontano ciò che un’esecuzione ha avviato. I tuoi contenitori non vengono mai toccati senza chiedere.</p>
+                    <p>Arresta, la chiusura della cartella o un crash smontano ciò che un’esecuzione ha avviato. I tuoi container non vengono mai toccati senza chiedere.</p>
                 
 </div>
 
@@ -855,7 +855,7 @@
 
                 <div class="card">
     <h3>Compilare, eseguire e pubblicare</h3>
-                    <p>Una vista Soluzione come la valuta MSBuild, con i progetti condivisi e i file dei generatori di origine, build nella configurazione e piattaforma che scegli con gli errori in Problemi, configurazioni di esecuzione dai tuoi profili di avvio e dagli script di un pacchetto Node, esecuzioni in più parti avviate in ordine, Esegui qualsiasi cosa con un doppio Ctrl, console i cui frame dello stack rimandano alle loro righe, e Pubblica in una cartella, un’immagine del contenitore o con i passaggi di distribuzione propri di un AppHost.</p>
+                    <p>Una vista Soluzione come la valuta MSBuild, con i progetti condivisi e i file dei generatori di origine, build nella configurazione e piattaforma che scegli con gli errori in Problemi, configurazioni di esecuzione dai tuoi profili di avvio e dagli script di un pacchetto Node, esecuzioni in più parti avviate in ordine, Esegui qualsiasi cosa con un doppio Ctrl, console i cui frame dello stack rimandano alle loro righe, e Pubblica in una cartella, un’immagine del container o con i passaggi di distribuzione propri di un AppHost.</p>
                 
 </div>
 
@@ -1096,7 +1096,7 @@
                     <li><strong><a href="https://nodejs.org/">Node.js</a></strong>, o <a href="https://bun.sh/">Bun</a> per una cartella che lo usa, per JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile e YAML: Node.js 22.22.2 o successivo per TypeScript, 22.15 o successivo per YAML. C#, XAML, GDScript e gli shader ne fanno a meno.</li>
                     <li><strong>Chrome, Edge o un altro browser Chromium</strong>, per il debug di Blazor WebAssembly.</li>
                     <li><strong>Per le app per dispositivi mobili</strong>, il carico di lavoro .NET di ogni piattaforma, con l’SDK Android e un JDK per Android, che Passenger installa quando acconsenti, e Xcode su un Mac per iOS e Mac Catalyst. Le app Android si compilano su Windows, macOS e Linux x64.</li>
-                    <li><strong>Un motore di contenitori che esegua contenitori Linux</strong> (Docker Desktop, Colima, OrbStack, Rancher Desktop, Podman o un motore remoto), solo per file Compose, Dockerfile e i contenitori di un AppHost.</li>
+                    <li><strong>Un motore di container che esegua container Linux</strong> (Docker Desktop, Colima, OrbStack, Rancher Desktop, Podman o un motore remoto), solo per file Compose, Dockerfile e i container di un AppHost.</li>
                     <li><strong>Godot 4</strong>, per i giochi Godot (la sua build .NET per C#), trovato tramite <code>GODOT</code>, il PATH o le applicazioni, o indicato nelle Impostazioni.</li>
                 </ul>
                 <p>Ogni versione, con le sue note e i suoi <code>SHA256SUMS</code>, è su <a href="https://github.com/Zaneris/passenger/releases">GitHub</a>.</p>
@@ -1116,7 +1116,7 @@
             <a href="/it/designers">Progettazione</a>
             <a href="/it/languages">Lingue</a>
             <a href="/it/godot">Godot</a>
-            <a href="/it/containers">Contenitori e Aspire</a>
+            <a href="/it/containers">Container e Aspire</a>
             <a href="/it/agents">Agenti</a>
             <a href="/it/linux">Linux</a>
             <a href="/it/accessibility">Accessibilità</a>

@@ -59,12 +59,12 @@
       </trans-unit>
       <trans-unit id="NoContainerSelected">
         <source>No container resource is selected</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nessuna risorsa contenitore selezionata</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nessuna risorsa container selezionata</target>
         <note>Show in Containers refused: the resource chosen is no container.</note>
       </trans-unit>
       <trans-unit id="ContainerSelectionUnavailable">
         <source>Container selection is unavailable</source>
-        <target state="translated" state-qualifier="leveraged-mt">La selezione dei contenitori non è disponibile</target>
+        <target state="translated" state-qualifier="leveraged-mt">La selezione dei container non è disponibile</target>
         <note>Show in Containers refused: the Containers window cannot choose it.</note>
       </trans-unit>
       <trans-unit id="NoResourceSelected">
@@ -224,7 +224,7 @@
       </trans-unit>
       <trans-unit id="NeedsEngine">
         <source>{steps} {count, plural, one {needs} other {need}} a container engine that answers: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{steps} {count, plural, one {richiede} other {richiedono}} un motore dei contenitori che risponda: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{steps} {count, plural, one {richiede} other {richiedono}} un motore dei container che risponda: {why}</target>
         <note>Deploy steps of an AppHost ({steps}, {count} of them) that need a container engine, which does not answer, and why.</note>
       </trans-unit>
       <trans-unit id="ResourceGone">
@@ -259,12 +259,12 @@
       </trans-unit>
       <trans-unit id="ContainersCannotRun">
         <source>Container resources cannot run: {problem}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Le risorse contenitore non possono essere eseguite: {problem}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le risorse container non possono essere eseguite: {problem}</target>
         <note>The Aspire window: under the AppHost, why its container resources cannot run (the container engine's problem).</note>
       </trans-unit>
       <trans-unit id="EngineRunning">
         <source>{engine} is running; Aspire reports each container's state and health.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{engine} è in esecuzione; Aspire segnala lo stato e l’integrità di ogni contenitore.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{engine} è in esecuzione; Aspire segnala lo stato e l’integrità di ogni container.</target>
         <note>The Aspire window: under the AppHost, the container engine (Docker, Podman) answering.</note>
       </trans-unit>
       <trans-unit id="ResourceStarts">
@@ -429,7 +429,7 @@
       </trans-unit>
       <trans-unit id="ContainerTip">
         <source>Show the chosen resource's container in Containers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mostra il contenitore della risorsa scelta in Contenitori</target>
+        <target state="translated" state-qualifier="leveraged-mt">Mostra il container della risorsa scelta in Container</target>
         <note>The Aspire window's tool button that shows the chosen resource's container.</note>
       </trans-unit>
       <trans-unit id="ResourcesName">
@@ -459,7 +459,7 @@
       </trans-unit>
       <trans-unit id="ContainerGone">
         <source>The Aspire container is no longer available in the current engine</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il contenitore Aspire non è più disponibile nel motore corrente</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il container Aspire non è più disponibile nel motore corrente</target>
         <note>Show in Containers for an Aspire resource whose container the engine no longer has.</note>
       </trans-unit>
       <trans-unit id="NothingToDeploy">
@@ -974,7 +974,7 @@
       </trans-unit>
       <trans-unit id="ContainersElsewhere">
         <source>{apphost}'s orchestrator made {count, plural, one {# container} other {# containers}} on an engine Passenger reaches neither through docker nor through the runtime it was told or would find ({runtimes}), so Passenger cannot list, follow or remove them: set {variable} to the engine docker or podman reaches, or docker's context to DCP's</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’orchestratore di {apphost} ha creato {count, plural, one {# contenitore} many {# di contenitori} other {# contenitori}} su un motore che Passenger non raggiunge né tramite docker né tramite il runtime indicatogli o che troverebbe ({runtimes}), quindi Passenger non può elencarli, seguirli né rimuoverli: imposta {variable} sul motore raggiunto da docker o podman, o il contesto di docker su quello di DCP</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’orchestratore di {apphost} ha creato {count, plural, one {# container} many {# di container} other {# container}} su un motore che Passenger non raggiunge né tramite docker né tramite il runtime indicatogli o che troverebbe ({runtimes}), quindi Passenger non può elencarli, seguirli né rimuoverli: imposta {variable} sul motore raggiunto da docker o podman, o il contesto di docker su quello di DCP</target>
         <note>An AppHost's console and the status bar: Aspire's orchestrator (DCP) made containers on an engine Passenger cannot reach; {runtimes} the container runtimes it tried, {variable} the environment variable that names the runtime.</note>
       </trans-unit>
       <trans-unit id="InteractionsFailed">

@@ -29,7 +29,7 @@
       </trans-unit>
       <trans-unit id="Containers">
         <source>Containers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Contenitori</target>
+        <target state="translated" state-qualifier="leveraged-mt">Container</target>
         <note>The group Find Action lists actions of Containers under, after each title.</note>
       </trans-unit>
       <trans-unit id="Database">

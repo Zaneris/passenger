@@ -834,7 +834,7 @@ I database indicati dai suoi file</target>
       </trans-unit>
       <trans-unit id="EngineNotRunning">
         <source>The container engine is not running</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il motore dei contenitori non è in esecuzione</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il motore dei container non è in esecuzione</target>
         <note>The container engine's CLI answers, but its engine does not, and it gave no words of its own.</note>
       </trans-unit>
       <trans-unit id="WslcNoCompose">
@@ -854,7 +854,7 @@ I database indicati dai suoi file</target>
       </trans-unit>
       <trans-unit id="WslcNoPause">
         <source>WSL Containers cannot pause a container</source>
-        <target state="translated" state-qualifier="leveraged-mt">WSL Containers non può sospendere un contenitore</target>
+        <target state="translated" state-qualifier="leveraged-mt">WSL Containers non può sospendere un container</target>
         <note>Pause or Unpause of a container on WSL Containers, whose wslc has neither.</note>
       </trans-unit>
       <trans-unit id="WslcNoDockerApi">
@@ -1094,7 +1094,7 @@ I database indicati dai suoi file</target>
       </trans-unit>
       <trans-unit id="NoCosmosDatabase">
         <source>{connection} names no database: add Database=… to its connection string to query its containers</source>
-        <target state="translated" state-qualifier="leveraged-mt">{connection} non indica alcun database: aggiungi Database=… alla sua stringa di connessione per eseguire query sui suoi contenitori</target>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} non indica alcun database: aggiungi Database=… alla sua stringa di connessione per eseguire query sui suoi container</target>
         <note>A Cosmos DB console of a connection that names no database, whose containers it would query.</note>
       </trans-unit>
       <trans-unit id="ConsoleOfAnother">

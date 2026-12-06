@@ -84,7 +84,7 @@
       </trans-unit>
       <trans-unit id="CheckingEngine">
         <source>Checking the container engine for Testcontainers…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Controllo del motore dei contenitori per Testcontainers…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Controllo del motore dei container per Testcontainers…</target>
         <note>A run's stage: the container engine asked before tests that use Testcontainers.</note>
       </trans-unit>
       <trans-unit id="EngineProblem">

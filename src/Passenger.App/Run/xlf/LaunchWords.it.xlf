@@ -189,7 +189,7 @@
       </trans-unit>
       <trans-unit id="InContainers">
         <source>{name} runs in containers, which Run, Debug and Profile bring up: it starts no program on this computer</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} viene eseguita in contenitori, che Esegui, Esegui il debug e Profila avviano: non avvia alcun programma su questo computer</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} viene eseguita in container, che Esegui, Esegui il debug e Profila avviano: non avvia alcun programma su questo computer</target>
         <note>Why a container run configuration has no program of this machine's to plan: Run, Debug and Profile bring its containers up.</note>
       </trans-unit>
       <trans-unit id="SeveralProjects">
@@ -209,7 +209,7 @@
       </trans-unit>
       <trans-unit id="RunsNoContainers">
         <source>{name} runs no containers</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} non esegue contenitori</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} non esegue container</target>
         <note>A container start (a run icon's) of a run configuration that is no container configuration.</note>
       </trans-unit>
       <trans-unit id="NoDockerfile">
@@ -314,12 +314,12 @@
       </trans-unit>
       <trans-unit id="NoContainerRunUnderWay">
         <source>No container run is under way</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nessuna esecuzione di contenitori in corso</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nessuna esecuzione di container in corso</target>
         <note>A Containers window action on the run's own Compose project where no container run is under way.</note>
       </trans-unit>
       <trans-unit id="NoContainerRun">
         <source>No container run is under way: Run, Debug or Profile a container configuration first</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nessuna esecuzione di contenitori in corso: esegui, esegui il debug o profila prima una configurazione di contenitori</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nessuna esecuzione di container in corso: esegui, esegui il debug o profila prima una configurazione di container</target>
         <note>A service action, or Detach, where no container run is under way.</note>
       </trans-unit>
       <trans-unit id="CouldNotAttach">
@@ -849,7 +849,7 @@
       </trans-unit>
       <trans-unit id="AskingEngine">
         <source>Asking the container engine…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Interrogazione del motore dei contenitori…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Interrogazione del motore dei container…</target>
         <note>A start or a publish asking the container engine whether it answers.</note>
       </trans-unit>
       <trans-unit id="PuttingInspectorIn">
@@ -1039,7 +1039,7 @@
       </trans-unit>
       <trans-unit id="DetachedRun">
         <source>Detached from {name}: its containers run on until the Containers window stops them or the folder closes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Scollegato da {name}: i suoi contenitori restano in esecuzione finché la finestra Contenitori non li arresta o la cartella non viene chiusa</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scollegato da {name}: i suoi container restano in esecuzione finché la finestra Container non li arresta o la cartella non viene chiusa</target>
         <note>Detach of a container run whole.</note>
       </trans-unit>
       <trans-unit id="ServicesAllEnded">
@@ -1054,7 +1054,7 @@
       </trans-unit>
       <trans-unit id="StoppedTakenDown">
         <source>{name} stopped: its containers were taken down</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} arrestata: i suoi contenitori sono stati fermati</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} arrestata: i suoi container sono stati fermati</target>
         <note>A container run Stop took down.</note>
       </trans-unit>
       <trans-unit id="BuildingAgain">
@@ -1134,7 +1134,7 @@
       </trans-unit>
       <trans-unit id="RunArgumentsUncarried">
         <source>{name} runs without {arguments} of its docker run arguments, which its container's compose service has no place for</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} viene eseguito senza {arguments} dei suoi argomenti di docker run, per cui il servizio Compose del suo contenitore non ha posto</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} viene eseguito senza {arguments} dei suoi argomenti di docker run, per cui il servizio Compose del suo container non ha posto</target>
         <note>A container run's note: docker run arguments its compose service cannot carry.</note>
       </trans-unit>
       <trans-unit id="ScheduledJobsLeftOut">
@@ -1154,7 +1154,7 @@
       </trans-unit>
       <trans-unit id="RunsAsRoot">
         <source>{service} runs as root in its container, which is you on this rootless engine, as fast mode does, so it can read the {kept} kept for you alone</source>
-        <target state="translated" state-qualifier="leveraged-mt">{service} viene eseguito come root nel suo contenitore, che corrisponde a te su questo motore rootless, come fa la modalità rapida, per poter leggere {kept} riservati solo a te</target>
+        <target state="translated" state-qualifier="leveraged-mt">{service} viene eseguito come root nel suo container, che corrisponde a te su questo motore rootless, come fa la modalità rapida, per poter leggere {kept} riservati solo a te</target>
         <note>A container run's note: on a rootless engine the service runs as root, which is the person, to read what is kept for them.</note>
       </trans-unit>
       <trans-unit id="RunsAsYou">
@@ -1324,7 +1324,7 @@
       </trans-unit>
       <trans-unit id="ServiceProjectTip">
         <source>The project this service runs: Run builds it and runs it in the service's container</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il progetto eseguito da questo servizio: Esegui lo compila e lo esegue nel contenitore del servizio</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il progetto eseguito da questo servizio: Esegui lo compila e lo esegue nel container del servizio</target>
         <note>The tip of a Compose service's project choice in the services table.</note>
       </trans-unit>
       <trans-unit id="RunsImageTip">
@@ -1714,7 +1714,7 @@
       </trans-unit>
       <trans-unit id="ImageTarget">
         <source>Container image</source>
-        <target state="translated" state-qualifier="leveraged-mt">Immagine del contenitore</target>
+        <target state="translated" state-qualifier="leveraged-mt">Immagine del container</target>
         <note>The publish dialog's target: a container image.</note>
       </trans-unit>
       <trans-unit id="TagsPlaceholder">
@@ -2304,7 +2304,7 @@
       </trans-unit>
       <trans-unit id="ProfileRunsContainer">
         <source>its launch profile {profile} runs a container, which a configuration of its own runs</source>
-        <target state="translated" state-qualifier="leveraged-mt">il suo profilo di avvio {profile} esegue un contenitore, eseguito da una configurazione propria</target>
+        <target state="translated" state-qualifier="leveraged-mt">il suo profilo di avvio {profile} esegue un container, eseguito da una configurazione propria</target>
         <note>Why a run of several parts cannot start a .NET project's part.</note>
       </trans-unit>
       <trans-unit id="NoProfileNamed">
@@ -2669,7 +2669,7 @@
       </trans-unit>
       <trans-unit id="ServicesOnceEngineAnswers">
         <source>Its services are listed once a container engine answers</source>
-        <target state="translated" state-qualifier="leveraged-mt">I suoi servizi vengono elencati quando risponde un motore dei contenitori</target>
+        <target state="translated" state-qualifier="leveraged-mt">I suoi servizi vengono elencati quando risponde un motore dei container</target>
         <note>Edit Configurations: what a Compose configuration's services table says while no container engine is there to read them.</note>
       </trans-unit>
       <trans-unit id="ReadingServicesFromCompose">
@@ -2684,12 +2684,12 @@
       </trans-unit>
       <trans-unit id="TelemetryContainersTip">
         <source>Runs Aspire's dashboard ({image}, pulled the first time) beside the services and tells each .NET service to send it its OpenTelemetry, unless its own files name where; the Containers window's Telemetry tab and an agent's telemetry read it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Esegue il dashboard di Aspire ({image}, scaricato la prima volta) accanto ai servizi e dice a ogni servizio .NET di inviargli la sua OpenTelemetry, a meno che i suoi file non indichino dove; la scheda Telemetria della finestra Contenitori e la telemetria di un agente lo leggono</target>
+        <target state="translated" state-qualifier="leveraged-mt">Esegue il dashboard di Aspire ({image}, scaricato la prima volta) accanto ai servizi e dice a ogni servizio .NET di inviargli la sua OpenTelemetry, a meno che i suoi file non indichino dove; la scheda Telemetria della finestra Container e la telemetria di un agente lo leggono</target>
         <note>Edit Configurations: the tip of Collect logs and traces for a container configuration; the image is the dashboard's.</note>
       </trans-unit>
       <trans-unit id="TelemetryProjectTip">
         <source>For this project's run (Run, Debug, Hot Reload and Profile alike): runs Aspire's dashboard ({image}, pulled the first time) in a container while the program runs, and tells the program to send it its OpenTelemetry, unless its launch profile or environment names where; the Containers window's Telemetry tab and an agent's telemetry read it. An Aspire AppHost's run has a dashboard of its own</source>
-        <target state="translated" state-qualifier="leveraged-mt">Per l’esecuzione di questo progetto (Esegui, Esegui il debug, Ricaricamento rapido e Profila allo stesso modo): esegue il dashboard di Aspire ({image}, scaricato la prima volta) in un contenitore mentre il programma è in esecuzione, e dice al programma di inviargli la sua OpenTelemetry, a meno che il suo profilo di avvio o il suo ambiente non indichino dove; la scheda Telemetria della finestra Contenitori e la telemetria di un agente lo leggono. L’esecuzione di un AppHost Aspire ha un dashboard proprio</target>
+        <target state="translated" state-qualifier="leveraged-mt">Per l’esecuzione di questo progetto (Esegui, Esegui il debug, Ricaricamento rapido e Profila allo stesso modo): esegue il dashboard di Aspire ({image}, scaricato la prima volta) in un container mentre il programma è in esecuzione, e dice al programma di inviargli la sua OpenTelemetry, a meno che il suo profilo di avvio o il suo ambiente non indichino dove; la scheda Telemetria della finestra Container e la telemetria di un agente lo leggono. L’esecuzione di un AppHost Aspire ha un dashboard proprio</target>
         <note>Edit Configurations: the tip of Collect logs and traces for a project's configuration; the image is the dashboard's.</note>
       </trans-unit>
       <trans-unit id="WriteToProfileTip">
@@ -2719,7 +2719,7 @@
       </trans-unit>
       <trans-unit id="SdkContainerKind">
         <source>SDK Container</source>
-        <target state="translated" state-qualifier="leveraged-mt">Contenitore SDK</target>
+        <target state="translated" state-qualifier="leveraged-mt">Container SDK</target>
         <note>Edit Configurations: a configuration's kind, a .NET SDK container, in its Kind row and Add New Configuration's menu.</note>
       </trans-unit>
       <trans-unit id="ScriptKind">
@@ -3019,7 +3019,7 @@
       </trans-unit>
       <trans-unit id="FromSdkContainer">
         <source>SDK container</source>
-        <target state="translated" state-qualifier="leveraged-mt">contenitore SDK</target>
+        <target state="translated" state-qualifier="leveraged-mt">container SDK</target>
         <note>Edit Configurations: beside a generated configuration in the list: made as a .NET SDK container.</note>
       </trans-unit>
       <trans-unit id="FromProject">
@@ -3069,7 +3069,7 @@
       </trans-unit>
       <trans-unit id="ShareRunsContainers">
         <source>{name} runs containers: a launch profile saved here runs a project on this machine</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} esegue contenitori: un profilo di avvio salvato qui esegue un progetto su questo computer</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} esegue container: un profilo di avvio salvato qui esegue un progetto su questo computer</target>
         <note>Why Save as Launch Profile cannot save a configuration.</note>
       </trans-unit>
       <trans-unit id="SolutionProfileAlready">
@@ -3544,12 +3544,12 @@
       </trans-unit>
       <trans-unit id="NoContainerPlatform">
         <source>{runtime} is no platform of a container (linux-x64, linux-arm64, win-x64…)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{runtime} non è una piattaforma di un contenitore (linux-x64, linux-arm64, win-x64…)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{runtime} non è una piattaforma di un container (linux-x64, linux-arm64, win-x64…)</target>
         <note>Why a container publish cannot go ahead: a runtime identifier chosen ({runtime}) is neither Linux's nor Windows'.</note>
       </trans-unit>
       <trans-unit id="WindowsImagePushedOnly">
         <source>The engine runs Linux containers: an image for {runtime} can only be pushed to a registry</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il motore esegue contenitori Linux: un’immagine per {runtime} può solo essere sottoposta a push in un registro</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il motore esegue container Linux: un’immagine per {runtime} può solo essere sottoposta a push in un registro</target>
         <note>Why a container publish cannot go ahead: an image for Windows ({runtime}) goes into no engine here, so a registry must be named.</note>
       </trans-unit>
       <trans-unit id="SpectreInput">
@@ -3619,7 +3619,7 @@
       </trans-unit>
       <trans-unit id="RestartFromContainers">
         <source>restarted from the Containers window</source>
-        <target state="translated" state-qualifier="leveraged-mt">riavviati dalla finestra Contenitori</target>
+        <target state="translated" state-qualifier="leveraged-mt">riavviati dalla finestra Container</target>
         <note>Why a container run's .NET services are restarted, as its console says after their names.</note>
       </trans-unit>
       <trans-unit id="RestartCodeChanged">

@@ -134,7 +134,7 @@
       </trans-unit>
       <trans-unit id="PhasesSentOut">
         <source>{phases}, sent out of the container {sent}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{phases}, invio fuori dal contenitore {sent}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{phases}, invio fuori dal container {sent}</target>
         <note>What a memory snapshot of a program in a container took, in brackets after its summary: its phases, then the while it took to come out of the container (1.2 s).</note>
       </trans-unit>
       <trans-unit id="StageFollowing">
@@ -199,32 +199,32 @@
       </trans-unit>
       <trans-unit id="WireEndedInFrame">
         <source>The container tools' answer ended inside a frame</source>
-        <target state="translated" state-qualifier="leveraged-mt">La risposta degli strumenti del contenitore si è interrotta a metà di un frame</target>
+        <target state="translated" state-qualifier="leveraged-mt">La risposta degli strumenti del container si è interrotta a metà di un frame</target>
         <note>Why a memory snapshot from Passenger's tools in a container could not be read, a sentence.</note>
       </trans-unit>
       <trans-unit id="WireVersion">
         <source>The container tools answer in version {sent} of the heap's wire, and the IDE reads version {read}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gli strumenti del contenitore rispondono nella versione {sent} del protocollo dell’heap, e l’IDE legge la versione {read}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Gli strumenti del container rispondono nella versione {sent} del protocollo dell’heap, e l’IDE legge la versione {read}</target>
         <note>Why a memory snapshot from Passenger's tools in a container could not be read, a sentence; {sent} and {read} are numbers.</note>
       </trans-unit>
       <trans-unit id="WireNotSnapshot">
         <source>The container tools' answer is not a heap snapshot</source>
-        <target state="translated" state-qualifier="leveraged-mt">La risposta degli strumenti del contenitore non è uno snapshot dell’heap</target>
+        <target state="translated" state-qualifier="leveraged-mt">La risposta degli strumenti del container non è uno snapshot dell’heap</target>
         <note>Why a memory snapshot from Passenger's tools in a container could not be read, a sentence.</note>
       </trans-unit>
       <trans-unit id="WireTooLong">
         <source>The container tools' answer is {length} long, more than the {largest} the IDE reads of one</source>
-        <target state="translated" state-qualifier="leveraged-mt">La risposta degli strumenti del contenitore è di {length}, più dei {largest} che l’IDE legge di una</target>
+        <target state="translated" state-qualifier="leveraged-mt">La risposta degli strumenti del container è di {length}, più dei {largest} che l’IDE legge di una</target>
         <note>Why a memory snapshot from Passenger's tools in a container could not be read, a sentence; {length} and {largest} are sizes (1.5 GB).</note>
       </trans-unit>
       <trans-unit id="WireInflatesPast">
         <source>The container tools' heap snapshot inflates to more than the {largest} the IDE reads of one</source>
-        <target state="translated" state-qualifier="leveraged-mt">Lo snapshot dell’heap degli strumenti del contenitore, decompresso, supera i {largest} che l’IDE legge di uno</target>
+        <target state="translated" state-qualifier="leveraged-mt">Lo snapshot dell’heap degli strumenti del container, decompresso, supera i {largest} che l’IDE legge di uno</target>
         <note>Why a memory snapshot from Passenger's tools in a container could not be read, a sentence; {largest} a size (1.5 GB).</note>
       </trans-unit>
       <trans-unit id="WireGraphBroken">
         <source>The container tools' heap graph does not hold together</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il grafo dell’heap degli strumenti del contenitore non è coerente</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il grafo dell’heap degli strumenti del container non è coerente</target>
         <note>Why a memory snapshot from Passenger's tools in a container could not be read, a sentence.</note>
       </trans-unit>
       <trans-unit id="FailedBecause">
@@ -439,7 +439,7 @@
       </trans-unit>
       <trans-unit id="NoPortInContainer">
         <source>Process {process} has no diagnostic port to reach in this container: it has ended, is no .NET program, or its runtime was started with {variable}=0</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il processo {process} non ha alcuna porta di diagnostica raggiungibile in questo contenitore: è terminato, non è un programma .NET oppure il suo runtime è stato avviato con {variable}=0</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il processo {process} non ha alcuna porta di diagnostica raggiungibile in questo container: è terminato, non è un programma .NET oppure il suo runtime è stato avviato con {variable}=0</target>
         <note>Why the profiler could not record or take a memory snapshot of a program in a container, said in the Performance Profiler and the status bar: {process} its process id; {variable} the runtime's environment variable that turns its diagnostics off, as written.</note>
       </trans-unit>
       <trans-unit id="CouldNotReachProcess">

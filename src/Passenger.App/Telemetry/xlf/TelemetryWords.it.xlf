@@ -144,7 +144,7 @@
       </trans-unit>
       <trans-unit id="ReadEverySecond">
         <source>{name}, process {process}{container, select, true { in its container} other {}}: read every second</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name}, processo {process}{container, select, true { nel suo contenitore} other {}}: letto ogni secondo</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, processo {process}{container, select, true { nel suo container} other {}}: letto ogni secondo</target>
         <note>The Stats page's words once the program's metrics are read; {process} is its id.</note>
       </trans-unit>
       <trans-unit id="NoLogWithTrace">
@@ -169,12 +169,12 @@
       </trans-unit>
       <trans-unit id="GoToDashboard">
         <source>{name}'s logs and traces go to Aspire's dashboard ({dashboard}), which the Containers window's Telemetry tab and an agent's telemetry read</source>
-        <target state="translated" state-qualifier="leveraged-mt">I log e le tracce di {name} vanno alla dashboard di Aspire ({dashboard}), letta dalla scheda Telemetria della finestra Contenitori e dalla telemetria di un agente</target>
+        <target state="translated" state-qualifier="leveraged-mt">I log e le tracce di {name} vanno alla dashboard di Aspire ({dashboard}), letta dalla scheda Telemetria della finestra Container e dalla telemetria di un agente</target>
         <note>A run's note: its telemetry goes to Passenger's dashboard.</note>
       </trans-unit>
       <trans-unit id="SentGoToDashboard">
         <source>{name}'s {sent} go to Aspire's dashboard ({dashboard}), which the Containers window's Telemetry tab and an agent's telemetry read</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ciò che {name} invia come {sent} va alla dashboard di Aspire ({dashboard}), letta dalla scheda Telemetria della finestra Contenitori e dalla telemetria di un agente</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ciò che {name} invia come {sent} va alla dashboard di Aspire ({dashboard}), letta dalla scheda Telemetria della finestra Container e dalla telemetria di un agente</target>
         <note>A run's note: the kinds of telemetry named ({sent}) go to Passenger's dashboard.</note>
       </trans-unit>
       <trans-unit id="Signal">

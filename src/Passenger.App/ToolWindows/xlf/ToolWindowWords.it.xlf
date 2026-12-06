@@ -229,7 +229,7 @@
       </trans-unit>
       <trans-unit id="ContainersTab">
         <source>Containers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Contenitori</target>
+        <target state="translated" state-qualifier="leveraged-mt">Container</target>
         <note>Problems' tab listing the container engine's problems and those of its files.</note>
       </trans-unit>
       <trans-unit id="GodotTab">
@@ -299,7 +299,7 @@
       </trans-unit>
       <trans-unit id="EngineWell">
         <source>The container engine has no problems</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il motore di contenitori non ha problemi</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il motore di container non ha problemi</target>
         <note>Problems' Containers tab's words while there are no problems.</note>
       </trans-unit>
       <trans-unit id="GodotRaisedNothing">

@@ -387,7 +387,7 @@ Fai clic per {place}</target>
       </trans-unit>
       <trans-unit id="ClosesOnceLetGoAnswered">
         <source>The solution closes once you answer whether to stop the containers of the runs Detach let go of</source>
-        <target state="translated" state-qualifier="leveraged-mt">La soluzione si chiude dopo la tua risposta sull’arresto dei contenitori delle esecuzioni rilasciate da Scollega</target>
+        <target state="translated" state-qualifier="leveraged-mt">La soluzione si chiude dopo la tua risposta sull’arresto dei container delle esecuzioni rilasciate da Scollega</target>
         <note>Why Close Solution has not closed it yet: it asks first whether to stop the containers of runs Detach let go of.</note>
       </trans-unit>
       <trans-unit id="ClosesOnceDatabaseAnswered">
@@ -436,16 +436,16 @@ Fai clic per {place}</target>
       </trans-unit>
       <trans-unit id="ContainersLeftRunning">
         <source>Containers Left Running</source>
-        <target state="translated" state-qualifier="leveraged-mt">Contenitori lasciati in esecuzione</target>
+        <target state="translated" state-qualifier="leveraged-mt">Container lasciati in esecuzione</target>
         <note>The title of the question, as the folder is left, of the containers of runs Detach let go of that still run.</note>
       </trans-unit>
       <trans-unit id="LetGoAsked">
         <source>{count, plural, one {Detach let go of {names}, and its containers still run.} other {Detach let go of {names}, and their containers still run.}}
 
 Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the window closes} solution {as the solution closes} other {as {folder} opens here}}, as Passenger takes down all it started. Leave Running leaves them running as yours, beyond Passenger, until you stop them (the Containers window lists them).</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Scollega ha rilasciato {names} e i suoi contenitori sono ancora in esecuzione.} other {Scollega ha rilasciato {names} e i loro contenitori sono ancora in esecuzione.}}
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Scollega ha rilasciato {names} e i suoi container sono ancora in esecuzione.} other {Scollega ha rilasciato {names} e i loro container sono ancora in esecuzione.}}
 
-Arresta li rimuove {leaving, select, quit {all’uscita da Passenger} window {alla chiusura della finestra} solution {alla chiusura della soluzione} other {all’apertura di {folder} qui}}, come Passenger rimuove tutto ciò che ha avviato. Lascia in esecuzione li lascia in esecuzione come tuoi, al di fuori di Passenger, finché non li arresti (la finestra Contenitori li elenca).</target>
+Arresta li rimuove {leaving, select, quit {all’uscita da Passenger} window {alla chiusura della finestra} solution {alla chiusura della soluzione} other {all’apertura di {folder} qui}}, come Passenger rimuove tutto ciò che ha avviato. Lascia in esecuzione li lascia in esecuzione come tuoi, al di fuori di Passenger, finché non li arresti (la finestra Container li elenca).</target>
         <note>The question, as the folder is left, of the containers of runs Detach let go of: {names} lists the runs; {leaving} is how the folder is left (quit: Passenger quitting, window: the window closing, solution: Close Solution, other: another folder, {folder}, opened in the window).</note>
       </trans-unit>
       <trans-unit id="StopContainers">
@@ -2206,7 +2206,7 @@ La codifica «{encoding}» non supporta alcuni caratteri del testo, il primo dei
       </trans-unit>
       <trans-unit id="NothingRunsForRequests">
         <source>Nothing runs: Run, Debug or Profile a web app, or start its containers or AppHost, to see its requests</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nessuna esecuzione: esegui, esegui il debug o profila un’app web, oppure avviane i contenitori o l’AppHost, per vederne le richieste</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nessuna esecuzione: esegui, esegui il debug o profila un’app web, oppure avviane i container o l’AppHost, per vederne le richieste</target>
         <note>The Requests window's line while no web app runs.</note>
       </trans-unit>
       <trans-unit id="ReachedNoRoute">
@@ -2246,7 +2246,7 @@ La codifica «{encoding}» non supporta alcuni caratteri del testo, il primo dei
       </trans-unit>
       <trans-unit id="SetUpCommand">
         <source>Set Up {name} with {setup, select, dockerfile {a Dockerfile} sdk {the .NET SDK's container} compose {Docker Compose} other {Aspire}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Configura {name} con {setup, select, dockerfile {un Dockerfile} sdk {il contenitore di .NET SDK} compose {Docker Compose} other {Aspire}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Configura {name} con {setup, select, dockerfile {un Dockerfile} sdk {il container di .NET SDK} compose {Docker Compose} other {Aspire}}</target>
         <note>The name Undo gives a new service's set-up to run in a container or under Aspire.</note>
       </trans-unit>
       <trans-unit id="NotMadeWritable">
@@ -2493,32 +2493,32 @@ La codifica «{encoding}» non supporta alcuni caratteri del testo, il primo dei
       </trans-unit>
       <trans-unit id="SettingUp">
         <source>Setting {name} up to run with {setup, select, dockerfile {a Dockerfile} sdk {the .NET SDK's container} compose {Docker Compose} other {Aspire}}…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Configurazione di {name} per l’esecuzione con {setup, select, dockerfile {un Dockerfile} sdk {il contenitore di .NET SDK} compose {Docker Compose} other {Aspire}}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Configurazione di {name} per l’esecuzione con {setup, select, dockerfile {un Dockerfile} sdk {il container di .NET SDK} compose {Docker Compose} other {Aspire}}…</target>
         <note>The status bar while a new service is set up to run in a container or under Aspire.</note>
       </trans-unit>
       <trans-unit id="NotSetUpUnread">
         <source>{name} was not set up to run with {setup, select, dockerfile {a Dockerfile} sdk {the .NET SDK's container} compose {Docker Compose} other {Aspire}}: it was not read within {while}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} non è stato configurato per l’esecuzione con {setup, select, dockerfile {un Dockerfile} sdk {il contenitore di .NET SDK} compose {Docker Compose} other {Aspire}}: non è stato letto entro {while}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} non è stato configurato per l’esecuzione con {setup, select, dockerfile {un Dockerfile} sdk {il container di .NET SDK} compose {Docker Compose} other {Aspire}}: non è stato letto entro {while}</target>
         <note>Why a new service was not set up: MSBuild did not read the project in time.</note>
       </trans-unit>
       <trans-unit id="NotSetUpNoProgram">
         <source>{name} was not set up to run with {setup, select, dockerfile {a Dockerfile} sdk {the .NET SDK's container} compose {Docker Compose} other {Aspire}}: it makes no program to run</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} non è stato configurato per l’esecuzione con {setup, select, dockerfile {un Dockerfile} sdk {il contenitore di .NET SDK} compose {Docker Compose} other {Aspire}}: non produce alcun programma da eseguire</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} non è stato configurato per l’esecuzione con {setup, select, dockerfile {un Dockerfile} sdk {il container di .NET SDK} compose {Docker Compose} other {Aspire}}: non produce alcun programma da eseguire</target>
         <note>Why a new service was not set up: the project makes no program.</note>
       </trans-unit>
       <trans-unit id="NotSetUpBecause">
         <source>{name} was not set up to run with {setup, select, dockerfile {a Dockerfile} sdk {the .NET SDK's container} compose {Docker Compose} other {Aspire}}: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} non è stato configurato per l’esecuzione con {setup, select, dockerfile {un Dockerfile} sdk {il contenitore di .NET SDK} compose {Docker Compose} other {Aspire}}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} non è stato configurato per l’esecuzione con {setup, select, dockerfile {un Dockerfile} sdk {il container di .NET SDK} compose {Docker Compose} other {Aspire}}: {why}</target>
         <note>Why a new service was not set up: what refused it.</note>
       </trans-unit>
       <trans-unit id="SetUpUnchosen">
         <source>{name} was set up to run with {setup, select, dockerfile {a Dockerfile} sdk {the .NET SDK's container} compose {Docker Compose} other {Aspire}}, but no run configuration runs it so</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} è stato configurato per l’esecuzione con {setup, select, dockerfile {un Dockerfile} sdk {il contenitore di .NET SDK} compose {Docker Compose} other {Aspire}}, ma nessuna configurazione di esecuzione lo esegue così</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} è stato configurato per l’esecuzione con {setup, select, dockerfile {un Dockerfile} sdk {il container di .NET SDK} compose {Docker Compose} other {Aspire}}, ma nessuna configurazione di esecuzione lo esegue così</target>
         <note>A new service set up whose run configuration was not found to choose.</note>
       </trans-unit>
       <trans-unit id="SetUpRuns">
         <source>{name} runs with {setup, select, dockerfile {a Dockerfile} sdk {the .NET SDK's container} compose {Docker Compose} other {Aspire}}: Run and Debug launch {configuration}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} viene eseguito con {setup, select, dockerfile {un Dockerfile} sdk {il contenitore di .NET SDK} compose {Docker Compose} other {Aspire}}: Esegui ed Esegui il debug avviano {configuration}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} viene eseguito con {setup, select, dockerfile {un Dockerfile} sdk {il container di .NET SDK} compose {Docker Compose} other {Aspire}}: Esegui ed Esegui il debug avviano {configuration}</target>
         <note>The status bar once a new service was set up and its run configuration chosen.</note>
       </trans-unit>
       <trans-unit id="FileNotChanged">
@@ -2573,7 +2573,7 @@ La codifica «{encoding}» non supporta alcuni caratteri del testo, il primo dei
       </trans-unit>
       <trans-unit id="NoDockerCommand">
         <source>No container engine's docker command is installed here</source>
-        <target state="translated" state-qualifier="leveraged-mt">Qui non è installato alcun comando docker di un motore di contenitori</target>
+        <target state="translated" state-qualifier="leveraged-mt">Qui non è installato alcun comando docker di un motore di container</target>
         <note>Why New Project offers no container set-up: no container engine's command is installed.</note>
       </trans-unit>
       <trans-unit id="VimNormal">

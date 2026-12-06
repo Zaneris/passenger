@@ -4,7 +4,7 @@
     <body>
       <trans-unit id="NoContainerChosen">
         <source>No container is chosen in the Containers window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nessun contenitore scelto nella finestra Contenitori</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nessun container scelto nella finestra Container</target>
         <note>A container's action refused: no container is chosen.</note>
       </trans-unit>
       <trans-unit id="Cannot">
@@ -14,7 +14,7 @@
       </trans-unit>
       <trans-unit id="NoServiceChosen">
         <source>No Compose service is chosen in the Containers window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nessun servizio Compose scelto nella finestra Contenitori</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nessun servizio Compose scelto nella finestra Container</target>
         <note>A Compose service's action refused: none is chosen.</note>
       </trans-unit>
       <trans-unit id="ScoutChecking">
@@ -29,12 +29,12 @@
       </trans-unit>
       <trans-unit id="NothingChosen">
         <source>No container, image, volume or network is chosen in the Containers window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nessun contenitore, immagine, volume o rete scelto nella finestra Contenitori</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nessun container, immagine, volume o rete scelto nella finestra Container</target>
         <note>Inspect refused: nothing it inspects is chosen.</note>
       </trans-unit>
       <trans-unit id="NoTab">
         <source>Nothing chosen in the Containers window has a {tab} tab</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nulla di ciò che è scelto nella finestra Contenitori ha una scheda {tab}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nulla di ciò che è scelto nella finestra Container ha una scheda {tab}</target>
         <note>A Containers window tab's action refused: nothing chosen has that tab.</note>
       </trans-unit>
       <trans-unit id="StartDockerDesktop">
@@ -129,7 +129,7 @@
       </trans-unit>
       <trans-unit id="ToolsFor">
         <source>Passenger's container tools for {rid}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gli strumenti per contenitori di Passenger per {rid}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Gli strumenti per container di Passenger per {rid}</target>
         <note>What a download of Passenger's container tools is said to be, {rid} the container's system (linux-x64).</note>
       </trans-unit>
       <trans-unit id="OwnBuildMakesTools">
@@ -139,7 +139,7 @@
       </trans-unit>
       <trans-unit id="CopyingTools">
         <source>Copying Passenger's container tools into {container}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Copia degli strumenti per contenitori di Passenger in {container}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Copia degli strumenti per container di Passenger in {container}</target>
         <note>The stage of copying Passenger's container tools into a container to debug or profile its program.</note>
       </trans-unit>
       <trans-unit id="RemoveFromDependsOn">
@@ -164,7 +164,7 @@
       </trans-unit>
       <trans-unit id="PodmanNoBuildKit">
         <source>Dockerfiles are not checked with BuildKit: Podman has none (it builds with Buildah), and Passenger starts no BuildKit container for its checks</source>
-        <target state="translated" state-qualifier="leveraged-mt">I Dockerfile non vengono controllati con BuildKit: Podman non lo ha (compila con Buildah), e Passenger non avvia alcun contenitore BuildKit per i suoi controlli</target>
+        <target state="translated" state-qualifier="leveraged-mt">I Dockerfile non vengono controllati con BuildKit: Podman non lo ha (compila con Buildah), e Passenger non avvia alcun container BuildKit per i suoi controlli</target>
         <note>Said where a Dockerfile's problems are, with Podman as the container engine.</note>
       </trans-unit>
       <trans-unit id="ListingRoot">
@@ -194,12 +194,12 @@
       </trans-unit>
       <trans-unit id="ChooseToSeeLog">
         <source>Choose a container or a Compose project to see its log and stats</source>
-        <target state="translated" state-qualifier="leveraged-mt">Scegli un contenitore o un progetto Compose per vederne il log e le statistiche</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegli un container o un progetto Compose per vederne il log e le statistiche</target>
         <note>The Containers window's pane with nothing chosen.</note>
       </trans-unit>
       <trans-unit id="EngineHoldsNothing">
         <source>The engine holds no containers, images, volumes or networks</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il motore non contiene contenitori, immagini, volumi o reti</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il motore non contiene container, immagini, volumi o reti</target>
         <note>The Containers window where the engine holds nothing.</note>
       </trans-unit>
       <trans-unit id="Stopped">
@@ -234,7 +234,7 @@
       </trans-unit>
       <trans-unit id="NotMadeTitle">
         <source>{count, plural, one {A container Passenger did not make for this folder} other {Containers Passenger did not make for this folder}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Un contenitore che Passenger non ha creato per questa cartella} other {Contenitori che Passenger non ha creato per questa cartella}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Un container che Passenger non ha creato per questa cartella} other {Container che Passenger non ha creato per questa cartella}}</target>
         <note>The title of the question before a run replaces containers of its Compose project Passenger did not make.</note>
       </trans-unit>
       <trans-unit id="WouldReplace">
@@ -249,12 +249,12 @@
       </trans-unit>
       <trans-unit id="ReplaceThenRun">
         <source>{count, plural, one {Replace Them runs it, and the container is then the run's: Stop removes it. Cancel runs nothing and leaves it as it is.} other {Replace Them runs it, and the containers are then the run's: Stop removes them. Cancel runs nothing and leaves them as they are.}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Sostituiscili la esegue, e il contenitore diventa dell’esecuzione: Arresta lo rimuove. Annulla non esegue nulla e lo lascia com’è.} other {Sostituiscili la esegue, e i contenitori diventano dell’esecuzione: Arresta li rimuove. Annulla non esegue nulla e li lascia come sono.}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Sostituiscili la esegue, e il container diventa dell’esecuzione: Arresta lo rimuove. Annulla non esegue nulla e lo lascia com’è.} other {Sostituiscili la esegue, e i container diventano dell’esecuzione: Arresta li rimuove. Annulla non esegue nulla e li lascia come sono.}}</target>
         <note>The question's second paragraph, on what each answer does.</note>
       </trans-unit>
       <trans-unit id="NothingAtAllChosen">
         <source>No container, project, image, volume or network is chosen in the Containers window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nessun contenitore, progetto, immagine, volume o rete scelto nella finestra Contenitori</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nessun container, progetto, immagine, volume o rete scelto nella finestra Container</target>
         <note>A container action refused: nothing is chosen.</note>
       </trans-unit>
       <trans-unit id="ComposeFilesElsewhere">
@@ -279,7 +279,7 @@
       </trans-unit>
       <trans-unit id="PruneWhat">
         <source>{kind, select, image {every dangling image} volume {every volume no container uses} network {every network no container uses} other {every stopped container}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{kind, select, image {tutte le immagini dangling} volume {tutti i volumi non usati da alcun contenitore} network {tutte le reti non usate da alcun contenitore} other {tutti i contenitori arrestati}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, image {tutte le immagini dangling} volume {tutti i volumi non usati da alcun container} network {tutte le reti non usate da alcun container} other {tutti i container arrestati}}</target>
         <note>What a prune removes, said in PruneAsks.</note>
       </trans-unit>
       <trans-unit id="NoDockerfileAdds">
@@ -319,7 +319,7 @@
       </trans-unit>
       <trans-unit id="ForSdkContainer">
         <source>Generated for {project}, whose project has the .NET SDK make its container</source>
-        <target state="translated" state-qualifier="leveraged-mt">Generata per {project}, il cui progetto fa creare il contenitore all’SDK .NET</target>
+        <target state="translated" state-qualifier="leveraged-mt">Generata per {project}, il cui progetto fa creare il container all’SDK .NET</target>
         <note>Edit Configurations: where an SDK container configuration comes from, in its note.</note>
       </trans-unit>
       <trans-unit id="ForComposeProject">
@@ -334,7 +334,7 @@
       </trans-unit>
       <trans-unit id="WindowsContainer">
         <source>{project}'s Dockerfile builds a Windows container (its DockerDefaultTargetOS), and Passenger runs Linux containers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il Dockerfile di {project} compila un contenitore Windows (il suo DockerDefaultTargetOS), e Passenger esegue contenitori Linux</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il Dockerfile di {project} compila un container Windows (il suo DockerDefaultTargetOS), e Passenger esegue container Linux</target>
         <note>Why a Dockerfile configuration cannot run here, after its name and "cannot run here:"; DockerDefaultTargetOS is an MSBuild property, kept as written.</note>
       </trans-unit>
       <trans-unit id="AddDockerSupportCommand">
@@ -374,7 +374,7 @@
       </trans-unit>
       <trans-unit id="ContainersOf">
         <source>Containers of {service}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Contenitori di {service}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Container di {service}</target>
         <note>The title of Scale's box: how many containers the Compose service runs.</note>
       </trans-unit>
       <trans-unit id="ScaleRange">
@@ -439,7 +439,7 @@
       </trans-unit>
       <trans-unit id="DetailsContainer">
         <source>Container</source>
-        <target state="translated" state-qualifier="leveraged-mt">Contenitore</target>
+        <target state="translated" state-qualifier="leveraged-mt">Container</target>
         <note>A container's Details tab's heading over what the engine says of it.</note>
       </trans-unit>
       <trans-unit id="DetailsCheck">
@@ -629,7 +629,7 @@
       </trans-unit>
       <trans-unit id="NotCopiedOut">
         <source>{path} is no file of the container's that Passenger copies out</source>
-        <target state="translated" state-qualifier="leveraged-mt">{path} non è un file del contenitore che Passenger copia fuori</target>
+        <target state="translated" state-qualifier="leveraged-mt">{path} non è un file del container che Passenger copia fuori</target>
         <note>Why a container's file was not opened: its path is none Passenger copies into its cache.</note>
       </trans-unit>
       <trans-unit id="NotAFile">
@@ -639,12 +639,12 @@
       </trans-unit>
       <trans-unit id="CopyTookTooLong">
         <source>Copying {path} out of the container took too long</source>
-        <target state="translated" state-qualifier="leveraged-mt">La copia di {path} fuori dal contenitore ha richiesto troppo tempo</target>
+        <target state="translated" state-qualifier="leveraged-mt">La copia di {path} fuori dal container ha richiesto troppo tempo</target>
         <note>Why a container's file was not opened: docker cp did not end in time.</note>
       </trans-unit>
       <trans-unit id="NotCopiedBecause">
         <source>{path} could not be copied out of the container: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Impossibile copiare {path} fuori dal contenitore: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Impossibile copiare {path} fuori dal container: {why}</target>
         <note>Why a container's file was not opened, with the system's words.</note>
       </trans-unit>
       <trans-unit id="CopyFailed">
@@ -669,7 +669,7 @@
       </trans-unit>
       <trans-unit id="FilesNoContainer">
         <source>No container is chosen</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nessun contenitore scelto</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nessun container scelto</target>
         <note>Why the Containers window's Files tab opened no file: no container is chosen.</note>
       </trans-unit>
       <trans-unit id="HasDockerfile">
@@ -784,7 +784,7 @@
       </trans-unit>
       <trans-unit id="NotAService">
         <source>{project} is not a service: it makes no program to run in a container</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} non è un servizio: non crea alcun programma da eseguire in un contenitore</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} non è un servizio: non crea alcun programma da eseguire in un container</target>
         <note>Why Add Docker Support is greyed on a project: it makes no program (a library, a test project).</note>
       </trans-unit>
       <trans-unit id="StillBeingRead">
@@ -794,12 +794,12 @@
       </trans-unit>
       <trans-unit id="LocalConnectionReached">
         <source>{service} runs {project}, whose {file} gives the connection string {name} at {local}, which in its container is the container itself: set {variable} in the service''s environment to {reached}''s connection string</source>
-        <target state="translated" state-qualifier="leveraged-mt">{service} esegue {project}, il cui {file} fornisce la stringa di connessione {name} su {local}, che nel suo contenitore è il contenitore stesso: imposta {variable} nell’ambiente del servizio sulla stringa di connessione di {reached}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{service} esegue {project}, il cui {file} fornisce la stringa di connessione {name} su {local}, che nel suo container è il container stesso: imposta {variable} nell’ambiente del servizio sulla stringa di connessione di {reached}</target>
         <note>A compose file's warning on a .NET service whose settings give a connection string at this machine's own host: the service of the file it reaches.</note>
       </trans-unit>
       <trans-unit id="LocalConnectionUnreached">
         <source>{service} runs {project}, whose {file} gives the connection string {name} at {local}, which in its container is the container itself: set {variable} in the service''s environment to where it runs (a service of this file by its name, host.docker.internal for this machine)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{service} esegue {project}, il cui {file} fornisce la stringa di connessione {name} su {local}, che nel suo contenitore è il contenitore stesso: imposta {variable} nell’ambiente del servizio su dove viene eseguito (un servizio di questo file per nome, host.docker.internal per questo computer)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{service} esegue {project}, il cui {file} fornisce la stringa di connessione {name} su {local}, che nel suo container è il container stesso: imposta {variable} nell’ambiente del servizio su dove viene eseguito (un servizio di questo file per nome, host.docker.internal per questo computer)</target>
         <note>A compose file's warning on a .NET service whose settings give a connection string at this machine's own host, the service it reaches not known.</note>
       </trans-unit>
       <trans-unit id="ConnectionNeverSet">
@@ -829,7 +829,7 @@
       </trans-unit>
       <trans-unit id="ContainersCount">
         <source>{count, plural, one {# container} other {# containers}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# contenitore} many {# di contenitori} other {# contenitori}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# container} many {# di container} other {# container}}</target>
         <note>The muted words after a Compose service's name in the Containers window where it runs several containers.</note>
       </trans-unit>
       <trans-unit id="NotStarted">
@@ -853,7 +853,7 @@
       </trans-unit>
       <trans-unit id="ContainersHeading">
         <source>Containers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Contenitori</target>
+        <target state="translated" state-qualifier="leveraged-mt">Container</target>
         <note>A heading of the Containers window: the containers no Compose project, AppHost or test made.</note>
       </trans-unit>
       <trans-unit id="ImagesHeading">
@@ -913,7 +913,7 @@
       </trans-unit>
       <trans-unit id="RowHasNoTab">
         <source>{row} has no {tab} tab in the Containers window</source>
-        <target state="translated" state-qualifier="leveraged-mt">{row} non ha una scheda {tab} nella finestra Contenitori</target>
+        <target state="translated" state-qualifier="leveraged-mt">{row} non ha una scheda {tab} nella finestra Container</target>
         <note>A Containers window tab's action refused: the row chosen (a project, an image, a volume…) has no such tab.</note>
       </trans-unit>
       <trans-unit id="NoDockerCommand">
@@ -933,7 +933,7 @@
       </trans-unit>
       <trans-unit id="EngineDidNotAnswer">
         <source>The container engine did not answer: {problem}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il motore dei contenitori non ha risposto: {problem}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il motore dei container non ha risposto: {problem}</target>
         <note>The container engine's problem where docker version could not run; {problem} is why, in the system's words.</note>
       </trans-unit>
       <trans-unit id="EngineNotRunning">
@@ -968,7 +968,7 @@
       </trans-unit>
       <trans-unit id="WindowsContainersOnly">
         <source>Docker runs Windows containers: switch Docker Desktop to Linux containers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Docker esegue contenitori Windows: passa Docker Desktop ai contenitori Linux</target>
+        <target state="translated" state-qualifier="leveraged-mt">Docker esegue container Windows: passa Docker Desktop ai container Linux</target>
         <note>The container engine's problem where Docker Desktop runs Windows containers.</note>
       </trans-unit>
       <trans-unit id="PodmanSocketDown">
@@ -1003,12 +1003,12 @@
       </trans-unit>
       <trans-unit id="EngineNotReady">
         <source>the container engine is not ready</source>
-        <target state="translated" state-qualifier="leveraged-mt">il motore dei contenitori non è pronto</target>
+        <target state="translated" state-qualifier="leveraged-mt">il motore dei container non è pronto</target>
         <note>Why containers cannot be listed or run, where the engine said no problem of its own; a clause after another's colon.</note>
       </trans-unit>
       <trans-unit id="LookingForProgram">
         <source>Looking for {service}'s program in its container…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ricerca del programma di {service} nel suo contenitore…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ricerca del programma di {service} nel suo container…</target>
         <note>A .NET service's metrics pane in the Containers window while its program is looked for in its container.</note>
       </trans-unit>
       <trans-unit id="LookingAgain">
@@ -1133,12 +1133,12 @@
       </trans-unit>
       <trans-unit id="NoToolsFor">
         <source>{container}'s image is for {architecture}, for which Passenger has no container tools</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’immagine di {container} è per {architecture}, per cui Passenger non ha strumenti per contenitori</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’immagine di {container} è per {architecture}, per cui Passenger non ha strumenti per container</target>
         <note>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {architecture} the image's processor (arm/v7).</note>
       </trans-unit>
       <trans-unit id="ProcessorUnsaid">
         <source>The container engine did not say its processor: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il motore dei contenitori non ha indicato il suo processore: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il motore dei container non ha indicato il suo processore: {why}</target>
         <note>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {why} what the engine said, a sentence.</note>
       </trans-unit>
       <trans-unit id="NoImageNamed">
@@ -1148,12 +1148,12 @@
       </trans-unit>
       <trans-unit id="ContainerSystemUnread">
         <source>Could not read the system of container {container}: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Impossibile leggere il sistema del contenitore {container}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Impossibile leggere il sistema del container {container}: {why}</target>
         <note>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {why} why, a sentence.</note>
       </trans-unit>
       <trans-unit id="PathUnanswered">
         <source>Container {container} did not say within {limit} whether it has {path}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il contenitore {container} non ha indicato entro {limit} se contiene {path}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il container {container} non ha indicato entro {limit} se contiene {path}</target>
         <note>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {limit} how long Passenger waited; {path} a path in the container.</note>
       </trans-unit>
       <trans-unit id="ImageSystemUnread">
@@ -1163,17 +1163,17 @@
       </trans-unit>
       <trans-unit id="ToolsMismatch">
         <source>Passenger's container tools at {folder} are version {other}, and this Passenger is {version}: they were not used (just container-tools {name} makes this version's)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gli strumenti per contenitori di Passenger in {folder} sono alla versione {other}, e questo Passenger è {version}: non sono stati usati (just container-tools {name} crea quelli di questa versione)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Gli strumenti per container di Passenger in {folder} sono alla versione {other}, e questo Passenger è {version}: non sono stati usati (just container-tools {name} crea quelli di questa versione)</target>
         <note>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {folder} their folder; {other} and {version} versions; just container-tools {name} a command, as written.</note>
       </trans-unit>
       <trans-unit id="ToolsNotCopied">
         <source>Could not copy Passenger's container tools into {container}: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Impossibile copiare gli strumenti per contenitori di Passenger in {container}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Impossibile copiare gli strumenti per container di Passenger in {container}: {why}</target>
         <note>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {why} why, a sentence.</note>
       </trans-unit>
       <trans-unit id="ToolsDidNotRun">
         <source>Passenger's container tools copied into {container} did not run: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Gli strumenti per contenitori di Passenger copiati in {container} non sono stati eseguiti: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Gli strumenti per container di Passenger copiati in {container} non sono stati eseguiti: {why}</target>
         <note>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {why} why, a sentence.</note>
       </trans-unit>
       <trans-unit id="ProgramsTooMany">
@@ -1198,7 +1198,7 @@
       </trans-unit>
       <trans-unit id="ProgramNotStarted">
         <source>no .NET program running {assembly} started in its container {container} within a minute</source>
-        <target state="translated" state-qualifier="leveraged-mt">nessun programma .NET che esegue {assembly} è stato avviato nel suo contenitore {container} entro un minuto</target>
+        <target state="translated" state-qualifier="leveraged-mt">nessun programma .NET che esegue {assembly} è stato avviato nel suo container {container} entro un minuto</target>
         <note>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {assembly} the program's assembly; a clause said after a colon.</note>
       </trans-unit>
       <trans-unit id="ProgramGone">

@@ -1505,7 +1505,7 @@
       </trans-unit>
       <trans-unit id="RecordingNoSharedMemory">
         <source>Not recording: the system's shared memory (/dev/shm) has {free} free, less than the {needed} a recording takes. A container is given more by docker run's --shm-size</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nessuna registrazione: la memoria condivisa del sistema (/dev/shm) ha {free} liberi, meno dei {needed} che servono a una registrazione. Un contenitore ne riceve di più con --shm-size di docker run</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nessuna registrazione: la memoria condivisa del sistema (/dev/shm) ha {free} liberi, meno dei {needed} che servono a una registrazione. Un container ne riceve di più con --shm-size di docker run</target>
         <note>The Timeline of step back debugging where the program debugged records nothing because the system's shared memory, which a container sizes (Docker gives 64 MB), had too little room for the recording; {free} and {needed} are sizes (12 MB); /dev/shm, docker run and --shm-size are kept as written.</note>
       </trans-unit>
       <trans-unit id="RecorderNotLoaded">

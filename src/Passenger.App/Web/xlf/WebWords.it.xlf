@@ -454,7 +454,7 @@
       </trans-unit>
       <trans-unit id="NotSetForCompose">
         <source>{name} is not set for Compose: {file} sets it in the {service} service''s container, while Compose fills in the file''s own variables from the .env beside it and the environment it runs in</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} non è impostata per Compose: {file} la imposta nel contenitore del servizio {service}, mentre Compose compila le variabili del file stesso dal .env accanto e dall’ambiente in cui viene eseguito</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} non è impostata per Compose: {file} la imposta nel container del servizio {service}, mentre Compose compila le variabili del file stesso dal .env accanto e dall’ambiente in cui viene eseguito</target>
         <note>Why Go to Declaration found no Compose variable: an env_file sets it for a container only; {file} is that file, {service} the service's name.</note>
       </trans-unit>
       <trans-unit id="NotSetInEnv">

@@ -1074,12 +1074,12 @@
       </trans-unit>
       <trans-unit id="InAContainer">
         <source>in a container</source>
-        <target state="translated" state-qualifier="leveraged-mt">in un contenitore</target>
+        <target state="translated" state-qualifier="leveraged-mt">in un container</target>
         <note>Attach to Process: where the programs listed run, as 'No .NET process runs …' says it.</note>
       </trans-unit>
       <trans-unit id="InContainer">
         <source>in container {container}</source>
-        <target state="translated" state-qualifier="leveraged-mt">nel contenitore {container}</target>
+        <target state="translated" state-qualifier="leveraged-mt">nel container {container}</target>
         <note>Attach to Process: where the programs listed run, one container by name.</note>
       </trans-unit>
       <trans-unit id="Anywhere">
@@ -1109,7 +1109,7 @@
       </trans-unit>
       <trans-unit id="SearchProcessesPlaceholder">
         <source>Search processes by name, ID, user, command line or container</source>
-        <target state="translated" state-qualifier="leveraged-mt">Cerca processi per nome, ID, utente, riga di comando o contenitore</target>
+        <target state="translated" state-qualifier="leveraged-mt">Cerca processi per nome, ID, utente, riga di comando o container</target>
         <note>Attach to Process: what the empty search field shows.</note>
       </trans-unit>
       <trans-unit id="RefreshProcesses">
@@ -1164,12 +1164,12 @@
       </trans-unit>
       <trans-unit id="ContainerHeading">
         <source>Container {container}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Contenitore {container}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Container {container}</target>
         <note>Attach to Process: the heading over a container's programs, and its choice in Show Processes Running…</note>
       </trans-unit>
       <trans-unit id="ContainerCopiesTools">
         <source>Container {container}: attaching copies Passenger's container tools into it ({folder})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Contenitore {container}: la connessione vi copia gli strumenti per contenitori di Passenger ({folder})</target>
+        <target state="translated" state-qualifier="leveraged-mt">Container {container}: la connessione vi copia gli strumenti per container di Passenger ({folder})</target>
         <note>Attach to Process: the heading over a container's programs where its tools are not in it yet, {folder} where they go.</note>
       </trans-unit>
       <trans-unit id="NoProcessMatches">
@@ -1189,7 +1189,7 @@
       </trans-unit>
       <trans-unit id="NothingToProfile">
         <source>Nothing of the folder's runs, and no .NET program runs in a container, to profile</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nulla della cartella è in esecuzione, né alcun programma .NET in un contenitore, da profilare</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nulla della cartella è in esecuzione, né alcun programma .NET in un container, da profilare</target>
         <note>Attach Profiler: nothing to profile.</note>
       </trans-unit>
       <trans-unit id="NoProcesses">
@@ -1209,7 +1209,7 @@
       </trans-unit>
       <trans-unit id="AllContainers">
         <source>All Containers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tutti i contenitori</target>
+        <target state="translated" state-qualifier="leveraged-mt">Tutti i container</target>
         <note>Attach to Process | Show Processes Running…: every container.</note>
       </trans-unit>
       <trans-unit id="OpenInEditor">
@@ -1800,7 +1800,7 @@
       </trans-unit>
       <trans-unit id="HandlersUnreached">
         <source>Hot Reload: Passenger's hook cannot reach a program in a container or on another machine, so its update handlers are not called: a Blazor component shows an edit only as it next renders</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ricaricamento rapido: l’hook di Passenger non può raggiungere un programma in un contenitore o su un altro computer, quindi i suoi gestori di aggiornamento non vengono chiamati: un componente Blazor mostra una modifica solo al rendering successivo</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ricaricamento rapido: l’hook di Passenger non può raggiungere un programma in un container o su un altro computer, quindi i suoi gestori di aggiornamento non vengono chiamati: un componente Blazor mostra una modifica solo al rendering successivo</target>
         <note>A Debug or Run console's line, once, where Hot Reload updated a program Passenger's hook cannot reach.</note>
       </trans-unit>
       <trans-unit id="ResourceNeedsRestartLine">
@@ -1850,7 +1850,7 @@
       </trans-unit>
       <trans-unit id="InputInContainer">
         <source>in its container, {container}</source>
-        <target state="translated" state-qualifier="leveraged-mt">nel suo contenitore, {container}</target>
+        <target state="translated" state-qualifier="leveraged-mt">nel suo container, {container}</target>
         <note>Where a program in a container the debugger attached to reads its standard input.</note>
       </trans-unit>
       <trans-unit id="InputFromWhatStarted">

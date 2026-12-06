@@ -40,10 +40,11 @@ uses for branch.
 - Names of products, programs, formats and code are never translated (README.md, "What stays as written"), and are not
   listed here.
 - **How each term is weighed:** Visual Studio's Italian where Visual Studio shows it every day (*soluzione*, *punto di
-  interruzione*, *Esegui istruzione/routine*, *Stack di chiamate*, *Espressione di controllo*, *finestra Contenitori*),
+  interruzione*, *Esegui istruzione/routine*, *Stack di chiamate*, *Espressione di controllo*, *Casella degli strumenti*),
   and the English word where Italian developers write it and Visual Studio's Italian writes it too (*build*, *commit*,
   *push*, *pull*, *fetch*, *merge*, *rebase*, *staging*, *diff*, *thread*, *heap*, *snapshot*), each such row's note
-  saying why. The sources are Microsoft Learn's Italian pages (the debugger's breakpoints and IntelliTrace step-back,
+  saying why. Where Microsoft's Italian and Italian developers part, the developers' word wins: *container*, which
+  Italian developers write and no Italian Docker doc translates, where Visual Studio's Italian writes *contenitore*. The sources are Microsoft Learn's Italian pages (the debugger's breakpoints and IntelliTrace step-back,
   Git's fetch, pull and push and its commits, code coverage, the Containers window), Visual Studio's Italian menus and
   windows as they show there, and Italian .NET writing; one term is one word everywhere.
 - A term that is missing: choose it by the same sources and rules (Microsoft's terminology for Visual Studio first,
@@ -249,7 +250,7 @@ uses for branch.
 
 | English | Italiano | Keep | Note |
 |---|---|---|---|
-| tool window | finestra degli strumenti |  | Microsoft Learn's Italian (la finestra degli strumenti Contenitori) |
+| tool window | finestra degli strumenti |  | Microsoft Learn's Italian (Visual Studio's tool windows) |
 | Explorer | Esplora risorse |  | tool window: the folder's and solution's files |
 | Structure | Struttura |  | tool window: the file's outline |
 | stripe | barra laterale |  | the bars of tool window buttons down the window's sides |
@@ -373,7 +374,7 @@ uses for branch.
 
 | English | Italiano | Keep | Note |
 |---|---|---|---|
-| container | contenitore |  | Visual Studio's Italian window (Contenitori) and docs (immagini del contenitore); a container image is an *immagine del contenitore* |
+| container | container | keep | a Docker or OCI container, plural *i container*, its image an *immagine del container*, the tool window Container: Italian developers write *container*, Docker's own word, which no Italian Docker doc translates, so it wins over Visual Studio's Italian *contenitore*. Another product's container keeps its own word: a Windows Forms container control (*contenitori* in the Toolbox, *contenitori divisi*), an Apple app's data container (*contenitore di dati*) |
 | image | immagine |  | a container image |
 | service | servizio |  | a Compose or .NET service |
 | replica | replica |  |  |

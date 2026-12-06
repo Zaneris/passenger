@@ -1090,7 +1090,7 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="ContainersGroup">
         <source>Containers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Contenitori</target>
+        <target state="translated" state-qualifier="leveraged-mt">Container</target>
         <note>A group of DB Deck's tree: a Cosmos DB database's containers.</note>
       </trans-unit>
       <trans-unit id="ViewsGroup">
@@ -1145,7 +1145,7 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="NoContainers">
         <source>No containers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nessun contenitore</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nessun container</target>
         <note>A note of DB Deck's tree where a group holds none: containers.</note>
       </trans-unit>
       <trans-unit id="NoViews">
@@ -2145,12 +2145,12 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="CosmosNoContainer">
         <source>{database} has no container</source>
-        <target state="translated" state-qualifier="leveraged-mt">{database} non ha alcun contenitore</target>
+        <target state="translated" state-qualifier="leveraged-mt">{database} non ha alcun container</target>
         <note>A Cosmos DB console's query where its database has no container to run it against.</note>
       </trans-unit>
       <trans-unit id="CosmosNameContainer">
         <source>Name a container of {database} after FROM ({containers}): SELECT * FROM {first} c</source>
-        <target state="translated" state-qualifier="leveraged-mt">Indica un contenitore di {database} dopo FROM ({containers}): SELECT * FROM {first} c</target>
+        <target state="translated" state-qualifier="leveraged-mt">Indica un container di {database} dopo FROM ({containers}): SELECT * FROM {first} c</target>
         <note>A Cosmos DB console's query naming no container of several; {containers} lists the first few, the query after the colon stays as written.</note>
       </trans-unit>
       <trans-unit id="ClientCertificateUnread">

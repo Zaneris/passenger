@@ -9,7 +9,7 @@
       </trans-unit>
       <trans-unit id="NoneChosen">
         <source>Attach Profiler chose no program: Run or Debug a configuration first, or start a .NET program in a container</source>
-        <target state="translated" state-qualifier="leveraged-mt">Connetti il profiler non ha scelto alcun programma: esegui o esegui il debug di una configurazione, oppure avvia un programma .NET in un contenitore</target>
+        <target state="translated" state-qualifier="leveraged-mt">Connetti il profiler non ha scelto alcun programma: esegui o esegui il debug di una configurazione, oppure avvia un programma .NET in un container</target>
         <note>Attach Profiler's choice among the containers' programs was closed with none chosen.</note>
       </trans-unit>
       <trans-unit id="NoneProfiling">
@@ -661,7 +661,7 @@
       </trans-unit>
       <trans-unit id="AvaloniaFramesInContainer">
         <source>No Avalonia frames in this run: it ran in container {container}, where Passenger puts no inspector to record an Avalonia app's frames, layout and rendering. Profile the app on this machine (Profile, or Attach Profiler to what Run or Debug started there) for them.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nessun fotogramma Avalonia in questa esecuzione: è stata eseguita nel contenitore {container}, dove Passenger non mette alcun ispettore per registrare fotogrammi, layout e rendering di un’app Avalonia. Profila l’app su questo computer (Profila, oppure Connetti il profiler a ciò che lì hanno avviato Esegui o Esegui il debug) per ottenerli.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nessun fotogramma Avalonia in questa esecuzione: è stata eseguita nel container {container}, dove Passenger non mette alcun ispettore per registrare fotogrammi, layout e rendering di un’app Avalonia. Profila l’app su questo computer (Profila, oppure Connetti il profiler a ciò che lì hanno avviato Esegui o Esegui il debug) per ottenerli.</target>
         <note>The Frames page of a run in a container. {container} is the container's name; Profile and Attach Profiler are commands' titles.</note>
       </trans-unit>
       <trans-unit id="AvaloniaFramesSummary">

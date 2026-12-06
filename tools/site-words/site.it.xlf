@@ -74,7 +74,7 @@
       </trans-unit>
       <trans-unit id="1beb9fc55508">
         <source>Debugging and profiling .NET services in Docker Compose and Dockerfile containers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Debug e profilazione di servizi .NET in contenitori Docker Compose e Dockerfile</target>
+        <target state="translated" state-qualifier="leveraged-mt">Debug e profilazione di servizi .NET in container Docker Compose e Dockerfile</target>
         <note>index: JSON-LD featureList 12</note>
       </trans-unit>
       <trans-unit id="e53ddb2f7ee3">
@@ -149,7 +149,7 @@
       </trans-unit>
       <trans-unit id="a22daa7f02a2">
         <source>Containers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Contenitori</target>
+        <target state="translated" state-qualifier="leveraged-mt">Container</target>
         <note>index: a 8 (and 2 more pages)</note>
       </trans-unit>
       <trans-unit id="318655cea4bd">
@@ -474,12 +474,12 @@
       </trans-unit>
       <trans-unit id="a88e843ba127">
         <source>Debugging in containers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Debug nei contenitori</target>
+        <target state="translated" state-qualifier="leveraged-mt">Debug nei container</target>
         <note>index: strong 13</note>
       </trans-unit>
       <trans-unit id="20a74224f9ea">
         <source>Every .NET service of a compose file or Dockerfile, inside its container.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ogni servizio .NET di un file Compose o di un Dockerfile, dentro il suo contenitore.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ogni servizio .NET di un file Compose o di un Dockerfile, dentro il suo container.</target>
         <note>index: span 16</note>
       </trans-unit>
       <trans-unit id="d83d7b88163f">
@@ -694,7 +694,7 @@
       </trans-unit>
       <trans-unit id="6ff3880249f5">
         <source>Passenger's own debugger, over ICorDebug and .NET's browser debug proxy, works the same on your machine, inside a container, on a phone and in the browser. &lt;a href="/debugging"&gt;Debugging in depth&lt;/a&gt;.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il debugger di Passenger, costruito su ICorDebug e sul proxy di debug per browser di .NET, funziona allo stesso modo sul computer, in un contenitore, su un telefono e nel browser. &lt;a href="/debugging"&gt;Il debug nel dettaglio&lt;/a&gt;.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il debugger di Passenger, costruito su ICorDebug e sul proxy di debug per browser di .NET, funziona allo stesso modo sul computer, in un container, su un telefono e nel browser. &lt;a href="/debugging"&gt;Il debug nel dettaglio&lt;/a&gt;.</target>
         <note>index: p 35</note>
       </trans-unit>
       <trans-unit id="2ca7078f58fc">
@@ -744,7 +744,7 @@
       </trans-unit>
       <trans-unit id="30ee91c7f110">
         <source>A .NET program already running, in a container too, and on a Mac with nothing to set up. Several programs debug at once, a tab each, 32-bit ones on Windows too, and with Just My Code off you step into a library's code, from Source Link or decompiled.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un programma .NET già in esecuzione, anche in un contenitore, e su Mac senza nulla da configurare. Più programmi in debug contemporaneamente, ciascuno nella sua scheda, anche quelli a 32 bit su Windows, e con Just My Code disattivato entri nel codice di una libreria, da Source Link o decompilato.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un programma .NET già in esecuzione, anche in un container, e su Mac senza nulla da configurare. Più programmi in debug contemporaneamente, ciascuno nella sua scheda, anche quelli a 32 bit su Windows, e con Just My Code disattivato entri nel codice di una libreria, da Source Link o decompilato.</target>
         <note>index: p 40</note>
       </trans-unit>
       <trans-unit id="c572d2f6eccc">
@@ -764,7 +764,7 @@
       </trans-unit>
       <trans-unit id="2b8f5a294541">
         <source>Debug a Blazor Web App and its server stops in one tab while its WebAssembly components stop in the browser in the tab beside it: breakpoints, stepping, Variables, watches and the hover card, under Aspire and in containers too.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Avvia il debug di una Blazor Web App e il suo server si ferma in una scheda mentre i suoi componenti WebAssembly si fermano nel browser, nella scheda accanto: punti di interruzione, passi, Variabili, espressioni di controllo e la scheda al passaggio del mouse, anche con Aspire e nei contenitori.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Avvia il debug di una Blazor Web App e il suo server si ferma in una scheda mentre i suoi componenti WebAssembly si fermano nel browser, nella scheda accanto: punti di interruzione, passi, Variabili, espressioni di controllo e la scheda al passaggio del mouse, anche con Aspire e nei container.</target>
         <note>index: p 42</note>
       </trans-unit>
       <trans-unit id="5d6a5e5a7494">
@@ -789,7 +789,7 @@
       </trans-unit>
       <trans-unit id="1c2fb97f17c4">
         <source>A profiler of Passenger's own, over the runtime's EventPipe, for a program you run, one already running, or a service in its container.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un profiler tutto di Passenger, basato sull’EventPipe del runtime, per un programma che avvii, uno già in esecuzione o un servizio nel suo contenitore.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un profiler tutto di Passenger, basato sull’EventPipe del runtime, per un programma che avvii, uno già in esecuzione o un servizio nel suo container.</target>
         <note>index: p 45</note>
       </trans-unit>
       <trans-unit id="1499fcd195a5">
@@ -979,7 +979,7 @@
       </trans-unit>
       <trans-unit id="15088712b71e">
         <source>Containers and Aspire</source>
-        <target state="translated" state-qualifier="leveraged-mt">Contenitori e Aspire</target>
+        <target state="translated" state-qualifier="leveraged-mt">Container e Aspire</target>
         <note>index: p 65 (and 9 more pages)</note>
       </trans-unit>
       <trans-unit id="1a1188589201">
@@ -999,7 +999,7 @@
       </trans-unit>
       <trans-unit id="f2ef6025408a">
         <source>Debug holds each .NET service at its start, attaches inside its container and lets it go, so a breakpoint in &lt;code&gt;Main&lt;/code&gt; stops. Each service gets a Debug tab with its log as its console, and Hot Reload reaches them all. A code change needs no image rebuild, and Rerun restarts only the services whose build changed.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Debug trattiene ogni servizio .NET all’avvio, si connette dentro il suo contenitore e poi lo lascia proseguire, così un punto di interruzione in &lt;code&gt;Main&lt;/code&gt; si ferma. Ogni servizio ha una scheda Debug con il suo log come console, e il Ricaricamento rapido li raggiunge tutti. Una modifica al codice non richiede di ricostruire l’immagine, ed Esegui di nuovo riavvia solo i servizi la cui build è cambiata.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Debug trattiene ogni servizio .NET all’avvio, si connette dentro il suo container e poi lo lascia proseguire, così un punto di interruzione in &lt;code&gt;Main&lt;/code&gt; si ferma. Ogni servizio ha una scheda Debug con il suo log come console, e il Ricaricamento rapido li raggiunge tutti. Una modifica al codice non richiede di ricostruire l’immagine, ed Esegui di nuovo riavvia solo i servizi la cui build è cambiata.</target>
         <note>index: p 67</note>
       </trans-unit>
       <trans-unit id="07fb622b1366">
@@ -1014,7 +1014,7 @@
       </trans-unit>
       <trans-unit id="54b6fcb7dd0c">
         <source>Containers and Aspire in depth</source>
-        <target state="translated" state-qualifier="leveraged-mt">Contenitori e Aspire nel dettaglio</target>
+        <target state="translated" state-qualifier="leveraged-mt">Container e Aspire nel dettaglio</target>
         <note>index: a 20</note>
       </trans-unit>
       <trans-unit id="c6d89a09403e">
@@ -1029,17 +1029,17 @@
       </trans-unit>
       <trans-unit id="feba5da6b507">
         <source>From a service's row, or the run icon beside it in the compose file: debug it, attach to it, restart or profile it in its container while the others run on.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dalla riga di un servizio, o dall’icona di esecuzione accanto a esso nel file Compose: debug, connessione, riavvio o profilazione nel suo contenitore mentre gli altri continuano.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Dalla riga di un servizio, o dall’icona di esecuzione accanto a esso nel file Compose: debug, connessione, riavvio o profilazione nel suo container mentre gli altri continuano.</target>
         <note>index: p 69</note>
       </trans-unit>
       <trans-unit id="96f6386a9280">
         <source>The Containers window</source>
-        <target state="translated" state-qualifier="leveraged-mt">La finestra Contenitori</target>
+        <target state="translated" state-qualifier="leveraged-mt">La finestra Container</target>
         <note>index: h3 45 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="45d908aea101">
         <source>Compose projects and their services, containers, images, volumes and networks: logs, stats, files, details and a shell.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Progetti Compose e i loro servizi, contenitori, immagini, volumi e reti: log, statistiche, file, dettagli e una shell.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Progetti Compose e i loro servizi, container, immagini, volumi e reti: log, statistiche, file, dettagli e una shell.</target>
         <note>index: p 70</note>
       </trans-unit>
       <trans-unit id="523a279d0dbf">
@@ -1059,7 +1059,7 @@
       </trans-unit>
       <trans-unit id="a51e1a13b65c">
         <source>Publish ships the SDK's container image, several tags and platforms, to your registry. An image's known vulnerabilities show through your own Docker Scout, when you ask.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Pubblica invia l’immagine del contenitore dell’SDK, con più tag e piattaforme, al tuo registro. Le vulnerabilità note di un’immagine si vedono tramite il tuo Docker Scout, quando lo chiedi.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pubblica invia l’immagine del container dell’SDK, con più tag e piattaforme, al tuo registro. Le vulnerabilità note di un’immagine si vedono tramite il tuo Docker Scout, quando lo chiedi.</target>
         <note>index: p 72</note>
       </trans-unit>
       <trans-unit id="94080ff06121">
@@ -1079,7 +1079,7 @@
       </trans-unit>
       <trans-unit id="e64400cad85d">
         <source>Stop, closing the folder or a crash takes down what a run started. Your own containers are never touched without asking.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Arresta, la chiusura della cartella o un crash smontano ciò che un’esecuzione ha avviato. I tuoi contenitori non vengono mai toccati senza chiedere.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Arresta, la chiusura della cartella o un crash smontano ciò che un’esecuzione ha avviato. I tuoi container non vengono mai toccati senza chiedere.</target>
         <note>index: p 74</note>
       </trans-unit>
       <trans-unit id="d9dae78103ad">
@@ -1289,7 +1289,7 @@
       </trans-unit>
       <trans-unit id="852ad4aae869">
         <source>A Solution view as MSBuild evaluates it, shared projects and source generators' files included, builds in the configuration and platform you choose with their errors in Problems, run configurations from your launch profiles and a Node package's scripts, runs of several parts started in order, Run Anything on a double Ctrl, consoles whose stack frames link to their lines, and Publish to a folder, a container image or an AppHost's own deploy steps.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Una vista Soluzione come la valuta MSBuild, con i progetti condivisi e i file dei generatori di origine, build nella configurazione e piattaforma che scegli con gli errori in Problemi, configurazioni di esecuzione dai tuoi profili di avvio e dagli script di un pacchetto Node, esecuzioni in più parti avviate in ordine, Esegui qualsiasi cosa con un doppio Ctrl, console i cui frame dello stack rimandano alle loro righe, e Pubblica in una cartella, un’immagine del contenitore o con i passaggi di distribuzione propri di un AppHost.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Una vista Soluzione come la valuta MSBuild, con i progetti condivisi e i file dei generatori di origine, build nella configurazione e piattaforma che scegli con gli errori in Problemi, configurazioni di esecuzione dai tuoi profili di avvio e dagli script di un pacchetto Node, esecuzioni in più parti avviate in ordine, Esegui qualsiasi cosa con un doppio Ctrl, console i cui frame dello stack rimandano alle loro righe, e Pubblica in una cartella, un’immagine del container o con i passaggi di distribuzione propri di un AppHost.</target>
         <note>index: p 95</note>
       </trans-unit>
       <trans-unit id="e6ebeaeb81e4">
@@ -1734,7 +1734,7 @@
       </trans-unit>
       <trans-unit id="a668e7b33b8c">
         <source>&lt;strong&gt;A container engine running Linux containers&lt;/strong&gt; (Docker Desktop, Colima, OrbStack, Rancher Desktop, Podman or a remote engine), only for compose files, Dockerfiles and an AppHost's containers.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Un motore di contenitori che esegua contenitori Linux&lt;/strong&gt; (Docker Desktop, Colima, OrbStack, Rancher Desktop, Podman o un motore remoto), solo per file Compose, Dockerfile e i contenitori di un AppHost.</target>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Un motore di container che esegua container Linux&lt;/strong&gt; (Docker Desktop, Colima, OrbStack, Rancher Desktop, Podman o un motore remoto), solo per file Compose, Dockerfile e i container di un AppHost.</target>
         <note>index: li 6</note>
       </trans-unit>
       <trans-unit id="bf6716374be9">
@@ -2204,7 +2204,7 @@
       </trans-unit>
       <trans-unit id="a3021d3a6d03">
         <source>A compose service or an Aspire resource run, debugged, profiled or stopped, its log, its logs, traces and metrics, and the containers' actions.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un servizio Compose o una risorsa Aspire eseguiti, in debug, profilati o arrestati, il loro log, i loro log, tracce e metriche, e le azioni dei contenitori.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un servizio Compose o una risorsa Aspire eseguiti, in debug, profilati o arrestati, il loro log, i loro log, tracce e metriche, e le azioni dei container.</target>
         <note>agents: dd 4</note>
       </trans-unit>
       <trans-unit id="14f8dbcd88ce">
@@ -2384,7 +2384,7 @@
       </trans-unit>
       <trans-unit id="d8f0f58a98ff">
         <source>A container is one more place a .NET service runs. Passenger runs a compose file's services, a Dockerfile's or an Aspire app's as one, every .NET service under its debugger, Hot Reload and profiler, with nothing to set up beyond the files you have, and New Solution writes those for a new service. Free and open source, on Windows, macOS and Linux.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un contenitore è solo un altro posto in cui gira un servizio .NET. Passenger esegue i servizi di un file Compose, di un Dockerfile o di un’app Aspire come un tutt’uno, ogni servizio .NET con il suo debugger, il Ricaricamento rapido e il profiler, senza nulla da configurare oltre ai file che hai già, e Nuova soluzione li scrive per un nuovo servizio. Gratuito e open source, su Windows, macOS e Linux.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un container è solo un altro posto in cui gira un servizio .NET. Passenger esegue i servizi di un file Compose, di un Dockerfile o di un’app Aspire come un tutt’uno, ogni servizio .NET con il suo debugger, il Ricaricamento rapido e il profiler, senza nulla da configurare oltre ai file che hai già, e Nuova soluzione li scrive per un nuovo servizio. Gratuito e open source, su Windows, macOS e Linux.</target>
         <note>containers: p 2</note>
       </trans-unit>
       <trans-unit id="0a5ec6858db1">
@@ -2404,7 +2404,7 @@
       </trans-unit>
       <trans-unit id="fe8f0e764cfd">
         <source>Containers are run configurations</source>
-        <target state="translated" state-qualifier="leveraged-mt">I contenitori sono configurazioni di esecuzione</target>
+        <target state="translated" state-qualifier="leveraged-mt">I container sono configurazioni di esecuzione</target>
         <note>containers: h3 1</note>
       </trans-unit>
       <trans-unit id="85013fbfffed">
@@ -2429,22 +2429,22 @@
       </trans-unit>
       <trans-unit id="2e7e80befdf6">
         <source>Debug holds each .NET service at its start, attaches Passenger's debugger inside its container and lets it go, so a breakpoint in &lt;code&gt;Main&lt;/code&gt; stops. Each gets a Debug tab with its container's log as its console. Run with Hot Reload applies your edits to every service as it runs, and an edit it can't apply rebuilds and restarts only the service that holds it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Debug trattiene ogni servizio .NET all’avvio, connette il debugger di Passenger dentro il suo contenitore e poi lo lascia proseguire, così un punto di interruzione in &lt;code&gt;Main&lt;/code&gt; si ferma. Ognuno ha una scheda Debug con il log del suo contenitore come console. Esegui con Ricaricamento rapido applica le modifiche a ogni servizio mentre gira, e una modifica che non può applicare ricompila e riavvia solo il servizio che la contiene.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Debug trattiene ogni servizio .NET all’avvio, connette il debugger di Passenger dentro il suo container e poi lo lascia proseguire, così un punto di interruzione in &lt;code&gt;Main&lt;/code&gt; si ferma. Ognuno ha una scheda Debug con il log del suo container come console. Esegui con Ricaricamento rapido applica le modifiche a ogni servizio mentre gira, e una modifica che non può applicare ricompila e riavvia solo il servizio che la contiene.</target>
         <note>containers: p 6</note>
       </trans-unit>
       <trans-unit id="0fbd7d29ca09">
         <source>From a service's row in the Containers window, or the run icon beside it in the compose file: debug it, attach to it, run it without the debugger, restart or profile it while the others run on. A service marked Don't start can be started later in the same run.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Dalla riga di un servizio nella finestra Contenitori, o dall’icona di esecuzione accanto a esso nel file Compose: eseguine il debug, connettiti, eseguilo senza debugger, riavvialo o profilalo mentre gli altri continuano. Un servizio impostato su Non avviare si può avviare più tardi nella stessa esecuzione.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Dalla riga di un servizio nella finestra Container, o dall’icona di esecuzione accanto a esso nel file Compose: eseguine il debug, connettiti, eseguilo senza debugger, riavvialo o profilalo mentre gli altri continuano. Un servizio impostato su Non avviare si può avviare più tardi nella stessa esecuzione.</target>
         <note>containers: p 7</note>
       </trans-unit>
       <trans-unit id="7518af3c6dbe">
         <source>Attach to Process, inside containers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Connetti a processo, dentro i contenitori</target>
+        <target state="translated" state-qualifier="leveraged-mt">Connetti a processo, dentro i container</target>
         <note>containers: h3 5</note>
       </trans-unit>
       <trans-unit id="b8e73ab98d93">
         <source>Attach to Process lists the .NET programs in every running container, those Passenger didn't start too, narrowed to this machine, all containers or one, and debugs the one you choose there.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Connetti a processo elenca i programmi .NET di ogni contenitore in esecuzione, anche quelli non avviati da Passenger, limitati a questo computer, a tutti i contenitori o a uno, ed esegue il debug lì di quello scelto.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Connetti a processo elenca i programmi .NET di ogni container in esecuzione, anche quelli non avviati da Passenger, limitati a questo computer, a tutti i container o a uno, ed esegue il debug lì di quello scelto.</target>
         <note>containers: p 8</note>
       </trans-unit>
       <trans-unit id="0d0ec4d0d4cd">
@@ -2454,12 +2454,12 @@
       </trans-unit>
       <trans-unit id="b20bb85ff42f">
         <source>CPU traces and memory snapshots are taken in the container and shown as any others: hot spots at their lines, snapshots compared. Profile records a service from its first instruction, Attach Profiler one already running.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Le tracce CPU e gli snapshot della memoria vengono presi nel contenitore e mostrati come gli altri: punti caldi sulle loro righe, snapshot a confronto. Profila registra un servizio dalla sua prima istruzione, Connetti profiler uno già in esecuzione.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le tracce CPU e gli snapshot della memoria vengono presi nel container e mostrati come gli altri: punti caldi sulle loro righe, snapshot a confronto. Profila registra un servizio dalla sua prima istruzione, Connetti profiler uno già in esecuzione.</target>
         <note>containers: p 9</note>
       </trans-unit>
       <trans-unit id="2d579502da22">
         <source>Compose projects with their services, then every other container, images, volumes and networks, each with its state, health and ports as links: start, stop, restart, pull, scale, prune and inspect, a container's log with Find, its stats, files and details, and a shell in a Terminal tab.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Progetti Compose con i loro servizi, poi tutti gli altri contenitori, immagini, volumi e reti, ciascuno con stato, integrità e porte come collegamenti: avviare, arrestare, riavviare, eseguire il pull, scalare, pulire e ispezionare, il log di un contenitore con Trova, le sue statistiche, file e dettagli, e una shell in una scheda del Terminale.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Progetti Compose con i loro servizi, poi tutti gli altri container, immagini, volumi e reti, ciascuno con stato, integrità e porte come collegamenti: avviare, arrestare, riavviare, eseguire il pull, scalare, pulire e ispezionare, il log di un container con Trova, le sue statistiche, file e dettagli, e una shell in una scheda del Terminale.</target>
         <note>containers: p 10</note>
       </trans-unit>
       <trans-unit id="dce827e3e645">
@@ -2469,7 +2469,7 @@
       </trans-unit>
       <trans-unit id="265556a766f9">
         <source>Turn on Collect logs and traces and Aspire's dashboard runs beside your services: their structured logs and traces show in the Containers window's Telemetry tab, a request's spans put together across services. A plain project's run takes the same choice, its records beside its console.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Attiva Raccogli log e tracce e il dashboard di Aspire gira accanto ai tuoi servizi: i loro log strutturati e le tracce compaiono nella scheda Telemetria della finestra Contenitori, con gli span di una richiesta ricomposti tra i servizi. L’esecuzione di un semplice progetto offre la stessa scelta, con i suoi record accanto alla console.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Attiva Raccogli log e tracce e il dashboard di Aspire gira accanto ai tuoi servizi: i loro log strutturati e le tracce compaiono nella scheda Telemetria della finestra Container, con gli span di una richiesta ricomposti tra i servizi. L’esecuzione di un semplice progetto offre la stessa scelta, con i suoi record accanto alla console.</target>
         <note>containers: p 11</note>
       </trans-unit>
       <trans-unit id="b61d7d74e400">
@@ -2489,7 +2489,7 @@
       </trans-unit>
       <trans-unit id="6b2fce9a99b9">
         <source>A Dockerfile and &lt;code&gt;.dockerignore&lt;/code&gt; for a project, or the SDK's container properties, and a &lt;code&gt;compose.yaml&lt;/code&gt; with the backing services your packages call for (Postgres, SQL Server, MongoDB, Redis, RabbitMQ), each with a healthcheck and its connection string. Undo takes either back.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un Dockerfile e un &lt;code&gt;.dockerignore&lt;/code&gt; per un progetto, o le proprietà dei contenitori dell’SDK, e un &lt;code&gt;compose.yaml&lt;/code&gt; con i servizi di supporto richiesti dai pacchetti (Postgres, SQL Server, MongoDB, Redis, RabbitMQ), ciascuno con il suo healthcheck e la sua stringa di connessione. Annulla li ritira entrambi.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un Dockerfile e un &lt;code&gt;.dockerignore&lt;/code&gt; per un progetto, o le proprietà dei container dell’SDK, e un &lt;code&gt;compose.yaml&lt;/code&gt; con i servizi di supporto richiesti dai pacchetti (Postgres, SQL Server, MongoDB, Redis, RabbitMQ), ciascuno con il suo healthcheck e la sua stringa di connessione. Annulla li ritira entrambi.</target>
         <note>containers: p 13</note>
       </trans-unit>
       <trans-unit id="d44243e153ef">
@@ -2554,12 +2554,12 @@
       </trans-unit>
       <trans-unit id="1f72b7606d23">
         <source>Its containers go with it</source>
-        <target state="translated" state-qualifier="leveraged-mt">I suoi contenitori se ne vanno con lui</target>
+        <target state="translated" state-qualifier="leveraged-mt">I suoi container se ne vanno con lui</target>
         <note>containers: h3 15</note>
       </trans-unit>
       <trans-unit id="04aff4169e54">
         <source>The containers an AppHost makes are listed under it in the Containers window and removed with the run, however it ends. A container you made Persistent stays yours. Add | Aspire Orchestration adds an AppHost to a solution that has none.</source>
-        <target state="translated" state-qualifier="leveraged-mt">I contenitori creati da un AppHost sono elencati sotto di esso nella finestra Contenitori e rimossi con l’esecuzione, comunque finisca. Un contenitore reso persistente resta tuo. Aggiungi | Orchestrazione Aspire aggiunge un AppHost a una soluzione che non ne ha.</target>
+        <target state="translated" state-qualifier="leveraged-mt">I container creati da un AppHost sono elencati sotto di esso nella finestra Container e rimossi con l’esecuzione, comunque finisca. Un container reso persistente resta tuo. Aggiungi | Orchestrazione Aspire aggiunge un AppHost a una soluzione che non ne ha.</target>
         <note>containers: p 20</note>
       </trans-unit>
       <trans-unit id="1b9cd9b3e09b">
@@ -2569,17 +2569,17 @@
       </trans-unit>
       <trans-unit id="044bd7997438">
         <source>Publish takes a service, or a whole AppHost, to where it runs, and the Containers window says what an image carries.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Pubblica porta un servizio, o un intero AppHost, dove gira, e la finestra Contenitori dice cosa contiene un’immagine.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pubblica porta un servizio, o un intero AppHost, dove gira, e la finestra Container dice cosa contiene un’immagine.</target>
         <note>containers: p 21</note>
       </trans-unit>
       <trans-unit id="51f7930ca3a4">
         <source>Container images</source>
-        <target state="translated" state-qualifier="leveraged-mt">Immagini dei contenitori</target>
+        <target state="translated" state-qualifier="leveraged-mt">Immagini dei container</target>
         <note>containers: h3 16</note>
       </trans-unit>
       <trans-unit id="90748fed26e7">
         <source>Publish builds the SDK's container image with several tags and platforms, into your engine or pushed to a registry your &lt;code&gt;docker&lt;/code&gt; is logged in to.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Pubblica compila l’immagine del contenitore dell’SDK con più tag e piattaforme, nel tuo motore o con push su un registro a cui il tuo &lt;code&gt;docker&lt;/code&gt; ha effettuato l’accesso.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pubblica compila l’immagine del container dell’SDK con più tag e piattaforme, nel tuo motore o con push su un registro a cui il tuo &lt;code&gt;docker&lt;/code&gt; ha effettuato l’accesso.</target>
         <note>containers: p 22</note>
       </trans-unit>
       <trans-unit id="d0d93647d494">
@@ -2599,7 +2599,7 @@
       </trans-unit>
       <trans-unit id="94e4265b9e56">
         <source>An image's known vulnerabilities in the Containers window and at a Dockerfile's &lt;code&gt;FROM&lt;/code&gt;, through your own Docker Scout, only when you ask.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Le vulnerabilità note di un’immagine nella finestra Contenitori e sul &lt;code&gt;FROM&lt;/code&gt; di un Dockerfile, tramite il tuo Docker Scout, solo quando lo chiedi.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le vulnerabilità note di un’immagine nella finestra Container e sul &lt;code&gt;FROM&lt;/code&gt; di un Dockerfile, tramite il tuo Docker Scout, solo quando lo chiedi.</target>
         <note>containers: p 24</note>
       </trans-unit>
       <trans-unit id="5f3b712a483a">
@@ -2629,7 +2629,7 @@
       </trans-unit>
       <trans-unit id="b1d47b42c281">
         <source>&lt;strong&gt;Linux containers.&lt;/strong&gt; Windows containers aren't supported; while Docker Desktop runs them, the status bar says so.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Contenitori Linux.&lt;/strong&gt; I contenitori Windows non sono supportati; finché Docker Desktop li esegue, la barra di stato lo dice.</target>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Container Linux.&lt;/strong&gt; I container Windows non sono supportati; finché Docker Desktop li esegue, la barra di stato lo dice.</target>
         <note>containers: li 1</note>
       </trans-unit>
       <trans-unit id="9c6f7e2b1c56">
@@ -2639,7 +2639,7 @@
       </trans-unit>
       <trans-unit id="ddb7daee87e4">
         <source>&lt;strong&gt;The container tools&lt;/strong&gt; Passenger debugs and profiles with are downloaded for the container's system (Linux x64 or Arm64, glibc or musl) from the release the first time, checked against its checksums.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Gli strumenti per contenitori&lt;/strong&gt; con cui Passenger esegue debug e profilazione vengono scaricati per il sistema del contenitore (Linux x64 o Arm64, glibc o musl) dalla versione la prima volta, verificati rispetto ai suoi checksum.</target>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Gli strumenti per container&lt;/strong&gt; con cui Passenger esegue debug e profilazione vengono scaricati per il sistema del container (Linux x64 o Arm64, glibc o musl) dalla versione la prima volta, verificati rispetto ai suoi checksum.</target>
         <note>containers: li 3</note>
       </trans-unit>
       <trans-unit id="02fe7e69688c">
@@ -2899,7 +2899,7 @@
       </trans-unit>
       <trans-unit id="068fe3ff5a6a">
         <source>Passenger's own debugger records every program you debug, with nothing to turn on, so you can step back from any stop, grays the code a stop won't run, and captures a running program's values without stopping it. It debugs your code on your machine, in a container, on a phone and in the browser, the same way each time. Free and open source, on Windows, macOS and Linux.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il debugger di Passenger registra ogni programma di cui esegui il debug, senza nulla da attivare: puoi tornare indietro da qualsiasi arresto. Rende grigio il codice che un arresto non eseguirà e cattura i valori di un programma in esecuzione senza fermarlo. Esegue il debug del tuo codice sul tuo computer, in un contenitore, su un telefono e nel browser, sempre allo stesso modo. Gratuito e open source, su Windows, macOS e Linux.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il debugger di Passenger registra ogni programma di cui esegui il debug, senza nulla da attivare: puoi tornare indietro da qualsiasi arresto. Rende grigio il codice che un arresto non eseguirà e cattura i valori di un programma in esecuzione senza fermarlo. Esegue il debug del tuo codice sul tuo computer, in un container, su un telefono e nel browser, sempre allo stesso modo. Gratuito e open source, su Windows, macOS e Linux.</target>
         <note>debugging: p 2</note>
       </trans-unit>
       <trans-unit id="fc466adfa290">
@@ -3014,7 +3014,7 @@
       </trans-unit>
       <trans-unit id="735cbdf0979f">
         <source>A condition and a hit count work as on a breakpoint, and a limit, 100 a session by default, keeps a busy line in check. It works in a local program, a container or one you attached to.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Una condizione e un numero di passaggi funzionano come su un punto di interruzione, e un limite, 100 per sessione per impostazione predefinita, tiene a bada una riga molto battuta. Funziona in un programma locale, in un contenitore o in uno a cui ti sei connesso.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Una condizione e un numero di passaggi funzionano come su un punto di interruzione, e un limite, 100 per sessione per impostazione predefinita, tiene a bada una riga molto battuta. Funziona in un programma locale, in un container o in uno a cui ti sei connesso.</target>
         <note>debugging: p 15</note>
       </trans-unit>
       <trans-unit id="23d2e4cc996e">
@@ -3119,7 +3119,7 @@
       </trans-unit>
       <trans-unit id="72b17600c90d">
         <source>Every .NET service of a compose file, a Dockerfile or an Aspire AppHost, debugged inside its container, a tab each. &lt;a href="/containers"&gt;Containers and Aspire&lt;/a&gt;.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ogni servizio .NET di un file Compose, di un Dockerfile o di un AppHost Aspire, in debug dentro il suo contenitore, ciascuno nella sua scheda. &lt;a href="/containers"&gt;Contenitori e Aspire&lt;/a&gt;.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ogni servizio .NET di un file Compose, di un Dockerfile o di un AppHost Aspire, in debug dentro il suo container, ciascuno nella sua scheda. &lt;a href="/containers"&gt;Container e Aspire&lt;/a&gt;.</target>
         <note>debugging: p 26</note>
       </trans-unit>
       <trans-unit id="384bf3417921">
@@ -3169,7 +3169,7 @@
       </trans-unit>
       <trans-unit id="9b84da195c69">
         <source>&lt;strong&gt;Recording&lt;/strong&gt; keeps the calls of your own code, as Just My Code counts it, not every call the framework makes inside itself, in a program Passenger starts on this machine. One attached to as it ran, run with Hot Reload or in a container, on a device, a simulator or as Mac Catalyst, an Azure Functions worker, or one loading a .NET profiler of its own records nothing, and the Timeline says why, as it does where the recorder didn't load.</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;La registrazione&lt;/strong&gt; conserva le chiamate del tuo codice, come lo conta Just My Code, non ogni chiamata che il framework fa al suo interno, in un programma che Passenger avvia su questa macchina. Uno a cui ti sei connesso mentre era in esecuzione, eseguito con Ricaricamento rapido o in un contenitore, su un dispositivo, in un simulatore o come app Mac Catalyst, un worker di Azure Functions, o uno che carica un proprio profiler .NET non registra nulla, e la Sequenza temporale dice perché, come fa anche dove il registratore non è stato caricato.</target>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;La registrazione&lt;/strong&gt; conserva le chiamate del tuo codice, come lo conta Just My Code, non ogni chiamata che il framework fa al suo interno, in un programma che Passenger avvia su questa macchina. Uno a cui ti sei connesso mentre era in esecuzione, eseguito con Ricaricamento rapido o in un container, su un dispositivo, in un simulatore o come app Mac Catalyst, un worker di Azure Functions, o uno che carica un proprio profiler .NET non registra nulla, e la Sequenza temporale dice perché, come fa anche dove il registratore non è stato caricato.</target>
         <note>debugging: li 2</note>
       </trans-unit>
       <trans-unit id="c614739748d6">

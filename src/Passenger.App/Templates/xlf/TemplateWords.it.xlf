@@ -439,12 +439,12 @@
       </trans-unit>
       <trans-unit id="SetupDockerfile">
         <source>Container: Dockerfile</source>
-        <target state="translated" state-qualifier="leveraged-mt">Contenitore: Dockerfile</target>
+        <target state="translated" state-qualifier="leveraged-mt">Container: Dockerfile</target>
         <note>A set-up.</note>
       </trans-unit>
       <trans-unit id="SetupSdkContainer">
         <source>Container: .NET SDK</source>
-        <target state="translated" state-qualifier="leveraged-mt">Contenitore: SDK .NET</target>
+        <target state="translated" state-qualifier="leveraged-mt">Container: SDK .NET</target>
         <note>A set-up: the .NET SDK makes the container's image.</note>
       </trans-unit>
       <trans-unit id="SetupCompose">
@@ -459,12 +459,12 @@
       </trans-unit>
       <trans-unit id="DockerfileMakes">
         <source>A Dockerfile beside the project and a Docker launch profile, chosen, so Run and Debug run it in its container</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un Dockerfile accanto al progetto e un profilo di avvio Docker, scelto, perché Esegui ed Esegui il debug lo eseguano nel suo contenitore</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un Dockerfile accanto al progetto e un profilo di avvio Docker, scelto, perché Esegui ed Esegui il debug lo eseguano nel suo container</target>
         <note>What a set-up makes.</note>
       </trans-unit>
       <trans-unit id="SdkContainerMakes">
         <source>The .NET SDK makes its image, and an SdkContainer launch profile is chosen, so Run and Debug run it in its container</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’SDK .NET ne crea l’immagine, e viene scelto un profilo di avvio SdkContainer, perché Esegui ed Esegui il debug lo eseguano nel suo contenitore</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’SDK .NET ne crea l’immagine, e viene scelto un profilo di avvio SdkContainer, perché Esegui ed Esegui il debug lo eseguano nel suo container</target>
         <note>What a set-up makes.</note>
       </trans-unit>
       <trans-unit id="ComposeMakes">
@@ -489,17 +489,17 @@
       </trans-unit>
       <trans-unit id="InBrowser">
         <source>{template} runs in the browser, served by its development server: containers and Aspire are set up for services, which run on a server</source>
-        <target state="translated" state-qualifier="leveraged-mt">{template} viene eseguito nel browser, servito dal suo server di sviluppo: contenitori e Aspire si configurano per i servizi, che vengono eseguiti su un server</target>
+        <target state="translated" state-qualifier="leveraged-mt">{template} viene eseguito nel browser, servito dal suo server di sviluppo: container e Aspire si configurano per i servizi, che vengono eseguiti su un server</target>
         <note>Why no set-up is offered.</note>
       </trans-unit>
       <trans-unit id="NotAService">
         <source>{template} is not a service: containers and Aspire are set up for web, API, worker, Blazor and gRPC projects</source>
-        <target state="translated" state-qualifier="leveraged-mt">{template} non è un servizio: contenitori e Aspire si configurano per progetti web, API, worker, Blazor e gRPC</target>
+        <target state="translated" state-qualifier="leveraged-mt">{template} non è un servizio: container e Aspire si configurano per progetti web, API, worker, Blazor e gRPC</target>
         <note>Why no set-up is offered.</note>
       </trans-unit>
       <trans-unit id="LibraryNotAService">
         <source>{template} is not a service: its project is a class library, which makes no program to run in a container or under Aspire</source>
-        <target state="translated" state-qualifier="leveraged-mt">{template} non è un servizio: il suo progetto è una libreria di classi, che non crea alcun programma da eseguire in un contenitore o con Aspire</target>
+        <target state="translated" state-qualifier="leveraged-mt">{template} non è un servizio: il suo progetto è una libreria di classi, che non crea alcun programma da eseguire in un container o con Aspire</target>
         <note>Why no set-up is offered.</note>
       </trans-unit>
       <trans-unit id="GameWrites">
