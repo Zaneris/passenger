@@ -8,9 +8,9 @@ using Microsoft.CodeAnalysis.Simplification;
 namespace Passenger.Roslyn.Extension;
 
 /// <summary>Move to Another File and Move to Namespace for a type declared in a namespace or at a file's top: the
-/// type taken into a new file beside its own with the usings it needs, or into another namespace, every file that uses
-/// it given a using of that namespace (or its qualified name changed) and the type a using of the one it left where it
-/// still uses that one's types.</summary>
+/// type taken into a new file beside its own with the usings it needs, or into another namespace, every part of a partial
+/// one with it, every file that uses it given a using of that namespace (or its qualified name changed) and the type a
+/// using of the one it left where it still uses that one's types.</summary>
 internal static class TypeMoves
 {
     public static async Task<TypeSource> DescribeAsync(Document document, Place at, CancellationToken cancel)
@@ -64,6 +64,17 @@ internal static class TypeMoves
             return Changes.Refused(Wordings.TypeInNamespace(type.Name, target));
         }
         Solution before = document.Project.Solution;
+        // Every part of a partial type moves, each in its own file; a generator's part follows the declaration it is made for.
+        List<(Document Document, BaseTypeDeclarationSyntax Declaration)> parts = [(document, declaration)];
+        foreach (SyntaxReference reference in type.DeclaringSyntaxReferences)
+        {
+            if (before.GetDocument(reference.SyntaxTree) is { } holder and not SourceGeneratedDocument
+                && await reference.GetSyntaxAsync(cancel).ConfigureAwait(false) is BaseTypeDeclarationSyntax part
+                && !(holder.Id == document.Id && part.Span == declaration.Span))
+            {
+                parts.Add((holder, part));
+            }
+        }
 
         // Its uses first, as the solution has them: each named in full in the new namespace, for the simplifier to shorten.
         SyntaxAnnotation moved = new();
@@ -73,7 +84,7 @@ internal static class TypeMoves
             foreach (ReferenceLocation place in referenced.Locations)
             {
                 if (place.IsImplicit || !place.Location.IsInSource || place.Document is SourceGeneratedDocument
-                    || (place.Document.Id == document.Id && declaration.Span.Contains(place.Location.SourceSpan)))
+                    || parts.Any(p => p.Document.Id == place.Document.Id && p.Declaration.Span.Contains(place.Location.SourceSpan)))
                 {
                     continue;
                 }
@@ -95,59 +106,34 @@ internal static class TypeMoves
             }
         }
 
-        // The type's own names of what is in the namespace it leaves, given the same treatment, so its file gets a using of it.
-        SemanticModel model = (await document.GetSemanticModelAsync(cancel).ConfigureAwait(false))!;
-        DocumentEditor own = await editors.OfAsync(document).ConfigureAwait(false);
-        foreach (SimpleNameSyntax name in declaration.DescendantNodes().OfType<SimpleNameSyntax>())
+        // The type's own names of what is in the namespace it leaves, given the same treatment, so its files get a using of it.
+        foreach ((Document holder, BaseTypeDeclarationSyntax part) in parts)
         {
-            if (name.Parent is QualifiedNameSyntax { Right: var right } && right == name || name.Parent is MemberAccessExpressionSyntax { Name: var member } && member == name
-                || name.Parent is NameColonSyntax or NameEqualsSyntax || name.Parent is MemberBindingExpressionSyntax)
+            SemanticModel model = (await holder.GetSemanticModelAsync(cancel).ConfigureAwait(false))!;
+            DocumentEditor own = await editors.OfAsync(holder).ConfigureAwait(false);
+            foreach (SimpleNameSyntax name in part.DescendantNodes().OfType<SimpleNameSyntax>())
             {
-                continue;
+                if (name.Parent is QualifiedNameSyntax { Right: var right } && right == name || name.Parent is MemberAccessExpressionSyntax { Name: var member } && member == name
+                    || name.Parent is NameColonSyntax or NameEqualsSyntax || name.Parent is MemberBindingExpressionSyntax)
+                {
+                    continue;
+                }
+                if (model.GetSymbolInfo(name, cancel).Symbol is INamedTypeSymbol used && !SymbolEqualityComparer.Default.Equals(used.OriginalDefinition, type)
+                    && used.ContainingType is null && Interfaces.Namespace(used) is { Length: > 0 } space && Visible(space, from) && !Visible(space, target))
+                {
+                    own.ReplaceNode(name, (current, _) => Qualified(space, (SimpleNameSyntax)current, current));
+                }
             }
-            if (model.GetSymbolInfo(name, cancel).Symbol is INamedTypeSymbol used && !SymbolEqualityComparer.Default.Equals(used.OriginalDefinition, type)
-                && used.ContainingType is null && Interfaces.Namespace(used) is { Length: > 0 } space && Visible(space, from) && !Visible(space, target))
+            own.ReplaceNode(part, (current, _) => current.WithAdditionalAnnotations(moved));
+        }
+        Solution renamed = editors.Into(before);
+        foreach (DocumentId id in parts.Select(p => p.Document.Id).Distinct())
+        {
+            if (await RetargetedAsync(renamed, id, moved, type.Name, target, cancel).ConfigureAwait(false) is not { } retargeted)
             {
-                own.ReplaceNode(name, (current, _) => Qualified(space, (SimpleNameSyntax)current, current));
+                return Changes.Refused(Interfaces.FileProblem(renamed.GetDocument(id)!, type.Name + ".cs", type.Name)!);
             }
-        }
-
-        own.ReplaceNode(declaration, (current, _) => current.WithAdditionalAnnotations(moved));
-        Solution solution = editors.Into(before);
-        Document file = solution.GetDocument(document.Id)!;
-        CompilationUnitSyntax root = (CompilationUnitSyntax)(await file.GetSyntaxRootAsync(cancel).ConfigureAwait(false))!;
-        BaseTypeDeclarationSyntax placed = root.GetAnnotatedNodes(moved).OfType<BaseTypeDeclarationSyntax>().Single();
-        Solution renamed;
-        if (placed.Parent is BaseNamespaceDeclarationSyntax { Parent: CompilationUnitSyntax } holder && holder.Members.Count == 1)
-        {
-            renamed = solution.WithDocumentSyntaxRoot(file.Id, root.ReplaceNode(holder, holder.WithName(SyntaxFactory.ParseName(target).WithTriviaFrom(holder.Name))));
-        }
-        else if (placed.Parent is CompilationUnitSyntax && TopLevelTypes(root).Count() == 1)
-        {
-            renamed = solution.WithDocumentSyntaxRoot(file.Id, Wrapped(root, placed, target));
-        }
-        else if (placed.Parent is NamespaceDeclarationSyntax block && block.Parent is CompilationUnitSyntax)
-        {
-            NamespaceDeclarationSyntax made = SyntaxFactory.NamespaceDeclaration(SyntaxFactory.ParseName(target))
-                .AddMembers(Changes.WithoutLeadingBlankLines(placed))
-                .WithLeadingTrivia(SyntaxFactory.EndOfLine("\n"))
-                .WithAdditionalAnnotations(Microsoft.CodeAnalysis.Formatting.Formatter.Annotation);
-            CompilationUnitSyntax without = root.RemoveNode(placed, SyntaxRemoveOptions.KeepNoTrivia)!;
-            NamespaceDeclarationSyntax left = without.Members.OfType<NamespaceDeclarationSyntax>().First(n => n.Name.ToString() == block.Name.ToString());
-            renamed = solution.WithDocumentSyntaxRoot(file.Id, without.InsertNodesAfter(left, [made]));
-        }
-        else
-        {
-            // A file-scoped namespace holds one namespace only: the type goes to a file of its own, then to its namespace.
-            if (Interfaces.FileProblem(file, type.Name + ".cs", type.Name) is { } wrongFile)
-            {
-                return Changes.Refused(wrongFile);
-            }
-            Solution apart = await MovedToFileAsync(file, root, placed, type.Name + ".cs", cancel).ConfigureAwait(false);
-            Document created = apart.GetDocument(apart.GetChanges(solution).GetProjectChanges().SelectMany(p => p.GetAddedDocuments()).First())!;
-            CompilationUnitSyntax createdRoot = (CompilationUnitSyntax)(await created.GetSyntaxRootAsync(cancel).ConfigureAwait(false))!;
-            BaseTypeDeclarationSyntax there = createdRoot.GetAnnotatedNodes(moved).OfType<BaseTypeDeclarationSyntax>().Single();
-            renamed = apart.WithDocumentSyntaxRoot(created.Id, Retargeted(createdRoot, there, target));
+            renamed = retargeted;
         }
 
         renamed = await WithoutLostUsingsAsync(renamed, from, cancel).ConfigureAwait(false);
@@ -158,6 +144,44 @@ internal static class TypeMoves
             renamed = changed.Project.Solution;
         }
         return await Changes.BetweenAsync(before, renamed, cancel).ConfigureAwait(false);
+    }
+
+    /// <summary>A file holding a part of a type moved (marked <paramref name="moved"/>) put in the namespace: the namespace
+    /// around it renamed where it holds that part alone, else the part given a namespace declaration of its own, or, in a
+    /// file-scoped namespace holding other types, taken to a file of its own first; null where that file cannot be made.</summary>
+    private static async Task<Solution?> RetargetedAsync(Solution solution, DocumentId id, SyntaxAnnotation moved, string type, string target, CancellationToken cancel)
+    {
+        Document file = solution.GetDocument(id)!;
+        CompilationUnitSyntax root = (CompilationUnitSyntax)(await file.GetSyntaxRootAsync(cancel).ConfigureAwait(false))!;
+        BaseTypeDeclarationSyntax placed = root.GetAnnotatedNodes(moved).OfType<BaseTypeDeclarationSyntax>().First();
+        if (placed.Parent is BaseNamespaceDeclarationSyntax { Parent: CompilationUnitSyntax } holder && holder.Members.Count == 1)
+        {
+            return solution.WithDocumentSyntaxRoot(file.Id, root.ReplaceNode(holder, holder.WithName(SyntaxFactory.ParseName(target).WithTriviaFrom(holder.Name))));
+        }
+        if (placed.Parent is CompilationUnitSyntax && TopLevelTypes(root).Count() == 1)
+        {
+            return solution.WithDocumentSyntaxRoot(file.Id, Wrapped(root, placed, target));
+        }
+        if (placed.Parent is NamespaceDeclarationSyntax block && block.Parent is CompilationUnitSyntax)
+        {
+            NamespaceDeclarationSyntax made = SyntaxFactory.NamespaceDeclaration(SyntaxFactory.ParseName(target))
+                .AddMembers(Changes.WithoutLeadingBlankLines(placed))
+                .WithLeadingTrivia(SyntaxFactory.EndOfLine("\n"))
+                .WithAdditionalAnnotations(Microsoft.CodeAnalysis.Formatting.Formatter.Annotation);
+            CompilationUnitSyntax without = root.RemoveNode(placed, SyntaxRemoveOptions.KeepNoTrivia)!;
+            NamespaceDeclarationSyntax left = without.Members.OfType<NamespaceDeclarationSyntax>().First(n => n.Name.ToString() == block.Name.ToString());
+            return solution.WithDocumentSyntaxRoot(file.Id, without.InsertNodesAfter(left, [made]));
+        }
+        // A file-scoped namespace holds one namespace only: the type goes to a file of its own, then to its namespace.
+        if (Interfaces.FileProblem(file, type + ".cs", type) is not null)
+        {
+            return null;
+        }
+        Solution apart = await MovedToFileAsync(file, root, placed, type + ".cs", cancel).ConfigureAwait(false);
+        Document created = apart.GetDocument(apart.GetChanges(solution).GetProjectChanges().SelectMany(p => p.GetAddedDocuments()).First())!;
+        CompilationUnitSyntax createdRoot = (CompilationUnitSyntax)(await created.GetSyntaxRootAsync(cancel).ConfigureAwait(false))!;
+        BaseTypeDeclarationSyntax there = createdRoot.GetAnnotatedNodes(moved).OfType<BaseTypeDeclarationSyntax>().Single();
+        return apart.WithDocumentSyntaxRoot(created.Id, Retargeted(createdRoot, there, target));
     }
 
     /// <summary>The type at the caret, when it is one Move can take: declared in a namespace or at a file's top.</summary>

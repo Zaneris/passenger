@@ -155,7 +155,10 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
 
     private void An_agent_changes_a_signature_for_every_caller_moves_types_and_extracts_an_interface_each_undone_whole_by_the_person()
     {
-        Shop(("Calc.cs", Calc), ("Till.cs", Till), ("Report.cs", Report), ("Order.cs", Order), ("OrderBook.cs", OrderBook), ("Shapes.cs", Shapes));
+        const string Ledger = "namespace Shop;\n\npublic partial class Ledger\n{\n    public Order First() => new Order();\n}\n";
+        const string LedgerLines = "namespace Shop;\n\npublic partial class Ledger\n{\n    public int Lines => 0;\n}\n";
+        Shop(("Calc.cs", Calc), ("Till.cs", Till), ("Report.cs", Report), ("Order.cs", Order), ("OrderBook.cs", OrderBook), ("Shapes.cs", Shapes),
+            ("Ledger.cs", Ledger), ("Ledger.Lines.cs", LedgerLines));
         MainWindow window = AgentsWindow(Folder);
         List<string> asked = AnswerUndo(window);
         McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
@@ -206,6 +209,10 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
             JsonElement spaced = Refactor(client, Place("move", "OrderBook.cs", OrderBook, "class OrderBo", new { @namespace = "Sales" }));
             Assert.StartsWith("Moved class OrderBook to namespace Sales", spaced.GetProperty("said").GetString(), StringComparison.Ordinal);
             Assert.Equal("using Shop;\n\n" + OrderBook.Replace("namespace Shop;", "namespace Sales;", StringComparison.Ordinal), File.ReadAllText(PathOf("OrderBook.cs")));
+            // A partial type moves whole: left behind, its other part would be another class of the same name.
+            Refactor(client, Place("move", "Ledger.cs", Ledger, "class Ledg", new { @namespace = "Sales" }));
+            Assert.Equal("using Shop;\n\n" + Ledger.Replace("namespace Shop;", "namespace Sales;", StringComparison.Ordinal), File.ReadAllText(PathOf("Ledger.cs")));
+            Assert.Equal(LedgerLines.Replace("namespace Shop;", "namespace Sales;", StringComparison.Ordinal), File.ReadAllText(PathOf("Ledger.Lines.cs")));
             JsonElement filed = Refactor(client, Place("move", "Shapes.cs", Shapes, "class Circ", new { file = "Circle.cs" }));
             Assert.Equal(["Circle.cs created", "Shapes.cs changed"], Files(filed));
             Assert.Equal("namespace Shop;\n\npublic class Circle\n{\n    public double Area(double radius) => Math.PI * radius * radius;\n}\n", File.ReadAllText(PathOf("Circle.cs")).ReplaceLineEndings("\n"));
