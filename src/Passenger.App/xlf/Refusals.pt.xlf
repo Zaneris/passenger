@@ -638,9 +638,9 @@ Os bancos de dados que os arquivos dela indicam</target>
         <note>A Unity action asked while no running Unity editor has the folder's project open: {project} the project's name.</note>
       </trans-unit>
       <trans-unit id="UnityEditorSilent">
-        <source>The Unity Editor on {project} is not linked to this window: install Passenger's Unity package in the project (Tools), or let its External Script Editor be Visual Studio Code or Visual Studio, whose package's messages Passenger also sends</source>
-        <target state="translated" state-qualifier="leveraged-mt">O editor do Unity em {project} não está vinculado a esta janela: instale o pacote Unity do Passenger no projeto (Ferramentas) ou defina como External Script Editor dele o Visual Studio Code ou o Visual Studio, cujas mensagens de pacote o Passenger também envia</target>
-        <note>A Unity action whose editor neither linked through Passenger's package nor answered the Visual Studio Editor package's message; Tools is Passenger's menu, External Script Editor Unity's setting.</note>
+        <source>The Unity Editor on {project} is not connected to this window: install Passenger's Unity package in the project (Tools), or let its External Script Editor be Visual Studio Code or Visual Studio, whose package's messages Passenger also sends</source>
+        <target state="translated" state-qualifier="leveraged-mt">O editor do Unity em {project} não está conectado a esta janela: instale o pacote Unity do Passenger no projeto (Ferramentas) ou defina como External Script Editor dele o Visual Studio Code ou o Visual Studio, cujas mensagens de pacote o Passenger também envia</target>
+        <note>A Unity action whose editor neither connected through Passenger's package nor answered the Visual Studio Editor package's message; Tools is Passenger's menu, External Script Editor Unity's setting.</note>
       </trans-unit>
       <trans-unit id="UnityStepNeedsPackage">
         <source>The Unity Editor on {project} plays through the Visual Studio Editor package's messages, which run no single frame: install Passenger's Unity package in the project (Tools) to step its Play mode</source>
@@ -2858,9 +2858,9 @@ Os bancos de dados que os arquivos dela indicam</target>
         <note>Profile asked of a configuration that plays a Unity project in the Unity Editor: {configuration} its name; Attach Profiler is Passenger's action.</note>
       </trans-unit>
       <trans-unit id="UnityEditorBuildsUnlinked">
-        <source>The Unity Editor open on {project} is not linked to this window, so it cannot build the player, and Unity lets no second editor open the project: install Passenger's Unity package in it (Tools), or close the editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">O editor do Unity aberto em {project} não está vinculado a esta janela, então não pode compilar o player, e o Unity não deixa um segundo editor abrir o projeto: instale o pacote Unity do Passenger no projeto (Ferramentas) ou feche o editor</target>
-        <note>Why a Unity player configuration did not start: an editor has the project open without Passenger's package linked; Tools is Passenger's menu. {project} the Unity project's name.</note>
+        <source>The Unity Editor open on {project} is not connected to this window, so it cannot build the player, and Unity lets no second editor open the project: install Passenger's Unity package in it (Tools), or close the editor</source>
+        <target state="translated" state-qualifier="leveraged-mt">O editor do Unity aberto em {project} não está conectado a esta janela, então não pode compilar o player, e o Unity não deixa um segundo editor abrir o projeto: instale o pacote Unity do Passenger no projeto (Ferramentas) ou feche o editor</target>
+        <note>Why a Unity player configuration did not start: an editor has the project open without Passenger's package connected; Tools is Passenger's menu. {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="UnityPackageBuildsPlayer">
         <source>Passenger's Unity package builds {project}'s player, and the project lacks it: install it (Tools, Install Passenger's Unity Package…)</source>
@@ -2878,13 +2878,13 @@ Os bancos de dados que os arquivos dela indicam</target>
         <note>Why the Run window could not show what an engine's editor says (the Unity Editor's console): a program Run started still runs there.</note>
       </trans-unit>
       <trans-unit id="NoUnityEditorLog">
-        <source>No Unity Editor on {project} is linked to this window through Passenger's package, and the editor's log file is not there: install Passenger's Unity package in the project (Tools)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nenhum editor do Unity em {project} está vinculado a esta janela pelo pacote do Passenger, e o arquivo de log do editor não existe: instale o pacote Unity do Passenger no projeto (Ferramentas)</target>
+        <source>No Unity Editor on {project} is connected to this window through Passenger's package, and the editor's log file is not there: install Passenger's Unity package in the project (Tools)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nenhum editor do Unity em {project} está conectado a esta janela pelo pacote do Passenger, e o arquivo de log do editor não existe: instale o pacote Unity do Passenger no projeto (Ferramentas)</target>
         <note>Why Show Unity Editor Console found nothing to show: {project} the Unity project's name; Tools is Passenger's menu.</note>
       </trans-unit>
       <trans-unit id="UnityTestsNeedLinkedEditor">
-        <source>{project}'s tests run in the Unity Editor open on it, and none is linked to this window: open the project in Unity with Passenger's Unity package in it (Tools)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Os testes de {project} são executados no editor do Unity aberto nele, e nenhum está vinculado a esta janela: abra o projeto no Unity com o pacote Unity do Passenger instalado (Ferramentas)</target>
+        <source>{project}'s tests run in the Unity Editor open on it, and none is connected to this window: open the project in Unity with Passenger's Unity package in it (Tools)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Os testes de {project} são executados no editor do Unity aberto nele, e nenhum está conectado a esta janela: abra o projeto no Unity com o pacote Unity do Passenger instalado (Ferramentas)</target>
         <note>Why the Tests window did not run a Unity project's tests: {project} the Unity project's name; Tools is Passenger's menu.</note>
       </trans-unit>
       <trans-unit id="UnityTestsRunning">

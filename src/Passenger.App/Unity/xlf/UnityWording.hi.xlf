@@ -93,14 +93,14 @@
         <note>Why the Unity Editor did not do what Passenger asked, where it gave no reason.</note>
       </trans-unit>
       <trans-unit id="Linked">
-        <source>The Unity Editor on {projects} is linked: Play, Pause and Stop drive it here, its console shows in the Run window, and its scripts open here</source>
-        <target state="translated" state-qualifier="leveraged-mt">{projects} पर Unity एडिटर लिंक है: प्ले, विराम और रोकें उसे यहाँ से चलाते हैं, उसका कंसोल रन विंडो में दिखता है, और उसकी स्क्रिप्ट यहाँ खुलती हैं</target>
-        <note>Said in the status bar once Passenger's package in the Unity Editor linked to this window; {projects} the Unity projects' names.</note>
+        <source>The Unity Editor on {projects} is connected: Play, Pause and Stop drive it here, its console shows in the Run window, and its scripts open here</source>
+        <target state="translated" state-qualifier="leveraged-mt">{projects} पर Unity एडिटर जुड़ा है: प्ले, विराम और रोकें उसे यहाँ से चलाते हैं, उसका कंसोल रन विंडो में दिखता है, और उसकी स्क्रिप्ट यहाँ खुलती हैं</target>
+        <note>Said in the status bar once Passenger's package in the Unity Editor connected to this window; {projects} the Unity projects' names.</note>
       </trans-unit>
       <trans-unit id="LinkLetGo">
         <source>The Unity Editor let go of this window</source>
         <target state="translated" state-qualifier="leveraged-mt">Unity एडिटर ने इस विंडो को छोड़ दिया</target>
-        <note>Said in the status bar once the Unity Editor linked to this window went (it quit, or reloads its scripts and links again).</note>
+        <note>Said in the status bar once the Unity Editor connected to this window went (it quit, or reloads its scripts and connects again).</note>
       </trans-unit>
       <trans-unit id="ReadingPackages">
         <source>Reading the project's packages</source>
@@ -153,13 +153,13 @@
         <note>What Install Passenger's Unity Package came to where its files could not be written: {why} the reason.</note>
       </trans-unit>
       <trans-unit id="PackageWritten">
-        <source>Passenger's package is {updated, select, true {updated} other {installed}} in {folder}: once the Unity Editor compiles it, the editor links to this window, whichever External Script Editor it has; choose Passenger as that (Preferences, External Tools) for its scripts to open here</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger का पैकेज {folder} में {updated, select, true {अपडेट} other {इंस्टॉल}} हो गया है: Unity एडिटर के इसे कंपाइल करते ही एडिटर इस विंडो से लिंक हो जाता है, उसका External Script Editor चाहे जो हो; उसकी स्क्रिप्ट यहाँ खुलें, इसके लिए Passenger को उसके External Script Editor के रूप में चुनें (Preferences, External Tools)</target>
+        <source>Passenger's package is {updated, select, true {updated} other {installed}} in {folder}: once the Unity Editor compiles it, the editor connects to this window, whichever External Script Editor it has; choose Passenger as that (Preferences, External Tools) for its scripts to open here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger का पैकेज {folder} में {updated, select, true {अपडेट} other {इंस्टॉल}} हो गया है: Unity एडिटर के इसे कंपाइल करते ही एडिटर इस विंडो से जुड़ जाता है, उसका External Script Editor चाहे जो हो; उसकी स्क्रिप्ट यहाँ खुलें, इसके लिए Passenger को उसके External Script Editor के रूप में चुनें (Preferences, External Tools)</target>
         <note>What Install Passenger's Unity Package came to: {updated} true where an earlier copy was updated, {folder} its folder; Preferences, External Tools and External Script Editor are the Unity Editor's own words.</note>
       </trans-unit>
       <trans-unit id="PackageDoes">
-        <source>With Passenger's package in {project}, the Unity Editor links to this window: Play, Pause and Stop here drive it, the Live Visual Tree shows its Play mode, its console shows in the Run window, it builds the project's player for Run and Debug here, and it runs the project's tests for the Tests window; with Passenger as its External Script Editor, it also opens its scripts here at their line. Its projects stay those the Visual Studio Editor package writes. With Passenger closed, the Unity Editor works as it always did.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} में Passenger के पैकेज के साथ, Unity एडिटर इस विंडो से लिंक होता है: यहाँ के प्ले, विराम और रोकें उसे चलाते हैं, लाइव विज़ुअल ट्री उसका Play मोड दिखाता है, उसका कंसोल रन विंडो में दिखता है, वह यहाँ रन और डीबग के लिए प्रोजेक्ट का प्लेयर बिल्ड करता है, और यूनिट टेस्ट विंडो के लिए प्रोजेक्ट के टेस्ट चलाता है; Passenger को उसका External Script Editor चुनने पर, वह अपनी स्क्रिप्ट भी यहीं उनकी पंक्ति पर खोलता है। उसके प्रोजेक्ट वही रहते हैं जो Visual Studio Editor पैकेज लिखता है। Passenger बंद होने पर Unity एडिटर पहले की तरह ही काम करता है।</target>
+        <source>With Passenger's package in {project}, the Unity Editor connects to this window: Play, Pause and Stop here drive it, the Live Visual Tree shows its Play mode, its console shows in the Run window, it builds the project's player for Run and Debug here, and it runs the project's tests for the Tests window; with Passenger as its External Script Editor, it also opens its scripts here at their line. Its projects stay those the Visual Studio Editor package writes. With Passenger closed, the Unity Editor works as it always did.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} में Passenger के पैकेज के साथ, Unity एडिटर इस विंडो से जुड़ता है: यहाँ के प्ले, विराम और रोकें उसे चलाते हैं, लाइव विज़ुअल ट्री उसका Play मोड दिखाता है, उसका कंसोल रन विंडो में दिखता है, वह यहाँ रन और डीबग के लिए प्रोजेक्ट का प्लेयर बिल्ड करता है, और यूनिट टेस्ट विंडो के लिए प्रोजेक्ट के टेस्ट चलाता है; Passenger को उसका External Script Editor चुनने पर, वह अपनी स्क्रिप्ट भी यहीं उनकी पंक्ति पर खोलता है। उसके प्रोजेक्ट वही रहते हैं जो Visual Studio Editor पैकेज लिखता है। Passenger बंद होने पर Unity एडिटर पहले की तरह ही काम करता है।</target>
         <note>What Passenger's Unity package gives, said before it is written: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="ConsoleFollows">
@@ -173,8 +173,8 @@
         <note>What Debug in Unity Editor does first where Unity compiled the project's code for release, as its work and the status bar say it: {project} the Unity project's name; Debug and release are Unity's code optimization modes.</note>
       </trans-unit>
       <trans-unit id="NotRelinked">
-        <source>The Unity Editor on {project} did not link to this window again after compiling its code for debugging: look at its console for compile errors</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} पर Unity एडिटर डीबगिंग के लिए अपना कोड कंपाइल करने के बाद इस विंडो से फिर से लिंक नहीं हुआ: कंपाइल त्रुटियों के लिए उसका कंसोल देखें</target>
+        <source>The Unity Editor on {project} did not connect to this window again after compiling its code for debugging: look at its console for compile errors</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} पर Unity एडिटर डीबगिंग के लिए अपना कोड कंपाइल करने के बाद इस विंडो से फिर से नहीं जुड़ा: कंपाइल त्रुटियों के लिए उसका कंसोल देखें</target>
         <note>Why Debug in Unity Editor stopped after switching the editor to Debug code optimization: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="ConsoleShown">
@@ -183,8 +183,8 @@
         <note>The Run window's first line, and what Show Unity Editor Console came to, as the editor's console messages follow: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="LogFollows">
-        <source>No Unity Editor on {project} is linked to this window through Passenger's package: the editor's log {log} follows</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} पर कोई Unity एडिटर Passenger के पैकेज के ज़रिए इस विंडो से लिंक नहीं है: एडिटर का लॉग {log} नीचे है</target>
+        <source>No Unity Editor on {project} is connected to this window through Passenger's package: the editor's log {log} follows</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} पर कोई Unity एडिटर Passenger के पैकेज के ज़रिए इस विंडो से जुड़ा नहीं है: एडिटर का लॉग {log} नीचे है</target>
         <note>The Run window's first line, and what Show Unity Editor Console came to, where the editor's log file is followed: {project} the Unity project's name, {log} the log file's path.</note>
       </trans-unit>
       <trans-unit id="SceneMisread">
@@ -230,7 +230,7 @@
       <trans-unit id="NotReloaded">
         <source>The Unity Editor on {project} did not load its code again in time: look at its console</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} पर Unity एडिटर ने समय पर अपना कोड फिर से लोड नहीं किया: उसका कंसोल देखें</target>
-        <note>What Apply Hot Reload Changes came to where the Unity Editor compiled but did not link again within the limit: {project} the Unity project's name.</note>
+        <note>What Apply Hot Reload Changes came to where the Unity Editor compiled but did not connect again within the limit: {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="NotSetFromHere">
         <source>{property} is a {type}, which is not set from here</source>

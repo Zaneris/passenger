@@ -514,8 +514,8 @@ The databases its files name</value>
     <comment>A Unity action asked while no running Unity editor has the folder's project open: {project} the project's name.</comment>
   </data>
   <data name="UnityEditorSilent" xml:space="preserve">
-    <value>The Unity Editor on {project} is not linked to this window: install Passenger's Unity package in the project (Tools), or let its External Script Editor be Visual Studio Code or Visual Studio, whose package's messages Passenger also sends</value>
-    <comment>A Unity action whose editor neither linked through Passenger's package nor answered the Visual Studio Editor package's message; Tools is Passenger's menu, External Script Editor Unity's setting.</comment>
+    <value>The Unity Editor on {project} is not connected to this window: install Passenger's Unity package in the project (Tools), or let its External Script Editor be Visual Studio Code or Visual Studio, whose package's messages Passenger also sends</value>
+    <comment>A Unity action whose editor neither connected through Passenger's package nor answered the Visual Studio Editor package's message; Tools is Passenger's menu, External Script Editor Unity's setting.</comment>
   </data>
   <data name="UnityStepNeedsPackage" xml:space="preserve">
     <value>The Unity Editor on {project} plays through the Visual Studio Editor package's messages, which run no single frame: install Passenger's Unity package in the project (Tools) to step its Play mode</value>
@@ -2290,8 +2290,8 @@ The databases its files name</value>
     <comment>Profile asked of a configuration that plays a Unity project in the Unity Editor: {configuration} its name; Attach Profiler is Passenger's action.</comment>
   </data>
   <data name="UnityEditorBuildsUnlinked" xml:space="preserve">
-    <value>The Unity Editor open on {project} is not linked to this window, so it cannot build the player, and Unity lets no second editor open the project: install Passenger's Unity package in it (Tools), or close the editor</value>
-    <comment>Why a Unity player configuration did not start: an editor has the project open without Passenger's package linked; Tools is Passenger's menu. {project} the Unity project's name.</comment>
+    <value>The Unity Editor open on {project} is not connected to this window, so it cannot build the player, and Unity lets no second editor open the project: install Passenger's Unity package in it (Tools), or close the editor</value>
+    <comment>Why a Unity player configuration did not start: an editor has the project open without Passenger's package connected; Tools is Passenger's menu. {project} the Unity project's name.</comment>
   </data>
   <data name="UnityPackageBuildsPlayer" xml:space="preserve">
     <value>Passenger's Unity package builds {project}'s player, and the project lacks it: install it (Tools, Install Passenger's Unity Package…)</value>
@@ -2306,11 +2306,11 @@ The databases its files name</value>
     <comment>Why the Run window could not show what an engine's editor says (the Unity Editor's console): a program Run started still runs there.</comment>
   </data>
   <data name="NoUnityEditorLog" xml:space="preserve">
-    <value>No Unity Editor on {project} is linked to this window through Passenger's package, and the editor's log file is not there: install Passenger's Unity package in the project (Tools)</value>
+    <value>No Unity Editor on {project} is connected to this window through Passenger's package, and the editor's log file is not there: install Passenger's Unity package in the project (Tools)</value>
     <comment>Why Show Unity Editor Console found nothing to show: {project} the Unity project's name; Tools is Passenger's menu.</comment>
   </data>
   <data name="UnityTestsNeedLinkedEditor" xml:space="preserve">
-    <value>{project}'s tests run in the Unity Editor open on it, and none is linked to this window: open the project in Unity with Passenger's Unity package in it (Tools)</value>
+    <value>{project}'s tests run in the Unity Editor open on it, and none is connected to this window: open the project in Unity with Passenger's Unity package in it (Tools)</value>
     <comment>Why the Tests window did not run a Unity project's tests: {project} the Unity project's name; Tools is Passenger's menu.</comment>
   </data>
   <data name="UnityTestsRunning" xml:space="preserve">

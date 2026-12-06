@@ -638,9 +638,9 @@ Godot 的无界面编辑器
         <note>A Unity action asked while no running Unity editor has the folder's project open: {project} the project's name.</note>
       </trans-unit>
       <trans-unit id="UnityEditorSilent">
-        <source>The Unity Editor on {project} is not linked to this window: install Passenger's Unity package in the project (Tools), or let its External Script Editor be Visual Studio Code or Visual Studio, whose package's messages Passenger also sends</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} 上的 Unity 编辑器未关联到此窗口：请在项目中安装 Passenger 的 Unity 包（工具），或将其 External Script Editor 设为 Visual Studio Code 或 Visual Studio，Passenger 也会发送它们的包所用的消息</target>
-        <note>A Unity action whose editor neither linked through Passenger's package nor answered the Visual Studio Editor package's message; Tools is Passenger's menu, External Script Editor Unity's setting.</note>
+        <source>The Unity Editor on {project} is not connected to this window: install Passenger's Unity package in the project (Tools), or let its External Script Editor be Visual Studio Code or Visual Studio, whose package's messages Passenger also sends</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 上的 Unity 编辑器未连接到此窗口：请在项目中安装 Passenger 的 Unity 包（工具），或将其 External Script Editor 设为 Visual Studio Code 或 Visual Studio，Passenger 也会发送它们的包所用的消息</target>
+        <note>A Unity action whose editor neither connected through Passenger's package nor answered the Visual Studio Editor package's message; Tools is Passenger's menu, External Script Editor Unity's setting.</note>
       </trans-unit>
       <trans-unit id="UnityStepNeedsPackage">
         <source>The Unity Editor on {project} plays through the Visual Studio Editor package's messages, which run no single frame: install Passenger's Unity package in the project (Tools) to step its Play mode</source>
@@ -2858,9 +2858,9 @@ Godot 的无界面编辑器
         <note>Profile asked of a configuration that plays a Unity project in the Unity Editor: {configuration} its name; Attach Profiler is Passenger's action.</note>
       </trans-unit>
       <trans-unit id="UnityEditorBuildsUnlinked">
-        <source>The Unity Editor open on {project} is not linked to this window, so it cannot build the player, and Unity lets no second editor open the project: install Passenger's Unity package in it (Tools), or close the editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">在 {project} 上打开的 Unity 编辑器未关联到此窗口，因此无法生成 Player，而 Unity 不允许第二个编辑器打开该项目：请在项目中安装 Passenger 的 Unity 包（工具），或关闭该编辑器</target>
-        <note>Why a Unity player configuration did not start: an editor has the project open without Passenger's package linked; Tools is Passenger's menu. {project} the Unity project's name.</note>
+        <source>The Unity Editor open on {project} is not connected to this window, so it cannot build the player, and Unity lets no second editor open the project: install Passenger's Unity package in it (Tools), or close the editor</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 {project} 上打开的 Unity 编辑器未连接到此窗口，因此无法生成 Player，而 Unity 不允许第二个编辑器打开该项目：请在项目中安装 Passenger 的 Unity 包（工具），或关闭该编辑器</target>
+        <note>Why a Unity player configuration did not start: an editor has the project open without Passenger's package connected; Tools is Passenger's menu. {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="UnityPackageBuildsPlayer">
         <source>Passenger's Unity package builds {project}'s player, and the project lacks it: install it (Tools, Install Passenger's Unity Package…)</source>
@@ -2878,13 +2878,13 @@ Godot 的无界面编辑器
         <note>Why the Run window could not show what an engine's editor says (the Unity Editor's console): a program Run started still runs there.</note>
       </trans-unit>
       <trans-unit id="NoUnityEditorLog">
-        <source>No Unity Editor on {project} is linked to this window through Passenger's package, and the editor's log file is not there: install Passenger's Unity package in the project (Tools)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} 上没有通过 Passenger 的包关联到此窗口的 Unity 编辑器，且编辑器的日志文件不存在：请在项目中安装 Passenger 的 Unity 包（工具）</target>
+        <source>No Unity Editor on {project} is connected to this window through Passenger's package, and the editor's log file is not there: install Passenger's Unity package in the project (Tools)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 上没有通过 Passenger 的包连接到此窗口的 Unity 编辑器，且编辑器的日志文件不存在：请在项目中安装 Passenger 的 Unity 包（工具）</target>
         <note>Why Show Unity Editor Console found nothing to show: {project} the Unity project's name; Tools is Passenger's menu.</note>
       </trans-unit>
       <trans-unit id="UnityTestsNeedLinkedEditor">
-        <source>{project}'s tests run in the Unity Editor open on it, and none is linked to this window: open the project in Unity with Passenger's Unity package in it (Tools)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} 的测试在打开该项目的 Unity 编辑器中运行，但没有编辑器关联到此窗口：请在 Unity 中打开已安装 Passenger 的 Unity 包的该项目（工具）</target>
+        <source>{project}'s tests run in the Unity Editor open on it, and none is connected to this window: open the project in Unity with Passenger's Unity package in it (Tools)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 的测试在打开该项目的 Unity 编辑器中运行，但没有编辑器连接到此窗口：请在 Unity 中打开已安装 Passenger 的 Unity 包的该项目（工具）</target>
         <note>Why the Tests window did not run a Unity project's tests: {project} the Unity project's name; Tools is Passenger's menu.</note>
       </trans-unit>
       <trans-unit id="UnityTestsRunning">

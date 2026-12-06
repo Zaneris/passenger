@@ -388,8 +388,8 @@
         <note>The Live Visual Tree window: why a game's loop cannot be paused or stepped.</note>
       </trans-unit>
       <trans-unit id="NoGameRunning">
-        <source>No game is running: Run or Debug a Godot game, or play the Unity Editor linked here, to pause its loop</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਗੇਮ ਨਹੀਂ ਚੱਲ ਰਹੀ: ਉਸ ਦਾ ਲੂਪ ਰੋਕਣ ਲਈ ਕੋਈ Godot ਗੇਮ ਰਨ ਜਾਂ ਡੀਬੱਗ ਕਰੋ, ਜਾਂ ਇੱਥੇ ਲਿੰਕ Unity ਐਡੀਟਰ ਵਿੱਚ ਪਲੇ ਕਰੋ</target>
+        <source>No game is running: Run or Debug a Godot game, or play the Unity Editor connected here, to pause its loop</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਗੇਮ ਨਹੀਂ ਚੱਲ ਰਹੀ: ਉਸ ਦਾ ਲੂਪ ਰੋਕਣ ਲਈ ਕੋਈ Godot ਗੇਮ ਰਨ ਜਾਂ ਡੀਬੱਗ ਕਰੋ, ਜਾਂ ਇੱਥੇ ਜੁੜੇ Unity ਐਡੀਟਰ ਵਿੱਚ ਪਲੇ ਕਰੋ</target>
         <note>The Live Visual Tree window: why Pause Game Loop is greyed.</note>
       </trans-unit>
       <trans-unit id="PausingLoop">

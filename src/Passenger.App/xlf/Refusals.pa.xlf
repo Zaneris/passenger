@@ -638,9 +638,9 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <note>A Unity action asked while no running Unity editor has the folder's project open: {project} the project's name.</note>
       </trans-unit>
       <trans-unit id="UnityEditorSilent">
-        <source>The Unity Editor on {project} is not linked to this window: install Passenger's Unity package in the project (Tools), or let its External Script Editor be Visual Studio Code or Visual Studio, whose package's messages Passenger also sends</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} 'ਤੇ Unity ਐਡੀਟਰ ਇਸ ਵਿੰਡੋ ਨਾਲ ਲਿੰਕ ਨਹੀਂ ਹੈ: ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ Passenger ਦਾ Unity ਪੈਕੇਜ ਇੰਸਟਾਲ ਕਰੋ (ਟੂਲ), ਜਾਂ ਉਸ ਦਾ External Script Editor Visual Studio Code ਜਾਂ Visual Studio ਰੱਖੋ, ਜਿਨ੍ਹਾਂ ਦੇ ਪੈਕੇਜ ਦੇ ਸੁਨੇਹੇ Passenger ਵੀ ਭੇਜਦਾ ਹੈ</target>
-        <note>A Unity action whose editor neither linked through Passenger's package nor answered the Visual Studio Editor package's message; Tools is Passenger's menu, External Script Editor Unity's setting.</note>
+        <source>The Unity Editor on {project} is not connected to this window: install Passenger's Unity package in the project (Tools), or let its External Script Editor be Visual Studio Code or Visual Studio, whose package's messages Passenger also sends</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 'ਤੇ Unity ਐਡੀਟਰ ਇਸ ਵਿੰਡੋ ਨਾਲ ਜੁੜਿਆ ਨਹੀਂ ਹੈ: ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ Passenger ਦਾ Unity ਪੈਕੇਜ ਇੰਸਟਾਲ ਕਰੋ (ਟੂਲ), ਜਾਂ ਉਸ ਦਾ External Script Editor Visual Studio Code ਜਾਂ Visual Studio ਰੱਖੋ, ਜਿਨ੍ਹਾਂ ਦੇ ਪੈਕੇਜ ਦੇ ਸੁਨੇਹੇ Passenger ਵੀ ਭੇਜਦਾ ਹੈ</target>
+        <note>A Unity action whose editor neither connected through Passenger's package nor answered the Visual Studio Editor package's message; Tools is Passenger's menu, External Script Editor Unity's setting.</note>
       </trans-unit>
       <trans-unit id="UnityStepNeedsPackage">
         <source>The Unity Editor on {project} plays through the Visual Studio Editor package's messages, which run no single frame: install Passenger's Unity package in the project (Tools) to step its Play mode</source>
@@ -2858,9 +2858,9 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <note>Profile asked of a configuration that plays a Unity project in the Unity Editor: {configuration} its name; Attach Profiler is Passenger's action.</note>
       </trans-unit>
       <trans-unit id="UnityEditorBuildsUnlinked">
-        <source>The Unity Editor open on {project} is not linked to this window, so it cannot build the player, and Unity lets no second editor open the project: install Passenger's Unity package in it (Tools), or close the editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} 'ਤੇ ਖੁੱਲ੍ਹਾ Unity ਐਡੀਟਰ ਇਸ ਵਿੰਡੋ ਨਾਲ ਲਿੰਕ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਉਹ ਪਲੇਅਰ ਬਿਲਡ ਨਹੀਂ ਕਰ ਸਕਦਾ, ਅਤੇ Unity ਕਿਸੇ ਦੂਜੇ ਐਡੀਟਰ ਨੂੰ ਪ੍ਰੋਜੈਕਟ ਖੋਲ੍ਹਣ ਨਹੀਂ ਦਿੰਦਾ: ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ Passenger ਦਾ Unity ਪੈਕੇਜ ਇੰਸਟਾਲ ਕਰੋ (ਟੂਲ), ਜਾਂ ਐਡੀਟਰ ਬੰਦ ਕਰੋ</target>
-        <note>Why a Unity player configuration did not start: an editor has the project open without Passenger's package linked; Tools is Passenger's menu. {project} the Unity project's name.</note>
+        <source>The Unity Editor open on {project} is not connected to this window, so it cannot build the player, and Unity lets no second editor open the project: install Passenger's Unity package in it (Tools), or close the editor</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 'ਤੇ ਖੁੱਲ੍ਹਾ Unity ਐਡੀਟਰ ਇਸ ਵਿੰਡੋ ਨਾਲ ਜੁੜਿਆ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਉਹ ਪਲੇਅਰ ਬਿਲਡ ਨਹੀਂ ਕਰ ਸਕਦਾ, ਅਤੇ Unity ਕਿਸੇ ਦੂਜੇ ਐਡੀਟਰ ਨੂੰ ਪ੍ਰੋਜੈਕਟ ਖੋਲ੍ਹਣ ਨਹੀਂ ਦਿੰਦਾ: ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ Passenger ਦਾ Unity ਪੈਕੇਜ ਇੰਸਟਾਲ ਕਰੋ (ਟੂਲ), ਜਾਂ ਐਡੀਟਰ ਬੰਦ ਕਰੋ</target>
+        <note>Why a Unity player configuration did not start: an editor has the project open without Passenger's package connected; Tools is Passenger's menu. {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="UnityPackageBuildsPlayer">
         <source>Passenger's Unity package builds {project}'s player, and the project lacks it: install it (Tools, Install Passenger's Unity Package…)</source>
@@ -2878,13 +2878,13 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <note>Why the Run window could not show what an engine's editor says (the Unity Editor's console): a program Run started still runs there.</note>
       </trans-unit>
       <trans-unit id="NoUnityEditorLog">
-        <source>No Unity Editor on {project} is linked to this window through Passenger's package, and the editor's log file is not there: install Passenger's Unity package in the project (Tools)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} 'ਤੇ ਕੋਈ Unity ਐਡੀਟਰ Passenger ਦੇ ਪੈਕੇਜ ਰਾਹੀਂ ਇਸ ਵਿੰਡੋ ਨਾਲ ਲਿੰਕ ਨਹੀਂ ਹੈ, ਅਤੇ ਐਡੀਟਰ ਦੀ ਲੌਗ ਫ਼ਾਈਲ ਉੱਥੇ ਨਹੀਂ ਹੈ: ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ Passenger ਦਾ Unity ਪੈਕੇਜ ਇੰਸਟਾਲ ਕਰੋ (ਟੂਲ)</target>
+        <source>No Unity Editor on {project} is connected to this window through Passenger's package, and the editor's log file is not there: install Passenger's Unity package in the project (Tools)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 'ਤੇ ਕੋਈ Unity ਐਡੀਟਰ Passenger ਦੇ ਪੈਕੇਜ ਰਾਹੀਂ ਇਸ ਵਿੰਡੋ ਨਾਲ ਜੁੜਿਆ ਨਹੀਂ ਹੈ, ਅਤੇ ਐਡੀਟਰ ਦੀ ਲੌਗ ਫ਼ਾਈਲ ਉੱਥੇ ਨਹੀਂ ਹੈ: ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ Passenger ਦਾ Unity ਪੈਕੇਜ ਇੰਸਟਾਲ ਕਰੋ (ਟੂਲ)</target>
         <note>Why Show Unity Editor Console found nothing to show: {project} the Unity project's name; Tools is Passenger's menu.</note>
       </trans-unit>
       <trans-unit id="UnityTestsNeedLinkedEditor">
-        <source>{project}'s tests run in the Unity Editor open on it, and none is linked to this window: open the project in Unity with Passenger's Unity package in it (Tools)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} ਦੇ ਟੈਸਟ ਉਸ 'ਤੇ ਖੁੱਲ੍ਹੇ Unity ਐਡੀਟਰ ਵਿੱਚ ਚੱਲਦੇ ਹਨ, ਅਤੇ ਕੋਈ ਵੀ ਐਡੀਟਰ ਇਸ ਵਿੰਡੋ ਨਾਲ ਲਿੰਕ ਨਹੀਂ ਹੈ: ਪ੍ਰੋਜੈਕਟ ਨੂੰ Unity ਵਿੱਚ Passenger ਦੇ Unity ਪੈਕੇਜ ਨਾਲ ਖੋਲ੍ਹੋ (ਟੂਲ)</target>
+        <source>{project}'s tests run in the Unity Editor open on it, and none is connected to this window: open the project in Unity with Passenger's Unity package in it (Tools)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ਦੇ ਟੈਸਟ ਉਸ 'ਤੇ ਖੁੱਲ੍ਹੇ Unity ਐਡੀਟਰ ਵਿੱਚ ਚੱਲਦੇ ਹਨ, ਅਤੇ ਕੋਈ ਵੀ ਐਡੀਟਰ ਇਸ ਵਿੰਡੋ ਨਾਲ ਜੁੜਿਆ ਨਹੀਂ ਹੈ: ਪ੍ਰੋਜੈਕਟ ਨੂੰ Unity ਵਿੱਚ Passenger ਦੇ Unity ਪੈਕੇਜ ਨਾਲ ਖੋਲ੍ਹੋ (ਟੂਲ)</target>
         <note>Why the Tests window did not run a Unity project's tests: {project} the Unity project's name; Tools is Passenger's menu.</note>
       </trans-unit>
       <trans-unit id="UnityTestsRunning">

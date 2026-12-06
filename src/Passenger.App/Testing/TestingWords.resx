@@ -731,7 +731,7 @@
     <comment>The Build console after a run with coverage: a coverage report left out, {file} its name, {why} the system's or the JSON reader's words.</comment>
   </data>
   <data name="UnityTestsUnrun" xml:space="preserve">
-    <value>Unity's tests run in the Unity Editor, which no window here links to</value>
+    <value>Unity's tests run in the Unity Editor, which no window here is connected to</value>
     <comment>Why a run of a Unity project's tests ran nothing where no Passenger window can reach a Unity Editor (a test run of its own).</comment>
   </data>
   <data name="CodeNotInstrumented" xml:space="preserve">

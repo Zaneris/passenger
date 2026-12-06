@@ -638,9 +638,9 @@ Git 構成が指定するプログラム
         <note>A Unity action asked while no running Unity editor has the folder's project open: {project} the project's name.</note>
       </trans-unit>
       <trans-unit id="UnityEditorSilent">
-        <source>The Unity Editor on {project} is not linked to this window: install Passenger's Unity package in the project (Tools), or let its External Script Editor be Visual Studio Code or Visual Studio, whose package's messages Passenger also sends</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} の Unity エディターはこのウィンドウにリンクされていません: プロジェクトに Passenger の Unity パッケージをインストールするか (ツール)、その外部スクリプト エディターを Visual Studio Code または Visual Studio にしてください (Passenger はそのパッケージのメッセージも送信します)</target>
-        <note>A Unity action whose editor neither linked through Passenger's package nor answered the Visual Studio Editor package's message; Tools is Passenger's menu, External Script Editor Unity's setting.</note>
+        <source>The Unity Editor on {project} is not connected to this window: install Passenger's Unity package in the project (Tools), or let its External Script Editor be Visual Studio Code or Visual Studio, whose package's messages Passenger also sends</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} の Unity エディターはこのウィンドウに接続されていません: プロジェクトに Passenger の Unity パッケージをインストールするか (ツール)、その外部スクリプト エディターを Visual Studio Code または Visual Studio にしてください (Passenger はそのパッケージのメッセージも送信します)</target>
+        <note>A Unity action whose editor neither connected through Passenger's package nor answered the Visual Studio Editor package's message; Tools is Passenger's menu, External Script Editor Unity's setting.</note>
       </trans-unit>
       <trans-unit id="UnityStepNeedsPackage">
         <source>The Unity Editor on {project} plays through the Visual Studio Editor package's messages, which run no single frame: install Passenger's Unity package in the project (Tools) to step its Play mode</source>
@@ -2858,9 +2858,9 @@ Git 構成が指定するプログラム
         <note>Profile asked of a configuration that plays a Unity project in the Unity Editor: {configuration} its name; Attach Profiler is Passenger's action.</note>
       </trans-unit>
       <trans-unit id="UnityEditorBuildsUnlinked">
-        <source>The Unity Editor open on {project} is not linked to this window, so it cannot build the player, and Unity lets no second editor open the project: install Passenger's Unity package in it (Tools), or close the editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} を開いている Unity エディターはこのウィンドウにリンクされていないため、プレーヤーをビルドできず、Unity は 2 つ目のエディターでプロジェクトを開かせません: そこに Passenger の Unity パッケージをインストールするか (ツール)、エディターを閉じてください</target>
-        <note>Why a Unity player configuration did not start: an editor has the project open without Passenger's package linked; Tools is Passenger's menu. {project} the Unity project's name.</note>
+        <source>The Unity Editor open on {project} is not connected to this window, so it cannot build the player, and Unity lets no second editor open the project: install Passenger's Unity package in it (Tools), or close the editor</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} を開いている Unity エディターはこのウィンドウに接続されていないため、プレーヤーをビルドできず、Unity は 2 つ目のエディターでプロジェクトを開かせません: そこに Passenger の Unity パッケージをインストールするか (ツール)、エディターを閉じてください</target>
+        <note>Why a Unity player configuration did not start: an editor has the project open without Passenger's package connected; Tools is Passenger's menu. {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="UnityPackageBuildsPlayer">
         <source>Passenger's Unity package builds {project}'s player, and the project lacks it: install it (Tools, Install Passenger's Unity Package…)</source>
@@ -2878,13 +2878,13 @@ Git 構成が指定するプログラム
         <note>Why the Run window could not show what an engine's editor says (the Unity Editor's console): a program Run started still runs there.</note>
       </trans-unit>
       <trans-unit id="NoUnityEditorLog">
-        <source>No Unity Editor on {project} is linked to this window through Passenger's package, and the editor's log file is not there: install Passenger's Unity package in the project (Tools)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} の Unity エディターで Passenger のパッケージを通じてこのウィンドウにリンクされているものはなく、エディターのログ ファイルもありません: プロジェクトに Passenger の Unity パッケージをインストールしてください (ツール)</target>
+        <source>No Unity Editor on {project} is connected to this window through Passenger's package, and the editor's log file is not there: install Passenger's Unity package in the project (Tools)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} の Unity エディターで Passenger のパッケージを通じてこのウィンドウに接続されているものはなく、エディターのログ ファイルもありません: プロジェクトに Passenger の Unity パッケージをインストールしてください (ツール)</target>
         <note>Why Show Unity Editor Console found nothing to show: {project} the Unity project's name; Tools is Passenger's menu.</note>
       </trans-unit>
       <trans-unit id="UnityTestsNeedLinkedEditor">
-        <source>{project}'s tests run in the Unity Editor open on it, and none is linked to this window: open the project in Unity with Passenger's Unity package in it (Tools)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} のテストはそれを開いている Unity エディターで実行されますが、このウィンドウにリンクされているものはありません: Passenger の Unity パッケージを入れたプロジェクトを Unity で開いてください (ツール)</target>
+        <source>{project}'s tests run in the Unity Editor open on it, and none is connected to this window: open the project in Unity with Passenger's Unity package in it (Tools)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} のテストはそれを開いている Unity エディターで実行されますが、このウィンドウに接続されているものはありません: Passenger の Unity パッケージを入れたプロジェクトを Unity で開いてください (ツール)</target>
         <note>Why the Tests window did not run a Unity project's tests: {project} the Unity project's name; Tools is Passenger's menu.</note>
       </trans-unit>
       <trans-unit id="UnityTestsRunning">
