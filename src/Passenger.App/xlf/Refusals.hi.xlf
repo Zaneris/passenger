@@ -1865,12 +1865,32 @@ Godot का हेडलेस एडिटर
       <trans-unit id="CoverageDebugged">
         <source>Coverage is not measured while debugging: a debugged test host runs its code as built, for breakpoints and Hot Reload</source>
         <target state="translated" state-qualifier="leveraged-mt">डीबग करते समय कवरेज नहीं मापा जाता: डीबग किया गया टेस्ट होस्ट अपना कोड बिल्ड के अनुसार चलाता है, ब्रेकपॉइंट और Hot Reload के लिए</target>
-        <note>tests_run asked to debug and measure coverage at once.</note>
+        <note>tests_run asked to debug and measure coverage at once; and, where a run with coverage debugs its tests, why they are not measured, in the Coverage window's summary.</note>
       </trans-unit>
       <trans-unit id="CoverageOnDevice">
         <source>A device test project's tests run in its app, where coverage is not measured</source>
         <target state="translated" state-qualifier="leveraged-mt">डिवाइस टेस्ट प्रोजेक्ट के टेस्ट उसके ऐप में चलते हैं, जहाँ कवरेज नहीं मापा जाता</target>
         <note>A run with coverage of a device test project's tests, which its app runs on a device, emulator or simulator.</note>
+      </trans-unit>
+      <trans-unit id="CoverageInGame">
+        <source>GoDotTest's tests run inside the game, whose code Godot's own .NET host loads where Coverlet cannot measure it</source>
+        <target state="translated" state-qualifier="leveraged-mt">GoDotTest के टेस्ट गेम के अंदर चलते हैं, जिसका कोड Godot का अपना .NET होस्ट लोड करता है, जहाँ Coverlet उसे माप नहीं सकता</target>
+        <note>A run with coverage of a Godot game's GoDotTest tests, which the game runs itself. GoDotTest, Godot and Coverlet are names, as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="CoverageInGodot">
+        <source>GdUnit4's tests run in Godot, where coverage is not measured</source>
+        <target state="translated" state-qualifier="leveraged-mt">GdUnit4 के टेस्ट Godot में चलते हैं, जहाँ कवरेज नहीं मापा जाता</target>
+        <note>A run with coverage of a Godot game's GdUnit4 tests, which run in Godot. GdUnit4 and Godot are names, as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="CoverageOfGdScript">
+        <source>GUT's tests run GDScript, which coverage does not measure</source>
+        <target state="translated" state-qualifier="leveraged-mt">GUT के टेस्ट GDScript चलाते हैं, जिसका कवरेज नहीं मापा जाता</target>
+        <note>A run with coverage of a Godot project's GUT tests, written in GDScript. GUT and GDScript are names, as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="CoverageInUnity">
+        <source>Unity's tests run in the Unity Editor, which coverage does not reach</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity के टेस्ट Unity एडिटर में चलते हैं, जहाँ तक कवरेज नहीं पहुँचता</target>
+        <note>A run with coverage of a Unity project's tests, which the Unity Editor runs. Unity is a name, as written in every language.</note>
       </trans-unit>
       <trans-unit id="FrameUnplaced">
         <source>The frame has no source file the debugger knows</source>

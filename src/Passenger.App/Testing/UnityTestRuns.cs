@@ -71,7 +71,7 @@ public sealed class UnityTestRunner(UnityTestRun? run, Func<string, ProjectModel
     public async Task<RunSummary> RunAsync(IReadOnlyList<TestItem> tests, Action<IReadOnlyList<TestOutcome>> outcomes, Action<Words>? log = null,
         ITestDebugLauncher? debugger = null, IReadOnlyDictionary<string, string>? environment = null, GodotStart? godot = null, CoverageRun? coverage = null, CancellationToken cancel = default)
     {
-        coverage?.Missed("Unity's tests run in the Unity Editor, which coverage does not reach");
+        coverage?.Missed(Refusals.CoverageInUnity);
         long began = Stopwatch.GetTimestamp();
         List<TestOutcome> told = [];
         Words? refused = null;

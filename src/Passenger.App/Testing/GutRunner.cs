@@ -28,7 +28,7 @@ public sealed class GutRunner(Func<string, IReadOnlyList<TestItem>>? declared = 
     public async Task<RunSummary> RunAsync(IReadOnlyList<TestItem> tests, Action<IReadOnlyList<TestOutcome>> outcomes, Action<Words>? log = null,
         ITestDebugLauncher? debugger = null, IReadOnlyDictionary<string, string>? environment = null, GodotStart? godot = null, CoverageRun? coverage = null, CancellationToken cancel = default)
     {
-        coverage?.Missed("GUT's tests run GDScript, which coverage does not measure");
+        coverage?.Missed(Refusals.CoverageOfGdScript);
         RunSummary? summary = null;
         foreach (IGrouping<string, TestItem> project in tests.GroupBy(t => t.Project, StringComparer.Ordinal))
         {

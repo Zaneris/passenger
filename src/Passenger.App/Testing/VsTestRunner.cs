@@ -249,7 +249,7 @@ public sealed class VsTestRunner : ITestRunner
             CoverageRun? measured = coverage is not null && (group.Key.Game || debugger is not null) ? null : coverage;
             if (coverage is not null && measured is null)
             {
-                coverage.Missed(group.Key.Game ? "GdUnit4's tests run in Godot, where coverage is not measured" : "A debugged run's coverage is not measured");
+                coverage.Missed(group.Key.Game ? Refusals.CoverageInGodot : Refusals.CoverageDebugged);
             }
             // Debugged, each test assembly's host is started for it, with its own hook for Hot Reload, one at a time.
             List<(List<TestCase> Cases, TestHostReload? Reload)> parts = debugger is not null && !group.Key.Game

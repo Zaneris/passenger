@@ -2169,7 +2169,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     /// <summary>A run's coverage as tests_run answers it: what it came to, then each file's, least covered first, its lines
     /// never run as stretches ("12-15", the lines between that hold no code taken in) and those with a branch never taken, as
     /// many files as <paramref name="room"/> holds.</summary>
-    private CoverageInfo CoverageOf(Testing.CoverageReport measured, IReadOnlyList<string> unmeasured, int room)
+    private CoverageInfo CoverageOf(Testing.CoverageReport measured, IReadOnlyList<Words> unmeasured, int room)
     {
         List<CoveredFile> files = [];
         foreach ((string path, IReadOnlyList<Testing.CoveredLine> lines) in measured.Files)
@@ -2200,7 +2200,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         files = [.. files.OrderBy(f => f.Rate).ThenBy(f => f.Path, StringComparer.Ordinal)];
         CoverageInfo info = new(measured.Said.Capitalized().English, [])
         {
-            Unmeasured = unmeasured.Count == 0 ? null : unmeasured,
+            Unmeasured = unmeasured.Count == 0 ? null : [.. unmeasured.Select(why => why.English)],
         };
         int kept = AgentAnswers.Fitting(files, Size, room - Size(info));
         return info with

@@ -529,11 +529,11 @@ public sealed class TestingPlatformRunner : ITestRunner
             (CoverageRun, string)? measured = null;
             if (coverage is not null && debugger is not null)
             {
-                coverage.Missed("A debugged run's coverage is not measured");
+                coverage.Missed(Refusals.CoverageDebugged);
             }
             else if (coverage is not null && onDevice is not null)
             {
-                coverage.Missed(Refusals.CoverageOnDevice.Shown);
+                coverage.Missed(Refusals.CoverageOnDevice);
             }
             if (debugger is null)
             {

@@ -716,15 +716,15 @@ public sealed class TestController : IAsyncDisposable
     public CoverageReport? Coverage { get; private set; }
 
     /// <summary>What the last coverage measured left out, each with why.</summary>
-    public IReadOnlyList<string> Unmeasured { get; private set; } = [];
+    public IReadOnlyList<Words> Unmeasured { get; private set; } = [];
 
     /// <summary>The coverage measured changed: a run with coverage ended, or it was cleared.</summary>
     public event EventHandler? CoverageChanged;
 
     /// <summary>Takes a run's coverage in, what it left out said in the run's output.</summary>
-    private void Measured(CoverageReport report, IReadOnlyList<string> unmeasured)
+    private void Measured(CoverageReport report, IReadOnlyList<Words> unmeasured)
     {
-        foreach (string why in unmeasured)
+        foreach (Words why in unmeasured)
         {
             log(why);
         }

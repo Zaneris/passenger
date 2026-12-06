@@ -52,7 +52,6 @@ public sealed class CoverageView : DockPanel
     private readonly Panel table;
     private List<CoverageRow> top = [];
     private CoverageReport? report;
-    private IReadOnlyList<string> unmeasured = [];
 
     /// <summary>The column the rows are ordered by (0 the name), and whether the most comes first.</summary>
     private (int Column, bool Descending) order = (0, false);
@@ -123,14 +122,13 @@ public sealed class CoverageView : DockPanel
     }
 
     /// <summary>Shows what a run with coverage measured, and what it left out; none says how to measure it.</summary>
-    public void Show(CoverageReport? measured, IReadOnlyList<string> leftOut)
+    public void Show(CoverageReport? measured, IReadOnlyList<Words> leftOut)
     {
         UiThread.Check();
         report = measured;
-        unmeasured = leftOut;
         Words? said = measured?.Said;
         MutedText.Say(summary, said is null ? null
-            : (leftOut.Count == 0 ? said : Clauses.Then(said, ToolWindowWords.NotMeasured(Plural.Listed(Words.Names(leftOut))))).Capitalized());
+            : (leftOut.Count == 0 ? said : Clauses.Then(said, ToolWindowWords.NotMeasured(Plural.Listed(leftOut)))).Capitalized());
         List();
     }
 
