@@ -298,6 +298,11 @@ public sealed class DatabaseServersTests
                     Run(window, "SELECT ARRAY[1, NULL, 3] AS a, ARRAY['b c', 'd'] AS t, ARRAY[[1, 2], [3, 4]] AS m");
                     Assert.True(console.Results is [{ Error: null }], console.Said.English);
                     Assert.Equal(["{1,NULL,3}", "{\"b c\",d}", "{{1,2},{3,4}}"], Enumerable.Range(0, 3).Select(c => console.Results[0].Sets[0].Cell(0, c)));
+                    // A timestamptz is a moment, shown in this machine's time zone as every moment is; a timestamp as it was read.
+                    Run(window, "SELECT TIMESTAMPTZ '2026-12-05 18:39:49.558742+00' AS sold, TIMESTAMP '2026-12-05 18:39:49.558742' AS stocked");
+                    Assert.True(console.Results is [{ Error: null }], console.Said.English);
+                    DateTimeOffset sold = new DateTimeOffset(2026, 12, 5, 18, 39, 49, TimeSpan.Zero).AddTicks(5_587_420);
+                    Assert.Equal([Moments.Words(sold, MomentParts.Exact).Shown, Moments.Read(sold.UtcDateTime).Shown], Enumerable.Range(0, 2).Select(c => console.Results[0].Sets[0].Cell(0, c)));
                     CellGrid arrays = window.GetVisualDescendants().OfType<CellGrid>().Single(g => g.Name == "ConsoleResults");
                     arrays.Choose((0, 0), (0, 2));
                     Assert.Equal(("a,t,m" + Environment.NewLine + "\"{1,NULL,3}\",\"{\"\"b c\"\",d}\",\"{{1,2},{3,4}}\"" + Environment.NewLine,

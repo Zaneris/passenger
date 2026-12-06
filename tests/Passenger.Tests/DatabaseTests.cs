@@ -497,6 +497,12 @@ public sealed partial class DatabaseTests
                 Ui.WaitFor(() => window.EditorArea.CodeEditor.Document.Snapshot.ToString().StartsWith("SELECT", StringComparison.Ordinal), "the statement laid out");
                 Assert.Equal("SELECT Name,\n       'a;b'\nFROM Products -- kept\nWHERE Id = 1\n    AND Note IS NULL", window.EditorArea.CodeEditor.Document.Snapshot.ToString());
             });
+            Flow.Step("a moment kept with its zone shows in this machine's time zone and a reading kept with none as it was read", () =>
+            {
+                DateTime utc = new DateTime(2026, 12, 5, 18, 39, 49, DateTimeKind.Utc).AddTicks(5_587_420);
+                DatabaseRows moments = new(["sold", "stocked"], [[utc, DateTime.SpecifyKind(utc, DateTimeKind.Unspecified)]]);
+                Assert.Equal([Moments.Words(new DateTimeOffset(utc), MomentParts.Exact).Shown, Moments.Read(utc).Shown], [moments.Text(0, 0), moments.Text(0, 1)]);
+            });
             Flow.Step("a table's chosen cells copy as CSV, tab-separated, JSON and SQL inserts, and the inserts pasted into its console add the rows again", () =>
             {
                 Passenger.App.Workspace.OpenDocument console = window.EditorArea.Active!;
