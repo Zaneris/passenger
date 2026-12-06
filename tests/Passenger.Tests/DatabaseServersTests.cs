@@ -248,11 +248,20 @@ public sealed class DatabaseServersTests
                     DatabaseTests.Open(window, row);
                 }
                 Assert.Contains(window.DatabaseExplorer.Rows, r => r.Kind == DatabaseNodeKind.Column && r.Title == "id" && r.Detail.English.Contains("primary key", StringComparison.Ordinal));
-                // A column's type as its definition writes it, its precision kept, where information_schema's data_type drops it.
-                if (kind is DatabaseKind.Postgres or DatabaseKind.MySql)
+                // A column's type as its definition writes it, length and precision kept (data_type drops them), in the explorer and an agent's table.
+                if (kind is DatabaseKind.Postgres or DatabaseKind.MySql or DatabaseKind.SqlServer)
                 {
-                    string price = window.DatabaseExplorer.Rows.First(r => r.Kind == DatabaseNodeKind.Column && r.Title == "price").Detail.English;
-                    Assert.True(price.StartsWith(kind == DatabaseKind.Postgres ? "numeric(6,2)" : "decimal(6,2)", StringComparison.Ordinal), $"The explorer says products.price is {price}");
+                    string[] typed = kind switch
+                    {
+                        DatabaseKind.Postgres => ["character varying(40)", "numeric(6,2)"],
+                        DatabaseKind.MySql => ["varchar(40)", "decimal(6,2)"],
+                        _ => ["varchar(40)", "decimal(6, 2)"],
+                    };
+                    string[] explored = [.. ((string[])["name", "price"]).Select(c => window.DatabaseExplorer.Rows.First(r => r.Kind == DatabaseNodeKind.Column && r.Title == c).Detail.English)];
+                    Assert.True(explored[0].StartsWith(typed[0], StringComparison.Ordinal) && explored[1].StartsWith(typed[1], StringComparison.Ordinal),
+                        $"The explorer says products' name and price are {string.Join(" and ", explored)}");
+                    object described = Ui.Await(new Passenger.App.Mcp.PassengerTools(window).Database(connection: "Shop", table: "products"), "an agent's read of products");
+                    Assert.Equal(typed, ((Passenger.App.Mcp.DatabaseTableInfo)described).Columns.Where(c => c.Name is "name" or "price").Select(c => c.Type));
                 }
                 DatabaseTests.Open(window, "Views");
                 Assert.Contains(window.DatabaseExplorer.Rows, r => r.Kind == DatabaseNodeKind.View && r.Title == "cheap");

@@ -381,7 +381,7 @@ internal static class DatabaseDdl
         {
             return indexes;
         }
-        DatabaseRows columns = await Read(connection, "SELECT c.name, TYPE_NAME(c.user_type_id), c.max_length, c.precision, c.scale, c.is_nullable, "
+        DatabaseRows columns = await Read(connection, $"SELECT c.name, {SqlServerType("c")}, c.is_nullable, "
             + "c.is_identity, CAST(ic.seed_value AS bigint), CAST(ic.increment_value AS bigint), cc.definition, cc.is_persisted, dc.name, dc.definition "
             + "FROM sys.columns c LEFT JOIN sys.identity_columns ic ON ic.object_id=c.object_id AND ic.column_id=c.column_id "
             + "LEFT JOIN sys.computed_columns cc ON cc.object_id=c.object_id AND cc.column_id=c.column_id "
@@ -395,16 +395,15 @@ internal static class DatabaseDdl
         List<string> lines = [.. columns.Rows.Select(r =>
         {
             string column = DatabaseClient.Quote(DatabaseKind.SqlServer, Text(r[0]));
-            if (r[9] is not null)
+            if (r[6] is not null)
             {
-                return $"{column} AS {Text(r[9])}{(r[10] is true ? " PERSISTED" : string.Empty)}";
+                return $"{column} AS {Text(r[6])}{(r[7] is true ? " PERSISTED" : string.Empty)}";
             }
-            string type = vectors.TryGetValue((table, Text(r[0])), out string? vector) ? vector
-                : SqlServerType(Text(r[1]), Convert.ToInt32(r[2], CultureInfo.InvariantCulture), Convert.ToInt32(r[3], CultureInfo.InvariantCulture), Convert.ToInt32(r[4], CultureInfo.InvariantCulture));
+            string type = vectors.TryGetValue((table, Text(r[0])), out string? vector) ? vector : Text(r[1]);
             string line = $"{column} {type}";
-            line += r[6] is true ? $" IDENTITY({Text(r[7])}, {Text(r[8])})" : string.Empty;
-            line += r[5] is true ? " NULL" : " NOT NULL";
-            return line + (r[11] is null ? string.Empty : $" CONSTRAINT {DatabaseClient.Quote(DatabaseKind.SqlServer, Text(r[11]))} DEFAULT {Text(r[12])}");
+            line += r[3] is true ? $" IDENTITY({Text(r[4])}, {Text(r[5])})" : string.Empty;
+            line += r[2] is true ? " NULL" : " NOT NULL";
+            return line + (r[8] is null ? string.Empty : $" CONSTRAINT {DatabaseClient.Quote(DatabaseKind.SqlServer, Text(r[8]))} DEFAULT {Text(r[9])}");
         })];
         lines.AddRange((await Read(connection, "SELECT k.name, k.type, i.type_desc, STRING_AGG(QUOTENAME(c.name) + CASE WHEN ic.is_descending_key=1 THEN ' DESC' ELSE '' END, ', ') "
             + "WITHIN GROUP (ORDER BY ic.key_ordinal) FROM sys.key_constraints k JOIN sys.indexes i ON i.object_id=k.parent_object_id AND i.index_id=k.unique_index_id "
@@ -427,15 +426,14 @@ internal static class DatabaseDdl
         return parts;
     }
 
-    /// <summary>A SQL Server column's type as its definition writes it, with its length, precision or scale.</summary>
-    private static string SqlServerType(string type, int length, int precision, int scale) => type switch
-    {
-        "varchar" or "char" or "varbinary" or "binary" => $"{type}({(length < 0 ? "max" : length.ToString(CultureInfo.InvariantCulture))})",
-        "nvarchar" or "nchar" => $"{type}({(length < 0 ? "max" : (length / 2).ToString(CultureInfo.InvariantCulture))})",
-        "decimal" or "numeric" => $"{type}({precision.ToString(CultureInfo.InvariantCulture)}, {scale.ToString(CultureInfo.InvariantCulture)})",
-        "datetime2" or "time" or "datetimeoffset" => $"{type}({scale.ToString(CultureInfo.InvariantCulture)})",
-        _ => type,
-    };
+    /// <summary>The SQL that writes a SQL Server column's type as its definition writes it, with its length, precision or
+    /// scale (varchar(40), nvarchar(max), decimal(6, 2), datetime2(7)), of sys.columns read as <paramref name="c"/>: the one
+    /// writer Show DDL, Compare Schemas, the explorer, completion and an agent's table read.</summary>
+    internal static string SqlServerType(string c) =>
+        $"TYPE_NAME({c}.user_type_id) + CASE WHEN TYPE_NAME({c}.user_type_id) IN ('varchar','char','varbinary','binary') THEN '(' + CASE WHEN {c}.max_length=-1 THEN 'max' "
+        + $"ELSE CAST({c}.max_length AS varchar(10)) END + ')' WHEN TYPE_NAME({c}.user_type_id) IN ('nvarchar','nchar') THEN '(' + CASE WHEN {c}.max_length=-1 THEN 'max' "
+        + $"ELSE CAST({c}.max_length/2 AS varchar(10)) END + ')' WHEN TYPE_NAME({c}.user_type_id) IN ('decimal','numeric') THEN '(' + CAST({c}.precision AS varchar(10)) + ', ' "
+        + $"+ CAST({c}.scale AS varchar(10)) + ')' WHEN TYPE_NAME({c}.user_type_id) IN ('datetime2','time','datetimeoffset') THEN '(' + CAST({c}.scale AS varchar(10)) + ')' ELSE '' END";
 
     /// <summary>The full type of each of a schema's vector columns (of <paramref name="table"/> alone where one is named), by
     /// its table and name, as SQL Server declares it (vector(3, float16)): read from sys.columns only where

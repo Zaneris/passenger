@@ -395,12 +395,14 @@ internal static partial class DatabaseClient
 
     /// <summary>A column's type in a read of information_schema.columns as its server's own definition writes it, as Show DDL
     /// and Compare Schemas read it: PostgreSQL's <c>format_type</c> (numeric(10,2), text[], an enum's own name, where data_type
-    /// says ARRAY or USER-DEFINED) and MySQL's column_type (varchar(40), enum('a','b')); another server's data_type.</summary>
+    /// says ARRAY or USER-DEFINED), MySQL's column_type (varchar(40), enum('a','b')) and SQL Server's as Show DDL writes it
+    /// (<see cref="DatabaseDdl.SqlServerType"/>); another server's data_type.</summary>
     private static string ColumnType(DatabaseKind kind) => kind switch
     {
         DatabaseKind.Postgres => "(SELECT format_type(a.atttypid, a.atttypmod) FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid=a.attrelid "
             + "JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=table_schema AND c.relname=table_name AND a.attname=column_name)",
         DatabaseKind.MySql => "column_type",
+        DatabaseKind.SqlServer => $"(SELECT {DatabaseDdl.SqlServerType("c")} FROM sys.columns c WHERE c.object_id=OBJECT_ID(QUOTENAME(TABLE_SCHEMA)+'.'+QUOTENAME(TABLE_NAME)) AND c.name=COLUMN_NAME)",
         _ => "data_type",
     };
 
@@ -625,7 +627,7 @@ internal static partial class DatabaseClient
             DatabaseKind.Sqlite => "SELECT '', m.name, p.name, p.type FROM sqlite_schema m JOIN pragma_table_info(m.name) p WHERE m.type IN ('table','view') AND m.name NOT LIKE 'sqlite_%' ORDER BY m.name, p.cid",
             DatabaseKind.Postgres => $"SELECT table_schema, table_name, column_name, {ColumnType(source.Kind)} FROM information_schema.columns WHERE table_schema NOT IN ('pg_catalog','information_schema') ORDER BY 1, 2, ordinal_position",
             DatabaseKind.Redshift => $"SELECT table_schema, table_name, column_name, data_type FROM svv_columns WHERE {RedshiftOwn("table_schema")} ORDER BY 1, 2, ordinal_position",
-            DatabaseKind.SqlServer => "SELECT TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME, DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS ORDER BY 1, 2, ORDINAL_POSITION",
+            DatabaseKind.SqlServer => $"SELECT TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME, {ColumnType(source.Kind)} FROM INFORMATION_SCHEMA.COLUMNS ORDER BY 1, 2, ORDINAL_POSITION",
             DatabaseKind.MySql => $"SELECT table_schema, table_name, column_name, {ColumnType(source.Kind)} FROM information_schema.columns WHERE table_schema = DATABASE() ORDER BY 1, 2, ordinal_position",
             DatabaseKind.DuckDb => "SELECT table_schema, table_name, column_name, data_type FROM information_schema.columns WHERE table_catalog = current_database() "
                 + "AND table_schema NOT IN ('information_schema','pg_catalog') ORDER BY 1, 2, ordinal_position",
