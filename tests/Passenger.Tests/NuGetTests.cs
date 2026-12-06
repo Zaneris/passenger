@@ -587,6 +587,8 @@ public sealed class NuGetTests : IDisposable
         Ui.Click(nuget.GetLogicalDescendants().OfType<Button>().SingleOrDefault(b => Equals(b.Content, "Update All"))
             ?? throw new Xunit.Sdk.XunitException("Updates has no Update All button"));
         Ui.Landed(() => !nuget.IsBusy && nuget.Rows.Count == 0, $"all packages updated: {nuget.Status}\n{nuget.Log}");
+        Ui.WaitFor(() => nuget.ListSays == "Every package is up to date",
+            () => $"The Updates tab's list says \"{nuget.ListSays}\" beside \"{nuget.Status}\" once Update All left every package at its newest");
         Assert.True(File.ReadAllText(lib).Contains("Version=\"[1.1.0, 2.0.0)\"", StringComparison.Ordinal), $"Lib was not updated within its range: {nuget.Status}\n{nuget.Log}");
         Assert.Contains("1.2.0", File.ReadAllText(app), StringComparison.Ordinal);
         MigrationsTests.UndoFromExplorer(window, lib);
@@ -686,6 +688,8 @@ public sealed class NuGetTests : IDisposable
         Assert.Empty(nuget.Rows);
         Assert.Contains("unavailable", nuget.Status, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("No updates found", nuget.Status, StringComparison.OrdinalIgnoreCase);
+        Assert.True(nuget.ListSays == "No updates found",
+            $"The Updates tab's list says \"{nuget.ListSays}\" once a check a feed left incomplete ended, beside \"{nuget.Status}\"");
         window.Close();
     }
 

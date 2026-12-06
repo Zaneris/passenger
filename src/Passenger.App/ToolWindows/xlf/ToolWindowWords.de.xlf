@@ -2084,6 +2084,11 @@ Halte {key} gedrückt, um mehrere Filter auszuwählen</target>
         <target state="translated" state-qualifier="leveraged-mt">Kein Paket in den Feeds entspricht der Suche</target>
         <note>The NuGet window's words while a search found nothing.</note>
       </trans-unit>
+      <trans-unit id="NoFeedAnswered">
+        <source>No feed answered the search</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kein Feed hat auf die Suche geantwortet</target>
+        <note>The NuGet window's words while every feed a search asked failed to answer it.</note>
+      </trans-unit>
       <trans-unit id="NoPackagesInstalled">
         <source>No packages installed: search the feeds to add one</source>
         <target state="translated" state-qualifier="leveraged-mt">Keine Pakete installiert: Durchsuche die Feeds, um eines hinzuzufügen</target>
@@ -2120,14 +2125,9 @@ Halte {key} gedrückt, um mehrere Filter auszuwählen</target>
         <note>Part of the NuGet window's status, after a semicolon: the feeds that did not say which versions are deprecated.</note>
       </trans-unit>
       <trans-unit id="UnableToFetch">
-        <source>Unable to fetch packages: {feeds} {count, plural, one {is invalid} other {are invalid}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Pakete können nicht abgerufen werden: {feeds} {count, plural, one {ist ungültig} other {sind ungültig}}</target>
+        <source>Unable to fetch packages: {feeds} {count, plural, other {did not answer}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Pakete können nicht abgerufen werden: {feeds} {count, plural, one {hat nicht geantwortet} other {haben nicht geantwortet}}</target>
         <note>The NuGet window's status where feeds did not answer a search.</note>
-      </trans-unit>
-      <trans-unit id="UnableToFetchWhy">
-        <source>Unable to fetch packages: {feed} is invalid ({why})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Pakete können nicht abgerufen werden: {feed} ist ungültig ({why})</target>
-        <note>The NuGet window's status where one feed did not answer a search, and why.</note>
       </trans-unit>
       <trans-unit id="NothingFound">
         <source>Nothing found</source>

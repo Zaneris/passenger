@@ -1674,6 +1674,10 @@ Hold {key} to select multiple filters</value>
     <value>No package on the feeds matches the search</value>
     <comment>The NuGet window's words while a search found nothing.</comment>
   </data>
+  <data name="NoFeedAnswered" xml:space="preserve">
+    <value>No feed answered the search</value>
+    <comment>The NuGet window's words while every feed a search asked failed to answer it.</comment>
+  </data>
   <data name="NoPackagesInstalled" xml:space="preserve">
     <value>No packages installed: search the feeds to add one</value>
     <comment>The NuGet window's words while no project references a package.</comment>
@@ -1703,12 +1707,8 @@ Hold {key} to select multiple filters</value>
     <comment>Part of the NuGet window's status, after a semicolon: the feeds that did not say which versions are deprecated.</comment>
   </data>
   <data name="UnableToFetch" xml:space="preserve">
-    <value>Unable to fetch packages: {feeds} {count, plural, one {is invalid} other {are invalid}}</value>
+    <value>Unable to fetch packages: {feeds} {count, plural, other {did not answer}}</value>
     <comment>The NuGet window's status where feeds did not answer a search.</comment>
-  </data>
-  <data name="UnableToFetchWhy" xml:space="preserve">
-    <value>Unable to fetch packages: {feed} is invalid ({why})</value>
-    <comment>The NuGet window's status where one feed did not answer a search, and why.</comment>
   </data>
   <data name="NothingFound" xml:space="preserve">
     <value>Nothing found</value>

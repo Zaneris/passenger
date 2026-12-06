@@ -2084,6 +2084,11 @@ Tieni premuto {key} per selezionare più filtri</target>
         <target state="translated" state-qualifier="leveraged-mt">Nessun pacchetto nei feed corrisponde alla ricerca</target>
         <note>The NuGet window's words while a search found nothing.</note>
       </trans-unit>
+      <trans-unit id="NoFeedAnswered">
+        <source>No feed answered the search</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nessun feed ha risposto alla ricerca</target>
+        <note>The NuGet window's words while every feed a search asked failed to answer it.</note>
+      </trans-unit>
       <trans-unit id="NoPackagesInstalled">
         <source>No packages installed: search the feeds to add one</source>
         <target state="translated" state-qualifier="leveraged-mt">Nessun pacchetto installato: cerca nei feed per aggiungerne uno</target>
@@ -2120,14 +2125,9 @@ Tieni premuto {key} per selezionare più filtri</target>
         <note>Part of the NuGet window's status, after a semicolon: the feeds that did not say which versions are deprecated.</note>
       </trans-unit>
       <trans-unit id="UnableToFetch">
-        <source>Unable to fetch packages: {feeds} {count, plural, one {is invalid} other {are invalid}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Impossibile recuperare i pacchetti: {feeds} {count, plural, one {non è valido} other {non sono validi}}</target>
+        <source>Unable to fetch packages: {feeds} {count, plural, other {did not answer}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Impossibile recuperare i pacchetti: {feeds} {count, plural, one {non ha risposto} other {non hanno risposto}}</target>
         <note>The NuGet window's status where feeds did not answer a search.</note>
-      </trans-unit>
-      <trans-unit id="UnableToFetchWhy">
-        <source>Unable to fetch packages: {feed} is invalid ({why})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Impossibile recuperare i pacchetti: {feed} non è valido ({why})</target>
-        <note>The NuGet window's status where one feed did not answer a search, and why.</note>
       </trans-unit>
       <trans-unit id="NothingFound">
         <source>Nothing found</source>

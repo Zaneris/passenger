@@ -2084,6 +2084,11 @@ Hold {key} to select multiple filters</source>
         <target state="translated" state-qualifier="leveraged-mt">फ़ीड पर कोई पैकेज खोज से मेल नहीं खाता</target>
         <note>The NuGet window's words while a search found nothing.</note>
       </trans-unit>
+      <trans-unit id="NoFeedAnswered">
+        <source>No feed answered the search</source>
+        <target state="translated" state-qualifier="leveraged-mt">किसी फ़ीड ने खोज का उत्तर नहीं दिया</target>
+        <note>The NuGet window's words while every feed a search asked failed to answer it.</note>
+      </trans-unit>
       <trans-unit id="NoPackagesInstalled">
         <source>No packages installed: search the feeds to add one</source>
         <target state="translated" state-qualifier="leveraged-mt">कोई पैकेज इंस्टॉल नहीं: जोड़ने के लिए फ़ीड खोजें</target>
@@ -2120,14 +2125,9 @@ Hold {key} to select multiple filters</source>
         <note>Part of the NuGet window's status, after a semicolon: the feeds that did not say which versions are deprecated.</note>
       </trans-unit>
       <trans-unit id="UnableToFetch">
-        <source>Unable to fetch packages: {feeds} {count, plural, one {is invalid} other {are invalid}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">पैकेज नहीं लाए जा सके: {feeds} {count, plural, one {अमान्य है} other {अमान्य हैं}}</target>
+        <source>Unable to fetch packages: {feeds} {count, plural, other {did not answer}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">पैकेज नहीं लाए जा सके: {feeds} ने {count, plural, one {उत्तर नहीं दिया} other {उत्तर नहीं दिया}}</target>
         <note>The NuGet window's status where feeds did not answer a search.</note>
-      </trans-unit>
-      <trans-unit id="UnableToFetchWhy">
-        <source>Unable to fetch packages: {feed} is invalid ({why})</source>
-        <target state="translated" state-qualifier="leveraged-mt">पैकेज नहीं लाए जा सके: {feed} अमान्य है ({why})</target>
-        <note>The NuGet window's status where one feed did not answer a search, and why.</note>
       </trans-unit>
       <trans-unit id="NothingFound">
         <source>Nothing found</source>

@@ -102,6 +102,9 @@ public sealed partial class NuGetView : DockPanel
 
     /// <summary>What the list says while it has no rows: none installed, none found, none left by the filters.</summary>
     private readonly EmptyState listEmpty = new() { IsVisible = false };
+
+    /// <summary>Whether the search listed was answered by none of the feeds it asked, each failing.</summary>
+    private bool noneAnswered;
     private readonly TextBox log;
     private readonly TextBlock status;
     private readonly Debounce typing;
@@ -537,6 +540,7 @@ public sealed partial class NuGetView : DockPanel
         try
         {
             IReadOnlyList<PackageRow> found;
+            bool unanswered = false;
             if (Query.Trim().Length == 0)
             {
                 IEnumerable<PackageRow> referenced = installed.Select(p => new PackageRow(p.Key,
@@ -556,6 +560,7 @@ public sealed partial class NuGetView : DockPanel
                 found = [.. answer.Packages.Select(h => Brought(new PackageRow(h.Id, h.Version, h.Description, h.Authors, h.Downloads,
                     installed.TryGetValue(h.Id, out Dictionary<string, IReadOnlyList<InstalledVersion>>? have) ? have : new Dictionary<string, IReadOnlyList<InstalledVersion>>())
                 { Feeds = h.Feeds, HeldBack = h.HeldBack }, transitive))];
+                unanswered = answer.Packages.Count == 0 && answer.Failed.Count > 0 && (feed is not FeedSet asked || answer.Failed.Count >= asked.Feeds.Count);
                 Tell(Said(answer, feed), answer.Failed.Count > 0 ? answer.Failed.Select(f => ToolWindowWords.FeedProblem(Words.Verbatim(f.Feed), f.Problem)).Aggregate(Clauses.Below) : null);
             }
             if (cancel.IsCancellationRequested)
@@ -569,6 +574,7 @@ public sealed partial class NuGetView : DockPanel
             {
                 Tell(Counted(found, audited));
             }
+            noneAnswered = unanswered;
             List(found, chosen);
             Task deprecating = DeprecatedAsync(found, cancel);
             if (auditing is { IsCompleted: false })
@@ -590,17 +596,25 @@ public sealed partial class NuGetView : DockPanel
         }
     }
 
+    /// <summary>What the list says while it shows no row, as its rows, its tab, the Updates tab's check and the search now
+    /// stand: none left by the filters, none an update or found, every feed failing, or none installed.</summary>
+    private void SayEmpty()
+    {
+        listEmpty.Say(all.Count > 0 ? ToolWindowWords.NoPackagesMatchFilters
+            : showsUpdates ? (checkingUpdates ? ToolWindowWords.CheckingForUpdates : updateRows.Count > 0 ? ToolWindowWords.NoUpdateMatches
+                : updatesChecked.Packages == 0 ? ToolWindowWords.NoPackagesInstalled : updatesChecked.Incomplete ? ToolWindowWords.NoUpdatesFound : ToolWindowWords.EveryPackageUpToDate)
+            : Query.Trim().Length > 0 ? noneAnswered ? ToolWindowWords.NoFeedAnswered : ToolWindowWords.NoPackageMatches
+            : ToolWindowWords.NoPackagesInstalled);
+        listEmpty.IsVisible = rows.Count == 0;
+    }
+
     /// <summary>Shows rows as the filters leave them, the package chosen before chosen again, else the first.</summary>
     private void List(IReadOnlyList<PackageRow> listed, string? chosen)
     {
         all = listed;
         rows = Filtered(listed);
         list.ItemsSource = rows;
-        listEmpty.Say(listed.Count > 0 ? ToolWindowWords.NoPackagesMatchFilters
-            : showsUpdates ? (checkingUpdates ? ToolWindowWords.CheckingForUpdates : updateRows.Count > 0 ? ToolWindowWords.NoUpdateMatches : ToolWindowWords.EveryPackageUpToDate)
-            : Query.Trim().Length > 0 ? ToolWindowWords.NoPackageMatches
-            : ToolWindowWords.NoPackagesInstalled);
-        listEmpty.IsVisible = rows.Count == 0;
+        SayEmpty();
         if (chosen is not null && rows.FirstOrDefault(r => r.Id.Equals(chosen, StringComparison.OrdinalIgnoreCase)) is { } again)
         {
             list.SelectedIndex = IndexOf(again);
@@ -743,7 +757,7 @@ public sealed partial class NuGetView : DockPanel
         List<Words> said = [];
         if (answer.Failed is [{ } one])
         {
-            said.Add(ToolWindowWords.UnableToFetchWhy(Words.Verbatim(one.Feed), one.Problem));
+            said.Add(ToolWindowWords.FeedNotAnswered(Words.Verbatim(one.Feed), one.Problem));
         }
         else if (answer.Failed.Count > 0)
         {

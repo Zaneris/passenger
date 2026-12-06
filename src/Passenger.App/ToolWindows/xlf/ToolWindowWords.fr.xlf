@@ -2084,6 +2084,11 @@ Maintenez {key} pour sélectionner plusieurs filtres</target>
         <target state="translated" state-qualifier="leveraged-mt">Aucun package des flux ne correspond à la recherche</target>
         <note>The NuGet window's words while a search found nothing.</note>
       </trans-unit>
+      <trans-unit id="NoFeedAnswered">
+        <source>No feed answered the search</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aucun flux n’a répondu à la recherche</target>
+        <note>The NuGet window's words while every feed a search asked failed to answer it.</note>
+      </trans-unit>
       <trans-unit id="NoPackagesInstalled">
         <source>No packages installed: search the feeds to add one</source>
         <target state="translated" state-qualifier="leveraged-mt">Aucun package installé : recherchez dans les flux pour en ajouter un</target>
@@ -2120,14 +2125,9 @@ Maintenez {key} pour sélectionner plusieurs filtres</target>
         <note>Part of the NuGet window's status, after a semicolon: the feeds that did not say which versions are deprecated.</note>
       </trans-unit>
       <trans-unit id="UnableToFetch">
-        <source>Unable to fetch packages: {feeds} {count, plural, one {is invalid} other {are invalid}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Impossible de récupérer les packages : {feeds} {count, plural, one {n’est pas valide} many {ne sont pas valides} other {ne sont pas valides}}</target>
+        <source>Unable to fetch packages: {feeds} {count, plural, other {did not answer}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Impossible de récupérer les packages : {feeds} {count, plural, one {n’a pas répondu} many {n’ont pas répondu} other {n’ont pas répondu}}</target>
         <note>The NuGet window's status where feeds did not answer a search.</note>
-      </trans-unit>
-      <trans-unit id="UnableToFetchWhy">
-        <source>Unable to fetch packages: {feed} is invalid ({why})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Impossible de récupérer les packages : {feed} n’est pas valide ({why})</target>
-        <note>The NuGet window's status where one feed did not answer a search, and why.</note>
       </trans-unit>
       <trans-unit id="NothingFound">
         <source>Nothing found</source>

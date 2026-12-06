@@ -15,6 +15,10 @@ public sealed partial class NuGetView
     private bool updatingMany;
     private IReadOnlyList<PackageRow> updateRows = [];
 
+    /// <summary>What the Updates tab's last check came to: how many packages it asked of, and whether a feed or package
+    /// left it incomplete, so its empty list never says every package is current where none is, or that is unknown.</summary>
+    private (int Packages, bool Incomplete) updatesChecked;
+
     public bool ShowsUpdates => showsUpdates;
 
     public bool CanUpdateAll => showsUpdates && !checkingUpdates && !updatingMany && !model.IsBusy && ToUpdate.Count > 0;
@@ -139,6 +143,7 @@ public sealed partial class NuGetView
             int fixes = await FixesAsync(found, installed, transitive, known, feed, preview, problems, cancel.Token);
             cancel.Token.ThrowIfCancellationRequested();
             updateRows = Marked([.. found.OrderBy(r => r.Id, StringComparer.OrdinalIgnoreCase)], known);
+            updatesChecked = (installed.Count, problems.Count > 0);
             FilterUpdates(chosen);
             Words? result = problems.Count == 0 && updates == 0 && fixes == 0 ? ToolWindowWords.NoUpdatesFound
                 : ((Words?[])[updates > 0 || fixes == 0 ? ToolWindowWords.UpdatesFound(updates) : null, fixes > 0 ? ToolWindowWords.FixesFound(fixes) : null])
@@ -159,6 +164,7 @@ public sealed partial class NuGetView
             if (asking == cancel)
             {
                 checkingUpdates = false;
+                SayEmpty();
                 EnableActions();
             }
         }
