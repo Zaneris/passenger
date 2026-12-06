@@ -5190,6 +5190,22 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.Matches(mutedThenStep, "        TextBlock detail = MutedText.Of(string.Empty);\n        detail.Margin = new Thickness(Gaps.Normal, 0, 0, 0);");
     }
 
+    /// <summary>Every tree of code measured by project, namespace, type and member (its rows badged by their kind, its number
+    /// columns sorted by their titles) lists through MeasuredTree, so its filter, order and open rows read the same in Coverage
+    /// as in Code Metrics: such a tree listing its rows itself fails here, naming its file.</summary>
+    [Fact]
+    public void Every_tree_of_measured_code_lists_through_the_measured_tree()
+    {
+        (string Path, string Text)[] measured = [.. UiFiles().Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal)
+            && f.Text.Contains("KindBadges.Of(", StringComparison.Ordinal) && f.Text.Contains("ColumnTitles.OfNumbers(", StringComparison.Ordinal)
+            && f.Text.Contains(".Sorting(", StringComparison.Ordinal))];
+        string[] own = [.. measured.Where(f => !f.Text.Contains("new MeasuredTree<", StringComparison.Ordinal)).Select(f => f.Path)];
+        Assert.True(own.Length == 0, $"{own.Length} trees of measured code list their rows themselves, so their filter, order and open rows may read "
+            + $"otherwise than Coverage's and Code Metrics': list each through MeasuredTree:\n{string.Join("\n", own)}");
+        Assert.Contains(measured, f => f.Path.EndsWith("/ToolWindows/CoverageView.cs", StringComparison.Ordinal));
+        Assert.Contains(measured, f => f.Path.EndsWith("/ToolWindows/CodeMetricsView.cs", StringComparison.Ordinal));
+    }
+
     /// <summary>Every list of code symbols marks each with its kind's badge one way (SymbolBadge shown by KindBadges, or the
     /// symbol popups' own row Structure lists by), so a type reads as a type in Coverage, Code Metrics, the dependency map
     /// and Hierarchy as it does in Structure and Go to Symbol: such a list without it fails here, naming the list.</summary>
