@@ -61,7 +61,7 @@ public partial class MainWindow
             peer.Debugs = debug;
             peer.Builds = chosen.BuildBeforeLaunch;
             peer.PlayAsked = true;
-            if (await peer.AskAsync("play", new JsonObject { ["scene"] = scene ?? string.Empty }, Waits.Of(PlayTaken), cancel) is null)
+            if (await peer.AskAsync("play", new JsonObject { ["scene"] = scene ?? string.Empty }, PlayTaken, cancel) is null)
             {
                 peer.Debugs = null;
                 peer.Builds = null;
@@ -129,7 +129,7 @@ public partial class MainWindow
         {
             peer.PlayAsked = false;
             peer.PlaysForPassenger = false;
-            stopping.Add(peer.AskAsync("stop", [], Waits.Of(PlayTaken)));
+            stopping.Add(peer.AskAsync("stop", [], PlayTaken));
         }
         foreach (string folder in idePlays.ToList())
         {

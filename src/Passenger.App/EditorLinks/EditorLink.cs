@@ -422,7 +422,8 @@ internal class EditorPeer : IDisposable
         }
     }
 
-    /// <summary>Asks the editor: its answer's result, or null where it refused, went, or did not answer within the limit.</summary>
+    /// <summary>Asks the editor: its answer's result, or null where it refused, went, or did not answer within the limit, a
+    /// developer machine's, which the link makes as much longer as the machine's waits are (<see cref="Waits.Of"/>).</summary>
     public async Task<JsonElement?> AskAsync(string method, JsonObject parameters, TimeSpan limit, CancellationToken cancel = default) =>
         await ExchangeAsync(method, parameters, limit, cancel) is { } got && JsonMembers.Object(got, "result") is { } result ? result : null;
 
@@ -431,7 +432,7 @@ internal class EditorPeer : IDisposable
     public async Task<JsonElement> RequestAsync(string method, JsonObject parameters, TimeSpan limit, CancellationToken cancel = default)
     {
         JsonElement got = await ExchangeAsync(method, parameters, limit, cancel)
-            ?? throw new EditorUnanswered(words.Unanswered(Durations.Words(limit)));
+            ?? throw new EditorUnanswered(words.Unanswered(Durations.Words(Waits.Of(limit))));
         return JsonMembers.Object(got, "result") ?? throw new EditorRefused(JsonMembers.Text(got, "error") is { } error ? Core.Words.Verbatim(error) : words.RefusedUnsaid);
     }
 
@@ -448,7 +449,7 @@ internal class EditorPeer : IDisposable
         await SendAsync(new JsonObject { ["id"] = id, ["method"] = method, ["params"] = parameters });
         try
         {
-            return await answer.Task.WaitAsync(limit, cancel);
+            return await answer.Task.WaitAsync(Waits.Of(limit), cancel);
         }
         catch (TimeoutException)
         {

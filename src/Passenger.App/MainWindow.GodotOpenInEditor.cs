@@ -63,7 +63,7 @@ public partial class MainWindow
             editor.SelectionAsked = (scene, node);
             try
             {
-                await editor.RequestAsync("scene_select", new JsonObject { ["scene"] = scene, ["node"] = node, ["front"] = !AgentAsks.Beside }, Waits.Of(TimeSpan.FromSeconds(30)));
+                await editor.RequestAsync("scene_select", new JsonObject { ["scene"] = scene, ["node"] = node, ["front"] = !AgentAsks.Beside }, TimeSpan.FromSeconds(30));
             }
             catch (Exception refused) when (refused is EditorRefused or TimeoutException)
             {
@@ -156,6 +156,6 @@ public partial class MainWindow
         }
         selectOnConnect = null;
         editor.SelectionAsked = (scene, node);
-        IdeErrors.Observe(editor.AskAsync("scene_select", new JsonObject { ["scene"] = scene, ["node"] = node, ["front"] = true }, Waits.Of(TimeSpan.FromSeconds(30))));
+        IdeErrors.Observe(editor.AskAsync("scene_select", new JsonObject { ["scene"] = scene, ["node"] = node, ["front"] = true }, TimeSpan.FromSeconds(30)));
     }
 }

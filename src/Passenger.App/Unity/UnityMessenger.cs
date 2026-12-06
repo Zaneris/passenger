@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
+using Passenger.Core;
 
 namespace Passenger.App.Unity;
 
@@ -22,12 +23,13 @@ public sealed class UnityMessenger : IDisposable
         await socket.SendAsync(UnityEditorMessages.Written(message), editor, cancel).ConfigureAwait(false);
 
     /// <summary>Sends a message and waits for the editor's answer of the kind given, passing over others; null where none
-    /// comes within <paramref name="limit"/> or nothing listens (an editor whose External Script Editor is not Visual
-    /// Studio's, whose package's messenger is then off).</summary>
+    /// comes within <paramref name="limit"/>, a developer machine's made as much longer as the machine's waits are
+    /// (<see cref="Waits.Of"/>), or nothing listens (an editor whose External Script Editor is not Visual Studio's, whose
+    /// package's messenger is then off).</summary>
     public async Task<UnityMessage?> AskAsync(UnityMessage message, UnityMessageType answer, TimeSpan limit, CancellationToken cancel)
     {
         using CancellationTokenSource within = CancellationTokenSource.CreateLinkedTokenSource(cancel);
-        within.CancelAfter(limit);
+        within.CancelAfter(Waits.Of(limit));
         try
         {
             await SendAsync(message, within.Token).ConfigureAwait(false);

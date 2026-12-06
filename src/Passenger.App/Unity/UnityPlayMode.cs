@@ -328,8 +328,8 @@ internal sealed class UnityPlayMode : ILiveGame, ILiveTreeValues, Godot.IGodotVa
     private static long IdOf(JsonElement node) =>
         ulong.TryParse(JsonMembers.Text(node, "id"), NumberStyles.None, CultureInfo.InvariantCulture, out ulong id) ? unchecked((long)id) : 0;
 
-    /// <summary>How long input given over the game's frames (click, key, type, scroll) is waited for.</summary>
-    internal static TimeSpan InputLimit => Waits.Of(TimeSpan.FromSeconds(40));
+    /// <summary>How long input given over the game's frames (click, key, type, scroll) is waited for on a developer's machine.</summary>
+    internal static readonly TimeSpan InputLimit = TimeSpan.FromSeconds(40);
 
     /// <summary>Input given the game through the package's Input System (click, key, type, scroll): what it came to, once the
     /// game has read it.</summary>
