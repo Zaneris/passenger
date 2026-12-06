@@ -347,6 +347,11 @@
         <target state="translated" state-qualifier="leveraged-mt">连续测试：{tally}</target>
         <note>What a continuous testing round came to: {tally} is a run's tally, as Tests passed: 5, failed: 1 of 6 in 339 ms.</note>
       </trans-unit>
+      <trans-unit id="BuildRunning">
+        <source>a build is running</source>
+        <target state="translated" state-qualifier="leveraged-mt">生成正在进行</target>
+        <note>Why continuous testing waits, said after "Continuous testing waits:".</note>
+      </trans-unit>
       <trans-unit id="TestsRunning">
         <source>the tests are running</source>
         <target state="translated" state-qualifier="leveraged-mt">测试正在运行</target>

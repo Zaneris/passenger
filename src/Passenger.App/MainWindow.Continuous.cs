@@ -96,7 +96,7 @@ public partial class MainWindow
 
     /// <summary>Why the person's work has the machine now, which continuous testing waits out; null while it is free.</summary>
     private Words? MachineTaken(ProjectSession of) =>
-        IsBuilding ? Refusals.Building
+        IsBuilding ? TestingWords.BuildRunning
         : of.Tests.IsBusy ? TestingWords.TestsRunning
         : of.Debug.IsDebugging ? TestingWords.ProgramDebugged
         : of.Profiled is not null || of.ProfileStarting is not null ? TestingWords.ProgramProfiled

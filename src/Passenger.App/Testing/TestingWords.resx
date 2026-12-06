@@ -288,6 +288,10 @@
     <value>Testing continuously: {tally}</value>
     <comment>What a continuous testing round came to: {tally} is a run's tally, as Tests passed: 5, failed: 1 of 6 in 339 ms.</comment>
   </data>
+  <data name="BuildRunning" xml:space="preserve">
+    <value>a build is running</value>
+    <comment>Why continuous testing waits, said after "Continuous testing waits:".</comment>
+  </data>
   <data name="TestsRunning" xml:space="preserve">
     <value>the tests are running</value>
     <comment>Why continuous testing waits, said after "Continuous testing waits:".</comment>
