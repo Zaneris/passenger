@@ -2160,6 +2160,22 @@ Click to compare {branch} with {upstream} in the Git window</value>
     <value>Reading the branches and worktrees…</value>
     <comment>New Worktree's work while it reads the repository's branches and worktrees.</comment>
   </data>
+  <data name="ReadingWorktrees" xml:space="preserve">
+    <value>Reading the worktrees…</value>
+    <comment>Open Worktree's work while it reads the repository's worktrees.</comment>
+  </data>
+  <data name="WorktreesTitle" xml:space="preserve">
+    <value>Open Worktree</value>
+    <comment>The title of Open Worktree's list, the repository's worktrees to open one from.</comment>
+  </data>
+  <data name="SearchWorktrees" xml:space="preserve">
+    <value>Search for worktrees</value>
+    <comment>The search field of Open Worktree's list.</comment>
+  </data>
+  <data name="NoWorktreeMatches" xml:space="preserve">
+    <value>No worktree matches</value>
+    <comment>Open Worktree's list when nothing matches its search.</comment>
+  </data>
   <data name="RemoveWorktreeTitle" xml:space="preserve">
     <value>Remove Worktree</value>
     <comment>The title of Remove Worktree's question.</comment>

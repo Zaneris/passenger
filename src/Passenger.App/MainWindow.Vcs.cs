@@ -1017,6 +1017,7 @@ public partial class MainWindow
         Add(AppActions.NewTag, ActionTitles.NewTag, context => IdeErrors.Observe(ShowNewTagAsync(
             (context.Focused as Visual)?.FindAncestorOfType<ToolWindows.GitLogView>(includeSelf: true)?.Selected?.Hash ?? "HEAD")), new("Git", 0, 10));
         Add(AppActions.NewWorktree, ActionTitles.NewWorktree, _ => IdeErrors.Observe(ShowNewWorktreeAsync(null)), new("Git", 0, 11), whyNot: () => session.Vcs.WhyNotNewWorktree);
+        Add(AppActions.Worktrees, ActionTitles.Worktrees, _ => IdeErrors.Observe(ShowWorktreesAsync()), new("Git", 0, 12));
         AddRemoteActions();
         Add(AppActions.Stash, ActionTitles.Stash, _ => ShowStash(), new("Git", 1, 0), whyNot: () => session.Vcs.WhyNotStash);
         Add(AppActions.Unstash, ActionTitles.Unstash, context => IdeErrors.Observe(ShowUnstashAsync()), new("Git", 1, 1));

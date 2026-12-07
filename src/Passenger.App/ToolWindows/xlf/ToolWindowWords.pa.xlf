@@ -1767,10 +1767,10 @@
         <target state="translated" state-qualifier="leveraged-mt">ਨਵੀਂ ਵਿੰਡੋ ਵਿੱਚ ਖੋਲ੍ਹੋ</target>
         <note>A working tree's menu item: it opened in a window of its own.</note>
       </trans-unit>
-      <trans-unit id="OpenInThisWindow">
-        <source>Open in This Window</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਵਿੰਡੋ ਵਿੱਚ ਖੋਲ੍ਹੋ</target>
-        <note>A working tree's menu item: it opened in this window, in place of the folder open.</note>
+      <trans-unit id="OpenWorktree">
+        <source>Open</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਖੋਲ੍ਹੋ</target>
+        <note>A working tree's menu item: it opened showing what this window shows of the repository, where Open project in says.</note>
       </trans-unit>
       <trans-unit id="RemoveWorktree">
         <source>Remove Worktree…</source>

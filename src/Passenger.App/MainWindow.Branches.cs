@@ -32,7 +32,7 @@ public partial class MainWindow
         panel.PushTagRequested += (_, tag) => IdeErrors.Observe(PushTagAsync(tag));
         panel.DeleteRemoteTagRequested += (_, tag) => IdeErrors.Observe(DeleteRemoteTagAsync(tag));
         panel.NewWorktreeRequested += (_, branch) => IdeErrors.Observe(ShowNewWorktreeAsync(branch));
-        panel.OpenWorktreeRequested += (_, asked) => OpenWorktree(asked.Worktree, asked.NewWindow);
+        panel.OpenWorktreeRequested += (_, asked) => OpenWorktree(asked.Worktree.Folder, asked.NewWindow);
         panel.RemoveWorktreeRequested += (_, worktree) => IdeErrors.Observe(RemoveWorktreeAsync(worktree));
         panel.WhyNotRemoveWorktree = WhyNotRemoveWorktree;
         panel.PushToRequested += (_, branch) => IdeErrors.Observe(ShowPushAsync(branch, elsewhere: true));

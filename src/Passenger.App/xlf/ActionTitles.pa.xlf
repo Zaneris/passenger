@@ -2762,6 +2762,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਨਵਾਂ worktree…</target>
         <note>The title of the action app.vcs.newWorktree, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="Worktrees">
+        <source>Open Worktree…</source>
+        <target state="translated" state-qualifier="leveraged-mt">worktree ਖੋਲ੍ਹੋ…</target>
+        <note>The title of the action app.vcs.worktrees, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
       <trans-unit id="ManageRemotes">
         <source>Manage Remotes…</source>
         <target state="translated" state-qualifier="leveraged-mt">ਰਿਮੋਟ ਪ੍ਰਬੰਧਿਤ ਕਰੋ…</target>

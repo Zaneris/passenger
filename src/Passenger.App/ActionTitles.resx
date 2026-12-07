@@ -2220,6 +2220,10 @@
     <value>New Worktree…</value>
     <comment>The title of the action app.vcs.newWorktree, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="Worktrees" xml:space="preserve">
+    <value>Open Worktree…</value>
+    <comment>The title of the action app.vcs.worktrees, as the menus, Find Action and its tips show it.</comment>
+  </data>
   <data name="ManageRemotes" xml:space="preserve">
     <value>Manage Remotes…</value>
     <comment>The title of the action app.vcs.manageRemotes, as the menus, Find Action and its tips show it.</comment>

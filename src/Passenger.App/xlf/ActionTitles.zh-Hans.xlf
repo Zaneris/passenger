@@ -2762,6 +2762,11 @@
         <target state="translated" state-qualifier="leveraged-mt">新建工作树…</target>
         <note>The title of the action app.vcs.newWorktree, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="Worktrees">
+        <source>Open Worktree…</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开工作树…</target>
+        <note>The title of the action app.vcs.worktrees, as the menus, Find Action and its tips show it.</note>
+      </trans-unit>
       <trans-unit id="ManageRemotes">
         <source>Manage Remotes…</source>
         <target state="translated" state-qualifier="leveraged-mt">管理远程…</target>

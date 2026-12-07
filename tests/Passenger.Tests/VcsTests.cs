@@ -127,7 +127,8 @@ public sealed partial class VcsTests : IDisposable
     /// <summary>The log and annotations as one flow, each step in an instance of its own: annotations in a SHA-256
     /// repository, the Commit and Log menus ignoring a file, cherry-picking only what the branch lacks, reverting a commit
     /// and branching from one, a commit's file jumping to its source, a commit made elsewhere reaching the log, an
-    /// interactive rebase as previewed, a tag made, signed, pushed, moved and deleted, a worktree's life, and a submodule's move.</summary>
+    /// interactive rebase as previewed, a tag made, signed, pushed, moved and deleted, a worktree's life, one chosen in
+    /// Open Worktree or the branches panel opened as this window's folder or solution is, and a submodule's move.</summary>
     [AvaloniaFact]
     public void The_log_follows_commits_made_anywhere_and_its_menus_act_on_the_commit_or_file_chosen()
     {
@@ -139,6 +140,8 @@ public sealed partial class VcsTests : IDisposable
         Flow.StepApart<VcsTests>("an interactive rebase stops for conflicts and at an edit and goes on by skip commit and continue rebase", t => t.An_interactive_rebase_stops_for_conflicts_and_at_an_edit_and_goes_on_by_skip_commit_and_continue_rebase());
         Flow.StepApart<VcsTests>("a tag made from the log annotated and signed is pushed moved and deleted here and on the remote as its preview said", t => t.A_tag_made_from_the_log_annotated_and_signed_is_pushed_moved_and_deleted_here_and_on_the_remote_as_its_preview_said());
         Flow.StepApart<VcsTests>("a worktree made from a branchs menu opens in its own window is committed from and removed once asked", t => t.A_worktree_made_from_a_branchs_menu_opens_in_its_own_window_is_committed_from_and_removed_once_asked());
+        Flow.StepApart<VcsTests>("a worktree chosen in Open Worktree or the branches panel opens showing what this window shows of the repository (false)", t => t.A_worktree_chosen_in_Open_Worktree_or_the_branches_panel_opens_showing_what_this_window_shows_of_the_repository(false));
+        Flow.StepApart<VcsTests>("a worktree chosen in Open Worktree or the branches panel opens showing what this window shows of the repository (true)", t => t.A_worktree_chosen_in_Open_Worktree_or_the_branches_panel_opens_showing_what_this_window_shows_of_the_repository(true));
         Flow.StepApart<VcsTests>("a submodules move is told in the commit window and the log its folder marked and update submodules checks out the recorded commit", t => t.A_submodules_move_is_told_in_the_commit_window_and_the_log_its_folder_marked_and_Update_Submodules_checks_out_the_recorded_commit());
     }
 
@@ -2733,6 +2736,100 @@ public sealed partial class VcsTests : IDisposable
         finally
         {
             TestFolders.Delete(beside);
+        }
+    }
+
+    /// <summary>Open Worktree… lists the repository's worktrees by what each has checked out, this window's first with the next
+    /// chosen; either Enter on this window's only closes it, the command key's opens another in a window of its own
+    /// whatever Open project in says, and Enter where that says: its folder for a window on the repository's folder, and
+    /// with <paramref name="solution"/> the solution at the path this window's has below the repository's top; the branches
+    /// panel's Open and Open in New Window open the same, as Enter and the command key's Enter do.</summary>
+    private void A_worktree_chosen_in_Open_Worktree_or_the_branches_panel_opens_showing_what_this_window_shows_of_the_repository(bool solution)
+    {
+        const string Below = "src/backend/App.slnx";
+        TestFolders.Write(folder, Below, "<Solution />\n");
+        Git("add", "-A");
+        Git("commit", "-q", "-m", "Solution");
+        string worktrees = TestFolders.Create("git-worktree-");
+        try
+        {
+            string tree = PathNames.Canonical(Path.Combine(worktrees, "feature"));
+            Git("worktree", "add", "-q", "-b", "feature", tree);
+            string expected = solution ? PathNames.Canonical(Path.Combine(tree, Below)) : tree;
+            MainWindow window = Ui.OpenFolder(solution ? Path.Combine(folder, Below) : folder, languageServer: false);
+            window.ApplySettings(window.Settings with { OpenProjectIn = Passenger.App.Settings.OpenProjectIn.CurrentWindow });
+            Ui.Landed(() => window.Vcs.Branch == "main", "the window's repository read");
+            string? shown = window.Folder;
+            WorktreesPopup Listed()
+            {
+                Assert.True(window.Perform(AppActions.Worktrees), window.Status);
+                Ui.WaitFor(() => window.Popup is WorktreesPopup, () => $"Open Worktree's list: the status bar says \"{window.Status}\"");
+                WorktreesPopup listed = (WorktreesPopup)window.Popup!;
+                Assert.Equal([$"main {Path.GetFileName(PathNames.Canonical(folder))} here", "feature feature"], listed.Rows.Select(r => $"{r.Label} {r.Detail}{(r.Here ? " here" : "")}"));
+                Assert.Equal(["main, this window"], Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(listed).OfType<DockPanel>()
+                    .Select(Avalonia.Automation.AutomationProperties.GetName).Where(name => name is not null));
+                Assert.Equal([IconKeys.Check, null], Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(listed).OfType<DockPanel>()
+                    .Where(row => row.Children is [RowIcon, RowIcon, ..]).Select(row => ((RowIcon)row.Children[0]).DataKey));
+                Assert.True(listed.Selected is { Here: false, Label.Shown: "feature" }, $"The list opens with {listed.Selected?.Label.Shown} chosen, so Enter would not open the next worktree");
+                return listed;
+            }
+            void OpensApart()
+            {
+                Ui.WaitFor(() => PassengerApp.Windows.Any(w => w != window && w.WorkspaceModel is { } open && PathNames.Same(open.OpenedAs, expected)),
+                    () => $"a window of its own on {expected}: the windows have {string.Join(", ", PassengerApp.Windows.Select(w => w.WorkspaceModel?.OpenedAs ?? w.Folder ?? "nothing"))} open");
+                Assert.Null(window.Popup);
+                Assert.Equal(shown, window.Folder);
+                MainWindow other = PassengerApp.Windows.Single(w => w != window);
+                Assert.Equal(solution ? PathNames.Canonical(Path.Combine(tree, "src", "backend")) : tree, other.Folder);
+                other.Close();
+                Ui.Settle();
+            }
+
+            foreach (string enter in (string[])["ENTER", Ui.Command("ENTER")])
+            {
+                Listed();
+                Ui.Press(window, "UP");
+                Ui.Press(window, enter);
+                Assert.Null(window.Popup);
+                Assert.Equal(shown, window.Folder);
+                Assert.Same(window, Assert.Single(PassengerApp.Windows));
+            }
+
+            Listed();
+            Ui.Press(window, Ui.Command("ENTER"));
+            OpensApart();
+
+            window.ApplySettings(window.Settings with { OpenProjectIn = Passenger.App.Settings.OpenProjectIn.NewWindow });
+            WorktreesPopup popup = Listed();
+            window.KeyTextInput("feat");
+            Ui.Settle();
+            Assert.Equal(["feature"], popup.Rows.Select(r => r.Label.Shown));
+            Ui.Press(window, "ENTER");
+            OpensApart();
+
+            window.Perform(AppActions.ShowGit);
+            BranchesPanel panel = window.GitBranches;
+            ListBox rows = Find(panel, panel.Rows);
+            Ui.Landed(() => panel.Rows.Any(r => r.Worktree is { } w && PathNames.Same(PathNames.Canonical(w.Folder), tree)), "the worktree in the branches panel");
+            void ChooseInPanel(string item)
+            {
+                Ui.Click(Ui.Row(rows, panel.Rows.Single(r => r.Worktree is { } w && PathNames.Same(PathNames.Canonical(w.Folder), tree))));
+                Ui.ChooseFromMenu(rows, item);
+            }
+            ChooseInPanel("Open");
+            OpensApart();
+            window.ApplySettings(window.Settings with { OpenProjectIn = Passenger.App.Settings.OpenProjectIn.CurrentWindow });
+            ChooseInPanel("Open in New Window");
+            OpensApart();
+            ChooseInPanel("Open");
+            Ui.WaitFor(() => window.WorkspaceModel is { } open && PathNames.Same(open.OpenedAs, expected),
+                () => $"this window on {expected}, as Open project in says: it has {window.WorkspaceModel?.OpenedAs ?? window.Folder ?? "nothing"} open");
+            Assert.Same(window, Assert.Single(PassengerApp.Windows));
+            window.Close();
+        }
+        finally
+        {
+            TestFolders.Delete(worktrees);
         }
     }
 

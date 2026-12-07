@@ -5,8 +5,8 @@ using Passenger.Vcs;
 namespace Passenger.App;
 
 /// <summary>Git's worktrees, other checkouts of the repository in folders of their own: made in the New Worktree dialog
-/// (the Git menu, or New Worktree from… in a branch's or tag's menu in the Git log's branches), opened in a window of their
-/// own or this one, each trusted as the repository is, and removed once the person agrees, told what is lost.</summary>
+/// (the Git menu, or New Worktree from… in a branch's or tag's menu in the Git log's branches), opened one way wherever
+/// asked (<see cref="OpenWorktree"/>), and removed once the person agrees, told what is lost.</summary>
 public partial class MainWindow
 {
     private WorktreeDialog? worktreeDialog;
@@ -42,20 +42,76 @@ public partial class MainWindow
         {
             return;
         }
-        string made = PathNames.Canonical(choice.Plan.Folder);
-        TrustAsRepository(made);
         if (choice.Open)
         {
-            PassengerApp.OpenProject(made, OpenTarget.NewWindow, this);
+            OpenWorktree(choice.Plan.Folder, newWindow: true);
+        }
+        else
+        {
+            TrustAsRepository(PathNames.Canonical(choice.Plan.Folder));
         }
     }
 
-    /// <summary>A worktree of the branches panel opened, in a window of its own or this one, trusted as the repository is.</summary>
-    public void OpenWorktree(WorktreeInfo worktree, bool newWindow)
+    /// <summary>Open Worktree…: the repository's worktrees to choose from, each by what it has checked out with its folder's
+    /// name beside it, this window's first and marked so; another chosen opens through <see cref="OpenWorktree"/>, in a
+    /// window of its own where asked (<see cref="WorktreesPopup.InNewWindow"/>). Null, said, with no repository or the
+    /// action under way.</summary>
+    public async Task<WorktreesPopup?> ShowWorktreesAsync()
     {
-        string folder = PathNames.Canonical(worktree.Folder);
+        VcsController vcs = session.Vcs;
+        if (vcs.Repository is not { } repository)
+        {
+            status.Text = vcs.NoRepository;
+            return null;
+        }
+        using Working? reading = BeginWork(AppActions.Worktrees, VcsWords.ReadingWorktrees);
+        if (reading is null)
+        {
+            return null;
+        }
+        IReadOnlyList<WorktreeInfo> worktrees = await vcs.WorktreesAsync();
+        if (vcs != session.Vcs)
+        {
+            return null;
+        }
+        WorktreesPopup popup = new([.. worktrees.Where(w => w.Gone is null).Select(w =>
+        {
+            bool here = PathNames.Same(PathNames.Canonical(w.Folder), repository.Root);
+            return new WorktreeRow(
+                w.BranchName is { } branch ? Words.Verbatim(branch)
+                    : w.Head is { } head ? ToolWindows.ToolWindowWords.DetachedAt(Words.Verbatim(GitHashes.Short(head) ?? head)) : ToolWindows.ToolWindowWords.NoCommitYet,
+                Words.Verbatim(w.Name), w, here);
+        })]);
+        popups.Show(popup, chosen =>
+        {
+            if (chosen is { Here: false })
+            {
+                OpenWorktree(chosen.Worktree.Folder, popup.InNewWindow);
+            }
+        });
+        return popup;
+    }
+
+    /// <summary>The one way a worktree opens (Open Worktree…, the branches panel's Open, New Worktree…): showing what this
+    /// window shows of its repository, the solution, project or folder at the same path below the worktree's top where it
+    /// has one, else its folder; trusted as the repository is, and in a window of its own with <paramref name="newWindow"/>,
+    /// else where Open project in says.</summary>
+    public void OpenWorktree(string worktree, bool newWindow)
+    {
+        string folder = PathNames.Canonical(worktree);
         TrustAsRepository(folder);
-        PassengerApp.OpenProject(folder, newWindow ? OpenTarget.NewWindow : OpenTarget.ThisWindow, this);
+        string? same = session.Workspace is { } open && session.Vcs.Repository is { } repository && PathNames.Relative(open.OpenedAs, repository.Root) is { } below
+            ? PathNames.Canonical(Path.Combine(folder, below))
+            : null;
+        string opened = same is not null && (File.Exists(same) || Directory.Exists(same)) ? same : folder;
+        if (newWindow)
+        {
+            PassengerApp.OpenProject(opened, OpenTarget.NewWindow, this);
+        }
+        else
+        {
+            OpenChosen(opened, null);
+        }
     }
 
     /// <summary>Remove Worktree…: once the person agrees, told what goes to the Trash with its folder (its changes no commit

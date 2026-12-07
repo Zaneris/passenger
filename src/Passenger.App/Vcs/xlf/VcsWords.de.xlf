@@ -2699,6 +2699,26 @@ Klicken, um {branch} im Git-Fenster mit {upstream} zu vergleichen</target>
         <target state="translated" state-qualifier="leveraged-mt">Branches und Worktrees werden gelesen…</target>
         <note>New Worktree's work while it reads the repository's branches and worktrees.</note>
       </trans-unit>
+      <trans-unit id="ReadingWorktrees">
+        <source>Reading the worktrees…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Worktrees werden gelesen…</target>
+        <note>Open Worktree's work while it reads the repository's worktrees.</note>
+      </trans-unit>
+      <trans-unit id="WorktreesTitle">
+        <source>Open Worktree</source>
+        <target state="translated" state-qualifier="leveraged-mt">Worktree öffnen</target>
+        <note>The title of Open Worktree's list, the repository's worktrees to open one from.</note>
+      </trans-unit>
+      <trans-unit id="SearchWorktrees">
+        <source>Search for worktrees</source>
+        <target state="translated" state-qualifier="leveraged-mt">Worktrees durchsuchen</target>
+        <note>The search field of Open Worktree's list.</note>
+      </trans-unit>
+      <trans-unit id="NoWorktreeMatches">
+        <source>No worktree matches</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kein passender Worktree</target>
+        <note>Open Worktree's list when nothing matches its search.</note>
+      </trans-unit>
       <trans-unit id="RemoveWorktreeTitle">
         <source>Remove Worktree</source>
         <target state="translated" state-qualifier="leveraged-mt">Worktree entfernen</target>

@@ -245,7 +245,7 @@ public sealed class BranchesPanel : DockPanel
     /// <summary>A working tree to add, its branch the one given where it is free, else a new one made from it.</summary>
     public event EventHandler<BranchInfo>? NewWorktreeRequested;
 
-    /// <summary>A working tree to open, in a window of its own or in this one.</summary>
+    /// <summary>A working tree to open, in a window of its own or where Open project in says.</summary>
     public event EventHandler<(WorktreeInfo Worktree, bool NewWindow)>? OpenWorktreeRequested;
 
     public event EventHandler<WorktreeInfo>? RemoveWorktreeRequested;
@@ -345,16 +345,16 @@ public sealed class BranchesPanel : DockPanel
         return items;
     }
 
-    /// <summary>The menu of a working tree here: open it in a window of its own or this one, or remove it, greyed saying
-    /// why where it cannot be.</summary>
+    /// <summary>The menu of a working tree here: open it where Open project in says or in a window of its own, or remove it,
+    /// greyed saying why where it cannot be.</summary>
     public IReadOnlyList<Control> WorktreeMenu(WorktreeInfo worktree)
     {
         Words? here = IsThisWindows(worktree) ? ToolWindowWords.WorktreeShownHere(worktree.Name) : null;
         Words? gone = worktree.Gone is { } why ? ToolWindowWords.WorktreeGone(worktree.Name, why) : null;
         return
         [
+            ListMenus.Item(ToolWindowWords.OpenWorktree, () => OpenWorktreeRequested?.Invoke(this, (worktree, false)), here ?? gone),
             ListMenus.Item(ToolWindowWords.OpenInNewWindow, () => OpenWorktreeRequested?.Invoke(this, (worktree, true)), here ?? gone),
-            ListMenus.Item(ToolWindowWords.OpenInThisWindow, () => OpenWorktreeRequested?.Invoke(this, (worktree, false)), here ?? gone),
             new Separator(),
             ListMenus.Item(ToolWindowWords.RemoveWorktree, () => RemoveWorktreeRequested?.Invoke(this, worktree), WhyNotRemove(worktree)),
         ];
