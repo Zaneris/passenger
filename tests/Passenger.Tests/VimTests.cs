@@ -684,6 +684,12 @@ public sealed partial class VimTests
         // :m's undo and redo leave the caret where it stood only near the lines Vim's two entries of it put or took, else on a line those entries name.
         Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, ":2,3m0<CR>u"),
         Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, "j:2m4<CR>u<C-r>"),
+        // :m's undo and redo carry ' through Vim's two entries of it, the lines put and those taken, so it goes with a line either takes away.
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 2, 8, ":2,3m0<CR>u``"),
+        Pressing(["one two three", "  four five six", "seven eight", "nine ten"], 2, 8, ":1,2m$<CR>u<C-r>``"),
+        // Lines put over a block whose delete begins where they go take the marks on that line down with it, above or below.
+        Pressing(["one", "ab", "cd"], 1, 1, "yyjma0<C-v>jlP`a"),
+        Pressing(["one", "ab", "cd", "ef"], 1, 1, "yyjjmb0<C-v>klp`b"),
         // ':' from visual mode leaves the caret at the stretch's start: where the cursor went up over whole lines, the cursor; a block's top left.
         Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, "jjVkk:m$<CR>u"),
         Pressing(["one two", "  three four", "five six", "    seven", "eight"], 2, 10, "<C-v>jh:<Esc>"),

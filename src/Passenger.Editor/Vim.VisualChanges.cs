@@ -912,16 +912,9 @@ public sealed partial class Vim
         (int at, string put) = above ? (text.GetLineStart(top), lines)
             : end.BreakLength > 0 ? (end.EndIncludingBreak, lines) : (end.End, eol + lines[..^eol.Length]);
         List<TextEdit> edits = [.. stretches.Where(t => t.End > t.Start).Select(t => new TextEdit(t.Start, t.End - t.Start, string.Empty))];
-        int merged = edits.FindIndex(e => e.Start == at);
-        if (merged >= 0)
-        {
-            edits[merged] = edits[merged] with { Text = put };
-        }
-        else
-        {
-            edits.Add(new TextEdit(at, 0, put));
-            edits.Sort((a, b) => a.Start.CompareTo(b.Start));
-        }
+        // The lines go in ahead of a delete beginning where they do, so the line it cuts goes below them with its marks.
+        int next = edits.FindIndex(e => e.Start >= at);
+        edits.Insert(next < 0 ? edits.Count : next, new TextEdit(at, 0, put));
         TextSnapshot after = text.Apply(edits);
         int first = after.GetLineFromOffset(Math.Min(TextEditing.MapOffset(at, edits, false) + (above || end.BreakLength > 0 ? 0 : eol.Length), after.Length));
         // [ and . at the first line put, ] at the last one's last character.

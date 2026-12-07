@@ -810,9 +810,11 @@ public sealed partial class Vim
         TextSnapshot after = text.Apply(edits);
         LineSpan moving = text.GetLine(first);
         // Vim's undo keeps none of the lines about a copy's; a move's as a put of the lines and a delete, its marks by the entry it took last.
+        int left = below < first ? first + count : first;
+        (int, int, int, int)[] entries = [(below + 1, below + count, below + 1, below), (left, left - 1, left, left + count - 1)];
         undoLines = !move ? new UndoLines(put.Below + 1, put.Below)
-            : below >= end ? new UndoLines(first, below) { UndoPast = 1, UndoDot = UndoDot.Last }
-            : new UndoLines(below + 1, end) { RedoPast = 1, RedoDot = UndoDot.Last };
+            : below >= end ? new UndoLines(first, below) { UndoPast = 1, UndoDot = UndoDot.Last, Entries = entries }
+            : new UndoLines(below + 1, end) { RedoPast = 1, RedoDot = UndoDot.Last, Entries = entries };
         // [ and ] at the lines put, . there too for a copy, for a move where the lines went from where that is above.
         LandAt('[', landed - count + 1, 0);
         LandAt(']', landed, 0);

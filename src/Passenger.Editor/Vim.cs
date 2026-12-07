@@ -1005,7 +1005,7 @@ public sealed partial class Vim(VimRegisters registers)
             {
                 kept.Redone = [.. marks.Where(mark => mark.Key is >= 'a' and <= 'z' && mark.Value is not null).Select(mark => (mark.Key, mark.Value!.Value.Line, mark.Value!.Value.Column))];
             }
-            List<(int First, int Last, int WasFirst, int WasLast)> lines = [.. EditLines(step, step.After, belowAnyLine: true)];
+            List<List<(int First, int Last, int WasFirst, int WasLast)>> passes = Passes(step, redo);
             int lastLine = VimMotions.LastLine(step.After, breakEnds);
             foreach (char name in marks.Keys.ToList())
             {
@@ -1019,11 +1019,11 @@ public sealed partial class Vim(VimRegisters registers)
                     marks.Remove(name);
                     continue;
                 }
-                (int line, bool gone) = LineAfter(lines, place.Line);
+                (int line, bool gone) = Carried(passes, place.Line);
                 marks[name] = !gone || name is >= 'A' and <= 'Z' ? (line, place.Column) : null;
             }
             (int Line, int Column) now = MarkPlace(step.After, ' ', i == steps.Count - 1 ? caret : step.CaretAfter ?? caret) is var (_, l, c) ? (l, c) : default;
-            (int carried, bool caretGone) = LineAfter(lines, caretLine);
+            (int carried, bool caretGone) = Carried(passes, caretLine);
             bool jumpSet = marks.TryGetValue('\'', out (int, int)? jump) && jump is not null;
             if (caretGone ? !jumpSet : !((carried, caretColumn) == now && jumpSet))
             {
@@ -1078,6 +1078,26 @@ public sealed partial class Vim(VimRegisters registers)
         }
     }
 
+    /// <summary>What carries the marks through a step of the host's undo or redo: Vim's own entries of its change where Vim
+    /// mode kept them (<see cref="UndoLines.Entries"/>), each a pass, an undo taking back the last first; else its edits.</summary>
+    private static List<List<(int First, int Last, int WasFirst, int WasLast)>> Passes(VimHostChange step, bool redo) =>
+        step.Step is { } made && StepLines.TryGetValue(made, out UndoLines? kept) && kept.Entries is { } entries
+            ? redo ? [.. entries.Select(entry => new List<(int, int, int, int)> { entry })]
+                : [.. entries.Reverse().Select(entry => new List<(int, int, int, int)> { (entry.WasFirst, entry.WasLast, entry.First, entry.Last) })]
+            : [[.. EditLines(step, step.After, belowAnyLine: true)]];
+
+    /// <summary>Where a line stands after <paramref name="passes"/> in turn (<see cref="LineAfter"/>), gone where any took it.</summary>
+    private static (int Line, bool Gone) Carried(List<List<(int First, int Last, int WasFirst, int WasLast)>> passes, int line)
+    {
+        bool gone = false;
+        foreach (List<(int First, int Last, int WasFirst, int WasLast)> pass in passes)
+        {
+            (line, bool taken) = LineAfter(pass, line);
+            gone |= taken;
+        }
+        return (line, gone);
+    }
+
     /// <summary>Where a line of a change's text before it stands after it (<paramref name="lines"/>, <see cref="EditLines"/>):
     /// carried past the edits before it, on its place in an edit keeping as many lines; or gone, in an edit putting a
     /// different number of lines in place of its own, at that place's first line.</summary>
@@ -1105,6 +1125,11 @@ public sealed partial class Vim(VimRegisters registers)
     /// they leave . (<see cref="UndoDot"/>).</summary>
     private sealed record UndoLines(int First, int Last)
     {
+        /// <summary>Vim's entries of the change in the order it made them, each the lines it put in place of others as the
+        /// text then stood, as <see cref="EditLines"/> gives them, which carry the marks through its undo and redo; null
+        /// where the host's edits carry them as Vim's entries do.</summary>
+        public IReadOnlyList<(int First, int Last, int WasFirst, int WasLast)>? Entries { get; init; }
+
         public int UndoPast { get; init; }
 
         public UndoDot UndoDot { get; init; }
