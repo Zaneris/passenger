@@ -1877,6 +1877,10 @@ The databases its files name</value>
     <value>The folders agents join unasked are the person's to change, by the window's question and in Settings, never an agent's</value>
     <comment>An agent's settings_set of the folders agents join without asking the person.</comment>
   </data>
+  <data name="UpdateChecksAreThePersons" xml:space="preserve">
+    <value>Check for updates is the person's to change in Settings, never an agent's: turned off, Passenger hears of no newer release, a security release included</value>
+    <comment>An agent's settings_set of Check for Updates, which decides whether Passenger asks for its newer releases and downloads them.</comment>
+  </data>
   <data name="SettingNamesProgram" xml:space="preserve">
     <value>{setting} names a program Passenger runs, or code it loads: the person sets it in Settings, never an agent</value>
     <comment>An agent's settings_set of a setting ({setting}, as settings.json names it) naming a program Passenger runs or a package of code it loads.</comment>

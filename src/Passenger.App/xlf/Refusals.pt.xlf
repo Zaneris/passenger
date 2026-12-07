@@ -2342,6 +2342,11 @@ Os bancos de dados que os arquivos dela indicam</target>
         <target state="translated" state-qualifier="leveraged-mt">As pastas às quais os agentes se juntam sem perguntar só podem ser alteradas pelo usuário, pela pergunta da janela e nas Configurações, nunca por um agente</target>
         <note>An agent's settings_set of the folders agents join without asking the person.</note>
       </trans-unit>
+      <trans-unit id="UpdateChecksAreThePersons">
+        <source>Check for updates is the person's to change in Settings, never an agent's: turned off, Passenger hears of no newer release, a security release included</source>
+        <target state="translated" state-qualifier="leveraged-mt">“Verificar atualizações” só pode ser alterado pelo usuário nas Configurações, nunca por um agente: desativado, o Passenger não fica sabendo de nenhuma versão mais recente, nem mesmo de uma versão de segurança</target>
+        <note>An agent's settings_set of Check for Updates, which decides whether Passenger asks for its newer releases and downloads them.</note>
+      </trans-unit>
       <trans-unit id="SettingNamesProgram">
         <source>{setting} names a program Passenger runs, or code it loads: the person sets it in Settings, never an agent</source>
         <target state="translated" state-qualifier="leveraged-mt">{setting} indica um programa que o Passenger executa ou um código que ele carrega: somente o usuário define isso nas Configurações, nunca um agente</target>
