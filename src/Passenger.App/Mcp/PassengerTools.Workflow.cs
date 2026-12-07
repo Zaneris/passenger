@@ -1051,6 +1051,8 @@ public sealed partial class PassengerTools
         TerminalScreen screen = shell.Screen;
         // By its number, which stays the line's own as the scrollback's oldest drop past its limit.
         long before = screen.ScreenTop + screen.CursorRow;
+        long from = before;
+        int erasures = screen.Erasures;
         string prompt = ToolWindows.TerminalPanel.Prompt(screen);
         int version = screen.Version;
         shell.Write(command + "\r");
@@ -1064,6 +1066,13 @@ public sealed partial class PassengerTools
         while (!ended && !until.Passed && shell.IsRunning)
         {
             await Task.Delay(100, cancel);
+            if (screen.Erasures != erasures)
+            {
+                // A clear's rows keep their numbers: what follows it is read from the screen's top, past the command's line.
+                erasures = screen.Erasures;
+                from = screen.ErasedTop;
+                before = from - 1;
+            }
             if (screen.Version != version)
             {
                 version = screen.Version;
@@ -1089,7 +1098,7 @@ public sealed partial class PassengerTools
         }
         long end = screen.ScreenTop + screen.CursorRow;
         List<string> lines = [];
-        for (long line = Math.Max(before, screen.FirstLine); line <= end; line++)
+        for (long line = Math.Max(from, screen.FirstLine); line <= end; line++)
         {
             lines.Add(screen.LineAt(line).Text());
         }

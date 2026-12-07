@@ -1735,8 +1735,9 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>terminal_run waits up to waitSeconds for the shell to prompt again: a command quiet for longer than a moment
-    /// answers what it printed once it ended; one still running as the wait ends says so, leaving out what it prints later;
-    /// and a cd typed behind it, whose prompt names another folder, answers once it has run, its output there too.</summary>
+    /// answers what it printed once it ended, one clearing the screen too; one still running as the wait ends says so,
+    /// leaving out what it prints later; and a cd typed behind it, whose prompt names another folder, answers once it has
+    /// run, its output there too.</summary>
     private async Task An_agents_terminal_command_is_waited_for_until_the_shell_prompts_and_one_still_running_says_so()
     {
         string folder = TestFolders.Create("mcp-terminal-wait-");
@@ -1750,6 +1751,12 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         string slept = (await Call(client, McpTools.TerminalRun, new() { ["command"] = $"{sleep} 4; {Product(41)}", ["waitSeconds"] = 60 })).GetString()!;
         Assert.True(Printed(slept, 41) && !slept.Contains("Still running", StringComparison.Ordinal),
             $"terminal_run of a command quiet for 4 s, given 60 s, answered before it ended:\n{slept}");
+
+        // A clear writes what follows it on the lines the screen's top keeps, above the line the command was typed on.
+        string clear = OperatingSystem.IsWindows() ? "Clear-Host" : "clear";
+        string cleared = (await Call(client, McpTools.TerminalRun, new() { ["command"] = $"{clear}; {Product(43)}", ["waitSeconds"] = 60 })).GetString()!;
+        Assert.True(Printed(cleared, 43) && !cleared.Contains("Still running", StringComparison.Ordinal),
+            $"terminal_run of a command that clears the screen, given 60 s, did not answer what it printed once it ended:\n{cleared}");
 
         string held = (await Call(client, McpTools.TerminalRun, new() { ["command"] = $"{sleep} 6; {Product(42)}", ["waitSeconds"] = 2 })).GetString()!;
         Assert.True(held.Contains($"\nStill running after 2 s: {McpTools.Output} of terminal shows what it prints from here", StringComparison.Ordinal) && !Printed(held, 42),
