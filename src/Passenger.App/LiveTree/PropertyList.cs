@@ -101,7 +101,7 @@ public sealed class PropertyList<T> : DockPanel, IPropertyList where T : class
         // A title's line, set a step under the window's header.
         Top.Margin = new Thickness(Gaps.Normal, Gaps.Small, Gaps.Normal, Gaps.Hair);
         Children.Add(Top);
-        filter = SearchBox.Of(LiveTreeWords.FilterProperties);
+        filter = SearchBox.Finding(LiveTreeWords.FilterProperties);
         // Under the title in a narrow window however short the title, so the rows stand still from one element to the next.
         ToolFlow.SetBreaksUnder(filter, ToolLayout.Narrow);
         TypedText.Hear(filter, () => Narrow());

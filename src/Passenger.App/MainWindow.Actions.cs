@@ -122,6 +122,10 @@ public partial class MainWindow
     private static Words? NoTree(ActionContext context, Action? does, string verb) =>
         does is not null ? null : context.ToolWindow is { } window ? WindowWords.NoRowsTo(window.Title, verb) : WindowWords.NoTreeHasKeys(verb);
 
+    /// <summary>The filter Find's keys go to in the tool window with them, whichever window it is: the filter of Find's keys
+    /// showing in its view (<see cref="SearchBox.FindingIn"/>); null where none shows.</summary>
+    private static TextBox? FilterOf(ActionContext context) => context.ToolWindow is { IsBuilt: true } window ? SearchBox.FindingIn(window.Content) : null;
+
     /// <summary>Find over the console of the tool window with the keys: the Run and Build windows', the Containers' and
     /// Aspire's logs', the Terminal's scrollback and screen.</summary>
     private Editors.FindBar? ConsoleFind(ActionContext context) => context.ToolWindow?.Id switch
@@ -141,10 +145,12 @@ public partial class MainWindow
     private Words? WhyFindGoesNowhere(ActionContext context) =>
         ConsoleFind(context) is not null || DiffWindowOf(context) is not null ? null : NeedsFindBar(context);
 
-    /// <summary>Why Replace greys: the keys are in a console or the Terminal, whose text only its program writes, or the
-    /// editors' find bar finds in nothing shown.</summary>
+    /// <summary>Why Replace greys: the keys are in a console or the Terminal, whose text only its program writes, or in a
+    /// tool window whose Find filters its list, or the editors' find bar finds in nothing shown.</summary>
     private Words? WhyNotReplace(ActionContext context) =>
-        ConsoleFind(context) is not null ? Refusals.OutputReadOnly : DiffWindowOf(context) is not null ? null : NeedsFindBar(context);
+        ConsoleFind(context) is not null ? Refusals.OutputReadOnly
+        : FilterOf(context) is not null ? Refusals.FilterReplacesNothing(context.ToolWindow!.Title)
+        : DiffWindowOf(context) is not null ? null : NeedsFindBar(context);
 
     /// <summary>Why the editors' find bar finds in nothing shown: no file is shown, nor a diff's tab, whose sides it finds in
     /// (<see cref="Editors.EditorArea.FindBar"/>).</summary>
@@ -241,32 +247,12 @@ public partial class MainWindow
             words: [OperatingSystem.IsMacOS() ? "Exit" : "Quit"]);
         Add(A.FindAction, ActionTitles.FindAction, ActionGroups.Ide, _ => ShowFindAction(), menu: ("Help", 0, 0));
 
-        // Unit Tests, Problems, the Explorer, the Step Library and Coverage take Find's keys for their filters, a console or the Terminal its text.
+        // A tool window's filter takes Find's keys, a console or the Terminal its text.
         Add(A.Find, ActionTitles.Find, ActionGroups.Ide, c =>
         {
-            if (c.ToolWindow?.Id == ToolWindowIds.Tests)
+            if (FilterOf(c) is { } filter)
             {
-                Bottom.Tests.FocusSearch();
-            }
-            else if (c.ToolWindow?.Id == ToolWindowIds.Problems)
-            {
-                ProblemsWindow.FocusSearch();
-            }
-            else if (c.ToolWindow?.Id == ToolWindowIds.Explorer && Explorer.Tree.Root is not null)
-            {
-                Explorer.FocusFilter();
-            }
-            else if (c.ToolWindow?.Id == ToolWindowIds.StepLibrary)
-            {
-                StepLibraryWindow.FocusFilter();
-            }
-            else if (c.ToolWindow?.Id == ToolWindowIds.Coverage)
-            {
-                CoverageWindow.FocusFilter();
-            }
-            else if (c.ToolWindow?.Id == ToolWindowIds.Modules)
-            {
-                ModulesWindow.FocusFilter();
+                SearchBox.TakeKeys(filter);
             }
             else if (c.ToolWindow?.Id == ToolWindowIds.Aspire)
             {
@@ -284,8 +270,7 @@ public partial class MainWindow
             {
                 Editors.ShowFind(replace: false);
             }
-        }, c => c.ToolWindow?.Id is ToolWindowIds.Tests or ToolWindowIds.Problems or ToolWindowIds.StepLibrary or ToolWindowIds.Coverage or ToolWindowIds.Modules || c.ToolWindow?.Id == ToolWindowIds.Explorer && Explorer.Tree.Root is not null || ConsoleFind(c) is not null
-            || DiffWindowOf(c) is not null ? null : NeedsFindBar(c), ("Edit/Find", 0, 0));
+        }, c => FilterOf(c) is not null || ConsoleFind(c) is not null || DiffWindowOf(c) is not null ? null : NeedsFindBar(c), ("Edit/Find", 0, 0));
         Add(A.Replace, ActionTitles.Replace, ActionGroups.Ide, c => (DiffWindowOf(c) is { } window ? (Action<bool>)window.ShowFind : Editors.ShowFind)(true),
             WhyNotReplace, ("Edit/Find", 0, 1));
         Add(A.FindNext, ActionTitles.FindNext, ActionGroups.Ide, c => FindGoesOn(c).Next(), WhyFindGoesNowhere, ("Edit/Find", 0, 2));

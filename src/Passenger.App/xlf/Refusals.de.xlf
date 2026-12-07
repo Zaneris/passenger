@@ -1417,6 +1417,11 @@ Die Datenbanken, die seine Dateien nennen</target>
         <target state="translated" state-qualifier="leveraged-mt">Die Ausgabe ist schreibgeschützt</target>
         <note>A console's or a test's output, which only its program writes; a line typed at its end goes to a program reading its input.</note>
       </trans-unit>
+      <trans-unit id="FilterReplacesNothing">
+        <source>{window} has nothing to replace: Find filters its list</source>
+        <target state="translated" state-qualifier="leveraged-mt">{window} hat nichts zu ersetzen: Suchen filtert die Liste</target>
+        <note>Why Replace is greyed in a tool window ({window}, its title, such as Problems) whose Find puts the keys in the filter over its list, where no text can be changed.</note>
+      </trans-unit>
       <trans-unit id="InputFromStarter">
         <source>{name}'s Debug console takes no input: the debugger attached to it, so it reads its standard input {from}</source>
         <target state="translated" state-qualifier="leveraged-mt">Die Debugkonsole von {name} nimmt keine Eingabe an: Der Debugger hat sich angehängt, daher liest es seine Standardeingabe {from}</target>

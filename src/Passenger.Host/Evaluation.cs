@@ -240,6 +240,10 @@ internal static class Evaluation
         List<string> shared = [.. project.GetItems(MSBuildNames.FrameworkReference).Select(r => r.EvaluatedInclude).Distinct(StringComparer.OrdinalIgnoreCase)];
         return new FrameworkDependencies(framework, packages, projects)
         {
+            AnalyzerProjects = [.. project.GetItems(MSBuildNames.ProjectReference)
+                .Where(r => r.GetMetadataValue(MSBuildNames.OutputItemType).Split(';', StringSplitOptions.TrimEntries)
+                    .Contains(MSBuildNames.Analyzer, StringComparer.OrdinalIgnoreCase))
+                .Select(r => r.GetMetadataValue(MSBuildNames.FullPath)).Distinct(PathNames.Comparer)],
             FrameworkReferences = shared,
             TargetingPacks = TargetingPacks(project, shared),
             WindowsTargeting = WindowsTargeting.Given(project),

@@ -342,6 +342,13 @@ public sealed record ProjectModel(
             .Select(a => a.Path is { } file ? a with { Path = PathNames.Canonical(file) } : a)]
         : [];
 
+    /// <summary>The projects whose builds its compiler loads as analyzers and source generators, every framework's, each
+    /// once by its canonical path, as <see cref="ProjectReferences"/> names them; none before it is evaluated. It asks the
+    /// disk, so off the window's thread.</summary>
+    public IReadOnlyList<string> AnalyzerProjects => Evaluated is { } evaluated
+        ? [.. evaluated.Dependencies.SelectMany(d => d.AnalyzerProjects).Select(PathNames.Canonical).Distinct(StringComparer.Ordinal)]
+        : [];
+
     /// <summary>A property its evaluation carries (<see cref="CarriedProperties"/>) as MSBuild evaluated it, wherever it was
     /// set; null when it has no value, or before the project is evaluated.</summary>
     public string? Property(string name) => Evaluated?.Properties?.GetValueOrDefault(name)?.Value;

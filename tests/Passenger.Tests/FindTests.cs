@@ -6,6 +6,7 @@ using Avalonia.Interactivity;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.Editors;
+using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Text;
 
@@ -50,6 +51,40 @@ public sealed class FindTests : IDisposable
         Flow.StepApart<FindTests>("Replace All that would make the text too long is refused before any of it is made", t => t.Replace_all_that_would_make_the_text_too_long_is_refused_before_any_of_it_is_made());
         Flow.StepApart<FindTests>("Find opened at a word's end chooses it Find Word at Caret walks the word's copies In Selection finds and replaces inside the selection alone and Incremental Search opens empty", t => t.Find_word_at_caret_walks_the_words_copies_in_selection_finds_and_replaces_inside_the_selection_alone_and_incremental_search_opens_empty());
         Flow.StepApart<FindTests>("past the matches the bar keeps Find goes on from the caret round the text's ends and In Selection finds its own", t => t.Past_the_matches_the_bar_keeps_find_goes_on_from_the_caret_round_the_texts_ends_and_in_selection_finds_its_own());
+    }
+
+    /// <summary>In a tool window whose Find filters its list (one it always did, the Explorer's shown only over a tree, and
+    /// the Git log's and DB Deck's, whose Find once went to the editors), Find gives the filter the keys and Replace,
+    /// with no text there to change, greys through its menu, its keys and an agent's ide_action, opening nothing and leaving
+    /// the keys in the filter.</summary>
+    [AvaloniaFact]
+    public void Find_in_a_filtered_tool_window_takes_the_keys_to_its_filter_and_Replace_greys_there()
+    {
+        File.WriteAllText(Path.Combine(folder, "Notes.txt"), "alpha beta\n");
+        TestGit.Init(folder);
+        (MainWindow window, _) = Open("alpha beta\n");
+        try
+        {
+            Cases.Each([ToolWindowIds.Problems, ToolWindowIds.Tests, ToolWindowIds.Explorer, ToolWindowIds.Git, ToolWindowIds.Database], id =>
+            {
+                Passenger.App.Docking.ToolWindow tool = window.DockHost[id];
+                window.DockHost.Activate(id);
+                Ui.Settle();
+                TextBox filter = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(tool.Content).OfType<TextBox>()
+                    .Single(t => t.IsEffectivelyVisible && t.PlaceholderText?.EndsWith("to filter", StringComparison.Ordinal) == true);
+                Ui.Press(window, Ui.Shortcut(AppActions.Find));
+                Assert.True(filter.IsKeyboardFocusWithin, $"Find in {tool.Title.English} gave the keys to {window.FocusManager?.GetFocusedElement()?.GetType().Name}, not its filter");
+
+                Words why = Refusals.FilterReplacesNothing(tool.Title);
+                Ui.AskRefused(window, AppActions.Replace, why, filter, "Edit", "Find");
+                Assert.False(window.EditorArea.FindBar.IsVisible, $"Replace asked in {tool.Title.English} opened the editors' replace bar");
+                Assert.Equal(why.Shown, window.Status);
+            }, id => id);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     private void Typing_a_query_selects_the_nearest_match_and_enter_and_shift_enter_walk_them()

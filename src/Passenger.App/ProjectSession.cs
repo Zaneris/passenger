@@ -132,6 +132,7 @@ public sealed class ProjectSession : IAsyncDisposable
         };
         Aspire = new AspireController(this, setup.StateFolder);
         Aspire.Inspected = app => Reloaded(app);
+        StaleAnalyzers = new StaleAnalyzers(() => Projects);
         AspireFiles = new AspireFiles(this);
         // A service an AppHost came to name, or ceased to: its files, configuration and folder beside the open one follow.
         AspireFiles.ServicesChanged += (_, _) =>
@@ -924,6 +925,9 @@ public sealed class ProjectSession : IAsyncDisposable
 
     /// <summary>The folder's AppHosts, and what each C# file is to them.</summary>
     public AspireFiles AspireFiles { get; }
+
+    /// <summary>The folder's own analyzer and generator projects built older than their sources, or not built.</summary>
+    public StaleAnalyzers StaleAnalyzers { get; }
 
     /// <summary>Done once the folder's single-file AppHosts have been read from its first walk.</summary>
     public Task AspireFilesRead => Folder is null ? Task.CompletedTask : AspireFiles.Read;
@@ -1925,6 +1929,7 @@ public sealed class ProjectSession : IAsyncDisposable
         bool packages = before.Projects.Zip(Workspace.Projects).Any(p => changed.Contains(p.First.Path) && p.Second.Evaluated is not { Complete: false }
             && (p.First.Evaluated is { Complete: false } || !FrameworkPackages(p.First).SequenceEqual(FrameworkPackages(p.Second))));
         ProjectsEvaluated?.Invoke(this, new EvaluatedProjects([.. Workspace.Projects.Where(p => changed.Contains(p.Path))], tests, packages));
+        StaleAnalyzers.LookAgain();
         if (Workspace.Solution is null)
         {
             // With no solution, what the folder builds as is what its projects declare.
@@ -2257,6 +2262,7 @@ public sealed class ProjectSession : IAsyncDisposable
         // A Godot project of GDScript alone found by the walk is the open Godot files' project from now on.
         GodotFilesChanged();
         WorkspaceChanged?.Invoke(this, EventArgs.Empty);
+        StaleAnalyzers.LookAgain();
         ReadBuildChoices();
         // Each project whose evaluation no longer stands (its file or an import changed) is evaluated again.
         Evaluate();
@@ -2268,6 +2274,7 @@ public sealed class ProjectSession : IAsyncDisposable
     public void FilesChanged(FolderChanges changes)
     {
         programArrivals?.Heard(changes.Paths);
+        StaleAnalyzers.LookAgain();
         if (CSharp is { } csharp)
         {
             csharp.FilesChanged(changes);

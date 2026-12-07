@@ -359,4 +359,16 @@ The next save makes it {asked}, as the .editorconfig asks: {said}</value>
     <value>the folder of {project} was deleted under its design-time build</value>
     <comment>Why the project host was ended, as a clause after what failed: {project} is the project file's path.</comment>
   </data>
+  <data name="AnalyzerBuiltOlder" xml:space="preserve">
+    <value>{project} is built older than its source, so its generated code and analyzers are its last build's: build it to bring them up to date</value>
+    <comment>A project of the solution whose build other projects' compilers load as source generators and analyzers ({project}, its name), built before its source last changed: the code it generates and what its analyzers report in them are those of its last build. Said over their files, in Problems and to an agent.</comment>
+  </data>
+  <data name="AnalyzerUnbuilt" xml:space="preserve">
+    <value>{project} is not built, so its generated code and analyzers are missing: build it to bring them</value>
+    <comment>A project of the solution whose build other projects' compilers load as source generators and analyzers ({project}, its name), with no build yet: none of the code it generates, nor what its analyzers report, is in them. Said over their files, in Problems and to an agent.</comment>
+  </data>
+  <data name="BuildAnalyzer" xml:space="preserve">
+    <value>Build {project}</value>
+    <comment>The link after AnalyzerBuiltOlder or AnalyzerUnbuilt over a file that uses {project} (its name): builds that project alone.</comment>
+  </data>
 </root>

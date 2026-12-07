@@ -136,6 +136,11 @@ public static class MSBuildNames
     public const string HintPath = "HintPath";
     public const string ReferenceOutputAssembly = "ReferenceOutputAssembly";
 
+    /// <summary>A project reference's item type for its build's assembly in the referrer: Analyzer, for a project whose
+    /// build the referrer's compiler loads as an analyzer or source generator.</summary>
+    public const string OutputItemType = "OutputItemType";
+    public const string Analyzer = "Analyzer";
+
     /// <summary>The .editorconfig files a project's compiler reads, which a design-time build lists.</summary>
     public const string EditorConfigFiles = "EditorConfigFiles";
 

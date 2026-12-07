@@ -1137,6 +1137,10 @@ The databases its files name</value>
     <value>The output is read-only</value>
     <comment>A console's or a test's output, which only its program writes; a line typed at its end goes to a program reading its input.</comment>
   </data>
+  <data name="FilterReplacesNothing" xml:space="preserve">
+    <value>{window} has nothing to replace: Find filters its list</value>
+    <comment>Why Replace is greyed in a tool window ({window}, its title, such as Problems) whose Find puts the keys in the filter over its list, where no text can be changed.</comment>
+  </data>
   <data name="InputFromStarter" xml:space="preserve">
     <value>{name}'s Debug console takes no input: the debugger attached to it, so it reads its standard input {from}</value>
     <comment>Input for a program the debugger attached to rather than launched, which reads its standard input from (InputFrom), never from its Debug console.</comment>

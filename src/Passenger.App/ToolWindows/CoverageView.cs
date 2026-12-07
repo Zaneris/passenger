@@ -95,13 +95,6 @@ public sealed class CoverageView : DockPanel
         set => filter.Text = value;
     }
 
-    /// <summary>Gives the filter the keys, its text chosen: Find's keys while the window has them.</summary>
-    public void FocusFilter()
-    {
-        filter.Focus();
-        filter.SelectAll();
-    }
-
     /// <summary>Shows what a run with coverage measured, and what it left out; none says how to measure it.</summary>
     public void Show(CoverageReport? measured, IReadOnlyList<Words> leftOut)
     {

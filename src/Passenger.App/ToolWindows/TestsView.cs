@@ -529,13 +529,6 @@ public sealed class TestsView : DockPanel
         return true;
     }
 
-    /// <summary>The search, its text chosen, from Find's keys while the window has them.</summary>
-    public void FocusSearch()
-    {
-        search.Focus();
-        search.SelectAll();
-    }
-
     /// <summary>The Group By menu while it is open.</summary>
     public ContextMenu? OpenMenu { get; private set; }
 

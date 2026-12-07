@@ -438,6 +438,21 @@ The next save makes it {asked}, as the .editorconfig asks: {said}</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} 的文件夹在其设计时生成期间被删除</target>
         <note>Why the project host was ended, as a clause after what failed: {project} is the project file's path.</note>
       </trans-unit>
+      <trans-unit id="AnalyzerBuiltOlder">
+        <source>{project} is built older than its source, so its generated code and analyzers are its last build's: build it to bring them up to date</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 的生成早于其源代码的更改，因此其生成的代码和分析器仍是上一次生成的：生成它即可更新</target>
+        <note>A project of the solution whose build other projects' compilers load as source generators and analyzers ({project}, its name), built before its source last changed: the code it generates and what its analyzers report in them are those of its last build. Said over their files, in Problems and to an agent.</note>
+      </trans-unit>
+      <trans-unit id="AnalyzerUnbuilt">
+        <source>{project} is not built, so its generated code and analyzers are missing: build it to bring them</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 尚未生成，因此缺少其生成的代码和分析器：生成它即可获得</target>
+        <note>A project of the solution whose build other projects' compilers load as source generators and analyzers ({project}, its name), with no build yet: none of the code it generates, nor what its analyzers report, is in them. Said over their files, in Problems and to an agent.</note>
+      </trans-unit>
+      <trans-unit id="BuildAnalyzer">
+        <source>Build {project}</source>
+        <target state="translated" state-qualifier="leveraged-mt">生成 {project}</target>
+        <note>The link after AnalyzerBuiltOlder or AnalyzerUnbuilt over a file that uses {project} (its name): builds that project alone.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

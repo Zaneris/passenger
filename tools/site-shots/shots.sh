@@ -7,8 +7,8 @@
 # Each sample is copied to a folder of its own under TMPDIR and given a git history there; its tools' state stays under
 # artifacts/site-shots and Passenger's beside the copy, never the person's. SITE_SHOTS_FLAGS (--window-buttons by
 # default, so macOS's are in every main-window picture) is added to every capture's command line; SITE_SHOTS_REUSE=1
-# takes the pictures in the last run's copy without making it again; SITE_SHOTS_THEMES=dark (or light) takes one
-# theme's. A step's point is in the window's logical units: half the picture's pixels.
+# takes the pictures in the last run's copies without making them again, the services' made anew; SITE_SHOTS_THEMES=dark
+# (or light) takes one theme's. A step's point is in the window's logical units: half the picture's pixels.
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/../.." && pwd -P)
@@ -143,22 +143,22 @@ fi
 
 # The aspire and requests scenes' solution, services/ beside this script, copied beside the sample's copy.
 services="$tmp/passenger-site-shots/GreenhouseServices"
-# The AppHost's home, and its Passenger's HOME, short as macOS's socket paths ask: its record of itself is a socket there.
-aspire_home=/private/tmp/passenger-site-shots-aspire
+# The AppHost's home and its Passenger's HOME, the run's own, short as macOS's socket paths ask, gone as the run ends.
+aspire_home=$(mktemp -d /private/tmp/pss-aspire.XXXXXX)
+trap 'rm -rf "$aspire_home"' EXIT
 # Aspire's home there too, so the CLI's bundle the AppHost's build unpacks never goes into the person's ~/.aspire.
 export ASPIRE_HOME="$aspire_home/.aspire"
 export ASPIRE_CLI_TELEMETRY_OPTOUT=1
 services_prepared=
 # The services (an Aspire AppHost over a web API on EF Core and SQLite and a worker that calls it each second) with a
-# history of their own, built once, when a scene first asks; the AppHost asks the window nothing
-# (ASPIRE_INTERACTIVITY_ENABLED), where a dialog would say no development certificate is trusted there.
+# history of their own, built once in each run, under the run's home, when a scene first asks; the AppHost asks the
+# window nothing (ASPIRE_INTERACTIVITY_ENABLED), where a dialog would say no development certificate is trusted there.
 services_ready() {
-    if [[ -n $services_prepared ]] || [[ -n ${SITE_SHOTS_REUSE:-} && -d "$services/.git" ]]; then
-        services_prepared=1
+    if [[ -n $services_prepared ]]; then
         return
     fi
-    rm -rf "$services" "$aspire_home"
-    mkdir -p "$services" "$aspire_home"
+    rm -rf "$services"
+    mkdir -p "$services"
     cp -R "$repo/tools/site-shots/services/." "$services/"
     python3 -I - "$services/src/Greenhouse.AppHost/Properties/launchSettings.json" "$aspire_home" <<'EOF'
 import json, sys

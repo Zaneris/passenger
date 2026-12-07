@@ -1417,6 +1417,11 @@ Les bases de données que ses fichiers désignent</target>
         <target state="translated" state-qualifier="leveraged-mt">La sortie est en lecture seule</target>
         <note>A console's or a test's output, which only its program writes; a line typed at its end goes to a program reading its input.</note>
       </trans-unit>
+      <trans-unit id="FilterReplacesNothing">
+        <source>{window} has nothing to replace: Find filters its list</source>
+        <target state="translated" state-qualifier="leveraged-mt">{window} n’a rien à remplacer : Rechercher filtre sa liste</target>
+        <note>Why Replace is greyed in a tool window ({window}, its title, such as Problems) whose Find puts the keys in the filter over its list, where no text can be changed.</note>
+      </trans-unit>
       <trans-unit id="InputFromStarter">
         <source>{name}'s Debug console takes no input: the debugger attached to it, so it reads its standard input {from}</source>
         <target state="translated" state-qualifier="leveraged-mt">La console de débogage de {name} n’accepte aucune saisie : le débogueur s’y est attaché, il lit donc son entrée standard {from}</target>

@@ -1417,6 +1417,11 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">आउटपुट केवल पढ़ने योग्य है</target>
         <note>A console's or a test's output, which only its program writes; a line typed at its end goes to a program reading its input.</note>
       </trans-unit>
+      <trans-unit id="FilterReplacesNothing">
+        <source>{window} has nothing to replace: Find filters its list</source>
+        <target state="translated" state-qualifier="leveraged-mt">{window} में बदलने के लिए कुछ नहीं है: ढूँढें इसकी सूची को फ़िल्टर करता है</target>
+        <note>Why Replace is greyed in a tool window ({window}, its title, such as Problems) whose Find puts the keys in the filter over its list, where no text can be changed.</note>
+      </trans-unit>
       <trans-unit id="InputFromStarter">
         <source>{name}'s Debug console takes no input: the debugger attached to it, so it reads its standard input {from}</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} का डीबग कंसोल कोई इनपुट नहीं लेता: डीबगर इससे जुड़ा है, इसलिए यह अपना स्टैंडर्ड इनपुट {from} पढ़ता है</target>

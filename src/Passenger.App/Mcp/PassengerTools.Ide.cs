@@ -643,6 +643,8 @@ public sealed partial class PassengerTools
                 await When(() => Session.CSharp != wide || wide.AnalysedSince(told), ServerLimit, cancel, On(h => wide.PullAnalysed += h, h => wide.PullAnalysed -= h));
             }
         }
+        // Toolset lists the analyzer projects built older than their sources as last looked at.
+        await Session.StaleAnalyzers.Looked.WaitAsync(cancel);
         ToolWindows.ProblemsModel view = window.BottomPanel.Problems;
         List<Finding> toolset = Asked(view.ToolsetProblems.Where(p => Within(p.Path, p.Project)).Select(Found));
         List<Finding> build = Asked(view.Problems.Where(p => Within(p.Path, p.Project)).Select(Found));

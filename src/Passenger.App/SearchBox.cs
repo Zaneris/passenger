@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
@@ -46,6 +47,18 @@ public static class SearchBox
     {
         filter[ShownWords.NameProperty] = name;
         ActionTips.SetWords(filter, AppActions.Find, keys => keys is null ? name : SharedWords.KeysToFilter(keys));
+    }
+
+    /// <summary>The filter of Find's keys (<see cref="Finding"/>) showing in <paramref name="view"/> (a tool window's), whose
+    /// placeholder names those keys; null where none shows, so Find's keys go elsewhere.</summary>
+    public static TextBox? FindingIn(Visual view) => view.GetVisualDescendants().OfType<TextBox>()
+        .FirstOrDefault(box => ActionTips.ActionOf(box) == AppActions.Find && box.IsEffectivelyVisible && box.IsEffectivelyEnabled);
+
+    /// <summary>Gives the filter of Find's keys the keys, its text chosen, so what is typed next filters anew.</summary>
+    public static void TakeKeys(TextBox filter)
+    {
+        filter.Focus();
+        filter.SelectAll();
     }
 
     /// <summary>The field of a popup that is a search, named <paramref name="name"/> (its title), its placeholder saying
