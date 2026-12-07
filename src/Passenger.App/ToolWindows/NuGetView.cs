@@ -102,6 +102,9 @@ public sealed partial class NuGetView : DockPanel
 
     /// <summary>What the list says while it has no rows: none installed, none found, none left by the filters.</summary>
     private readonly EmptyState listEmpty = new() { IsVisible = false };
+
+    /// <summary>Whether the search listed was answered by none of the feeds it asked, each failing.</summary>
+    private bool noneAnswered;
     private readonly TextBox log;
     private readonly TextBlock status;
     private readonly Debounce typing;
@@ -537,6 +540,7 @@ public sealed partial class NuGetView : DockPanel
         try
         {
             IReadOnlyList<PackageRow> found;
+            bool unanswered = false;
             if (Query.Trim().Length == 0)
             {
                 IEnumerable<PackageRow> referenced = installed.Select(p => new PackageRow(p.Key,
@@ -556,6 +560,7 @@ public sealed partial class NuGetView : DockPanel
                 found = [.. answer.Packages.Select(h => Brought(new PackageRow(h.Id, h.Version, h.Description, h.Authors, h.Downloads,
                     installed.TryGetValue(h.Id, out Dictionary<string, IReadOnlyList<InstalledVersion>>? have) ? have : new Dictionary<string, IReadOnlyList<InstalledVersion>>())
                 { Feeds = h.Feeds, HeldBack = h.HeldBack }, transitive))];
+                unanswered = answer.Packages.Count == 0 && answer.Failed.Count > 0 && (feed is not FeedSet asked || answer.Failed.Count >= asked.Feeds.Count);
                 Tell(Said(answer, feed), answer.Failed.Count > 0 ? answer.Failed.Select(f => ToolWindowWords.FeedProblem(Words.Verbatim(f.Feed), f.Problem)).Aggregate(Clauses.Below) : null);
             }
             if (cancel.IsCancellationRequested)
@@ -569,6 +574,7 @@ public sealed partial class NuGetView : DockPanel
             {
                 Tell(Counted(found, audited));
             }
+            noneAnswered = unanswered;
             List(found, chosen);
             Task deprecating = DeprecatedAsync(found, cancel);
             if (auditing is { IsCompleted: false })
@@ -590,17 +596,27 @@ public sealed partial class NuGetView : DockPanel
         }
     }
 
+    /// <summary>What the list says while it shows no row, as its rows, its tab, the Updates tab's check and the search now
+    /// stand: none left by the filters, none an update or found, every feed failing, or none installed, or none known as the
+    /// folder is not trusted (said again as its trust changes).</summary>
+    public void SayEmpty()
+    {
+        Words none = model.Unread() ?? ToolWindowWords.NoPackagesInstalled;
+        listEmpty.Say(all.Count > 0 ? ToolWindowWords.NoPackagesMatchFilters
+            : showsUpdates ? (checkingUpdates ? ToolWindowWords.CheckingForUpdates : updateRows.Count > 0 ? ToolWindowWords.NoUpdateMatches
+                : updatesChecked.Packages == 0 ? none : updatesChecked.Incomplete ? ToolWindowWords.NoUpdatesFound : ToolWindowWords.EveryPackageUpToDate)
+            : Query.Trim().Length > 0 ? noneAnswered ? ToolWindowWords.NoFeedAnswered : ToolWindowWords.NoPackageMatches
+            : none);
+        listEmpty.IsVisible = rows.Count == 0;
+    }
+
     /// <summary>Shows rows as the filters leave them, the package chosen before chosen again, else the first.</summary>
     private void List(IReadOnlyList<PackageRow> listed, string? chosen)
     {
         all = listed;
         rows = Filtered(listed);
         list.ItemsSource = rows;
-        listEmpty.Say(listed.Count > 0 ? ToolWindowWords.NoPackagesMatchFilters
-            : showsUpdates ? (checkingUpdates ? ToolWindowWords.CheckingForUpdates : updateRows.Count > 0 ? ToolWindowWords.NoUpdateMatches : ToolWindowWords.EveryPackageUpToDate)
-            : Query.Trim().Length > 0 ? ToolWindowWords.NoPackageMatches
-            : ToolWindowWords.NoPackagesInstalled);
-        listEmpty.IsVisible = rows.Count == 0;
+        SayEmpty();
         if (chosen is not null && rows.FirstOrDefault(r => r.Id.Equals(chosen, StringComparison.OrdinalIgnoreCase)) is { } again)
         {
             list.SelectedIndex = IndexOf(again);
@@ -743,7 +759,7 @@ public sealed partial class NuGetView : DockPanel
         List<Words> said = [];
         if (answer.Failed is [{ } one])
         {
-            said.Add(ToolWindowWords.UnableToFetchWhy(Words.Verbatim(one.Feed), one.Problem));
+            said.Add(ToolWindowWords.FeedNotAnswered(Words.Verbatim(one.Feed), one.Problem));
         }
         else if (answer.Failed.Count > 0)
         {
@@ -947,7 +963,10 @@ public sealed partial class NuGetView : DockPanel
         }
         details.Children.Add(vulnerabilities);
         details.Children.Add(deprecated);
-        details.Children.Add(new StackPanel { Name = "projects", Spacing = Gaps.Tight, Margin = new Thickness(0, Gaps.Normal, 0, 0) });
+        StackPanel projects = new() { Name = "projects", Spacing = Gaps.Tight, Margin = new Thickness(0, Gaps.Normal, 0, 0) };
+        // Its lines' buttons share their columns' widths (Slot).
+        Grid.SetIsSharedSizeScope(projects, true);
+        details.Children.Add(projects);
         // Asked first, so the word on vulnerabilities and the projects' actions say the audit is still being read.
         Task chosen = Task.WhenAll(ChosenVulnerabilityAsync(row, vulnerabilities, cancel), ChosenDeprecationAsync(row, deprecated, cancel));
         ShowVulnerable(row, vulnerabilities);
@@ -1193,6 +1212,7 @@ public sealed partial class NuGetView : DockPanel
         panel.Children.Add(projectsHeader);
         IReadOnlyList<(ProjectModel Project, IReadOnlyList<InstalledVersion> At, IReadOnlyList<TransitiveUse> Brought)> listed = ProjectsListed(row, out int all);
         ShownWords.Set(projectCount, TextBlock.TextProperty, listed.Count == all ? null : ToolWindowWords.ProjectsShown(listed.Count, all));
+        List<(ProjectLabel Name, TextBlock Version, Panel Mark, Button? Fix, Button? Move, Button? Remove, List<Control> Tags)> lines = [];
         foreach ((ProjectModel project, IReadOnlyList<InstalledVersion> at, IReadOnlyList<TransitiveUse> brought) in listed)
         {
             bool has = at.Count > 0;
@@ -1200,7 +1220,7 @@ public sealed partial class NuGetView : DockPanel
             TransitiveUse? broughtVulnerable = brought.FirstOrDefault(b => Known.Of(row.Id, b.Version).Count > 0);
             (Words Shown, Words? Told) said = LineVersions(at, brought);
             Words? told = !has && brought.Count > 0 && ChosenVersion is { } putIn
-                ? said.Told is { } lines ? Clauses.Below(lines, ToolWindowWords.InstallReferencesDirectly(Words.Verbatim(putIn))) : ToolWindowWords.InstallReferencesDirectly(Words.Verbatim(putIn))
+                ? said.Told is { } toldLines ? Clauses.Below(toldLines, ToolWindowWords.InstallReferencesDirectly(Words.Verbatim(putIn))) : ToolWindowWords.InstallReferencesDirectly(Words.Verbatim(putIn))
                 : said.Told;
             TextBlock version = new() { [ShownWords.TextProperty] = said.Shown, Width = 110, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
             ShownWords.Set(version, ToolTip.TipProperty, told);
@@ -1230,19 +1250,15 @@ public sealed partial class NuGetView : DockPanel
             ProjectLabel name = new() { VerticalAlignment = VerticalAlignment.Center };
             name.Show(project);
             ToolFlow.SetFills(name, new ToolLayout.Fills(100, 220));
-            ToolFlow line = new()
-            {
-                Spacing = Gaps.Normal,
-                Children = { name, version, mark },
-            };
             // Beside the mark: the one click from a vulnerable version brought in to a reference of the project's own that fixes it.
-            if (TransitiveFix.Of(row.Id, brought, at, project.TargetFrameworks, Known, versions) is { } fix)
-            {
-                line.Children.Add(Action(ToolWindowWords.FixPackage, putsIn: true, () => FixAsync(project, fix), FixTip(fix, central: CentralPackages.PropsOf(project) is not null)));
-            }
+            Button? fixing = TransitiveFix.Of(row.Id, brought, at, project.TargetFrameworks, Known, versions) is { } fix
+                ? Action(ToolWindowWords.FixPackage, putsIn: true, () => FixAsync(project, fix), FixTip(fix, central: CentralPackages.PropsOf(project) is not null))
+                : null;
+            Button? moving = null;
+            Button? removing = null;
             if (!has)
             {
-                line.Children.Add(Action(ToolWindowWords.InstallPackage, putsIn: true, () => InstallAsync(project)));
+                moving = Action(ToolWindowWords.InstallPackage, putsIn: true, () => InstallAsync(project));
             }
             else
             {
@@ -1254,27 +1270,66 @@ public sealed partial class NuGetView : DockPanel
                         ? ToolWindowWords.MovesEveryFramework(Words.Verbatim(chosen), at.Where(v => v.Version is not null)
                             .Select(v => ToolWindowWords.FrameworkFrom(Words.Verbatim(v.Framework ?? string.Empty), Words.Verbatim(v.Version!))).Aggregate(Clauses.Beside))
                         : null;
-                    line.Children.Add(Action(Moved(move, chosen, at), putsIn: true, () => InstallAsync(project), every is null ? outside : outside is null ? every : Clauses.Below(every, outside)));
+                    moving = Action(Moved(move, chosen, at), putsIn: true, () => InstallAsync(project), every is null ? outside : outside is null ? every : Clauses.Below(every, outside));
                 }
-                line.Children.Add(Action(ToolWindowWords.RemovePackage, putsIn: false, () => RemoveAsync(project)));
+                removing = Action(ToolWindowWords.RemovePackage, putsIn: false, () => RemoveAsync(project));
             }
-            // After the buttons, so they stand in one column whichever lines have the tags.
+            List<Control> tags = [];
             if (brought.Count > 0)
             {
                 Border tag = Tagged(ToolWindowWords.TransitiveTag);
                 tag.Margin = new Thickness(0);
                 ShownWords.Set(tag, ToolTip.TipProperty, told);
-                line.Children.Add(tag);
+                tags.Add(tag);
             }
             if (DeprecatedOf(row.Id, at.Select(v => v.Version).OfType<string>().Concat(brought.Select(b => b.Version))) is { } deprecated)
             {
                 Border tag = Tagged(ToolWindowWords.DeprecatedTag);
                 tag.Margin = new Thickness(0);
                 ShownWords.Set(tag, ToolTip.TipProperty, DeprecationTip(deprecated.Version, deprecated.Said));
-                line.Children.Add(tag);
+                tags.Add(tag);
             }
+            lines.Add((name, version, mark, fixing, moving, removing, tags));
+        }
+        // Each kind of button in a column of its own (Slot), a kind no line has taking no room, the tags after them.
+        bool fixes = lines.Any(l => l.Fix is not null);
+        bool moves = lines.Any(l => l.Move is not null);
+        bool removes = lines.Any(l => l.Remove is not null);
+        foreach ((ProjectLabel name, TextBlock version, Panel mark, Button? fix, Button? move, Button? remove, List<Control> tags) in lines)
+        {
+            ToolFlow line = new() { Spacing = Gaps.Normal, Children = { name, version, mark } };
+            if (fixes)
+            {
+                line.Children.Add(Slot(FixColumn, fix));
+            }
+            if (moves)
+            {
+                line.Children.Add(Slot(MoveColumn, move));
+            }
+            if (removes)
+            {
+                line.Children.Add(Slot(RemoveColumn, remove));
+            }
+            line.Children.AddRange(tags);
             panel.Children.Add(line);
         }
+    }
+
+    private const string FixColumn = "NuGetFix";
+    private const string MoveColumn = "NuGetMove";
+    private const string RemoveColumn = "NuGetRemove";
+
+    /// <summary>A project line's place for one kind of button, as wide as that kind's widest on the chosen package's lines
+    /// (their shared size group), empty where the line has none of it.</summary>
+    private static Grid Slot(string column, Button? button)
+    {
+        Grid slot = new() { ColumnDefinitions = { new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = column } }, VerticalAlignment = VerticalAlignment.Center };
+        if (button is not null)
+        {
+            button.HorizontalAlignment = HorizontalAlignment.Left;
+            slot.Children.Add(button);
+        }
+        return slot;
     }
 
     /// <summary>What a project's button for the chosen version says: Update or Downgrade, a downgrade naming the frameworks

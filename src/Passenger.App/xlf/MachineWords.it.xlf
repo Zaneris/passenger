@@ -54,7 +54,7 @@
       </trans-unit>
       <trans-unit id="InstallSdkAsked">
         <source>Install the .NET SDK {version}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Installare .NET SDK {version}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi installare .NET SDK {version}?</target>
         <note>The title of Install .NET SDK's question.</note>
       </trans-unit>
       <trans-unit id="InstallSdkSays">
@@ -94,7 +94,7 @@
       </trans-unit>
       <trans-unit id="AgentInstallAsked">
         <source>Let {agent} install the .NET SDK {version}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Consentire a {agent} di installare .NET SDK {version}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi consentire a {agent} di installare .NET SDK {version}?</target>
         <note>The title of an agent's question to install a .NET SDK, put to the person at the window.</note>
       </trans-unit>
       <trans-unit id="AgentInstallSays">
@@ -109,7 +109,7 @@
       </trans-unit>
       <trans-unit id="WaitsToInstall">
         <source>{agent} waits for you: install the .NET SDK {version}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{agent} ti aspetta: installare .NET SDK {version}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} ti aspetta: vuoi installare .NET SDK {version}?</target>
         <note>The status bar while an agent's question to install a .NET SDK waits for the person; {agent} is the agent's name, or An agent, at the sentence's start.</note>
       </trans-unit>
       <trans-unit id="InstallNotAllowed">
@@ -129,7 +129,7 @@
       </trans-unit>
       <trans-unit id="AddToPathAsked">
         <source>Add .NET to your shell's PATH?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aggiungere .NET al PATH della shell?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi aggiungere .NET al PATH della shell?</target>
         <note>The title of Add .NET to the Shell's PATH's question.</note>
       </trans-unit>
       <trans-unit id="AddToPathSays">
@@ -164,7 +164,7 @@
       </trans-unit>
       <trans-unit id="PathByUser">
         <source>programs started from now on find it on your Path</source>
-        <target state="translated" state-qualifier="leveraged-mt">i programmi avviati da ora in poi lo trovano nel Path dell’utente</target>
+        <target state="translated" state-qualifier="leveraged-mt">i programmi avviati da ora in poi lo trovano nel tuo Path</target>
         <note>How .NET is on the PATH on Windows: the user's own Path.</note>
       </trans-unit>
       <trans-unit id="AskingToAddCommand">
@@ -174,7 +174,7 @@
       </trans-unit>
       <trans-unit id="AddCommandAsked">
         <source>Add the {command} command?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aggiungere il comando {command}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi aggiungere il comando {command}?</target>
         <note>The title of Add the passenger-ide Command's question.</note>
       </trans-unit>
       <trans-unit id="AddCommandSays">
@@ -224,7 +224,7 @@
       </trans-unit>
       <trans-unit id="RemoveCommandAsked">
         <source>Remove the {command} command?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rimuovere il comando {command}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi rimuovere il comando {command}?</target>
         <note>The title of Remove the passenger-ide Command's question.</note>
       </trans-unit>
       <trans-unit id="RemoveCommandSays">

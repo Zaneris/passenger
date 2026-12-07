@@ -1245,8 +1245,7 @@ internal sealed partial class CodeCompletion
     /// (<see cref="WebAssist.IsWebNameChar"/>), and in a Razor file a markup name's too (<c>@onclick</c>,
     /// <c>data-enhance-nav</c>, <c>@bind:after</c>).</summary>
     private bool IsWordChar(char c) => (context.WebCurrent is { } web ? WebAssist.IsWebNameChar(web, c) : AssistContext.IsIdentifierChar(c))
-        || (c is '@' or '-' or ':' && context.InRazor) || (open?.ResourceNames == true && c == '-')
-        || (open?.WordCharacters.Contains(c) == true);
+        || (c is '@' or '-' or ':' && context.InRazor) || (open?.WordCharacters.Contains(c) == true);
 
     /// <summary>Where a Razor list's word starts when its items say no range: back over an identifier, then over as much of
     /// a markup name before it as some item begins with, so <c>data-en</c> is replaced whole by <c>data-enhance-nav</c>
@@ -1292,8 +1291,6 @@ internal sealed partial class CodeCompletion
     /// item that names none of its own, and whether the server left items out until more is typed.</summary>
     public sealed record Completion(IReadOnlyList<CompletionItem> Items, int Start, IReadOnlyList<string> CommitCharacters, bool IsIncomplete)
     {
-        public bool ResourceNames { get; init; }
-
         /// <summary>Whether its items are words a person reads (a feature's steps and keywords), matched ignoring case and
         /// accents (<see cref="WordsMatch"/>), where a list of names is matched as they are written.</summary>
         public bool OfWords { get; init; }

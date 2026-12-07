@@ -138,7 +138,13 @@ it begins, its arguments copied as they stand, a method's first sixteen where it
 object's type as a snapshot reads it, running none of the program's code, a record as it prints, its numbers in the
 culture the program holds on the call's thread at the stop, a value given as an
 object, boxed, as the value itself, an enum by its names), and again as it returns with the value it
-returned; one that returns nothing is kept as it begins. An async method's call is kept where it begins and where it
+returned; one that returns nothing is kept as it begins. A loop that calls none of the person's code leaves a moment each
+turn all the same: the few library methods a main loop calls once a turn (Console's ReadLine, ReadKey and KeyAvailable,
+TextReader's ReadLine, Thread.Sleep, Task.Delay, PeriodicTimer's WaitForNextTickAsync, a channel's ReadAsync, the accepts of
+TcpListener, Socket and HttpListener, and Raylib-cs's, SFML.Net's, OpenTK's and Silk.NET's calls that take a window's
+events or end its frame, listed in the debugger's `LoopTurns`) are kept where the person's own code calls them, each at
+the line calling it with its arguments and what it returned (an async one's call alone), so Step Back goes a turn at a
+time (`Console.ReadLine() returned "add 5"`); one any other code calls is neither kept nor counted. An async method's call is kept where it begins and where it
 completes, with the value it completes with, on whichever thread it went on on after an await; an async iterator's too,
 and each item it yields at its `yield return`. A runtime-async method (.NET 11), which has no state machine, is kept the
 same way, its resumptions followed by the continuation the runtime resumes them with. An exception is kept where it is
@@ -161,7 +167,9 @@ it; an exception thrown or caught there, a breakpoint passed; its start, with it
 its caller that called it. Step Back from the live stop goes to the last of these the stopped method recorded (a caller's,
 where its frame is chosen), and on back, caller by caller, to Main's start, before which nothing is recorded; a method's
 start the stop follows with no call of the person's code between them says so, as the recording keeps calls, not each
-line. Step Forward goes the other way, over a call made at a line but into the calls running still at the stop, the way
+line. At a live stop in a loop with nothing of the person's recorded since the loop began, or in a method with nothing
+since its call began, a line over Variables says so before any step: where Step Back goes and how long before the stop
+that was ("No calls of yours in this loop since it began: Step Back goes to SetUp(), 4 min earlier"). Step Forward goes the other way, over a call made at a line but into the calls running still at the stop, the way
 back to the live stop past the newest step; at the live stop it greys, beside Step Back. Each step is shown in Frames and
 Variables as a past stop, a snapshot's way: the recorded frames as they were (a call's own above the one it was called
 from, at the line calling it), the step's frame chosen, its line marked apart from the live stop's, its values as they

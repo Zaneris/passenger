@@ -174,6 +174,11 @@ public static class AgentAnswers
         return (wholes, count - wholes);
     }
 
+    /// <summary>Places named in an answer's words, each with its line of code, one to a line of the answer after the words
+    /// before them: a line's own punctuation (a statement's ';') never reads as what parts two places.</summary>
+    public static string PlacesLines(IEnumerable<(string Path, int Line, string Text)> places) =>
+        string.Concat(places.Select(p => string.Create(CultureInfo.InvariantCulture, $"\n  {p.Path}:{p.Line}: {p.Text}")));
+
     /// <summary>A text's first characters within <paramref name="length"/>, never between a pair's surrogates, and "…".</summary>
     public static string Cut(string text, int length)
     {

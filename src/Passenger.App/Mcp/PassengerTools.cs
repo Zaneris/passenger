@@ -889,7 +889,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             _ => [.. (await server.SubtypesAsync(item)).Select(t => (t, t.SelectionRange))],
         };
         IReadOnlyList<Place> places = await Places(await csharp.WrittenAsync([.. found.Select(f => new LspLocation(f.Item.Uri, f.At))], cancel), cancel);
-        return [.. found.Select((f, i) => new HierarchyEntry(f.Item.Name, f.Item.Detail, places[i].Path, places[i].Line, places[i].Column, places[i].Text))];
+        return [.. found.Select((f, i) => new HierarchyEntry(ToolWindows.HierarchyNames.Of(f.Item).English, f.Item.Detail, places[i].Path, places[i].Line, places[i].Column, places[i].Text))];
     }
 
     /// <summary>Why the symbol at an offset, of the name there, has no hierarchy of the kind asked, naming the directions
@@ -1240,7 +1240,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             return $"{what} changes nothing it can apply{unrun}";
         }
-        if (await WorkspaceEdits.StaleAsync(Editors, lsp, edit, asked.Since, patience) is { } stale)
+        (edit, Words? unplaced) = await WorkspaceEdits.MadeFromAsync(Editors, lsp, edit);
+        if ((unplaced ?? await WorkspaceEdits.StaleAsync(Editors, lsp, edit, asked.Since, patience)) is { } stale)
         {
             throw new InvalidOperationException($"{what} was not applied: {stale.English}");
         }
@@ -2169,7 +2170,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     /// <summary>A run's coverage as tests_run answers it: what it came to, then each file's, least covered first, its lines
     /// never run as stretches ("12-15", the lines between that hold no code taken in) and those with a branch never taken, as
     /// many files as <paramref name="room"/> holds.</summary>
-    private CoverageInfo CoverageOf(Testing.CoverageReport measured, IReadOnlyList<string> unmeasured, int room)
+    private CoverageInfo CoverageOf(Testing.CoverageReport measured, IReadOnlyList<Words> unmeasured, int room)
     {
         List<CoveredFile> files = [];
         foreach ((string path, IReadOnlyList<Testing.CoveredLine> lines) in measured.Files)
@@ -2200,7 +2201,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         files = [.. files.OrderBy(f => f.Rate).ThenBy(f => f.Path, StringComparer.Ordinal)];
         CoverageInfo info = new(measured.Said.Capitalized().English, [])
         {
-            Unmeasured = unmeasured.Count == 0 ? null : unmeasured,
+            Unmeasured = unmeasured.Count == 0 ? null : [.. unmeasured.Select(why => why.English)],
         };
         int kept = AgentAnswers.Fitting(files, Size, room - Size(info));
         return info with
@@ -2231,6 +2232,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             : await ReachingAsync(path, line, cancel);
         // Found from code as the folder opens; looked at every 50 ms, as the finder raises nothing as it is done.
         await Until(() => !Session.Tests.IsLooking, TestsLookLimit, cancel);
+        if (Session.Tests.Tree.Methods.Count == 0 && Session.Tests.Refused() is { } refused)
+        {
+            throw new RefusedException(refused);
+        }
         List<Testing.TestNode> asked = [.. Session.Tests.Tree.Methods
             .Where(m => (filter is null || (m.FullName ?? m.Name).Contains(filter, StringComparison.Ordinal)) && (only is null || m.State == only)
                 && (reaching is null || (m.FullName is { } full && m.ProjectPath is { } project && reaching.Any(r => r.Method == full && PathNames.Same(r.Project, project)))))];
@@ -2722,7 +2727,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         DebugController debugger = Session.Debug;
         return [.. debugger.Breakpoints.Methods.Select(m => new BreakpointInfo(m.Path is { } path ? Relative(path) : null, m.Path is null ? null : m.Line + 1, m.Enabled,
             BreakpointStates.StateOf(m, debugger.IsDebugging, debugger.Breakpoints.Muted), m.Condition, m.HitCondition, m.LogMessage, m.Stops,
-            m.Status == BreakpointStatus.Bound ? null : m.Message?.English, Method: m.Name, Temporary: m.Temporary ? true : null, WaitsFor: WaitPlace(m.WaitsFor), Snapshot: SnapshotOf(m)))];
+            BreakpointStates.Said(m, debugger.IsDebugging, debugger.Breakpoints.Muted)?.English, Method: m.Name, Temporary: m.Temporary ? true : null, WaitsFor: WaitPlace(m.WaitsFor), Snapshot: SnapshotOf(m)))];
     }
 
     [McpServerTool(Name = McpTools.DebugStart, Title = "Debug a configuration", Destructive = true), Description(
@@ -3270,10 +3275,14 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     {
         DebugSession paused = await Paused(session, choose: true);
         TimelineResponse read = await Session.Debug.TimelineAsync(paused);
-        return Held([.. read.Moments.Select(m => new TimelineMoment(m.Index, m.Kind, m.Said.Format,
-            Placed(m.Place, paused) ?? m.Place.Name, m.Depth))], "moment", "the earliest are left out, listed oldest first as the Timeline lists them", newest: true,
-            note: DebugController.TimelineWords(paused, read));
+        return Held([.. read.Moments.Select((m, at) => new TimelineMoment(m.Index, m.Kind, m.Said.Format, MomentAt(read.Moments, at, paused), m.Depth))], "moment",
+            "the earliest are left out, listed oldest first as the Timeline lists them", newest: true, note: DebugController.TimelineWords(paused, read));
     });
+
+    /// <summary>Where a moment stands as an agent reads it (<see cref="MomentSteps.Standing"/>): a loop's turn at the line of the
+    /// person's code that made it.</summary>
+    private string MomentAt(IReadOnlyList<DapMoment> moments, int at, DebugSession session) =>
+        MomentSteps.Standing(moments, at) is { } standing && Placed(standing, session) is { } placed ? placed : moments[at].Place.Name;
 
     [McpServerTool(Name = McpTools.DebugPause, Title = "Pause", Destructive = false), Description("Pauses the running program wherever it is.")]
     public Task<DebugSnapshot> DebugPause(int waitSeconds = 10, string? session = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
@@ -4045,8 +4054,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         DebugController debugger = Session.Debug;
         return [.. (path is null ? debugger.Breakpoints.All : debugger.Breakpoints.In(path))
             .Select(b => new BreakpointInfo(Relative(b.Path), b.Line + 1, b.Enabled, BreakpointStates.StateOf(b, debugger.IsDebugging, debugger.Breakpoints.Muted), b.Condition,
-                b.HitCondition, b.LogMessage, b.Stops, b.Status == BreakpointStatus.Bound ? null
-                    : (b.Message ?? BreakpointStates.Moves(b, debugger.IsDebugging, debugger.Breakpoints.Muted, BreakpointStates.UnrunAt(parsed, b)))?.English,
+                b.HitCondition, b.LogMessage, b.Stops, (BreakpointStates.Said(b, debugger.IsDebugging, debugger.Breakpoints.Muted)
+                    ?? BreakpointStates.Moves(b, debugger.IsDebugging, debugger.Breakpoints.Muted, BreakpointStates.UnrunAt(parsed, b)))?.English,
                 Attribute: b.Attribute, Column: b.Column + 1, Temporary: b.Temporary ? true : null, WaitsFor: WaitPlace(b.WaitsFor), Snapshot: SnapshotOf(b)))];
     }
 

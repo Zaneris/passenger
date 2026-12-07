@@ -227,9 +227,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Depuración con paso atrás</target>
         <note>index: h3 1 (and 1 more page)</note>
       </trans-unit>
-      <trans-unit id="c0949f891147">
-        <source>Nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so whenever it stops, Step Back and Step Forward walk the moments that led there: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an unhandled exception, its card's Step Back to the Throw goes straight to where it was thrown.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nada que configurar ni que acordarse de activar: cada programa que depura graba mientras se ejecuta, así que en cada detención Paso atrás y Paso adelante recorren los momentos que llevaron hasta ella: cada llamada que hizo su código con sus argumentos y su valor devuelto, los métodos async seguidos de un subproceso a otro, y los valores junto al código tal como eran. Detenido en una excepción no controlada, Paso atrás hasta el lanzamiento, en su tarjeta, lleva directo a donde se lanzó.</target>
+      <trans-unit id="8b9ee5657c6f">
+        <source>Nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so whenever it stops, Step Back and Step Forward walk the moments that led there: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an unhandled exception, its card's Step Back to the Call That Threw goes straight to the call it was thrown in, with the arguments it was given.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nada que configurar ni que acordarse de activar: cada programa que depura graba mientras se ejecuta, así que en cada detención Paso atrás y Paso adelante recorren los momentos que llevaron hasta ella: cada llamada que hizo su código con sus argumentos y su valor devuelto, los métodos async seguidos de un subproceso a otro, y los valores junto al código tal como eran. Detenido en una excepción no controlada, Paso atrás hasta la llamada que la produjo, en su tarjeta, lleva directo a la llamada en la que se lanzó, con los argumentos que recibió.</target>
         <note>index: p 6</note>
       </trans-unit>
       <trans-unit id="ffb835999a9e">

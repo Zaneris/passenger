@@ -117,11 +117,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Metriken filtern</target>
         <note>The name of the Code Metrics window's search field, which narrows its rows to those whose name holds the words.</note>
       </trans-unit>
-      <trans-unit id="NothingFits">
-        <source>No project, namespace, type or member measured fits the filter</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kein gemessenes Projekt, kein Namespace, Typ oder Member entspricht dem Filter</target>
-        <note>The Code Metrics window where its filter leaves no row.</note>
-      </trans-unit>
       <trans-unit id="NoProjects">
         <source>No C# project was found to measure</source>
         <target state="translated" state-qualifier="leveraged-mt">Es wurde kein C#-Projekt zum Messen gefunden</target>

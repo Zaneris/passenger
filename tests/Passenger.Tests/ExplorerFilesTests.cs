@@ -57,6 +57,7 @@ public sealed class ExplorerFilesTests : IDisposable
         Flow.StepApart<ExplorerFilesTests>("Delete of a file a folder or several is one command Undo brings back from the Trash and Redo sends again", t => t.Delete_of_a_file_a_folder_or_several_is_one_command_Undo_brings_back_from_the_Trash_and_Redo_sends_again());
         Flow.StepApart<ExplorerFilesTests>("Delete on a folder chosen with a file inside it moves the folder once with the file", t => t.Delete_on_a_folder_chosen_with_a_file_inside_it_moves_the_folder_once_with_the_file());
         Flow.StepApart<ExplorerFilesTests>("Delete greys on a project chosen with a file saying the project is removed chosen alone", t => t.Delete_greys_on_a_project_chosen_with_a_file_saying_the_project_is_removed_chosen_alone());
+        Flow.StepApart<ExplorerFilesTests>("Delete on a file a project links from elsewhere removes only the link one command of Undo and leaves the file", t => t.Delete_on_a_file_a_project_links_from_elsewhere_removes_only_the_link_one_command_of_Undo_and_leaves_the_file());
         Flow.StepApart<ExplorerFilesTests>("a delete the Trash refuses keeps the open file and its unsaved edit and one it takes goes with them kept in Local History", t => t.A_delete_the_Trash_refuses_keeps_the_open_file_and_its_unsaved_edit_and_one_it_takes_goes_with_them_kept_in_Local_History());
         Flow.StepApart<ExplorerFilesTests>("a file or folder pasted where its name is the folder holding it is refused before any question and nothing moves", t => t.A_file_or_folder_pasted_where_its_name_is_the_folder_holding_it_is_refused_before_any_question_and_nothing_moves());
         Flow.StepApart<ExplorerFilesTests>("a game engines companion files follow their file renamed moved copied and deleted each one command of Undo", t => t.A_game_engines_companion_files_follow_their_file_renamed_moved_copied_and_deleted_each_one_command_of_Undo());
@@ -1405,6 +1406,50 @@ public sealed class ExplorerFilesTests : IDisposable
         Assert.True(asked.Count == 0 && File.Exists(Path.Combine(folder, "Notes.txt")) && File.ReadAllText(Path.Combine(folder, "Shop.slnx")).Contains("Shop.csproj", StringComparison.Ordinal),
             "Delete on a project and a file chosen asked or deleted something");
         window.Close();
+    }
+
+    /// <summary>Delete on a file a project links from outside its folder is that row's Remove: asked of the link by its path
+    /// from the project, it takes the link out of the project file and leaves the file on disk, out of the Trash, for any
+    /// other project linking it, one command Undo puts back.</summary>
+    private void Delete_on_a_file_a_project_links_from_elsewhere_removes_only_the_link_one_command_of_Undo_and_leaves_the_file()
+    {
+        File.Delete(Path.Combine(folder, "Shop.csproj"));
+        string util = PathNames.Canonical(TestFolders.Write(folder, "Shared/Util.cs", "class Util { }\n"));
+        string lib = TestFolders.Write(folder, "Lib/Lib.csproj", TestProjects.Library());
+        string linking = TestProjects.Library().With("  <ItemGroup>\n    <Compile Include=\"../Shared/Util.cs\" Link=\"Shared/Util.cs\" />\n  </ItemGroup>\n");
+        File.WriteAllText(lib, linking);
+        File.WriteAllText(Path.Combine(folder, "Shop.slnx"), "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n</Solution>\n");
+        MainWindow window = Open();
+        List<string> asked = Questions(window);
+        Ui.WaitFor(() => Links(window), "MSBuild to evaluate Lib with its link to Util.cs");
+        ExplorerNode linked = Row(window, Path.Combine("Shared", "Util.cs"));
+        Assert.True(linked.LinkedBy is not null, "Util.cs's row under Lib is no link of Lib's, so Delete would move the file itself to the Trash");
+
+        Ui.ClickRow(window, linked);
+        Ui.RightClick(Ui.Row(window.ExplorerView, linked));
+        ContextMenu menu = window.ExplorerView.OpenMenu ?? throw new Xunit.Sdk.XunitException("A right-click on the linked Util.cs opened no menu");
+        string[] headers = [.. menu.Items.OfType<MenuItem>().Select(i => i.Header as string).OfType<string>()];
+        menu.Close();
+        Ui.Settle();
+        Assert.True(headers.Contains("Remove…") && !headers.Contains("Delete…"), $"The linked Util.cs's menu offers [{string.Join(", ", headers)}], not Remove for a link whose file stays");
+        Ui.Press(window, "DELETE");
+        Ui.WaitFor(() => !Links(window) || window.Status?.Contains("could not", StringComparison.Ordinal) == true, () => $"the link to Util.cs to go: {window.Status}");
+        Assert.True(asked.SequenceEqual(["Remove the link to ../Shared/Util.cs from Lib? The file stays where it is."]),
+            $"Delete on the linked Util.cs asked [{string.Join(" | ", asked)}], not of its link with the file staying");
+        Assert.True(File.Exists(util) && !Directory.EnumerateFileSystemEntries(trash).Any(), "Delete on a link moved the file itself to the Trash, out from under every other project linking it");
+        Assert.True(File.ReadAllText(lib) == TestProjects.Library(), $"Removing the link left Lib.csproj as\n{File.ReadAllText(lib)}");
+        Assert.Equal("Removed the link to ../Shared/Util.cs from Lib", window.Status);
+        CommandHistory.Command done = window.EditorArea.Commands.ToUndo(null) ?? throw new Xunit.Sdk.XunitException("Removing the link left nothing for Undo");
+        Assert.Equal("Remove the Link to ../Shared/Util.cs from Lib", done.Name.English);
+
+        Ui.ClickRow(window, Row(window, Path.Combine("Lib", "Lib.csproj")));
+        Ui.Run(window, EditorActions.Undo);
+        Ui.WaitFor(() => Links(window), () => $"Undo to put the link back: {window.Status}, Lib.csproj\n{File.ReadAllText(lib)}");
+        Assert.Equal(linking, File.ReadAllText(lib));
+        window.Close();
+
+        // Whether Lib's evaluation holds Util.cs.
+        bool Links(MainWindow window) => window.Projects.Any(p => p.Evaluated?.Items.Any(i => PathNames.Same(i.Path, util)) == true);
     }
 
     /// <summary>The Explorer's menu and keys are the window's actions: a row's Rename and Delete run from its menu and

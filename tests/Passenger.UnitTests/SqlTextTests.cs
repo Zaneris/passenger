@@ -238,6 +238,14 @@ public sealed class SqlTextTests
             ("where the session says no schema of several, each table written with its own", null, ["other.orders", "public.orders"]),
         }, row => Assert.Equal(row.Inserts, SqlCompletions.At("SELECT * FROM ord", 17, DatabaseKind.Postgres, schemas with { Default = row.Default }).Items
             .Where(i => i is { Kind: SqlCompletions.Kind.Table, Label: "orders" }).Select(i => i.Insert)), row => row.Holds);
+        Cases.Each(new (string Holds, string Sql, string Typed)[]
+        {
+            ("a name of Latin letters, digits and an underscore", "SELECT order_2", "order_2"),
+            ("a name of Devanagari letters and their vowel signs joined by an underscore", "SELECT * FROM कुल_मूल्य", "कुल_मूल्य"),
+            ("a PostgreSQL name going on through a dollar sign, not through a dot", "SELECT o.total$2", "total$2"),
+        }, row => Assert.True(row.Sql[SqlCompletions.At(row.Sql, row.Sql.Length, DatabaseKind.Postgres, null).Start..] == row.Typed,
+            $"Completion took \"{row.Sql[SqlCompletions.At(row.Sql, row.Sql.Length, DatabaseKind.Postgres, null).Start..]}\" of \"{row.Sql}\" for the name typed, not \"{row.Typed}\", "
+            + "so what it writes leaves part of the name behind"), row => row.Holds);
         Cases.Each(new (string Holds, Func<PlanStep> Read, string[] Steps, string? Costliest)[]
         {
             ("PostgreSQL's JSON, a join's type with its node's, each step's cost its own less its steps'", () => SqlPlans.FromPostgres("""

@@ -588,8 +588,8 @@ Las bases de datos que designan sus archivos</target>
         <note>The Step Library, in a folder holding no project that takes Reqnroll's or SpecFlow's packages.</note>
       </trans-unit>
       <trans-unit id="NoInspectedApp">
-        <source>The open folder holds no Avalonia, WPF, Windows Forms, .NET MAUI or Godot app, and no app is inspected</source>
-        <target state="translated" state-qualifier="leveraged-mt">La carpeta abierta no contiene ninguna aplicación de Avalonia, WPF, Windows Forms, .NET MAUI o Godot, y no se está inspeccionando ninguna aplicación</target>
+        <source>The open folder holds no Avalonia, WPF, WinUI, Windows Forms, .NET MAUI or Godot app, and no app is inspected</source>
+        <target state="translated" state-qualifier="leveraged-mt">La carpeta abierta no contiene ninguna aplicación de Avalonia, WPF, WinUI, Windows Forms, .NET MAUI o Godot, y no se está inspeccionando ninguna aplicación</target>
         <note>Live Visual Tree, in a folder holding no app Passenger's inspector looks into, with none inspected now.</note>
       </trans-unit>
       <trans-unit id="InspectorGone">
@@ -638,9 +638,9 @@ Las bases de datos que designan sus archivos</target>
         <note>A Unity action asked while no running Unity editor has the folder's project open: {project} the project's name.</note>
       </trans-unit>
       <trans-unit id="UnityEditorSilent">
-        <source>The Unity Editor on {project} is not linked to this window: install Passenger's Unity package in the project (Tools), or let its External Script Editor be Visual Studio Code or Visual Studio, whose package's messages Passenger also sends</source>
-        <target state="translated" state-qualifier="leveraged-mt">El editor de Unity en {project} no está vinculado a esta ventana: instale el paquete de Unity de Passenger en el proyecto (Herramientas), o establezca Visual Studio Code o Visual Studio como su External Script Editor, cuyos mensajes de paquete Passenger también envía</target>
-        <note>A Unity action whose editor neither linked through Passenger's package nor answered the Visual Studio Editor package's message; Tools is Passenger's menu, External Script Editor Unity's setting.</note>
+        <source>The Unity Editor on {project} is not connected to this window: install Passenger's Unity package in the project (Tools), or let its External Script Editor be Visual Studio Code or Visual Studio, whose package's messages Passenger also sends</source>
+        <target state="translated" state-qualifier="leveraged-mt">El editor de Unity en {project} no está conectado a esta ventana: instale el paquete de Unity de Passenger en el proyecto (Herramientas), o establezca Visual Studio Code o Visual Studio como su External Script Editor, cuyos mensajes de paquete Passenger también envía</target>
+        <note>A Unity action whose editor neither connected through Passenger's package nor answered the Visual Studio Editor package's message; Tools is Passenger's menu, External Script Editor Unity's setting.</note>
       </trans-unit>
       <trans-unit id="UnityStepNeedsPackage">
         <source>The Unity Editor on {project} plays through the Visual Studio Editor package's messages, which run no single frame: install Passenger's Unity package in the project (Tools) to step its Play mode</source>
@@ -1865,12 +1865,32 @@ Las bases de datos que designan sus archivos</target>
       <trans-unit id="CoverageDebugged">
         <source>Coverage is not measured while debugging: a debugged test host runs its code as built, for breakpoints and Hot Reload</source>
         <target state="translated" state-qualifier="leveraged-mt">La cobertura no se mide durante la depuración: un host de pruebas depurado ejecuta su código tal como se compiló, para los puntos de interrupción y Recarga activa</target>
-        <note>tests_run asked to debug and measure coverage at once.</note>
+        <note>tests_run asked to debug and measure coverage at once; and, where a run with coverage debugs its tests, why they are not measured, in the Coverage window's summary.</note>
       </trans-unit>
       <trans-unit id="CoverageOnDevice">
         <source>A device test project's tests run in its app, where coverage is not measured</source>
         <target state="translated" state-qualifier="leveraged-mt">Las pruebas de un proyecto de prueba de dispositivo se ejecutan en su aplicación, donde no se mide la cobertura</target>
         <note>A run with coverage of a device test project's tests, which its app runs on a device, emulator or simulator.</note>
+      </trans-unit>
+      <trans-unit id="CoverageInGame">
+        <source>GoDotTest's tests run inside the game, whose code Godot's own .NET host loads where Coverlet cannot measure it</source>
+        <target state="translated" state-qualifier="leveraged-mt">Las pruebas de GoDotTest se ejecutan dentro del juego, cuyo código carga el propio host de .NET de Godot, donde Coverlet no puede medirlo</target>
+        <note>A run with coverage of a Godot game's GoDotTest tests, which the game runs itself. GoDotTest, Godot and Coverlet are names, as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="CoverageInGodot">
+        <source>GdUnit4's tests run in Godot, where coverage is not measured</source>
+        <target state="translated" state-qualifier="leveraged-mt">Las pruebas de GdUnit4 se ejecutan en Godot, donde no se mide la cobertura</target>
+        <note>A run with coverage of a Godot game's GdUnit4 tests, which run in Godot. GdUnit4 and Godot are names, as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="CoverageOfGdScript">
+        <source>GUT's tests run GDScript, which coverage does not measure</source>
+        <target state="translated" state-qualifier="leveraged-mt">Las pruebas de GUT ejecutan GDScript, cuya cobertura no se mide</target>
+        <note>A run with coverage of a Godot project's GUT tests, written in GDScript. GUT and GDScript are names, as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="CoverageInUnity">
+        <source>Unity's tests run in the Unity Editor, which coverage does not reach</source>
+        <target state="translated" state-qualifier="leveraged-mt">Las pruebas de Unity se ejecutan en el editor de Unity, al que no llega la cobertura</target>
+        <note>A run with coverage of a Unity project's tests, which the Unity Editor runs. Unity is a name, as written in every language.</note>
       </trans-unit>
       <trans-unit id="FrameUnplaced">
         <source>The frame has no source file the debugger knows</source>
@@ -1971,6 +1991,11 @@ Las bases de datos que designan sus archivos</target>
         <source>This run started with recording off in Settings, so it records nothing: Restart to Record starts it again, recording</source>
         <target state="translated" state-qualifier="leveraged-mt">Esta ejecución empezó con la grabación desactivada en Configuración, así que no graba nada: Reiniciar para grabar la vuelve a iniciar grabando</target>
         <note>Why a run records nothing where Settings (Debugger | Record calls) was off as it started (the recorder loads only as a program starts); Restart to Record is the action's title.</note>
+      </trans-unit>
+      <trans-unit id="StartedUnrecordedAsked">
+        <source>The agent that started this run asked for no recording, so it records nothing: Restart to Record starts it again, recording</source>
+        <target state="translated" state-qualifier="leveraged-mt">El agente que inició esta ejecución pidió no grabar, así que no graba nada: Reiniciar para grabar la vuelve a iniciar grabando</target>
+        <note>Why a run records nothing where the AI agent that started it, through Passenger's MCP server, asked for no recording, whatever Settings (Debugger | Record calls) says (the recorder loads only as a program starts); Restart to Record is the action's title.</note>
       </trans-unit>
       <trans-unit id="RecordsAlready">
         <source>This run records its calls already</source>
@@ -2697,6 +2722,16 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">Git no puede llevarlos: {to} también cambia {files}, que se sobrescribirían al hacer su checkout</target>
         <note>A checkout's question of uncommitted changes, where git refuses to carry them, naming the files it would write over.</note>
       </trans-unit>
+      <trans-unit id="UncommittedInTheWay">
+        <source>Your uncommitted changes to {files} are in the way of {what}: commit, stash or discard them first</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sus cambios sin confirmar en {files} impiden {what}: confírmelos, haga stash de ellos o descártelos antes</target>
+        <note>Why a checkout, a cherry-pick, a revert or a merge nobody could be asked of was not made: git would write over the files named. {what} is the operation, as a clause (the cherry-pick of a1b2c3d).</note>
+      </trans-unit>
+      <trans-unit id="UncommittedInTheWaySaying">
+        <source>Your uncommitted changes are in the way of {what}: {said}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sus cambios sin confirmar impiden {what}: {said}</target>
+        <note>Why a checkout, a cherry-pick, a revert or a merge nobody could be asked of was not made, in git's own words where it named no file. {what} is the operation, as a clause (the cherry-pick of a1b2c3d).</note>
+      </trans-unit>
       <trans-unit id="TwoFilesAndMore">
         <source>{first}, {second} and {more, plural, one {# more file} other {# more files}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{first}, {second} y {more, plural, one {# archivo más} many {# de archivos más} other {# archivos más}}</target>
@@ -2843,9 +2878,9 @@ Las bases de datos que designan sus archivos</target>
         <note>Profile asked of a configuration that plays a Unity project in the Unity Editor: {configuration} its name; Attach Profiler is Passenger's action.</note>
       </trans-unit>
       <trans-unit id="UnityEditorBuildsUnlinked">
-        <source>The Unity Editor open on {project} is not linked to this window, so it cannot build the player, and Unity lets no second editor open the project: install Passenger's Unity package in it (Tools), or close the editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">El editor de Unity abierto en {project} no está vinculado a esta ventana, así que no puede compilar el player, y Unity no permite que un segundo editor abra el proyecto: instale el paquete de Unity de Passenger en el proyecto (Herramientas) o cierre el editor</target>
-        <note>Why a Unity player configuration did not start: an editor has the project open without Passenger's package linked; Tools is Passenger's menu. {project} the Unity project's name.</note>
+        <source>The Unity Editor open on {project} is not connected to this window, so it cannot build the player, and Unity lets no second editor open the project: install Passenger's Unity package in it (Tools), or close the editor</source>
+        <target state="translated" state-qualifier="leveraged-mt">El editor de Unity abierto en {project} no está conectado a esta ventana, así que no puede compilar el player, y Unity no permite que un segundo editor abra el proyecto: instale el paquete de Unity de Passenger en el proyecto (Herramientas) o cierre el editor</target>
+        <note>Why a Unity player configuration did not start: an editor has the project open without Passenger's package connected; Tools is Passenger's menu. {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="UnityPackageBuildsPlayer">
         <source>Passenger's Unity package builds {project}'s player, and the project lacks it: install it (Tools, Install Passenger's Unity Package…)</source>
@@ -2863,13 +2898,13 @@ Las bases de datos que designan sus archivos</target>
         <note>Why the Run window could not show what an engine's editor says (the Unity Editor's console): a program Run started still runs there.</note>
       </trans-unit>
       <trans-unit id="NoUnityEditorLog">
-        <source>No Unity Editor on {project} is linked to this window through Passenger's package, and the editor's log file is not there: install Passenger's Unity package in the project (Tools)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ningún editor de Unity en {project} está vinculado a esta ventana mediante el paquete de Passenger, y el archivo de registro del editor no existe: instale el paquete de Unity de Passenger en el proyecto (Herramientas)</target>
+        <source>No Unity Editor on {project} is connected to this window through Passenger's package, and the editor's log file is not there: install Passenger's Unity package in the project (Tools)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ningún editor de Unity en {project} está conectado a esta ventana mediante el paquete de Passenger, y el archivo de registro del editor no existe: instale el paquete de Unity de Passenger en el proyecto (Herramientas)</target>
         <note>Why Show Unity Editor Console found nothing to show: {project} the Unity project's name; Tools is Passenger's menu.</note>
       </trans-unit>
       <trans-unit id="UnityTestsNeedLinkedEditor">
-        <source>{project}'s tests run in the Unity Editor open on it, and none is linked to this window: open the project in Unity with Passenger's Unity package in it (Tools)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Las pruebas de {project} se ejecutan en el editor de Unity abierto en él, y ninguno está vinculado a esta ventana: abra el proyecto en Unity con el paquete de Unity de Passenger instalado (Herramientas)</target>
+        <source>{project}'s tests run in the Unity Editor open on it, and none is connected to this window: open the project in Unity with Passenger's Unity package in it (Tools)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Las pruebas de {project} se ejecutan en el editor de Unity abierto en él, y ninguno está conectado a esta ventana: abra el proyecto en Unity con el paquete de Unity de Passenger instalado (Herramientas)</target>
         <note>Why the Tests window did not run a Unity project's tests: {project} the Unity project's name; Tools is Passenger's menu.</note>
       </trans-unit>
       <trans-unit id="UnityTestsRunning">

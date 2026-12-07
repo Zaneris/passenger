@@ -225,14 +225,14 @@ internal static class DesignTimeBuilds
                 .Select(Stamps.File)];
             foreach (Project project in each)
             {
-                (ProjectInstance instance, IReadOnlyList<BuildDiagnostic> logged) = await BuildAsync(path, project, diagnostics, cancel).ConfigureAwait(false);
+                (ProjectInstance instance, IReadOnlyList<BuildDiagnostic> logged, string? ended) = await BuildAsync(path, project, diagnostics, cancel).ConfigureAwait(false);
                 said.AddRange(logged.Where(d => !said.Contains(d)));
                 // A .resx whose class the build wrote has it written again as it changes.
                 looked.AddRange(StronglyTyped(instance).Select(r => Stamps.File(r.GetMetadataValue(MSBuildNames.FullPath))));
                 RoslynProjectFileInfo info = AsUnityCompiles(AsPostProcessed(Read(language, path, instance, globs), instance), instance, looked);
                 if (info.CommandLineArgs.Length == 0 && !logged.Any(d => d.Error))
                 {
-                    return new BuiltProject(path, RawJson.EmptyArray, [file], $"{Path.GetFileName(path)}{(info.TargetFramework is { } framework ? $" ({framework})" : string.Empty)}: its design-time build gave no compiler command line");
+                    return new BuiltProject(path, RawJson.EmptyArray, [file], $"{Path.GetFileName(path)}{(info.TargetFramework is { } framework ? $" ({framework})" : string.Empty)}: {Unexplained(ended)}");
                 }
                 infos.Add(info);
             }
@@ -259,12 +259,12 @@ internal static class DesignTimeBuilds
     /// WPF's runs as a build runs it, after the references and before Compile's own targets, so it reads what a build's read
     /// and leaves a build's output up to date. One that generates XAML's output (<see cref="Generating"/>) or a class takes
     /// its turn with the IDE's own builds (<see cref="HoldAsync"/>).</summary>
-    private static async Task<(ProjectInstance Built, IReadOnlyList<BuildDiagnostic> Logged)> BuildAsync(string path, Project project, DiagnosticLogger diagnostics, CancellationToken cancel)
+    private static async Task<(ProjectInstance Built, IReadOnlyList<BuildDiagnostic> Logged, string? Ended)> BuildAsync(string path, Project project, DiagnosticLogger diagnostics, CancellationToken cancel)
     {
         ProjectInstance instance = project.CreateProjectInstance();
         if (!instance.Targets.ContainsKey(MSBuildNames.Compile) || !instance.Targets.ContainsKey(MSBuildNames.CoreCompile))
         {
-            return (instance, []);
+            return (instance, [], $"the project has no {(instance.Targets.ContainsKey(MSBuildNames.Compile) ? MSBuildNames.CoreCompile : MSBuildNames.Compile)} target");
         }
         bool typed = instance.Targets.ContainsKey(MSBuildNames.ResGen) && StronglyTyped(instance).Any();
         string[] targets =
@@ -297,8 +297,15 @@ internal static class DesignTimeBuilds
             }
         }, null);
         BuildResult result = await done.Task.ConfigureAwait(false);
-        return (result.ProjectStateAfterBuild ?? instance, diagnostics.Take(submission.SubmissionId));
+        string? ended = diagnostics.Ended(submission.SubmissionId) ?? (result.Exception is { } thrown ? $"MSBuild ended the build ({thrown.Message.TrimEnd('.')})" : null);
+        return (result.ProjectStateAfterBuild ?? instance, diagnostics.Take(submission.SubmissionId), ended);
     }
+
+    /// <summary>Why a design-time build that logged no error gave no compiler command line, as Problems says it under the
+    /// project: where MSBuild said the build ended first (<see cref="DiagnosticLogger.Ended"/>), and what to look at next.</summary>
+    private static string Unexplained(string? ended) => ended is null
+        ? "its design-time build gave no compiler command line, and MSBuild logged no error saying why: a build of the project shows all MSBuild says of it"
+        : $"{ended}, so its design-time build gave no compiler command line: a build of the project shows all MSBuild says of it";
 
     /// <summary>The .resx files whose strongly typed class MSBuild writes as it makes the resources (StronglyTypedLanguage).</summary>
     private static IEnumerable<ProjectItemInstance> StronglyTyped(ProjectInstance instance) =>
@@ -426,11 +433,24 @@ internal static class DesignTimeBuilds
         /// target it failed from the session's results.</summary>
         private readonly Dictionary<(int Node, int Project), (List<Logged> Errors, List<int> Takers)> builds = [];
 
+        /// <summary>The name of each target running and the place of each task running, by its build's node, project context
+        /// and target (and task) id, which name a task that fails.</summary>
+        private readonly Dictionary<(int Node, int Project, int Target), string> targets = [];
+        private readonly Dictionary<(int Node, int Project, int Target, int Task), (string? File, int Line, int Column)> tasks = [];
+
+        /// <summary>Where each submission's build first ended without an error of its own: a task that failed saying nothing,
+        /// or the compiler's target skipped.</summary>
+        private readonly ConcurrentDictionary<int, string> ended = new();
+
         public LoggerVerbosity Verbosity { get; set; } = LoggerVerbosity.Quiet;
 
         public string? Parameters { get; set; }
 
         public void Register(int submission, string project) => bySubmission[submission] = (project, []);
+
+        /// <summary>Where a submission's build ended where MSBuild logged no error saying so, as a clause ("the task Stamp of
+        /// the target Prepare failed at Lib.csproj(9,5) without logging an error"); null where nothing did.</summary>
+        public string? Ended(int submission) => ended.TryRemove(submission, out string? why) ? why : null;
 
         public IReadOnlyList<BuildDiagnostic> Take(int submission)
         {
@@ -456,7 +476,80 @@ internal static class DesignTimeBuilds
                 {
                     Took(at.SubmissionId, original);
                 }
+                if (e is TargetSkippedEventArgs { SkipReason: TargetSkipReason.ConditionWasFalse, BuildEventContext: { } skipped, TargetName: MSBuildNames.Compile or MSBuildNames.CoreCompile } skip)
+                {
+                    End(skipped.SubmissionId, $"{skip.TargetName} was skipped, its condition {skip.Condition} being false ({skip.EvaluatedCondition})");
+                }
             };
+            eventSource.TargetStarted += (_, e) =>
+            {
+                if (e.BuildEventContext is { } at)
+                {
+                    lock (targets)
+                    {
+                        targets[(at.NodeId, at.ProjectContextId, at.TargetId)] = e.TargetName;
+                    }
+                }
+            };
+            eventSource.TargetFinished += (_, e) =>
+            {
+                if (e.BuildEventContext is { } at)
+                {
+                    lock (targets)
+                    {
+                        targets.Remove((at.NodeId, at.ProjectContextId, at.TargetId));
+                    }
+                }
+            };
+            eventSource.TaskStarted += (_, e) =>
+            {
+                if (e.BuildEventContext is { } at)
+                {
+                    lock (targets)
+                    {
+                        tasks[(at.NodeId, at.ProjectContextId, at.TargetId, at.TaskId)] = (e.TaskFile, e.LineNumber, e.ColumnNumber);
+                    }
+                }
+            };
+            eventSource.TaskFinished += (_, e) =>
+            {
+                if (e.BuildEventContext is not { } at)
+                {
+                    return;
+                }
+                string? target;
+                (string? File, int Line, int Column) place;
+                lock (targets)
+                {
+                    tasks.Remove((at.NodeId, at.ProjectContextId, at.TargetId, at.TaskId), out place);
+                    targets.TryGetValue((at.NodeId, at.ProjectContextId, at.TargetId), out target);
+                }
+                if (!e.Succeeded)
+                {
+                    End(at.SubmissionId, $"the task {e.TaskName} of the target {target ?? "?"} failed{Where(at.SubmissionId, place)} without logging an error");
+                }
+            };
+        }
+
+        /// <summary>Where a submission's build ended, its first end kept: a failing task's callers fail after it.</summary>
+        private void End(int submission, string why)
+        {
+            if (bySubmission.ContainsKey(submission))
+            {
+                ended.TryAdd(submission, why);
+            }
+        }
+
+        /// <summary>A task's place as MSBuild writes one, its file from the built project's folder where it lies under it
+        /// (" at Lib.csproj(9,5)"), whole elsewhere (an SDK's targets); nothing where its place is unknown.</summary>
+        private string Where(int submission, (string? File, int Line, int Column) place)
+        {
+            if (place.File is not { Length: > 0 } file || !bySubmission.TryGetValue(submission, out (string Project, List<BuildDiagnostic> Logged) built))
+            {
+                return string.Empty;
+            }
+            string shown = PathNames.Shown(file, Path.GetDirectoryName(built.Project));
+            return place.Line <= 0 ? $" at {shown}" : $" at {shown}({place.Line},{place.Column})";
         }
 
         /// <summary>An error, its build's and that of each submission that took a target its build failed.</summary>

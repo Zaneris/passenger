@@ -1435,6 +1435,34 @@ public sealed partial class CSharpService : IAsyncDisposable
     /// <summary>The open files of Passenger's own copies of a library's code the server is being asked to hold.</summary>
     private readonly HashSet<OpenDocument> libraryHolds = [];
 
+    /// <summary>Where Go to Declaration in C# finds a library's type or member a file names (a XAML file, a C# file's compiled
+    /// code), asked of the project holding it (<see cref="Roslyn.Extension.LibraryAsked"/>): its source, else the code the server
+    /// writes of its metadata, a generated document in its copy. Null where no server can say or the compilation has no such
+    /// type: Passenger's own decompile (<see cref="Xaml.LibrarySources.Decompile(string, string, string, string, bool)"/>)
+    /// goes there in its place.</summary>
+    public async Task<LspLocation?> LibraryDeclaredAsync(string from, string type, string? member, string? kind, string? id = null)
+    {
+        if (session is not { IsLoaded: true, Server.ExtensionProblem: null } loaded)
+        {
+            return null;
+        }
+        try
+        {
+            IReadOnlyList<LspLocation> places = await loaded.LibraryDeclarationAsync(from, type, member, kind, id);
+            if (places.Count == 0)
+            {
+                return null;
+            }
+            (places, _) = await UnloadedSources.OfAsync(places, UnloadedNow?.Invoke() ?? []);
+            LspLocation place = (await Generated.CopiedAsync(places))[0];
+            return DocumentUris.GeneratedName(place.Uri) is null ? place : null;
+        }
+        catch (LanguageServerFailed)
+        {
+            return null;
+        }
+    }
+
     /// <summary>Opens in the server a file of Passenger's own copy of a library's code once the server holds it as it holds
     /// its own copies, with the solution's projects loaded to read it for (<see cref="RoslynSession.HoldLibraryAsync"/>), so
     /// it is never one of its Miscellaneous Files; as one where the server can't hold it.</summary>

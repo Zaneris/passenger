@@ -10,7 +10,7 @@ public static class RecorderLayout
     /// <summary>"PREC", read as a little-endian number.</summary>
     public const uint Magic = 0x43455250;
 
-    public const uint Version = 6;
+    public const uint Version = 7;
 
     /// <summary>The header's size, the module table following it.</summary>
     public const int HeaderSize = 4096;
@@ -132,6 +132,9 @@ public static class RecorderLayout
         /// and a <see cref="RecordKind.Suspended"/> record, no call; its plan's values followed by its builder field's token
         /// (u32, 0 for none), whose task the recorder copies as a run leaves.</summary>
         StateMachine = 16,
+        /// <summary>A library's method marking a turn of a program's main loop, its call recorded only where the person's own
+        /// code made it: one any other code made is neither recorded nor counted against its limit.</summary>
+        Turn = 32,
     }
 
     /// <summary>How the recorder copies one of a call's values.</summary>

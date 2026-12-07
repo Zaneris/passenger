@@ -83,6 +83,14 @@ public sealed class RecorderRingTests
             Assert.True(!ran.HeldAt(250, 1) && ran.Since == 300 && ran.HeldBefore(300) == 100,
                 $"A record at 250 was {(ran.HeldAt(250, 1) ? "held" : "the program's")}, {ran.HeldBefore(300)} held before 300 and the hold since {ran.Since}, where the program ran "
                 + "from the continue at 200 to the event heard at 300, its calls there its own, not the debugger's");
+            // The event it ran to heard on the runtime's callback thread before the continue was found unseen: the same.
+            ProgramHolds raced = new();
+            raced.Stopped(100, heard: true);
+            raced.Stopped(300, heard: true);
+            raced.Unseen(200, []);
+            Assert.True(!raced.HeldAt(250, 1) && raced.Since == 300 && raced.HeldBefore(300) == 100,
+                $"A record at 250 was {(raced.HeldAt(250, 1) ? "held" : "the program's")}, the hold since {raced.Since}, where the event heard at 300 beside the continue at 200 ended "
+                + "the hold there: Main's first call, made between them, taken for the debugger's own");
             // Another stop held it past the continue at 200, which let nothing go: a stop asked settles nothing, the continue at 400 ends it.
             ProgramHolds nested = new();
             nested.Stopped(100, heard: true);
@@ -138,15 +146,17 @@ public sealed class RecorderRingTests
         ("a call's time between its records leaves out a hold during it, the recorder's ticks read on the debugger's clock", () =>
         {
             using RecorderRegion region = RecorderRegion.Make(ringSize: 1 << 16)!;
-            // The recorder's clock ticks at half the debugger's here: a record's tick is two of the holds'.
-            region.Write64(RecorderLayout.Header.ClockFrequency, (ulong)System.Diagnostics.Stopwatch.Frequency / 2);
-            region.Write64(RecorderLayout.Header.ClockAtLoad, 500);
+            // The recorder's clock ticks at twice the debugger's here, whatever its frequency: two of a record's ticks are one of the holds'.
+            region.Write64(RecorderLayout.Header.ClockFrequency, (ulong)System.Diagnostics.Stopwatch.Frequency * 2);
+            region.Write64(RecorderLayout.Header.ClockAtLoad, 1000);
             RecorderClock clock = RecorderClock.Of(region, Held((3000, 8000)));
-            (MomentTime call, MomentTime returned) = (clock.At(1000), clock.At(5000));
-            TimeSpan Ticks(long count) => System.Diagnostics.Stopwatch.GetElapsedTime(0, count);
-            Assert.True(returned.Ran - call.Ran == Ticks(3000) && returned.Held - call.Held == Ticks(5000) && call.Ran == Ticks(1000),
-                $"A call recorded at 2,000 returning at 10,000 ran {returned.Ran - call.Ran} with {returned.Held - call.Held} held, {call.Ran} after the load, "
-                + $"where it ran {Ticks(3000)} of its own with {Ticks(5000)} held, {Ticks(1000)} after the load");
+            (MomentTime call, MomentTime returned) = (clock.At(4000), clock.At(20000));
+            // Each moment's time is read as its own span from the load, so two moments' difference may be a tick off one span's.
+            TimeSpan Ticks(long from, long to) => System.Diagnostics.Stopwatch.GetElapsedTime(from, to);
+            Assert.True((call.Ran, call.Held, returned.Ran, returned.Held) == (Ticks(500, 2000), TimeSpan.Zero, Ticks(500, 10000) - Ticks(0, 5000), Ticks(0, 5000)),
+                $"A call recorded at 2,000 returning at 10,000 of the debugger's ticks ran {call.Ran} after the load, {call.Held} held, and returned {returned.Ran} after it, "
+                + $"{returned.Held} held, where it was called {Ticks(500, 2000)} after the load with none held and returned {Ticks(500, 10000) - Ticks(0, 5000)} after it, "
+                + $"the {Ticks(0, 5000)} held during it left out");
         }));
 
     /// <summary>Holds that ended, each its start and end.</summary>

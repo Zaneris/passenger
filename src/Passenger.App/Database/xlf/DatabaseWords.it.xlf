@@ -4,7 +4,7 @@
     <body>
       <trans-unit id="ParametersAsked">
         <source>{statements, plural, one {The statement takes} other {The statements take}} {parameters, plural, one {a parameter} other {# parameters}}. Give each a value: a number, text, 'quoted text' or NULL.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{statements, plural, one {L’istruzione accetta} other {Le istruzioni accettano}} {parameters, plural, one {un parametro} many {# di parametri} other {# parametri}}. Assegnare un valore a ciascuno: un numero, testo, 'testo tra virgolette' o NULL.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{statements, plural, one {L’istruzione accetta} other {Le istruzioni accettano}} {parameters, plural, one {un parametro} many {# di parametri} other {# parametri}}. Assegna un valore a ciascuno: un numero, testo, 'testo tra virgolette' o NULL.</target>
         <note>Run with Parameters: what a query asks before it runs; 'quoted text' and NULL are SQL's own.</note>
       </trans-unit>
       <trans-unit id="DuckDbEngineFor">
@@ -74,7 +74,7 @@
       </trans-unit>
       <trans-unit id="ConnectionChanged">
         <source>The connection changed. Reopen this table from DB Deck.</source>
-        <target state="translated" state-qualifier="leveraged-mt">La connessione è cambiata. Riaprire questa tabella da Ponte DB.</target>
+        <target state="translated" state-qualifier="leveraged-mt">La connessione è cambiata. Riapri questa tabella da Ponte DB.</target>
         <note>What a table tab says once its connection was edited or removed. DB Deck is the databases' tool window, named as its title is.</note>
       </trans-unit>
       <trans-unit id="RowsShown">
@@ -154,7 +154,7 @@
       </trans-unit>
       <trans-unit id="SubmitToProductionAsked">
         <source>{connection} is marked production. Write {changes} to {table}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{connection} è contrassegnata come produzione. Scrivere {changes} in {table}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} è contrassegnata come produzione. Vuoi scrivere {changes} in {table}?</target>
         <note>The question before a table's changes are written to a connection marked production; {changes} lists them (2 rows changed, 1 row deleted).</note>
       </trans-unit>
       <trans-unit id="Submit">
@@ -249,7 +249,7 @@
       </trans-unit>
       <trans-unit id="CloseTableAsked">
         <source>{table} has changes not yet written: {changes}. Submit them before it closes, or discard them?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{table} ha modifiche non ancora scritte: {changes}. Inviarle prima della chiusura, o eliminarle?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{table} ha modifiche non ancora scritte: {changes}. Vuoi inviarle prima della chiusura, o eliminarle?</target>
         <note>The question as a table tab with changes not yet written closes; {changes} lists them (2 rows changed).</note>
       </trans-unit>
       <trans-unit id="Discard">
@@ -264,7 +264,7 @@
       </trans-unit>
       <trans-unit id="CloseConsoleAsked">
         <source>A transaction is open in {console}. Commit it or roll it back before the console closes?</source>
-        <target state="translated" state-qualifier="leveraged-mt">È aperta una transazione in {console}. Eseguirne il commit o il rollback prima della chiusura della console?</target>
+        <target state="translated" state-qualifier="leveraged-mt">È aperta una transazione in {console}. Vuoi eseguirne il commit o il rollback prima della chiusura della console?</target>
         <note>The question as a query console with a transaction open closes.</note>
       </trans-unit>
       <trans-unit id="ChangesNotWritten">
@@ -367,12 +367,12 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="ImportOnProductionAsked">
         <source>{connection} is marked production. Write the rows of {file} into {table}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{connection} è contrassegnata come produzione. Scrivere le righe di {file} in {table}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} è contrassegnata come produzione. Vuoi scrivere le righe di {file} in {table}?</target>
         <note>The question before a file's rows are written into a table on a connection marked production.</note>
       </trans-unit>
       <trans-unit id="ImportOnProductionNewAsked">
         <source>{connection} is marked production. Write the rows of {file} into a new table {table}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{connection} è contrassegnata come produzione. Scrivere le righe di {file} in una nuova tabella {table}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} è contrassegnata come produzione. Vuoi scrivere le righe di {file} in una nuova tabella {table}?</target>
         <note>The question before a file's rows are written into a new table on a connection marked production.</note>
       </trans-unit>
       <trans-unit id="Import">
@@ -397,7 +397,7 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="RefreshToFind">
         <source>Refresh to find this folder's database connections. Nothing connects until you open one.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aggiornare per trovare le connessioni al database di questa cartella. Nulla si connette finché non ne viene aperta una.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aggiorna per trovare le connessioni al database di questa cartella. Nulla si connette finché non ne apri una.</target>
         <note>Under DB Deck's tree before its connections are first found.</note>
       </trans-unit>
       <trans-unit id="MadeByHand">
@@ -542,12 +542,12 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="NoConnectionsFound">
         <source>No database connections found in this folder's settings or runs. Add one with New Connection…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nessuna connessione al database trovata nelle impostazioni o nelle esecuzioni di questa cartella. Aggiungerne una con Nuova connessione…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nessuna connessione al database trovata nelle impostazioni o nelle esecuzioni di questa cartella. Aggiungine una con Nuova connessione…</target>
         <note>Under DB Deck's tree once none were found. New Connection… is the toolbar's button, New Database Connection….</note>
       </trans-unit>
       <trans-unit id="ConnectionsFound">
         <source>{count, plural, one {# connection} other {# connections}}. Open one to read its databases.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# connessione} many {# di connessioni} other {# connessioni}}. Aprirne una per leggerne i database.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# connessione} many {# di connessioni} other {# connessioni}}. Aprine una per leggerne i database.</target>
         <note>Under DB Deck's tree once the folder's connections were found.</note>
       </trans-unit>
       <trans-unit id="ConnectionRead">
@@ -637,7 +637,7 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="ApproveAwsSignIn">
         <source>Approve the sign-in in your browser: it shows the code {code}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Approvare l’accesso nel browser: mostra il codice {code}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Approva l’accesso nel browser: mostra il codice {code}</target>
         <note>The stage while the person approves an AWS sign-in on the page their browser opened.</note>
       </trans-unit>
       <trans-unit id="SignedInToAws">
@@ -657,7 +657,7 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="EnterEntraCode">
         <source>Sign in on the page your browser opened: enter the code {code}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Accedere nella pagina aperta dal browser: immettere il codice {code}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Accedi nella pagina aperta dal browser: immetti il codice {code}</target>
         <note>The stage while the person signs in to Microsoft Entra ID with a device's code.</note>
       </trans-unit>
       <trans-unit id="SignedInToEntra">
@@ -677,7 +677,7 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="SignedOutOfEntra">
         <source>Signed out of Microsoft Entra ID as {accounts}: a connection signing in by it asks you to sign in again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Disconnessione da Microsoft Entra ID come {accounts}: una connessione che accede tramite esso chiederà di accedere di nuovo</target>
+        <target state="translated" state-qualifier="leveraged-mt">Disconnessione da Microsoft Entra ID come {accounts}: una connessione che accede tramite esso ti chiederà di accedere di nuovo</target>
         <note>What Sign Out came to for Microsoft Entra ID: {accounts} lists the accounts Passenger forgot.</note>
       </trans-unit>
       <trans-unit id="NoEntraSignIn">
@@ -687,7 +687,7 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="SignedOutOfAws">
         <source>Signed out of AWS profile {profile}'s IAM Identity Center session: a connection signing in by it asks you to sign in again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Disconnessione dalla sessione IAM Identity Center del profilo AWS {profile}: una connessione che accede tramite essa chiederà di accedere di nuovo</target>
+        <target state="translated" state-qualifier="leveraged-mt">Disconnessione dalla sessione IAM Identity Center del profilo AWS {profile}: una connessione che accede tramite essa ti chiederà di accedere di nuovo</target>
         <note>What Sign Out came to for an AWS profile.</note>
       </trans-unit>
       <trans-unit id="NoAwsSignIn">
@@ -752,12 +752,12 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="RemoveMadeAsked">
         <source>Remove {connection}? Its password is taken out of the system's credential store.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rimuovere {connection}? La sua password viene tolta dall’archivio credenziali del sistema.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi rimuovere {connection}? La sua password viene tolta dall’archivio credenziali del sistema.</target>
         <note>The question removing a connection the person made.</note>
       </trans-unit>
       <trans-unit id="RemoveFoundAsked">
         <source>Remove {connection}? It is found again as the folder's settings name it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Rimuovere {connection}? Viene ritrovata così come la indicano le impostazioni della cartella.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi rimuovere {connection}? Viene ritrovata così come la indicano le impostazioni della cartella.</target>
         <note>The question removing a connection the folder's settings name.</note>
       </trans-unit>
       <trans-unit id="Remove">
@@ -807,7 +807,7 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="ConsoleIdle">
         <source>Run a statement, or the statements chosen, to see what they return here</source>
-        <target state="translated" state-qualifier="leveraged-mt">Eseguire un’istruzione, o le istruzioni scelte, per vedere qui ciò che restituiscono</target>
+        <target state="translated" state-qualifier="leveraged-mt">Esegui un’istruzione, o le istruzioni scelte, per vedere qui ciò che restituiscono</target>
         <note>On a query console's bar before anything ran.</note>
       </trans-unit>
       <trans-unit id="StatementFailed">
@@ -961,7 +961,7 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="NoConsoleConnection">
         <source>Choose a connection</source>
-        <target state="translated" state-qualifier="leveraged-mt">Scegliere una connessione</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegli una connessione</target>
         <note>A query console's connection drop-down while it holds none, its connection removed or no longer found: Run Statement asks which then.</note>
       </trans-unit>
       <trans-unit id="ConsoleCommitName">
@@ -1090,7 +1090,7 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="ContainersGroup">
         <source>Containers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Contenitori</target>
+        <target state="translated" state-qualifier="leveraged-mt">Container</target>
         <note>A group of DB Deck's tree: a Cosmos DB database's containers.</note>
       </trans-unit>
       <trans-unit id="ViewsGroup">
@@ -1145,7 +1145,7 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="NoContainers">
         <source>No containers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nessun contenitore</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nessun container</target>
         <note>A note of DB Deck's tree where a group holds none: containers.</note>
       </trans-unit>
       <trans-unit id="NoViews">
@@ -1560,7 +1560,7 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="ChooseSqliteFile">
         <source>Choose an existing SQLite database file</source>
-        <target state="translated" state-qualifier="leveraged-mt">Scegliere un file di database SQLite esistente</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegli un file di database SQLite esistente</target>
         <note>Why the connection dialog cannot make a SQLite connection with no file.</note>
       </trans-unit>
       <trans-unit id="OpeningTunnel">
@@ -1570,12 +1570,12 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="HostKeyChanged">
         <source>{place} now gives a {kind} host key whose fingerprint is {fingerprint}, not the key trusted or known for it. Trust the new key only if the server's administrator says it changed.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{place} fornisce ora una chiave host {kind} la cui impronta digitale è {fingerprint}, non la chiave attendibile o nota per esso. Considerare attendibile la nuova chiave solo se l’amministratore del server dice che è cambiata.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{place} fornisce ora una chiave host {kind} la cui impronta digitale è {fingerprint}, non la chiave attendibile o nota per esso. Considera attendibile la nuova chiave solo se l’amministratore del server dice che è cambiata.</target>
         <note>The question as an SSH host gives another key than the one trusted; {kind} is the key's type (ED25519).</note>
       </trans-unit>
       <trans-unit id="HostKeyNew">
         <source>{place} gives its {kind} host key, whose fingerprint is {fingerprint}. Trust it for this connection? Compare it with the fingerprint the server's administrator gives first.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{place} fornisce la sua chiave host {kind}, la cui impronta digitale è {fingerprint}. Considerarla attendibile per questa connessione? Confrontarla prima con l’impronta digitale fornita dall’amministratore del server.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{place} fornisce la sua chiave host {kind}, la cui impronta digitale è {fingerprint}. Vuoi considerarla attendibile per questa connessione? Confrontala prima con l’impronta digitale fornita dall’amministratore del server.</target>
         <note>The question as an SSH host gives a key no one trusted yet; {kind} is the key's type (ED25519).</note>
       </trans-unit>
       <trans-unit id="TrustHostKey">
@@ -1615,7 +1615,7 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="SignInToList">
         <source>Sign in to list the servers your subscriptions hold.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Accedere per elencare i server contenuti nelle tue sottoscrizioni.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Accedi per elencare i server contenuti nelle tue sottoscrizioni.</target>
         <note>The connection dialog's Entra ID sign-in with no account signed in.</note>
       </trans-unit>
       <trans-unit id="ListingServers">
@@ -1625,12 +1625,12 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="SignInOnPage">
         <source>Sign in on the page your browser opened…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Accedere nella pagina aperta dal browser…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Accedi nella pagina aperta dal browser…</target>
         <note>The connection dialog's Entra ID sign-in while the person signs in in the browser.</note>
       </trans-unit>
       <trans-unit id="SecretNameOrArnNeeded">
         <source>Enter the secret's name or ARN</source>
-        <target state="translated" state-qualifier="leveraged-mt">Immettere il nome o l’ARN del segreto</target>
+        <target state="translated" state-qualifier="leveraged-mt">Immetti il nome o l’ARN del segreto</target>
         <note>Why the connection dialog cannot sign in with an AWS secret named by nothing.</note>
       </trans-unit>
       <trans-unit id="SnowflakePlaceholder">
@@ -1710,27 +1710,27 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="EnterAccount">
         <source>Enter the account</source>
-        <target state="translated" state-qualifier="leveraged-mt">Immettere l’account</target>
+        <target state="translated" state-qualifier="leveraged-mt">Immetti l’account</target>
         <note>Why the connection dialog cannot make a Snowflake connection with no account.</note>
       </trans-unit>
       <trans-unit id="EnterEndpoint">
         <source>Enter the account's endpoint, as https://myaccount.documents.azure.com:443/</source>
-        <target state="translated" state-qualifier="leveraged-mt">Immettere l’endpoint dell’account, come https://myaccount.documents.azure.com:443/</target>
+        <target state="translated" state-qualifier="leveraged-mt">Immetti l’endpoint dell’account, come https://myaccount.documents.azure.com:443/</target>
         <note>Why the connection dialog cannot make a Cosmos DB connection with no endpoint.</note>
       </trans-unit>
       <trans-unit id="EnterHost">
         <source>Enter the host</source>
-        <target state="translated" state-qualifier="leveraged-mt">Immettere l’host</target>
+        <target state="translated" state-qualifier="leveraged-mt">Immetti l’host</target>
         <note>Why the connection dialog cannot make a connection with no host.</note>
       </trans-unit>
       <trans-unit id="EnterHostAndDatabase">
         <source>Enter the host and database name</source>
-        <target state="translated" state-qualifier="leveraged-mt">Immettere l’host e il nome del database</target>
+        <target state="translated" state-qualifier="leveraged-mt">Immetti l’host e il nome del database</target>
         <note>Why the connection dialog cannot make a SQL connection with no host or database.</note>
       </trans-unit>
       <trans-unit id="EnterPort">
         <source>Enter a whole port number between 1 and 65535</source>
-        <target state="translated" state-qualifier="leveraged-mt">Immettere un numero di porta intero tra 1 e 65535</target>
+        <target state="translated" state-qualifier="leveraged-mt">Immetti un numero di porta intero tra 1 e 65535</target>
         <note>Why the connection dialog cannot make a connection with no port.</note>
       </trans-unit>
       <trans-unit id="SslAsDriver">
@@ -1890,7 +1890,7 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="ChooseFileForColumns">
         <source>Choose a file to read its columns</source>
-        <target state="translated" state-qualifier="leveraged-mt">Scegliere un file per leggerne le colonne</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegli un file per leggerne le colonne</target>
         <note>The import dialog's columns before a file is chosen.</note>
       </trans-unit>
       <trans-unit id="ReadingFile">
@@ -1970,7 +1970,7 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="CompareNote">
         <source>The differences are written as a script into the target's console, which runs nothing until you run it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Le differenze vengono scritte come script nella console della destinazione, che non esegue nulla finché non lo si esegue.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le differenze vengono scritte come script nella console della destinazione, che non esegue nulla finché non lo esegui.</target>
         <note>The Compare Schemas dialog's note under its fields.</note>
       </trans-unit>
       <trans-unit id="DiagramTitle">
@@ -2095,12 +2095,12 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="RedisNoKey">
         <source>{key} is no key of {database}: read the database again</source>
-        <target state="translated" state-qualifier="leveraged-mt">{key} non è una chiave di {database}: rileggere il database</target>
+        <target state="translated" state-qualifier="leveraged-mt">{key} non è una chiave di {database}: rileggi il database</target>
         <note>A Redis key whose type is none Passenger reads, as another changed it since the database was read; {database} is db0, db1…</note>
       </trans-unit>
       <trans-unit id="RedisKeyGone">
         <source>{key} is no longer a key of {database}: read the database again</source>
-        <target state="translated" state-qualifier="leveraged-mt">{key} non è più una chiave di {database}: rileggere il database</target>
+        <target state="translated" state-qualifier="leveraged-mt">{key} non è più una chiave di {database}: rileggi il database</target>
         <note>A Redis key gone since its database was read; {database} is db0, db1…</note>
       </trans-unit>
       <trans-unit id="RedisFieldNeedsName">
@@ -2130,7 +2130,7 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="NoTableInKeyspace">
         <source>{keyspace} has no table or view {table}: read the keyspace again</source>
-        <target state="translated" state-qualifier="leveraged-mt">{keyspace} non ha alcuna tabella o vista {table}: rileggere il keyspace</target>
+        <target state="translated" state-qualifier="leveraged-mt">{keyspace} non ha alcuna tabella o vista {table}: rileggi il keyspace</target>
         <note>A Cassandra table or view gone since its keyspace was read.</note>
       </trans-unit>
       <trans-unit id="CosmosNoEndpoint">
@@ -2145,12 +2145,12 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="CosmosNoContainer">
         <source>{database} has no container</source>
-        <target state="translated" state-qualifier="leveraged-mt">{database} non ha alcun contenitore</target>
+        <target state="translated" state-qualifier="leveraged-mt">{database} non ha alcun container</target>
         <note>A Cosmos DB console's query where its database has no container to run it against.</note>
       </trans-unit>
       <trans-unit id="CosmosNameContainer">
         <source>Name a container of {database} after FROM ({containers}): SELECT * FROM {first} c</source>
-        <target state="translated" state-qualifier="leveraged-mt">Indicare un contenitore di {database} dopo FROM ({containers}): SELECT * FROM {first} c</target>
+        <target state="translated" state-qualifier="leveraged-mt">Indica un container di {database} dopo FROM ({containers}): SELECT * FROM {first} c</target>
         <note>A Cosmos DB console's query naming no container of several; {containers} lists the first few, the query after the colon stays as written.</note>
       </trans-unit>
       <trans-unit id="ClientCertificateUnread">
@@ -2165,7 +2165,7 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="ChooseTableColumn">
         <source>Choose a column of this table</source>
-        <target state="translated" state-qualifier="leveraged-mt">Scegliere una colonna di questa tabella</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegli una colonna di questa tabella</target>
         <note>A table's filter or sort naming a column the table does not hold.</note>
       </trans-unit>
       <trans-unit id="SshAgentRefused">
@@ -2270,7 +2270,7 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="AzureSignedInPage">
         <source>Signed in: Passenger has the sign-in. You can close this page.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Accesso eseguito: Passenger ha l’accesso. È possibile chiudere questa pagina.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Accesso eseguito: Passenger ha l’accesso. Puoi chiudere questa pagina.</target>
         <note>The page the browser shows once the person signed in to Microsoft Entra ID for DB Deck.</note>
       </trans-unit>
       <trans-unit id="SshNoSignIn">
@@ -2460,7 +2460,7 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="ChooseDocument">
         <source>Choose a document to see its fields</source>
-        <target state="translated" state-qualifier="leveraged-mt">Scegliere un documento per vederne i campi</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegli un documento per vederne i campi</target>
         <note>A document's tree beside a collection's rows or a console's results, before a row is chosen.</note>
       </trans-unit>
       <trans-unit id="DocumentFields">

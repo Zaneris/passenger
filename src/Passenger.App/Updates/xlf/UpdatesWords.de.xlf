@@ -119,7 +119,7 @@
       </trans-unit>
       <trans-unit id="NotPutBack">
         <source>{failed}, and the Passenger installed could not be put back ({back}): it is in {aside}, and Passenger {version} in {release}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{failed}, und die installierte Passenger-Kopie konnte nicht wiederhergestellt werden ({back}): Sie liegt in {aside}, Passenger {version} in {release}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{failed}, und die installierte Passenger-Kopie konnte nicht wiederhergestellt werden ({back}): Die Kopie liegt in {aside}, Passenger {version} in {release}</target>
         <note>Why an update was not installed: the release could not take the install's place ({failed}), nor could the install be put back ({back}); {aside} is where the install was left, {release} where the release was.</note>
       </trans-unit>
       <trans-unit id="NotCopiedInto">

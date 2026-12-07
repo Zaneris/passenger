@@ -17,7 +17,7 @@ public sealed partial class PassengerTools
     internal static readonly IReadOnlySet<string> GodotEditorReads = new HashSet<string>(StringComparer.Ordinal) { "open", "read", "select" };
 
     /// <summary>How long the editor has to answer an act.</summary>
-    private static TimeSpan GodotEditorLimit => Waits.Of(TimeSpan.FromSeconds(30));
+    private static readonly TimeSpan GodotEditorLimit = TimeSpan.FromSeconds(30);
 
     /// <summary>How long a game played in the editor has to come in, built here first.</summary>
     private static TimeSpan GodotPlayLimit => Waits.Of(TimeSpan.FromMinutes(5));

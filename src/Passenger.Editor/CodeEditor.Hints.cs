@@ -226,11 +226,11 @@ public sealed partial class CodeEditor
         return leaning.Contains(offset) ? !natural : natural;
     }
 
-    /// <summary>Left or Right over hints, soft wraps and folds: the hints at an offset are one place of their own, and so is
-    /// the end of a row a line wraps after, so a caret before them steps to after them (Right) and back (Left) without
-    /// moving in the text, and one stepping onto such an offset stands on the near side of them. Where a row wraps, the
-    /// end of the row before comes first, then the next row's start, then its hints. A placeholder is stepped over whole,
-    /// from its line's end to the place after it and back, the fold left folded.</summary>
+    /// <summary>Left or Right over hints, soft wraps, folds and changes of direction: the hints at an offset are one place of
+    /// their own, and so is the end of a row a line wraps after (coming before the next row's start, then its hints), so a
+    /// caret before them steps to after them and back without moving in the text, and one stepping onto such an offset, or
+    /// where the text turns, stands beside what it passed. A placeholder is stepped over whole, from its line's end to the
+    /// place after it and back, the fold left folded.</summary>
     private void StepHorizontally(TextSnapshot text, bool forward, bool extend)
     {
         document.BreakUndoGroup();
@@ -247,7 +247,7 @@ public sealed partial class CodeEditor
             bool beforeWrap = LeansBack(caret);
             int to;
             bool toAfter;
-            if (forward && beforeWrap)
+            if (forward && beforeWrap && IsWrapAt(text, caret))
             {
                 // From the end of the row before a wrap to the start of the next, before its hints.
                 to = caret;
@@ -280,7 +280,8 @@ public sealed partial class CodeEditor
                 to = forward ? TextNavigation.NextGrapheme(text, caret) : TextNavigation.PreviousGrapheme(text, caret);
                 // At either end of the text there is nowhere to go: the caret keeps its side.
                 toAfter = to == caret ? after : !forward;
-                if (forward && to != caret && IsWrapAt(text, to))
+                // Stepped forward onto a wrap or a change of direction, it stands against the character it passed.
+                if (forward && to != caret && (IsWrapAt(text, to) || TurnsAt(text, to)))
                 {
                     (wrapLean ??= []).Add(to);
                 }
@@ -455,9 +456,14 @@ public sealed partial class CodeEditor
     }
 
     /// <summary>The column nearest an x on a line with hints; an x over a hint is the column the hint stands at.</summary>
-    private static int ColumnWith(LineView layout, Gap[] gaps, double x, int length)
+    private static int ColumnWith(LineView layout, Gap[] gaps, double x, int length) => ColumnWith(layout, gaps, x, length, out _);
+
+    /// <summary><see cref="ColumnWith(LineView, Gap[], double, int)"/>, and whether the x is on the trailing side of the
+    /// character before the column (<paramref name="back"/>).</summary>
+    private static int ColumnWith(LineView layout, Gap[] gaps, double x, int length, out bool back)
     {
         double shift = 0;
+        back = false;
         foreach (Gap gap in gaps)
         {
             double at = layout.DistanceOf(gap.Column) + shift;
@@ -471,7 +477,39 @@ public sealed partial class CodeEditor
             }
             shift += gap.Width;
         }
-        return Math.Clamp(layout.ColumnAt(x - shift), 0, length);
+        return Math.Clamp(layout.ColumnAt(x - shift, out back), 0, length);
+    }
+
+    /// <summary>Where a caret at a column stands against the character before it on a row whose text changes direction
+    /// there: that character's trailing edge as the row draws it, moved right by the hints left of it; null where the row's
+    /// text is in its order or the column starts the row, the caret then standing where it stands either way.</summary>
+    private static double? EdgeBack(TextSnapshot text, RowSpan span, LineView view, Gap[] gaps, int column)
+    {
+        if (!view.Reordered || column <= 0)
+        {
+            return null;
+        }
+        int before = Math.Max(0, TextNavigation.PreviousGrapheme(text, span.Start + column) - span.Start);
+        double edge = view.EdgeAfter(before, column);
+        return edge + HintsLeftOf(view, gaps, edge, pastHints: false);
+    }
+
+    /// <summary>Whether the text changes direction at a column of a row, so a caret there stands in one of two places: against
+    /// the character before it, or before the one after.</summary>
+    private static bool TurnsAt(TextSnapshot text, RowSpan span, LineView view, Gap[] gaps, int column) =>
+        EdgeBack(text, span, view, gaps, column) is double back && Math.Abs(back - XWith(view, gaps, column, afterHints: false)) > Slack;
+
+    /// <summary>Whether the text turns at an offset (<see cref="TurnsAt(TextSnapshot, RowSpan, LineView, Gap[], int)"/>) on
+    /// the row it stands on, the row's start excepted.</summary>
+    private bool TurnsAt(TextSnapshot text, int offset)
+    {
+        (RowSpan span, _) = RowOfOffset(text, offset, beforeWrap: false);
+        if (offset <= span.Start || offset > span.End || IsHidden(span.Line))
+        {
+            return false;
+        }
+        LineView view = ViewOf(text, span);
+        return view.Reordered && TurnsAt(text, span, view, GapsOn(span), offset - span.Start);
     }
 
     private static double HintsWidth(Gap[] gaps)
@@ -569,8 +607,7 @@ public sealed partial class CodeEditor
         }
         double pad = metrics.CharWidth / 2;
         double start = x + (gap.PadLeft ? pad : 0);
-        Rect chip = new(start, y + 2, gap.Label.WidthIncludingTrailingWhitespace + pad, metrics.LineHeight - 4);
-        context.FillRectangle(palette.InlayHintBack, chip, 3);
+        DrawChip(context, start, gap.Label.WidthIncludingTrailingWhitespace + pad, y);
         gap.Label.Draw(context, new Point(start + pad / 2, y + (metrics.LineHeight - gap.Label.Height) / 2));
     }
 

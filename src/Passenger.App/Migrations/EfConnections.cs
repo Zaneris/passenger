@@ -1,10 +1,7 @@
 using Passenger.Languages.CSharp;
-using System.Text.Json;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Passenger.Core;
-using Passenger.Text;
 using Passenger.Workspace;
 
 namespace Passenger.App.Migrations;
@@ -96,28 +93,10 @@ public static class EfConnections
         : context.EndsWith("Context", StringComparison.Ordinal) && context.Length > 7 ? context[..^7] : context;
 
     /// <summary>The names under ConnectionStrings in the settings files a project reads running in an environment, its
-    /// appsettings.json's then the environment's, in order.</summary>
-    public static IReadOnlyList<string> Configured(string folder, string environment)
-    {
-        List<string> names = [];
-        foreach (string file in AppSettingsFiles.Read([environment]))
-        {
-            try
-            {
-                if (FileText.Load(Path.Combine(folder, file)) is not { } settings)
-                {
-                    continue;
-                }
-                using JsonDocument read = JsonDocument.Parse(settings.Text, LenientJson.Document);
-                names.AddRange(JsonMembers.Properties(read.RootElement, "ConnectionStrings").Select(s => s.Name).Where(n => !names.Contains(n, StringComparer.OrdinalIgnoreCase)));
-            }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
-            {
-                // A settings file that cannot be read names no connection.
-            }
-        }
-        return names;
-    }
+    /// appsettings.json's then the environment's, in order (<see cref="BackingService.ConnectionStrings"/>).</summary>
+    public static IReadOnlyList<string> Configured(string folder, string environment) =>
+        [.. AppSettingsFiles.Read([environment]).SelectMany(file => BackingService.ConnectionStrings(folder, file)).Select(c => c.Name)
+            .Distinct(StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>Whether a call registers the context: an Add… method given it as its one type argument.</summary>
     private static bool Registers(InvocationExpressionSyntax call, string context) =>

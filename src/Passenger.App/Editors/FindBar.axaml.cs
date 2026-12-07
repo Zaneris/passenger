@@ -262,7 +262,13 @@ public partial class FindBar : UserControl
         IsVisible = true;
         ReplaceRow.IsVisible = replace;
         // A table's chosen cell seeds nothing: the query typed last is what is looked for again.
-        string? seed = grid is null && seeded ? Seed(editor) : null;
+        TextRange? at = grid is null && seeded ? Seeding(editor) : null;
+        if (at is { } word && editor.Selections.Primary.IsEmpty)
+        {
+            // The copy the caret is on chosen, wherever in the word it stands, so the search lands on it first.
+            editor.Select(word);
+        }
+        string? seed = at is { } range ? editor.Document.Snapshot.GetText(range) : null;
         if (seed is not null && seed != Query.Text)
         {
             TypedText.Set(Query, seed);
@@ -280,10 +286,8 @@ public partial class FindBar : UserControl
         }, DispatcherPriority.Loaded);
     }
 
-    /// <summary>The selection when it is on one line, or the word under the caret.</summary>
-    private static string? Seed(CodeEditor editor) => Seeding(editor) is { } range ? editor.Document.Snapshot.GetText(range) : null;
-
-    /// <summary>Where <see cref="Seed"/> stands in the text, or null for neither.</summary>
+    /// <summary>What the bar's query is seeded from: the selection when it is on one line, or the word under the caret;
+    /// null for neither.</summary>
     private static TextRange? Seeding(CodeEditor editor)
     {
         TextSnapshot text = editor.Document.Snapshot;

@@ -31,6 +31,10 @@ public sealed record SymbolRow(string Name, Words? Detail, Words? Where, SymbolK
     /// scene's connection to its handler.</summary>
     public bool Leads { get; init; }
 
+    /// <summary>Whether going to it opens its file whole, as Go to File opens a file named without a line: Go to
+    /// Everything's files.</summary>
+    public bool OpensWhole { get; init; }
+
     /// <summary>A file, not a symbol: shown with its file icon (Go to Everything's files, a scene's script).</summary>
     public const SymbolKind FileKind = default;
 

@@ -11,6 +11,20 @@ public sealed class SecretValuesTests
 {
     private const string Masked = ContainerSecrets.Masked;
 
+    /// <summary>A connection string Passenger finds has its secrets marked as it is found, whatever its form, so a password
+    /// a program then says alone is masked: a URL's (postgres://, of which DB Deck opens nothing), a Redis URI's lone user
+    /// part, a string of keys and values, and a Redis configuration's.</summary>
+    internal void A_found_connection_strings_password_is_masked_in_any_form()
+    {
+        foreach ((string found, string password) in (ReadOnlySpan<(string, string)>)[("postgres://shop:Url5ecret@db/shop", "Url5ecret"),
+            ("redis://Lone5ecret@cache:6379", "Lone5ecret"), ("Server=db;Database=shop;User Id=sa;Password=Kv5ecret", "Kv5ecret"), ("cache:6379,password=Cfg5ecret", "Cfg5ecret")])
+        {
+            Passenger.App.Database.DatabaseKinds.MarkFound(found);
+            string said = ContainerSecrets.InSaid($"retrying the shop's database with {password} in a moment");
+            Assert.True(!said.Contains(password, StringComparison.Ordinal), $"The password of {found}, found, shows in what a program says: {said}");
+        }
+    }
+
     /// <summary>A quoted password holding an escaped quote is masked to its real closing quote, as a JSON member and as a
     /// <c>NAME="value"</c>, the words after it kept; one whose quote no other closes is masked to that quote.</summary>
     internal void A_quoted_password_holding_an_escaped_quote_is_masked_whole()
@@ -25,7 +39,8 @@ public sealed class SecretValuesTests
 
     /// <summary>A signed URL's signature grants what the URL reaches, so an Azure SAS's sig and an S3 or GCS presigned URL's
     /// signature and session token are masked as a password is: dropped from a URL Passenger offers to open, and masked in a
-    /// container's or Aspire resource's variable, in what a program says and in a connection string's SAS, the rest kept.</summary>
+    /// container's or Aspire resource's variable, in what a program says and in a connection string's SAS, the rest kept,
+    /// a URL's path and later query parts too.</summary>
     internal void A_signed_urls_signature_is_masked_in_a_url_offered_a_variables_value_and_what_a_program_says()
     {
         const string Sas = "https://shop.blob.core.windows.net/orders/a.json?sv=2025-01-05&sp=r&se=2026-12-31T00%3A00%3A00Z&sr=b&sig=SasSig0123%2Bab%3D";
@@ -51,6 +66,8 @@ public sealed class SecretValuesTests
         Assert.Equal($"BlobEndpoint=https://shop.blob.core.windows.net/;SharedAccessSignature={Masked}",
             ContainerSecrets.InValue("BlobEndpoint=https://shop.blob.core.windows.net/;SharedAccessSignature=sv=2025-01-05&sig=SasSig0123"));
         Assert.Equal(Masked, ContainerSecrets.Shown("AZURE_STORAGE_SAS_SIGNATURE", "SasSig0123"));
+        Assert.Equal($"?token={Masked}&page=1", ContainerSecrets.InValue("?token=x&page=1"));
+        Assert.Equal($"https://shop.example/orders?token={Masked}&page=1", ContainerSecrets.InValue("https://shop.example/orders?token=x&page=1"));
     }
 
     /// <summary>A command's parameter is masked in the Requests window and an agent's answer when any column it meets is a

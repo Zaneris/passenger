@@ -19,12 +19,15 @@ public sealed class UsageHighlighting
 {
     private readonly EditorArea editors;
     private readonly Func<CSharpService?> service;
+    private readonly Func<Words> whyNoCSharp;
     private readonly ConditionalWeakTable<CodeEditor, Watch> watches = [];
 
-    public UsageHighlighting(EditorArea editors, Func<CSharpService?> service)
+    /// <summary>Highlighting through the folder's C# language server, <paramref name="whyNoCSharp"/> saying why it has none.</summary>
+    public UsageHighlighting(EditorArea editors, Func<CSharpService?> service, Func<Words> whyNoCSharp)
     {
         this.editors = editors;
         this.service = service;
+        this.whyNoCSharp = whyNoCSharp;
         editors.ForEachEditor(editor =>
         {
             Watch watch = new(this, editor);
@@ -66,7 +69,7 @@ public sealed class UsageHighlighting
         {
             WhyNot = context => context.File is null ? Refusals.NoFile
                 : service()?.For(context.File) is not null ? null
-                : service() is null ? Refusals.NoCSharp
+                : service() is null ? whyNoCSharp()
                 : Refusals.NotCSharp,
             Menus = [new("Edit/Find", 2, 0)],
         });

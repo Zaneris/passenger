@@ -301,6 +301,13 @@ public partial class MainWindow
             return null;
         }
         await Endpoints.TestAsync(found.Value.Request, address, found.Value.File);
+        // Nothing took the connection and the folder runs nothing of the project: its app is not running, which Run mends.
+        if (address is null && session == current && Endpoints.Response.Response is { Unreached: true } && ConfigurationRunning(route.Project) is { } configuration)
+        {
+            Words why = Refusals.NotRunning(Words.Verbatim(Path.GetFileNameWithoutExtension(route.Project)));
+            Endpoints.Response.Offer(why, EndpointWords.RunAndSend(Words.Verbatim(configuration.Name)), () => IdeErrors.Observe(RunThenSendAsync(route, configuration.Name)));
+            return why;
+        }
         return null;
 
         Words Said(Words problem)
@@ -308,6 +315,56 @@ public partial class MainWindow
             status.Text = problem;
             return problem;
         }
+    }
+
+    /// <summary>The configuration that runs a project's app: the one chosen where it runs it, else the first the folder makes
+    /// of it that runs here; null where none does.</summary>
+    private RunConfiguration? ConfigurationRunning(string project) =>
+        session.Configurations.Chosen is { Kind: RunKind.Project, Unsupported: null } chosen && PathNames.Same(chosen.Project, project) ? chosen
+        : session.Configurations.All.FirstOrDefault(c => c is { Kind: RunKind.Project, Generated: true, Unsupported: null } && PathNames.Same(c.Project, project));
+
+    /// <summary>The Endpoints window's offer where a route's app is not running: the app run as <paramref name="configuration"/>
+    /// runs it, as Run does, then the route's request sent once the app answers where it runs, the status saying it waits
+    /// meanwhile; why not, in the status bar, where it never ran or answered.</summary>
+    private async Task RunThenSendAsync(WebRoute route, string configuration)
+    {
+        UiThread.Check();
+        ProjectSession current = session;
+        string name = Path.GetFileNameWithoutExtension(route.Project);
+        if (await StartConfigurationAsync(new ConfigurationStart(configuration, Debug: false)) is { } why)
+        {
+            Refuse(why);
+            return;
+        }
+        Task ended = RunEnd;
+        if (session != current || ended.IsCompleted || await RunningAddressAsync(route.Project) is not { } running || BrowserLaunch.Address(running) is not { } address)
+        {
+            if (session == current)
+            {
+                Refuse(Refusals.NotRunning(Words.Verbatim(name)));
+            }
+            return;
+        }
+        TimeSpan limit = Waits.Of(BrowserLaunch.AnswerLimit);
+        Say(EndpointWords.WaitingToSend(Words.Verbatim(name), Words.Verbatim(address.ToString())));
+        using CancellationTokenSource gone = new();
+        // Not background work: it lasts as long as the app takes to answer, which no screenshot or settling test waits for.
+        Task<bool?> answering = BackgroundWork.Unheld(() => BrowserLaunch.AnsweringAsync(address, limit, gone.Token));
+        if (await Task.WhenAny(answering, ended) != answering)
+        {
+            gone.Cancel();
+        }
+        bool? up = await answering;
+        if (session != current)
+        {
+            return;
+        }
+        if (up == true)
+        {
+            await SendRouteAsync(route);
+            return;
+        }
+        Refuse(up is null ? Refusals.NotRunning(Words.Verbatim(name)) : EndpointWords.NotAnsweredToSend(Words.Verbatim(name), Words.Verbatim(address.ToString()), Durations.Words(limit)));
     }
 
     /// <summary>The first request of a project's .http files that calls a route, with its file as it reads now.</summary>

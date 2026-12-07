@@ -52,11 +52,11 @@
     <meta name="theme-color" content="#2F6BF2"/>
     <link rel="stylesheet" href="/style.css"/>
     <template id="site-words">
-        <span data-word="noRelease">Non c’è ancora nessuna versione: Passenger è nelle prime fasi di sviluppo. Fino alla prima, si può compilare dal codice sorgente.</span>
+        <span data-word="noRelease">Non c’è ancora nessuna versione: Passenger è nelle prime fasi di sviluppo. Fino alla prima, puoi compilarlo dal codice sorgente.</span>
         <span data-word="howToBuild">Come compilarlo</span>
         <span data-word="linuxNoRelease">Non c’è ancora nessuna versione, quindi questi passi valgono per quando uscirà la prima build Linux.</span>
         <span data-word="notReleased">Non ancora rilasciato</span>
-        <span data-word="primaryNoRelease">Ancora nessuna versione. Passenger si può già compilare dal codice sorgente.</span>
+        <span data-word="primaryNoRelease">Ancora nessuna versione. Puoi già compilare Passenger dal codice sorgente.</span>
         <span data-word="released">Passenger {tag}, rilasciato il {date}.</span>
         <span data-word="releaseNotes">Note di rilascio</span>
         <span data-word="notIn">Non presente in {tag}</span>
@@ -129,7 +129,7 @@
         <figure class="shot">
     <picture>
         <source media="(prefers-color-scheme: light)" srcset="/images/it/godot-values-light.webp" width="2400" height="1500"/>
-        <img src="/images/it/godot-values-dark.webp" width="2400" height="1500" fetchpriority="high" alt="Un gioco Godot 4 in esecuzione da Passenger: proprietà e campi del suo script C#, ciascuno con il valore attuale dopo la sua riga, con i litri del serbatoio e il giorno che cambiano mentre si gioca"/>
+        <img src="/images/it/godot-values-dark.webp" width="2400" height="1500" fetchpriority="high" alt="Un gioco Godot 4 in esecuzione da Passenger: proprietà e campi del suo script C#, ciascuno con il valore attuale dopo la sua riga, con i litri del serbatoio e il giorno che cambiano mentre il gioco va avanti"/>
     </picture>
 </figure>
 
@@ -139,20 +139,20 @@
             <p class="intro">Esegui e Debug avviano il gioco sul Godot indicato nelle Impostazioni o su quello trovato, anche un gioco solo in GDScript. Passenger è il suo debugger remoto, come l’editor di Godot: il suo C# nel debugger di Passenger e il suo GDScript nel debugger GDScript di Passenger, entrambi insieme.</p>
             <div class="grid">
                 <div class="card">
-    <h3>Due linguaggi, una sosta</h3>
-                    <p>Un punto di interruzione in C# o GDScript ferma il gioco. I tipi di Godot si leggono come li immagini in Variabili e al passaggio del mouse, tra cui Vector3, Transform2D e Color.</p>
+    <h3>Due linguaggi, un solo arresto</h3>
+                    <p>Un punto di interruzione in C# o GDScript ferma il gioco. I tipi di Godot li leggi come li immagini in Variabili e al passaggio del mouse, tra cui Vector3, Transform2D e Color.</p>
                 
 </div>
 
                 <div class="card">
     <h3>Modificato mentre gira</h3>
-                    <p>Il Ricaricamento rapido applica le modifiche C# al gioco in esecuzione, anche con Esegui, e un GDScript salvato si ricarica al suo interno.</p>
+                    <p>Il Ricaricamento rapido applica le tue modifiche C# al gioco in esecuzione, anche con Esegui, e un GDScript che salvi si ricarica al suo interno.</p>
                 
 </div>
 
                 <div class="card">
     <h3>Il gioco in un riquadro</h3>
-                    <p>Su Windows, macOS e Linux con X11, il gioco può disegnarsi nella finestra Gioco di Passenger accanto al suo codice. Prende i tasti quando ci si clicca, e Ctrl+F11 li riprende.</p>
+                    <p>Su Windows, macOS e Linux con X11, il gioco può disegnarsi nella finestra Gioco di Passenger accanto al suo codice. Prende i tasti quando ci fai clic, e Ctrl+F11 li riprende.</p>
                 
 </div>
 
@@ -257,9 +257,9 @@
             <div class="feature flip">
                 <div class="text">
                     <h3>L’albero attivo</h3>
-                    <p>L’Albero visuale attivo mostra i nodi del gioco così come sono, ogni proprietà con il suo valore attuale. Se ne regola uno con un campione di colore, un cursore o le componenti di un vettore e il gioco lo prende subito; Mantieni lo riscrive nella scena. Si clicca nel gioco per selezionare un nodo, e si mette in pausa il gioco o lo si fa avanzare di un fotogramma.</p>
+                    <p>L’Albero visuale attivo mostra i nodi del gioco così come sono, ogni proprietà con il suo valore attuale. Regolane uno con un campione di colore, un cursore o le componenti di un vettore e il gioco lo prende subito; Mantieni lo riscrive nella scena. Fai clic nel gioco per selezionare un nodo, metti in pausa il gioco o fallo avanzare di un fotogramma.</p>
                     <h3>Valori ed errori sulle loro righe</h3>
-                    <p>I valori dei membri di uno script compaiono dopo le loro righe mentre si gioca, senza punti di interruzione. Un errore incontrato dal gioco resta fissato alla sua riga dopo l’esecuzione, e il tempo per fotogramma e i tuoi monitor sono in grafico in tempo reale.</p>
+                    <p>I valori dei membri di uno script compaiono dopo le loro righe mentre il gioco va avanti, senza punti di interruzione. Un errore incontrato dal gioco resta fissato alla sua riga dopo l’esecuzione, e il tempo per fotogramma e i tuoi monitor sono in grafico in tempo reale.</p>
                 </div>
                 <figure class="shot">
     <picture>
@@ -306,7 +306,7 @@
             <h2>Un solo profilo, GDScript e C#</h2>
             <div class="feature flip">
                 <div class="text">
-                    <p>Si profila il gioco e il suo albero delle chiamate contiene entrambi i linguaggi: le funzioni del suo GDScript come le ha misurate il profiler di Godot stesso, ciascuna apribile sulla sua riga, accanto al C# campionato, su un’unica scala. La pagina Fotogrammi mette in grafico il tempo di ogni fotogramma e apre il più lento su ciò in cui l’ha speso, con la funzione più costosa selezionata, di GDScript o di C#. Si prendono anche snapshot della memoria del gioco.</p>
+                    <p>Profila il gioco e il suo albero delle chiamate contiene entrambi i linguaggi: le funzioni del suo GDScript come le ha misurate il profiler di Godot stesso, ciascuna apribile sulla sua riga, accanto al C# campionato, su un’unica scala. La pagina Fotogrammi mette in grafico il tempo di ogni fotogramma e apre il più lento su ciò in cui l’ha speso, con la funzione più costosa selezionata, di GDScript o di C#. Puoi prendere anche snapshot della memoria del gioco.</p>
                     <a class="more" href="/it/#profiling">Il profiler</a>
                 </div>
                 <figure class="shot">
@@ -343,7 +343,7 @@
             <a href="/it/designers">Progettazione</a>
             <a href="/it/languages">Lingue</a>
             <a href="/it/godot">Godot</a>
-            <a href="/it/containers">Contenitori e Aspire</a>
+            <a href="/it/containers">Container e Aspire</a>
             <a href="/it/agents">Agenti</a>
             <a href="/it/linux">Linux</a>
             <a href="/it/accessibility">Accessibilità</a>

@@ -570,9 +570,9 @@
         <note>How many garbage collections were of one generation, in the GC tab's summary.</note>
       </trans-unit>
       <trans-unit id="CollectionNumbered">
-        <source>#{number}  generation {generation}</source>
-        <target state="translated" state-qualifier="leveraged-mt">#{number}  第 {generation} 世代</target>
-        <note>A garbage collection's row in the GC tab: its number and generation.</note>
+        <source>Collection {number}, generation {generation}</source>
+        <target state="translated" state-qualifier="leveraged-mt">コレクション {number}、第 {generation} 世代</target>
+        <note>A garbage collection's row in the GC tab: its number in the run and its generation.</note>
       </trans-unit>
       <trans-unit id="CollectionAt">
         <source>at {ms} ms</source>
@@ -777,7 +777,7 @@
       <trans-unit id="SnapshotTakenAt">
         <source>{snapshot} ({time})</source>
         <target state="translated" state-qualifier="leveraged-mt">{snapshot} ({time})</target>
-        <note>A memory snapshot in Compare With's menu: its name (Snapshot #2) and when it was taken (14:02:11).</note>
+        <note>A memory snapshot in Compare With's menu: its name (Snapshot 2) and when it was taken (14:02:11).</note>
       </trans-unit>
       <trans-unit id="ObjectsTab">
         <source>Objects</source>

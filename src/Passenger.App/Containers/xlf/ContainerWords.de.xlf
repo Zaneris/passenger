@@ -8,9 +8,9 @@
         <note>A container's action refused: no container is chosen.</note>
       </trans-unit>
       <trans-unit id="Cannot">
-        <source>{name} cannot {action}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} kann nicht: {action}</target>
-        <note>A container's action refused for what is chosen; {action} is the container engine's command (start, stop, restart, pause, remove, pull).</note>
+        <source>{action, select, start {{name} cannot start} stop {{name} cannot stop} restart {{name} cannot restart} pause {{name} cannot pause} remove {{name} cannot be removed} pull {{name} cannot be pulled} other {{name} cannot do that}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{action, select, start {{name} kann nicht gestartet werden} stop {{name} kann nicht beendet werden} restart {{name} kann nicht neu gestartet werden} pause {{name} kann nicht angehalten werden} remove {{name} kann nicht entfernt werden} pull {{name} kann nicht gepullt werden} other {Mit {name} geht das nicht}}</target>
+        <note>A container's action refused for what is chosen; {name} is the container, service or project; {action} chooses the action, never shown.</note>
       </trans-unit>
       <trans-unit id="NoServiceChosen">
         <source>No Compose service is chosen in the Containers window</source>
@@ -268,9 +268,9 @@
         <note>Pull refused for an image with no name.</note>
       </trans-unit>
       <trans-unit id="KindCannot">
-        <source>A {kind} cannot {action}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein {kind} kann nicht: {action}</target>
-        <note>A container action refused for what is chosen; {kind} is the engine's (image, volume, network), {action} the engine's command (start, stop, pause).</note>
+        <source>{kind, select, image {An image} volume {A volume} network {A network} other {It}} {action, select, start {cannot start} stop {cannot stop} restart {cannot restart} pause {cannot pause} remove {cannot be removed} pull {cannot be pulled} other {cannot do that}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, image {Ein Image} volume {Ein Volume} network {Ein Netzwerk} other {Es}} {action, select, start {kann nicht gestartet werden} stop {kann nicht beendet werden} restart {kann nicht neu gestartet werden} pause {kann nicht angehalten werden} remove {kann nicht entfernt werden} pull {kann nicht gepullt werden} other {kann das nicht}}</target>
+        <note>A container action refused for what is chosen in the Containers window; {kind} chooses what it is (an image, a volume, a network) and {action} the action, neither shown.</note>
       </trans-unit>
       <trans-unit id="Doing">
         <source>{action, select, start {Starting {name}…} stop {Stopping {name}…} restart {Restarting {name}…} pause {Pausing {name}…} unpause {Unpausing {name}…} remove {Removing {name}…} pull {Pulling {name}…} other {{action} {name}…}}</source>
@@ -1033,7 +1033,7 @@
       </trans-unit>
       <trans-unit id="NamesNoComposeFile">
         <source>It names no compose file</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sie nennt keine Compose-Datei</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Konfiguration nennt keine Compose-Datei</target>
         <note>Why a run configuration's compose services cannot be read: it names no compose file.</note>
       </trans-unit>
       <trans-unit id="ComposeFileMissing">
@@ -1163,7 +1163,7 @@
       </trans-unit>
       <trans-unit id="ToolsMismatch">
         <source>Passenger's container tools at {folder} are version {other}, and this Passenger is {version}: they were not used (just container-tools {name} makes this version's)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Container-Tools von Passenger unter {folder} haben die Version {other}, und dieser Passenger ist {version}: Sie wurden nicht verwendet (just container-tools {name} erstellt die dieser Version)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Container-Tools von Passenger unter {folder} haben die Version {other}, und dieser Passenger ist {version}: Die Tools wurden nicht verwendet (just container-tools {name} erstellt die dieser Version)</target>
         <note>Why Passenger's container tools (its helper copied into a container to attach the debugger or profile a program there) could not be used, a sentence said where attaching or profiling failed. {container} the container's name. {folder} their folder; {other} and {version} versions; just container-tools {name} a command, as written.</note>
       </trans-unit>
       <trans-unit id="ToolsNotCopied">

@@ -49,7 +49,7 @@ public partial class MainWindow
             }
             else if (File.Exists(path))
             {
-                OpenFile(path);
+                OpenFile(path, Navigation.OpenedAs.Whole);
             }
         }
         if (workspace is not null)

@@ -344,6 +344,18 @@
     <value>Not sent: what it reads was not allowed to go to {host}</value>
     <comment>Why a request was not sent: the person did not allow it.</comment>
   </data>
+  <data name="RunAndSend" xml:space="preserve">
+    <value>Run {configuration} and Send</value>
+    <comment>The link over a request's failed answer where the app it goes to is not running: runs the app's run configuration, then sends the request once the app answers.</comment>
+  </data>
+  <data name="WaitingToSend" xml:space="preserve">
+    <value>Waiting for {app} to answer at {address} before sending…</value>
+    <comment>The status bar while an app just run is waited for before a request is sent to it: {app} is its project's name.</comment>
+  </data>
+  <data name="NotAnsweredToSend" xml:space="preserve">
+    <value>{app} did not answer at {address} within {limit}, so nothing was sent</value>
+    <comment>The status bar where an app run to take a request never answered within the while given: {app} is its project's name.</comment>
+  </data>
   <data name="TestFailed" xml:space="preserve">
     <value>{request} failed: {error}</value>
     <comment>What a test came to: no answer, and why.</comment>
@@ -465,7 +477,7 @@
     <comment>A command's row menu item opening its text in an editor.</comment>
   </data>
   <data name="OpenInSqlConsole" xml:space="preserve">
-    <value>Open in SQL Console</value>
+    <value>Open in Query Console</value>
     <comment>A command's row menu item.</comment>
   </data>
   <data name="NoRequestsYet" xml:space="preserve">

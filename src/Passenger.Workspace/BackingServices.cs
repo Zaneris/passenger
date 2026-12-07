@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Passenger.Core;
 using Passenger.Text;
 
@@ -62,22 +61,15 @@ public sealed partial record BackingService(string Service, string Image, string
     /// server one by one (AddDatabase), where the others are reached whole.</summary>
     public bool HasDatabases => Service is "postgres" or "sqlserver" or "mongo";
 
-    /// <summary>The connection strings a project's appsettings.json declares (ConnectionStrings), or another settings file
-    /// of its folder (appsettings.Development.json), each name with its value (empty for one that is no string), in its order.</summary>
+    /// <summary>The connection strings a project's appsettings.json declares, or another settings file of its folder
+    /// (appsettings.Development.json), each name with its value, in its order (<see cref="ConfigurationKeys.ConnectionStrings"/>).</summary>
     public static IReadOnlyList<(string Name, string Value)> ConnectionStrings(string folder, string named = AppSettingsFiles.Base)
     {
-        string settings = System.IO.Path.Combine(folder, named);
         try
         {
-            if (FileText.Load(settings) is not { } file)
-            {
-                return [];
-            }
-            using JsonDocument read = JsonDocument.Parse(file.Text, LenientJson.Document);
-            return [.. JsonMembers.Properties(read.RootElement, "ConnectionStrings")
-                .Select(s => (s.Name, s.Value.ValueKind == JsonValueKind.String ? s.Value.GetString() ?? string.Empty : string.Empty))];
+            return ConfigurationKeys.ConnectionStrings(FileText.Load(System.IO.Path.Combine(folder, named))?.Text);
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             return [];
         }

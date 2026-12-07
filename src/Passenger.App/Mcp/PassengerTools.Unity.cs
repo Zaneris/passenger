@@ -192,6 +192,6 @@ public sealed partial class PassengerTools
         }
         using CancellationTokenSource giveUp = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         Task<JsonElement> sent = play.InputAsync(method, asked, giveUp.Token);
-        return await PausedByAsync(debugged, sent, giveUp, UnityPlayMode.InputLimit, cancel) is { } paused ? (null, paused) : (await sent, null);
+        return await PausedByAsync(debugged, sent, giveUp, Waits.Of(UnityPlayMode.InputLimit), cancel) is { } paused ? (null, paused) : (await sent, null);
     }
 }

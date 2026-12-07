@@ -4,13 +4,15 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Editing;
 using Microsoft.CodeAnalysis.FindSymbols;
 using Microsoft.CodeAnalysis.Simplification;
+using Microsoft.CodeAnalysis.Text;
+using static Passenger.Roslyn.Extension.SyntaxReads;
 
 namespace Passenger.Roslyn.Extension;
 
 /// <summary>Move to Another File and Move to Namespace for a type declared in a namespace or at a file's top: the
-/// type taken into a new file beside its own with the usings it needs, or into another namespace, every file that uses
-/// it given a using of that namespace (or its qualified name changed) and the type a using of the one it left where it
-/// still uses that one's types.</summary>
+/// type taken into a new file beside its own with the usings it needs, or into another namespace, every part of a partial
+/// one with it, every file that uses it given a using of that namespace (or its qualified name changed) and the type a
+/// using of the one it left where it still uses that one's types.</summary>
 internal static class TypeMoves
 {
     public static async Task<TypeSource> DescribeAsync(Document document, Place at, CancellationToken cancel)
@@ -64,6 +66,17 @@ internal static class TypeMoves
             return Changes.Refused(Wordings.TypeInNamespace(type.Name, target));
         }
         Solution before = document.Project.Solution;
+        // Every part of a partial type moves, each in its own file; a generator's part follows the declaration it is made for.
+        List<(Document Document, BaseTypeDeclarationSyntax Declaration)> parts = [(document, declaration)];
+        foreach (SyntaxReference reference in type.DeclaringSyntaxReferences)
+        {
+            if (before.GetDocument(reference.SyntaxTree) is { } holder and not SourceGeneratedDocument
+                && await reference.GetSyntaxAsync(cancel).ConfigureAwait(false) is BaseTypeDeclarationSyntax part
+                && !(holder.Id == document.Id && part.Span == declaration.Span))
+            {
+                parts.Add((holder, part));
+            }
+        }
 
         // Its uses first, as the solution has them: each named in full in the new namespace, for the simplifier to shorten.
         SyntaxAnnotation moved = new();
@@ -73,7 +86,7 @@ internal static class TypeMoves
             foreach (ReferenceLocation place in referenced.Locations)
             {
                 if (place.IsImplicit || !place.Location.IsInSource || place.Document is SourceGeneratedDocument
-                    || (place.Document.Id == document.Id && declaration.Span.Contains(place.Location.SourceSpan)))
+                    || parts.Any(p => p.Document.Id == place.Document.Id && p.Declaration.Span.Contains(place.Location.SourceSpan)))
                 {
                     continue;
                 }
@@ -95,38 +108,225 @@ internal static class TypeMoves
             }
         }
 
-        // The type's own names of what is in the namespace it leaves, given the same treatment, so its file gets a using of it.
-        SemanticModel model = (await document.GetSemanticModelAsync(cancel).ConfigureAwait(false))!;
-        DocumentEditor own = await editors.OfAsync(document).ConfigureAwait(false);
-        foreach (SimpleNameSyntax name in declaration.DescendantNodes().OfType<SimpleNameSyntax>())
+        // The type's own names of what is in the namespace it leaves, given the same treatment, so its files get a using of it.
+        foreach ((Document holder, BaseTypeDeclarationSyntax part) in parts)
         {
-            if (name.Parent is QualifiedNameSyntax { Right: var right } && right == name || name.Parent is MemberAccessExpressionSyntax { Name: var member } && member == name
-                || name.Parent is NameColonSyntax or NameEqualsSyntax || name.Parent is MemberBindingExpressionSyntax)
+            SemanticModel model = (await holder.GetSemanticModelAsync(cancel).ConfigureAwait(false))!;
+            DocumentEditor own = await editors.OfAsync(holder).ConfigureAwait(false);
+            foreach (SimpleNameSyntax name in part.DescendantNodes().OfType<SimpleNameSyntax>())
+            {
+                if (name.Parent is QualifiedNameSyntax { Right: var right } && right == name || name.Parent is MemberAccessExpressionSyntax { Name: var member } && member == name
+                    || name.Parent is NameColonSyntax or NameEqualsSyntax || name.Parent is MemberBindingExpressionSyntax)
+                {
+                    continue;
+                }
+                if (model.GetSymbolInfo(name, cancel).Symbol is INamedTypeSymbol used && !SymbolEqualityComparer.Default.Equals(used.OriginalDefinition, type)
+                    && used.ContainingType is null && Interfaces.Namespace(used) is { Length: > 0 } space && Visible(space, from) && !Visible(space, target))
+                {
+                    own.ReplaceNode(name, (current, _) => Qualified(space, (SimpleNameSyntax)current, current));
+                }
+            }
+            own.ReplaceNode(part, (current, _) => current.WithAdditionalAnnotations(moved));
+        }
+        Solution renamed = editors.Into(before);
+        foreach (DocumentId id in parts.Select(p => p.Document.Id).Distinct())
+        {
+            if (await RetargetedAsync(renamed, id, moved, type.Name, target, cancel).ConfigureAwait(false) is not { } retargeted)
+            {
+                return Changes.Refused(Interfaces.FileProblem(renamed.GetDocument(id)!, type.Name + ".cs", type.Name)!);
+            }
+            renamed = retargeted;
+        }
+
+        renamed = await WithoutLostUsingsAsync(renamed, from, cancel).ConfigureAwait(false);
+        List<UseLeft> left = [];
+        renamed = await WithMadeUsesAsync(before, renamed, type, from, target, left, cancel).ConfigureAwait(false);
+        foreach (DocumentId id in renamed.GetChanges(before).GetProjectChanges().SelectMany(p => p.GetChangedDocuments(onlyGetDocumentsWithTextChanges: true).Concat(p.GetAddedDocuments())).ToList())
+        {
+            Document changed = renamed.GetDocument(id)!;
+            changed = await Changes.TidiedAsync(changed, cancel, Microsoft.CodeAnalysis.Formatting.Formatter.Annotation).ConfigureAwait(false);
+            renamed = changed.Project.Solution;
+        }
+        return (await Changes.BetweenAsync(before, renamed, cancel).ConfigureAwait(false)) with { Left = left.Count == 0 ? null : left };
+    }
+
+    /// <summary>The type's uses in what generators made of a project's files (a Razor component's markup), which the code's
+    /// line directives map back there (<see cref="MadeCode"/>): a file naming it alone given a using of the namespace it moves
+    /// to beside the using of the one it left that brings it in (in the file, or the _Imports.razor where that one is), else at
+    /// its top, and every such using of a namespace now gone made one of the new; a name written with its namespace written
+    /// with the new one. A use the file does not hold as the code writes it is left, said in <paramref name="left"/>.</summary>
+    private static async Task<Solution> WithMadeUsesAsync(Solution before, Solution after, INamedTypeSymbol type, string from, string target, List<UseLeft> left,
+        CancellationToken cancel)
+    {
+        Dictionary<DocumentId, (AdditionalDocument File, SourceText Text, Dictionary<int, (int Length, string Text)> Edits)> files = [];
+        void Write(AdditionalDocument file, SourceText text, int at, int length, string written)
+        {
+            if (!files.TryGetValue(file.Id, out (AdditionalDocument File, SourceText Text, Dictionary<int, (int Length, string Text)> Edits) edits))
+            {
+                files[file.Id] = edits = (file, text, []);
+            }
+            edits.Edits.TryAdd(at, (length, written));
+        }
+        // Each file naming the type alone, with the code made of it that says what the file's usings are.
+        Dictionary<DocumentId, (AdditionalDocument File, SourceText Text, List<SourceGeneratedDocument> Made)> naming = [];
+        foreach (ReferencedSymbol referenced in await SymbolFinder.FindReferencesAsync(type, before, cancel).ConfigureAwait(false))
+        {
+            foreach (ReferenceLocation place in referenced.Locations)
+            {
+                if (place.IsImplicit || place.Document is not SourceGeneratedDocument made
+                    || (await made.GetSyntaxRootAsync(cancel).ConfigureAwait(false))!.FindNode(place.Location.SourceSpan, getInnermostNodeForTie: true) is not SimpleNameSyntax name
+                    || name.Parent is UsingDirectiveSyntax
+                    || await MadeCode.SourceOfAsync(before, made, name.Span, cancel).ConfigureAwait(false) is not { } source)
+                {
+                    // Code of the generator's own, written from what the type is wherever it moves.
+                    continue;
+                }
+                ExpressionSyntax? qualifier = name.Parent switch
+                {
+                    QualifiedNameSyntax qualified when qualified.Right == name => qualified.Left,
+                    MemberAccessExpressionSyntax access when access.Name == name => access.Expression,
+                    _ => null,
+                };
+                if (qualifier is null)
+                {
+                    if (!naming.TryGetValue(source.File.Id, out (AdditionalDocument File, SourceText Text, List<SourceGeneratedDocument> Made) uses))
+                    {
+                        naming[source.File.Id] = uses = (source.File, source.Text, []);
+                    }
+                    uses.Made.Add(made);
+                    continue;
+                }
+                string written = qualifier.ToString();
+                string? now = written == from ? target : written == "global::" + from ? "global::" + target : null;
+                if (now is not null && await MadeCode.SourceOfAsync(before, made, qualifier.Span, cancel).ConfigureAwait(false) is { } named)
+                {
+                    Write(named.File, named.Text, named.Span.Start, named.Span.Length, now);
+                }
+                else
+                {
+                    left.Add(new UseLeft(source.File.FilePath!, PlaceAt(source.Text, source.Span.Start), Wordings.MovedUseLeft(type.Name)));
+                }
+            }
+        }
+        foreach ((AdditionalDocument file, SourceText text, List<SourceGeneratedDocument> codes) in naming.Values)
+        {
+            bool given = false;
+            foreach (SourceGeneratedDocument code in codes)
+            {
+                CompilationUnitSyntax root = (CompilationUnitSyntax)(await code.GetSyntaxRootAsync(cancel).ConfigureAwait(false))!;
+                if (root.DescendantNodes().OfType<UsingDirectiveSyntax>().Any(u => Imports(u, target))
+                    || root.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>().Any(n => Visible(target, n.Name.ToString())))
+                {
+                    given = true;
+                    continue;
+                }
+                // Beside the using that brought the namespace left, wherever it is written.
+                foreach (UsingDirectiveSyntax old in root.DescendantNodes().OfType<UsingDirectiveSyntax>().Where(u => Imports(u, from)))
+                {
+                    if (await MadeCode.SourceOfAsync(before, code, old.Name!.Span, cancel).ConfigureAwait(false) is { } at)
+                    {
+                        int end = at.Text.Lines.GetLineFromPosition(at.Span.End).End;
+                        Write(at.File, at.Text, end, 0, LineBreakOf(at.Text) + "@using " + target);
+                        given = true;
+                    }
+                }
+            }
+            if (!given)
+            {
+                (int at, string written) = AtTop(text, "@using " + target);
+                Write(file, text, at, 0, written);
+            }
+        }
+        // A namespace gone with the type is no namespace to import: its usings become the new one's.
+        foreach (Project project in after.Projects)
+        {
+            if (Namespace(await project.GetCompilationAsync(cancel).ConfigureAwait(false), from) is not null || before.GetProject(project.Id) is not { } was)
             {
                 continue;
             }
-            if (model.GetSymbolInfo(name, cancel).Symbol is INamedTypeSymbol used && !SymbolEqualityComparer.Default.Equals(used.OriginalDefinition, type)
-                && used.ContainingType is null && Interfaces.Namespace(used) is { Length: > 0 } space && Visible(space, from) && !Visible(space, target))
+            foreach (SourceGeneratedDocument code in await was.GetSourceGeneratedDocumentsAsync(cancel).ConfigureAwait(false))
             {
-                own.ReplaceNode(name, (current, _) => Qualified(space, (SimpleNameSyntax)current, current));
+                foreach (UsingDirectiveSyntax old in (await code.GetSyntaxRootAsync(cancel).ConfigureAwait(false))!.DescendantNodes().OfType<UsingDirectiveSyntax>().Where(u => Imports(u, from)))
+                {
+                    if (await MadeCode.SourceOfAsync(before, code, old.Name!.Span, cancel).ConfigureAwait(false) is { } at)
+                    {
+                        // The using beside it, added above, is the same using.
+                        int end = at.Text.Lines.GetLineFromPosition(at.Span.End).End;
+                        if (files.TryGetValue(at.File.Id, out (AdditionalDocument File, SourceText Text, Dictionary<int, (int Length, string Text)> Edits) written))
+                        {
+                            written.Edits.Remove(end);
+                        }
+                        Write(at.File, at.Text, at.Span.Start, at.Span.Length, target);
+                    }
+                }
             }
         }
+        foreach ((DocumentId id, (AdditionalDocument _, SourceText text, Dictionary<int, (int Length, string Text)> edits)) in files)
+        {
+            after = after.WithAdditionalDocumentText(id, text.WithChanges(edits.OrderBy(e => e.Key).Select(e => new TextChange(new TextSpan(e.Key, e.Value.Length), e.Value.Text))));
+        }
+        return after;
+    }
 
-        own.ReplaceNode(declaration, (current, _) => current.WithAdditionalAnnotations(moved));
-        Solution solution = editors.Into(before);
-        Document file = solution.GetDocument(document.Id)!;
+    /// <summary>Whether a using imports a namespace's types: a plain one of it, written with global:: or not.</summary>
+    private static bool Imports(UsingDirectiveSyntax directive, string space) =>
+        directive.Alias is null && directive.StaticKeyword.IsKind(SyntaxKind.None) && directive.Name?.ToString() is { } name && (name == space || name == "global::" + space);
+
+    /// <summary>A line given a Razor file after the directives it begins with (its page, usings, injections and the like),
+    /// else at its start: where to write it and what.</summary>
+    private static (int At, string Text) AtTop(SourceText text, string line)
+    {
+        int after = -1;
+        foreach (TextLine row in text.Lines)
+        {
+            string written = row.ToString().Trim();
+            if (written.Length == 0)
+            {
+                continue;
+            }
+            if (!Directives.Any(d => written.StartsWith("@" + d, StringComparison.Ordinal) && (written.Length == d.Length + 1 || char.IsWhiteSpace(written[d.Length + 1]))))
+            {
+                break;
+            }
+            after = row.End;
+        }
+        return after < 0 ? (0, line + LineBreakOf(text)) : (after, LineBreakOf(text) + line);
+    }
+
+    /// <summary>The directives a Razor file begins with, before its markup and code.</summary>
+    private static readonly string[] Directives = ["page", "using", "inject", "layout", "inherits", "implements", "namespace", "attribute", "rendermode", "typeparam",
+        "preservewhitespace", "model", "addTagHelper", "removeTagHelper", "tagHelperPrefix"];
+
+    private static string LineBreakOf(SourceText text) => text.Lines.Count > 1 && text.Lines[0].EndIncludingLineBreak - text.Lines[0].End == 2 ? "\r\n" : "\n";
+
+    /// <summary>A namespace of a compilation by its dotted name, null where it has none.</summary>
+    private static INamespaceSymbol? Namespace(Compilation? compilation, string space)
+    {
+        INamespaceSymbol? found = compilation?.GlobalNamespace;
+        foreach (string part in space.Split('.'))
+        {
+            found = found?.GetNamespaceMembers().FirstOrDefault(n => n.Name == part);
+        }
+        return found;
+    }
+
+    /// <summary>A file holding a part of a type moved (marked <paramref name="moved"/>) put in the namespace: the namespace
+    /// around it renamed where it holds that part alone, else the part given a namespace declaration of its own, or, in a
+    /// file-scoped namespace holding other types, taken to a file of its own first; null where that file cannot be made.</summary>
+    private static async Task<Solution?> RetargetedAsync(Solution solution, DocumentId id, SyntaxAnnotation moved, string type, string target, CancellationToken cancel)
+    {
+        Document file = solution.GetDocument(id)!;
         CompilationUnitSyntax root = (CompilationUnitSyntax)(await file.GetSyntaxRootAsync(cancel).ConfigureAwait(false))!;
-        BaseTypeDeclarationSyntax placed = root.GetAnnotatedNodes(moved).OfType<BaseTypeDeclarationSyntax>().Single();
-        Solution renamed;
+        BaseTypeDeclarationSyntax placed = root.GetAnnotatedNodes(moved).OfType<BaseTypeDeclarationSyntax>().First();
         if (placed.Parent is BaseNamespaceDeclarationSyntax { Parent: CompilationUnitSyntax } holder && holder.Members.Count == 1)
         {
-            renamed = solution.WithDocumentSyntaxRoot(file.Id, root.ReplaceNode(holder, holder.WithName(SyntaxFactory.ParseName(target).WithTriviaFrom(holder.Name))));
+            return solution.WithDocumentSyntaxRoot(file.Id, root.ReplaceNode(holder, holder.WithName(SyntaxFactory.ParseName(target).WithTriviaFrom(holder.Name))));
         }
-        else if (placed.Parent is CompilationUnitSyntax && TopLevelTypes(root).Count() == 1)
+        if (placed.Parent is CompilationUnitSyntax && TopLevelTypes(root).Count() == 1)
         {
-            renamed = solution.WithDocumentSyntaxRoot(file.Id, Wrapped(root, placed, target));
+            return solution.WithDocumentSyntaxRoot(file.Id, Wrapped(root, placed, target));
         }
-        else if (placed.Parent is NamespaceDeclarationSyntax block && block.Parent is CompilationUnitSyntax)
+        if (placed.Parent is NamespaceDeclarationSyntax block && block.Parent is CompilationUnitSyntax)
         {
             NamespaceDeclarationSyntax made = SyntaxFactory.NamespaceDeclaration(SyntaxFactory.ParseName(target))
                 .AddMembers(Changes.WithoutLeadingBlankLines(placed))
@@ -134,30 +334,18 @@ internal static class TypeMoves
                 .WithAdditionalAnnotations(Microsoft.CodeAnalysis.Formatting.Formatter.Annotation);
             CompilationUnitSyntax without = root.RemoveNode(placed, SyntaxRemoveOptions.KeepNoTrivia)!;
             NamespaceDeclarationSyntax left = without.Members.OfType<NamespaceDeclarationSyntax>().First(n => n.Name.ToString() == block.Name.ToString());
-            renamed = solution.WithDocumentSyntaxRoot(file.Id, without.InsertNodesAfter(left, [made]));
+            return solution.WithDocumentSyntaxRoot(file.Id, without.InsertNodesAfter(left, [made]));
         }
-        else
+        // A file-scoped namespace holds one namespace only: the type goes to a file of its own, then to its namespace.
+        if (Interfaces.FileProblem(file, type + ".cs", type) is not null)
         {
-            // A file-scoped namespace holds one namespace only: the type goes to a file of its own, then to its namespace.
-            if (Interfaces.FileProblem(file, type.Name + ".cs", type.Name) is { } wrongFile)
-            {
-                return Changes.Refused(wrongFile);
-            }
-            Solution apart = await MovedToFileAsync(file, root, placed, type.Name + ".cs", cancel).ConfigureAwait(false);
-            Document created = apart.GetDocument(apart.GetChanges(solution).GetProjectChanges().SelectMany(p => p.GetAddedDocuments()).First())!;
-            CompilationUnitSyntax createdRoot = (CompilationUnitSyntax)(await created.GetSyntaxRootAsync(cancel).ConfigureAwait(false))!;
-            BaseTypeDeclarationSyntax there = createdRoot.GetAnnotatedNodes(moved).OfType<BaseTypeDeclarationSyntax>().Single();
-            renamed = apart.WithDocumentSyntaxRoot(created.Id, Retargeted(createdRoot, there, target));
+            return null;
         }
-
-        renamed = await WithoutLostUsingsAsync(renamed, from, cancel).ConfigureAwait(false);
-        foreach (DocumentId id in renamed.GetChanges(before).GetProjectChanges().SelectMany(p => p.GetChangedDocuments(onlyGetDocumentsWithTextChanges: true).Concat(p.GetAddedDocuments())).ToList())
-        {
-            Document changed = renamed.GetDocument(id)!;
-            changed = await Changes.TidiedAsync(changed, cancel, Microsoft.CodeAnalysis.Formatting.Formatter.Annotation).ConfigureAwait(false);
-            renamed = changed.Project.Solution;
-        }
-        return await Changes.BetweenAsync(before, renamed, cancel).ConfigureAwait(false);
+        Solution apart = await MovedToFileAsync(file, root, placed, type + ".cs", cancel).ConfigureAwait(false);
+        Document created = apart.GetDocument(apart.GetChanges(solution).GetProjectChanges().SelectMany(p => p.GetAddedDocuments()).First())!;
+        CompilationUnitSyntax createdRoot = (CompilationUnitSyntax)(await created.GetSyntaxRootAsync(cancel).ConfigureAwait(false))!;
+        BaseTypeDeclarationSyntax there = createdRoot.GetAnnotatedNodes(moved).OfType<BaseTypeDeclarationSyntax>().Single();
+        return apart.WithDocumentSyntaxRoot(created.Id, Retargeted(createdRoot, there, target));
     }
 
     /// <summary>The type at the caret, when it is one Move can take: declared in a namespace or at a file's top.</summary>
@@ -306,13 +494,7 @@ internal static class TypeMoves
         foreach (ProjectId projectId in solution.ProjectIds)
         {
             Project project = solution.GetProject(projectId)!;
-            Compilation compilation = (await project.GetCompilationAsync(cancel).ConfigureAwait(false))!;
-            INamespaceSymbol? found = compilation.GlobalNamespace;
-            foreach (string part in space.Split('.'))
-            {
-                found = found?.GetNamespaceMembers().FirstOrDefault(n => n.Name == part);
-            }
-            if (found is not null)
+            if (Namespace(await project.GetCompilationAsync(cancel).ConfigureAwait(false), space) is not null)
             {
                 continue;
             }

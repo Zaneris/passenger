@@ -9,7 +9,7 @@
       </trans-unit>
       <trans-unit id="TypeAction">
         <source>Type an action's name</source>
-        <target state="translated" state-qualifier="leveraged-mt">Digitare il nome di un’azione</target>
+        <target state="translated" state-qualifier="leveraged-mt">Digita il nome di un’azione</target>
         <note>Find Action's search field.</note>
       </trans-unit>
       <trans-unit id="NoActionsMatch">
@@ -177,6 +177,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Maschera file</target>
         <note>The tip of Find in Files' file mask switch, before its keys.</note>
       </trans-unit>
+      <trans-unit id="FileMaskOff">
+        <source>Tick File mask to search only the files the mask matches</source>
+        <target state="translated" state-qualifier="leveraged-mt">Seleziona «Maschera file» per cercare solo nei file corrispondenti alla maschera</target>
+        <note>Why Find in Files' file mask field is greyed: its switch, File mask, is off.</note>
+      </trans-unit>
       <trans-unit id="Replacement">
         <source>Replacement</source>
         <target state="translated" state-qualifier="leveraged-mt">Sostituzione</target>
@@ -189,7 +194,7 @@
       </trans-unit>
       <trans-unit id="ChooseDirectory">
         <source>Choose a directory</source>
-        <target state="translated" state-qualifier="leveraged-mt">Scegliere una directory</target>
+        <target state="translated" state-qualifier="leveraged-mt">Scegli una directory</target>
         <note>The tip of Find in Files' button choosing the directory to search.</note>
       </trans-unit>
       <trans-unit id="Directory">
@@ -284,7 +289,7 @@
       </trans-unit>
       <trans-unit id="LineRange">
         <source>A line from 1 to {last}, and a column after a colon if wanted</source>
-        <target state="translated" state-qualifier="leveraged-mt">Una riga da 1 a {last} e, se si vuole, una colonna dopo i due punti</target>
+        <target state="translated" state-qualifier="leveraged-mt">Una riga da 1 a {last} e, se vuoi, una colonna dopo i due punti</target>
         <note>Go to Line's words for a place it cannot go to; {last} is the file's last line.</note>
       </trans-unit>
       <trans-unit id="NoNumberedBookmark">

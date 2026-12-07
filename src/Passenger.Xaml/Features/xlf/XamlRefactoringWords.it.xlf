@@ -4,7 +4,7 @@
     <body>
       <trans-unit id="CaretOnValue">
         <source>Put the caret on a property's value to extract it to a resource</source>
-        <target state="translated" state-qualifier="leveraged-mt">Posizionare il cursore sul valore di una proprietà per estrarlo in una risorsa</target>
+        <target state="translated" state-qualifier="leveraged-mt">Posiziona il cursore sul valore di una proprietà per estrarlo in una risorsa</target>
         <note>Why Extract Resource does nothing: the caret is on no attribute's value.</note>
       </trans-unit>
       <trans-unit id="NoValue">
@@ -69,7 +69,7 @@
       </trans-unit>
       <trans-unit id="CaretOnElement">
         <source>Put the caret on an element to extract its properties to a style</source>
-        <target state="translated" state-qualifier="leveraged-mt">Posizionare il cursore su un elemento per estrarne le proprietà in uno stile</target>
+        <target state="translated" state-qualifier="leveraged-mt">Posiziona il cursore su un elemento per estrarne le proprietà in uno stile</target>
         <note>Why Extract Style does nothing: the caret is on no element below the root.</note>
       </trans-unit>
       <trans-unit id="NoPropertyForStyle">

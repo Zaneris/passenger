@@ -337,11 +337,11 @@ public sealed class ProjectLoadTests : IDisposable
         window.Close();
     }
 
-    /// <summary>A project MSBuild evaluates whose load fails as it is built at design time is listed under it in Problems
-    /// with its build's error, and no question of its code waits for a restore of it, which the language server runs only
-    /// for a project it took in. One whose design-time build fails in a build of another project it runs (an MSBuild
-    /// task's) is listed under it too, the error said from the other project's file, never only under that project: two
-    /// that run it, the build the second asks for already failed in the session and not run again, are each.</summary>
+    /// <summary>A project whose load fails as it is built at design time is listed under it in Problems with its build's
+    /// error, and no question of its code waits for a restore of it. One failing in a build of another project it runs is
+    /// listed under it too, from the other project's file: two that run it, the second's build taken from the session's
+    /// failed results, are each. One whose build ends at a task failing without logging an error is listed with that task,
+    /// its target and its place.</summary>
     private void A_project_whose_load_fails_as_it_builds_or_in_a_build_it_runs_says_why_under_it_and_no_question_of_its_code_waits_for_its_restore()
     {
         TestFolders.Write(folder, "Bad/Bad.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n  </PropertyGroup>\n"
@@ -353,9 +353,21 @@ public sealed class ProjectLoadTests : IDisposable
                 + "  <Target Name=\"AskBad\" BeforeTargets=\"CoreCompile\">\n    <MSBuild Projects=\"../Bad/Bad.csproj\" Targets=\"Refuse\" />\n  </Target>\n</Project>\n");
             TestFolders.Write(folder, $"{caller}/Calling.cs", $"namespace {caller};\n\npublic class Calling\n{{\n}}\n");
         }
+        // A task that fails and says nothing, as one allowed to fail without an error does.
+        string quiet = "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n  </PropertyGroup>\n"
+            + "  <UsingTask TaskName=\"FailQuietly\" TaskFactory=\"RoslynCodeTaskFactory\" AssemblyFile=\"$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll\">\n"
+            + "    <Task>\n      <Code Type=\"Class\" Language=\"cs\"><![CDATA[\npublic class FailQuietly : Microsoft.Build.Utilities.Task\n{\n"
+            + "    public override bool Execute()\n    {\n        ((Microsoft.Build.Framework.IBuildEngine7)BuildEngine).AllowFailureWithoutError = true;\n        return false;\n    }\n}\n]]></Code>\n    </Task>\n  </UsingTask>\n"
+            + "  <Target Name=\"Prepare\" BeforeTargets=\"CoreCompile\">\n    <FailQuietly />\n  </Target>\n</Project>\n";
+        TestFolders.Write(folder, "Quiet/Quiet.csproj", quiet);
+        TestFolders.Write(folder, "Quiet/Quietly.cs", "namespace Quiet;\n\npublic class Quietly\n{\n}\n");
+        int taskLine = quiet.Split('\n').ToList().FindIndex(l => l.Contains("<FailQuietly />", StringComparison.Ordinal)) + 1;
         MainWindow window = Open();
         ProblemsModel problems = window.BottomPanel.Problems;
         string Listed() => string.Join(" | ", problems.ToolsetProblems.Select(p => $"{p.Project}: {p.Message}"));
+        Ui.WaitFor(() => problems.ToolsetProblems.Any(p => p is { Severity: ProblemSeverity.Error, Project: "Quiet" }
+            && p.Message.Contains($"Quiet.csproj (net11.0): the task FailQuietly of the target Prepare failed at Quiet.csproj({taskLine},5) without logging an error, so its design-time build gave no compiler command line", StringComparison.Ordinal)),
+            () => $"Problems to list Quiet's load ending at the task that failed saying nothing, named with its target and place, where a person had only a missing command line (Problems lists [{Listed()}])");
         Ui.WaitFor(() => problems.ToolsetProblems.Any(p => p is { Severity: ProblemSeverity.Error, Project: "Bad" } && p.Message.Contains("Bad refuses to compile", StringComparison.Ordinal))
             && window.Session.Projects.Any(p => p.Name == "Bad" && p.Evaluated is not null),
             () => $"Problems to list Bad's load failing as it builds, and Bad evaluated (Problems lists [{Listed()}])");

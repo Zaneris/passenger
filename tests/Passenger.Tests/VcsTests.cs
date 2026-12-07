@@ -125,15 +125,14 @@ public sealed partial class VcsTests : IDisposable
     }
 
     /// <summary>The log and annotations as one flow, each step in an instance of its own: annotations in a SHA-256
-    /// repository, the Commit and Log menus ignoring a file, reverting a commit and branching from one, a commit's file in
-    /// the log jumping to its source, a commit made elsewhere reaching the log of the tree's top and of a folder in it, an
-    /// interactive rebase making the history its preview showed, a tag made from the log, annotated and signed, pushed,
-    /// moved and deleted here and on the remote, a worktree made, opened, committed from and removed, and a submodule's move.</summary>
+    /// repository, the Commit and Log menus ignoring a file, cherry-picking only what the branch lacks, reverting a commit
+    /// and branching from one, a commit's file jumping to its source, a commit made elsewhere reaching the log, an
+    /// interactive rebase as previewed, a tag made, signed, pushed, moved and deleted, a worktree's life, and a submodule's move.</summary>
     [AvaloniaFact]
     public void The_log_follows_commits_made_anywhere_and_its_menus_act_on_the_commit_or_file_chosen()
     {
         Flow.StepApart<VcsTests>("annotations name each lines commit in a sha256 repository", t => t.Annotations_name_each_lines_commit_in_a_sha256_repository());
-        Flow.StepApart<VcsTests>("the commit and log menus ignore a file revert a commit and branch from one", t => t.The_commit_and_log_menus_ignore_a_file_revert_a_commit_and_branch_from_one());
+        Flow.StepApart<VcsTests>("the commit and log menus ignore a file cherry pick only what the branch lacks revert a commit and branch from one", t => t.The_commit_and_log_menus_ignore_a_file_cherry_pick_only_what_the_branch_lacks_revert_a_commit_and_branch_from_one());
         Flow.StepApart<VcsTests>("a commits file in the log jumps to its source and copies its path from its menu", t => t.A_commits_file_in_the_log_jumps_to_its_source_and_copies_its_path_from_its_menu());
         Flow.StepApart<VcsTests>("a commit made elsewhere reaches the log of the working trees top and of a folder in it", t => t.A_commit_made_elsewhere_reaches_the_log_of_the_working_trees_top_and_of_a_folder_in_it());
         Flow.StepApart<VcsTests>("an interactive rebase from the log moves squashes rewords and drops commits making the history its preview showed", t => t.An_interactive_rebase_from_the_log_moves_squashes_rewords_and_drops_commits_making_the_history_its_preview_showed());
@@ -2365,10 +2364,17 @@ public sealed partial class VcsTests : IDisposable
         window.Close();
     }
 
-    private void The_commit_and_log_menus_ignore_a_file_revert_a_commit_and_branch_from_one()
+    /// <summary>Add to .gitignore from the Commit window; the log's Cherry-Pick greyed on a commit main has already, saying
+    /// so, and offered on one only another branch has; Revert Commit, Copy Revision Number and New Branch… from the log.</summary>
+    private void The_commit_and_log_menus_ignore_a_file_cherry_pick_only_what_the_branch_lacks_revert_a_commit_and_branch_from_one()
     {
         File.WriteAllText(Path.Combine(folder, "Shop.cs"), Original.Replace("count++", "count += 2", StringComparison.Ordinal));
         Git("commit", "-q", "-am", "Twice");
+        Git("switch", "-q", "-c", "side");
+        File.WriteAllText(Path.Combine(folder, "Side.txt"), "side\n");
+        Git("add", "Side.txt");
+        Git("commit", "-q", "-m", "Side");
+        Git("switch", "-q", "main");
         File.WriteAllText(Path.Combine(folder, "notes.txt"), "scratch\n");
         MainWindow window = Open();
         Assert.Equal("main", window.Vcs.Branch);
@@ -2385,6 +2391,10 @@ public sealed partial class VcsTests : IDisposable
         GitLogView log = window.GitLog;
         Ui.Landed(() => log.Rows.Any(r => r.Commit.Subject == "Twice"), "the log");
         Avalonia.Controls.ListBox commits = Find(log, log.Rows);
+        Ui.Landed(() => log.Rows.Any(r => r.Commit.Subject == "Side"), "side's commit in the log");
+        CommitInfo had = log.Rows.First(r => r.Commit.Subject == "First").Commit;
+        Assert.Equal($"main has {had.Short} already", CherryPickWhyNot(had));
+        Assert.Null(CherryPickWhyNot(log.Rows.First(r => r.Commit.Subject == "Side").Commit));
         log.Select(log.Rows.First(r => r.Commit.Subject == "Twice").Commit);
         Ui.ChooseFromMenu(commits, "Revert Commit");
         Ui.Landed(() => Git("log", "-1", "--format=%s").Trim() == "Revert \"Twice\"", "the revert's commit");
@@ -2406,6 +2416,20 @@ public sealed partial class VcsTests : IDisposable
         Assert.Equal("from-first", window.Vcs.Branch);
         Assert.Equal(first.Hash, Git("rev-parse", "HEAD").Trim());
         window.Close();
+
+        // Why the log's Cherry-Pick is greyed on a commit, as its tip says; null where it is offered.
+        string? CherryPickWhyNot(CommitInfo commit)
+        {
+            log.Select(commit);
+            commits.RaiseEvent(new Avalonia.Input.ContextRequestedEventArgs());
+            Ui.Settle();
+            ContextMenu menu = commits.ContextMenu!;
+            MenuItem pick = menu.Items.OfType<MenuItem>().Single(i => MenuChoice.NameOf(i) == "Cherry-Pick");
+            string? why = pick.IsEnabled ? null : Ui.WordsOf(pick, ToolTip.TipProperty);
+            menu.Close();
+            Ui.Settle();
+            return why;
+        }
     }
 
     /// <summary>Interactively Rebase from Here plans the commits from the one chosen in the log: one dragged to the bottom,

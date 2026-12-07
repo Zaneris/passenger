@@ -24,7 +24,7 @@ public sealed class CoverageRun(string folder)
     private static readonly string[] LeftOut = ["GeneratedCodeAttribute", "CompilerGeneratedAttribute", "ExcludeFromCodeCoverageAttribute"];
 
     private readonly List<string> reports = [];
-    private readonly List<string> unmeasured = [];
+    private readonly List<Words> unmeasured = [];
 
     /// <summary>The folder Coverlet's collector is carried in, which VSTest takes as an adapter's.</summary>
     public static string Collector => CarriedFiles.Folder("coverage", "collector");
@@ -52,7 +52,7 @@ public sealed class CoverageRun(string folder)
     }
 
     /// <summary>What the run's coverage leaves out, each with why: tests run where Coverlet does not measure.</summary>
-    public IReadOnlyList<string> Unmeasured
+    public IReadOnlyList<Words> Unmeasured
     {
         get
         {
@@ -72,8 +72,9 @@ public sealed class CoverageRun(string folder)
         }
     }
 
-    /// <summary>Tests whose coverage was not measured, and why, said once however many times it is told.</summary>
-    public void Missed(string why)
+    /// <summary>Tests whose coverage was not measured, and why (a refusal's words, said in the person's language in the window
+    /// and in English to an agent), said once however many times it is told.</summary>
+    public void Missed(Words why)
     {
         lock (reports)
         {

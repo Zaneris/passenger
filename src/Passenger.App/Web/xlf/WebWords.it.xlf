@@ -4,22 +4,22 @@
     <body>
       <trans-unit id="NodeNotFound">
         <source>Node.js was not found on the PATH: install it, or name it in {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Node.js non trovato nel PATH: installarlo o indicarlo in {place}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Node.js non trovato nel PATH: installalo o indicalo in {place}</target>
         <note>Why the web languages' servers, ESLint and Prettier cannot run; {place} is a place in Settings.</note>
       </trans-unit>
       <trans-unit id="NodeNotFoundChosen">
         <source>The folder runs on Node.js, as {chosen} says, and Node.js was not found on the PATH: install it, or name it in {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">La cartella viene eseguita su Node.js, come indica {chosen}, e Node.js non è stato trovato nel PATH: installarlo o indicarlo in {place}</target>
+        <target state="translated" state-qualifier="leveraged-mt">La cartella viene eseguita su Node.js, come indica {chosen}, e Node.js non è stato trovato nel PATH: installalo o indicalo in {place}</target>
         <note>Why the web languages' servers cannot run; {chosen} is what chose the runtime (its package.json), {place} a place in Settings.</note>
       </trans-unit>
       <trans-unit id="RuntimeNotFound">
         <source>{runtime} was not found on the PATH: install it from {site}, or choose another runtime in {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{runtime} non trovato nel PATH: installarlo da {site} o scegliere un altro runtime in {place}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{runtime} non trovato nel PATH: installalo da {site} o scegli un altro runtime in {place}</target>
         <note>Why the web languages' servers cannot run; {runtime} is Bun or Deno, {site} its web address, {place} a place in Settings.</note>
       </trans-unit>
       <trans-unit id="RuntimeNotFoundChosen">
         <source>The folder runs on {runtime}, as {chosen} says, and {runtime} was not found on the PATH: install it from {site}, or choose another runtime in {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">La cartella viene eseguita su {runtime}, come indica {chosen}, e {runtime} non è stato trovato nel PATH: installarlo da {site} o scegliere un altro runtime in {place}</target>
+        <target state="translated" state-qualifier="leveraged-mt">La cartella viene eseguita su {runtime}, come indica {chosen}, e {runtime} non è stato trovato nel PATH: installalo da {site} o scegli un altro runtime in {place}</target>
         <note>Why the web languages' servers cannot run; {runtime} is Bun or Deno, {chosen} what chose it (its bun.lock), {site} its web address, {place} a place in Settings.</note>
       </trans-unit>
       <trans-unit id="NoNodeAt">
@@ -39,7 +39,7 @@
       </trans-unit>
       <trans-unit id="NeedsNode">
         <source>{what} needs Node.js {wanted}, and {path} is {version}: update it, or name a later one in {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{what} richiede Node.js {wanted}, e {path} è {version}: aggiornarlo o indicarne uno successivo in {place}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what} richiede Node.js {wanted}, e {path} è {version}: aggiornalo o indicane uno successivo in {place}</target>
         <note>Why a server, ESLint or a package's script cannot run; {what} is what needs it (the TypeScript language server), {wanted} the versions it needs (18.0.0 or later), {place} a place in Settings.</note>
       </trans-unit>
       <trans-unit id="OrLater">
@@ -254,7 +254,7 @@
       </trans-unit>
       <trans-unit id="YamlNeedsHooks">
         <source>Passenger's part of the YAML language server needs Node.js's module.registerHooks, which Bun lacks: choose Node.js or Deno in {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">La parte di Passenger del server di linguaggio YAML richiede module.registerHooks di Node.js, che manca in Bun: scegliere Node.js o Deno in {place}</target>
+        <target state="translated" state-qualifier="leveraged-mt">La parte di Passenger del server di linguaggio YAML richiede module.registerHooks di Node.js, che manca in Bun: scegli Node.js o Deno in {place}</target>
         <note>Why the YAML server cannot run on Bun; module.registerHooks is Node.js's function, {place} a place in Settings.</note>
       </trans-unit>
       <trans-unit id="EslintCannotCheck">
@@ -309,22 +309,22 @@
       </trans-unit>
       <trans-unit id="NpmHow">
         <source>it comes with Node.js: install Node.js again from https://nodejs.org</source>
-        <target state="translated" state-qualifier="leveraged-mt">è incluso in Node.js: reinstallare Node.js da https://nodejs.org</target>
+        <target state="translated" state-qualifier="leveraged-mt">è incluso in Node.js: reinstalla Node.js da https://nodejs.org</target>
         <note>How to get npm, after why it cannot run.</note>
       </trans-unit>
       <trans-unit id="PnpmHow">
         <source>corepack enable pnpm puts it there with Node.js, or see https://pnpm.io/installation</source>
-        <target state="translated" state-qualifier="leveraged-mt">corepack enable pnpm lo mette lì con Node.js, oppure vedere https://pnpm.io/installation</target>
+        <target state="translated" state-qualifier="leveraged-mt">corepack enable pnpm lo mette lì con Node.js, oppure vedi https://pnpm.io/installation</target>
         <note>How to get pnpm, after why it cannot run; corepack enable pnpm is a command.</note>
       </trans-unit>
       <trans-unit id="YarnHow">
         <source>corepack enable yarn puts it there with Node.js, or see https://yarnpkg.com/getting-started/install</source>
-        <target state="translated" state-qualifier="leveraged-mt">corepack enable yarn lo mette lì con Node.js, oppure vedere https://yarnpkg.com/getting-started/install</target>
+        <target state="translated" state-qualifier="leveraged-mt">corepack enable yarn lo mette lì con Node.js, oppure vedi https://yarnpkg.com/getting-started/install</target>
         <note>How to get Yarn, after why it cannot run; corepack enable yarn is a command.</note>
       </trans-unit>
       <trans-unit id="BunHow">
         <source>see https://bun.sh</source>
-        <target state="translated" state-qualifier="leveraged-mt">vedere https://bun.sh</target>
+        <target state="translated" state-qualifier="leveraged-mt">vedi https://bun.sh</target>
         <note>How to get Bun, after why it cannot run.</note>
       </trans-unit>
       <trans-unit id="PrettierDisabled">
@@ -334,7 +334,7 @@
       </trans-unit>
       <trans-unit id="NoPrettierPackage">
         <source>no prettier package was found for {file}: install it (npm install), or name one in {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">nessun pacchetto prettier trovato per {file}: installarlo (npm install) o indicarne uno in {place}</target>
+        <target state="translated" state-qualifier="leveraged-mt">nessun pacchetto prettier trovato per {file}: installalo (npm install) o indicane uno in {place}</target>
         <note>Why Prettier did not format a file; {place} is a place in Settings.</note>
       </trans-unit>
       <trans-unit id="PrettierRunnerMissing">
@@ -454,7 +454,7 @@
       </trans-unit>
       <trans-unit id="NotSetForCompose">
         <source>{name} is not set for Compose: {file} sets it in the {service} service''s container, while Compose fills in the file''s own variables from the .env beside it and the environment it runs in</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} non è impostata per Compose: {file} la imposta nel contenitore del servizio {service}, mentre Compose compila le variabili del file stesso dal .env accanto e dall’ambiente in cui viene eseguito</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} non è impostata per Compose: {file} la imposta nel container del servizio {service}, mentre Compose compila le variabili del file stesso dal .env accanto e dall’ambiente in cui viene eseguito</target>
         <note>Why Go to Declaration found no Compose variable: an env_file sets it for a container only; {file} is that file, {service} the service's name.</note>
       </trans-unit>
       <trans-unit id="NotSetInEnv">

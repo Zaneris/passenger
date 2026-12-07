@@ -9,7 +9,7 @@
       </trans-unit>
       <trans-unit id="Unreadable">
         <source>is a font Passenger cannot draw: its tables can't be read</source>
-        <target state="translated" state-qualifier="leveraged-mt">ist eine Schriftart, die Passenger nicht zeichnen kann: Ihre Tabellen sind nicht lesbar</target>
+        <target state="translated" state-qualifier="leveraged-mt">ist eine Schriftart, die Passenger nicht zeichnen kann, da ihre Tabellen nicht lesbar sind</target>
         <note>Why an installed font family named in Settings gives no font, as words after its name, where the system cannot read its tables.</note>
       </trans-unit>
       <trans-unit id="NotMonospaced">

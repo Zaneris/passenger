@@ -134,7 +134,13 @@ public partial class MainWindow
         problemsMoved?.Stop();
         ShowFileProblems();
         ShowFileProblemCounts();
+        ShowUncheckedProblems();
     }
+
+    /// <summary>Problems' File and Toolset tabs say why nothing checked what they would list: a C# file shown with no C#
+    /// language server (the folder not trusted, or it has none), and projects never loaded while the folder is not trusted.</summary>
+    private void ShowUncheckedProblems() => Bottom.Problems.ShowUnchecked(
+        problemsFile?.Language == Languages.Language.CSharp && session.CSharp is null ? session.WhyNoCSharp : null, Untrusted());
 
     private void OnProblemsFileChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {

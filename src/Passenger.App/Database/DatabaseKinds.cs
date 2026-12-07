@@ -57,9 +57,59 @@ public static partial class DatabaseKinds
         _ => new DbConnectionStringBuilder { ConnectionString = connection },
     };
 
+    /// <summary>Marks the secrets of a connection string Passenger finds or is given, wherever and however it comes, so each
+    /// is masked wherever it is said (<see cref="Containers.ContainerSecrets"/>): a URI with a user part whole and its
+    /// password (a Redis URI's lone user part is one); a string of keys and values whole, each value a secret key holds
+    /// (<see cref="MarkSecrets"/>) and a Redis configuration's password.</summary>
+    public static void MarkFound(string connection)
+    {
+        string written = connection.Trim();
+        if (written.Contains("://", StringComparison.Ordinal))
+        {
+            if (Uri.TryCreate(written, UriKind.Absolute, out Uri? address) && address.UserInfo is { Length: > 0 } info)
+            {
+                Containers.ContainerSecrets.Mark(written);
+                string[] user = info.Split(':', 2);
+                bool redis = address.Scheme.Equals("redis", StringComparison.OrdinalIgnoreCase) || address.Scheme.Equals("rediss", StringComparison.OrdinalIgnoreCase);
+                if ((user.Length == 2 ? user[1] : redis ? user[0] : null) is { Length: > 0 } password)
+                {
+                    Containers.ContainerSecrets.Mark(Uri.UnescapeDataString(password));
+                }
+            }
+            return;
+        }
+        if (!written.Contains('=', StringComparison.Ordinal))
+        {
+            return;
+        }
+        Containers.ContainerSecrets.Mark(written);
+        try
+        {
+            MarkSecrets(written);
+        }
+        catch (ArgumentException)
+        {
+            // Not keys and values: typed partway, or a Redis configuration, read below.
+        }
+        if (!written.Contains(';', StringComparison.Ordinal))
+        {
+            try
+            {
+                if (StackExchange.Redis.ConfigurationOptions.Parse(written).Password is { Length: > 0 } secret)
+                {
+                    Containers.ContainerSecrets.Mark(secret);
+                }
+            }
+            catch (ArgumentException)
+            {
+                // No Redis configuration either.
+            }
+        }
+    }
+
     /// <summary>Marks each secret a connection string of keys and values holds, by its key's name, so it is masked wherever
     /// it is said (<see cref="Containers.ContainerSecrets"/>).</summary>
-    public static void MarkSecrets(string connection)
+    private static void MarkSecrets(string connection)
     {
         DbConnectionStringBuilder read = new() { ConnectionString = connection };
         foreach (string key in read.Keys)

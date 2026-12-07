@@ -47,6 +47,9 @@ public sealed class GitLogView : DockPanel, IOwnKeys
     private event EventHandler? SignaturesLanded;
     private IReadOnlyList<GraphRow> all = [];
 
+    /// <summary>The commits listed that HEAD's history holds, as last read, on which Cherry-Pick is greyed.</summary>
+    private IReadOnlySet<string> onHead = new HashSet<string>(StringComparer.Ordinal);
+
     /// <summary>A history's commits' changes there, by hash.</summary>
     private Dictionary<string, IReadOnlyList<FileChange>> changes = [];
     private bool stale = true;
@@ -101,8 +104,8 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             ListMenus.Item(ActionTitles.NewBranch, () => NewBranchRequested?.Invoke(this, commit)),
             ListMenus.Item(ActionTitles.NewTag, () => NewTagRequested?.Invoke(this, commit)),
             new Separator(),
-            ListMenus.Item(ToolWindowWords.CherryPick, () => IdeErrors.Observe(vcs.CherryPickAsync(commit.Hash))),
-            ListMenus.Item(ToolWindowWords.RevertCommit, () => IdeErrors.Observe(vcs.RevertAsync(commit.Hash))),
+            ListMenus.Item(ToolWindowWords.CherryPick, () => CherryPickRequested?.Invoke(this, commit), onHead.Contains(commit.Hash) ? vcs.HasAlready(commit.Hash) : null),
+            ListMenus.Item(ToolWindowWords.RevertCommit, () => RevertRequested?.Invoke(this, commit)),
             ListMenus.Item(ActionTitles.InteractiveRebase, () => InteractiveRebaseRequested?.Invoke(this, commit), vcs.WhyNotInteractiveRebase),
             ListMenus.Sub(ToolWindowWords.ResetToHere,
                 ListMenus.Item(ToolWindowWords.ResetSoft, () => ResetRequested?.Invoke(this, (commit, ResetMode.Soft))),
@@ -260,6 +263,13 @@ public sealed class GitLogView : DockPanel, IOwnKeys
     /// <summary>The commits from one up to HEAD to plan an interactive rebase of.</summary>
     public event EventHandler<CommitInfo>? InteractiveRebaseRequested;
 
+    /// <summary>A commit whose change to make again on the head, which the window asks of where changes not yet committed
+    /// are in its way.</summary>
+    public event EventHandler<CommitInfo>? CherryPickRequested;
+
+    /// <summary>A commit to undo by a new one, which the window asks of where changes not yet committed are in its way.</summary>
+    public event EventHandler<CommitInfo>? RevertRequested;
+
     /// <summary>A tag to make at a commit, asked for in the New Tag dialog.</summary>
     public event EventHandler<CommitInfo>? NewTagRequested;
 
@@ -358,6 +368,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             : Range is { } range ? await repository.LogAsync(revisions: [$"{range.FromRef}..{range.ToRef}"])
             : BranchFilter is { } branch ? await repository.LogAsync(most, [branch])
             : await repository.LogAsync(most);
+        IReadOnlySet<string> headHas = repository is null ? new HashSet<string>(StringComparer.Ordinal) : await repository.OnHeadAsync([.. commits.Select(c => c.Hash)]);
         if (readHeld is { } held)
         {
             readHeld = null;
@@ -371,6 +382,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         }
         changes = history.ToDictionary(h => h.Commit.Hash, h => h.Changes);
         all = laid;
+        onHead = headHas;
         readFor = filterRead;
         Filter();
         string name = Scope is null ? string.Empty : Path.GetFileName(Path.TrimEndingDirectorySeparator(Scope.Path));

@@ -43,13 +43,18 @@ public partial class MainWindow
         });
         Bottom.Tests.ActionRequested += (_, action) => Request(action);
         Bottom.Tests.ActionItem = id => RowMenuItem(id, TestsContext);
-        Bottom.Tests.GoToRequested += (_, node) =>
+        Bottom.Tests.GoToRequested += (_, node) => IdeErrors.Observe(GoToReportedAsync(node.Path, node.Line));
+    }
+
+    /// <summary>Goes to a line (from one) of a file a runner or a report named (a test's, a member's a run with coverage
+    /// measured), at its start: the file asked of the disk only where it may be (<see cref="FoundPaths.FileAsync"/>), and
+    /// nothing where it is not there.</summary>
+    private async Task GoToReportedAsync(string? path, int line)
+    {
+        if (path is not null && await FoundPaths.FileAsync(path) is { } file)
         {
-            if (node.Path is { } path && File.Exists(path))
-            {
-                NavigateTo(PathNames.Canonical(path), new TextPosition(Math.Max(0, node.Line - 1), 0));
-            }
-        };
+            NavigateTo(file, new TextPosition(Math.Max(0, line - 1), 0));
+        }
     }
 
     /// <summary>Where the Unit Tests window's row menu runs its actions: on the rows chosen, as with the keys in the window.</summary>

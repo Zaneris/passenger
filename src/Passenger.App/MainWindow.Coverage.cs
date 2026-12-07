@@ -2,7 +2,6 @@ using Passenger.App.Testing;
 using Passenger.App.ToolWindows;
 using Passenger.App.Workspace;
 using Passenger.Core;
-using Passenger.Text;
 
 namespace Passenger.App;
 
@@ -36,13 +35,7 @@ public partial class MainWindow
             CoverageView view = new();
             coverage = view;
             view.ActionRequested += (_, action) => Request(action);
-            view.GoToRequested += (_, node) =>
-            {
-                if (node.Path is { } path && File.Exists(path))
-                {
-                    NavigateTo(path, new TextPosition(Math.Max(0, node.Line - 1), 0));
-                }
-            };
+            view.GoToRequested += (_, node) => IdeErrors.Observe(GoToReportedAsync(node.Path, node.Line));
             view.Show(session.Tests.Coverage, session.Tests.Unmeasured);
             return view;
         }, Docking.ToolAnchor.RightTop)

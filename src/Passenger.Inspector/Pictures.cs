@@ -16,27 +16,15 @@ internal static class Pictures
 {
     private static MethodInfo? render;
 
-    /// <summary>The longer side of a picture when no scale is asked for: the window's own scaling, less for a large one.</summary>
-    private const int Longest = 1600;
-
-    /// <summary>Pixels the whole window may take while it is drawn, before the crop: a scale asked for is lowered to fit.</summary>
-    private const double MostPixels = 25_000_000;
-
+    /// <summary>The window drawn whole at the scale <see cref="Serving.PictureOf"/> gives, then cropped to the part it keeps.</summary>
     public static Picture Take(Visual shown, Request request)
     {
-        TopLevel top = shown as TopLevel ?? TopLevel.GetTopLevel(shown) ?? throw new Refusal($"{Details.Describe(shown)} is in no window");
+        TopLevel top = shown as TopLevel ?? TopLevel.GetTopLevel(shown) ?? throw Serving.NoWindow(Details.Describe(shown));
         top.UpdateLayout();
-        Rect window = new(top.ClientSize);
-        Rect area = request.Area is { } asked
-            ? new Rect(asked.X, asked.Y, asked.Width, asked.Height).Intersect(window)
-            : (Shown.RectIn(shown, top) ?? window).Intersect(window);
-        if (area.Width < 1 || area.Height < 1)
-        {
-            throw Serving.OutsideWindow(request.Area is null ? Shown.Called(shown) : null, window.Width, window.Height);
-        }
-        double scale = request.Scale ?? Math.Min(top.RenderScaling, Longest / Math.Max(area.Width, area.Height));
-        scale = Math.Clamp(Math.Min(scale, Math.Sqrt(MostPixels / (window.Width * window.Height))), 0.05, 8);
-        PixelSize size = new(Math.Max(1, (int)Math.Ceiling(window.Width * scale)), Math.Max(1, (int)Math.Ceiling(window.Height * scale)));
+        Size client = top.ClientSize;
+        (Box area, double scale) = Serving.PictureOf(request, Shown.RectIn(shown, top) is { } box ? new Box(box.X, box.Y, box.Width, box.Height) : null,
+            Shown.Called(shown), client.Width, client.Height, top.RenderScaling);
+        PixelSize size = new(Math.Max(1, (int)Math.Ceiling(client.Width * scale)), Math.Max(1, (int)Math.Ceiling(client.Height * scale)));
         using RenderTargetBitmap whole = new(size);
         using (DrawingContext context = whole.CreateDrawingContext())
         {
@@ -47,7 +35,8 @@ internal static class Pictures
                 Draw(context, popup, top.PointToClient(popup.PointToScreen(default)), scale);
             }
         }
-        PixelRect part = PixelRect.FromRect(area, scale).Intersect(new PixelRect(size));
+        PicturePart kept = Serving.PartOf(area, scale, size.Width, size.Height);
+        PixelRect part = new(kept.X, kept.Y, kept.Width, kept.Height);
         using MemoryStream png = new();
         if (part.Width == size.Width && part.Height == size.Height)
         {
@@ -63,8 +52,7 @@ internal static class Pictures
             }
             cropped.Save(png);
         }
-        return new Picture(png.ToArray(), part.Width, part.Height, scale,
-            new Box(part.X / scale, part.Y / scale, part.Width / scale, part.Height / scale));
+        return new Picture(png.ToArray(), part.Width, part.Height, scale, kept.Area);
     }
 
     /// <summary>A top level drawn as <see cref="RenderTargetBitmap.Render"/> draws one (by Avalonia's own name for that

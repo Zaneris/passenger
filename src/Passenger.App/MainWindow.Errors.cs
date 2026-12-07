@@ -72,6 +72,27 @@ public partial class MainWindow
         {
             return;
         }
+        Func<(ReportFacts Facts, ReportPrivacy Privacy)> gathered = ReportGathered();
+        IdeErrors.Observe(BrowseReportAsync());
+
+        async Task BrowseReportAsync()
+        {
+            Uri address = await BackgroundWork.Run(() =>
+            {
+                (ReportFacts facts, ReportPrivacy privacy) = gathered();
+                return ProblemReport.Address(error, facts, privacy, ProblemReport.Longest);
+            });
+            Browse(address);
+            Say(WindowWords.ReportOpened);
+        }
+    }
+
+    /// <summary>What a report says of this Passenger and keeps private, as the window has them now: the theme and language in
+    /// force, and every window's open folders. Called on the window's thread, its answer read off it, as Linux names its
+    /// distribution in a file (<see cref="ReportFacts.Of"/>).</summary>
+    private Func<(ReportFacts Facts, ReportPrivacy Privacy)> ReportGathered()
+    {
+        UiThread.Check();
         string theme = ReportFacts.ThemeOf(Themes.Look, Themes.Scheme, ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark, Themes.InHighContrast);
         string language = ReportFacts.LanguageOf(UiLanguage.InForce);
         List<string> folders = [];
@@ -79,14 +100,7 @@ public partial class MainWindow
         {
             folders.AddRange(window.session.Folder is { } open ? [open, .. window.session.Reached] : window.session.Reached);
         }
-        IdeErrors.Observe(BrowseReportAsync());
-
-        async Task BrowseReportAsync()
-        {
-            Uri address = await BackgroundWork.Run(() => ProblemReport.Address(error, ReportFacts.Of(theme, language), ReportPrivacy.OfThisMachine(folders), ProblemReport.Longest));
-            Browse(address);
-            Say(WindowWords.ReportOpened);
-        }
+        return () => (ReportFacts.Of(theme, language), ReportPrivacy.OfThisMachine(folders));
     }
 
     /// <summary>Help, Show Log in Finder (Explorer on Windows): the log chosen in the logs folder.</summary>

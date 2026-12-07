@@ -587,6 +587,8 @@ public sealed class NuGetTests : IDisposable
         Ui.Click(nuget.GetLogicalDescendants().OfType<Button>().SingleOrDefault(b => Equals(b.Content, "Update All"))
             ?? throw new Xunit.Sdk.XunitException("Updates has no Update All button"));
         Ui.Landed(() => !nuget.IsBusy && nuget.Rows.Count == 0, $"all packages updated: {nuget.Status}\n{nuget.Log}");
+        Ui.WaitFor(() => nuget.ListSays == "Every package is up to date",
+            () => $"The Updates tab's list says \"{nuget.ListSays}\" beside \"{nuget.Status}\" once Update All left every package at its newest");
         Assert.True(File.ReadAllText(lib).Contains("Version=\"[1.1.0, 2.0.0)\"", StringComparison.Ordinal), $"Lib was not updated within its range: {nuget.Status}\n{nuget.Log}");
         Assert.Contains("1.2.0", File.ReadAllText(app), StringComparison.Ordinal);
         MigrationsTests.UndoFromExplorer(window, lib);
@@ -686,6 +688,8 @@ public sealed class NuGetTests : IDisposable
         Assert.Empty(nuget.Rows);
         Assert.Contains("unavailable", nuget.Status, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("No updates found", nuget.Status, StringComparison.OrdinalIgnoreCase);
+        Assert.True(nuget.ListSays == "No updates found",
+            $"The Updates tab's list says \"{nuget.ListSays}\" once a check a feed left incomplete ended, beside \"{nuget.Status}\"");
         window.Close();
     }
 
@@ -997,6 +1001,13 @@ public sealed class NuGetTests : IDisposable
             $"Lib's pinned [1.0.0] is shown as {ShownVersion(nuget, "Lib")}, {(nuget.Selected.IsVulnerable ? "marked" : "unmarked")}, not as the vulnerable 1.0.0");
         Assert.True(nuget.ChosenVersion == "1.0.1" && Labels(nuget, "Lib").SequenceEqual(["Update", "Remove"]),
             $"The window offers {nuget.ChosenVersion} as [{string.Join(", ", Labels(nuget, "Lib"))}], not 1.0.1, which fixes 1.0.0, as an Update");
+        // App's line, which installs it, stands in Lib's columns: its version where Lib's is, its Install where Lib's Update is.
+        Button install = Action(nuget, "App", "Install") ?? throw new Xunit.Sdk.XunitException("App's line offers no Install");
+        TextBlock appVersion = Line(nuget, "App")!.Children.OfType<TextBlock>().First();
+        TextBlock libVersion = Line(nuget, "Lib")!.Children.OfType<TextBlock>().First();
+        Assert.True(LeftOf(nuget, install) == LeftOf(nuget, Action(nuget, "Lib", "Update")!) && LeftOf(nuget, appVersion) == LeftOf(nuget, libVersion),
+            $"App's Install starts at {LeftOf(nuget, install)} and its version at {LeftOf(nuget, appVersion)}, Lib's Update at {LeftOf(nuget, Action(nuget, "Lib", "Update")!)} "
+            + $"and its version at {LeftOf(nuget, libVersion)}, so the project lines' versions and buttons stand in no one column");
 
         Choose(nuget, "1.0.0");
         Assert.True(Labels(nuget, "Lib").SequenceEqual(["Remove"]), $"The version Lib pins is offered as [{string.Join(", ", Labels(nuget, "Lib"))}]");
@@ -1357,7 +1368,7 @@ public sealed class NuGetTests : IDisposable
         Ui.WaitFor(() => Said(nuget).Count == 1, () => $"{Id}'s chosen 1.0.0, which no project has, to be said vulnerable: [{string.Join(" | ", Said(nuget))}]");
         Assert.Equal([$"{Known} 1.0.0. {Details}"], Said(nuget));
         Assert.Equal("Fixed in 1.0.1", Fix(nuget, "Vulnerability"));
-        Assert.Contains(Line(nuget, "Lib")!.Children.OfType<Button>(), b => b.Content as string == "Install");
+        Assert.True(Action(nuget, "Lib", "Install") is not null, "Lib's line offers no Install of the package it lacks");
         Choose(nuget, "1.1.0");
         Assert.Empty(Said(nuget));
 
@@ -1382,7 +1393,7 @@ public sealed class NuGetTests : IDisposable
         Assert.Equal(["(Severity: Critical)", "(Severity: Low)"],
             chosen.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).Where(t => t?.StartsWith("(Severity", StringComparison.Ordinal) == true));
         Assert.Equal("No version without a known vulnerability is offered", Fix(nuget, "ChosenVulnerability"));
-        Assert.Contains(Line(nuget, "App")!.Children.OfType<Button>(), b => b.Content as string == "Install");
+        Assert.True(Action(nuget, "App", "Install") is not null, "App's line offers no Install of the package it lacks");
         Ui.Click(chosen.GetLogicalDescendants().OfType<Button>().First(), settle: false);
         Assert.True(window.Browsed.Contains(new Uri(Critical)), $"The chosen version's gravest advisory's link opened [{string.Join(", ", window.Browsed)}]");
 
@@ -1710,11 +1721,14 @@ public sealed class NuGetTests : IDisposable
 
     /// <summary>The button of a label on a project's line.</summary>
     internal static Button? Action(NuGetView nuget, string project, string label) =>
-        Line(nuget, project)?.Children.OfType<Button>().FirstOrDefault(button => (string?)button.Content == label);
+        Line(nuget, project)?.GetLogicalDescendants().OfType<Button>().FirstOrDefault(button => (string?)button.Content == label);
 
-    /// <summary>The words on a project's line's buttons.</summary>
+    /// <summary>The words on a project's line's buttons, in their columns' order.</summary>
     private static IEnumerable<string> Labels(NuGetView nuget, string project) =>
-        Line(nuget, project)?.Children.OfType<Button>().Select(b => b.Content).OfType<string>() ?? [];
+        Line(nuget, project)?.GetLogicalDescendants().OfType<Button>().Select(b => b.Content).OfType<string>() ?? [];
+
+    /// <summary>Where a part of a project's line starts across the window.</summary>
+    private static double LeftOf(NuGetView nuget, Control part) => part.TranslatePoint(default, nuget)?.X ?? double.NaN;
 
     /// <summary>The version a project's line shows for the chosen package: the one in force there, or nothing.</summary>
     internal static string? ShownVersion(NuGetView nuget, string project) => Line(nuget, project)?.Children.OfType<TextBlock>().FirstOrDefault()?.Text;

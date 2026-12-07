@@ -3,6 +3,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Passenger.App.Editors;
 using Passenger.App;
+using Passenger.App.CSharp;
 using Passenger.App.Debugging;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -54,8 +55,8 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         app.Reset();
     }
 
-    /// <summary>A component's markup and code behind lead to, complete and rename each other's members, and a JS
-    /// interop call leads to its function.</summary>
+    /// <summary>A component's markup and code behind lead to, complete and rename each other's members, a JS interop call
+    /// leads to its function, and Change Signature changes a component's calls.</summary>
     [AvaloniaFact]
     public void A_components_code_leads_to_and_renames_what_its_markup_names()
     {
@@ -73,6 +74,18 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         app.Reset();
         Flow.Step(nameof(Go_to_declaration_from_a_js_interop_call_goes_to_its_function_in_the_collocated_script_the_apps_scripts_or_its_module),
             Go_to_declaration_from_a_js_interop_call_goes_to_its_function_in_the_collocated_script_the_apps_scripts_or_its_module);
+        OpenWindows.CloseAll();
+        app.Reset();
+        Flow.Step(nameof(Change_signature_of_a_method_a_component_calls_changes_each_call_in_its_markup_and_code_block_and_undo_puts_them_back),
+            Change_signature_of_a_method_a_component_calls_changes_each_call_in_its_markup_and_code_block_and_undo_puts_them_back);
+        OpenWindows.CloseAll();
+        app.Reset();
+        Flow.Step(nameof(Introduce_parameter_passes_the_value_in_a_components_calls_and_call_hierarchy_names_the_programs_top_level_statements),
+            Introduce_parameter_passes_the_value_in_a_components_calls_and_call_hierarchy_names_the_programs_top_level_statements);
+        OpenWindows.CloseAll();
+        app.Reset();
+        Flow.Step(nameof(Move_to_namespace_gives_a_component_using_the_type_a_using_of_its_new_namespace_and_its_written_namespace),
+            Move_to_namespace_gives_a_component_using_the_type_a_using_of_its_new_namespace_and_its_written_namespace);
         OpenWindows.CloseAll();
         app.Reset();
         app.Reset();
@@ -363,6 +376,100 @@ public sealed class RazorTests : IClassFixture<BlazorShop>
         Ui.WaitFor(() => code.Text.Snapshot.ToString().Contains("private void Tap()", StringComparison.Ordinal),
             "the code-behind to declare the method by the name given in the markup");
         Assert.Contains("@onclick=\"Tap\"", markup.Text.Snapshot.ToString(), StringComparison.Ordinal);
+        window.Close();
+    }
+
+    /// <summary>Change Signature of a C# method a component calls, in its markup, in its code block and inside another call's
+    /// argument, changes each call in the .razor as it does a C# file's, the status bar counting the component, and one Undo
+    /// puts them back: left as they were, the component would no longer build, with nothing said.</summary>
+    private void Change_signature_of_a_method_a_component_calls_changes_each_call_in_its_markup_and_code_block_and_undo_puts_them_back()
+    {
+        const string Priced = "@page \"/priced\"\n\n<p>@Rates.Of(2, 3)</p>\n\n@code {\n    private int Twice() => Rates.Of(Rates.Of(1, 2), 2);\n}\n";
+        app.Write("Components/Rates.cs", "namespace Shop.Components;\n\npublic static class Rates\n{\n    public static int Of(int amount, int rate) => amount * rate;\n}\n");
+        string priced = app.Write("Components/Pages/Priced.razor", Priced);
+        MainWindow window = app.Open("Components/Rates.cs");
+        List<(string Title, string Text)> asked = RefactoringDialogsTests.Answer(window);
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, "int O");
+        Ui.Run(window, AppActions.ChangeSignature);
+        ChangeSignatureDialog dialog = RefactoringDialogsTests.Shown<ChangeSignatureDialog>(window, "Change Signature");
+        Ui.Click(dialog.Parameters[1].NameBox);
+        Ui.Click(dialog.UpButton);
+        Assert.Equal("public static int Of(int rate, int amount)", dialog.Preview);
+        RefactoringDialogsTests.Next(dialog);
+
+        Assert.Equal(Priced.Replace("Rates.Of(2, 3)", "Rates.Of(3, 2)", StringComparison.Ordinal).Replace("Rates.Of(Rates.Of(1, 2), 2)", "Rates.Of(2, Rates.Of(2, 1))", StringComparison.Ordinal),
+            File.ReadAllText(priced));
+        Assert.StartsWith("Changed the signature of Rates.Of in 2 files", window.Status, StringComparison.Ordinal);
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Run(window, EditorActions.Undo);
+        Assert.Equal([("Undo", "Undo Change Signature? It changes Rates.cs and Priced.razor.")], asked);
+        Assert.Equal(Priced, File.ReadAllText(priced));
+        window.Close();
+    }
+
+    /// <summary>Introduce Parameter, the calls passing the value, changes a component's calls in its markup and code block as
+    /// it does the program's, in the .razor the code Razor makes of it maps them to, where it waited and refused naming a file
+    /// of that code no disk holds; and Call Hierarchy names the program's top-level statements as the debugger does.</summary>
+    private void Introduce_parameter_passes_the_value_in_a_components_calls_and_call_hierarchy_names_the_programs_top_level_statements()
+    {
+        const string Priced = "@page \"/priced\"\n\n<p>@Rates.Of(2)</p>\n\n@code {\n    private int Twice() => Rates.Of(4);\n}\n";
+        app.Write("Components/Rates.cs", "namespace Shop.Components;\n\npublic static class Rates\n{\n    public static int Of(int amount) => amount * 3;\n}\n");
+        string priced = app.Write("Components/Pages/Priced.razor", Priced);
+        string program = File.ReadAllText(app.PathOf("Program.cs")) + "\nConsole.WriteLine(Shop.Components.Rates.Of(5));\n";
+        app.Write("Program.cs", program);
+        MainWindow window = app.Open("Components/Rates.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        editor.Focus();
+        CodeEditsTests.Choose(editor, "3;", length: 1);
+        Ui.Run(window, AppActions.IntroduceParameter);
+        Ui.WaitFor(() => window.Assist.Offered.Count > 0, "Introduce Parameter's choices");
+        CodeEditsTests.PickTitled(window, "Introduce parameter for '3'");
+        Ui.WaitFor(() => window.Assist.Offered.Any(o => o.Contains("call sites", StringComparison.Ordinal)), "how the parameter is to be passed");
+        CodeEditsTests.PickTitled(window, window.Assist.Offered.First(o => o.Contains("call sites", StringComparison.Ordinal)));
+        Ui.WaitFor(() => File.ReadAllText(priced) != Priced, () => $"Introduce Parameter to change Priced.razor's calls; the status bar says {window.Status}");
+        Assert.Equal(Priced.Replace("Rates.Of(2)", "Rates.Of(2, 3)", StringComparison.Ordinal).Replace("Rates.Of(4)", "Rates.Of(4, 3)", StringComparison.Ordinal), File.ReadAllText(priced));
+        Assert.Contains("Console.WriteLine(Shop.Components.Rates.Of(5, 3));", File.ReadAllText(app.PathOf("Program.cs")), StringComparison.Ordinal);
+
+        Ui.PlaceAfter(editor, "int O");
+        Assert.Null(Ui.Await(window.ShowCallHierarchyAsync(), "the call hierarchy"));
+        List<string> callers = [.. window.Hierarchy.Rows.Where(r => r.Depth == 1).Select(r => r.Node.Name.English)];
+        Assert.True(callers.Contains("Program (top-level statements)") && !callers.Any(c => c.Contains("<top-level", StringComparison.Ordinal)),
+            $"Call Hierarchy's callers of Rates.Of: {string.Join("; ", callers)}");
+        window.Close();
+    }
+
+    /// <summary>Move to Namespace of a type a component names gives the component a using of the namespace it moves to beside
+    /// the one it had, and its name written with its namespace the new namespace: left as they were, the component would no
+    /// longer build, with nothing said. Go to Declaration from the component's use still reaches the type.</summary>
+    private void Move_to_namespace_gives_a_component_using_the_type_a_using_of_its_new_namespace_and_its_written_namespace()
+    {
+        const string Sale = "@page \"/sale\"\n@using Shop.Models\n\n<p>@coupon.Off off, @(new Shop.Models.Coupon().Off) for all</p>\n\n"
+            + "@code {\n    private readonly Coupon coupon = new();\n}\n";
+        app.Write("Components/Coupon.cs", "namespace Shop.Models;\n\npublic class Coupon\n{\n    public int Off { get; set; } = 5;\n}\n");
+        app.Write("Components/Voucher.cs", "namespace Shop.Models;\n\npublic class Voucher\n{\n}\n");
+        string sale = app.Write("Components/Pages/Sale.razor", Sale);
+        MainWindow window = app.Open("Components/Coupon.cs");
+        List<(string Title, string Text)> asked = RefactoringDialogsTests.Answer(window);
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, "class Coup");
+        Ui.Run(window, AppActions.Move);
+        Ui.Press(window, "DOWN");
+        Ui.Press(window, "ENTER");
+        MoveTypeDialog dialog = RefactoringDialogsTests.Shown<MoveTypeDialog>(window, "Move to Namespace");
+        dialog.TargetBox.Focus();
+        dialog.TargetBox.SelectAll();
+        dialog.KeyTextInput("Shop.Deals");
+        RefactoringDialogsTests.Next(dialog);
+
+        Assert.Equal(Sale.Replace("@using Shop.Models\n", "@using Shop.Models\n@using Shop.Deals\n", StringComparison.Ordinal)
+            .Replace("new Shop.Models.Coupon()", "new Shop.Deals.Coupon()", StringComparison.Ordinal), File.ReadAllText(sale));
+        Assert.StartsWith("Moved class Coupon to namespace Shop.Deals", window.Status, StringComparison.Ordinal);
+        window.OpenFile(sale);
+        Ui.Settle();
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, "readonly Coup");
+        Ui.Press(window, Ui.Shortcut(AppActions.GoToDeclaration));
+        Ui.WaitFor(() => window.EditorArea.Active?.Path == app.Named("Components/Coupon.cs"), () => $"Go to Declaration from the component's Coupon to reach the type "
+            + $"in its new namespace; the window shows {window.EditorArea.Active?.Path} and the status bar said: {window.Status}");
+        Assert.Contains("namespace Shop.Deals;", window.EditorArea.Active!.Text.Snapshot.ToString(), StringComparison.Ordinal);
         window.Close();
     }
 

@@ -93,6 +93,10 @@ public static class AspireServices
     /// <summary>The string a service's expression is, written as a literal, for a reader with no compilation; null for any other.</summary>
     public static string? Written(ExpressionSyntax? expression) => expression is LiteralExpressionSyntax { Token.Value: string value } ? value : null;
 
+    /// <summary>What a resource's name holds beyond a C# name's characters, by Aspire's rule (<see cref="ResourceNameProblem"/>):
+    /// a completion list of resources' names narrows by it rather than closing.</summary>
+    public const string NameCharacters = "-";
+
     /// <summary>Why a name is no resource's, by Aspire's rule for them: ASCII letters, digits and single dashes, beginning with
     /// a letter and ending with no dash, at most 64 characters; null for one that is. One rule for every AppHost's language.</summary>
     public static Wording? ResourceNameProblem(string name) =>

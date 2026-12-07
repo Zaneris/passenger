@@ -89,7 +89,7 @@
       </trans-unit>
       <trans-unit id="EngineProblem">
         <source>The tests were not run: they use Testcontainers, and {problem}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Tests wurden nicht ausgeführt: Sie verwenden Testcontainers, und {problem}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Tests wurden nicht ausgeführt, denn sie verwenden Testcontainers, und {problem}</target>
         <note>A run refused as the container engine cannot serve; {problem}, why not.</note>
       </trans-unit>
       <trans-unit id="RunningTests">
@@ -184,7 +184,7 @@
       </trans-unit>
       <trans-unit id="ExplicitAsked">
         <source>{tests, plural, one {{name} is explicit: it runs only when chosen by name} other {# tests are explicit: they run only when chosen by name}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{tests, plural, one {{name} ist explizit: Er wird nur ausgeführt, wenn er namentlich ausgewählt wird} other {# Tests sind explizit: Sie werden nur ausgeführt, wenn sie namentlich ausgewählt werden}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{tests, plural, one {{name} ist explizit und wird nur ausgeführt, wenn er namentlich ausgewählt wird} other {# Tests sind explizit und werden nur ausgeführt, wenn sie namentlich ausgewählt werden}}</target>
         <note>Why a run's tally counts tests not run: tests their code marks explicit (xUnit's Explicit = true, NUnit's and TUnit's [Explicit]) that a run of a group they are in (a class, a project, every test) left out, as none was chosen itself (its row, the method at the caret, an agent's filter naming it); {name} is the one test's name.</note>
       </trans-unit>
       <trans-unit id="ExplicitNotRun">
@@ -346,6 +346,11 @@
         <source>Testing continuously: {tally}</source>
         <target state="translated" state-qualifier="leveraged-mt">Kontinuierliches Testen: {tally}</target>
         <note>What a continuous testing round came to: {tally} is a run's tally, as Tests passed: 5, failed: 1 of 6 in 339 ms.</note>
+      </trans-unit>
+      <trans-unit id="BuildRunning">
+        <source>a build is running</source>
+        <target state="translated" state-qualifier="leveraged-mt">ein Build läuft</target>
+        <note>Why continuous testing waits, said after "Continuous testing waits:".</note>
       </trans-unit>
       <trans-unit id="TestsRunning">
         <source>the tests are running</source>
@@ -905,8 +910,8 @@
         <note>The Build console after a run with coverage: a coverage report left out, {file} its name, {why} the system's or the JSON reader's words.</note>
       </trans-unit>
       <trans-unit id="UnityTestsUnrun">
-        <source>Unity's tests run in the Unity Editor, which no window here links to</source>
-        <target state="translated" state-qualifier="leveraged-mt">Unity-Tests laufen im Unity-Editor, mit dem hier kein Fenster verknüpft ist</target>
+        <source>Unity's tests run in the Unity Editor, which no window here is connected to</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity-Tests laufen im Unity-Editor, mit dem hier kein Fenster verbunden ist</target>
         <note>Why a run of a Unity project's tests ran nothing where no Passenger window can reach a Unity Editor (a test run of its own).</note>
       </trans-unit>
       <trans-unit id="CodeNotInstrumented">

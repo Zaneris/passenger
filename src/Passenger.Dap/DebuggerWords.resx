@@ -56,6 +56,10 @@
     <value>A brace in a log message is written \'{' or \'}', not "{doubled}": braces hold an expression read at each hit, as in count is '{count}'.</value>
     <comment>Why a tracepoint's message is refused: {doubled} is a brace written twice; the backslashes, braces and count is {count} stay as written.</comment>
   </data>
+  <data name="DisplayBraceMisread" xml:space="preserve">
+    <value>A brace in a [DebuggerDisplay] is written \'{' or \'}', not "{doubled}": braces hold an expression read on the value, as in Count = '{Items.Count}'.</value>
+    <comment>A value's row in Variables where its type's [DebuggerDisplay] writes a brace twice, shown in place of the value: {doubled} is the brace written twice; [DebuggerDisplay], the backslashes, braces and Count = {Items.Count} stay as written.</comment>
+  </data>
   <data name="NoModuleYet" xml:space="preserve">
     <value>No module loaded yet holds this file's code: the breakpoint binds as one loads</value>
     <comment>Why a breakpoint is not bound yet, while the program runs: none of its loaded assemblies holds the file's code.</comment>
@@ -1149,7 +1153,7 @@
   </data>
   <data name="MomentYieldedValue" xml:space="preserve">
     <value>{call} yielded {value}</value>
-    <comment>A recorded moment of step back debugging, as its timeline lists it: an async iterator giving an item; {call} the method, as written, {value} the program's value.</comment>
+    <comment>A recorded moment of step back debugging, as its timeline lists it: an iterator (async or not) giving an item; {call} the method, as written, {value} the program's value.</comment>
   </data>
   <data name="ReturnedRow" xml:space="preserve">
     <value>{call} returned</value>
@@ -1157,7 +1161,7 @@
   </data>
   <data name="YieldedRow" xml:space="preserve">
     <value>{call} yielded</value>
-    <comment>The name of the Variables row whose value is the item an async iterator gave, shown beside that item, at a recorded moment of step back debugging; {call} the method, as written.</comment>
+    <comment>The name of the Variables row whose value is the item an iterator (async or not) gave, shown beside that item, at a recorded moment of step back debugging; {call} the method, as written.</comment>
   </data>
   <data name="ErrorRow" xml:space="preserve">
     <value>error</value>
@@ -1735,13 +1739,9 @@
     <value>{method} in top-level statements</value>
     <comment>A frame of a lambda or local function written in a program's top-level statements, as the Debug window's frames name it; {method} its name and parameters, as written (Beat(int beat), lambda(int i)).</comment>
   </data>
-  <data name="MainThread" xml:space="preserve">
-    <value>Main Thread</value>
-    <comment>The thread that runs a debugged program's Main, where the program named it nothing, in the Debug window's list of threads and a snapshot's or recorded moment's words.</comment>
-  </data>
-  <data name="ThreadNumbered" xml:space="preserve">
-    <value>Thread {id}</value>
-    <comment>A thread of a debugged Godot game other than its main one, by its id (a number), in the Debug window's list of threads.</comment>
+  <data name="FrameLineUnrecorded" xml:space="preserve">
+    <value>{method}, its line not recorded</value>
+    <comment>A frame of a recorded moment of step back debugging, as the Debug window's frames and an agent's answer name it, where the recording could not tell which of its lines made the call above it (made through code it does not follow, as when .NET's LINQ calls a lambda); {method} the method, as frames name it (Program (top-level statements), Main(string[] args)).</comment>
   </data>
   <data name="BrowserThread" xml:space="preserve">
     <value>Browser</value>

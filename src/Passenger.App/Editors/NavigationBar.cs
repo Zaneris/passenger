@@ -215,7 +215,7 @@ public sealed class NavigationBar
         {
             return;
         }
-        int innermost = outline.InnermostAt(CaretLine());
+        int innermost = outline.InnermostAt(CaretPlace());
         if (innermost != awaited)
         {
             awaited = innermost;
@@ -223,13 +223,13 @@ public sealed class NavigationBar
         }
     }
 
-    private int CaretLine() => group.Editor.Document.Snapshot.GetLineFromOffset(group.Editor.Selections.Primary.Caret);
+    private TextPosition CaretPlace() => group.Editor.Document.Snapshot.GetPosition(group.Editor.Selections.Primary.Caret);
 
-    /// <summary>Where the caret's line is in an outline: the rows holding it, outermost first, and the row whose own rows
-    /// the last mark lists, where the innermost holds rows (the file's top, -1, where none holds the line).</summary>
-    private static (int[] Path, int? Listed) Where(Outline<SymbolRow> outline, int line)
+    /// <summary>Where the caret is in an outline, by its line and column: the rows holding it, outermost first, and the row
+    /// whose own rows the last mark lists, where the innermost holds rows (the file's top, -1, where none holds the caret).</summary>
+    private static (int[] Path, int? Listed) Where(Outline<SymbolRow> outline, TextPosition caret)
     {
-        int innermost = outline.InnermostAt(line);
+        int innermost = outline.InnermostAt(caret);
         int depth = 0;
         for (int i = innermost; i >= 0; i = outline.ParentOf(i))
         {
@@ -248,7 +248,7 @@ public sealed class NavigationBar
     private void ShowPath()
     {
         bool read = outlined is not null && outlined == document && group.Editor.Document == outlined.Text;
-        (int[] at, int? lists) = read ? Where(outline, CaretLine()) : ([], null);
+        (int[] at, int? lists) = read ? Where(outline, CaretPlace()) : ([], null);
         awaited = at.Length > 0 ? at[^1] : -1;
         if (lists == listed && at.Length == path.Length && at.AsSpan().SequenceEqual(pathAt) && Same(at))
         {
@@ -372,7 +372,7 @@ public sealed class NavigationBar
         {
             return false;
         }
-        (int[] at, int? lists) = Where(read, CaretLine());
+        (int[] at, int? lists) = Where(read, CaretPlace());
         if (lists is { } parent)
         {
             Offer(read, parent, -1, group.Editor, byKeys: false);

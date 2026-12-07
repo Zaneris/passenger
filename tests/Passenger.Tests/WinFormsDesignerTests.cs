@@ -44,6 +44,8 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
     public void A_forms_design_is_drawn_from_its_designer_code_follows_its_edits_and_chooses_its_components()
     {
         Flow.StepApart("a forms code shows its design by the form layout and view code and view designer switch it", () => new WinFormsDesignerTests(app), t => t.A_forms_code_shows_its_design_by_the_form_layout_and_view_code_and_view_designer_switch_it());
+        Flow.StepApart("a form opened whole shows its design one opened at a line its code and settings can open it as code", () => new WinFormsDesignerTests(app),
+            t => t.A_form_opened_whole_shows_its_design_one_opened_at_a_line_its_code_and_settings_can_open_it_as_code());
         Flow.StepApart("a hand edit of the designer code is drawn and what it cannot draw is said at its line", () => new WinFormsDesignerTests(app), t => t.A_hand_edit_of_the_designer_code_is_drawn_and_what_it_cannot_draw_is_said_at_its_line());
         Flow.StepApart("a click chooses the component under it and tab and escape go from one to another", () => new WinFormsDesignerTests(app), t => t.A_click_chooses_the_component_under_it_and_tab_and_escape_go_from_one_to_another());
         Flow.StepApart("a design brings its toolbox and properties beside it lists the chosen controls properties whole at the least size and keeps it chosen as structure opens", () => new WinFormsDesignerTests(app),
@@ -67,6 +69,10 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             t => t.A_forms_design_in_a_folder_not_trusted_runs_no_designer_saying_so_and_draws_once_the_folder_is_trusted());
         Flow.StepApart("a form opened before its folder is drawn once the folder has opened", () => new WinFormsDesignerTests(app),
             t => t.A_form_opened_before_its_folder_is_drawn_once_the_folder_has_opened());
+        Flow.StepApart("a form opened before its projects evaluation lands is drawn from its build once it lands", () => new WinFormsDesignerTests(app),
+            t => t.A_form_opened_before_its_projects_evaluation_lands_is_drawn_from_its_build_once_it_lands());
+        Flow.StepApart("a self contained x86 build is designed on the runtime it carries with no x86 net", () => new WinFormsDesignerTests(app),
+            t => t.A_self_contained_x86_build_is_designed_on_the_runtime_it_carries_with_no_x86_net());
         Flow.StepApart("a form of a project built for x86 is drawn from its build by a 32 bit designer", () => new WinFormsDesignerTests(app),
             t => t.A_form_of_a_project_built_for_x86_is_drawn_from_its_build_by_a_32_bit_designer());
     }
@@ -89,6 +95,98 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             $"Once the folder opened the window showed {(shown == before ? "the design made before it, which the folder's session ended" : "a design it does not hold")}, saying \"{shown.Design.Status}\"");
         Drawn(window);
         window.Close();
+    }
+
+    /// <summary>A form opened before its project's evaluation lands, the evaluation held, is drawn without the project's build,
+    /// which the project names none of yet; once the evaluation lands it is drawn from the build, with no Build asked for.</summary>
+    private void A_form_opened_before_its_projects_evaluation_lands_is_drawn_from_its_build_once_it_lands()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        string project = PathNames.Canonical(app.PathOf("FormsTreeApp.csproj"));
+        string built = Built(app.Folder);
+        MainWindow window = new() { Width = 1200, Height = 800, Autosaves = false, StartsLanguageServer = false };
+        window.Show();
+        TaskCompletionSource evaluated = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            Task? held = null;
+            // Held as the folder's session begins, before its first round asks MSBuild, and the form opened then.
+            window.OpenFolder(app.Folder, opened: () =>
+            {
+                held = window.Session.Models.HoldEvaluation(project, evaluated.Task);
+                window.OpenFile(app.PathOf("MainForm.cs"));
+            });
+            // Pumped, not settled: the round held keeps the window's background work going.
+            Ui.PumpUntil(() => held is { IsCompleted: true }, "the project's evaluation to be held");
+            Ui.PumpUntil(() => window.EditorArea.ActiveGroup.Side is FormDesignPane, "the form's design to show while its project's evaluation is held");
+            FormDesignPane pane = (FormDesignPane)window.EditorArea.ActiveGroup.Side!;
+            Ui.PumpUntil(() => pane.Design.Frame is not null, "the form to be drawn while its project's evaluation is held", TimeSpan.FromMinutes(2));
+            Assert.True(pane.Design.DrawnFrom is null, $"The form was drawn from {pane.Design.DrawnFrom} while its project's evaluation, which names its build, was held");
+            evaluated.SetResult();
+            Ui.WaitFor(() => pane.Design.DrawnFrom is { } drawn && PathNames.Same(drawn, built),
+                () => $"the design to be drawn from the project's build {built} once its evaluation landed, not {pane.Design.DrawnFrom ?? "without it"} (\"{pane.Design.Status}\")", TimeSpan.FromMinutes(2));
+            Drawn(window);
+        }
+        finally
+        {
+            evaluated.TrySetResult();
+            window.Close();
+        }
+    }
+
+    /// <summary>A form of FormsTreeApp built self-contained for 32-bit x86 is drawn from its build on the runtime the build
+    /// carries, where no x86 .NET is named (the folder the x86 apphost reads first, empty): Windows needs none to run such a
+    /// build, nor does the designer. Its restore takes the x86 runtime packs from nuget.org, as X86ProgramTests' does.</summary>
+    private void A_self_contained_x86_build_is_designed_on_the_runtime_it_carries_with_no_x86_net()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        string folder = PathNames.Canonical(TestFolders.Create("winformsdesigner-x86-carried-"));
+        foreach (string file in Directory.GetFiles(Debuggees.Source("FormsTreeApp")))
+        {
+            File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
+        }
+        WpfApp.Project(folder, "FormsTreeApp", forms: true, "<PlatformTarget>x86</PlatformTarget>", "<RuntimeIdentifier>win-x86</RuntimeIdentifier>", "<SelfContained>true</SelfContained>");
+        TestFolders.Write(folder, "nuget.config", TestRun.FromNuGetOrg);
+        Restore.Run(Path.Combine(folder, "FormsTreeApp.csproj"));
+        string none = Directory.CreateDirectory(Path.Combine(folder, "no-x86-dotnet")).FullName;
+        string? named = Environment.GetEnvironmentVariable(RuntimeVariables.RootFor(AppHosts.X86));
+        Environment.SetEnvironmentVariable(RuntimeVariables.RootFor(AppHosts.X86), none);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.Build(BuildKind.Build);
+            Ui.WaitFor(() => !window.IsBuilding, "the self-contained x86 project's build", TimeSpan.FromMinutes(4));
+            string built = Path.Combine(folder, "bin", "Debug", $"{WpfApp.Framework}-windows", "win-x86", "FormsTreeApp.dll");
+            Assert.True(File.Exists(built) && X86Programs.Requires(built) && File.Exists(Path.ChangeExtension(built, ".exe")),
+                $"The build made no self-contained assembly requiring a 32-bit process, with its apphost, at {built}: {Ui.Said(window)}");
+            window.OpenFile(Path.Combine(folder, "MainForm.cs"));
+            FormDesignPane pane = Drawn(window);
+            Assert.True(pane.Design.DrawnFrom is { } drawn && PathNames.Same(drawn, built),
+                $"The self-contained x86 build {built} was not designed on the runtime it carries, its design drawn from {pane.Design.DrawnFrom ?? "no build"}");
+        }
+        finally
+        {
+            window.Close();
+            Environment.SetEnvironmentVariable(RuntimeVariables.RootFor(AppHosts.X86), named);
+        }
+    }
+
+    /// <summary>The project in <paramref name="folder"/> built as the window's Build builds it; its assembly.</summary>
+    private static string Built(string folder)
+    {
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.Build(BuildKind.Build);
+            Ui.WaitFor(() => !window.IsBuilding, "the project's build", TimeSpan.FromMinutes(4));
+            string built = Path.Combine(PathNames.Canonical(folder), "bin", "Debug", $"{WpfApp.Framework}-windows", "FormsTreeApp.dll");
+            Assert.True(File.Exists(built), $"The build made no assembly at {built}: {Ui.Said(window)}");
+            return built;
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>A form of a project built for 32-bit x86 is drawn from its build by the designer on the x86 .NET, a 32-bit
@@ -121,7 +219,8 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
                 + "built for x86 runs on: install it there, or name one with DOTNET_ROOT_X86");
             window.OpenFile(Path.Combine(folder, "MainForm.cs"));
             FormDesignPane pane = Drawn(window);
-            Assert.False(pane.Design.Outdated(built), $"The design of the x86 project was drawn by a designer not loading its build {built}, which only a 32-bit one can");
+            Assert.True(pane.Design.DrawnFrom is { } drawn && PathNames.Same(drawn, built),
+                $"The design of the x86 project was drawn by a designer not loading its build {built}, which only a 32-bit one can, but {pane.Design.DrawnFrom ?? "no build"}");
         }
         finally
         {
@@ -686,6 +785,12 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             Assert.IsType<FormDesignPane>(group.Side);
             Assert.False(dock.IsShown(ToolWindowIds.Properties), "The Properties window the person closed came back as the design showed again");
             Assert.True(dock.Capture().Windows[ToolWindowIds.Properties].Offered, "The layout kept does not record that the Properties window came by itself once");
+            // A line of its code gone to shows the code there, wherever the design was shown alone.
+            Ui.Click(Layout(group, AppActions.FormDesignOnly));
+            int line = Array.FindIndex(File.ReadAllLines(app.PathOf("MainForm.cs")), l => l.Contains("void OnCount(", StringComparison.Ordinal));
+            GoToFile(window, $"MainForm.cs:{line + 1}");
+            Assert.True(window.EditorArea.FormLayout.View == PaneView.Editor && window.EditorArea.CodeEditor.CaretPosition.Line == line,
+                $"A line of the form's code gone to from Go to File left it showing {window.EditorArea.FormLayout.View}, the caret on line {window.EditorArea.CodeEditor.CaretPosition.Line + 1}, not its code at line {line + 1}");
             Assert.Skip(OnlyOnWindows);
         }
         Assert.Equal(PaneView.Preview, window.EditorArea.FormLayout.View);
@@ -698,6 +803,66 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Ui.Press(window, "shift F7");
         Assert.True(window.EditorArea.FormLayout.View == PaneView.Preview && group.Side is FormDesignPane, "View Designer did not show the design");
         window.Close();
+    }
+
+    /// <summary>A form opened whole, from the Explorer or Go to File, shows its design with the Toolbox, whatever the layout
+    /// stood at, and its designer file its code; a line of its code gone to shows its code there. With Open Forms in the
+    /// Designer off, a form opened from the Explorer shows its code.</summary>
+    private void A_form_opened_whole_shows_its_design_one_opened_at_a_line_its_code_and_settings_can_open_it_as_code()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        string code = PathNames.Canonical(app.PathOf("MainForm.cs"));
+        MainWindow window = app.Open(null, languageServer: false);
+        EditorArea area = window.EditorArea;
+        try
+        {
+            Ui.WaitFor(() => window.ExplorerView.Tree.Rows.Any(r => r.Kind == Passenger.App.Explorer.NodeKind.Project), "the Solution view's project");
+            // As View Code left it, in a window before.
+            area.FormLayout = new PaneLayout(PaneView.Editor);
+            Ui.DoubleClick(Ui.Row(window.ExplorerView, ExplorerRow(window, code)));
+            Drawn(window);
+            Assert.True(area.FormLayout.View == PaneView.Preview && window.DockHost.IsShown(ToolWindowIds.Toolbox),
+                $"A form opened from the Explorer showed {area.FormLayout.View}, the Toolbox {(window.DockHost.IsShown(ToolWindowIds.Toolbox) ? "shown" : "not shown")}, not its design with the Toolbox");
+            int line = Array.FindIndex(File.ReadAllLines(code), l => l.Contains("void OnCount(", StringComparison.Ordinal));
+            GoToFile(window, $"MainForm.cs:{line + 1}");
+            Assert.True(area.FormLayout.View == PaneView.Editor && area.ActiveGroup.Side is null && area.CodeEditor.CaretPosition.Line == line,
+                $"A line of the form's code gone to showed {area.FormLayout.View}, the caret on line {area.CodeEditor.CaretPosition.Line + 1}, not the code at line {line + 1}");
+            GoToFile(window, "MainForm.cs");
+            Assert.True(area.FormLayout.View == PaneView.Preview && area.ActiveGroup.Side is FormDesignPane, $"The form opened whole from Go to File showed {area.FormLayout.View}, not its design");
+            string designer = PathNames.Canonical(app.PathOf("MainForm.Designer.cs"));
+            Ui.DoubleClick(Ui.Row(window.ExplorerView, ExplorerRow(window, designer)));
+            Ui.WaitFor(() => area.Active?.Path == designer && area.FormLayout.View == PaneView.Editor,
+                () => $"the form's designer file opened from the Explorer to show its code, not {area.Active?.Name} as {area.FormLayout.View}");
+            window.ApplySettings(window.Settings with { OpenFormsInDesigner = false });
+            // As View Designer left it.
+            area.FormLayout = new PaneLayout(PaneView.Preview);
+            Ui.DoubleClick(Ui.Row(window.ExplorerView, ExplorerRow(window, code)));
+            Assert.True(area.Active?.Path == code && area.FormLayout.View == PaneView.Editor && area.ActiveGroup.Side is null,
+                $"With Open Forms in the Designer off, the form opened from the Explorer showed {area.Active?.Name} as {area.FormLayout.View}, not its code");
+        }
+        finally
+        {
+            window.ApplySettings(window.Settings with { OpenFormsInDesigner = true });
+            window.Close();
+        }
+    }
+
+    /// <summary>A file gone to by Go to File as a person types it there: its name, with :line for a line of it.</summary>
+    private static void GoToFile(MainWindow window, string typed)
+    {
+        Ui.Press(window, Ui.Shortcut(AppActions.GoToFile));
+        window.KeyTextInput(typed);
+        Ui.Settle();
+        Ui.Press(window, "ENTER");
+    }
+
+    /// <summary>The Explorer's folders opened down to a file, as a person does to get to it, and its row.</summary>
+    private static Passenger.App.Explorer.ExplorerNode ExplorerRow(MainWindow window, string path)
+    {
+        window.ExplorerView.Reveal(path);
+        Ui.Settle();
+        return window.ExplorerView.Tree.Rows.FirstOrDefault(r => r.Path is { } shown && PathNames.Same(shown, path))
+            ?? throw new Xunit.Sdk.XunitException($"The Explorer does not show {path}: [{string.Join(", ", window.ExplorerView.Tree.Rows.Select(r => r.Name))}]");
     }
 
     private void A_design_brings_its_toolbox_and_properties_beside_it_lists_the_chosen_controls_properties_whole_at_the_least_size_and_keeps_it_chosen_as_structure_opens()
@@ -743,12 +908,49 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
     private void A_hand_edit_of_the_designer_code_is_drawn_and_what_it_cannot_draw_is_said_at_its_line()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        List<int> designers = [];
+        void OnStarted(object? sender, ChildStart start)
+        {
+            if (start.Command.Contains("Passenger.WinFormsDesigner", StringComparison.Ordinal))
+            {
+                lock (designers)
+                {
+                    designers.Add(start.ProcessId);
+                }
+            }
+        }
+        int[] Designers()
+        {
+            lock (designers)
+            {
+                return [.. designers];
+            }
+        }
+        ChildProcesses.Started += OnStarted;
+        try
+        {
+            A_hand_edit_is_drawn_said_at_its_line_and_drawn_again_by_a_new_designer_once_its_designer_ends(Designers);
+        }
+        finally
+        {
+            ChildProcesses.Started -= OnStarted;
+        }
+    }
+
+    /// <summary>A hand edit drawn by the time the window settles, the designer's answer holding its waits as a XAML previewer's
+    /// does; what it cannot make of a statement said at its line, in the person's language; and a designer that ends by itself
+    /// (a crash, here killed) let go of, the pane saying how and passenger.log keeping it as a previewer's end, the next edit
+    /// starting another, which draws it.</summary>
+    private void A_hand_edit_is_drawn_said_at_its_line_and_drawn_again_by_a_new_designer_once_its_designer_ends(Func<int[]> designers)
+    {
         MainWindow window = app.Open(app.PathOf("MainForm.Designer.cs"), languageServer: false);
         Ui.Click(Layout(window.EditorArea.ActiveGroup, AppActions.FormCodeAndDesign));
         FormDesignPane pane = Drawn(window);
         CodeEditor editor = window.EditorArea.CodeEditor;
         Replace(editor, "Count.Location = new Point(12, 36);", "Count.Location = new Point(40, 36);");
-        Ui.WaitFor(() => Component(pane, "Count").X == 40, $"the design to draw the button where the code now puts it, not at {Component(pane, "Count").X}", TimeSpan.FromSeconds(30));
+        Ui.Settle();
+        Assert.True(Component(pane, "Count").X == 40,
+            $"Once the window settled after the edit the design drew the button at {Component(pane, "Count").X}, not 40 where the code now puts it: a screenshot then shows the design before the edit");
         Replace(editor, "Count.Name = \"Count\";", "Count.Name = \"Count\";\n        Count.Nonsense = 3;");
         int line = Array.FindIndex(editor.Document.Snapshot.ToString().Split('\n'), l => l.Contains("Count.Nonsense", StringComparison.Ordinal)) + 1;
         Ui.WaitFor(() => pane.Design.Notes.Any(n => n.English.StartsWith($"Line {line}: ", StringComparison.Ordinal) && n.English.Contains("Nonsense", StringComparison.Ordinal)),
@@ -771,6 +973,19 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         {
             UiLanguage.Put(UiLanguage.English);
         }
+
+        int[] started = designers();
+        Assert.True(started.Length > 0, "No designer was heard starting for the form drawn");
+        OwnProcess.Of(started[^1]).Kill(alone: true);
+        Ui.WaitFor(() => pane.Design.Status.English.StartsWith("The designer ended with ", StringComparison.Ordinal), () => $"the pane saying the designer ended, not \"{pane.Design.Status}\"");
+        Assert.False(pane.Design.Running, "The design kept the designer that ended as its own");
+        IdeErrors.Flush();
+        string? logged = Ui.Shared(IdeErrors.LogPath).Split('\n').LastOrDefault(l => l.Contains("The Windows Forms designer of MainForm.cs ended with ", StringComparison.Ordinal));
+        Assert.True(logged is not null, "passenger.log has nothing of the designer's end, as it has of a XAML previewer's");
+        Replace(editor, "Count.Location = new Point(40, 36);", "Count.Location = new Point(52, 36);");
+        Ui.WaitFor(() => designers().Length > started.Length, () => $"a new designer started by the edit after the last ended (the pane says \"{pane.Design.Status}\")", TimeSpan.FromSeconds(30));
+        Ui.WaitFor(() => pane.Design.Frame is not null && Component(pane, "Count").X == 52, () => $"the new designer to draw the button where the edit put it (the pane says \"{pane.Design.Status}\")", TimeSpan.FromMinutes(2));
+        Assert.True(pane.Design.Running, $"The new designer is not running: the pane says \"{pane.Design.Status}\"");
         window.Close();
     }
 

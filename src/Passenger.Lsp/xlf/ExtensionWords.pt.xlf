@@ -262,6 +262,16 @@
         <target state="translated" state-qualifier="leveraged-mt">uma chamada de {method} cujos argumentos não correspondem todos aos seus parâmetros</target>
         <note>A use Change Signature left as it was; {method} the method.</note>
       </trans-unit>
+      <trans-unit id="MadeUseLeft">
+        <source>a use of {method} in code made from this file, which Change Signature cannot change</source>
+        <target state="translated" state-qualifier="leveraged-mt">um uso de {method} em código gerado a partir deste arquivo, que Alterar Assinatura não consegue alterar</target>
+        <note>A use Change Signature left as it was, in the C# a generator writes from a file (a Razor component's markup); {method} the method.</note>
+      </trans-unit>
+      <trans-unit id="RemovedParameterRead">
+        <source>a use of the parameter ''{parameter}'', which the new signature of {method} removes</source>
+        <target state="translated" state-qualifier="leveraged-mt">um uso do parâmetro “{parameter}”, que a nova assinatura de {method} remove</target>
+        <note>A use Change Signature left as it was: a parameter it removes still read in the method's code; {parameter} the parameter's name, {method} the method.</note>
+      </trans-unit>
       <trans-unit id="GroupAs">
         <source>{method} as {made}</source>
         <target state="translated" state-qualifier="leveraged-mt">{method} como {made}</target>
@@ -326,6 +336,16 @@
         <source>The file is not on disk</source>
         <target state="translated" state-qualifier="leveraged-mt">O arquivo não está no disco</target>
         <note>Why a C# refactoring refuses what it is asked: a new file beside one the server holds no path of.</note>
+      </trans-unit>
+      <trans-unit id="MadeChangeUnplaced">
+        <source>it changes the code a source generator makes at {place}, which no file holds as that code writes it</source>
+        <target state="translated" state-qualifier="leveraged-mt">altera o código que um gerador de código-fonte cria em {place}, que nenhum arquivo contém tal como esse código o escreve</target>
+        <note>Why a language server's change was not made, after 'Introduce Parameter was not applied:': it reaches C# a generator writes (a Razor component's) where the file it is made from does not hold that code as written; {place} the file and line (Home.razor:17).</note>
+      </trans-unit>
+      <trans-unit id="MovedUseLeft">
+        <source>a use of {type} in code made from this file, which Move to Namespace cannot change</source>
+        <target state="translated" state-qualifier="leveraged-mt">um uso de {type} em código gerado a partir deste arquivo, que Mover para Namespace não consegue alterar</target>
+        <note>A use Move to Namespace left as it was, in the C# a generator writes from a file (a Razor component's markup), written with a namespace the file does not hold as the code does; {type} the type's name.</note>
       </trans-unit>
       <trans-unit id="FileExists">
         <source>Unable to move {type} because a file with the name ''{fileName}'' already exists</source>
@@ -421,6 +441,11 @@
         <source>code</source>
         <target state="translated" state-qualifier="leveraged-mt">código</target>
         <note>What uses a member, where it is in no type or member.</note>
+      </trans-unit>
+      <trans-unit id="TopLevelStatements">
+        <source>{type} (top-level statements)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} (instruções de nível superior)</target>
+        <note>Code that uses a member, where it is a program's top-level statements, as the Debug window's frames name them; {type} the class the compiler puts them in, as written (Program).</note>
       </trans-unit>
       <trans-unit id="Apart">
         <source>{first}; {rest}</source>

@@ -9,8 +9,9 @@ namespace Passenger.App;
 
 /// <summary>The person's checkouts (a branch's Checkout, Checkout Revision, a new branch made where another is) with
 /// changes not yet committed: brought along as git carries them, stashed, or discarded once the person agrees, as Settings
-/// says or the person answers, the question saying where git cannot bring them; and a stash a checkout made, as the person
-/// asked, unstashed as the branch it left is checked out again.</summary>
+/// says or the person answers, the question saying where git cannot bring them; a stash a checkout made, as the person
+/// asked, unstashed as the branch it left is checked out again; and a cherry-pick, a revert or a merge with changes in its
+/// way, stashed or discarded as the person answers. Where nobody can be asked, changes in the way are said by their files.</summary>
 public partial class MainWindow
 {
     /// <summary>The ways the question of a checkout's uncommitted changes offers, by their buttons' words in English.</summary>
@@ -30,6 +31,23 @@ public partial class MainWindow
     public Task<VcsOutcome?> CheckoutRevisionAsync(CommitInfo commit) =>
         SwitchWithChangesAsync(commit.Short, commit.Hash, () => session.Vcs.CheckoutRevisionAsync(commit.Hash));
 
+    /// <summary>Cherry-Pick from the Git log: the commit's change made again on the head, refused where the head has it.</summary>
+    public async Task<VcsOutcome?> CherryPickAsync(CommitInfo commit) =>
+        await session.Vcs.WhyNotCherryPickAsync(commit.Hash) is { } had ? RefusedChange(had)
+        : await MergeWithChangesAsync(MergeOperation.CherryPick, commit.Hash, VcsWords.CherryPickOf(Words.Verbatim(commit.Short)), () => session.Vcs.CherryPickAsync(commit.Hash));
+
+    /// <summary>Revert Commit from the Git log: the commit's change undone by a new one.</summary>
+    public Task<VcsOutcome?> RevertCommitAsync(CommitInfo commit) =>
+        MergeWithChangesAsync(MergeOperation.Revert, commit.Hash, VcsWords.RevertOf(Words.Verbatim(commit.Short)), () => session.Vcs.RevertAsync(commit.Hash));
+
+    /// <summary>Merge into Current from a branch's menu.</summary>
+    public Task<VcsOutcome?> MergeBranchAsync(BranchInfo branch) =>
+        MergeWithChangesAsync(MergeOperation.Merge, branch.Ref.FullName, VcsWords.MergeOf(Words.Verbatim(branch.Name), Words.Verbatim(session.Vcs.Branch ?? "HEAD")), () => session.Vcs.MergeAsync(branch));
+
+    /// <summary>Whether a question of uncommitted changes asks nobody here: no one sees the window, or an agent's work or input
+    /// runs it.</summary>
+    private bool AsksNobodyOfChanges => Unseen || AgentsOwn || AgentAsks.Beside || AgentAsks.Inputting;
+
     /// <summary>A checkout to <paramref name="target"/> (shown as <paramref name="to"/>) by <paramref name="checkout"/>, what
     /// is open saved first: with nothing uncommitted but new files git can bring along, it runs as it is; else they go as
     /// Settings says or the person answers (<see cref="AskChangesAsync"/>), never asked where nobody is or an agent's input
@@ -44,8 +62,7 @@ public partial class MainWindow
         (IReadOnlyList<FileChange> changes, Words? unsaved) = await vcs.ChangesSavedAsync();
         if (unsaved is not null)
         {
-            status.Text = unsaved;
-            return new VcsOutcome(false, unsaved);
+            return RefusedChange(unsaved);
         }
         ChangesInTheWay? inTheWay = changes.Count == 0 ? null : await vcs.InTheWayAsync(target);
         CheckoutChanges way = changes.All(c => c.Kind is ChangeKind.Unversioned) && inTheWay is null ? CheckoutChanges.Bring : settings.ChangesAtCheckout;
@@ -53,8 +70,12 @@ public partial class MainWindow
         {
             way = CheckoutChanges.Ask;
         }
-        if (way == CheckoutChanges.Ask && (Unseen || AgentsOwn || AgentAsks.Beside || AgentAsks.Inputting))
+        if (way == CheckoutChanges.Ask && AsksNobodyOfChanges)
         {
+            if (inTheWay is not null)
+            {
+                return RefusedChange(Refusals.InTheWay(VcsWords.CheckoutOf(Words.Verbatim(to)), inTheWay));
+            }
             way = CheckoutChanges.Bring;
         }
         string? from = vcs.Branch;
@@ -67,7 +88,7 @@ public partial class MainWindow
             }
             if (answer == VcsWords.DiscardAnswer)
             {
-                return await DiscardThenAsync(to, changes, checkout);
+                return await DiscardThenAsync(VcsWords.DiscardAsked(changes.Count, changes[0].Name, to), changes, checkout);
             }
             way = answer == VcsWords.Bring ? CheckoutChanges.Bring : back ? CheckoutChanges.StashAndReturn : CheckoutChanges.Stash;
         }
@@ -89,7 +110,7 @@ public partial class MainWindow
     /// Cancel, and whether the box was ticked.</summary>
     private async Task<(Words? Answer, bool Back)> AskChangesAsync(string to, string? from, IReadOnlyList<FileChange> changes, ChangesInTheWay? inTheWay)
     {
-        Words? cannot = inTheWay is null ? null : Refusals.CannotBring(to, [.. inTheWay.Files.Select(Path.GetFileName).OfType<string>()], inTheWay.Said);
+        Words? cannot = inTheWay is null ? null : Refusals.CannotBring(to, Refusals.NamesOf(inTheWay), inTheWay.Said);
         CheckBox back = new() { [ShownWords.ContentProperty] = VcsWords.UnstashOnReturn(from ?? string.Empty), IsChecked = settings.ChangesAtCheckout != CheckoutChanges.Stash, IsVisible = from is not null };
         List<Control> detail = [ToolWindows.CommitView.FileList(changes, session.Vcs.Repository)];
         if (cannot is not null)
@@ -100,19 +121,25 @@ public partial class MainWindow
         ChoiceDialog question = new(VcsWords.UncommittedChanges, VcsWords.UncommittedAsked(changes.Count, changes[0].Name, to),
             [VcsWords.Bring, VcsWords.StashAnswer, VcsWords.DiscardAnswer], cannot is null ? VcsWords.Bring : VcsWords.StashAnswer, offersNotAgain: true, detail,
             cannot is null ? null : new Dictionary<Words, Words> { [VcsWords.Bring] = cannot });
+        Words? answer = await AskedAsync(question);
+        bool returning = from is not null && back.IsChecked == true;
+        if (question.NotAgain && (answer == VcsWords.Bring || answer == VcsWords.StashAnswer))
+        {
+            ApplySettings(settings with
+            {
+                ChangesAtCheckout = answer == VcsWords.Bring ? CheckoutChanges.Bring : returning ? CheckoutChanges.StashAndReturn : CheckoutChanges.Stash,
+            });
+        }
+        return (answer, returning);
+    }
+
+    /// <summary>A question of uncommitted changes, held as <see cref="ChangesQuestion"/> while it is asked: its answer.</summary>
+    private async Task<Words?> AskedAsync(ChoiceDialog question)
+    {
         ChangesQuestion = question;
         try
         {
-            Words? answer = await question.ShowDialog<Words?>(this);
-            bool returning = from is not null && back.IsChecked == true;
-            if (question.NotAgain && (answer == VcsWords.Bring || answer == VcsWords.StashAnswer))
-            {
-                ApplySettings(settings with
-                {
-                    ChangesAtCheckout = answer == VcsWords.Bring ? CheckoutChanges.Bring : returning ? CheckoutChanges.StashAndReturn : CheckoutChanges.Stash,
-                });
-            }
-            return (answer, returning);
+            return await question.ShowDialog<Words?>(this);
         }
         finally
         {
@@ -123,17 +150,58 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Discard…: once the person agrees (no agent's input reaching the question), every change rolled back
-    /// as Rollback does it, new files to the Trash, then the checkout.</summary>
-    private async Task<VcsOutcome?> DiscardThenAsync(string to, IReadOnlyList<FileChange> changes, Func<Task<VcsOutcome>> checkout)
+    /// <summary>A change merged into the head by <paramref name="change"/> (a cherry-pick, a revert, a merge, said as
+    /// <paramref name="what"/>), what is open saved first: run as it is where git carries the uncommitted changes along; else
+    /// the person asked to stash them, unstashed after it as the question's box asks, or to discard them, Bring never offered
+    /// as git cannot; where nobody can be asked, refused naming the files in its way. What it came to; null where the person
+    /// cancelled.</summary>
+    private async Task<VcsOutcome?> MergeWithChangesAsync(MergeOperation operation, string revision, Words what, Func<Task<VcsOutcome>> change)
+    {
+        VcsController vcs = session.Vcs;
+        if (vcs.Repository is null)
+        {
+            return await change();
+        }
+        (IReadOnlyList<FileChange> changes, Words? unsaved) = await vcs.ChangesSavedAsync();
+        if (unsaved is not null)
+        {
+            return RefusedChange(unsaved);
+        }
+        if (changes.Count == 0 || await vcs.InTheWayOfAsync(operation, revision) is not { } inTheWay)
+        {
+            return await change();
+        }
+        if (AsksNobodyOfChanges)
+        {
+            return RefusedChange(Refusals.InTheWay(what, inTheWay));
+        }
+        CheckBox back = new() { [ShownWords.ContentProperty] = VcsWords.UnstashAfter(what), IsChecked = true };
+        ChoiceDialog question = new(VcsWords.UncommittedChanges,
+            inTheWay.Files.Count == 0 ? Refusals.InTheWay(what, inTheWay) : VcsWords.InTheWayAsked(Refusals.FilesNamed(Refusals.NamesOf(inTheWay)), what),
+            [VcsWords.StashAnswer, VcsWords.DiscardAnswer], VcsWords.StashAnswer, offersNotAgain: false, [ToolWindows.CommitView.FileList(changes, vcs.Repository), back]);
+        Words? answer = await AskedAsync(question);
+        return answer is null ? null
+            : answer == VcsWords.DiscardAnswer ? await DiscardThenAsync(VcsWords.DiscardBefore(changes.Count, changes[0].Name, what), changes, change)
+            : await vcs.StashedChangeAsync(what, change, back.IsChecked == true);
+    }
+
+    /// <summary>A checkout or change refused (<see cref="Refuse"/>), and what it came to.</summary>
+    private VcsOutcome RefusedChange(Words why)
+    {
+        Refuse(why);
+        return new VcsOutcome(false, why);
+    }
+
+    /// <summary>Discard…: once the person agrees to <paramref name="asked"/> (no agent's input reaching the question), every
+    /// change rolled back as Rollback does it, new files to the Trash, then the checkout or change.</summary>
+    private async Task<VcsOutcome?> DiscardThenAsync(Words asked, IReadOnlyList<FileChange> changes, Func<Task<VcsOutcome>> checkout)
     {
         VcsController vcs = session.Vcs;
         if (vcs.WhyNotRollback(changes) is { } refused)
         {
-            status.Text = refused;
-            return new VcsOutcome(false, refused);
+            return RefusedChange(refused);
         }
-        if (!await ConfirmAsync(VcsWords.DiscardChangesTitle, LostWords(changes).Aggregate(VcsWords.DiscardAsked(changes.Count, changes[0].Name, to), Clauses.Apart),
+        if (!await ConfirmAsync(VcsWords.DiscardChangesTitle, LostWords(changes).Aggregate(asked, Clauses.Apart),
             VcsWords.DiscardAnswerDo, ToolWindows.CommitView.FileList(changes, vcs.Repository), Refusals.DiscardIsThePersons))
         {
             return null;

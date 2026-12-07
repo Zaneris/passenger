@@ -69,32 +69,32 @@
       </trans-unit>
       <trans-unit id="MergeCommitsWhole">
         <source>A merge commits whole files: choose whole files while it is under way</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un merge esegue il commit di file interi: scegliere file interi mentre è in corso</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un merge esegue il commit di file interi: scegli file interi mentre è in corso</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; some of a file's lines were chosen while a merge is under way.</note>
       </trans-unit>
       <trans-unit id="ChangedSinceChosen">
         <source>{file} changed since its changes were chosen: stage them again</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} è cambiato dopo la scelta delle sue modifiche: eseguirne di nuovo lo staging</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} è cambiato dopo la scelta delle sue modifiche: eseguine di nuovo lo staging</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {file} the file's name.</note>
       </trans-unit>
       <trans-unit id="IndexNoTextStage">
         <source>Git's index has no text of {file}: stage it whole</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’indice di Git non ha testo di {file}: eseguirne lo staging per intero</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’indice di Git non ha testo di {file}: eseguine lo staging per intero</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {file} the file's name; staging some of its lines.</note>
       </trans-unit>
       <trans-unit id="IndexHoldsNoText">
         <source>Git's index holds {file} as no text: stage it whole</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’indice di Git contiene {file} senza testo: eseguirne lo staging per intero</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’indice di Git contiene {file} senza testo: eseguine lo staging per intero</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {file} the file's name; staging some of its lines.</note>
       </trans-unit>
       <trans-unit id="IndexNoTextUnstage">
         <source>Git's index has no text of {file}: unstage it whole</source>
-        <target state="translated" state-qualifier="leveraged-mt">L’indice di Git non ha testo di {file}: annullarne lo staging per intero</target>
+        <target state="translated" state-qualifier="leveraged-mt">L’indice di Git non ha testo di {file}: annullane lo staging per intero</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {file} the file's name; unstaging some of its lines.</note>
       </trans-unit>
       <trans-unit id="CannotTakeOut">
         <source>Passenger can't take part of what Git's index holds of {file} out: unstage it whole</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger non può togliere parte di ciò che l’indice di Git contiene di {file}: annullarne lo staging per intero</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger non può togliere parte di ciò che l’indice di Git contiene di {file}: annullane lo staging per intero</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {file} the file's name; unstaging some of its lines.</note>
       </trans-unit>
       <trans-unit id="MovedNoneInLastCommit">
@@ -104,7 +104,7 @@
       </trans-unit>
       <trans-unit id="ChangedSinceSelected">
         <source>{file} changed since its changes were selected; review its diff again</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} è cambiato dopo la selezione delle sue modifiche; rivederne di nuovo il diff</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} è cambiato dopo la selezione delle sue modifiche; rivedine di nuovo il diff</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {file} the file's name; committing some of its lines.</note>
       </trans-unit>
       <trans-unit id="OnlyTextPartial">
@@ -114,7 +114,7 @@
       </trans-unit>
       <trans-unit id="StagedCannotKeep">
         <source>{file} has staged changes Passenger can't keep beside the ones chosen: commit it whole, or unstage it first</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} ha modifiche in staging che Passenger non può mantenere accanto a quelle scelte: eseguirne il commit per intero, o annullarne prima lo staging</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} ha modifiche in staging che Passenger non può mantenere accanto a quelle scelte: eseguine il commit per intero, o annullane prima lo staging</target>
         <note>Why Git did not do what was asked, as a sentence the Commit window, the status bar or a dialog shows; {file} the file's name; committing some of its lines.</note>
       </trans-unit>
       <trans-unit id="DetachedNoBranch">
@@ -289,32 +289,32 @@
       </trans-unit>
       <trans-unit id="SignWrongPassphrase">
         <source>the passphrase given is not that of {key}. Commit again and give its passphrase</source>
-        <target state="translated" state-qualifier="leveraged-mt">la passphrase fornita non è quella di {key}. Eseguire di nuovo il commit e fornirne la passphrase</target>
+        <target state="translated" state-qualifier="leveraged-mt">la passphrase fornita non è quella di {key}. Esegui di nuovo il commit e forniscine la passphrase</target>
         <note>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {key} the key ("SSH key id_ed25519").</note>
       </trans-unit>
       <trans-unit id="SignKeyMissing">
         <source>{key} is not there ({setting}). Choose a key in {setUp}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{key} non esiste ({setting}). Scegliere una chiave in {setUp}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{key} non esiste ({setting}). Scegli una chiave in {setUp}</target>
         <note>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {key} the key, {setting} the git setting naming it, {setUp} the Commit Signing… action.</note>
       </trans-unit>
       <trans-unit id="SignNoSshKey">
         <source>git signs with SSH, but no key is set to sign with. Choose one in {setUp}</source>
-        <target state="translated" state-qualifier="leveraged-mt">git firma con SSH, ma non è impostata alcuna chiave con cui firmare. Sceglierne una in {setUp}</target>
+        <target state="translated" state-qualifier="leveraged-mt">git firma con SSH, ma non è impostata alcuna chiave con cui firmare. Scegline una in {setUp}</target>
         <note>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {setUp} the Commit Signing… action.</note>
       </trans-unit>
       <trans-unit id="SignNoAgent">
         <source>{key} is to come from an SSH agent, and no agent holds it. Add it to the agent (ssh-add), or choose its file in {setUp}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{key} deve provenire da un agente SSH, e nessun agente la contiene. Aggiungerla all’agente (ssh-add), oppure sceglierne il file in {setUp}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{key} deve provenire da un agente SSH, e nessun agente la contiene. Aggiungila all’agente (ssh-add), oppure scegline il file in {setUp}</target>
         <note>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {key} the key, {setUp} the Commit Signing… action.</note>
       </trans-unit>
       <trans-unit id="SignNoGpgsm">
         <source>gpgsm, which signs with X.509 certificates, is not installed. Install GnuPG's gpgsm, or sign with SSH in {setUp}</source>
-        <target state="translated" state-qualifier="leveraged-mt">gpgsm, che firma con certificati X.509, non è installato. Installare gpgsm di GnuPG, oppure firmare con SSH in {setUp}</target>
+        <target state="translated" state-qualifier="leveraged-mt">gpgsm, che firma con certificati X.509, non è installato. Installa gpgsm di GnuPG, oppure firma con SSH in {setUp}</target>
         <note>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {setUp} the Commit Signing… action.</note>
       </trans-unit>
       <trans-unit id="SignNoGpg">
         <source>gpg is not installed. Install GnuPG, or sign with SSH in {setUp}</source>
-        <target state="translated" state-qualifier="leveraged-mt">gpg non è installato. Installare GnuPG, oppure firmare con SSH in {setUp}</target>
+        <target state="translated" state-qualifier="leveraged-mt">gpg non è installato. Installa GnuPG, oppure firma con SSH in {setUp}</target>
         <note>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {setUp} the Commit Signing… action.</note>
       </trans-unit>
       <trans-unit id="SignProgramUnrun">
@@ -324,12 +324,12 @@
       </trans-unit>
       <trans-unit id="SignNoSecretKey">
         <source>there is no secret key for {key}. Import it, or choose another in {setUp}</source>
-        <target state="translated" state-qualifier="leveraged-mt">non c’è alcuna chiave segreta per {key}. Importarla, oppure sceglierne un’altra in {setUp}</target>
+        <target state="translated" state-qualifier="leveraged-mt">non c’è alcuna chiave segreta per {key}. Importala, oppure scegline un’altra in {setUp}</target>
         <note>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {key} the key, {setUp} the Commit Signing… action.</note>
       </trans-unit>
       <trans-unit id="SignPassphraseUnasked">
         <source>the passphrase of {key} could not be asked for. Commit again from Passenger, which asks for it</source>
-        <target state="translated" state-qualifier="leveraged-mt">impossibile chiedere la passphrase di {key}. Eseguire di nuovo il commit da Passenger, che la chiede</target>
+        <target state="translated" state-qualifier="leveraged-mt">impossibile chiedere la passphrase di {key}. Esegui di nuovo il commit da Passenger, che la chiede</target>
         <note>Why a commit git was to sign was not made, as a clause after "The commit was not signed: ", with the way to mend it; {key} the key.</note>
       </trans-unit>
       <trans-unit id="SignatureGood">
@@ -394,7 +394,7 @@
       </trans-unit>
       <trans-unit id="RefNameEmpty">
         <source>{kind, select, branch {Name the branch} remote {Name the remote} other {Name the tag}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{kind, select, branch {Indicare il nome del ramo} remote {Indicare il nome del remoto} other {Indicare il nome del tag}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind, select, branch {Indica il nome del ramo} remote {Indica il nome del remoto} other {Indica il nome del tag}}</target>
         <note>Why git takes no branch, tag or remote of the name typed, as a dialog's refusal; {kind} which (branch, remote, tag); nothing is typed.</note>
       </trans-unit>
       <trans-unit id="RefNameDash">
@@ -454,7 +454,7 @@
       </trans-unit>
       <trans-unit id="RemoteUrlEmpty">
         <source>Give the URL of the repository: an https:// or ssh:// address, git@host:path, or a folder</source>
-        <target state="translated" state-qualifier="leveraged-mt">Indicare l’URL del repository: un indirizzo https:// o ssh://, git@host:percorso o una cartella</target>
+        <target state="translated" state-qualifier="leveraged-mt">Indica l’URL del repository: un indirizzo https:// o ssh://, git@host:percorso o una cartella</target>
         <note>Why the remote dialog's URL is refused: none is typed.</note>
       </trans-unit>
       <trans-unit id="RemoteUrlSpace">
@@ -634,7 +634,7 @@
       </trans-unit>
       <trans-unit id="RebaseNothingChanges">
         <source>Nothing changes yet: move a commit, or choose another action for one</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ancora nulla cambia: spostare un commit, o scegliere un’altra azione per uno</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ancora nulla cambia: sposta un commit, o scegli un’altra azione per uno</target>
         <note>Why an interactive rebase does not run, as its dialog and the status bar say it; nothing is changed.</note>
       </trans-unit>
       <trans-unit id="RebaseNoCommit">

@@ -22,7 +22,7 @@ public sealed class StructureView : DockPanel
     private readonly EmptyState placeholder;
     private readonly EmptyState unoutlined;
     private readonly Debounce settle;
-    private Func<(string Path, string Name, int CaretLine)?>? source;
+    private Func<(string Path, string Name, TextPosition Caret)?>? source;
     private Func<FileOutline?>? outlineOf;
     private CancellationTokenSource? asking;
     private bool choosing;
@@ -103,7 +103,7 @@ public sealed class StructureView : DockPanel
 
     /// <summary>What the window shows: the active file, its name as shown and the caret's line; and where the active file's
     /// outline comes from, null for a file that has none.</summary>
-    public void Follow(Func<(string Path, string Name, int CaretLine)?> active, Func<FileOutline?> outline)
+    public void Follow(Func<(string Path, string Name, TextPosition Caret)?> active, Func<FileOutline?> outline)
     {
         source = active;
         outlineOf = outline;
@@ -153,7 +153,7 @@ public sealed class StructureView : DockPanel
     {
         if (source?.Invoke() is { } now && now.Path == outlined)
         {
-            Choose(read, now.CaretLine);
+            Choose(read, now.Caret);
         }
     }
 
@@ -179,7 +179,7 @@ public sealed class StructureView : DockPanel
     {
         asking?.Cancel();
         asking = null;
-        (string Path, string Name, int CaretLine)? active = source?.Invoke();
+        (string Path, string Name, TextPosition Caret)? active = source?.Invoke();
         if (active is not { } now || outlineOf?.Invoke() is not { } file)
         {
             Show(Outline<SymbolRow>.Empty, null, active is { } shownFile ? Refusals.NoOutline(shownFile.Name) : null);
@@ -198,7 +198,7 @@ public sealed class StructureView : DockPanel
             }
             Show(made, now.Path, made.Rows.Count == 0 ? ToolWindowWords.NothingToOutline(now.Name) : null);
             read = file;
-            Choose(file, source?.Invoke() is { } shown && shown.Path == now.Path ? shown.CaretLine : now.CaretLine);
+            Choose(file, source?.Invoke() is { } shown && shown.Path == now.Path ? shown.Caret : now.Caret);
         }
         catch (OperationCanceledException)
         {
@@ -247,7 +247,7 @@ public sealed class StructureView : DockPanel
 
     /// <summary>Chooses the row the outline has chosen (<see cref="FileOutline.Chosen"/>), else the member the caret's line
     /// is in, going nowhere.</summary>
-    private void Choose(FileOutline? file, int line)
+    private void Choose(FileOutline? file, TextPosition caret)
     {
         if (file?.Chosen is { } held)
         {
@@ -255,7 +255,7 @@ public sealed class StructureView : DockPanel
             return;
         }
         choosing = true;
-        int chosen = outline.InnermostAt(line);
+        int chosen = outline.InnermostAt(caret);
         list.SelectedIndex = chosen;
         if (chosen >= 0)
         {
@@ -271,11 +271,14 @@ public sealed class StructureView : DockPanel
         CancellationToken cancel = default) =>
         Outline<SymbolRow>.Of(symbols, symbol => symbol.Children, (symbol, depth) =>
         {
-            SymbolRow row = Row(symbol, depth, path, lines);
-            return (row, row.Position.Line, row.EndLine ?? row.Position.Line);
+            TextPosition last = PlaceOf(lines, symbol.Range.End);
+            return (Row(symbol, depth, path, lines, last.Line), PlaceOf(lines, symbol.Range.Start), last);
         }, before, cancel);
 
-    private static SymbolRow Row(DocumentSymbol symbol, int depth, string path, ServerLines lines)
+    /// <summary>A place the server names, in the editor's lines and columns.</summary>
+    private static TextPosition PlaceOf(ServerLines lines, LspPosition at) => lines.Text.GetPosition(lines.OffsetOf(at));
+
+    private static SymbolRow Row(DocumentSymbol symbol, int depth, string path, ServerLines lines, int lastLine)
     {
         string name = symbol.Name;
         string? type = string.IsNullOrEmpty(symbol.Detail) || symbol.Detail == symbol.Name ? null : symbol.Detail;
@@ -288,6 +291,6 @@ public sealed class StructureView : DockPanel
         // Roslyn's server gives a constructor a method's kind, its name with no type after it as every method of its has.
         SymbolKind kind = symbol.Kind == SymbolKind.Method && type is null && name.EndsWith(')') && !name.StartsWith('~') ? SymbolKind.Constructor : symbol.Kind;
         return new SymbolRow(name, type is null ? null : Words.Verbatim($": {type}"), null, kind, path,
-            lines.Text.GetPosition(lines.OffsetOf(symbol.SelectionRange.Start)), depth, lines.Text.GetLineFromOffset(lines.OffsetOf(symbol.Range.End)));
+            lines.Text.GetPosition(lines.OffsetOf(symbol.SelectionRange.Start)), depth, lastLine);
     }
 }

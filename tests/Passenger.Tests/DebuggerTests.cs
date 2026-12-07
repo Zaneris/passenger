@@ -231,8 +231,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// <summary>Conditions typed into a breakpoint's popup, tracepoints, Run to Cursor past a false condition or a tracepoint,
     /// forced steps, steps into a library's code, exception breakpoints by type, condition and handler, Mute, temporary,
     /// waiting and method breakpoints, export and import, snapshot points, a recording stepped back through, EF Core recorded
-    /// through thousands of requests, a thread .NET's trace reads first, a ref past a buffer's end, libraries unloaded, boxed
-    /// values, an unloaded recorder, false tables, and values read alike in Variables and the Timeline.</summary>
+    /// through thousands of requests, a thread .NET's trace reads first, a ref past a buffer's end, libraries unloaded, loops'
+    /// turns, boxed values, an unloaded recorder, false tables, and values read alike in Variables and the Timeline.</summary>
     [AvaloniaFact]
     public async Task A_breakpoints_condition_tracepoint_exception_type_and_mute_decide_where_a_run_stops()
     {
@@ -392,6 +392,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
+        await Flow.StepApartLivedAsync<DebuggerTests>("each turn of loops calling none of the program's own code is a moment and a stop in such a loop says where step back goes", () => new DebuggerTests(sum, sleeper, folders), t =>
+        {
+            t.Each_turn_of_loops_calling_none_of_the_programs_own_code_is_a_moment_and_a_stop_in_such_a_loop_says_where_step_back_goes();
+            OpenWindows.CloseAll();
+            return Task.CompletedTask;
+        });
         await Flow.StepApartLivedAsync<DebuggerTests>("a recorder the program's runtime did not load is said where its Timeline and a step back look", () => new DebuggerTests(sum, sleeper, folders), t =>
         {
             t.A_recorder_the_programs_runtime_did_not_load_is_said_where_its_timeline_and_a_step_back_look();
@@ -415,16 +421,17 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// <summary>An async Main past a caught exception and Add(2, 3): Step Back shows Main's line calling Add with its return,
     /// Step Into Add's start, Step Forward its return; back to Main's start, into Fail's throw, forward to the live stop. In Add's
     /// second call, back to its start and its caller's line. After a loop, back a pass at a time; Smart Step Into, Run to
-    /// Cursor, Into, Over and Out through the recording running nothing, Set Next Statement greyed, each tip saying so; at a
-    /// throw's stop, the throw, its call, a record's own members.</summary>
+    /// Cursor, Into, Over and Out through the recording running nothing, Set Next Statement greyed, each tip saying so; at the
+    /// stop on an exception a catch threw again, its first throw and the call that threw it, a record's own members.</summary>
     private void Record_calls_keeps_a_calls_arguments_and_its_return_and_step_back_shows_each_as_it_was()
     {
         Write("Program.cs", "Thread.CurrentThread.Name = \"Shop\"; try { Fail(); } catch (InvalidOperationException) { } int sum = Add(2, 3);\n"
             + "await Console.Out.WriteLineAsync($\"sum {sum}\");\nConsole.WriteLine(Add(sum, 1)); Show(new Pair(sum, 1));\nint Add(int a, int b)\n{\n"
             + "    return a + b;\n}\nvoid Fail() => throw new InvalidOperationException(\"no\");\nvoid Show(Pair pair) => Console.WriteLine(pair);\nint total = 0;\n"
-            + "for (int i = 1; i <= 4; i++) { total += Price(i); }\nConsole.WriteLine($\"total {total}\"); for (int n = 1; n <= 2; n++) { await CostAsync(new Pair(n, 2)); } Fail();\n"
+            + "for (int i = 1; i <= 4; i++) { total += Price(i); }\nConsole.WriteLine($\"total {total}\"); for (int n = 1; n <= 2; n++) { await CostAsync(new Pair(n, 2)); } try { Fail(); } catch (InvalidOperationException) { throw; }\n"
             + "int Price(int quantity) => quantity * 10 - Discount(quantity);\nint Discount(int quantity) => quantity >= 3 ? quantity : 0;\n"
-            + "async Task<decimal> CostAsync(Pair pair) { await Task.Delay(5); return pair.A * 1.5m; }\nrecord Pair(int A, int B);\n");
+            + "async Task<decimal> CostAsync(Pair pair) { long began = System.Diagnostics.Stopwatch.GetTimestamp(); await Task.Delay(5); "
+            + "Console.WriteLine($\"waited {System.Diagnostics.Stopwatch.GetElapsedTime(began).Ticks}\"); return pair.A * 1.5m; }\nrecord Pair(int A, int B);\n");
         MainWindow window = Open();
         window.Debugger.Breakpoints.Toggle(Program, 1);
         // Nothing turned on: a fresh state's settings record every program debugged.
@@ -433,6 +440,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         StartDebugging(window);
         DebugModel debug = window.BottomPanel.Debug;
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.Count > 0 && debug.Frames[0].Line == 2, "the stop after Add's call");
+        Words? liveMain = debug.Frames[0].NameWords?.Said;
         // The stop says it holds a recording, its Timeline listing the calls of the caret's method, Main's one, still running.
         DebugView view = window.DebugWindow;
         Ui.WaitFor(() => window.Debugger.Summary?.English.EndsWith(" moments recorded", StringComparison.Ordinal) == true && view.ShowsTimeline
@@ -457,6 +465,22 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         UiLanguage pseudo = UiLanguage.Of(UiLanguage.PseudoTag, Passenger.App.Settings.LanguageSetting.Carried)!;
         Assert.True(returnedRow.NameWords?.In(pseudo) is { } pseudoName && pseudoName != returnedRow.Name && pseudoName.Contains("Add()", StringComparison.Ordinal),
             $"Add's returned row reads {returnedRow.NameWords?.In(pseudo) ?? "no words of the debugger's"} in the pseudo-locale, where the debugger's words name it there");
+        // Main's frame there, the program's top-level statements, is drawn as the live stop named it, in the person's language (#2698).
+        TreeList frameRows = view.GetVisualDescendants().OfType<TreeList>().Single(list => list.ItemsSource == debug.FrameRows);
+        UiLanguage.Put(pseudo);
+        try
+        {
+            Ui.Settle();
+            FrameRow pastMain = debug.FrameRows.Single(r => r.Frame?.Id == debug.Frames[1].Id);
+            string drawn = Drawn(frameRows, pastMain);
+            Assert.True(liveMain?.In(pseudo) is { } livePseudo && livePseudo != liveMain.English && drawn.Contains(livePseudo, StringComparison.Ordinal),
+                $"In the pseudo-locale a past moment's frame of the top-level statements reads {drawn}, where the live stop named it {liveMain?.In(pseudo) ?? "in no words of the debugger's"}");
+        }
+        finally
+        {
+            UiLanguage.Put(Passenger.App.Settings.LanguageSetting.InForce(null));
+            Ui.Settle();
+        }
         // The step's line is marked apart from the live stop's, which keeps its arrow, and says what the call there returned.
         CodeEditor shownIn = window.EditorArea.CodeEditor;
         Assert.True(shownIn.LineMarks.Contains(new LineMark(0, LineMarkKind.PastPoint)) && shownIn.LineMarks.Contains(new LineMark(1, LineMarkKind.ExecutionPoint)),
@@ -533,10 +557,11 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.DoesNotContain("The filter shows", view.TimelineWords, StringComparison.Ordinal);
         // Each moment's row says where it ran and how long before the stop.
         Assert.Matches(@"^Program\.cs:8 · −[\d.]+ (ms|s)$", Ui.Row(view.MomentsList, thrown).GetVisualDescendants().OfType<TextBlock>().Last().Text ?? string.Empty);
-        // A return chosen there stands where the steps stand at it: Main's line calling Add, as Step Back showed it.
+        // A return chosen there stands where the steps stand at it: Main's line calling Add, as Step Back showed it, shown once the click has settled.
         Ui.Click(Ui.Row(view.MomentsList, Shown().Single(r => r.Moment?.Said.Format == "Add() returned 5")));
-        Ui.WaitFor(() => window.Debugger.MomentShown?.Said.Format == "Add() returned 5" && debug.SelectedFrame?.Line == 1,
-            () => $"Add's return chosen in the Timeline to stand at Main's line 1 calling it, where it shows {window.Debugger.MomentShown?.Said.Format} at line {debug.SelectedFrame?.Line}");
+        Assert.True(window.Debugger.MomentShown?.Said.Format == "Add() returned 5" && debug.SelectedFrame?.Line == 1,
+            $"Once the window settled after Add's return was chosen in the Timeline it showed {window.Debugger.MomentShown?.Said.Format} at line {debug.SelectedFrame?.Line}, "
+            + "where the choice was the window's work until it stood at Main's line 1 calling Add");
         Ui.Click(Ui.Row(view.MomentsList, Shown().Single(r => r.Moment?.Said.Format == "Add(2, 3)")));
         Ui.WaitFor(() => window.Debugger.MomentShown?.Said.Format == "Add(2, 3)" && debug.SelectedFrame?.Line == 5, "Add's call chosen again in the Timeline, at its start");
 
@@ -598,13 +623,14 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.Count > 0 && debug.Frames[0].Line == 12, "the stop after the loop");
         DebugSession session = window.Debugger.Session!;
         int stops = session.Stops;
+        // The key's step is the window's work until it has shown where it went, so the window settled after it shows that (#2689).
         foreach (string said in new[] { "Price() returned 36", "Price() returned 27" })
         {
             DapMoment? before = window.Debugger.MomentShown;
             Ui.Press(window, OperatingSystem.IsMacOS() ? "control meta OPEN_BRACKET" : "alt OPEN_BRACKET");
-            Ui.WaitFor(() => window.Debugger.MomentShown is { } now && now.Index != before?.Index, () => $"Step Back's key to show the step before, where it {Ui.Said(window)}");
-            Assert.True(window.Debugger.MomentShown!.Said.Format == said && debug.SelectedFrame?.Line == 11,
-                $"Step Back showed {window.Debugger.MomentShown.Said.Format} at line {debug.SelectedFrame?.Line}, where it goes back one pass to Main's line 11 calling Price, {said} beside it");
+            Assert.True(window.Debugger.MomentShown is { } now && now.Index != before?.Index && now.Said.Format == said && debug.SelectedFrame?.Line == 11,
+                $"Once the window settled after Step Back's key it showed {window.Debugger.MomentShown?.Said.Format ?? "the live stop"} at line {debug.SelectedFrame?.Line}, where the "
+                + $"step was the window's work until it went back one pass to Main's line 11 calling Price, {said} beside it");
         }
         // Smart Step Into at a past moment offers the calls recorded at its line: at Main's line 3, Add's to Show's, the one taken shown.
         Stepped(AppActions.StepBack, "Price() returned 20", 11, "the second pass");
@@ -796,23 +822,25 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         window.Debugger.Message -= heard;
         Assert.Contains(DebuggingWords.GoingOnFromLiveStop("Program.cs:12").English, told);
         // At the unhandled throw's stop: the throw, the call that threw it, a record's own members, Add's return no word of it.
-        WaitDebugging(window, () => window.Debugger.Session is { State: DebugState.Paused, StopReason: StopReasons.Exception }, "the stop on the exception Fail throws at the end");
+        WaitDebugging(window, () => window.Debugger.Session is { State: DebugState.Paused, StopReason: StopReasons.Exception }, "the stop on the exception Main's catch throws again at the end");
         void StepBackOnce()
         {
             (int?, int?) before = (window.Debugger.MomentShown?.Index, debug.SelectedFrame?.Line);
             Assert.True(window.Perform(AppActions.StepBack), $"Step Back did not run: {Ui.Said(window)}");
             Ui.WaitFor(() => window.Debugger.MomentShown is { } now && (now.Index, debug.SelectedFrame?.Line) != before, "the step before shown");
         }
-        // The exception's card offers the call that threw it; Fail threw it where the program stopped, so none to the throw, which greys there.
+        // Main's catch threw again what Fail threw: the card offers Fail's throw and its call, where the exception began, never the catch's throw the stop stands at (#2728).
         string[] Offered() => window.ExceptionCardShown is { } card ? [.. card.GetVisualDescendants().OfType<Button>().Where(b => b.IsVisible).Select(ActionButtons.GetAction).OfType<string>()] : [];
-        Ui.WaitFor(() => Offered() is [AppActions.StepBackToThrowingCall]
-            && window.Actions.WhyNot(AppActions.StepBackToThrow, window.Actions.Context())?.Shown == Refusals.ThrownAtStop.Shown,
-            () => $"the exception's card to offer the call that threw it alone, and Step Back to the Throw to grey saying the stop is the throw, where it offers "
-                + $"{string.Join(", ", Offered())} and the step says {window.Actions.WhyNot(AppActions.StepBackToThrow, window.Actions.Context())?.Shown ?? "nothing"}");
+        Ui.WaitFor(() => Offered() is [AppActions.StepBackToThrow, AppActions.StepBackToThrowingCall],
+            () => $"the exception's card to offer the throw Main's catch threw again and the call that threw it, where it offers {string.Join(", ", Offered())}");
+        Stepped(AppActions.StepBackToThrow, "InvalidOperationException thrown: no", 8, "Fail's throw, where the exception Main's catch threw again began");
+        Stepped(AppActions.StepBackToThrowingCall, "Fail()", 8, "Fail's call, which first threw it");
+        Assert.True(window.Perform(AppActions.ShowLiveStop), $"Show Live Stop did not run: {Ui.Said(window)}");
+        Ui.WaitFor(() => window.Debugger.MomentShown is null, "the live stop shown again");
         StepBackOnce();
-        Assert.True((window.Debugger.MomentShown!.Said.Format, debug.Frames[0].Line) == ("InvalidOperationException thrown: no", 8),
+        Assert.True((window.Debugger.MomentShown!.Said.Format, debug.Frames[0].Line) == ("InvalidOperationException thrown: no", 12),
             $"The moment before the unhandled exception's stop is {window.Debugger.MomentShown!.Said.Format} at line {debug.Frames[0].Line}, where "
-            + "Fail threw it at line 8 and Main's catch, the compiler's, caught nothing of the person's");
+            + "Main's catch threw again at line 12 what Fail threw");
         ShownAfter(AppActions.StepBackToThrowingCall, "Fail()", "the call that threw");
         ShownAfter(AppActions.StepBackToThrow, "InvalidOperationException thrown", "the throw again");
         while (window.Debugger.MomentShown?.Said.Format.StartsWith("Show(", StringComparison.Ordinal) != true)
@@ -836,27 +864,51 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Click(view.TimelineViews[TimelineShows.Calls]);
         Ui.WaitFor(() => Calls().Count == 2 && Calls()[0].Moment.Said.Format.StartsWith("CostAsync(", StringComparison.Ordinal),
             () => $"This Method to list CostAsync's two calls, where it lists {string.Join(", ", Calls().Select(c => c.Moment.Said.Format))}");
+        // Each call's time, what it ran and what the debugger held, spans the await it measured itself, however long the system's timer let it wait.
+        double[] Waited() => [.. System.Text.RegularExpressions.Regex.Matches(window.BottomPanel.Debug.Console.Document.Snapshot.ToString(), @"waited (\d+)")
+            .Select(m => TimeSpan.FromTicks(long.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)).TotalMilliseconds)];
+        Ui.WaitFor(() => Waited().Length == 2, () => $"CostAsync's two calls to print how long each waited, where the console says {window.BottomPanel.Debug.Console.Document.Snapshot}");
+        double[] waited = Waited();
         Assert.True((string.Join(" | ", Calls().Select(c => c.Values.Single())), string.Join(" ", Calls().Select(c => c.Result)), string.Join(" ", Calls().Select(c => c.Ended)))
-            == ("Pair { A = 1, B = 2 } | Pair { A = 2, B = 2 }", "1.5 3.0", "returned returned") && Calls().All(c => c.Milliseconds >= 4),
-            $"CostAsync's calls read {string.Join(" | ", Calls().Select(c => $"{c.Values.Single()} returned {c.Result} ({c.Ended} after {c.Milliseconds} ms)"))}, where each "
-            + "was given a Pair, returned A times 1.5 and ran past its 5 ms await");
+            == ("Pair { A = 1, B = 2 } | Pair { A = 2, B = 2 }", "1.5 3.0", "returned returned") && waited.Length == 2
+            && Calls().Zip(waited).All(c => c.First.Milliseconds + c.First.Held >= c.Second - 0.001 && c.Second > 0),
+            $"CostAsync's calls read {string.Join(" | ", Calls().Select(c => $"{c.Values.Single()} returned {c.Result} ({c.Ended} after {c.Milliseconds} ms, {c.Held} ms held)"))}, "
+            + $"where each was given a Pair, returned A times 1.5 and ran past its await, which took {string.Join(" and ", waited)} ms by the program's own clock");
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Ended, "the program to run to its end");
         // Once the program has ended, its Timeline lists nothing, and Show Timeline brings the Debugger tab saying once that nothing is debugged.
         Assert.True(window.Perform(AppActions.ShowDebugTimeline), $"Timeline did not show: {Ui.Said(window)}");
         Ui.WaitFor(() => debug.Moments.Count == 0, () => $"the ended program's Timeline to list nothing, where it lists {debug.Moments.Count}");
         SaysNothingDebuggedOnce(window, "brought by Show Timeline once the program ended");
+        // A run whose start asked for no recording, as an agent's may: Step Back and the Timeline say so, never Settings (#2687).
+        window.DebugSelected(record: false);
+        WaitDebugging(window, () => window.Debugger.Session is { State: DebugState.Paused } && debug.Frames.Count > 0, "the stop of a run started asking for no recording");
+        Assert.True(window.Perform(AppActions.ShowDebugTimeline), $"Timeline did not show: {Ui.Said(window)}");
+        EmptyState? unrecordedSaid = null;
+        Ui.WaitFor(() => (unrecordedSaid = view.GetVisualDescendants().OfType<EmptyState>().FirstOrDefault(e => e.IsEffectivelyVisible && e.Offered is not null)) is not null,
+            () => $"the Timeline to say why the run records nothing, where the run {(window.Debugger.Session?.RecordsFromStart == true ? "records" : "records nothing")} "
+                + $"stopped at line {debug.Frames.FirstOrDefault()?.Line}");
+        Assert.True(window.Settings.RecordCalls && window.Debugger.Session is { RecordsFromStart: false }
+            && window.Actions.WhyNot(AppActions.StepBack, window.Actions.Context())?.Shown == Refusals.StartedUnrecordedAsked.Shown
+            && unrecordedSaid!.Text == Refusals.StartedUnrecordedAsked.Shown && unrecordedSaid.Offered?.StartsWith(ActionTitles.RestartToRecord.Shown, StringComparison.Ordinal) == true,
+            $"A run started asking for no recording, {(window.Debugger.Session?.RecordsFromStart == true ? "recording all the same" : "recording nothing")}, Settings "
+            + $"{(window.Settings.RecordCalls ? "recording" : "not recording")}, greys Step Back saying "
+            + $"{window.Actions.WhyNot(AppActions.StepBack, window.Actions.Context())?.Shown ?? "nothing"} and its Timeline says {unrecordedSaid.Text} offering {unrecordedSaid.Offered}, "
+            + "where both say its start asked for no recording and the Timeline offers Restart to Record");
+        Ui.Run(window, AppActions.Stop);
+        WaitDebugging(window, () => !window.Debugger.IsDebugging, "the run started asking for no recording to stop");
         window.Close();
 
-        // An action's step through the recording: what it shows, the moment's words, at the line of the frame it stands at.
+        // An action's step through the recording, read once the window settled after it: its moment's words and line (#2689).
         void Stepped(string action, string said, int line, string what)
         {
             (int?, int?) before = (window.Debugger.MomentShown?.Index, debug.SelectedFrame?.Line);
             Assert.True(window.Perform(action), $"{action} did not run: {Ui.Said(window)}");
-            Ui.WaitFor(() => window.Debugger.MomentShown is { } now && (now.Index, debug.SelectedFrame?.Line) != before,
-                () => $"{action} to show {what}, where it {Ui.Said(window)}");
-            Assert.True(window.Debugger.MomentShown!.Said.Format.StartsWith(said, StringComparison.Ordinal) && debug.SelectedFrame?.Line == line,
-                $"{action} showed {window.Debugger.MomentShown.Said.Format} at line {debug.SelectedFrame?.Line}, where it shows {what}, {said} at line {line}");
+            Ui.Settle();
+            Assert.True(window.Debugger.MomentShown is { } now && (now.Index, debug.SelectedFrame?.Line) != before
+                && now.Said.Format.StartsWith(said, StringComparison.Ordinal) && debug.SelectedFrame?.Line == line,
+                $"Once the window settled after {action} it showed {window.Debugger.MomentShown?.Said.Format ?? "the live stop"} at line {debug.SelectedFrame?.Line}, "
+                + $"where it shows {what}, {said} at line {line}; {Ui.Said(window)}");
         }
 
         void ShownAfter(string action, string said, string what)
@@ -886,13 +938,15 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
 
     /// <summary>Stopped in a lambda written in top-level statements at its third call: This Method at the lambda lists its own
     /// three calls, named as its frames name it, never Main's, a record argument as it prints; at a lambda never called it
-    /// says so, and All Moments, chosen then, says nothing of it; at the program's statements around them, Main's one call.</summary>
+    /// says so, and All Moments, chosen then, says nothing of it; at the program's statements around them, Main's one call.
+    /// Stopped again after them, a getter the serializer read and a lambda LINQ ran stand where Main called the library.</summary>
     private void This_method_at_a_lambda_in_top_level_statements_lists_the_lambdas_own_calls()
     {
         Write("Program.cs", "int total = 0;\nFunc<Plant, int> water = plant =>\n{\n    int minutes = (int)(plant.Litres * 4);\n    if (plant.Name == \"Fern\")\n"
             + "    {\n        Console.WriteLine(minutes);\n    }\n    return minutes;\n};\nFunc<int, int> never = n => n + 1;\n"
             + "foreach (Plant plant in new Plant[] { new(\"Fig\", 1.5), new(\"Ivy\", 3), new(\"Fern\", 6) })\n{\n    total += water(plant);\n}\n"
-            + "Console.WriteLine($\"{total} {never}\");\nrecord Plant(string Name, double Litres)\n{\n    public int Days => (int)Litres;\n}\n");
+            + "Plant rose = new(\"Rose\", 2);\nint[] doubled = [.. new[] { 1, 2 }.Select(n => n * 2)];\nstring text = System.Text.Json.JsonSerializer.Serialize(rose);\n"
+            + "Console.WriteLine($\"{total} {never} {doubled.Length} {text}\");\nrecord Plant(string Name, double Litres)\n{\n    public int Days => (int)Litres;\n}\n");
         MainWindow window = Open();
         window.Debugger.Breakpoints.Toggle(Program, 6);
         StartDebugging(window);
@@ -927,6 +981,50 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         code.GoTo(new TextPosition(13, 4));
         Ui.WaitFor(() => Calls().Count == 1 && view.TimelineWords == "1 call of Main",
             () => $"This Method at the program's statements to list Main's one call, where it lists {string.Join(", ", Calls().Select(c => c.Moment.Said.Format))} under {view.TimelineWords}");
+        // Stopped again once the serializer read the record.
+        window.Debugger.Breakpoints.Toggle(Program, 18);
+        Ui.Run(window, AppActions.Resume);
+        WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == 19, "the stop after the serializer read the record");
+        // Cubicle's short Debug window at 960 by 880 shows a frame and two values, its steps on the tabs' line, the Timeline's bar given up (#2686).
+        Passenger.App.Docking.DockLayout own = window.DockHost.Capture();
+        AppSettings before = window.Settings;
+        (double, double) size = (window.Width, window.Height);
+        try
+        {
+            window.ApplySettings(window.Settings with { Look = SourcedTheme.BuiltIn("Cubicle") });
+            (window.Width, window.Height) = (MainWindow.SmallestWidth, 880);
+            Assert.True(window.Perform(AppActions.RestoreDefaultLayout), $"Restore Default Layout did not run: {Ui.Said(window)}");
+            window.DockHost.Show(ToolWindowIds.Debug);
+            Ui.Settle();
+            Panel tools = (Panel)view.Steps.Parent!;
+            ListBox frameList = view.GetVisualDescendants().OfType<TreeList>().Single(list => list.ItemsSource == debug.FrameRows);
+            Assert.True(tools.Children.All(c => c.Bounds.Y == 0) && !ShrinkingRow.HasGone(view.Steps.Children[1]) && view.Steps.GoneWhole.Count > 0
+                && view.Steps.Lister is { IsEffectivelyVisible: true, Bounds.Width: > 0 }
+                && frameList.Bounds.Height >= ListRow.Height && view.VariablesList.Bounds.Height >= DebugView.ValuesLeast * ListRow.Height,
+                $"In Cubicle's layout at {window.Bounds.Width} by {window.Bounds.Height} the Debug window's tools stand {(tools.Children.All(c => c.Bounds.Y == 0) ? "on one line" : "on two lines")}, "
+                + $"{view.Steps.GoneWhole.Count} of its steps behind More {(view.Steps.Lister?.IsEffectivelyVisible == true ? "shown" : "hidden")}, its frames {frameList.Bounds.Height} high "
+                + $"and its values {view.VariablesList.Bounds.Height} high, where the tools keep one line, Step Over shown and the rest behind More, and a frame and "
+                + $"{DebugView.ValuesLeast} values stand in sight");
+        }
+        finally
+        {
+            window.ApplySettings(before);
+            window.DockHost.Apply(own);
+            (window.Width, window.Height) = size;
+            Ui.Settle();
+        }
+        // A getter the serializer read and a lambda LINQ ran stand where Main called the library, or say its line is unknown (#2683).
+        bool framesRead = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64;
+        foreach ((string returned, int line) in new[] { ("Days returned 2", 18), ("returned 4", 17) })
+        {
+            Assert.True(window.Perform(AppActions.StepBack), $"Step Back did not run: {Ui.Said(window)}");
+            Ui.Settle();
+            DapStackFrame? stood = debug.SelectedFrame;
+            Assert.True(window.Debugger.MomentShown?.Said.Format.Contains(returned, StringComparison.Ordinal) == true
+                && (stood?.Line == line || !framesRead && stood is { Source: null } && stood.Name.EndsWith(DebuggerWords.FrameLineUnrecorded(string.Empty).English, StringComparison.Ordinal)),
+                $"Step Back showed {window.Debugger.MomentShown?.Said.Format} in {stood?.Name} at line {stood?.Line}, where {returned} stands at line {line}, the line of the "
+                + "program's own code that called the library");
+        }
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Ended, "the program to run to its end");
         window.Close();
@@ -1306,6 +1404,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
                 Assert.True(Thrown(editor) is (16, "InvalidOperationException (thrown, caught in lambda in top-level statements)")
                     && window.Debugger.Stop?.Exception == $"InvalidOperationException: {(recorded ? unread : "on a pool thread")}",
                     $"The first stop, {run}, was {Thrown(editor)?.ToString() ?? "none"} saying {window.Debugger.Stop?.Exception}, {Debugged(window)}, where the pool thread's catch takes what Asked threw at line 17");
+                // Started with recording off in Settings, Step Back greys saying so (#2687).
+                Assert.True(recorded || window.Actions.WhyNot(AppActions.StepBack, window.Actions.Context())?.Shown == Refusals.StartedUnrecorded.Shown,
+                    $"Step Back, {run} with recording off in Settings, greys saying {window.Actions.WhyNot(AppActions.StepBack, window.Actions.Context())?.Shown ?? "nothing"}, where it says Settings had recording off");
                 if (recorded)
                 {
                     Ui.WaitFor(() => Row(window, DapRows.Exception) is not null, "$exception's row at the stop");
@@ -1472,6 +1573,88 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         {
             window.ApplySettings(window.Settings with { RecordCalls = new AppSettings().RecordCalls });
             window.Close();
+        }
+    }
+
+    /// <summary>Loops calling none of the program's own code: one reading lines typed into the Debug console, one sleeping, one
+    /// at a game's pace (240 turns of 4 ms) beside one spinning, then one calling nothing, stopped in. The banner over the
+    /// values says where Step Back goes; it goes turn by turn through each sleep and line read, Step Into a turn going on to
+    /// the next; each paced turn is a moment, Console's own reading none, and the paced loop allocates what the spinning one
+    /// does.</summary>
+    private void Each_turn_of_loops_calling_none_of_the_programs_own_code_is_a_moment_and_a_stop_in_such_a_loop_says_where_step_back_goes()
+    {
+        Write("Program.cs", "SetUp();\nint total = 0;\nwhile (Console.ReadLine() is { } line && line != \"quit\")\n{\n    total += line.Length;\n}\n"
+            + "for (int turn = 1; turn <= 3; turn++)\n{\n    Thread.Sleep(turn);\n}\nlong paced = Paced(true), spun = Paced(false);\n"
+            + "for (int spin = 0; spin < 3; spin++)\n{\n    total += spin;\n}\nConsole.WriteLine($\"total {total} {paced} {spun}\");\n"
+            + "static void SetUp() => Console.WriteLine(\"set up\");\n"
+            + "static long Paced(bool sleeps)\n{\n    long before = GC.GetAllocatedBytesForCurrentThread();\n    for (int frame = 0; frame < 240; frame++)\n    {\n"
+            + "        if (sleeps) { Thread.Sleep(4); } else { Thread.SpinWait(400); }\n    }\n    return GC.GetAllocatedBytesForCurrentThread() - before;\n}\n");
+        MainWindow window = Open();
+        try
+        {
+            window.Debugger.Breakpoints.Toggle(Program, 13);
+            Assert.True(window.Settings.RecordCalls, "This window's settings record no calls, so the program debugged records nothing");
+            StartDebugging(window);
+            DebugModel debug = window.BottomPanel.Debug;
+            Passenger.App.ToolWindows.OutputView console = debug.Console;
+            Ui.WaitFor(() => console.Document.Snapshot.ToString().Contains("set up", StringComparison.Ordinal), "the program to set up and wait for a line");
+            foreach (string typed in new[] { "add 5", "sub 2", "quit" })
+            {
+                Ui.TypeToDebugged(window, typed);
+            }
+            WaitDebugging(window, () => window.Debugger.Session?.State == DebugState.Paused && debug.Frames.FirstOrDefault()?.Line == 14, "the stop in the loop calling nothing",
+                TimeSpan.FromMinutes(2));
+            DebugView view = window.DebugWindow;
+            DebugSession session = window.Debugger.Session!;
+            // Over the values, before a step: nothing of the person's recorded in this loop since it began, and where Step Back goes.
+            Ui.WaitFor(() => view.QuietWords is not null, () => $"the banner over the stop's values to say where Step Back goes, where it says nothing and the Timeline {view.TimelineWords}");
+            Assert.Matches(@"^No calls of yours in this loop since it began: Step Back goes to Paced\(false\), [\d.,]+ (ms|s) earlier$", view.QuietWords!);
+            TimelineResponse whole = Ui.Await(window.Debugger.TimelineAsync(session), "the stop's whole timeline");
+            string[] said = [.. whole.Moments.Select(m => m.Said.Format)];
+            Assert.True(said.Count(s => s == "Thread.Sleep(4)") == 240 && whole.Moments.Where(m => m.Said.Format == "Thread.Sleep(4)").All(m => m.Depth == 2)
+                && !said.Any(s => s.Contains("TextReader.ReadLine", StringComparison.Ordinal) || s.StartsWith("Thread.Sleep(0", StringComparison.Ordinal)),
+                $"The timeline holds {said.Count(s => s == "Thread.Sleep(4)")} of the paced loop's 240 sleeps among {string.Join(" | ", said.Distinct())}, where each is a "
+                + "moment inside Paced's call and Console's own reading of the lines no moment of its own");
+            Assert.True(Value(window, "paced") is { } paced && paced == Value(window, "spun"),
+                $"The paced loop allocated {Value(window, "paced")} bytes on its thread and the spinning one {Value(window, "spun")}, where the recorder allocates nothing in a loop's turns");
+
+            // Step Back goes turn by turn, each at the line calling it, a line read beside the call that returned it.
+            Stepped("Paced() returned", 11, "the spinning loop's call, its line before this loop");
+            Stepped("Paced() returned", 11, "the paced loop's call");
+            Assert.Null(view.QuietWords);
+            foreach (int turn in new[] { 3, 2, 1 })
+            {
+                Stepped($"Thread.Sleep({turn})", 9, $"the sleeping loop's turn {turn}");
+            }
+            foreach (string read in new[] { "quit", "sub 2", "add 5" })
+            {
+                Stepped($"Console.ReadLine() returned \"{read}\"", 3, $"the line \"{read}\" read");
+            }
+            Stepped("SetUp()", 1, "Main's line calling SetUp");
+            // Into a turn goes on to the next turn at its line, never into the library's own code.
+            Assert.True(window.Perform(AppActions.StepForward), $"Step Forward did not run: {Ui.Said(window)}");
+            Ui.WaitFor(() => window.Debugger.MomentShown?.Said.Format.EndsWith("\"add 5\"", StringComparison.Ordinal) == true, "Step Forward back to the first line read");
+            Stepped("Console.ReadLine() returned \"sub 2\"", 3, "the next line read, Step Into a turn going on", AppActions.StepInto);
+            window.Debugger.Breakpoints.Toggle(Program, 13);
+            Ui.Run(window, AppActions.Resume);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the program to end");
+            Assert.Contains("total 13 ", console.Document.Snapshot.ToString(), StringComparison.Ordinal);
+        }
+        finally
+        {
+            window.Perform(AppActions.Stop);
+            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
+            window.Close();
+        }
+
+        void Stepped(string said, int line, string what, string action = AppActions.StepBack)
+        {
+            (int?, int?) before = (window.Debugger.MomentShown?.Index, window.BottomPanel.Debug.SelectedFrame?.Line);
+            Assert.True(window.Perform(action), $"{action} did not run: {Ui.Said(window)}");
+            Ui.WaitFor(() => window.Debugger.MomentShown is { } now && (now.Index, window.BottomPanel.Debug.SelectedFrame?.Line) != before,
+                () => $"{action} to show {what}, where it {Ui.Said(window)}");
+            Assert.True(window.Debugger.MomentShown!.Said.Format.StartsWith(said, StringComparison.Ordinal) && window.BottomPanel.Debug.SelectedFrame?.Line == line,
+                $"{action} showed {window.Debugger.MomentShown.Said.Format} at line {window.BottomPanel.Debug.SelectedFrame?.Line}, where it shows {what}, {said} at line {line}");
         }
     }
 
@@ -1860,8 +2043,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         // Each row says what its point read at that turn, so the snapshots read as a log, none opened.
         Ui.Settle();
         string[] read = [.. debug.Snapshots.Select(taken => Ui.Row(view.SnapshotsList, taken).GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible)
-            .Select(t => t.Text).FirstOrDefault(t => t?.StartsWith("total * 10 = ", StringComparison.Ordinal) == true) ?? "nothing read")];
-        Assert.Equal(["total * 10 = 60", "total * 10 = 30", "total * 10 = 10"], read);
+            .Select(t => string.Concat(t.Inlines?.OfType<Avalonia.Controls.Documents.Run>().Select(r => r.Text) ?? [])).FirstOrDefault(t => t.StartsWith("total * 10: ", StringComparison.Ordinal)) ?? "nothing read")];
+        Assert.True(read.SequenceEqual(["total * 10: 60", "total * 10: 30", "total * 10: 10"]),
+            $"The snapshots' rows read [{string.Join(" | ", read)}], where each says its point's read as every value beside the code is said, name: value");
         Ui.Click(Ui.Row(view.SnapshotsList, debug.Snapshots[^1]));
         Ui.Press(window, "Enter");
         Assert.True((Value(window, "total * 10"), Value(window, "i"), Value(window, "total")) == ("10", "1", "1") && debug.Frames[0].Line == 5,
@@ -2274,19 +2458,29 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             Ui.Run(first, AppActions.ToggleBreakpoint);
 
             StartDebugging(first);
-            WaitDebugging(first, () => Pinned(first) is [(3, "total = 0")], "the pin read at the first stop");
-            Rect chip = editor.AnnotationBox(3, "total = 0") ?? throw new Xunit.Sdk.XunitException("The pin's chip was not drawn after line 4");
+            WaitDebugging(first, () => Pinned(first) is [(3, "total: 0")], "the pin read at the first stop");
+            // A read that fails says what went wrong where its value goes, as every value beside the code is said, its chip in the error colour.
+            string program = first.EditorArea.Active!.Path;
+            first.Debugger.Breakpoints.Pins.Pin(program, 2, "missing");
+            WaitDebugging(first, () => first.EditorArea.Active!.PinnedValues.Any(p => p.Line == 2 && p.Text.English.StartsWith("missing: ", StringComparison.Ordinal)),
+                "the pin of a name the stop has not to be read, and fail");
+            LineAnnotation failed = first.EditorArea.Active!.PinnedValues.Single(p => p.Line == 2);
+            Assert.True(failed.Look == LineAnnotationLook.ErrorChip && first.EditorArea.Active!.PinnedValues.Single(p => p.Line == 3).Look == LineAnnotationLook.Chip,
+                $"The failed pin reads \"{failed.Text.English}\" on a {failed.Look}, where its chip is told apart from a value read by the error colour alone");
+            first.Debugger.Breakpoints.Pins.Toggle(program, 2, "missing");
+            WaitDebugging(first, () => Pinned(first) is [(3, "total: 0")], "the failed pin taken away");
+            Rect chip = editor.AnnotationBox(3, "total: 0") ?? throw new Xunit.Sdk.XunitException("The pin's chip was not drawn after line 4");
             Ui.Hover(editor, chip.Center);
             Ui.WaitFor(() => first.Assist.HoverText?.Contains("Pinned to this line", StringComparison.Ordinal) == true, () => $"the pin's card, not \"{first.Assist.HoverText}\"");
-            Assert.StartsWith("total = 0", first.Assist.HoverText, StringComparison.Ordinal);
+            Assert.StartsWith("total: 0", first.Assist.HoverText, StringComparison.Ordinal);
             // Variables' row of the expression pinned to the stop's line unpins it, then pins it again.
             first.DebugWindow.VariablesList.SelectedItem = first.BottomPanel.Debug.Tree.Rows.First(r => r.Name == "total");
             Ui.ChooseFromMenu(first.DebugWindow.VariablesList, ActionTitles.UnpinFromLine.English);
             Assert.Empty(first.Debugger.Breakpoints.Pins.All);
             Ui.ChooseFromMenu(first.DebugWindow.VariablesList, ActionTitles.PinToLine.English);
-            WaitDebugging(first, () => Pinned(first) is [(3, "total = 0")], "the pin Variables put back");
+            WaitDebugging(first, () => Pinned(first) is [(3, "total: 0")], "the pin Variables put back");
             Ui.Run(first, AppActions.Resume);
-            WaitDebugging(first, () => Pinned(first) is [(3, "total = 1")], "the pin read again at the second stop");
+            WaitDebugging(first, () => Pinned(first) is [(3, "total: 1")], "the pin read again at the second stop");
             Ui.Run(first, AppActions.Stop);
             Ui.WaitFor(() => !first.Debugger.IsDebugging, "the session to end");
             Ui.WaitFor(() => Pinned(first) is [(3, "total")], () => $"the pin without the value read before, not {string.Join(" | ", Pinned(first))}");
@@ -3166,7 +3360,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
     /// <summary>F9 with the caret in a lambda written on its statement's line sets the lambda's own breakpoint beside the
     /// gutter's for the line, the lambda tinted, both carried down by a line typed above and named in the Breakpoints window,
     /// the lambda's by its column; the gutter's menu offers the line and the lambda and takes either away or sets it again.
-    /// The gutter's stops once at the statement, and the lambda's inside the lambda each time it runs.</summary>
+    /// The gutter's stops once at the statement, and the lambda's inside the lambda each time it runs; Toggle Snapshot Point
+    /// there sets the lambda's own too, which captures each run.</summary>
     private void A_breakpoint_set_in_a_lambda_on_its_statements_line_stops_inside_it_and_the_gutters_on_that_line_at_the_statement()
     {
         const string Counting = "int count = items.Count(i => i > 1);";
@@ -3219,6 +3414,22 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Run(window, AppActions.Resume);
         WaitDebugging(window, () => session.State == DebugState.Ended, "the program to run to its end, the lambda run three times");
         Assert.Contains("count 2", window.BottomPanel.Debug.Console.Document.Snapshot.ToString(), StringComparison.Ordinal);
+
+        // Toggle Snapshot Point in the lambda sets the lambda's own, as Toggle Breakpoint there does, the line's breakpoint kept.
+        editor.GoTo(new TextPosition(2, body + 2));
+        Ui.Run(window, AppActions.ToggleBreakpoint);
+        Assert.True(window.Perform(AppActions.ToggleSnapshotPoint), $"Toggle Snapshot Point did not run in the lambda: {Ui.Said(window)}");
+        Ui.Settle();
+        string[] set = [.. window.Debugger.Breakpoints.In(Program).Select(b => $"{b.Location}{(b.Snapshot is null ? string.Empty : " snapshot")}")];
+        Assert.True(set.SequenceEqual(["Program.cs:3", $"Program.cs:3:{body + 1} snapshot"]),
+            $"Toggle Snapshot Point in the lambda left [{string.Join(", ", set)}], where it sets the lambda's own snapshot point beside the line's breakpoint");
+        StartDebugging(window);
+        DebugSession captured = window.Debugger.Session!;
+        WaitDebugging(window, () => captured is { State: DebugState.Paused, Stops: 1 }, "the line's stop at the count again");
+        Ui.Run(window, AppActions.Resume);
+        WaitDebugging(window, () => captured.State == DebugState.Ended, "the program to run to its end, the lambda's snapshot point capturing each run");
+        Assert.True(window.BottomPanel.Debug.Snapshots.Count == 3,
+            $"The lambda's snapshot point took {window.BottomPanel.Debug.Snapshots.Count} snapshots, where the lambda ran three times");
         window.Close();
     }
 
@@ -4182,6 +4393,21 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
                 Assert.True(Row(breakpoints, type).GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == taken),
                     $"{type}'s row says {string.Join(" ", Row(breakpoints, type).GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text))}, where it should say it stops at exceptions {taken}");
             }
+            // In another language the folder's own exception breakpoint is named in it, in its row and over its properties.
+            UiLanguage japanese = UiLanguage.Of("ja", LanguageSetting.Carried)!;
+            UiLanguage.Put(japanese);
+            try
+            {
+                Ui.Click(Row(breakpoints, ExceptionBreakpoint.AnyException));
+                string named = DebuggingWords.AnyExceptionName.In(japanese);
+                string[] shown = [.. breakpoints.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.Text is { Length: > 0 }).Select(t => t.Text!)];
+                Assert.True(shown.Count(t => t == named) == 2 && !shown.Contains(ExceptionBreakpoint.AnyException),
+                    $"In Japanese the Breakpoints window read {string.Join(" | ", shown)}, where Any exception's row and the title over its properties say \"{named}\"");
+            }
+            finally
+            {
+                UiLanguage.Put(UiLanguage.English);
+            }
             Assert.False(first.Debugger.Breakpoints.BindingErrors.Enabled, "XAML Binding Errors was on in a folder that never turned it on");
             BindingErrorBreakpoint turnedOn = first.Debugger.Breakpoints.BindingErrors;
             first.Debugger.Breakpoints.Update(turnedOn, enabled: true, turnedOn.Suspend, "$bindingError.Path == \"Name\"", turnedOn.HitCondition, turnedOn.LogMessage);
@@ -5034,7 +5260,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         ComboBox threads = window.DebugWindow.GetVisualDescendants().OfType<ComboBox>().First(c => ReferenceEquals(c.ItemsSource, view.Threads));
         Ui.WaitFor(() => view.Threads.Count > 0 && view.StoppedThread == session.StoppedThread && threads.SelectedItem is DapThread, "the threads listed at the stop");
         string[] shown = [.. threads.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? string.Empty)];
-        Assert.True(view.Threads.All(t => t.Name != hook) && shown.Contains(DebuggerWords.MainThread.Shown)
+        Assert.True(view.Threads.All(t => t.Name != hook) && shown.Contains(ThreadWords.Main.Shown)
             && threads.GetVisualDescendants().OfType<RowIcon>().Any(i => i.DataKey == IconKeys.Pause && i.IsEffectivelyVisible),
             $"The threads list holds {string.Join(", ", view.Threads.Select(t => t.Name))} and shows [{string.Join(", ", shown)}] at the stop, where it leaves out {hook}, "
             + "names the main thread alone and marks it as the thread stopped on");

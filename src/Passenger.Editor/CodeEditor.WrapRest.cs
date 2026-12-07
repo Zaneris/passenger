@@ -206,7 +206,7 @@ public sealed partial class CodeEditor
             List<int> rows = [];
             WrapBuilder made = new(runLength: RunLength);
             Int128 room = Fixed(from.Width);
-            Int128 widest = Fixed(Math.Max(measure.Tab, measure.Widest)) + 1;
+            Int128 widest = Int128.Max(measure.TabWidest, Fixed(measure.Widest)) + 1;
             for (int k = 0; k < from.RunCount && !measure.Full; k++)
             {
                 (int first, WrapRun run) = from.RunAt(k);

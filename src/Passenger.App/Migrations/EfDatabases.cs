@@ -20,8 +20,6 @@ public sealed record EfRunDatabase(IReadOnlyDictionary<string, string> Environme
 /// Compose published (<see cref="ContainerPort.LinkOn"/>); an AppHost's reaches this machine already.</summary>
 public static class EfDatabases
 {
-    private const string Prefix = "ConnectionStrings__";
-
     /// <summary>The database a compose run gives a .NET service built from the startup project; null when the run has none
     /// of it, or none of its connection strings names a service of the run. One that cannot be given again as this machine
     /// reaches it is given as the run writes it, which where it is says.</summary>
@@ -48,7 +46,7 @@ public static class EfDatabases
         Dictionary<string, string> environment = new(StringComparer.Ordinal);
         Words? where = null;
         List<Words> kept = [];
-        foreach ((string name, string value) in app.Environment.Where(e => e.Key.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase)))
+        foreach ((string name, string value) in app.Environment.Where(e => ConfigurationKeys.ConnectionStringOf(e.Key) is not null))
         {
             if (await ReachAsync(run, model, value, endpoint, cancel) is not { } reached)
             {
@@ -148,7 +146,7 @@ public static class EfDatabases
         {
             foreach (AspireResourceRun resource in app.Services.Where(r => PathNames.Same(r.Project, startup.Path)))
             {
-                Dictionary<string, string> environment = resource.Plan.Environment.Where(e => e.Key.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase))
+                Dictionary<string, string> environment = resource.Plan.Environment.Where(e => ConfigurationKeys.ConnectionStringOf(e.Key) is not null)
                     .ToDictionary(e => e.Key, e => e.Value, StringComparer.Ordinal);
                 if (environment.Count > 0)
                 {

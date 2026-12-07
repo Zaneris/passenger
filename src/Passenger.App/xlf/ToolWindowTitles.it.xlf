@@ -84,7 +84,7 @@
       </trans-unit>
       <trans-unit id="Containers">
         <source>Containers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Contenitori</target>
+        <target state="translated" state-qualifier="leveraged-mt">Container</target>
         <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. The container engine's containers and images.</note>
       </trans-unit>
       <trans-unit id="Profiler">

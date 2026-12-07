@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.VisualTree;
 using Passenger.App.CSharp;
 using Passenger.App.Editors;
+using Passenger.App.Navigation;
 using Passenger.App.Workspace;
 using Passenger.App.State;
 using Passenger.App.WinForms;
@@ -101,8 +102,8 @@ public partial class MainWindow
         };
     }
 
-    /// <summary>The designs follow a session from now: its builds, its trust and what changes its files on disk. Those made
-    /// before it (a form opened as its folder opens) end, each one shown made again for it.</summary>
+    /// <summary>The designs follow a session from now: its builds and evaluations, its trust and what changes its files on
+    /// disk. Those made before it (a form opened as its folder opens) end, each one shown made again for it.</summary>
     private void BindDesigns(ProjectSession next)
     {
         foreach (OpenDocument document in designs.Keys.ToList())
@@ -116,7 +117,8 @@ public partial class MainWindow
                 IdeErrors.Observe(shown.Design.RestartAsync());
             }
         });
-        buildRun.BuildFinished += (_, _) => WhileBound(next, () => IdeErrors.Observe(DesignsBuiltAsync()));
+        buildRun.BuildFinished += (_, _) => WhileBound(next, () => IdeErrors.Observe(DesignsFollowBuildsAsync()));
+        next.ProjectsEvaluated += (_, _) => WhileBound(next, () => IdeErrors.Observe(DesignsFollowBuildsAsync()));
         Editors.FollowSidePanes();
         FollowDesigners();
     }
@@ -156,20 +158,60 @@ public partial class MainWindow
     }
 
     /// <summary>Reads which form a file is one of the files of off the window's thread, from the editor's texts where they
-    /// are open; where the last read asked finds it otherwise than it was, its group shows or leaves its design.</summary>
+    /// are open; where the last read asked finds it otherwise than it was, its group shows or leaves its design, as its
+    /// opening asked where it is still the file shown (<see cref="ShowFormAsOpened"/>).</summary>
     private async Task ReadFormAsync(OpenDocument document, FormRead known)
     {
         int asked = ++known.Asked;
         OpenTexts texts = Editors.Texts();
         string path = document.Path;
         FormFiles? read = await BackgroundWork.Run(() => FormFiles.Of(path, texts.Text));
-        if (asked != known.Asked || read == known.Files)
+        if (asked != known.Asked)
+        {
+            return;
+        }
+        OpenedAs? opened = known.Opened;
+        known.Opened = null;
+        if (read == known.Files)
         {
             return;
         }
         known.Files = read;
+        if (read is not null && opened is { } how && Editors.ActiveFile == document)
+        {
+            ShowFormView(read, document, how);
+        }
         Editors.FollowSidePanes();
         FollowDesigners();
+    }
+
+    /// <summary>A file just opened, where it is a form's, shows what its opening asks: its code where it was opened at a place
+    /// in it; opened whole, the form's own file its design on Windows while Settings opens forms in the designer, and its
+    /// designer file its code. A file not read yet as a form's is shown so once it is (<see cref="ReadFormAsync"/>).</summary>
+    private void ShowFormAsOpened(OpenDocument document, OpenedAs opened)
+    {
+        if (FormOf(document) is { } files)
+        {
+            ShowFormView(files, document, opened);
+        }
+        else if (formsOf.TryGetValue(document, out FormRead? reading))
+        {
+            reading.Opened = opened;
+        }
+    }
+
+    /// <summary>The form layout turned to show what an opening of one of a form's files asks, where it hides it: the design
+    /// and the code shown together stay so, as does any layout off Windows for a file opened whole.</summary>
+    private void ShowFormView(FormFiles files, OpenDocument document, OpenedAs opened)
+    {
+        PaneView? asked = opened == OpenedAs.AtPlace ? PaneView.Editor
+            : !OperatingSystem.IsWindows() ? null
+            : settings.OpenFormsInDesigner && PathNames.Same(document.Path, files.Code) ? PaneView.Preview : PaneView.Editor;
+        PaneLayout layout = Editors.FormLayout;
+        if (asked is { } view && layout.View != PaneView.Split && layout.View != view)
+        {
+            Editors.FormLayout = layout with { View = view };
+        }
     }
 
     /// <summary>A form's file's design, made as it is first asked for; null for any other file.</summary>
@@ -345,17 +387,13 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>The form's code shown at a handler's body, the design giving way to it as View Code does.</summary>
+    /// <summary>The form's code shown at a handler's body, the design giving way to it as to any place in the code.</summary>
     private void GoToHandler(FormFiles files, string method)
     {
         if (Editors.TextOf(files.Code) is not { } text || DesignerCode.MethodOf(text.ToString(), files.Class, method) is not { } declared)
         {
             Refuse(FormWords.DeclaresNoMethod(Words.Verbatim(Path.GetFileName(files.Code)), Words.Verbatim(method)));
             return;
-        }
-        if (Editors.FormLayout.View == PaneView.Preview)
-        {
-            Editors.FormLayout = Editors.FormLayout with { View = PaneView.Editor };
         }
         string written = text.ToString();
         int body = Passenger.Text.TextNavigation.NextLineStart(written, declared.Body);
@@ -652,18 +690,13 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>A build ended: each design whose project's build changed starts its designer again on it.</summary>
-    private async Task DesignsBuiltAsync()
+    /// <summary>A build ended or evaluations landed: each design whose project names another build than the one its designer
+    /// was started on starts it again on that one (a form opened before its project's evaluation landed, on the build it names).</summary>
+    private async Task DesignsFollowBuildsAsync()
     {
-        IReadOnlyList<ProjectModel> projects = session.Projects;
         foreach (ShownDesign shown in designs.Values.ToList())
         {
-            FormFiles files = shown.Design.Files;
-            string? newest = await BackgroundWork.Run(() => BuiltFor(projects, files));
-            if (shown.Design.Outdated(newest))
-            {
-                await shown.Design.RestartAsync();
-            }
+            await shown.Design.FollowBuildAsync();
         }
     }
 
@@ -720,12 +753,15 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>The form an open file was last read to be one of the files of, and how many reads were asked of it.</summary>
+    /// <summary>The form an open file was last read to be one of the files of, how many reads were asked of it, and how it was
+    /// opened while unread, which the next read shows it as.</summary>
     private sealed class FormRead
     {
         public FormFiles? Files { get; set; }
 
         public int Asked { get; set; }
+
+        public OpenedAs? Opened { get; set; }
     }
 
     /// <summary>A file's design while it lasts: the design, its pane, the pause typing waits for, and its handler of the files' changes.</summary>

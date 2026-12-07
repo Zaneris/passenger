@@ -200,6 +200,12 @@ public class VariablesCasesTests(ITestOutputHelper testOutputHelper)
         Assert.Equal("12.5 USD", Local("money").Value);
         Assert.Equal("12.5 \"USD\"", Local("quoted").Value);
         Assert.Equal("{3}", Local("braced").Value);
+        // A brace written twice says how a brace is written, in the person's language, the value still open to its members (#2744).
+        DapVariable doubled = Local("doubled");
+        Assert.True(doubled.ValueWords is { Key: nameof(DebuggerWords.DisplayBraceMisread) } said && said.Said.English == DebuggerWords.DisplayBraceMisread("{{").English
+            && doubled.Value == said.Said.English && doubled.VariablesReference > 0,
+            $"A [DebuggerDisplay] writing {{{{ shows '{doubled.Value}' ({(doubled.ValueWords is null ? "no words of the debugger's" : "the debugger's words")}), "
+            + "where it says in the person's language that \\{ writes a brace, and still opens to its members");
         // A fragment that fails says so in its own place; the rest still shows.
         Assert.StartsWith("Value=2 Bad=<error: The name 'NoSuchMember' does not exist", Local("missing").Value, StringComparison.Ordinal);
         Assert.Equal("head -> tail", Local("head").Value);

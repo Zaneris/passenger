@@ -3,7 +3,7 @@ using Passenger.Core;
 namespace Passenger.UnitTests.Core;
 
 /// <summary>What an app's environment variables say of it, as ASP.NET Core reads them: the environment it runs in,
-/// ASPNETCORE_ENVIRONMENT before DOTNET_ENVIRONMENT, and whether Kestrel serves HTTPS.</summary>
+/// ASPNETCORE_ENVIRONMENT before DOTNET_ENVIRONMENT, a run's own before Passenger's, and whether Kestrel serves HTTPS.</summary>
 public class AppVariablesTests
 {
     [Fact]
@@ -21,7 +21,22 @@ public class AppVariablesTests
             (null, "8081", true),
             (null, "", false),
         ], row => An_app_serves_HTTPS_where_Kestrel_is_told_an_https_address_or_an_HTTPS_port(row.Item1, row.Item2, row.Item3))),
+        ("a run runs in its own environment else Passenger's else the program's default", () => Cases.Each<(string?, string?, string, RunEnvironmentFrom)>(
+        [
+            ("Staging", "Testing", "Staging", RunEnvironmentFrom.Run),
+            (null, "Testing", "Testing", RunEnvironmentFrom.Passenger),
+            (" ", null, "Production", RunEnvironmentFrom.Default),
+        ], row => A_run_runs_in_its_own_environment_else_Passengers_else_the_programs_default(row.Item1, row.Item2, row.Item3, row.Item4))),
         ("https addresses are served as http on the same ports", Https_addresses_are_served_as_http_on_the_same_ports));
+
+    private void A_run_runs_in_its_own_environment_else_Passengers_else_the_programs_default(string? run, string? passengers, string runsIn, RunEnvironmentFrom from)
+    {
+        Dictionary<string, string> own = run is null ? [] : new() { [AspNetCoreVariables.AspNetCoreEnvironment] = run };
+        Dictionary<string, string> given = passengers is null ? [] : new() { [AspNetCoreVariables.DotnetEnvironment] = passengers };
+        (string Name, RunEnvironmentFrom From) read = AspNetCoreVariables.RunEnvironment(own.GetValueOrDefault, "Production", given.GetValueOrDefault);
+        Assert.True(read == (runsIn, from), $"A run naming {run ?? "no environment"} under a Passenger given {passengers ?? "none"} was read as running in {read.Name} "
+            + $"(from {read.From}), not {runsIn}, so DB Deck, Migrations and the configuration warnings would read another environment's settings than it does");
+    }
 
     private void The_environment_is_ASPNETCORE_ENVIRONMENTs_before_DOTNET_ENVIRONMENTs(string? aspNetCore, string? dotnet, string runsIn)
     {

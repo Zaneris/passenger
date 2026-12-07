@@ -301,7 +301,7 @@ public partial class MainWindow
             }
             foreach (LiveCommand command in request.Commands)
             {
-                said.Append("\n  ").Append(string.Join(' ', command.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)))
+                said.Append("\n  ").Append(SqlConsole.Line(command.Text))
                     .Append($" ({Numbers.Said(command.Milliseconds, 1)} ms")
                     .Append(command.Rows is { } rows and >= 0 ? $", {Numbers.Said(rows)} rows changed" : command.Reads is { } reads ? $", {Numbers.Said(reads)} reads" : string.Empty)
                     .Append(command.Parameters is { Length: > 0 } parameters ? $", {parameters}" : string.Empty)
@@ -410,7 +410,7 @@ public partial class MainWindow
         OpenSql($"command-{(command.Id.Length > 0 ? command.Id : Guid.NewGuid().ToString("N"))}",
             command.Parameters is { Length: > 0 } parameters ? $"-- {parameters}\n{command.Text}" : command.Text, WindowWords.TheCommand);
 
-    /// <summary>A command's text, its parameters as a comment over it, in a SQL console of DB Deck's connection
+    /// <summary>A command's text, its parameters as a comment over it, in a query console of DB Deck's connection
     /// to the database it ran on: the one reaching it, else a SQLite file's own, listed beside those found. Its work is held
     /// from its first moment, through finding the connections, and tells what it came to.</summary>
     private async Task CommandIntoConsoleAsync(RequestsView.CommandRow chosen)
@@ -452,7 +452,7 @@ public partial class MainWindow
             }
             LiveCommand command = chosen.Command;
             await IntoConsoleAsync(reaching!, told.Name.Length > 0 ? told.Name : reaching!.Database,
-                (command.Parameters is { Length: > 0 } parameters ? $"-- {parameters}\n" : string.Empty) + command.Text.TrimEnd() + (command.Text.TrimEnd().EndsWith(';') ? "\n" : ";\n"));
+                (command.Parameters is { Length: > 0 } parameters ? $"-- {parameters}\n" : string.Empty) + SqlConsole.Ended(command.Text));
             work.Tell(true, WindowWords.OpenedCommandConsole(named));
         }
     }
@@ -463,20 +463,6 @@ public partial class MainWindow
         OpenSql($"query-{FileNames.Hash(sql, 16)}", sql, WindowWords.TheQuerySql);
 
     /// <summary>SQL opened whole in a read-only tab, from a copy under the state's cache (<see cref="RequestLog.IsCommandCopy"/>).</summary>
-    private void OpenSql(string name, string text, Words what)
-    {
-        string folder = State.StateStore.CacheIn(StateFolder, RequestLog.CommandCopies);
-        string path = Path.Combine(folder, $"{name}.sql");
-        try
-        {
-            Directory.CreateDirectory(folder);
-            AtomicFile.Write(path, Encoding.UTF8.GetBytes(text));
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            status.Text = WindowWords.NotOpened(what, RefusedException.Of(error));
-            return;
-        }
-        OpenFile(path);
-    }
+    private void OpenSql(string name, string text, Words what) =>
+        IdeErrors.Observe(OpenSqlCopyAsync(Path.Combine(State.StateStore.CacheIn(StateFolder, RequestLog.CommandCopies), $"{name}.sql"), text, what));
 }

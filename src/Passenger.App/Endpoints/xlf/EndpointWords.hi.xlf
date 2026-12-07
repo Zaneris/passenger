@@ -417,6 +417,21 @@
         <target state="translated" state-qualifier="leveraged-mt">नहीं भेजा गया: यह जो पढ़ता है उसे {host} को जाने की अनुमति नहीं मिली</target>
         <note>Why a request was not sent: the person did not allow it.</note>
       </trans-unit>
+      <trans-unit id="RunAndSend">
+        <source>Run {configuration} and Send</source>
+        <target state="translated" state-qualifier="leveraged-mt">{configuration} चलाएँ और भेजें</target>
+        <note>The link over a request's failed answer where the app it goes to is not running: runs the app's run configuration, then sends the request once the app answers.</note>
+      </trans-unit>
+      <trans-unit id="WaitingToSend">
+        <source>Waiting for {app} to answer at {address} before sending…</source>
+        <target state="translated" state-qualifier="leveraged-mt">भेजने से पहले {app} के {address} पर उत्तर देने की प्रतीक्षा की जा रही है…</target>
+        <note>The status bar while an app just run is waited for before a request is sent to it: {app} is its project's name.</note>
+      </trans-unit>
+      <trans-unit id="NotAnsweredToSend">
+        <source>{app} did not answer at {address} within {limit}, so nothing was sent</source>
+        <target state="translated" state-qualifier="leveraged-mt">{app} ने {limit} के भीतर {address} पर उत्तर नहीं दिया, इसलिए कुछ नहीं भेजा गया</target>
+        <note>The status bar where an app run to take a request never answered within the while given: {app} is its project's name.</note>
+      </trans-unit>
       <trans-unit id="TestFailed">
         <source>{request} failed: {error}</source>
         <target state="translated" state-qualifier="leveraged-mt">{request} विफल: {error}</target>
@@ -568,8 +583,8 @@
         <note>A command's row menu item opening its text in an editor.</note>
       </trans-unit>
       <trans-unit id="OpenInSqlConsole">
-        <source>Open in SQL Console</source>
-        <target state="translated" state-qualifier="leveraged-mt">SQL कंसोल में खोलें</target>
+        <source>Open in Query Console</source>
+        <target state="translated" state-qualifier="leveraged-mt">क्वेरी कंसोल में खोलें</target>
         <note>A command's row menu item.</note>
       </trans-unit>
       <trans-unit id="NoRequestsYet">

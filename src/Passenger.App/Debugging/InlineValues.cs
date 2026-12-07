@@ -15,10 +15,8 @@ namespace Passenger.App.Debugging;
 /// will take there as the debugger reads it ahead, after an arrow. A name that is a member of something else (the
 /// <c>count</c> of <c>list.count</c>) is not the local's, nor is one outside the method, a lambda's or a local function's
 /// own body where it stopped in one (<see cref="MethodBounds"/>).</summary>
-public static class InlineValues
+public static partial class InlineValues
 {
-    /// <summary>The longest value shown in full; a longer one is cut.</summary>
-    private const int Longest = 60;
 
     /// <summary>The values to show from the file's syntax at a stop's place (the editor's line and column, from zero), by
     /// the editor's lines, those a step changed (<paramref name="changed"/>, by name) marked so. On the stop's line each
@@ -73,11 +71,11 @@ public static class InlineValues
                 LineAnnotationLook look = now && changed?.Contains(name) == true ? LineAnnotationLook.Changed : LineAnnotationLook.Muted;
                 if (stopped && ahead.TryGetValue(name, out string? taken))
                 {
-                    shown.Add(new LineAnnotation(onLine, now ? $"{name}: {Cut(value!)} → {Cut(taken)}" : $"{name} → {Cut(taken)}", look));
+                    shown.Add(new LineAnnotation(onLine, now ? $"{Said(name, value!)} → {Cut(taken)}" : $"{name} → {Cut(taken)}", look));
                 }
                 else if (now)
                 {
-                    shown.Add(new LineAnnotation(onLine, $"{name}: {Cut(value!)}", look));
+                    shown.Add(new LineAnnotation(onLine, Said(name, value!), look));
                 }
             }
         }
@@ -108,7 +106,4 @@ public static class InlineValues
         },
         _ => false,
     };
-
-    /// <summary>A value as it is shown after a line, cut past <see cref="Longest"/>.</summary>
-    public static string Cut(string value) => TextCuts.To(value, Longest);
 }

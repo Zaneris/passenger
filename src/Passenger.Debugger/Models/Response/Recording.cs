@@ -19,6 +19,10 @@ public sealed record RecordedMoment(int Index, MomentKind Kind, int ThreadId, Mo
 {
     /// <summary>For a call or its return, the line of its caller's frame the call was made at; null where no caller was kept.</summary>
     public int? CalledAt { get; init; }
+
+    /// <summary>For an exception a catch took thrown again (its throw;), the number of the moment it was first thrown at; null
+    /// for any other moment.</summary>
+    public int? FirstThrown { get; init; }
 }
 
 /// <summary>When a moment was: by the wall clock; on the program's own clock, the time it ran from its recorder's load, the

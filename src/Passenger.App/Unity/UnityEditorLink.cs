@@ -30,7 +30,7 @@ internal sealed class UnityEditorLink() : EditorLink<UnityEditorPeer>(ListingFol
 
     /// <summary>The editor on <paramref name="project"/> as it links again after this moment's link
     /// (<paramref name="before"/>) went with its code, once <paramref name="ready"/> takes it; null where none does within
-    /// <paramref name="limit"/> or the wait is stopped.</summary>
+    /// <paramref name="limit"/>, made as much longer as the machine's waits are, or the wait is stopped.</summary>
     public async Task<UnityEditorPeer?> RelinkedAsync(string project, UnityEditorPeer before, Func<UnityEditorPeer, bool> ready, TimeSpan limit, CancellationToken stop)
     {
         TaskCompletionSource<UnityEditorPeer?> linked = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -45,7 +45,7 @@ internal sealed class UnityEditorLink() : EditorLink<UnityEditorPeer>(ListingFol
         try
         {
             Look(null, EventArgs.Empty);
-            return await linked.Task.WaitAsync(limit, stop);
+            return await linked.Task.WaitAsync(Waits.Of(limit), stop);
         }
         catch (Exception unlinked) when (unlinked is TimeoutException or OperationCanceledException)
         {

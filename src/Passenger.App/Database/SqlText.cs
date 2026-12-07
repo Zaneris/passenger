@@ -71,9 +71,9 @@ public static class SqlText
                 depth++;
             }
             int start = i++;
-            if (char.IsLetter(c) || c == '_')
+            if (SqlNames.Starts(c))
             {
-                while (i < sql.Length && (char.IsLetterOrDigit(sql[i]) || sql[i] is '_' or '$'))
+                while (i < sql.Length && SqlNames.Continues(sql[i]))
                 {
                     i++;
                 }

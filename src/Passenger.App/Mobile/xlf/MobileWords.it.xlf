@@ -179,17 +179,17 @@
       </trans-unit>
       <trans-unit id="FrameworksElsewhere">
         <source>{first, select, yes {Its} other {its}} frameworks {frameworks} are set outside the project's own properties: set {moved} there</source>
-        <target state="translated" state-qualifier="leveraged-mt">{first, select, yes {I suoi} other {i suoi}} framework {frameworks} sono impostati fuori dalle proprietà del progetto: impostare {moved} lì</target>
+        <target state="translated" state-qualifier="leveraged-mt">{first, select, yes {I suoi} other {i suoi}} framework {frameworks} sono impostati fuori dalle proprietà del progetto: imposta {moved} lì</target>
         <note>What is left to the person of a mobile project's edit; {first} is yes where it begins the sentence.</note>
       </trans-unit>
       <trans-unit id="MinimumElsewhere">
         <source>{first, select, yes {Its} other {its}} {platform} {property} {version} is set outside the project's own properties: set {least} there</source>
-        <target state="translated" state-qualifier="leveraged-mt">{first, select, yes {Il suo} other {il suo}} {property} {version} di {platform} è impostato fuori dalle proprietà del progetto: impostare {least} lì</target>
+        <target state="translated" state-qualifier="leveraged-mt">{first, select, yes {Il suo} other {il suo}} {property} {version} di {platform} è impostato fuori dalle proprietà del progetto: imposta {least} lì</target>
         <note>What is left to the person of a mobile head's edit; {first} is yes where it begins the sentence.</note>
       </trans-unit>
       <trans-unit id="KeptWhole">
         <source>{name}'s Mac Catalyst Debug build keeps .NET's own assemblies whole ({setting}): delete its obj and bin folders before its next build, which fails on what a trimmed one left there</source>
-        <target state="translated" state-qualifier="leveraged-mt">La build Debug Mac Catalyst di {name} mantiene interi gli assembly di .NET stesso ({setting}): eliminarne le cartelle obj e bin prima della prossima build, che non riesce con ciò che vi ha lasciato una ridotta</target>
+        <target state="translated" state-qualifier="leveraged-mt">La build Debug Mac Catalyst di {name} mantiene interi gli assembly di .NET stesso ({setting}): eliminane le cartelle obj e bin prima della prossima build, che non riesce con ciò che vi ha lasciato una ridotta</target>
         <note>What Keep .NET's Assemblies Whole in Debug did, and what to do before the next build.</note>
       </trans-unit>
       <trans-unit id="IntoOwn">
@@ -259,7 +259,7 @@
       </trans-unit>
       <trans-unit id="SetsLinkItself">
         <source>{name} sets {property} itself: set None there for its Mac Catalyst head's Debug build</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} imposta {property} da sé: impostare None lì per la build Debug della sua destinazione Mac Catalyst</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} imposta {property} da sé: imposta None lì per la build Debug della sua destinazione Mac Catalyst</target>
         <note>Why Keep .NET's Assemblies Whole in Debug changed nothing: the project sets MtouchLink (the property) itself.</note>
       </trans-unit>
       <trans-unit id="DebugBuildLeft">
@@ -279,7 +279,7 @@
       </trans-unit>
       <trans-unit id="InstallWorkloadsTitle">
         <source>Install the .NET {count, plural, one {workload} other {workloads}} {names}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Installare {count, plural, one {il carico di lavoro} other {i carichi di lavoro}} .NET {names}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi installare {count, plural, one {il carico di lavoro} other {i carichi di lavoro}} .NET {names}?</target>
         <note>The title of Install Workloads' question.</note>
       </trans-unit>
       <trans-unit id="InstallWorkloadsAsked">
@@ -309,7 +309,7 @@
       </trans-unit>
       <trans-unit id="WorkloadsNoRoom">
         <source>The .NET {count, plural, one {workload} other {workloads}} {names} could not be installed: its downloads found no room left in {folder}. Make room there and install again</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Impossibile installare il carico di lavoro .NET {names}} other {Impossibile installare i carichi di lavoro .NET {names}}}: i download non hanno trovato spazio libero in {folder}. Liberare spazio lì e installare di nuovo</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Impossibile installare il carico di lavoro .NET {names}} other {Impossibile installare i carichi di lavoro .NET {names}}}: i download non hanno trovato spazio libero in {folder}. Libera spazio lì e installa di nuovo</target>
         <note>What Install Workloads came to when the downloads' folder filled.</note>
       </trans-unit>
       <trans-unit id="WorkloadsNotInstalledWhy">
@@ -359,12 +359,12 @@
       </trans-unit>
       <trans-unit id="AndroidInstallAsked">
         <source>Passenger runs the .NET android workload's installer (InstallAndroidDependencies) on {project}, which downloads {what} and installs the Android SDK's part into {sdk}, for you alone. Installing them means you accept {licences}, Google's {count, plural, one {license} other {licenses}} of the Android SDK, below.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger esegue il programma di installazione del carico di lavoro android di .NET (InstallAndroidDependencies) su {project}, che scarica {what} e installa la parte dell’SDK Android in {sdk}, solo per te. Installarli significa accettare {licences}, {count, plural, one {la licenza} other {le licenze}} di Google dell’SDK Android, riportate qui sotto.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger esegue il programma di installazione del carico di lavoro android di .NET (InstallAndroidDependencies) su {project}, che scarica {what} e installa la parte dell’SDK Android in {sdk}, solo per te. Installali significa accettare {licences}, {count, plural, one {la licenza} other {le licenze}} di Google dell’SDK Android, riportate qui sotto.</target>
         <note>Install Android SDK and Java's question, the licences shown under it.</note>
       </trans-unit>
       <trans-unit id="AndroidInstallWithJdkAsked">
         <source>Passenger runs the .NET android workload's installer (InstallAndroidDependencies) on {project}, which downloads {what} and installs the Android SDK's part into {sdk} and the JDK into {jdk}, for you alone. Installing them means you accept {licences}, Google's {count, plural, one {license} other {licenses}} of the Android SDK, below.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger esegue il programma di installazione del carico di lavoro android di .NET (InstallAndroidDependencies) su {project}, che scarica {what} e installa la parte dell’SDK Android in {sdk} e il JDK in {jdk}, solo per te. Installarli significa accettare {licences}, {count, plural, one {la licenza} other {le licenze}} di Google dell’SDK Android, riportate qui sotto.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger esegue il programma di installazione del carico di lavoro android di .NET (InstallAndroidDependencies) su {project}, che scarica {what} e installa la parte dell’SDK Android in {sdk} e il JDK in {jdk}, solo per te. Installali significa accettare {licences}, {count, plural, one {la licenza} other {le licenze}} di Google dell’SDK Android, riportate qui sotto.</target>
         <note>Install Android SDK and Java's question where it installs a JDK too, the licences shown under it.</note>
       </trans-unit>
       <trans-unit id="AskingToAcceptLicences">
@@ -374,7 +374,7 @@
       </trans-unit>
       <trans-unit id="AcceptLicencesTitle">
         <source>Accept the Android SDK's Licenses?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Accettare le licenze dell’SDK Android?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi accettare le licenze dell’SDK Android?</target>
         <note>The title of Install Android SDK and Java's question.</note>
       </trans-unit>
       <trans-unit id="LicencesDeclined">

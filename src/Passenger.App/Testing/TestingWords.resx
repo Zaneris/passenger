@@ -288,6 +288,10 @@
     <value>Testing continuously: {tally}</value>
     <comment>What a continuous testing round came to: {tally} is a run's tally, as Tests passed: 5, failed: 1 of 6 in 339 ms.</comment>
   </data>
+  <data name="BuildRunning" xml:space="preserve">
+    <value>a build is running</value>
+    <comment>Why continuous testing waits, said after "Continuous testing waits:".</comment>
+  </data>
   <data name="TestsRunning" xml:space="preserve">
     <value>the tests are running</value>
     <comment>Why continuous testing waits, said after "Continuous testing waits:".</comment>
@@ -731,7 +735,7 @@
     <comment>The Build console after a run with coverage: a coverage report left out, {file} its name, {why} the system's or the JSON reader's words.</comment>
   </data>
   <data name="UnityTestsUnrun" xml:space="preserve">
-    <value>Unity's tests run in the Unity Editor, which no window here links to</value>
+    <value>Unity's tests run in the Unity Editor, which no window here is connected to</value>
     <comment>Why a run of a Unity project's tests ran nothing where no Passenger window can reach a Unity Editor (a test run of its own).</comment>
   </data>
   <data name="CodeNotInstrumented" xml:space="preserve">

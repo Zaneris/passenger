@@ -588,8 +588,8 @@ Godot 的无界面编辑器
         <note>The Step Library, in a folder holding no project that takes Reqnroll's or SpecFlow's packages.</note>
       </trans-unit>
       <trans-unit id="NoInspectedApp">
-        <source>The open folder holds no Avalonia, WPF, Windows Forms, .NET MAUI or Godot app, and no app is inspected</source>
-        <target state="translated" state-qualifier="leveraged-mt">打开的文件夹中没有 Avalonia、WPF、Windows Forms、.NET MAUI 或 Godot 应用，也没有正在检查的应用</target>
+        <source>The open folder holds no Avalonia, WPF, WinUI, Windows Forms, .NET MAUI or Godot app, and no app is inspected</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开的文件夹中没有 Avalonia、WPF、WinUI、Windows Forms、.NET MAUI 或 Godot 应用，也没有正在检查的应用</target>
         <note>Live Visual Tree, in a folder holding no app Passenger's inspector looks into, with none inspected now.</note>
       </trans-unit>
       <trans-unit id="InspectorGone">
@@ -638,9 +638,9 @@ Godot 的无界面编辑器
         <note>A Unity action asked while no running Unity editor has the folder's project open: {project} the project's name.</note>
       </trans-unit>
       <trans-unit id="UnityEditorSilent">
-        <source>The Unity Editor on {project} is not linked to this window: install Passenger's Unity package in the project (Tools), or let its External Script Editor be Visual Studio Code or Visual Studio, whose package's messages Passenger also sends</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} 上的 Unity 编辑器未关联到此窗口：请在项目中安装 Passenger 的 Unity 包（工具），或将其 External Script Editor 设为 Visual Studio Code 或 Visual Studio，Passenger 也会发送它们的包所用的消息</target>
-        <note>A Unity action whose editor neither linked through Passenger's package nor answered the Visual Studio Editor package's message; Tools is Passenger's menu, External Script Editor Unity's setting.</note>
+        <source>The Unity Editor on {project} is not connected to this window: install Passenger's Unity package in the project (Tools), or let its External Script Editor be Visual Studio Code or Visual Studio, whose package's messages Passenger also sends</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 上的 Unity 编辑器未连接到此窗口：请在项目中安装 Passenger 的 Unity 包（工具），或将其 External Script Editor 设为 Visual Studio Code 或 Visual Studio，Passenger 也会发送它们的包所用的消息</target>
+        <note>A Unity action whose editor neither connected through Passenger's package nor answered the Visual Studio Editor package's message; Tools is Passenger's menu, External Script Editor Unity's setting.</note>
       </trans-unit>
       <trans-unit id="UnityStepNeedsPackage">
         <source>The Unity Editor on {project} plays through the Visual Studio Editor package's messages, which run no single frame: install Passenger's Unity package in the project (Tools) to step its Play mode</source>
@@ -1865,12 +1865,32 @@ Godot 的无界面编辑器
       <trans-unit id="CoverageDebugged">
         <source>Coverage is not measured while debugging: a debugged test host runs its code as built, for breakpoints and Hot Reload</source>
         <target state="translated" state-qualifier="leveraged-mt">调试时不测量覆盖率：被调试的测试主机按生成的原样运行其代码，以支持断点和热重载</target>
-        <note>tests_run asked to debug and measure coverage at once.</note>
+        <note>tests_run asked to debug and measure coverage at once; and, where a run with coverage debugs its tests, why they are not measured, in the Coverage window's summary.</note>
       </trans-unit>
       <trans-unit id="CoverageOnDevice">
         <source>A device test project's tests run in its app, where coverage is not measured</source>
         <target state="translated" state-qualifier="leveraged-mt">设备测试项目的测试在其应用中运行，在那里不测量覆盖率</target>
         <note>A run with coverage of a device test project's tests, which its app runs on a device, emulator or simulator.</note>
+      </trans-unit>
+      <trans-unit id="CoverageInGame">
+        <source>GoDotTest's tests run inside the game, whose code Godot's own .NET host loads where Coverlet cannot measure it</source>
+        <target state="translated" state-qualifier="leveraged-mt">GoDotTest 的测试在游戏内运行，其代码由 Godot 自己的 .NET 主机加载，Coverlet 无法在那里测量</target>
+        <note>A run with coverage of a Godot game's GoDotTest tests, which the game runs itself. GoDotTest, Godot and Coverlet are names, as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="CoverageInGodot">
+        <source>GdUnit4's tests run in Godot, where coverage is not measured</source>
+        <target state="translated" state-qualifier="leveraged-mt">GdUnit4 的测试在 Godot 中运行，在那里不测量覆盖率</target>
+        <note>A run with coverage of a Godot game's GdUnit4 tests, which run in Godot. GdUnit4 and Godot are names, as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="CoverageOfGdScript">
+        <source>GUT's tests run GDScript, which coverage does not measure</source>
+        <target state="translated" state-qualifier="leveraged-mt">GUT 的测试运行 GDScript，不测量其覆盖率</target>
+        <note>A run with coverage of a Godot project's GUT tests, written in GDScript. GUT and GDScript are names, as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="CoverageInUnity">
+        <source>Unity's tests run in the Unity Editor, which coverage does not reach</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity 的测试在 Unity 编辑器中运行，覆盖率无法到达那里</target>
+        <note>A run with coverage of a Unity project's tests, which the Unity Editor runs. Unity is a name, as written in every language.</note>
       </trans-unit>
       <trans-unit id="FrameUnplaced">
         <source>The frame has no source file the debugger knows</source>
@@ -1971,6 +1991,11 @@ Godot 的无界面编辑器
         <source>This run started with recording off in Settings, so it records nothing: Restart to Record starts it again, recording</source>
         <target state="translated" state-qualifier="leveraged-mt">此次运行启动时“设置”中的记录处于关闭状态，因此不会记录任何内容：“重新启动以记录”会重新启动它并进行记录</target>
         <note>Why a run records nothing where Settings (Debugger | Record calls) was off as it started (the recorder loads only as a program starts); Restart to Record is the action's title.</note>
+      </trans-unit>
+      <trans-unit id="StartedUnrecordedAsked">
+        <source>The agent that started this run asked for no recording, so it records nothing: Restart to Record starts it again, recording</source>
+        <target state="translated" state-qualifier="leveraged-mt">启动此次运行的代理要求不记录，因此不会记录任何内容：“重新启动以记录”会重新启动它并进行记录</target>
+        <note>Why a run records nothing where the AI agent that started it, through Passenger's MCP server, asked for no recording, whatever Settings (Debugger | Record calls) says (the recorder loads only as a program starts); Restart to Record is the action's title.</note>
       </trans-unit>
       <trans-unit id="RecordsAlready">
         <source>This run records its calls already</source>
@@ -2697,6 +2722,16 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">Git 无法带上它们：{to} 也更改了 {files}，签出它会覆盖这些文件</target>
         <note>A checkout's question of uncommitted changes, where git refuses to carry them, naming the files it would write over.</note>
       </trans-unit>
+      <trans-unit id="UncommittedInTheWay">
+        <source>Your uncommitted changes to {files} are in the way of {what}: commit, stash or discard them first</source>
+        <target state="translated" state-qualifier="leveraged-mt">你对 {files} 的未提交更改妨碍了{what}：请先提交、储藏或放弃它们</target>
+        <note>Why a checkout, a cherry-pick, a revert or a merge nobody could be asked of was not made: git would write over the files named. {what} is the operation, as a clause (the cherry-pick of a1b2c3d).</note>
+      </trans-unit>
+      <trans-unit id="UncommittedInTheWaySaying">
+        <source>Your uncommitted changes are in the way of {what}: {said}</source>
+        <target state="translated" state-qualifier="leveraged-mt">你的未提交更改妨碍了{what}：{said}</target>
+        <note>Why a checkout, a cherry-pick, a revert or a merge nobody could be asked of was not made, in git's own words where it named no file. {what} is the operation, as a clause (the cherry-pick of a1b2c3d).</note>
+      </trans-unit>
       <trans-unit id="TwoFilesAndMore">
         <source>{first}, {second} and {more, plural, one {# more file} other {# more files}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{first}、{second} 和另外 {more, plural, other {# 个文件}}</target>
@@ -2843,9 +2878,9 @@ Godot 的无界面编辑器
         <note>Profile asked of a configuration that plays a Unity project in the Unity Editor: {configuration} its name; Attach Profiler is Passenger's action.</note>
       </trans-unit>
       <trans-unit id="UnityEditorBuildsUnlinked">
-        <source>The Unity Editor open on {project} is not linked to this window, so it cannot build the player, and Unity lets no second editor open the project: install Passenger's Unity package in it (Tools), or close the editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">在 {project} 上打开的 Unity 编辑器未关联到此窗口，因此无法生成 Player，而 Unity 不允许第二个编辑器打开该项目：请在项目中安装 Passenger 的 Unity 包（工具），或关闭该编辑器</target>
-        <note>Why a Unity player configuration did not start: an editor has the project open without Passenger's package linked; Tools is Passenger's menu. {project} the Unity project's name.</note>
+        <source>The Unity Editor open on {project} is not connected to this window, so it cannot build the player, and Unity lets no second editor open the project: install Passenger's Unity package in it (Tools), or close the editor</source>
+        <target state="translated" state-qualifier="leveraged-mt">在 {project} 上打开的 Unity 编辑器未连接到此窗口，因此无法生成 Player，而 Unity 不允许第二个编辑器打开该项目：请在项目中安装 Passenger 的 Unity 包（工具），或关闭该编辑器</target>
+        <note>Why a Unity player configuration did not start: an editor has the project open without Passenger's package connected; Tools is Passenger's menu. {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="UnityPackageBuildsPlayer">
         <source>Passenger's Unity package builds {project}'s player, and the project lacks it: install it (Tools, Install Passenger's Unity Package…)</source>
@@ -2863,13 +2898,13 @@ Godot 的无界面编辑器
         <note>Why the Run window could not show what an engine's editor says (the Unity Editor's console): a program Run started still runs there.</note>
       </trans-unit>
       <trans-unit id="NoUnityEditorLog">
-        <source>No Unity Editor on {project} is linked to this window through Passenger's package, and the editor's log file is not there: install Passenger's Unity package in the project (Tools)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} 上没有通过 Passenger 的包关联到此窗口的 Unity 编辑器，且编辑器的日志文件不存在：请在项目中安装 Passenger 的 Unity 包（工具）</target>
+        <source>No Unity Editor on {project} is connected to this window through Passenger's package, and the editor's log file is not there: install Passenger's Unity package in the project (Tools)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 上没有通过 Passenger 的包连接到此窗口的 Unity 编辑器，且编辑器的日志文件不存在：请在项目中安装 Passenger 的 Unity 包（工具）</target>
         <note>Why Show Unity Editor Console found nothing to show: {project} the Unity project's name; Tools is Passenger's menu.</note>
       </trans-unit>
       <trans-unit id="UnityTestsNeedLinkedEditor">
-        <source>{project}'s tests run in the Unity Editor open on it, and none is linked to this window: open the project in Unity with Passenger's Unity package in it (Tools)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} 的测试在打开该项目的 Unity 编辑器中运行，但没有编辑器关联到此窗口：请在 Unity 中打开已安装 Passenger 的 Unity 包的该项目（工具）</target>
+        <source>{project}'s tests run in the Unity Editor open on it, and none is connected to this window: open the project in Unity with Passenger's Unity package in it (Tools)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 的测试在打开该项目的 Unity 编辑器中运行，但没有编辑器连接到此窗口：请在 Unity 中打开已安装 Passenger 的 Unity 包的该项目（工具）</target>
         <note>Why the Tests window did not run a Unity project's tests: {project} the Unity project's name; Tools is Passenger's menu.</note>
       </trans-unit>
       <trans-unit id="UnityTestsRunning">

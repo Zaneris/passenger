@@ -37,15 +37,9 @@ public sealed class ListedNamesTests
     /// line.</summary>
     private static IReadOnlyList<string> Joins(string word)
     {
-        string root = Debugging.Helpers.Debuggees.Root;
         List<string> found = [];
-        foreach (string file in Directory.EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        foreach ((string relative, string file) in SourceFiles.CSharp())
         {
-            string relative = Path.GetRelativePath(root, file).Replace('\\', '/');
-            if (relative.Contains("/obj/", StringComparison.Ordinal) || relative.Contains("/bin/", StringComparison.Ordinal))
-            {
-                continue;
-            }
             SyntaxTree tree = CSharpSyntaxTree.ParseText(File.ReadAllText(file), cancellationToken: TestContext.Current.CancellationToken);
             foreach (InvocationExpressionSyntax call in tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes().OfType<InvocationExpressionSyntax>())
             {

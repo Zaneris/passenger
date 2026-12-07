@@ -347,6 +347,11 @@
         <target state="translated" state-qualifier="leveraged-mt">कंटीन्यूअस टेस्टिंग: {tally}</target>
         <note>What a continuous testing round came to: {tally} is a run's tally, as Tests passed: 5, failed: 1 of 6 in 339 ms.</note>
       </trans-unit>
+      <trans-unit id="BuildRunning">
+        <source>a build is running</source>
+        <target state="translated" state-qualifier="leveraged-mt">एक बिल्ड चल रहा है</target>
+        <note>Why continuous testing waits, said after "Continuous testing waits:".</note>
+      </trans-unit>
       <trans-unit id="TestsRunning">
         <source>the tests are running</source>
         <target state="translated" state-qualifier="leveraged-mt">टेस्ट चल रहे हैं</target>
@@ -905,8 +910,8 @@
         <note>The Build console after a run with coverage: a coverage report left out, {file} its name, {why} the system's or the JSON reader's words.</note>
       </trans-unit>
       <trans-unit id="UnityTestsUnrun">
-        <source>Unity's tests run in the Unity Editor, which no window here links to</source>
-        <target state="translated" state-qualifier="leveraged-mt">Unity के टेस्ट Unity एडिटर में चलते हैं, जिससे यहाँ कोई विंडो लिंक नहीं है</target>
+        <source>Unity's tests run in the Unity Editor, which no window here is connected to</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity के टेस्ट Unity एडिटर में चलते हैं, जिससे यहाँ कोई विंडो जुड़ी नहीं है</target>
         <note>Why a run of a Unity project's tests ran nothing where no Passenger window can reach a Unity Editor (a test run of its own).</note>
       </trans-unit>
       <trans-unit id="CodeNotInstrumented">

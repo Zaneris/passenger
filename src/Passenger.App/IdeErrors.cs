@@ -100,7 +100,7 @@ public static class IdeErrors
         // Past saving: an exception off the UI thread still ends the process, but leaves its reason in the log.
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
         {
-            Write($"Fatal: {e.ExceptionObject}");
+            Write($"Fatal: {Masked(e.ExceptionObject.ToString() ?? string.Empty)}");
             Flush();
         };
         Logger.Sink = new Sink();
@@ -153,6 +153,11 @@ public static class IdeErrors
     /// time it came, as one caught now is.</summary>
     public static void Recall(IdeError past) => List(past);
 
+    /// <summary>What an error says, as the log, IDE Internal Errors and the status bar show it: a secret in it masked by the one
+    /// rule (<see cref="Containers.ContainerSecrets.InSaid(string, string?, IEnumerable{string}?)"/>), as a report masks it.</summary>
+    public static string Masked(string said) => Containers.ContainerSecrets.InSaid(said);
+
+    /// <summary>Lists an error, its words masked (<see cref="Masked"/>) the first time it comes, a repeat counting against it.</summary>
     private static void List(IdeError error)
     {
         IdeError reported;
@@ -165,7 +170,7 @@ public static class IdeErrors
             }
             else
             {
-                reported = error;
+                reported = error with { Message = Masked(error.Message), Details = Masked(error.Details) };
                 if (Reported.Count < Limit)
                 {
                     Places[error.Details] = Reported.Count;
@@ -177,7 +182,7 @@ public static class IdeErrors
                 }
             }
         }
-        Write(reported.Count == 1 ? $"Error: {error.Details}" : $"Error, occurred {Core.Numbers.Said(reported.Count)} times: {reported.Kind}: {reported.Message}");
+        Write(reported.Count == 1 ? $"Error: {reported.Details}" : $"Error, occurred {Core.Numbers.Said(reported.Count)} times: {reported.Kind}: {reported.Message}");
         Dispatcher.UIThread.Post(() => Raised?.Invoke(null, reported));
     }
 

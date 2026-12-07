@@ -30,6 +30,32 @@ public sealed class ErrorStripeTests
         Flow.Step("a use's mark lies where the thumb's middle is with its line in the middle of the view, wrapped and folded too", A_uses_mark_lies_where_the_thumbs_middle_is_with_its_line_in_the_middle_of_the_view_wrapped_and_folded_too);
         Flow.Step("hovering the stripe of a file with thousands of warnings works its marks out once, and again only after a change", Hovering_the_stripe_of_a_file_with_thousands_of_warnings_works_its_marks_out_once_and_again_only_after_a_change);
         Flow.Step("a frame over four thousand decorated lines costs what it does over forty", A_frame_over_four_thousand_decorated_lines_costs_what_it_does_over_forty);
+        Flow.Step("the sideways scrollbar shows only while a line is wider than the view", The_sideways_scrollbar_shows_only_while_a_line_is_wider_than_the_view);
+    }
+
+    /// <summary>The sideways scrollbar shows only while a line is wider than the view: none over an empty text laid out
+    /// narrower than its margin and then given its room (as a pane opening first lays out what it holds), one once a line
+    /// typed runs past the view's edge, none once that line wraps.</summary>
+    private void The_sideways_scrollbar_shows_only_while_a_line_is_wider_than_the_view()
+    {
+        EditorRig rig = new(string.Empty);
+        ScrollBar Sideways() => rig.Editor.GetVisualDescendants().OfType<ScrollBar>().Single(b => b.Orientation == Orientation.Horizontal);
+        double room = rig.Window.Width;
+        rig.Window.Width = 4;
+        Ui.Settle();
+        // Laid out again as narrow, its bars set from that width, before its room comes.
+        rig.Editor.InvalidateArrange();
+        Ui.Settle();
+        Assert.True(Sideways().IsVisible, "An empty editor narrower than its own margin shows no sideways scrollbar to reach the caret's place");
+        rig.Window.Width = room;
+        Ui.Settle();
+        Assert.False(Sideways().IsVisible, "An empty editor laid out narrow, then given its room, keeps a sideways scrollbar with nothing to scroll: its bars were set from the size it had before that layout");
+        rig.Type(string.Concat(Enumerable.Repeat("words ", 40)));
+        Assert.True(Sideways().IsVisible, "A line typed past the view's edge shows no sideways scrollbar to reach its end");
+        rig.Editor.SoftWrap = true;
+        Ui.Settle();
+        Assert.False(Sideways().IsVisible, "A line soft-wrapped to the view keeps a sideways scrollbar with nothing left to scroll");
+        rig.Window.Close();
     }
 
     private void Hovering_the_stripe_of_a_file_with_thousands_of_warnings_works_its_marks_out_once_and_again_only_after_a_change()

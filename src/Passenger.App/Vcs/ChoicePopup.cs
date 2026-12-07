@@ -48,21 +48,25 @@ public sealed class ChoicePopup : SearchPopup<Choice>
     public static IReadOnlyList<T> Narrowed<T>(IReadOnlyList<T> choices, string query, Func<T, Words> label, Func<T, Words> detail) =>
         FuzzyMatch.Narrowed(choices, query, c => label(c).Shown, c => detail(c).Shown);
 
-    /// <summary>A choice popup's row: its label, muted where <paramref name="muted"/> says and in the code's look where
-    /// <paramref name="code"/> says, and what it says beside that at the right, muted.</summary>
-    public static Control RowOf<T>(Func<T, Words> label, Func<T, Words> detail, Func<T, bool>? muted = null, Func<T, bool>? code = null)
+    /// <summary>A choice popup's row: its label, in the code's look where <paramref name="code"/> says, and what it says
+    /// beside that at the right, muted; a choice <paramref name="refused"/> gives words for is listed greyed, its row's tip
+    /// saying why, as Find Action lists an action that cannot run.</summary>
+    public static Control RowOf<T>(Func<T, Words> label, Func<T, Words> detail, Func<T, Words?>? refused = null, Func<T, bool>? code = null)
         where T : class
     {
         TextBlock beside = ListRow.DetailText();
         TextBlock named = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        DockPanel row = new() { Height = ListRow.Height, Margin = ListRow.Inset };
+        // Transparent so the pointer anywhere along the row meets its tip.
+        DockPanel row = new() { Height = ListRow.Height, Margin = ListRow.Inset, Background = Brushes.Transparent };
         row.Children.Add(beside);
         row.Children.Add(named);
         return row.Showing<T>(choice =>
         {
+            Words? why = refused?.Invoke(choice);
             ShownWords.Set(beside, TextBlock.TextProperty, detail(choice));
             ShownWords.Set(named, TextBlock.TextProperty, label(choice));
-            named.Classes.Set(StyleClasses.Muted, muted?.Invoke(choice) == true);
+            named.Classes.Set(StyleClasses.Muted, why is not null);
+            ShownWords.Set(row, ToolTip.TipProperty, why);
             named.Classes.Set(StyleClasses.Code, code?.Invoke(choice) == true);
         });
     }

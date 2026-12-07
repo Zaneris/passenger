@@ -1,18 +1,13 @@
 using Passenger.Core;
+using Passenger.Workspace;
 
 namespace Passenger.App.Godot;
 
-/// <summary>Passenger's addon for Godot's editor as Passenger carries it (<c>Godot/Addon</c>): each file by its name in the
-/// addon's folder, with its text.</summary>
+/// <summary>Passenger's addon for Godot's editor as Passenger carries it (<c>Godot/Addon</c>), read as every plugin of
+/// Passenger's is (<see cref="PluginFiles.Carried"/>).</summary>
 public static class GodotAddonFiles
 {
-    private static readonly Lazy<IReadOnlyList<(string Name, string Text)>> Read = new(() => [.. ((string[])["plugin.cfg", Passenger.Workspace.GodotAddon.Script, "scenes.gd"]).Select(name =>
-    {
-        using Stream stream = typeof(GodotAddonFiles).Assembly.GetManifestResourceStream($"Godot/Addon/{name}")
-            ?? throw new System.Diagnostics.UnreachableException($"Passenger carries no Godot/Addon/{name}");
-        using StreamReader reader = new(stream);
-        return (name, reader.ReadToEnd());
-    })]);
+    private static readonly Lazy<IReadOnlyList<(string Name, string Text)>> Read = new(() => PluginFiles.Carried(typeof(GodotAddonFiles).Assembly, "Godot/Addon/"));
 
     /// <summary>The variable that has the addon print each act an agent asks of the edited scene, with what it answered and
     /// the scene it acted in, to its editor's output: a test's.</summary>

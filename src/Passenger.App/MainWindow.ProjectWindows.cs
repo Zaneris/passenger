@@ -44,7 +44,7 @@ public partial class MainWindow
             }
             else
             {
-                OpenFile(file);
+                OpenFile(file, Navigation.OpenedAs.Whole);
             }
         }
         if (files.Count > 0 && Editors.Active?.Path is { } shown && PathNames.Same(shown, files[^1]))
@@ -110,7 +110,7 @@ public partial class MainWindow
 
     /// <summary>A path checked as one Open takes, opened as the person chose it: in this window while it has nothing open
     /// or the path is in its own folder, where another window has it open there, else where Settings' Open project in
-    /// says, or as the person answers Open Solution; <paramref name="then"/> told the window once it has opened there.</summary>
+    /// says, or as the person answers where to open it (<see cref="OpenProjectDialog"/>); <paramref name="then"/> told the window once it has opened there.</summary>
     private void OpenChosen(string full, Action<MainWindow>? then)
     {
         string opening = File.Exists(full) ? Path.GetDirectoryName(full)! : full;
@@ -130,7 +130,7 @@ public partial class MainWindow
                 return;
         }
         Asking?.Close();
-        OpenProjectDialog dialog = new(File.Exists(full) ? Path.GetFileNameWithoutExtension(full) : Path.GetFileName(full));
+        OpenProjectDialog dialog = new(full);
         Asking = dialog;
         dialog.Closed += (_, _) =>
         {

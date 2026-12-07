@@ -152,6 +152,10 @@
     <value>File mask</value>
     <comment>The tip of Find in Files' file mask switch, before its keys.</comment>
   </data>
+  <data name="FileMaskOff" xml:space="preserve">
+    <value>Tick File mask to search only the files the mask matches</value>
+    <comment>Why Find in Files' file mask field is greyed: its switch, File mask, is off.</comment>
+  </data>
   <data name="Replacement" xml:space="preserve">
     <value>Replacement</value>
     <comment>Replace in Files' field of the text put in.</comment>

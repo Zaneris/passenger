@@ -38,7 +38,7 @@ public partial class MainWindow
             actions!.Add(new IdeAction(id, title, ActionGroups.Containers, context => IdeErrors.Observe(id == AppActions.ContainerRemove ? RemoveAsync(Chosen()!) : ContainerActAsync(id, action, Chosen()!)))
             {
                 WhyNot = _ => ContainerCommands.For(action, Chosen(), (containersView?.EngineOf(Chosen()) ?? Engine).Known) is { Words: null } refused
-                    ? refused.WhyNot ?? ContainerWords.Cannot(Chosen()?.Name ?? string.Empty, action) : null,
+                    ? refused.WhyNot ?? ContainerWords.Cannot(action, Chosen()?.Name ?? string.Empty) : null,
                 Works = id,
             });
         }

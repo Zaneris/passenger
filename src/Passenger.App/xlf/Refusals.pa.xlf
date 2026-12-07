@@ -588,8 +588,8 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <note>The Step Library, in a folder holding no project that takes Reqnroll's or SpecFlow's packages.</note>
       </trans-unit>
       <trans-unit id="NoInspectedApp">
-        <source>The open folder holds no Avalonia, WPF, Windows Forms, .NET MAUI or Godot app, and no app is inspected</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਖੁੱਲ੍ਹੇ ਫੋਲਡਰ ਵਿੱਚ ਕੋਈ Avalonia, WPF, Windows Forms, .NET MAUI ਜਾਂ Godot ਐਪ ਨਹੀਂ ਹੈ, ਅਤੇ ਕੋਈ ਐਪ ਇੰਸਪੈਕਟ ਨਹੀਂ ਹੋ ਰਿਹਾ</target>
+        <source>The open folder holds no Avalonia, WPF, WinUI, Windows Forms, .NET MAUI or Godot app, and no app is inspected</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਖੁੱਲ੍ਹੇ ਫੋਲਡਰ ਵਿੱਚ ਕੋਈ Avalonia, WPF, WinUI, Windows Forms, .NET MAUI ਜਾਂ Godot ਐਪ ਨਹੀਂ ਹੈ, ਅਤੇ ਕੋਈ ਐਪ ਇੰਸਪੈਕਟ ਨਹੀਂ ਹੋ ਰਿਹਾ</target>
         <note>Live Visual Tree, in a folder holding no app Passenger's inspector looks into, with none inspected now.</note>
       </trans-unit>
       <trans-unit id="InspectorGone">
@@ -638,9 +638,9 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <note>A Unity action asked while no running Unity editor has the folder's project open: {project} the project's name.</note>
       </trans-unit>
       <trans-unit id="UnityEditorSilent">
-        <source>The Unity Editor on {project} is not linked to this window: install Passenger's Unity package in the project (Tools), or let its External Script Editor be Visual Studio Code or Visual Studio, whose package's messages Passenger also sends</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} 'ਤੇ Unity ਐਡੀਟਰ ਇਸ ਵਿੰਡੋ ਨਾਲ ਲਿੰਕ ਨਹੀਂ ਹੈ: ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ Passenger ਦਾ Unity ਪੈਕੇਜ ਇੰਸਟਾਲ ਕਰੋ (ਟੂਲ), ਜਾਂ ਉਸ ਦਾ External Script Editor Visual Studio Code ਜਾਂ Visual Studio ਰੱਖੋ, ਜਿਨ੍ਹਾਂ ਦੇ ਪੈਕੇਜ ਦੇ ਸੁਨੇਹੇ Passenger ਵੀ ਭੇਜਦਾ ਹੈ</target>
-        <note>A Unity action whose editor neither linked through Passenger's package nor answered the Visual Studio Editor package's message; Tools is Passenger's menu, External Script Editor Unity's setting.</note>
+        <source>The Unity Editor on {project} is not connected to this window: install Passenger's Unity package in the project (Tools), or let its External Script Editor be Visual Studio Code or Visual Studio, whose package's messages Passenger also sends</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 'ਤੇ Unity ਐਡੀਟਰ ਇਸ ਵਿੰਡੋ ਨਾਲ ਜੁੜਿਆ ਨਹੀਂ ਹੈ: ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ Passenger ਦਾ Unity ਪੈਕੇਜ ਇੰਸਟਾਲ ਕਰੋ (ਟੂਲ), ਜਾਂ ਉਸ ਦਾ External Script Editor Visual Studio Code ਜਾਂ Visual Studio ਰੱਖੋ, ਜਿਨ੍ਹਾਂ ਦੇ ਪੈਕੇਜ ਦੇ ਸੁਨੇਹੇ Passenger ਵੀ ਭੇਜਦਾ ਹੈ</target>
+        <note>A Unity action whose editor neither connected through Passenger's package nor answered the Visual Studio Editor package's message; Tools is Passenger's menu, External Script Editor Unity's setting.</note>
       </trans-unit>
       <trans-unit id="UnityStepNeedsPackage">
         <source>The Unity Editor on {project} plays through the Visual Studio Editor package's messages, which run no single frame: install Passenger's Unity package in the project (Tools) to step its Play mode</source>
@@ -1865,12 +1865,32 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
       <trans-unit id="CoverageDebugged">
         <source>Coverage is not measured while debugging: a debugged test host runs its code as built, for breakpoints and Hot Reload</source>
         <target state="translated" state-qualifier="leveraged-mt">ਡੀਬੱਗ ਕਰਦੇ ਸਮੇਂ ਕਵਰੇਜ ਨਹੀਂ ਮਾਪੀ ਜਾਂਦੀ: ਡੀਬੱਗ ਕੀਤਾ ਟੈਸਟ ਹੋਸਟ ਆਪਣਾ ਕੋਡ ਬਿਲਡ ਮੁਤਾਬਕ ਚਲਾਉਂਦਾ ਹੈ, ਬ੍ਰੇਕਪੁਆਇੰਟਾਂ ਅਤੇ Hot Reload ਲਈ</target>
-        <note>tests_run asked to debug and measure coverage at once.</note>
+        <note>tests_run asked to debug and measure coverage at once; and, where a run with coverage debugs its tests, why they are not measured, in the Coverage window's summary.</note>
       </trans-unit>
       <trans-unit id="CoverageOnDevice">
         <source>A device test project's tests run in its app, where coverage is not measured</source>
         <target state="translated" state-qualifier="leveraged-mt">ਡਿਵਾਈਸ ਟੈਸਟ ਪ੍ਰੋਜੈਕਟ ਦੇ ਟੈਸਟ ਉਸ ਦੇ ਐਪ ਵਿੱਚ ਚੱਲਦੇ ਹਨ, ਜਿੱਥੇ ਕਵਰੇਜ ਨਹੀਂ ਮਾਪੀ ਜਾਂਦੀ</target>
         <note>A run with coverage of a device test project's tests, which its app runs on a device, emulator or simulator.</note>
+      </trans-unit>
+      <trans-unit id="CoverageInGame">
+        <source>GoDotTest's tests run inside the game, whose code Godot's own .NET host loads where Coverlet cannot measure it</source>
+        <target state="translated" state-qualifier="leveraged-mt">GoDotTest ਦੇ ਟੈਸਟ ਗੇਮ ਦੇ ਅੰਦਰ ਚੱਲਦੇ ਹਨ, ਜਿਸ ਦਾ ਕੋਡ Godot ਦਾ ਆਪਣਾ .NET ਹੋਸਟ ਲੋਡ ਕਰਦਾ ਹੈ, ਜਿੱਥੇ Coverlet ਉਸ ਨੂੰ ਮਾਪ ਨਹੀਂ ਸਕਦਾ</target>
+        <note>A run with coverage of a Godot game's GoDotTest tests, which the game runs itself. GoDotTest, Godot and Coverlet are names, as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="CoverageInGodot">
+        <source>GdUnit4's tests run in Godot, where coverage is not measured</source>
+        <target state="translated" state-qualifier="leveraged-mt">GdUnit4 ਦੇ ਟੈਸਟ Godot ਵਿੱਚ ਚੱਲਦੇ ਹਨ, ਜਿੱਥੇ ਕਵਰੇਜ ਨਹੀਂ ਮਾਪੀ ਜਾਂਦੀ</target>
+        <note>A run with coverage of a Godot game's GdUnit4 tests, which run in Godot. GdUnit4 and Godot are names, as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="CoverageOfGdScript">
+        <source>GUT's tests run GDScript, which coverage does not measure</source>
+        <target state="translated" state-qualifier="leveraged-mt">GUT ਦੇ ਟੈਸਟ GDScript ਚਲਾਉਂਦੇ ਹਨ, ਜਿਸ ਦੀ ਕਵਰੇਜ ਨਹੀਂ ਮਾਪੀ ਜਾਂਦੀ</target>
+        <note>A run with coverage of a Godot project's GUT tests, written in GDScript. GUT and GDScript are names, as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="CoverageInUnity">
+        <source>Unity's tests run in the Unity Editor, which coverage does not reach</source>
+        <target state="translated" state-qualifier="leveraged-mt">Unity ਦੇ ਟੈਸਟ Unity ਐਡੀਟਰ ਵਿੱਚ ਚੱਲਦੇ ਹਨ, ਜਿੱਥੇ ਤੱਕ ਕਵਰੇਜ ਨਹੀਂ ਪਹੁੰਚਦੀ</target>
+        <note>A run with coverage of a Unity project's tests, which the Unity Editor runs. Unity is a name, as written in every language.</note>
       </trans-unit>
       <trans-unit id="FrameUnplaced">
         <source>The frame has no source file the debugger knows</source>
@@ -1971,6 +1991,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <source>This run started with recording off in Settings, so it records nothing: Restart to Record starts it again, recording</source>
         <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਰਨ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਰਿਕਾਰਡਿੰਗ ਬੰਦ ਹੁੰਦਿਆਂ ਸ਼ੁਰੂ ਹੋਇਆ, ਇਸ ਲਈ ਇਹ ਕੁਝ ਰਿਕਾਰਡ ਨਹੀਂ ਕਰਦਾ: ਰਿਕਾਰਡ ਕਰਨ ਲਈ ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ ਇਸਨੂੰ ਰਿਕਾਰਡ ਕਰਦੇ ਹੋਏ ਮੁੜ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ</target>
         <note>Why a run records nothing where Settings (Debugger | Record calls) was off as it started (the recorder loads only as a program starts); Restart to Record is the action's title.</note>
+      </trans-unit>
+      <trans-unit id="StartedUnrecordedAsked">
+        <source>The agent that started this run asked for no recording, so it records nothing: Restart to Record starts it again, recording</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਸ ਰਨ ਨੂੰ ਸ਼ੁਰੂ ਕਰਨ ਵਾਲੇ ਏਜੰਟ ਨੇ ਰਿਕਾਰਡਿੰਗ ਨਹੀਂ ਮੰਗੀ, ਇਸ ਲਈ ਇਹ ਕੁਝ ਰਿਕਾਰਡ ਨਹੀਂ ਕਰਦਾ: ਰਿਕਾਰਡ ਕਰਨ ਲਈ ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ ਇਸਨੂੰ ਰਿਕਾਰਡ ਕਰਦੇ ਹੋਏ ਮੁੜ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ</target>
+        <note>Why a run records nothing where the AI agent that started it, through Passenger's MCP server, asked for no recording, whatever Settings (Debugger | Record calls) says (the recorder loads only as a program starts); Restart to Record is the action's title.</note>
       </trans-unit>
       <trans-unit id="RecordsAlready">
         <source>This run records its calls already</source>
@@ -2697,6 +2722,16 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">Git ਉਨ੍ਹਾਂ ਨੂੰ ਨਹੀਂ ਲਿਆ ਸਕਦਾ: {to} ਵੀ {files} ਬਦਲਦਾ ਹੈ, ਜਿਨ੍ਹਾਂ ਉੱਤੇ ਇਸ ਨੂੰ ਚੈੱਕ ਆਊਟ ਕਰਨ ਨਾਲ ਲਿਖਿਆ ਜਾਵੇਗਾ</target>
         <note>A checkout's question of uncommitted changes, where git refuses to carry them, naming the files it would write over.</note>
       </trans-unit>
+      <trans-unit id="UncommittedInTheWay">
+        <source>Your uncommitted changes to {files} are in the way of {what}: commit, stash or discard them first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files} ਵਿੱਚ ਤੁਹਾਡੀਆਂ ਕਮਿਟ ਨਾ ਕੀਤੀਆਂ ਤਬਦੀਲੀਆਂ {what} ਵਿੱਚ ਰੁਕਾਵਟ ਹਨ: ਪਹਿਲਾਂ ਇਨ੍ਹਾਂ ਨੂੰ ਕਮਿਟ ਕਰੋ, ਸਟੈਸ਼ ਕਰੋ ਜਾਂ ਛੱਡੋ</target>
+        <note>Why a checkout, a cherry-pick, a revert or a merge nobody could be asked of was not made: git would write over the files named. {what} is the operation, as a clause (the cherry-pick of a1b2c3d).</note>
+      </trans-unit>
+      <trans-unit id="UncommittedInTheWaySaying">
+        <source>Your uncommitted changes are in the way of {what}: {said}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡੀਆਂ ਕਮਿਟ ਨਾ ਕੀਤੀਆਂ ਤਬਦੀਲੀਆਂ {what} ਵਿੱਚ ਰੁਕਾਵਟ ਹਨ: {said}</target>
+        <note>Why a checkout, a cherry-pick, a revert or a merge nobody could be asked of was not made, in git's own words where it named no file. {what} is the operation, as a clause (the cherry-pick of a1b2c3d).</note>
+      </trans-unit>
       <trans-unit id="TwoFilesAndMore">
         <source>{first}, {second} and {more, plural, one {# more file} other {# more files}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{first}, {second} ਅਤੇ {more, plural, one {# ਹੋਰ ਫ਼ਾਈਲ} other {# ਹੋਰ ਫ਼ਾਈਲਾਂ}}</target>
@@ -2843,9 +2878,9 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <note>Profile asked of a configuration that plays a Unity project in the Unity Editor: {configuration} its name; Attach Profiler is Passenger's action.</note>
       </trans-unit>
       <trans-unit id="UnityEditorBuildsUnlinked">
-        <source>The Unity Editor open on {project} is not linked to this window, so it cannot build the player, and Unity lets no second editor open the project: install Passenger's Unity package in it (Tools), or close the editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} 'ਤੇ ਖੁੱਲ੍ਹਾ Unity ਐਡੀਟਰ ਇਸ ਵਿੰਡੋ ਨਾਲ ਲਿੰਕ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਉਹ ਪਲੇਅਰ ਬਿਲਡ ਨਹੀਂ ਕਰ ਸਕਦਾ, ਅਤੇ Unity ਕਿਸੇ ਦੂਜੇ ਐਡੀਟਰ ਨੂੰ ਪ੍ਰੋਜੈਕਟ ਖੋਲ੍ਹਣ ਨਹੀਂ ਦਿੰਦਾ: ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ Passenger ਦਾ Unity ਪੈਕੇਜ ਇੰਸਟਾਲ ਕਰੋ (ਟੂਲ), ਜਾਂ ਐਡੀਟਰ ਬੰਦ ਕਰੋ</target>
-        <note>Why a Unity player configuration did not start: an editor has the project open without Passenger's package linked; Tools is Passenger's menu. {project} the Unity project's name.</note>
+        <source>The Unity Editor open on {project} is not connected to this window, so it cannot build the player, and Unity lets no second editor open the project: install Passenger's Unity package in it (Tools), or close the editor</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 'ਤੇ ਖੁੱਲ੍ਹਾ Unity ਐਡੀਟਰ ਇਸ ਵਿੰਡੋ ਨਾਲ ਜੁੜਿਆ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਉਹ ਪਲੇਅਰ ਬਿਲਡ ਨਹੀਂ ਕਰ ਸਕਦਾ, ਅਤੇ Unity ਕਿਸੇ ਦੂਜੇ ਐਡੀਟਰ ਨੂੰ ਪ੍ਰੋਜੈਕਟ ਖੋਲ੍ਹਣ ਨਹੀਂ ਦਿੰਦਾ: ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ Passenger ਦਾ Unity ਪੈਕੇਜ ਇੰਸਟਾਲ ਕਰੋ (ਟੂਲ), ਜਾਂ ਐਡੀਟਰ ਬੰਦ ਕਰੋ</target>
+        <note>Why a Unity player configuration did not start: an editor has the project open without Passenger's package connected; Tools is Passenger's menu. {project} the Unity project's name.</note>
       </trans-unit>
       <trans-unit id="UnityPackageBuildsPlayer">
         <source>Passenger's Unity package builds {project}'s player, and the project lacks it: install it (Tools, Install Passenger's Unity Package…)</source>
@@ -2863,13 +2898,13 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <note>Why the Run window could not show what an engine's editor says (the Unity Editor's console): a program Run started still runs there.</note>
       </trans-unit>
       <trans-unit id="NoUnityEditorLog">
-        <source>No Unity Editor on {project} is linked to this window through Passenger's package, and the editor's log file is not there: install Passenger's Unity package in the project (Tools)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} 'ਤੇ ਕੋਈ Unity ਐਡੀਟਰ Passenger ਦੇ ਪੈਕੇਜ ਰਾਹੀਂ ਇਸ ਵਿੰਡੋ ਨਾਲ ਲਿੰਕ ਨਹੀਂ ਹੈ, ਅਤੇ ਐਡੀਟਰ ਦੀ ਲੌਗ ਫ਼ਾਈਲ ਉੱਥੇ ਨਹੀਂ ਹੈ: ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ Passenger ਦਾ Unity ਪੈਕੇਜ ਇੰਸਟਾਲ ਕਰੋ (ਟੂਲ)</target>
+        <source>No Unity Editor on {project} is connected to this window through Passenger's package, and the editor's log file is not there: install Passenger's Unity package in the project (Tools)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 'ਤੇ ਕੋਈ Unity ਐਡੀਟਰ Passenger ਦੇ ਪੈਕੇਜ ਰਾਹੀਂ ਇਸ ਵਿੰਡੋ ਨਾਲ ਜੁੜਿਆ ਨਹੀਂ ਹੈ, ਅਤੇ ਐਡੀਟਰ ਦੀ ਲੌਗ ਫ਼ਾਈਲ ਉੱਥੇ ਨਹੀਂ ਹੈ: ਪ੍ਰੋਜੈਕਟ ਵਿੱਚ Passenger ਦਾ Unity ਪੈਕੇਜ ਇੰਸਟਾਲ ਕਰੋ (ਟੂਲ)</target>
         <note>Why Show Unity Editor Console found nothing to show: {project} the Unity project's name; Tools is Passenger's menu.</note>
       </trans-unit>
       <trans-unit id="UnityTestsNeedLinkedEditor">
-        <source>{project}'s tests run in the Unity Editor open on it, and none is linked to this window: open the project in Unity with Passenger's Unity package in it (Tools)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} ਦੇ ਟੈਸਟ ਉਸ 'ਤੇ ਖੁੱਲ੍ਹੇ Unity ਐਡੀਟਰ ਵਿੱਚ ਚੱਲਦੇ ਹਨ, ਅਤੇ ਕੋਈ ਵੀ ਐਡੀਟਰ ਇਸ ਵਿੰਡੋ ਨਾਲ ਲਿੰਕ ਨਹੀਂ ਹੈ: ਪ੍ਰੋਜੈਕਟ ਨੂੰ Unity ਵਿੱਚ Passenger ਦੇ Unity ਪੈਕੇਜ ਨਾਲ ਖੋਲ੍ਹੋ (ਟੂਲ)</target>
+        <source>{project}'s tests run in the Unity Editor open on it, and none is connected to this window: open the project in Unity with Passenger's Unity package in it (Tools)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{project} ਦੇ ਟੈਸਟ ਉਸ 'ਤੇ ਖੁੱਲ੍ਹੇ Unity ਐਡੀਟਰ ਵਿੱਚ ਚੱਲਦੇ ਹਨ, ਅਤੇ ਕੋਈ ਵੀ ਐਡੀਟਰ ਇਸ ਵਿੰਡੋ ਨਾਲ ਜੁੜਿਆ ਨਹੀਂ ਹੈ: ਪ੍ਰੋਜੈਕਟ ਨੂੰ Unity ਵਿੱਚ Passenger ਦੇ Unity ਪੈਕੇਜ ਨਾਲ ਖੋਲ੍ਹੋ (ਟੂਲ)</target>
         <note>Why the Tests window did not run a Unity project's tests: {project} the Unity project's name; Tools is Passenger's menu.</note>
       </trans-unit>
       <trans-unit id="UnityTestsRunning">

@@ -888,7 +888,8 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>A partial member's two halves are one member to hierarchy: asked at the half that declares it or the half with
-    /// its body, it answers the callers, bound to the one, and the callees, written in the other.</summary>
+    /// its body, it answers the callers, bound to the one, and the callees, written in the other; a program's top-level
+    /// statements among callers are named as the debugger names them, never by the compiler's method.</summary>
     private async Task Either_half_of_a_partial_method_answers_its_callers_and_what_its_body_calls()
     {
         await TakeFolderAsync();
@@ -902,6 +903,8 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
             Assert.Equal(["Halves.Helper(int)"], (await Call(client, McpTools.Hierarchy, new() { ["path"] = "Halves.cs", ["line"] = line, ["column"] = 31, ["direction"] = "callees" }))
                 .EnumerateArray().Select(c => c.GetProperty("name").GetString()));
         }
+        Assert.Equal(["Program (top-level statements)"], (await Call(client, McpTools.Hierarchy, new() { ["symbol"] = "Helper.Twice" }))
+            .EnumerateArray().Select(c => c.GetProperty("name").GetString()));
     }
 
     private async Task An_agent_names_a_symbol_in_place_of_its_place_finds_names_exactly_and_tells_overloads_apart_by_their_documentation_ids()

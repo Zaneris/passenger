@@ -1370,6 +1370,10 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Ui.Settle();
         Assert.Empty(window.Tests.Tree.Rows);
         Assert.Contains("No test projects: none references xUnit, NUnit or MSTest", ShownTexts(window));
+        // The details beside the tree say nothing then: no empty editor drawing its caret's line or a bar with nothing to scroll.
+        Ui.Settle();
+        Assert.True(window.BottomPanel.Tests.HasDetails && !window.BottomPanel.Tests.Details.IsEffectivelyVisible,
+            "With no test projects the details pane shows an empty editor beside the tree's words, its caret's line drawn across it and a scroll bar with nothing to scroll");
         window.Close();
     }
 

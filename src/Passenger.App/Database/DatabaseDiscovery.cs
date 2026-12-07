@@ -1,7 +1,5 @@
 using System.Data.Common;
-using System.Text.Json;
 using Passenger.App.Migrations;
-using Passenger.App.Containers;
 using Passenger.App.Run;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -31,7 +29,7 @@ internal static class DatabaseDiscovery
             foreach (RunConfiguration? run in runs)
             {
                 Dictionary<string, string> environment = run?.Environment ?? [];
-                string kind = AspNetCoreVariables.EnvironmentOf(environment.GetValueOrDefault, "Production");
+                string kind = AspNetCoreVariables.RunEnvironment(environment.GetValueOrDefault, ConfigurationFiles.HostDefault).Name;
                 Dictionary<string, IReadOnlyList<string>> readFrom = new(StringComparer.OrdinalIgnoreCase);
                 Dictionary<string, string> values = await BackgroundWork.Run(() => Configured(project, kind, readFrom), cancel);
                 foreach ((string key, string value) in environment)
@@ -154,43 +152,23 @@ internal static class DatabaseDiscovery
                 file => FileText.Load(file)?.Text)) is { } secrets && Editors.EditorArea.ReadText(secrets) is { } text)
         {
             string read = PathNames.Canonical(secrets);
-            try
+            // Secrets that read as no JSON give nothing, as settings that read as none do, and the settings' still stand.
+            foreach (FileKey key in ConfigurationKeys.Of(text))
             {
-                using JsonDocument json = JsonDocument.Parse(text, LenientJson.Document);
-                foreach (JsonProperty property in JsonMembers.Properties(json.RootElement, "ConnectionStrings"))
-                {
-                    if (property.Value.ValueKind == JsonValueKind.String)
-                    {
-                        values[property.Name] = property.Value.GetString()!;
-                        readFrom?[property.Name] = [read];
-                    }
-                }
-                foreach (JsonProperty property in json.RootElement.EnumerateObject())
-                {
-                    if (property.Value.ValueKind == JsonValueKind.String)
-                    {
-                        Take(values, property.Name, property.Value.GetString()!, readFrom, [read]);
-                    }
-                }
-            }
-            catch (JsonException)
-            {
-                // Secrets that read as no JSON give nothing, as settings that read as none do, and the settings' still stand.
+                Take(values, key.Key, key.Value, readFrom, [read]);
             }
         }
         return values;
     }
 
-    /// <summary>A variable taken as the configuration reads it, where it names a connection string (ConnectionStrings__NAME);
-    /// the <paramref name="files"/> it was read from kept in <paramref name="readFrom"/> by its name where given (none for the
-    /// person's own state).</summary>
+    /// <summary>A variable taken as the configuration reads it, where it names a connection string
+    /// (<see cref="ConfigurationKeys.ConnectionStringOf"/>); the <paramref name="files"/> it was read from kept in
+    /// <paramref name="readFrom"/> by its name where given (none for the person's own state).</summary>
     internal static void Take(Dictionary<string, string> values, string key, string value, Dictionary<string, IReadOnlyList<string>>? readFrom = null,
         IReadOnlyList<string>? files = null)
     {
-        string normalized = key.Replace("__", ":", StringComparison.Ordinal);
-        if (normalized.StartsWith("ConnectionStrings:", StringComparison.OrdinalIgnoreCase))
+        if (ConfigurationKeys.ConnectionStringOf(key) is { } name)
         {
-            string name = normalized[18..];
             values[name] = value;
             readFrom?[name] = files ?? [];
         }
@@ -212,11 +190,6 @@ internal static class DatabaseDiscovery
             string[] user = address.UserInfo.Split(':', 2);
             // A URI's user part alone is its password, as redis://secret@host writes it.
             string? password = user.Length == 2 ? Uri.UnescapeDataString(user[1]) : user[0].Length > 0 ? Uri.UnescapeDataString(user[0]) : null;
-            ContainerSecrets.Mark(written);
-            if (password is not null)
-            {
-                ContainerSecrets.Mark(password);
-            }
             string kept = DatabaseKinds.With(DatabaseKinds.With(string.Empty, "Host", address.Host), "Port",
                 (address.Port > 0 ? address.Port : DatabaseKinds.Port(DatabaseKind.Redis)).ToString(System.Globalization.CultureInfo.InvariantCulture));
             kept = user.Length == 2 && user[0].Length > 0 ? DatabaseKinds.With(kept, "Username", Uri.UnescapeDataString(user[0])) : kept;
@@ -235,11 +208,6 @@ internal static class DatabaseDiscovery
             {
                 return null;
             }
-            ContainerSecrets.Mark(written);
-            if (options.Password is { Length: > 0 } secret)
-            {
-                ContainerSecrets.Mark(secret);
-            }
             string kept = DatabaseKinds.With(string.Empty, "Configuration", written);
             return options.DefaultDatabase is { } database ? DatabaseKinds.With(kept, "Database", RedisNames.Database(database)) : kept;
         }
@@ -249,18 +217,14 @@ internal static class DatabaseDiscovery
         }
     }
 
-    /// <summary>A connection string as a connection of its kind, its secrets marked, a SQLite file's path made whole from
+    /// <summary>A connection string as a connection of its kind, its secrets marked (<see cref="DatabaseKinds.MarkFound"/>), a SQLite file's path made whole from
     /// <paramref name="folder"/>; null for one that names no database Passenger opens.</summary>
     internal static DatabaseSource? Source(string name, Words found, string value, string folder, IEnumerable<string> packages)
     {
-        // MongoDB's connection string is a URI, its password marked as each secret is; Cosmos DB's names its account's endpoint.
+        DatabaseKinds.MarkFound(value);
+        // MongoDB's connection string is a URI; Cosmos DB's names its account's endpoint.
         if (value.Trim() is var uri && (uri.StartsWith("mongodb://", StringComparison.OrdinalIgnoreCase) || uri.StartsWith("mongodb+srv://", StringComparison.OrdinalIgnoreCase)))
         {
-            ContainerSecrets.Mark(uri);
-            if (Uri.TryCreate(uri, UriKind.Absolute, out Uri? address) && address.UserInfo.Split(':', 2) is [_, var password])
-            {
-                ContainerSecrets.Mark(Uri.UnescapeDataString(password));
-            }
             return new DatabaseSource(name, DatabaseKind.MongoDb, folder) { ConnectionString = DatabaseKinds.With(string.Empty, "Uri", uri), FoundWhere = found };
         }
         if (Redis(value, packages) is { } redis)
@@ -270,12 +234,10 @@ internal static class DatabaseDiscovery
         // DynamoDB's own endpoint (DynamoDB Local's) where the project reads DynamoDB.
         if (value.Contains("ServiceURL=", StringComparison.OrdinalIgnoreCase) && packages.Any(p => p.Contains("DynamoDB", StringComparison.OrdinalIgnoreCase)))
         {
-            DatabaseKinds.MarkSecrets(value);
             return new DatabaseSource(name, DatabaseKind.DynamoDb, folder) { ConnectionString = value, FoundWhere = found };
         }
         if (value.Contains("AccountEndpoint=", StringComparison.OrdinalIgnoreCase))
         {
-            DatabaseKinds.MarkSecrets(value);
             return new DatabaseSource(name, DatabaseKind.CosmosDb, folder) { ConnectionString = value, FoundWhere = found };
         }
         if (string.IsNullOrWhiteSpace(value) || !value.Contains('=') || value.Contains("://", StringComparison.Ordinal))
@@ -283,8 +245,6 @@ internal static class DatabaseDiscovery
             return null;
         }
         DbConnectionStringBuilder parsed = new() { ConnectionString = value };
-        ContainerSecrets.Mark(value);
-        DatabaseKinds.MarkSecrets(value);
         string[] references = [.. packages];
         bool sqlServer = parsed.ContainsKey("Initial Catalog") || parsed.ContainsKey("Integrated Security") || parsed.ContainsKey("Trusted_Connection")
             || references.Any(p => p.Contains("SqlClient", StringComparison.OrdinalIgnoreCase) || p.Contains("SqlServer", StringComparison.OrdinalIgnoreCase));

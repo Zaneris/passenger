@@ -9,28 +9,16 @@ namespace Passenger.Inspector.Wpf;
 /// menu, a drop-down) drawn where they are. Cropped to an element's part, or a part asked for.</summary>
 internal static class Pictures
 {
-    /// <summary>The longer side of a picture when no scale is asked for: the window's own scaling, less for a large one.</summary>
-    private const int Longest = 1600;
-
-    /// <summary>Pixels the whole window may take while it is drawn, before the crop: a scale asked for is lowered to fit.</summary>
-    private const double MostPixels = 25_000_000;
-
+    /// <summary>The window drawn whole at the scale <see cref="Serving.PictureOf"/> gives, then cropped to the part it keeps.</summary>
     public static Picture Take(Inspector inspector, DependencyObject shown, Request request)
     {
         Visual top = shown is Visual visual && inspector.TopLevels().Contains(visual) ? visual
-            : Inspector.TopOf(shown) ?? throw new Refusal($"{Details.Describe(shown)} is in no window");
+            : Inspector.TopOf(shown) ?? throw Serving.NoWindow(Details.Describe(shown));
         (top as UIElement)?.UpdateLayout();
         Size client = Shown.ClientSize(top);
         Rect window = new(client);
-        Rect area = request.Area is { } asked
-            ? Rect.Intersect(new Rect(asked.X, asked.Y, asked.Width, asked.Height), window)
-            : Rect.Intersect(Shown.RectIn(shown, top) ?? window, window);
-        if (area.IsEmpty || area.Width < 1 || area.Height < 1)
-        {
-            throw Serving.OutsideWindow(request.Area is null ? Shown.Called(shown) : null, window.Width, window.Height);
-        }
-        double scale = request.Scale ?? Math.Min(Shown.Scaling(top), Longest / Math.Max(area.Width, area.Height));
-        scale = Math.Clamp(Math.Min(scale, Math.Sqrt(MostPixels / Math.Max(1, window.Width * window.Height))), 0.05, 8);
+        (Box area, double scale) = Serving.PictureOf(request, Shown.RectIn(shown, top) is { } box ? new Box(box.X, box.Y, box.Width, box.Height) : null,
+            Shown.Called(shown), window.Width, window.Height, Shown.Scaling(top));
         int width = Math.Max(1, (int)Math.Ceiling(window.Width * scale));
         int height = Math.Max(1, (int)Math.Ceiling(window.Height * scale));
         DrawingVisual drawn = new();
@@ -48,19 +36,13 @@ internal static class Pictures
         }
         RenderTargetBitmap whole = new(width, height, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
         whole.Render(drawn);
-        Int32Rect part = new(
-            Math.Clamp((int)Math.Floor(area.X * scale), 0, width - 1),
-            Math.Clamp((int)Math.Floor(area.Y * scale), 0, height - 1),
-            0,
-            0);
-        part.Width = Math.Clamp((int)Math.Ceiling(area.Width * scale), 1, width - part.X);
-        part.Height = Math.Clamp((int)Math.Ceiling(area.Height * scale), 1, height - part.Y);
-        BitmapSource picture = part.Width == width && part.Height == height ? whole : new CroppedBitmap(whole, part);
+        PicturePart kept = Serving.PartOf(area, scale, width, height);
+        BitmapSource picture = kept.Width == width && kept.Height == height ? whole : new CroppedBitmap(whole, new Int32Rect(kept.X, kept.Y, kept.Width, kept.Height));
         PngBitmapEncoder encoder = new();
         encoder.Frames.Add(BitmapFrame.Create(picture));
         using MemoryStream png = new();
         encoder.Save(png);
-        return new Picture(png.ToArray(), part.Width, part.Height, scale, new Box(part.X / scale, part.Y / scale, part.Width / scale, part.Height / scale));
+        return new Picture(png.ToArray(), kept.Width, kept.Height, scale, kept.Area);
     }
 
     /// <summary>What a top level draws in its client area: a window's content (its frame is the system's), a popup root itself.</summary>

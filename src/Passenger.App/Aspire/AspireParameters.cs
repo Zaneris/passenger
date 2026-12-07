@@ -33,7 +33,7 @@ public static class AspireParameters
     /// file's text as it stands, else the disk's).</summary>
     public static bool HasValue(AspireAppHostSettings host, string name, Func<string, string?> text)
     {
-        IReadOnlyList<string> environments = ConfigurationFiles.Environments(host.LaunchSettings, text);
+        IReadOnlyList<string> environments = ConfigurationFiles.Environments(host.LaunchSettings, text, AspireSecrets.AppHostDefault);
         return AppSettingsFiles.Read(environments).Select(file => Path.Combine(host.Folder, file))
             .Append(host.SecretsIn(text)).OfType<string>()
             .Concat(AspireSecrets.FilesOf(UserSecrets.Of(host.AppHost, host.UserSecretsId, text), environments))

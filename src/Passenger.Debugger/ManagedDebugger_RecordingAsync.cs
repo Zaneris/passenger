@@ -7,12 +7,12 @@ using Passenger.Debugger.Recorder;
 
 namespace Passenger.Debugger;
 
-/// <summary>A recording's async methods: the call is the method the person wrote, its arguments as given; its code runs in its
-/// state machine's MoveNext, each run of which the recorder records as no call (<see cref="RecorderLayout.RecordKind.Resumed"/>
+/// <summary>A recording's async methods and iterators: the call is the method the person wrote, its arguments as given; its
+/// code runs in its state machine's MoveNext, each run of which the recorder records as no call (<see cref="RecorderLayout.RecordKind.Resumed"/>
 /// and <see cref="RecorderLayout.RecordKind.Suspended"/>, with a copy of the state machine). A run is the call's where it
 /// is first run inside the call, and later where its state machine is the call's: by its address, or where a collection
 /// moved it, the one of the method's calls the collection left unplaced. What a run calls stands one deeper than the call,
-/// in the call's run; a run that completes keeps the call's return with the value its builder's task holds, an async
+/// in the call's run; a run that completes keeps the call's return with the value its builder's task holds, an
 /// iterator's run that yields keeps the item at the yield's line.</summary>
 public partial class ManagedDebugger
 {
@@ -40,7 +40,7 @@ public partial class ManagedDebugger
     /// <summary>The runs going on on each OS thread, the newest last, each with the depth its records begin at.</summary>
     private readonly Dictionary<uint, List<(AsyncRun Run, int Base)>> _runsOn = [];
 
-    /// <summary>The async iterators called and not yet run, by the state machine their call returned: their call's moment,
+    /// <summary>The iterators called and not yet run, by the state machine their call returned: their call's moment,
     /// depth and run.</summary>
     private readonly Dictionary<ulong, (int Call, (int Depth, int Flow) At, RecordedMethod Kickoff)> _iterators = [];
 
@@ -152,7 +152,7 @@ public partial class ManagedDebugger
         }
         (AsyncRun open, int basis) = runs[^1];
         // A continuation stands straight in the completing run; a first run of a method it called stands inside that call.
-        if (open.Completed || open.Method is null || open.Machine == resumed.Link || resumed.Depth != basis)
+        if (open.Completed || open.Method is null or { PlainIterator: true } || open.Machine == resumed.Link || resumed.Depth != basis)
         {
             return;
         }
@@ -236,7 +236,7 @@ public partial class ManagedDebugger
             ? (layout, BinaryPrimitives.ReadInt32LittleEndian(machine.AsSpan((int)state.Offset)))
             : null;
 
-    /// <summary>A state machine's run ended: done, the call's return kept; at an async iterator's yield, its item; at an
+    /// <summary>A state machine's run ended: done, the call's return kept; at an iterator's yield, its item; at an
     /// await, nothing but where its state machine lies.</summary>
     private void Suspended(RecorderRegion region, RingRecord record, bool kept, RecorderClock clock, uint collections)
     {
@@ -262,7 +262,7 @@ public partial class ManagedDebugger
             return;
         }
         bool fresh = record.Collections == collections;
-        if (now == -2)
+        if (now == (run.Method?.Done ?? -2))
         {
             Complete(run, record, values.Count > 1 ? values[1] : null, kept, clock, fresh);
         }
@@ -300,7 +300,7 @@ public partial class ManagedDebugger
     /// <summary>Task's flag of a task run to its completion.</summary>
     private const int RanToCompletion = 0x0100_0000;
 
-    /// <summary>An async iterator's yield: the item its state machine holds, at the yield's line, beside the call's arguments.</summary>
+    /// <summary>An iterator's yield: the item its state machine holds, at the yield's line, beside the call's arguments.</summary>
     private void KeepYielded(AsyncRun run, RingRecord record, byte[] machine, RecordedField current, int offset, RecorderClock clock, bool fresh)
     {
         KeptMoment? called = run.Call is int call ? Find(call) : null;

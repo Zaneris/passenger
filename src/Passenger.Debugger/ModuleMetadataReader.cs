@@ -101,16 +101,22 @@ public partial class ModuleMetadataReader : IDisposable
                 && !HasAttribute(_peMetadataReader, definition.GetCustomAttributes(), CompilerGenerated));
     }
 
-    /// <summary>An async method a recording takes: the method the user wrote, which runs none of its code itself; the
-    /// MoveNext its state machine runs that code in; the IL offsets there of its first visible point, which a call passes
+    /// <summary>An async method or an iterator a recording takes: the method the user wrote, which runs none of its code
+    /// itself; the MoveNext its state machine runs that code in; the IL offsets there of its first visible point, which a call passes
     /// once as it begins, and its last, which a call that completes passes (an expression body's one point both); the local its result is in there, none for a
-    /// method returning no value; its parameters' names, which the state machine keeps as its fields; and for an async
-    /// iterator, where each yield passes, its item in the state machine's current field, and the IL offset of each yield by
-    /// the state it leaves the state machine in, none for any other.</summary>
+    /// method returning no value; its parameters' names, which the state machine keeps as its fields; for an async
+    /// iterator, where each yield passes; for any iterator, the IL offset of each yield by the state it leaves the state
+    /// machine in, its item in the state machine's current field, none for an async method; and whether it is a plain
+    /// iterator (no async one), whose MoveNext runs its code for each item asked of it.</summary>
     internal sealed record AsyncMethod(int Kickoff, int MoveNext, int Begins, int Ends, int? Result, IReadOnlyList<string> Parameters, int? Yields = null,
-        IReadOnlyDictionary<int, int>? YieldedAt = null);
+        IReadOnlyDictionary<int, int>? YieldedAt = null, bool PlainIterator = false)
+    {
+        /// <summary>The state its state machine is left in once its code has run to its end: an async method's or an async
+        /// iterator's -2, a plain iterator's -1.</summary>
+        public int Done => PlainIterator ? -1 : -2;
+    }
 
-    /// <summary>The field an async iterator's state machine holds the item it yields in.</summary>
+    /// <summary>The field an iterator's state machine holds the item it yields in.</summary>
     internal const string YieldedField = "<>2__current";
 
     /// <summary>The field a state machine holds its state in.</summary>
@@ -125,7 +131,10 @@ public partial class ModuleMetadataReader : IDisposable
     private static readonly string[] AsyncStateMachine =
         ["System.Runtime.CompilerServices.AsyncStateMachineAttribute", "System.Runtime.CompilerServices.AsyncIteratorStateMachineAttribute"];
 
-    /// <summary>The async methods of the user's code a recording takes, as <see cref="RecordedMethodTokens"/> takes methods.</summary>
+    private static readonly string[] PlainIteratorStateMachine = ["System.Runtime.CompilerServices.IteratorStateMachineAttribute"];
+
+    /// <summary>The async methods and iterators of the user's code a recording takes, as <see cref="RecordedMethodTokens"/>
+    /// takes methods.</summary>
     internal IEnumerable<AsyncMethod> RecordedAsyncMethods()
     {
         if (_pdbMetadataReader is null)
@@ -137,7 +146,8 @@ public partial class ModuleMetadataReader : IDisposable
             int token = MetadataTokens.GetToken(method);
             MethodDefinition definition = _peMetadataReader.GetMethodDefinition(method);
             // The compiler marks the method it starts the state machine from [DebuggerStepThrough]: its MoveNext says whose it is.
-            if (!HasAttribute(_peMetadataReader, definition.GetCustomAttributes(), AsyncStateMachine) || !WrittenByUser(definition) || IsHidden(token)
+            bool plain = HasAttribute(_peMetadataReader, definition.GetCustomAttributes(), PlainIteratorStateMachine);
+            if (!plain && !HasAttribute(_peMetadataReader, definition.GetCustomAttributes(), AsyncStateMachine) || !WrittenByUser(definition) || IsHidden(token)
                 || GetStateMachineMoveNextToken(token) is not int moveNext || IsNonUserCode(moveNext) || VisibleSequencePoints(moveNext) is not { Count: > 0 } points
                 || MethodIL(moveNext) is not { } il)
             {
@@ -157,13 +167,12 @@ public partial class ModuleMetadataReader : IDisposable
                 }
             }
             Dictionary<int, int> yieldedAt = [];
-            for (int i = 0; yields is not null && i + 5 < instructions.Count; i++)
+            for (int i = 0; (yields is not null || plain) && i < instructions.Count; i++)
             {
                 // A yield sets the current item, then the state the state machine goes on from.
-                if (instructions[i].Code is ILOpCode.Stfld && FieldName(instructions[i].Token) == YieldedField && instructions[i + 2].Code is ILOpCode.Ldc_i4_s or ILOpCode.Ldc_i4
-                    && instructions[i + 5].Code is ILOpCode.Stfld && FieldName(instructions[i + 5].Token) == StateField)
+                if (instructions[i].Code is ILOpCode.Stfld && FieldName(instructions[i].Token) == YieldedField && YieldState(instructions, i) is int state)
                 {
-                    yieldedAt[instructions[i + 2].Index] = instructions[i].Offset;
+                    yieldedAt[state] = instructions[i].Offset;
                 }
             }
             for (int i = 1; i < instructions.Count; i++)
@@ -191,8 +200,24 @@ public partial class ModuleMetadataReader : IDisposable
                     parameters.Add(_peMetadataReader.GetString(named.Name));
                 }
             }
-            yield return new AsyncMethod(token, moveNext, points[0].Offset, ends, result, parameters, yields, yields is null ? null : yieldedAt);
+            yield return new AsyncMethod(token, moveNext, points[0].Offset, ends, result, parameters, yields, yields is null && !plain ? null : yieldedAt, plain);
         }
+    }
+
+    /// <summary>The state a yield whose item is set at <paramref name="current"/> leaves its state machine in: the number pushed
+    /// last before the store of its state field that follows within a few instructions; null where none follows.</summary>
+    private int? YieldState(IReadOnlyList<CilInstruction> instructions, int current)
+    {
+        int? pushed = null;
+        for (int i = current + 1; i < Math.Min(instructions.Count, current + 6); i++)
+        {
+            if (instructions[i].Code is ILOpCode.Stfld)
+            {
+                return FieldName(instructions[i].Token) == StateField ? pushed : null;
+            }
+            pushed = instructions[i].Int32Constant ?? pushed;
+        }
+        return null;
     }
 
     /// <summary>Whether a method is [DebuggerHidden], which no debugger stops in, Just My Code or not.</summary>

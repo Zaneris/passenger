@@ -49,8 +49,9 @@ public class GitTests
 
     /// <summary>Random changes (typing, line breaks, lines put in at a line's start or after its end, deletions within a line
     /// and across lines, edits at several carets) to a blamed file, taken in a few at a time: after each read, the blame
-    /// carried reads line by line, by index and in order, as a plain list copied line by line through each change does; and
-    /// a change among twenty thousand lines allocates what one among two thousand does.</summary>
+    /// carried reads line by line, by index and in order, as a plain list copied line by line through each change does, and
+    /// its annotations name each commit's blocks and are as wide as the longest label of a commit it still holds (#2658);
+    /// and a change among twenty thousand lines allocates what one among two thousand does.</summary>
     private void A_blame_carried_through_random_changes_reads_as_one_copied_line_by_line_and_a_change_costs_the_lines_it_reached()
     {
         Random random = new(2654);
@@ -102,10 +103,21 @@ public class GitTests
                     $"Step {step} (seed 2654): line {i + 1} of the blame carried reads {read.Author} in order and {now[i].Author} by index, where one copied line by line reads {model[i].Author}");
                 i++;
             }
+            Passenger.App.Vcs.BlameLabels labels = carried.Labels(document.Snapshot, Label) ?? throw new InvalidOperationException($"Step {step} (seed 2654): no annotations of the text as it stands");
+            int widest = model.Count == 0 ? 0 : model.Max(l => Label(l).Length);
+            Assert.True(labels.Longest == widest, $"Step {step} (seed 2654): the annotations are {labels.Longest} wide, where the longest label of a commit the lines hold is {widest}");
+            for (i = 0; i < model.Count; i++)
+            {
+                string? label = i > 0 && model[i - 1].Hash == model[i].Hash ? null : Label(model[i]);
+                Assert.True(labels[i] == label, $"Step {step} (seed 2654): line {i + 1}'s annotation is '{labels[i]}', where its commit's block names it '{label}'");
+            }
         }
         long few = Carried(2_000);
         long many = Carried(20_000);
         Assert.True(many < few + 1024, $"A change among 20,000 blamed lines allocated {many:N0} bytes carrying the blame, against {few:N0} among 2,000: the lines it did not reach were copied");
+
+        // A commit's label as long as its letter's place in the alphabet three times, a line not committed yet's longer still.
+        static string Label(BlameLine line) => new('x', line.IsCommitted ? (line.Hash[0] - 'a' + 1) * 3 : 20);
 
         // The least a key typed in the middle of a blamed file allocates as its blame is next read, of three, after
         // changes at fifty places have cut it into stretches.

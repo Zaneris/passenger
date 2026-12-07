@@ -104,10 +104,6 @@
     <value>Filter metrics</value>
     <comment>The name of the Code Metrics window's search field, which narrows its rows to those whose name holds the words.</comment>
   </data>
-  <data name="NothingFits" xml:space="preserve">
-    <value>No project, namespace, type or member measured fits the filter</value>
-    <comment>The Code Metrics window where its filter leaves no row.</comment>
-  </data>
   <data name="NoProjects" xml:space="preserve">
     <value>No C# project was found to measure</value>
     <comment>The Code Metrics window and the status bar when the solution has no C# project to measure.</comment>

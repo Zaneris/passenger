@@ -349,12 +349,12 @@
       </trans-unit>
       <trans-unit id="SignatureUncheckable">
         <source>Unverified {kind} signature{keyed, select, true {, key {key}} other {}}: it cannot be checked</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nicht überprüfte {kind}-Signatur{keyed, select, true {, Schlüssel {key}} other {}}: Sie kann nicht geprüft werden</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nicht überprüfte {kind}-Signatur{keyed, select, true {, Schlüssel {key}} other {}}: Die Signatur kann nicht geprüft werden</target>
         <note>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {key} the key, shown where known ({keyed} true); git cannot check it, so who signed it is not known.</note>
       </trans-unit>
       <trans-unit id="SignatureUncheckableAs">
         <source>Unverified {kind} signature{keyed, select, true {, key {key}} other {}}: it cannot be checked, as {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nicht überprüfte {kind}-Signatur{keyed, select, true {, Schlüssel {key}} other {}}: Sie kann nicht geprüft werden, da {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nicht überprüfte {kind}-Signatur{keyed, select, true {, Schlüssel {key}} other {}}: Die Signatur kann nicht geprüft werden, da {why}</target>
         <note>A commit's signature as the Git log's details say it; {kind} the format (GPG, SSH, X.509), {key} the key, shown where known ({keyed} true); git cannot check it, so who signed it is not known, {why} why (git's words, or that the key is not in the keyring).</note>
       </trans-unit>
       <trans-unit id="KeyNotInKeyring">

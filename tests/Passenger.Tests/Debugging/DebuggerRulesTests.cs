@@ -201,6 +201,38 @@ public sealed class DebuggerRulesTests
             || around is MethodDeclarationSyntax method && describing.Contains(method.Identifier.ValueText));
     }
 
+    /// <summary>What the window says of a debugged program is said one way wherever it is said: a thread named only through
+    /// ThreadNames, a value drawn after a line ("total: 10", cut past 60 characters) only through InlineValues.Said.</summary>
+    [Fact]
+    public void A_thread_and_a_value_after_a_line_are_said_only_through_ThreadNames_and_InlineValues_Said() => Cases.All(
+        ("a debugged thread is named only through ThreadNames", () =>
+        {
+            List<string> found = Written(["src", "Passenger.App"], "src/Passenger.App/Debugging/ThreadNames.cs", node => node is MemberAccessExpressionSyntax
+            {
+                Expression: IdentifierNameSyntax { Identifier.ValueText: "DebuggingWords" }, Name.Identifier.ValueText: "ThreadNumbered" or "ThreadNamed",
+            } ? node.ToString() : null);
+            Assert.True(found.Count == 0, $"{Plural.Of(found.Count, "place")} {Plural.Agreeing(found.Count, "names", "name")} a thread in words of {Plural.Agreeing(found.Count, "its", "their")} "
+                + $"own, so the Debug window's threads, the status bar's stop and a snapshot's words come to call one thread two names: name it through "
+                + $"ThreadNames:\n{string.Join("\n", found)}");
+        }),
+        ("a value after a line is said only through InlineValues.Said", () =>
+        {
+            List<string> found = Written(["src", "Passenger.App"], "src/Passenger.App/Debugging/InlineValues.Said.cs", node => node switch
+            {
+                // "name: value" with the value cut, written in place.
+                InterpolatedStringExpressionSyntax written when written.Contents.Zip(written.Contents.Skip(1)).Any(pair => pair.First is InterpolatedStringTextSyntax text
+                    && text.TextToken.ValueText.EndsWith(": ", StringComparison.Ordinal)
+                    && pair.Second is InterpolationSyntax { Expression: InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "Cut" } or MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Cut" } } })
+                    => written.ToString(),
+                // A cut of its own at the value's length.
+                VariableDeclaratorSyntax { Identifier.ValueText: "Longest", Initializer.Value: LiteralExpressionSyntax { Token.ValueText: "60" } } longest => longest.ToString(),
+                _ => null,
+            });
+            Assert.True(found.Count == 0, $"{Plural.Of(found.Count, "place")} {Plural.Agreeing(found.Count, "says", "say")} a value drawn after a line by a rule of {Plural.Agreeing(found.Count, "its", "their")} "
+                + $"own, so a stop's locals, the values ahead of it, a running game's members and a binding's value read and cut apart: say it through "
+                + $"InlineValues.Said:\n{string.Join("\n", found)}");
+        }));
+
     /// <summary>The program is stopped and let go only through ManagedDebugger's StopProgram and ContinueProgram, which time
     /// how long the debugger holds it, so a recorded time leaves that out; but in an evaluation's own run, inside a hold, and
     /// as the session ends, when nothing more is read of a recording.</summary>

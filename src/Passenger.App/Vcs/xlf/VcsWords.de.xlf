@@ -342,6 +342,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Cherry-Pick von {commit} ausgeführt</target>
         <note>What Cherry-Pick did.</note>
       </trans-unit>
+      <trans-unit id="HasCommitAlready">
+        <source>{branch} has {commit} already</source>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} enthält {commit} bereits</target>
+        <note>Why Cherry-Pick is greyed on a commit: the branch checked out (or HEAD) has it in its history.</note>
+      </trans-unit>
       <trans-unit id="CherryPickConflicts">
         <source>Cherry-pick stopped due to conflicts</source>
         <target state="translated" state-qualifier="leveraged-mt">Cherry-Pick wegen Konflikten angehalten</target>
@@ -1434,7 +1439,7 @@ Save changes and mark the conflict resolved anyway?</source>
       </trans-unit>
       <trans-unit id="GivenToSign">
         <source>It is given to {program} to sign this commit alone: Passenger keeps none of it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sie wird {program} nur zum Signieren dieses Commits übergeben: Passenger speichert nichts davon.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Passphrase wird {program} nur zum Signieren dieses Commits übergeben: Passenger speichert nichts davon.</target>
         <note>Said under a key's passphrase question; {program} is the program that signs.</note>
       </trans-unit>
       <trans-unit id="GivenToGit">
@@ -1709,7 +1714,7 @@ Save changes and mark the conflict resolved anyway?</source>
       </trans-unit>
       <trans-unit id="UrlMasked">
         <source>It holds a password or token, shown masked: type the whole URL to change it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sie enthält ein Kennwort oder Token, maskiert angezeigt: Gib die ganze URL ein, um sie zu ändern.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die URL enthält ein Kennwort oder Token, maskiert angezeigt: Gib die ganze URL ein, um sie zu ändern.</target>
         <note>Edit Remote's note under a URL with a secret.</note>
       </trans-unit>
       <trans-unit id="FetchNow">
@@ -1769,7 +1774,7 @@ Save changes and mark the conflict resolved anyway?</source>
       </trans-unit>
       <trans-unit id="FetchesNow">
         <source>Fetches its branches now: they come under {place} in the Git log's branches, and nothing of yours changes.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ruft seine Branches jetzt ab: Sie erscheinen unter {place} in den Branches des Git-Verlaufs, und an deinen Dateien ändert sich nichts.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ruft seine Branches jetzt ab, die dann unter {place} in den Branches des Git-Verlaufs erscheinen; an deinen Dateien ändert sich nichts.</target>
         <note>Add Remote's preview, fetching; {place} is the remote's group in the Git log's branches (Remote | origin).</note>
       </trans-unit>
       <trans-unit id="FetchesNothingYet">
@@ -2813,6 +2818,51 @@ Klicken, um {branch} im Git-Fenster mit {upstream} zu vergleichen</target>
         <source>{said}, and the changes left on it were unstashed</source>
         <target state="translated" state-qualifier="leveraged-mt">{said}, und die darauf zurückgelassenen Änderungen wurden aus dem Stash angewendet</target>
         <note>What a checkout came to where it unstashed the changes left on the branch checked out again: what the checkout said first.</note>
+      </trans-unit>
+      <trans-unit id="CherryPickOf">
+        <source>the cherry-pick of {commit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">dem Cherry-Pick von {commit}</target>
+        <note>A clause naming a cherry-pick, said inside a question or a refusal of uncommitted changes in its way: {commit} is the commit's short hash.</note>
+      </trans-unit>
+      <trans-unit id="RevertOf">
+        <source>the revert of {commit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">dem Rückgängigmachen von {commit}</target>
+        <note>A clause naming a revert of a commit, said inside a question or a refusal of uncommitted changes in its way: {commit} is the commit's short hash.</note>
+      </trans-unit>
+      <trans-unit id="MergeOf">
+        <source>the merge of {branch} into {into}</source>
+        <target state="translated" state-qualifier="leveraged-mt">dem Zusammenführen von {branch} in {into}</target>
+        <note>A clause naming a merge of a branch into the one checked out, said inside a question or a refusal of uncommitted changes in its way.</note>
+      </trans-unit>
+      <trans-unit id="CheckoutOf">
+        <source>the checkout of {to}</source>
+        <target state="translated" state-qualifier="leveraged-mt">dem Auschecken von {to}</target>
+        <note>A clause naming a checkout of a branch or commit, said inside a refusal of uncommitted changes in its way.</note>
+      </trans-unit>
+      <trans-unit id="InTheWayAsked">
+        <source>Your changes to {files} are in the way of {what}. Stash them, or discard them?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Deine Änderungen an {files} stehen {what} im Weg. Stashen oder verwerfen?</target>
+        <note>The question of uncommitted changes git would write over in a cherry-pick, a revert or a merge: {files} names the files in its way; {what} is the operation, as a clause (the cherry-pick of a1b2c3d).</note>
+      </trans-unit>
+      <trans-unit id="UnstashAfter">
+        <source>Unstash them after {what}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Stash nach {what} anwenden</target>
+        <note>The check box under the question of uncommitted changes in a cherry-pick's, a revert's or a merge's way: the stash is unstashed once it is done. {what} is the operation, as a clause (the cherry-pick of a1b2c3d).</note>
+      </trans-unit>
+      <trans-unit id="DiscardBefore">
+        <source>Discard the changes to {count, plural, one {{name}} other {these # files}} before {what}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Änderungen an {count, plural, one {{name}} other {diesen # Dateien}} vor {what} verwerfen?</target>
+        <note>The question before uncommitted changes in a cherry-pick's, a revert's or a merge's way are discarded: {name} is the one file's name; {what} the operation, as a clause (the cherry-pick of a1b2c3d).</note>
+      </trans-unit>
+      <trans-unit id="UnstashedAfter">
+        <source>{said}, and your changes were unstashed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said}, und deine Änderungen wurden aus dem Stash angewendet</target>
+        <note>What a cherry-pick, a revert or a merge came to with the uncommitted changes stashed before it and unstashed after: what it said first.</note>
+      </trans-unit>
+      <trans-unit id="LeftStashed">
+        <source>{said}, and your changes stay in the stash list</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said}, und deine Änderungen bleiben in der Stash-Liste</target>
+        <note>What a cherry-pick, a revert or a merge came to with the uncommitted changes stashed before it and left stashed (as asked, or as it stopped for conflicts): what it said first.</note>
       </trans-unit>
       <trans-unit id="NoConflictsFound">
         <source>No conflicts found</source>

@@ -57,6 +57,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ログ メッセージ内の中かっこは "{doubled}" ではなく \'{' または \'}' と書きます: 中かっこはヒットのたびに読み込まれる式を囲みます (例: count is '{count}')。</target>
         <note>Why a tracepoint's message is refused: {doubled} is a brace written twice; the backslashes, braces and count is {count} stay as written.</note>
       </trans-unit>
+      <trans-unit id="DisplayBraceMisread">
+        <source>A brace in a [DebuggerDisplay] is written \'{' or \'}', not "{doubled}": braces hold an expression read on the value, as in Count = '{Items.Count}'.</source>
+        <target state="translated" state-qualifier="leveraged-mt">[DebuggerDisplay] 内の中かっこは "{doubled}" ではなく \'{' または \'}' と書きます: 中かっこは値に対して読み込まれる式を囲みます (例: Count = '{Items.Count}')。</target>
+        <note>A value's row in Variables where its type's [DebuggerDisplay] writes a brace twice, shown in place of the value: {doubled} is the brace written twice; [DebuggerDisplay], the backslashes, braces and Count = {Items.Count} stay as written.</note>
+      </trans-unit>
       <trans-unit id="NoModuleYet">
         <source>No module loaded yet holds this file's code: the breakpoint binds as one loads</source>
         <target state="translated" state-qualifier="leveraged-mt">このファイルのコードを含むモジュールはまだ読み込まれていません: 読み込まれるとブレークポイントがバインドされます</target>
@@ -1426,7 +1431,7 @@
       <trans-unit id="MomentYieldedValue">
         <source>{call} yielded {value}</source>
         <target state="translated" state-qualifier="leveraged-mt">{call} が {value} を yield</target>
-        <note>A recorded moment of step back debugging, as its timeline lists it: an async iterator giving an item; {call} the method, as written, {value} the program's value.</note>
+        <note>A recorded moment of step back debugging, as its timeline lists it: an iterator (async or not) giving an item; {call} the method, as written, {value} the program's value.</note>
       </trans-unit>
       <trans-unit id="ReturnedRow">
         <source>{call} returned</source>
@@ -1436,7 +1441,7 @@
       <trans-unit id="YieldedRow">
         <source>{call} yielded</source>
         <target state="translated" state-qualifier="leveraged-mt">{call} が yield</target>
-        <note>The name of the Variables row whose value is the item an async iterator gave, shown beside that item, at a recorded moment of step back debugging; {call} the method, as written.</note>
+        <note>The name of the Variables row whose value is the item an iterator (async or not) gave, shown beside that item, at a recorded moment of step back debugging; {call} the method, as written.</note>
       </trans-unit>
       <trans-unit id="ErrorRow">
         <source>error</source>
@@ -2158,15 +2163,10 @@
         <target state="translated" state-qualifier="leveraged-mt">最上位レベルのステートメント内の {method}</target>
         <note>A frame of a lambda or local function written in a program's top-level statements, as the Debug window's frames name it; {method} its name and parameters, as written (Beat(int beat), lambda(int i)).</note>
       </trans-unit>
-      <trans-unit id="MainThread">
-        <source>Main Thread</source>
-        <target state="translated" state-qualifier="leveraged-mt">メイン スレッド</target>
-        <note>The thread that runs a debugged program's Main, where the program named it nothing, in the Debug window's list of threads and a snapshot's or recorded moment's words.</note>
-      </trans-unit>
-      <trans-unit id="ThreadNumbered">
-        <source>Thread {id}</source>
-        <target state="translated" state-qualifier="leveraged-mt">スレッド {id}</target>
-        <note>A thread of a debugged Godot game other than its main one, by its id (a number), in the Debug window's list of threads.</note>
+      <trans-unit id="FrameLineUnrecorded">
+        <source>{method}, its line not recorded</source>
+        <target state="translated" state-qualifier="leveraged-mt">{method} (行は記録されていません)</target>
+        <note>A frame of a recorded moment of step back debugging, as the Debug window's frames and an agent's answer name it, where the recording could not tell which of its lines made the call above it (made through code it does not follow, as when .NET's LINQ calls a lambda); {method} the method, as frames name it (Program (top-level statements), Main(string[] args)).</note>
       </trans-unit>
       <trans-unit id="BrowserThread">
         <source>Browser</source>

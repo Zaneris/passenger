@@ -227,9 +227,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ステップ バック デバッグ</target>
         <note>index: h3 1 (and 1 more page)</note>
       </trans-unit>
-      <trans-unit id="c0949f891147">
-        <source>Nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so whenever it stops, Step Back and Step Forward walk the moments that led there: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an unhandled exception, its card's Step Back to the Throw goes straight to where it was thrown.</source>
-        <target state="translated" state-qualifier="leveraged-mt">設定も、オンにし忘れる心配もありません。デバッグするすべてのプログラムは実行中に記録されるため、停止するたびに [ステップ バック] と [ステップ フォワード] でそこに至るまでの時点をたどれます。コードが行った各呼び出しとその引数と戻り値、スレッドをまたいで追跡される非同期メソッド、そのときのコードの横の値。ハンドルされない例外で停止したときは、そのカードの [スローまでステップ バック] でスローされた場所に直接移動します。</target>
+      <trans-unit id="8b9ee5657c6f">
+        <source>Nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so whenever it stops, Step Back and Step Forward walk the moments that led there: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an unhandled exception, its card's Step Back to the Call That Threw goes straight to the call it was thrown in, with the arguments it was given.</source>
+        <target state="translated" state-qualifier="leveraged-mt">設定も、オンにし忘れる心配もありません。デバッグするすべてのプログラムは実行中に記録されるため、停止するたびに [ステップ バック] と [ステップ フォワード] でそこに至るまでの時点をたどれます。コードが行った各呼び出しとその引数と戻り値、スレッドをまたいで追跡される非同期メソッド、そのときのコードの横の値。ハンドルされない例外で停止したときは、そのカードの [スローした呼び出しまでステップ バック] で、例外がスローされた呼び出しに、渡された引数とともに直接移動します。</target>
         <note>index: p 6</note>
       </trans-unit>
       <trans-unit id="ffb835999a9e">

@@ -185,7 +185,7 @@ Il prossimo salvataggio lo rende {asked}, come richiede .editorconfig: {said}</t
       </trans-unit>
       <trans-unit id="OriginContainer">
         <source>A copy of what a container holds, or of what the engine says of it, read-only</source>
-        <target state="translated" state-qualifier="leveraged-mt">Una copia di ciò che contiene un contenitore, o di ciò che ne dice il motore, di sola lettura</target>
+        <target state="translated" state-qualifier="leveraged-mt">Una copia di ciò che contiene un container, o di ciò che ne dice il motore, di sola lettura</target>
         <note>The banner over a read-only file: what it is and where it came from.</note>
       </trans-unit>
       <trans-unit id="OriginSql">

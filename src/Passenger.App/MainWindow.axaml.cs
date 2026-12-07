@@ -86,7 +86,7 @@ public partial class MainWindow : IdeWindow
         // A search popup (Go to File, Find Action) stands just under the toolbar and the editor tabs, as tall as the theme draws them.
         OverlayHost.Bind(MarginProperty, OverlayHost.GetResourceObservable(TokenKeys.TabStripHeight,
             tabs => new Thickness(0, Toolbar.Height + (tabs is double strip ? strip : 0) + Gaps.Small, 0, 0)));
-        navigator = new Navigation.Navigator(new Navigation.NavigatorParts(Editors, () => session, popups, status, path => OpenFile(path), Editors.TextOf)
+        navigator = new Navigation.Navigator(new Navigation.NavigatorParts(Editors, () => session, popups, status, (path, opened) => OpenFile(path, opened), Editors.TextOf)
         {
             Declare = () => Request(AppActions.GoToDeclaration),
         });
@@ -108,7 +108,7 @@ public partial class MainWindow : IdeWindow
         {
             add();
         }
-        Explorer.FileOpened += (_, path) => OpenFile(path);
+        Explorer.FileOpened += (_, path) => OpenFile(path, Navigation.OpenedAs.Whole);
         Explorer.GeneratedOpened += (_, made) => IdeErrors.Observe(OpenGeneratedAsync(made));
         Explorer.Tree.GeneratedAsked += project =>
         {
@@ -119,7 +119,7 @@ public partial class MainWindow : IdeWindow
         Explorer.IndexedFiles = IndexedFiles;
         Explorer.FileClicked += (_, path) =>
         {
-            if (OpenFile(path) is null)
+            if (OpenFile(path, Navigation.OpenedAs.Whole) is null)
             {
                 Explorer.FocusRows();
             }
@@ -262,7 +262,7 @@ public partial class MainWindow : IdeWindow
                 session.Debug.Breakpoints.Toggle(active.Path, click.Line);
             }
         });
-        assist = new CodeAssist(Editors, Editors.AssistLayer, () => session.CSharp)
+        assist = new CodeAssist(Editors, Editors.AssistLayer, () => session.CSharp, () => session.WhyNoCSharp)
         {
             Xaml = () => session.Xaml, MSBuild = () => session.MSBuild, Web = () => session.Web, GodotScenes = () => session.GodotScenes,
             GodotShaders = () => session.GodotShaders,
@@ -289,7 +289,7 @@ public partial class MainWindow : IdeWindow
         assist.Bdd = () => bdd ??= new Bdd.BddSource(() => session, Editors, StepsAsync, NamespaceFor);
         // Once the window has drawn, so its first frame waits for none of it.
         Opened += (_, _) => Dispatcher.UIThread.Post(assist.LayOutAhead, DispatcherPriority.Background);
-        usages =new UsageHighlighting(Editors, () => session.CSharp);
+        usages = new UsageHighlighting(Editors, () => session.CSharp, () => session.WhyNoCSharp);
         usages.Message += (_, message) => status.Text = message;
         Bottom.Problems.Chosen += (_, problem) =>
         {
@@ -397,7 +397,7 @@ public partial class MainWindow : IdeWindow
                 IdeErrors.Observe(OpenSnapshotAsync(Path.GetFullPath(file)));
                 continue;
             }
-            OpenFile(file);
+            OpenFile(file, options.Caret is not null && file == options.Files[^1] ? Navigation.OpenedAs.AtPlace : Navigation.OpenedAs.Whole);
         }
         if (options.Caret is { } caret && Editors.Active is not null)
         {
@@ -435,7 +435,11 @@ public partial class MainWindow : IdeWindow
     }
 
     /// <summary>Opens a file in the editor; null once it is open, else why not, which the status bar says too.</summary>
-    public Words? OpenFile(string path)
+    public Words? OpenFile(string path) => OpenFile(path, null);
+
+    /// <summary>Opens a file as a person opened it (<paramref name="opened"/>), a Windows Forms form's file showing its design
+    /// or its code by how (<see cref="ShowFormAsOpened"/>); null once it is open, else why not, which the status bar says too.</summary>
+    public Words? OpenFile(string path, Navigation.OpenedAs? opened)
     {
         string full = PathNames.Canonical(Path.IsPathRooted(path) || session.Folder is not { } open ? path : Path.Combine(open, path));
         if (Editors.Open(full) is { } problem)
@@ -444,10 +448,17 @@ public partial class MainWindow : IdeWindow
             return problem;
         }
         session.Opened(full);
-        // Behind the file shown (an agent's), it is not the Explorer's to follow.
-        if (Editors.Active?.Path == full && settings.AlwaysSelectOpenedFile)
+        // Behind the file shown (an agent's), it is neither the Explorer's to follow nor the form layout's.
+        if (Editors.Active is { } shown && shown.Path == full)
         {
-            Explorer.Reveal(full);
+            if (settings.AlwaysSelectOpenedFile)
+            {
+                Explorer.Reveal(full);
+            }
+            if (opened is { } how)
+            {
+                ShowFormAsOpened(shown, how);
+            }
         }
         return null;
     }
@@ -1170,7 +1181,7 @@ public partial class MainWindow : IdeWindow
     {
         structure = new ToolWindows.StructureView();
         structure.ActionRequested += (_, action) => Request(action);
-        structure.Follow(() => Editors.Active is { } shown ? (shown.Path, shown.Name, Editors.CodeEditor.CaretPosition.Line) : null,
+        structure.Follow(() => Editors.Active is { } shown ? (shown.Path, shown.Name, Editors.CodeEditor.CaretPosition) : null,
             () => Editors.Active is { } shown ? DesignOutlineOf(shown) ?? session.OutlineOf(shown) : null);
         structure.GoToRequested += (_, row) =>
         {
@@ -1228,6 +1239,25 @@ public partial class MainWindow : IdeWindow
                 recentActions.RemoveAt(recentActions.Count - 1);
             }
         });
+    }
+
+    /// <summary>A menu's quick list, which the action <paramref name="id"/> opens: the actions of the menu titled
+    /// <paramref name="menu"/> that can run where it was asked (<see cref="MainMenu.RunnableIn"/>), with their keys, in a
+    /// popup narrowed as words are typed; the one chosen runs there.</summary>
+    private Vcs.ChoicePopup ShowQuickList(ActionContext context, [IdentifierOf(typeof(AppActions))] string id, string menu, Words placeholder, Words nothing)
+    {
+        ActionRegistry registry = actions!;
+        Vcs.Choice[] runnable = [.. MainMenu.RunnableIn(registry, menu, context, id)
+            .Select(action => new Vcs.Choice(registry[action]!.TitleWhere(context), registry.ShortcutsShown(action) ?? Words.Verbatim(string.Empty), action))];
+        Vcs.ChoicePopup popup = new(TitleOf(id), placeholder, runnable, nothing);
+        popups.Show(popup, chosen =>
+        {
+            if (chosen?.Value is string action)
+            {
+                Request(action, context);
+            }
+        });
+        return popup;
     }
 
     /// <summary>Unload Project: the project shows dimmed with nothing under it, and leaves the language server, the run

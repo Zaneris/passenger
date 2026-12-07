@@ -340,6 +340,10 @@
     <value>{app} runs only on Windows: Passenger builds the project here for its code help, and Run, Debug and Profile need Windows</value>
     <comment>Under a Windows-only template off Windows; {app} is its kind (WPF, Windows Forms).</comment>
   </data>
+  <data name="OneFramework" xml:space="preserve">
+    <value>The template offers no other target framework</value>
+    <comment>Why New Project's Framework drop-down is greyed: the template chosen, in the language chosen, targets one framework alone.</comment>
+  </data>
   <data name="NoContainers" xml:space="preserve">
     <value>{why}: Docker and Docker Compose are not offered</value>
     <comment>Under the set-up chooser; {why} is why no container can be set up here.</comment>

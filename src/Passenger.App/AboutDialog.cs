@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
@@ -12,8 +11,9 @@ using Passenger.Editor;
 namespace Passenger.App;
 
 /// <summary>About: the version, the commit it was built from and the runtime it runs on beside Passenger's icon; the
-/// open-source software it carries (its notices) and its own licence a click away; Copy and Close for a bug report. A
-/// link closes it and hands its file to <c>open</c>.</summary>
+/// open-source software it carries (its notices) and its own licence a click away; Copy and Close for a bug report,
+/// copying what a report says of this Passenger (<see cref="ReportFacts"/>). A link closes it and hands its file to
+/// <c>open</c>.</summary>
 public sealed class AboutDialog : IdeWindow
 {
     /// <summary>The notices' link as English words it.</summary>
@@ -22,15 +22,14 @@ public sealed class AboutDialog : IdeWindow
     /// <summary>The licence's link: its name, said as written in every language.</summary>
     public const string LicenseLink = "MIT License";
 
-    public AboutDialog(Action<string> open)
+    /// <param name="copied">What Copy and Close copies, made off the window's thread.</param>
+    public AboutDialog(Action<string> open, Func<string> copied)
     {
         this[ShownWords.TitleProperty] = ActionTitles.AboutPassenger;
         DialogWidths.Fix(this, DialogWidths.Question);
+        this.copied = copied;
 
-        Words commit = Product.Commit is { } hash ? WindowWords.AboutCommit(hash[..Math.Min(12, hash.Length)]) : WindowWords.AboutOutsideGit;
-        // In English, as a bug report reads it.
-        Text = $"{WindowWords.AboutVersion(Product.Version).English}\n{(Product.Commit is { } full ? WindowWords.AboutCommit(full) : commit).English}\n"
-            + $"{WindowWords.AboutRuntime(Product.Runtime).English}\n{RuntimeInformation.OSDescription}";
+        Words commit = Product.ShortCommit is { } hash ? WindowWords.AboutCommit(hash) : WindowWords.AboutOutsideGit;
 
         StackPanel facts = new()
         {
@@ -83,15 +82,13 @@ public sealed class AboutDialog : IdeWindow
         }
     }
 
+    private readonly Func<string> copied;
+
     private async Task CopyAndCloseAsync()
     {
-        await ClipboardText.CopyAsync(this, Text);
+        await ClipboardText.CopyAsync(this, await BackgroundWork.Run(copied));
         Close();
     }
-
-    /// <summary>What Copy and Close copies for a bug report: the version, the full commit, the runtime and the
-    /// system.</summary>
-    public string Text { get; }
 
     /// <summary>Running text with a link in it, where <paramref name="around"/> puts the link's words, as the language in
     /// force words the sentence.</summary>

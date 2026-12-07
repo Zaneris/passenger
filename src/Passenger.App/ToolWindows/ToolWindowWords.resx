@@ -94,7 +94,7 @@
   </data>
   <data name="More" xml:space="preserve">
     <value>More</value>
-    <comment>The tip of the button at the foot of a tool window's toolbar down its left, listing the buttons it has no room for.</comment>
+    <comment>The tip of the button listing the buttons a tool window's toolbar has no room for: at the foot of its toolbar down its left, or at the end of a row of its tools (the Debug window's steps).</comment>
   </data>
   <data name="CloseSession" xml:space="preserve">
     <value>Close Session</value>
@@ -366,7 +366,7 @@
   </data>
   <data name="NothingMeasuredFits" xml:space="preserve">
     <value>Nothing measured fits the filter</value>
-    <comment>The Coverage window's words when its filter hides every row.</comment>
+    <comment>The Coverage and Code Metrics windows' words when the filter hides every row.</comment>
   </data>
   <data name="CoveredTip" xml:space="preserve">
     <value>{name}
@@ -621,8 +621,8 @@
     <comment>A snapshot's or a recorded moment's menu item showing its frames and values, as Enter does.</comment>
   </data>
   <data name="SnapshotNamed" xml:space="preserve">
-    <value>{point} #{number}</value>
-    <comment>A snapshot's row in the Debug window's Snapshots, before what it read: {point} its snapshot point's place (Program.cs:12), {number} its number among the folder's snapshots.</comment>
+    <value>Snapshot {number} of {point}</value>
+    <comment>A snapshot's row in the Debug window's Snapshots, before what it read, as its banner names it: {number} its number among the folder's snapshots, {point} its snapshot point's place (Program.cs:12).</comment>
   </data>
   <data name="SnapshotTaken" xml:space="preserve">
     <value>{time} · {program} · {thread} · held {paused}</value>
@@ -1674,6 +1674,10 @@ Hold {key} to select multiple filters</value>
     <value>No package on the feeds matches the search</value>
     <comment>The NuGet window's words while a search found nothing.</comment>
   </data>
+  <data name="NoFeedAnswered" xml:space="preserve">
+    <value>No feed answered the search</value>
+    <comment>The NuGet window's words while every feed a search asked failed to answer it.</comment>
+  </data>
   <data name="NoPackagesInstalled" xml:space="preserve">
     <value>No packages installed: search the feeds to add one</value>
     <comment>The NuGet window's words while no project references a package.</comment>
@@ -1703,12 +1707,8 @@ Hold {key} to select multiple filters</value>
     <comment>Part of the NuGet window's status, after a semicolon: the feeds that did not say which versions are deprecated.</comment>
   </data>
   <data name="UnableToFetch" xml:space="preserve">
-    <value>Unable to fetch packages: {feeds} {count, plural, one {is invalid} other {are invalid}}</value>
+    <value>Unable to fetch packages: {feeds} {count, plural, other {did not answer}}</value>
     <comment>The NuGet window's status where feeds did not answer a search.</comment>
-  </data>
-  <data name="UnableToFetchWhy" xml:space="preserve">
-    <value>Unable to fetch packages: {feed} is invalid ({why})</value>
-    <comment>The NuGet window's status where one feed did not answer a search, and why.</comment>
   </data>
   <data name="NothingFound" xml:space="preserve">
     <value>Nothing found</value>

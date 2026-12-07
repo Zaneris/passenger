@@ -896,7 +896,7 @@ public sealed class VcsController : IDisposable
     {
         tracked.Annotated = false;
         tracked.Reblame.Stop();
-        document.GutterAnnotations = [];
+        document.GutterAnnotations = BlameLabels.None;
         if (!tracked.Wanted)
         {
             tracked.Blame = null;
@@ -944,12 +944,12 @@ public sealed class VcsController : IDisposable
         return true;
     }
 
-    /// <summary>An annotated file's labels from its blame carried to its text as it stands.</summary>
+    /// <summary>An annotated file's labels from its blame carried to its text as it stands, read as its rows are drawn.</summary>
     private void Relabel(OpenDocument document)
     {
-        if (documents.TryGetValue(document, out Tracked? tracked) && tracked.Annotated && BlameOf(document) is { } lines)
+        if (documents.TryGetValue(document, out Tracked? tracked) && tracked.Annotated && tracked.Blame?.Labels(document.Text.Snapshot, Label) is { } labels)
         {
-            document.GutterAnnotations = Labels(lines);
+            document.GutterAnnotations = labels;
         }
     }
 
@@ -963,20 +963,11 @@ public sealed class VcsController : IDisposable
         return BackgroundWork.Run(() => FileText.Encoded(text.ToString(), encoding, bom, cr));
     }
 
-    /// <summary>Each commit's block named at its first line; a change not committed yet says so.</summary>
-    private static List<string?> Labels(IReadOnlyList<BlameLine> lines)
-    {
-        List<string?> labels = new(lines.Count);
-        BlameLine? above = null;
-        foreach (BlameLine line in lines)
-        {
-            labels.Add(above is not null && above.Hash == line.Hash ? null
-                : line.IsCommitted ? $"{Moments.Words(line.Time, MomentParts.Day).Shown} {(line.Author.Length > 14 ? line.Author[..14] : line.Author)}"
-                : VcsWords.NotCommittedYet.Shown);
-            above = line;
-        }
-        return labels;
-    }
+    /// <summary>A commit's label, at the first line of each of its blocks: its day and author; a change not committed yet
+    /// says so.</summary>
+    private static string Label(BlameLine line) =>
+        line.IsCommitted ? $"{Moments.Words(line.Time, MomentParts.Day).Shown} {(line.Author.Length > 14 ? line.Author[..14] : line.Author)}"
+        : VcsWords.NotCommittedYet.Shown;
 
     /// <summary>Why the last commit cannot be amended now: git amends none while a merge or a cherry-pick is under way, until
     /// it is committed or aborted; null where it can be.</summary>
@@ -1596,6 +1587,13 @@ public sealed class VcsController : IDisposable
     public Task<VcsOutcome> NewBranchAtAsync(string name, string hash) =>
         SwitchAsync(repository => repository.NewBranchAtAsync(name, hash), VcsWords.CreatedCheckedOutAt(Words.Verbatim(name), Words.Verbatim(GitHashes.Short(hash))), VcsWords.GitCheckout);
 
+    /// <summary>Why Cherry-Pick cannot make a commit's change again on the head: the head's history holds it already;
+    /// null where it can.</summary>
+    public async Task<Words?> WhyNotCherryPickAsync(string hash) => git is { } repository && await repository.IsMergedAsync(hash) ? HasAlready(hash) : null;
+
+    /// <summary>What Cherry-Pick says of a commit the head's history holds, greyed or refused.</summary>
+    public Words HasAlready(string hash) => VcsWords.HasCommitAlready(Words.Verbatim(Branch ?? "HEAD"), Words.Verbatim(GitHashes.Short(hash)));
+
     public Task<VcsOutcome> CherryPickAsync(string hash) =>
         SignedSwitchAsync((repository, signer) => repository.CherryPickAsync(hash, signer), VcsWords.CherryPicked(Words.Verbatim(GitHashes.Short(hash))), VcsWords.GitCherryPick, VcsWords.CherryPickConflicts);
 
@@ -1658,6 +1656,12 @@ public sealed class VcsController : IDisposable
     /// (<see cref="Git.InTheWayAsync"/>); null where it would carry them along, or there is no working tree.</summary>
     public async Task<ChangesInTheWay?> InTheWayAsync(string target) => git is { } repository ? await repository.InTheWayAsync(target) : null;
 
+    /// <summary>The uncommitted changes git would have to write over to merge a change into the head: a cherry-pick's or a
+    /// revert's of a commit, a merge's of a branch (<see cref="Git.InTheWayOfAsync"/>); null where it would carry them along,
+    /// or there is no working tree.</summary>
+    public async Task<ChangesInTheWay?> InTheWayOfAsync(MergeOperation operation, string revision) =>
+        git is { } repository ? await repository.InTheWayOfAsync(operation, revision) : null;
+
     /// <summary>The uncommitted changes as they stand once what is open is saved and the status read again, which a checkout
     /// would take along; none, and why, where the saves were refused.</summary>
     public async Task<(IReadOnlyList<FileChange> Changes, Words? Unsaved)> ChangesSavedAsync()
@@ -1689,6 +1693,33 @@ public sealed class VcsController : IDisposable
         }
         VcsOutcome back = await UnstashAsync(stash, pop: true);
         return (Report(false, back.Succeeded ? VcsWords.UnstashedAgain(switched.Said) : VcsWords.NotUnstashedAgain(switched.Said, back.Said)), null);
+    }
+
+    /// <summary>A change merged into the head (<paramref name="change"/>: a cherry-pick, a revert, a merge, said as
+    /// <paramref name="what"/>) with the uncommitted changes stashed first, new files too: unstashed after it where
+    /// <paramref name="back"/> asks, and again where it failed without stopping for conflicts; else left in the stash list,
+    /// and said so. What came of it.</summary>
+    public async Task<VcsOutcome> StashedChangeAsync(Words what, Func<Task<VcsOutcome>> change, bool back)
+    {
+        VcsOutcome stashed = await StashAsync($"Changes stashed for {what.English}");
+        if (!stashed.Succeeded)
+        {
+            return stashed;
+        }
+        StashInfo? stash = (await StashesAsync()).FirstOrDefault();
+        VcsOutcome changed = await change();
+        if (stash is null)
+        {
+            return changed;
+        }
+        if (Merge.Operation is not MergeOperation.None || changed.Succeeded && !back)
+        {
+            return Report(changed.Succeeded, VcsWords.LeftStashed(changed.Said));
+        }
+        VcsOutcome unstashed = await UnstashAsync(stash, pop: true);
+        return !changed.Succeeded ? Report(false, unstashed.Succeeded ? VcsWords.UnstashedAgain(changed.Said) : VcsWords.NotUnstashedAgain(changed.Said, unstashed.Said))
+            : unstashed.Succeeded ? Report(true, VcsWords.UnstashedAfter(changed.Said))
+            : unstashed;
     }
 
     /// <summary>What a stash a checkout made says, beside the branch git names it was made on.</summary>

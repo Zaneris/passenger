@@ -20,6 +20,10 @@ public enum LineAnnotationLook
     /// <summary>Upright on a chip, as a folded region's placeholder is: what the debugger keeps beside the code (the time a
     /// run took to its stop, a value pinned to the line).</summary>
     Chip,
+
+    /// <summary>On a chip as <see cref="Chip"/> is, in the error colour: what the debugger keeps beside the code that could
+    /// not be read (a value pinned to the line whose read failed).</summary>
+    ErrorChip,
 }
 
 /// <summary>Words drawn after a line's (from zero) code, in the language in force as the row is drawn, part of no document:

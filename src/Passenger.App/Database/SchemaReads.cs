@@ -46,12 +46,9 @@ internal static class SchemaReads
                     + "WHERE t.CONSTRAINT_SCHEMA=s.TABLE_SCHEMA AND t.TABLE_NAME=s.TABLE_NAME AND t.CONSTRAINT_NAME=s.INDEX_NAME) GROUP BY s.TABLE_NAME, s.INDEX_NAME ORDER BY 1, 2",
                 "SELECT TABLE_NAME, VIEW_DEFINITION FROM information_schema.VIEWS WHERE TABLE_SCHEMA=@schema ORDER BY 1"),
             DatabaseKind.SqlServer => (
-                "SELECT t.name, c.name, ty.name + CASE WHEN ty.name IN ('varchar','char','varbinary','binary') THEN '(' + CASE WHEN c.max_length=-1 THEN 'max' "
-                    + "ELSE CAST(c.max_length AS varchar(10)) END + ')' WHEN ty.name IN ('nvarchar','nchar') THEN '(' + CASE WHEN c.max_length=-1 THEN 'max' "
-                    + "ELSE CAST(c.max_length/2 AS varchar(10)) END + ')' WHEN ty.name IN ('decimal','numeric') THEN '(' + CAST(c.precision AS varchar(10)) + ',' "
-                    + "+ CAST(c.scale AS varchar(10)) + ')' WHEN ty.name IN ('datetime2','time','datetimeoffset') THEN '(' + CAST(c.scale AS varchar(10)) + ')' ELSE '' END, "
+                $"SELECT t.name, c.name, {DatabaseDdl.SqlServerType("c")}, "
                     + "c.is_nullable, dc.definition, dc.name FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id JOIN sys.columns c ON c.object_id=t.object_id "
-                    + "JOIN sys.types ty ON ty.user_type_id=c.user_type_id LEFT JOIN sys.default_constraints dc ON dc.object_id=c.default_object_id "
+                    + "LEFT JOIN sys.default_constraints dc ON dc.object_id=c.default_object_id "
                     + "WHERE s.name=@schema ORDER BY t.name, c.column_id",
                 "SELECT t.name, kc.name, 'p', STRING_AGG(c.name, ',') WITHIN GROUP (ORDER BY ic.key_ordinal), NULL, NULL, NULL FROM sys.key_constraints kc "
                     + "JOIN sys.tables t ON t.object_id=kc.parent_object_id JOIN sys.schemas s ON s.schema_id=t.schema_id "

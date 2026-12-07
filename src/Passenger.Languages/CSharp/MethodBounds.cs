@@ -47,6 +47,30 @@ public static class MethodBounds
         return null;
     }
 
+    /// <summary>The innermost loop a line (from zero, the editor's) stands in within its method, by its first and last lines;
+    /// null where it stands in none, or past the text's end.</summary>
+    public static (int First, int Last)? LoopAt(ParsedText parsed, int line)
+    {
+        if (line < 0 || line >= parsed.Text.LineCount)
+        {
+            return null;
+        }
+        LineSpan held = parsed.Text.GetLine(line);
+        SyntaxNode root = parsed.Root;
+        SyntaxToken token = root.FindToken(Math.Min(TextNavigation.IndentEnd(parsed.Text, held), Math.Max(0, root.FullSpan.End - 1)));
+        for (SyntaxNode? node = token.Parent; node is not null; node = node.Parent)
+        {
+            switch (node)
+            {
+                case WhileStatementSyntax or DoStatementSyntax or ForStatementSyntax or CommonForEachStatementSyntax:
+                    return (parsed.Text.GetLineFromOffset(node.SpanStart), parsed.Text.GetLineFromOffset(node.Span.End));
+                case AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax or MemberDeclarationSyntax:
+                    return null;
+            }
+        }
+        return null;
+    }
+
     /// <summary>Where the expression begins that the query clause a line (from zero) begins with gives the compiler as a
     /// lambda's body, on that line: a breakpoint on the line stops there each time the clause runs, as one inside a lambda
     /// does; null where the line begins no such clause.</summary>

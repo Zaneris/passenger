@@ -99,6 +99,17 @@ public sealed class SqlConsole(string path)
 
     internal void Raise() => Changed?.Invoke(this, EventArgs.Empty);
 
+    /// <summary>A statement as a console is given it to run (one from its history, a running program's command): its text
+    /// to its last word, a semicolon after it where it ends without one, and a line break.</summary>
+    public static string Ended(string statement)
+    {
+        string text = statement.TrimEnd();
+        return text.EndsWith(';') ? text + "\n" : text + ";\n";
+    }
+
+    /// <summary>A statement as a list's row shows it: its words on one line, its line breaks read as spaces, its secrets masked.</summary>
+    public static string Line(string statement) => ContainerSecrets.InSaid(string.Join(' ', statement.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
+
     /// <summary>What one statement came to: its result sets' rows, the rows it changed, or why it failed.</summary>
     public static Words Outcome(SqlResult result) => result.Error is { } error ? DatabaseWords.StatementFailed(ContainerSecrets.InSaid(error))
         : result.Sets.Count > 0 ? result.Sets.Select(s => s.More ? DatabaseWords.FirstRows(RowLimit) : DatabaseWords.RowsCount(s.RowCount)).Aggregate(Clauses.Beside)
@@ -344,8 +355,7 @@ public sealed class SqlConsoleView : DockPanel
         DockPanel line = new() { Height = ListRow.Height, Margin = new Thickness(Gaps.Normal, 0), Children = { outcome, statement } };
         return line.Showing<SqlRan>(row =>
         {
-            string first = row.Statement.Trim().Split('\n')[0].Trim();
-            statement.Text = ContainerSecrets.InSaid(first + (row.Statement.Trim().Contains('\n', StringComparison.Ordinal) ? " …" : string.Empty));
+            statement.Text = SqlConsole.Line(row.Statement);
             ShownWords.Set(outcome, TextBlock.TextProperty, DatabaseWords.RanAt(Moments.Words(row.At), row.Said is { } kept ? Words.Of(kept, typeof(SqlConsole).Assembly) : Words.Verbatim(ContainerSecrets.InSaid(row.Outcome))));
         });
     }

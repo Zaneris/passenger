@@ -192,6 +192,23 @@ public partial class MainWindow
         return await ChangeProjectAsync(WindowWords.RemoveReferenceCommand(other, name), project, remove, WindowWords.ReferenceRemoved(other, name));
     }
 
+    /// <summary>Delete on a file a project links from outside its folder, once asked: the project no longer holds it, nor
+    /// the files nested under it that it links too (<see cref="ProjectEdits.RemoveLinks"/>), every file staying where it is
+    /// for the other projects that may link it, as one command Undo takes back.</summary>
+    public async Task<bool> RemoveLinkAsync(string project, string file)
+    {
+        string name = Path.GetFileNameWithoutExtension(project);
+        string folder = Path.GetDirectoryName(project)!;
+        string[] nested = [.. (Projects.FirstOrDefault(p => PathNames.Same(p.Path, project)) is { } model ? FileNesting.DependentsOf(file, model, settings.NestFiles) : [])
+            .Where(n => !PathNames.IsUnder(n, folder))];
+        Words link = Words.Verbatim(PathNames.Route(file, folder));
+        if (!await ConfirmAsync(WindowWords.RemoveLinkTitle, WindowWords.RemoveLinkAsked(link, name, nested.Length), Passenger.App.Vcs.VcsWords.RemoveAnswer, null))
+        {
+            return false;
+        }
+        return await ChangeProjectAsync(WindowWords.RemoveLinkCommand(link, name), project, () => ProjectEdits.RemoveLinks(project, [file, .. nested]), WindowWords.LinkRemoved(link, name));
+    }
+
     /// <summary>A project file changed by <paramref name="change"/> as one command of Undo, refused where the project is read-only,
     /// the solution read again where it was and what it came to said, <paramref name="done"/> or why not; whether it was.</summary>
     private async Task<bool> ChangeProjectAsync(Words command, string project, Func<Words?> change, Words done)

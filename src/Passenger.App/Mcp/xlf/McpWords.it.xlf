@@ -19,12 +19,12 @@
       </trans-unit>
       <trans-unit id="AllowTool">
         <source>Allow {tool}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Consentire {tool}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi consentire {tool}?</target>
         <note>The title of the question whether an agent may use one of its tools; {tool} is the tool's name, as edit.</note>
       </trans-unit>
       <trans-unit id="AllowToolInOwnWindows">
         <source>Allow {tool} in Passenger's windows?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Consentire {tool} nelle finestre di Passenger?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi consentire {tool} nelle finestre di Passenger?</target>
         <note>The title of the question whether an agent may give input to Passenger's own windows; {tool} is the tool's name, as app_click.</note>
       </trans-unit>
       <trans-unit id="WantsTo">
@@ -49,7 +49,7 @@
       </trans-unit>
       <trans-unit id="AllowEveryTool">
         <source>Allow every tool?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Consentire tutti gli strumenti?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi consentire tutti gli strumenti?</target>
         <note>The title of the question whether an agent may use every tool that changes something without asking.</note>
       </trans-unit>
       <trans-unit id="AsksEveryTool">
@@ -99,12 +99,12 @@
       </trans-unit>
       <trans-unit id="WaitsToLetIn">
         <source>{agent} waits for you: let it in?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{agent} ti aspetta: farlo entrare?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} ti aspetta: vuoi farlo entrare?</target>
         <note>The status bar while an agent's call waits on the person's answer whether it may work in the window.</note>
       </trans-unit>
       <trans-unit id="OpenHere">
         <source>Open {name} here?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aprire {name} qui?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi aprire {name} qui?</target>
         <note>The title of the question whether an agent may open another folder or solution in the window; {name} is its name.</note>
       </trans-unit>
       <trans-unit id="WantsToOpen">
@@ -114,22 +114,22 @@
       </trans-unit>
       <trans-unit id="WaitsToOpen">
         <source>{agent} waits for you: open {name} here?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{agent} ti aspetta: aprire {name} qui?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} ti aspetta: vuoi aprire {name} qui?</target>
         <note>The status bar while an agent's call waits on the person's answer whether it may open another folder or solution in the window.</note>
       </trans-unit>
       <trans-unit id="WaitsToAllow">
         <source>{agent} waits for you: allow {tool}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{agent} ti aspetta: consentire {tool}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} ti aspetta: vuoi consentire {tool}?</target>
         <note>The status bar while an agent's call waits on the person's answer whether it may use a tool; {tool} is the tool's name.</note>
       </trans-unit>
       <trans-unit id="WaitsToAllowInOwnWindows">
         <source>{agent} waits for you: allow {tool} in Passenger's windows?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{agent} ti aspetta: consentire {tool} nelle finestre di Passenger?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} ti aspetta: vuoi consentire {tool} nelle finestre di Passenger?</target>
         <note>The status bar while an agent's call giving input to Passenger's own windows waits on the person's answer; {tool} is the tool's name.</note>
       </trans-unit>
       <trans-unit id="WaitsToAllowEveryTool">
         <source>{agent} waits for you: allow every tool?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{agent} ti aspetta: consentire tutti gli strumenti?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} ti aspetta: vuoi consentire tutti gli strumenti?</target>
         <note>The status bar while an agent's request to use every tool that changes something waits on the person's answer.</note>
       </trans-unit>
       <trans-unit id="AgentWorking">

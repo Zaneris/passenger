@@ -117,11 +117,6 @@
         <target state="translated" state-qualifier="leveraged-mt">ਮੈਟ੍ਰਿਕਸ ਫਿਲਟਰ ਕਰੋ</target>
         <note>The name of the Code Metrics window's search field, which narrows its rows to those whose name holds the words.</note>
       </trans-unit>
-      <trans-unit id="NothingFits">
-        <source>No project, namespace, type or member measured fits the filter</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਮਾਪਿਆ ਕੋਈ ਪ੍ਰੋਜੈਕਟ, ਨੇਮਸਪੇਸ, ਟਾਈਪ ਜਾਂ ਮੈਂਬਰ ਫਿਲਟਰ ਨਾਲ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ</target>
-        <note>The Code Metrics window where its filter leaves no row.</note>
-      </trans-unit>
       <trans-unit id="NoProjects">
         <source>No C# project was found to measure</source>
         <target state="translated" state-qualifier="leveraged-mt">ਮਾਪਣ ਲਈ ਕੋਈ C# ਪ੍ਰੋਜੈਕਟ ਨਹੀਂ ਮਿਲਿਆ</target>

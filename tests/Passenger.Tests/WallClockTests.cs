@@ -25,15 +25,9 @@ public sealed class WallClockTests
     [Fact]
     public void No_wait_or_time_between_Passengers_own_moments_is_measured_on_the_wall_clock()
     {
-        string root = Debugging.Helpers.Debuggees.Root;
         List<string> found = [];
-        foreach (string file in Directory.EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        foreach ((string relative, string file) in SourceFiles.CSharp())
         {
-            string relative = Path.GetRelativePath(root, file).Replace('\\', '/');
-            if (relative.Contains("/obj/", StringComparison.Ordinal) || relative.Contains("/bin/", StringComparison.Ordinal))
-            {
-                continue;
-            }
             found.AddRange(Measured(File.ReadAllText(file)).Where(at => TheirTicks.GetValueOrDefault(relative) != at.Code).Select(at => $"{relative}:{at.Line}: {at.Code}"));
         }
         Assert.True(found.Count == 0, $"{found.Count} times between Passenger's own moments are measured on the wall clock, so a wait under way as the "

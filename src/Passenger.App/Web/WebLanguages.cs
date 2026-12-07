@@ -409,8 +409,7 @@ public sealed class WebLanguages : IAsyncDisposable
     private static (ToolConfiguration, string?, string) Linting(AppSettings settings) => (settings.Eslint, settings.EslintPackage, settings.EslintFiles);
 
     /// <summary>What a file's banner says: why its language server cannot run (no Node.js), offering to start one left
-    /// stopped again; else that a package its package.json lists for ESLint, Prettier, Oxlint, Oxfmt or Biome is not
-    /// installed, offering to install it (those the nearest such package.json lists); else nothing.</summary>
+    /// stopped again; else what it lacks that an install brings (<see cref="LackOf"/>), offering that install; else nothing.</summary>
     private void Announce(OpenDocument document)
     {
         if (!documents.TryGetValue(document, out WebDocument? features))
@@ -424,18 +423,31 @@ public sealed class WebLanguages : IAsyncDisposable
             document.NoticeAction = server.LeftStopped ? new NoticeAction(WebWords.StartItAgain, () => StartAgain(place)) : null;
             return;
         }
-        // A script the project's TypeScript cannot check says which does, and why; an install offered where it brings what is missing.
+        if (LackOf(features, document) is not { } lack)
+        {
+            document.Notice = null;
+            document.NoticeAction = null;
+            return;
+        }
+        if (lack.Folder is not { } where)
+        {
+            document.Notice = lack.Why;
+            document.NoticeAction = null;
+            return;
+        }
+        string install = InstallOf(where);
+        document.Notice = installing.Contains(where) ? WebWords.RunningInstall(install, Shown(where)) : lack.Why;
+        document.NoticeAction = installing.Contains(where) ? null : new NoticeAction(WebWords.RunInstall(install), () => InstallAsked?.Invoke(this, EventArgs.Empty));
+    }
+
+    /// <summary>What a script's banner says it lacks, and the folder whose install brings it (null where none would): the
+    /// project's TypeScript that cannot check it, saying which does and why; else the packages its nearest package.json
+    /// lists for ESLint, Prettier, Oxlint, Oxfmt or Biome that are not installed; null where it lacks neither.</summary>
+    private (Words Why, string? Folder)? LackOf(WebDocument features, OpenDocument document)
+    {
         if (features.Kind == WebServerKind.TypeScript && trusted && ownTypeScript is { Unserved: { } why } own && ServerOf(document)?.Session is not null)
         {
-            if (own.Installs is not { } at)
-            {
-                document.Notice = why;
-                document.NoticeAction = null;
-                return;
-            }
-            document.Notice = installing.Contains(at) ? WebWords.RunningInstall(InstallOf(at), Shown(at)) : why;
-            document.NoticeAction = installing.Contains(at) ? null : new NoticeAction(WebWords.RunInstall(InstallOf(at)), () => InstallAsked?.Invoke(this, EventArgs.Empty));
-            return;
+            return (why, own.Installs);
         }
         List<string> tools = [];
         List<string> packages = [];
@@ -457,45 +469,24 @@ public sealed class WebLanguages : IAsyncDisposable
         }
         if (manifest is null)
         {
-            document.Notice = null;
-            document.NoticeAction = null;
-            return;
+            return null;
         }
         string where = Path.GetDirectoryName(manifest)!;
-        string install = InstallOf(where);
-        if (installing.Contains(where))
-        {
-            document.Notice = WebWords.RunningInstall(install, Shown(where));
-            document.NoticeAction = null;
-            return;
-        }
         string holder = YarnPnp.ManifestFor(where) is null ? "node_modules" : YarnPnp.ManifestName;
-        document.Notice = (tools.Count == 1
+        return (tools.Count == 1
             ? WebWords.ToolNotInstalled(tools[0], Shown(manifest), packages[0], holder)
-            : WebWords.ToolsNotInstalled(Plural.Listed(Words.Names(tools)), Shown(manifest), Plural.Listed(Words.Names(packages)), holder));
-        document.NoticeAction = new NoticeAction(WebWords.RunInstall(install), () => InstallAsked?.Invoke(this, EventArgs.Empty));
+            : WebWords.ToolsNotInstalled(Plural.Listed(Words.Names(tools)), Shown(manifest), Plural.Listed(Words.Names(packages)), holder), where);
     }
 
     /// <summary>A banner's install asked for: the window's Install Node Packages runs it, as its keys, Find Action and an
     /// agent's ide_action do.</summary>
     public event EventHandler? InstallAsked;
 
-    /// <summary>The folder of the package.json whose install brings what an open file's tools lack (its banner offers it),
-    /// null where it lacks nothing an install brings, or one runs there already.</summary>
-    public string? InstallFolderOf(OpenDocument document)
-    {
-        if (!documents.TryGetValue(document, out WebDocument? features) || ServerOf(document) is { Problem: not null })
-        {
-            return null;
-        }
-        if (features.Kind == WebServerKind.TypeScript && trusted && ownTypeScript is { Unserved: not null } own && ServerOf(document)?.Session is not null)
-        {
-            return own.Installs is { } at && !installing.Contains(at) ? at : null;
-        }
-        string? manifest = Tools.EslintMissing(document.Path) ?? Prettier.Missing(document.Path)
-            ?? WebTool.Installed.Select(t => t.Missing(document.Path)).FirstOrDefault(m => m is not null);
-        return manifest is not null && Path.GetDirectoryName(manifest) is { } where && !installing.Contains(where) ? where : null;
-    }
+    /// <summary>The folder of the package.json whose install brings what an open file lacks (<see cref="LackOf"/>, its banner
+    /// offering it), null where it lacks nothing an install brings, or one runs there already.</summary>
+    public string? InstallFolderOf(OpenDocument document) =>
+        documents.TryGetValue(document, out WebDocument? features) && ServerOf(document) is not { Problem: not null }
+        && LackOf(features, document)?.Folder is { } where && !installing.Contains(where) ? where : null;
 
     /// <summary>The install a folder's package manager runs ("npm install"), as its lockfile or packageManager field says.</summary>
     public string InstallOf(string where) => $"{NodeProjects.ProgramOf(ManagerOf(where))} install";

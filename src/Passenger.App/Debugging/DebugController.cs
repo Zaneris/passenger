@@ -2268,28 +2268,12 @@ public sealed partial class DebugController : IDisposable
     public static void AddActions(ActionRegistry actions, Func<DebugController> current)
     {
         UiThread.Check();
-        Add(AppActions.ToggleBreakpoint, ActionTitles.ToggleBreakpoint, (d, c) =>
-        {
-            // On an Avalonia XAML attribute, the attribute's own: it stops as that property is set.
-            if (AttributeAtCaret(c) is { } attribute)
-            {
-                d.Breakpoints.ToggleAttribute(c.File!.Path, attribute.At.Line, attribute.Name, attribute.At.Column);
-            }
-            // In a C# lambda written after its line's statement begins, the lambda's own: it stops each time the lambda runs.
-            else if (LambdaAtCaret(c) is { } lambda)
-            {
-                d.ToggleLambda(c.File!, lambda);
-            }
-            else
-            {
-                d.Breakpoints.Toggle(c.File!.Path, c.Caret.Line);
-            }
-        }, (_, c) => Refusals.NeedsLines(c), new("Run", 2, 0));
+        Add(AppActions.ToggleBreakpoint, ActionTitles.ToggleBreakpoint, (d, c) => d.ToggleAt(c), (_, c) => Refusals.NeedsLines(c), new("Run", 2, 0));
         // Taken away once it takes a hit, so it stops (or logs) once.
-        Add(AppActions.ToggleTemporaryBreakpoint, ActionTitles.ToggleTemporaryBreakpoint, (d, c) => d.Breakpoints.ToggleTemporary(c.File!.Path, c.Caret.Line),
+        Add(AppActions.ToggleTemporaryBreakpoint, ActionTitles.ToggleTemporaryBreakpoint, (d, c) => d.ToggleAt(c, BreakpointStore.MadeTemporary),
             (_, c) => Refusals.NeedsLines(c), new("Run", 2, 1));
         // Captures the stack and locals at each hit and lets the program go on.
-        Add(AppActions.ToggleSnapshotPoint, ActionTitles.ToggleSnapshotPoint, (d, c) => d.Breakpoints.ToggleSnapshot(c.File!.Path, c.Caret.Line),
+        Add(AppActions.ToggleSnapshotPoint, ActionTitles.ToggleSnapshotPoint, (d, c) => d.ToggleAt(c, BreakpointStore.MadeSnapshot),
             (_, c) => Refusals.NeedsLines(c), new("Run", 2, 2));
         Add(AppActions.ToggleMethodBreakpoint, ActionTitles.ToggleMethodBreakpoint, (d, c) => d.ToggleMethod(c), (_, c) => Refusals.NeedsLines(c) ?? (MethodAtCaret(c) is null ? Refusals.NoMethodAtCaret : null), new("Run", 2, 3));
         Add(AppActions.ToggleBreakpointEnabled, ActionTitles.ToggleBreakpointEnabled, (d, c) => d.Breakpoints.ToggleEnabled(c.File!.Path, c.Caret.Line), (_, c) => Refusals.NeedsLines(c), new("Run", 2, 4));
@@ -2316,19 +2300,14 @@ public sealed partial class DebugController : IDisposable
                 _ => null,
             }, new("Run", 1, 1));
         // From a recorded moment shown, each step goes through the recording, Step Over as Step Forward, to the live stop past the newest.
-        Add(AppActions.StepOver, ActionTitles.StepOver, (d, c) => IdeErrors.Observe(d.StepAsync(MomentStep.Forward, session => session.StepOverAsync(), DebuggingWords.StepOverVerb)),
-            (d, _) => d.WhyNotStep(), new("Run", 1, 2));
-        Add(AppActions.StepInto, ActionTitles.StepInto, (d, c) => IdeErrors.Observe(d.StepAsync(MomentStep.Into, session => session.StepIntoAsync(), DebuggingWords.StepIntoVerb)),
-            (d, _) => d.WhyNotStep(), new("Run", 1, 3));
+        AddStep(AppActions.StepOver, ActionTitles.StepOver, MomentStep.Forward, session => session.StepOverAsync(), DebuggingWords.StepOverVerb, 2, force: false);
+        AddStep(AppActions.StepInto, ActionTitles.StepInto, MomentStep.Into, session => session.StepIntoAsync(), DebuggingWords.StepIntoVerb, 3, force: false);
         // From a recorded moment shown, the calls recorded at its line, offered as the program's own are.
         Add(AppActions.SmartStepInto, ActionTitles.SmartStepInto, (d, c) => IdeErrors.Observe(d.LiveOrPastAsync(d.SmartStepIntoAsync, d.SmartStepInTimeAsync)),
             (d, _) => d.WhyNotStep() ?? (d.MomentShown is null ? null : d.WhyNotSmartStepInTime()), new("Run", 1, 4));
-        Add(AppActions.StepOut, ActionTitles.StepOut, (d, c) => IdeErrors.Observe(d.StepAsync(MomentStep.Out, session => session.StepOutAsync(), DebuggingWords.StepOutVerb)),
-            (d, _) => d.WhyNotStep(), new("Run", 1, 5));
+        AddStep(AppActions.StepOut, ActionTitles.StepOut, MomentStep.Out, session => session.StepOutAsync(), DebuggingWords.StepOutVerb, 5, force: false);
         // From a recorded moment shown, to the caret line's next moment ahead in the recording, running nothing.
-        Add(AppActions.RunToCursor, ActionTitles.RunToCursor, (d, c) => IdeErrors.Observe(d.RunToCursorAsync(c, force: false)),
-            (d, c) => Refusals.NeedsLines(c) ?? d.NotPaused() ?? (d.MomentShown is null ? d.Session!.RunToWhyNot(c.File!.Path) : d.WhyNotRunToInTime(c.File!.Path, c.Caret.Line)),
-            new("Run", 1, 13));
+        AddRunTo(AppActions.RunToCursor, ActionTitles.RunToCursor, 13, force: false);
         Add(AppActions.SetNextStatement, ActionTitles.SetNextStatement, (d, c) => IdeErrors.Observe(d.SetNextStatementAsync(d.Session!, c.File!.Path, c.Caret.Line)),
             (d, c) => Refusals.NeedsLines(c) ?? d.NotPaused() ?? d.WhyNotNextStatement(d.Session!), new("Run", 1, 14));
         // From a recorded moment shown, the live stop shown again, where the program goes on from.
@@ -2358,11 +2337,9 @@ public sealed partial class DebugController : IDisposable
             Menus = [new("Run", 1, 18)],
         });
         // Past Just My Code and every breakpoint on the way, where the session's debugger forces steps.
-        AddForced(AppActions.ForceStepOver, ActionTitles.ForceStepOver, MomentStep.Forward, session => session.StepOverAsync(force: true), DebuggingWords.StepOverVerb, 24);
-        AddForced(AppActions.ForceStepInto, ActionTitles.ForceStepInto, MomentStep.Into, session => session.StepIntoAsync(force: true), DebuggingWords.StepIntoVerb, 25);
-        Add(AppActions.ForceRunToCursor, ActionTitles.ForceRunToCursor, (d, c) => IdeErrors.Observe(d.RunToCursorAsync(c, force: true)),
-            (d, c) => Refusals.NeedsLines(c) ?? d.NotPaused() ?? (d.MomentShown is null ? d.Session!.ForcesWhyNot ?? d.Session!.RunToWhyNot(c.File!.Path)
-                : d.WhyNotRunToInTime(c.File!.Path, c.Caret.Line)), new("Run", 1, 26));
+        AddStep(AppActions.ForceStepOver, ActionTitles.ForceStepOver, MomentStep.Forward, session => session.StepOverAsync(force: true), DebuggingWords.StepOverVerb, 24, force: true);
+        AddStep(AppActions.ForceStepInto, ActionTitles.ForceStepInto, MomentStep.Into, session => session.StepIntoAsync(force: true), DebuggingWords.StepIntoVerb, 25, force: true);
+        AddRunTo(AppActions.ForceRunToCursor, ActionTitles.ForceRunToCursor, 26, force: true);
         // One step back and one forward on the shown method's own lines, as the Debug window's toolbar has them.
         Add(AppActions.StepBack, ActionTitles.StepBack, (d, _) => IdeErrors.Observe(d.SaidAsync(d.StepInTimeAsync(MomentStep.Back))), (d, _) => d.WhyNotStepBack(), new("Run", 1, 7));
         Add(AppActions.StepForward, ActionTitles.StepForward, (d, _) => IdeErrors.Observe(d.SaidAsync(d.StepInTimeAsync(MomentStep.Forward))), (d, _) => d.WhyNotStepForward(),
@@ -2391,9 +2368,16 @@ public sealed partial class DebugController : IDisposable
         void Add(string id, Words title, Action<DebugController, ActionContext> run, Func<DebugController, ActionContext, Words?> whyNot, MenuPlace? menu) =>
             actions.Add(new IdeAction(id, title, ActionGroups.Debug, c => run(current(), c)) { WhyNot = c => whyNot(current(), c), Menus = menu is null ? [] : [menu] });
 
-        void AddForced(string id, Words title, MomentStep step, Func<DebugSession, Task> live, Words verb, int place) =>
+        // A step and its forced kin, one way: a forced one refused, live, where the session's debugger forces none.
+        void AddStep(string id, Words title, MomentStep step, Func<DebugSession, Task> live, Words verb, int place, bool force) =>
             Add(id, title, (d, _) => IdeErrors.Observe(d.StepAsync(step, live, verb)),
-                (d, _) => d.WhyNotStep() ?? (d.MomentShown is null ? d.Session!.ForcesWhyNot : null), new("Run", 1, place));
+                (d, _) => d.WhyNotStep() ?? (force && d.MomentShown is null ? d.Session!.ForcesWhyNot : null), new("Run", 1, place));
+
+        // Run to Cursor and Force Run to Cursor, one way, as the steps are.
+        void AddRunTo(string id, Words title, int place, bool force) =>
+            Add(id, title, (d, c) => IdeErrors.Observe(d.RunToCursorAsync(c, force)), (d, c) => Refusals.NeedsLines(c) ?? d.NotPaused()
+                ?? (d.MomentShown is null ? (force ? d.Session!.ForcesWhyNot : null) ?? d.Session!.RunToWhyNot(c.File!.Path) : d.WhyNotRunToInTime(c.File!.Path, c.Caret.Line)),
+                new("Run", 1, place));
     }
 
     /// <summary>The frame chosen in the past stop shown, which its mark stands at.</summary>
@@ -2455,9 +2439,9 @@ public sealed partial class DebugController : IDisposable
     public LineBreakpoint? OnLambda(OpenDocument file, LambdaBreakpoints.Lambda lambda) =>
         file.Syntax?.Current is { } parsed ? LambdaBreakpoints.SetOn(Breakpoints.In(file.Path), parsed, lambda) : null;
 
-    /// <summary>Sets a breakpoint inside a lambda of an open C# file, at its body's column, or removes the one there; the
-    /// line's own and its other lambdas' stay.</summary>
-    public void ToggleLambda(OpenDocument file, LambdaBreakpoints.Lambda lambda)
+    /// <summary>Sets a breakpoint inside a lambda of an open C# file, at its body's column, of a kind where
+    /// <paramref name="kind"/> makes one, or removes the one there; the line's own and its other lambdas' stay.</summary>
+    public void ToggleLambda(OpenDocument file, LambdaBreakpoints.Lambda lambda, Action<LineBreakpoint>? kind = null)
     {
         if (OnLambda(file, lambda) is { } existing)
         {
@@ -2466,7 +2450,26 @@ public sealed partial class DebugController : IDisposable
         }
         TextSnapshot text = file.Text.Snapshot;
         int line = text.GetLineFromOffset(lambda.Body);
-        Breakpoints.Set(file.Path, line, column: lambda.Body - text.GetLineStart(line));
+        Breakpoints.Set(file.Path, line, column: lambda.Body - text.GetLineStart(line), kind: kind);
+    }
+
+    /// <summary>A breakpoint toggled where the caret stands, every toggle's one place, of a kind where <paramref name="kind"/>
+    /// makes one (temporary, a snapshot point): on an Avalonia XAML attribute the attribute's own, stopping as that property is
+    /// set; in a C# lambda written after its line's statement begins the lambda's own, stopping each time it runs; else the line's.</summary>
+    public void ToggleAt(ActionContext context, Action<LineBreakpoint>? kind = null)
+    {
+        if (AttributeAtCaret(context) is { } attribute)
+        {
+            Breakpoints.ToggleAttribute(context.File!.Path, attribute.At.Line, attribute.Name, attribute.At.Column, kind);
+        }
+        else if (LambdaAtCaret(context) is { } lambda)
+        {
+            ToggleLambda(context.File!, lambda, kind);
+        }
+        else
+        {
+            Breakpoints.ToggleKind(context.File!.Path, context.Caret.Line, kind);
+        }
     }
 
     /// <summary>The edits made while the program was paused, applied before it steps or resumes: false when the program
@@ -3198,6 +3201,7 @@ public sealed partial class DebugController : IDisposable
         // Every stop is new and every run lets the last one's frames and values go: none is asked of again.
         NextShown();
         view.SayMoved(null);
+        view.SayQuiet(null);
         frame = null;
         Stop = null;
         // A stop keeps a moment's wait begun as the program went on, so an earlier stop's frames and values never stand as its own.
@@ -3285,10 +3289,6 @@ public sealed partial class DebugController : IDisposable
         tab.Session!.State is DebugState.Starting or DebugState.Running && tab.Plan?.NotDebugged is { } notDebugged
             ? Clauses.Then(Said(tab.Session!, tab.Name, tab == chosen), notDebugged)
             : Said(tab.Session!, tab.Name, tab == chosen);
-
-    /// <summary>A thread as the status bar names it: by the name the program or the debugger gave it, else by its id.</summary>
-    private static Words ThreadWords(DapThread thread) => thread.NameWords?.Said
-        ?? (string.IsNullOrEmpty(thread.Name) || thread.Name == "<No Name>" ? DebuggingWords.ThreadNumbered(thread.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)) : Words.Verbatim(thread.Name));
 
     /// <summary>Why a program paused, in Passenger's words where the protocol names the reason, else as its adapter wrote it.</summary>
     private static Words StopReasonWords(string? reason) => reason switch
@@ -3560,9 +3560,10 @@ public sealed partial class DebugController : IDisposable
         executionPoint = thread == session.StoppedThread && shows && top?.Source?.Path is { } path ? (path, top.Line - 1) : executionPoint;
         if (thread == session.StoppedThread)
         {
-            stoppedOn = threads.Any(t => t.IsMain == true) && threads.FirstOrDefault(t => t.Id == thread) is { IsMain: not true } on ? ThreadWords(on) : null;
+            stoppedOn = threads.Any(t => t.IsMain == true) && threads.FirstOrDefault(t => t.Id == thread) is { IsMain: not true } on ? ThreadNames.Of(on) : null;
             Stop = new DebugStop(thread, session.StopReason, stack, top, stopException?.Text) { Binding = bindingStop?.Problem };
             PlaceThrow();
+            IdeErrors.Observe(SayQuietAsync());
             view.ShowLivePlace(top);
             bindingFrame = bindingStop is not null && shows ? top?.Id : null;
             StopRead?.Invoke(this, EventArgs.Empty);
@@ -3980,7 +3981,8 @@ public sealed partial class DebugController : IDisposable
                 {
                     try
                     {
-                        pinsRead[pin] = ((await paused!.EvaluateAsync(pin.Expression, at.Id, EvaluateContexts.Watch)).Result, false);
+                        EvaluateResponse read = await paused!.EvaluateAsync(pin.Expression, at.Id, EvaluateContexts.Watch);
+                        pinsRead[pin] = (read.Result, read.PresentationHint?.Has(DapAttributes.FailedEvaluation) == true);
                     }
                     catch (DapException error)
                     {
@@ -3991,7 +3993,7 @@ public sealed partial class DebugController : IDisposable
                         return;
                     }
                 }
-                chips.Add(new LineAnnotation(pin.Line, PinText(pin), LineAnnotationLook.Chip));
+                chips.Add(new LineAnnotation(pin.Line, PinText(pin), pinsRead.TryGetValue(pin, out (string, bool Failed) was) && was.Failed ? LineAnnotationLook.ErrorChip : LineAnnotationLook.Chip));
             }
             if (chips.Count > 0 || document.PinnedValues.Count > 0)
             {
@@ -4000,9 +4002,10 @@ public sealed partial class DebugController : IDisposable
         }
     }
 
-    /// <summary>A pin's chip: its expression, and its value or what went wrong where it was read at the stop shown.</summary>
+    /// <summary>A pin's chip: its expression, and its value or what went wrong where it was read at the stop shown, as every
+    /// value beside the code is said ("total: 10"), a failed read told apart by its chip's colour.</summary>
     private string PinText(PinnedValue pin) => pinsRead.TryGetValue(pin, out (string Value, bool Failed) read)
-        ? $"{pin.Expression}{(read.Failed ? ": " : " = ")}{InlineValues.Cut(read.Value)}"
+        ? InlineValues.Said(pin.Expression, read.Value)
         : pin.Expression;
 
     /// <summary>The frame of the stop shown whose code is in a file: the one chosen, else the first of the chosen thread's.</summary>
@@ -4014,12 +4017,12 @@ public sealed partial class DebugController : IDisposable
     /// and taken away; false for a chip no pin of the file shows.</summary>
     internal bool PinCard(OpenDocument document, LineAnnotation chip, CSharp.IHoverCard card)
     {
-        if (chip.Look != LineAnnotationLook.Chip
+        if (chip.Look is not (LineAnnotationLook.Chip or LineAnnotationLook.ErrorChip)
             || Breakpoints.Pins.In(document.Path).FirstOrDefault(p => p.Line == chip.Line && PinText(p) == chip.Text.English) is not { } pin)
         {
             return false;
         }
-        card.AddCode(pinsRead.TryGetValue(pin, out (string Value, bool Failed) read) ? $"{pin.Expression}{(read.Failed ? ": " : " = ")}{read.Value}" : pin.Expression);
+        card.AddCode(pinsRead.TryGetValue(pin, out (string Value, bool Failed) read) ? InlineValues.Whole(pin.Expression, read.Value) : pin.Expression);
         card.AddText(DebuggingWords.PinCard(Words.Verbatim(Path.GetFileName(document.Path)), ActionTitles.PinToLine));
         return true;
     }

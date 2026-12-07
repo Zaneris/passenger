@@ -458,8 +458,8 @@
         <note>The title of the action app.endpoints.openApiDocument, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="RequestsCommandConsole">
-        <source>Open Command in SQL Console</source>
-        <target state="translated" state-qualifier="leveraged-mt">Apri comando nella console SQL</target>
+        <source>Open Command in Query Console</source>
+        <target state="translated" state-qualifier="leveraged-mt">Apri comando nella console di query</target>
         <note>The title of the action app.requests.commandConsole, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseRefresh">
@@ -829,42 +829,42 @@
       </trans-unit>
       <trans-unit id="ContainersLog">
         <source>Show Container Log</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mostra log del contenitore</target>
+        <target state="translated" state-qualifier="leveraged-mt">Mostra log del container</target>
         <note>The title of the action app.containers.log, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ContainersStats">
         <source>Show Container Stats</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mostra statistiche del contenitore</target>
+        <target state="translated" state-qualifier="leveraged-mt">Mostra statistiche del container</target>
         <note>The title of the action app.containers.stats, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ContainersFiles">
         <source>Show Container Files</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mostra file del contenitore</target>
+        <target state="translated" state-qualifier="leveraged-mt">Mostra file del container</target>
         <note>The title of the action app.containers.files, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ContainersDetails">
         <source>Show Container Details</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mostra dettagli del contenitore</target>
+        <target state="translated" state-qualifier="leveraged-mt">Mostra dettagli del container</target>
         <note>The title of the action app.containers.details, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ContainersTelemetry">
         <source>Show Container Telemetry</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mostra telemetria del contenitore</target>
+        <target state="translated" state-qualifier="leveraged-mt">Mostra telemetria del container</target>
         <note>The title of the action app.containers.telemetry, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ContainersLogFind">
         <source>Find in Container Logs</source>
-        <target state="translated" state-qualifier="leveraged-mt">Cerca nei log del contenitore</target>
+        <target state="translated" state-qualifier="leveraged-mt">Cerca nei log del container</target>
         <note>The title of the action app.containers.logFind, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ContainersShowTrace">
         <source>Show Container Log Trace</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mostra traccia del log del contenitore</target>
+        <target state="translated" state-qualifier="leveraged-mt">Mostra traccia del log del container</target>
         <note>The title of the action app.containers.showTrace, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ContainersShowRelatedLogs">
         <source>Show Related Container Logs</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mostra log correlati del contenitore</target>
+        <target state="translated" state-qualifier="leveraged-mt">Mostra log correlati del container</target>
         <note>The title of the action app.containers.showRelatedLogs, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ServiceDebug">
@@ -1399,7 +1399,7 @@
       </trans-unit>
       <trans-unit id="AspireContainer">
         <source>Show Aspire Resource Container</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mostra contenitore della risorsa Aspire</target>
+        <target state="translated" state-qualifier="leveraged-mt">Mostra container della risorsa Aspire</target>
         <note>The title of the action app.aspire.container, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShowProblems">
@@ -2684,7 +2684,7 @@
       </trans-unit>
       <trans-unit id="Fetch">
         <source>Fetch</source>
-        <target state="translated" state-qualifier="leveraged-mt">Recupera (fetch)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Fetch</target>
         <note>The title of the action app.vcs.fetch, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="UpdateSubmodules">
@@ -2808,23 +2808,23 @@
         <note>The title of the action app.vcs.goToIgnoringLine, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShowLocalHistory">
-        <source>Show Local History…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mostra cronologia locale…</target>
+        <source>Show Local History</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mostra cronologia locale</target>
         <note>The title of the action app.localHistory.show, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShowLocalHistoryInMenu">
-        <source>Show History…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mostra cronologia…</target>
+        <source>Show History</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mostra cronologia</target>
         <note>Show Local History's title in the Local History menus.</note>
       </trans-unit>
       <trans-unit id="ShowProjectHistory">
-        <source>Show Local History for Project…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mostra cronologia locale del progetto…</target>
+        <source>Show Local History for Project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mostra cronologia locale del progetto</target>
         <note>The title of the action app.localHistory.showProject, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ShowProjectHistoryInMenu">
-        <source>Show Project History…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mostra cronologia del progetto…</target>
+        <source>Show Project History</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mostra cronologia del progetto</target>
         <note>Show Project History's title in the Local History menus.</note>
       </trans-unit>
       <trans-unit id="RecentChanges">

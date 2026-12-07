@@ -63,24 +63,24 @@ internal sealed class GodotShaderMarks(GodotSceneIndex index, Func<string, strin
 
     protected override async Task CheckAsync(OpenDocument document, Shader kept)
     {
-        int version = document.Text.Version;
+        Reading reading = Begin(document);
         string text = document.Text.Snapshot.ToString();
         if (godotOf(document.Path) is not { } folder)
         {
-            Show(document, version, []);
+            Show(document, reading, []);
             return;
         }
         GodotScenes scenes = await index.ScenesAsync(folder);
         if (scenes.ResPathOf(document.Path) is not { } res)
         {
-            Show(document, version, []);
+            Show(document, reading, []);
             return;
         }
         GodotShaderUnit unit = await BackgroundWork.Run(() => GodotShaderUnit.Of(res, text, path => path == res ? text : scenes.Texts.GetValueOrDefault(path) ?? ShaderCodeOf(scenes, path)));
         GodotShaderChecked result = await checker.CheckAsync(unit, scenes);
         IReadOnlyList<GodotShaderMark> marks = await BackgroundWork.Run(() => unit.MarksIn(null, result.Messages));
         // A check that read no uniform for an error leaves what the last one read standing until one reads them again.
-        if (Show(document, version, [.. marks.Select(m => new Marker(TextRange.FromBounds(m.Start, Math.Max(m.Start, m.End)), KindOf(m), m.Message))])
+        if (Show(document, reading, [.. marks.Select(m => new Marker(TextRange.FromBounds(m.Start, Math.Max(m.Start, m.End)), KindOf(m), m.Message))])
             && (result.Uniforms.Count > 0 || !result.Messages.Any(m => m.Error || m.Note)))
         {
             kept.Uniforms = result.Uniforms.Select(u => GodotShaderUniform.Of(u.Key, u.Value)).ToDictionary(u => u.Name, StringComparer.Ordinal);

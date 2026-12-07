@@ -16,6 +16,9 @@ namespace Passenger.Core;
 /// (<see cref="LanguagePatterns"/>), Passenger's own in English.</summary>
 public sealed class Words : IEquatable<Words>
 {
+    /// <summary>Where Core's own resources are named, which every process reads from Core.</summary>
+    private const string CoreNamespace = "Passenger.Core.";
+
     private static readonly ConcurrentDictionary<(ResourceManager Resources, string Culture), ResourceSet?> Sets = new();
     private static readonly ConcurrentDictionary<string, MessagePattern?> Patterns = new(StringComparer.Ordinal);
     private static readonly ConcurrentDictionary<(ResourceManager Resources, string Key, string Culture), bool> Fits = new();
@@ -233,7 +236,9 @@ public sealed class Words : IEquatable<Words>
         {
             return Verbatim(kept.English);
         }
-        ResourceManager resources = Kept.GetOrAdd((home, named), at => new ResourceManager(at.Name, at.Home));
+        // Core's own words are carried by every process, so whichever home is given reads them from Core.
+        ResourceManager resources = Kept.GetOrAdd((named.StartsWith(CoreNamespace, StringComparison.Ordinal) ? typeof(Words).Assembly : home, named),
+            at => new ResourceManager(at.Name, at.Home));
         string? english;
         try
         {

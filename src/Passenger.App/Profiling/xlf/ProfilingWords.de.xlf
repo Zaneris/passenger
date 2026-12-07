@@ -391,7 +391,7 @@
       </trans-unit>
       <trans-unit id="SnapshotGone">
         <source>{gone}: its types are listed, its objects no longer open</source>
-        <target state="translated" state-qualifier="leveraged-mt">{gone}: Ihre Typen werden aufgeführt, ihre Objekte lassen sich nicht mehr öffnen</target>
+        <target state="translated" state-qualifier="leveraged-mt">{gone}: Die Typen werden aufgeführt, die Objekte lassen sich nicht mehr öffnen</target>
         <note>After a memory snapshot's summary where its heap is no longer kept: {gone} says why.</note>
       </trans-unit>
       <trans-unit id="CompareWith">
@@ -570,9 +570,9 @@
         <note>How many garbage collections were of one generation, in the GC tab's summary.</note>
       </trans-unit>
       <trans-unit id="CollectionNumbered">
-        <source>#{number}  generation {generation}</source>
-        <target state="translated" state-qualifier="leveraged-mt">#{number}  Generation {generation}</target>
-        <note>A garbage collection's row in the GC tab: its number and generation.</note>
+        <source>Collection {number}, generation {generation}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Garbage Collection {number}, Generation {generation}</target>
+        <note>A garbage collection's row in the GC tab: its number in the run and its generation.</note>
       </trans-unit>
       <trans-unit id="CollectionAt">
         <source>at {ms} ms</source>
@@ -661,7 +661,7 @@
       </trans-unit>
       <trans-unit id="AvaloniaFramesInContainer">
         <source>No Avalonia frames in this run: it ran in container {container}, where Passenger puts no inspector to record an Avalonia app's frames, layout and rendering. Profile the app on this machine (Profile, or Attach Profiler to what Run or Debug started there) for them.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Keine Avalonia-Frames in dieser Ausführung: Sie lief im Container {container}, in dem Passenger keinen Inspektor einsetzt, um die Frames, das Layout und das Rendern einer Avalonia-App aufzuzeichnen. Erstelle ein Profil der App auf diesem Computer („Profil erstellen“ oder „Profiler an laufendes Programm anhängen“ für das, was „Ausführen“ oder „Debuggen“ dort gestartet hat), um sie zu erhalten.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Keine Avalonia-Frames in dieser Ausführung: Die Ausführung lief im Container {container}, in dem Passenger keinen Inspektor einsetzt, um die Frames, das Layout und das Rendern einer Avalonia-App aufzuzeichnen. Erstelle ein Profil der App auf diesem Computer („Profil erstellen“ oder „Profiler an laufendes Programm anhängen“ für das, was „Ausführen“ oder „Debuggen“ dort gestartet hat), um sie zu erhalten.</target>
         <note>The Frames page of a run in a container. {container} is the container's name; Profile and Attach Profiler are commands' titles.</note>
       </trans-unit>
       <trans-unit id="AvaloniaFramesSummary">
@@ -777,7 +777,7 @@
       <trans-unit id="SnapshotTakenAt">
         <source>{snapshot} ({time})</source>
         <target state="translated" state-qualifier="leveraged-mt">{snapshot} ({time})</target>
-        <note>A memory snapshot in Compare With's menu: its name (Snapshot #2) and when it was taken (14:02:11).</note>
+        <note>A memory snapshot in Compare With's menu: its name (Snapshot 2) and when it was taken (14:02:11).</note>
       </trans-unit>
       <trans-unit id="ObjectsTab">
         <source>Objects</source>

@@ -20,7 +20,7 @@ public sealed class MouseSelectionTests : IDisposable
 
     /// <summary>Persian in a string and Hebrew and Persian in a comment, each among Latin and digits: right-to-left runs the
     /// formatter draws reversed inside left-to-right lines.</summary>
-    private const string RightToLeft = "namespace Probe;\n\npublic static class Greetings\n{\n    public const string Persian = \"ab کتاب دنیا خوب 42 cd\";\n    // שלום עולם 2026 and کتاب دنیا خوب\n}\n";
+    private const string RightToLeft = "namespace Probe;\n\npublic static class Greetings\n{\n    public const string Persian = \"ab کتاب دنیا خوب 42 cd\";\n    // שלום עולם 2026 and کتاب دنیا خوب\n    // שלום\fX\n}\n";
 
     private readonly string folder = TestFolders.Create("mouse-selection-");
 
@@ -70,7 +70,8 @@ public sealed class MouseSelectionTests : IDisposable
 
     /// <summary>In right-to-left text a selection grown by a drag or by Shift+Right is drawn over the characters it holds and
     /// none beside them, wherever the reversed run puts them; a click on a character's right half puts the caret before it
-    /// and on its left half after it; and Find's marks sit on their matches (#2703).</summary>
+    /// and on its left half after it; Find's marks sit on their matches (#2703); and a control character's mark after a
+    /// Hebrew word stands right of it, where its character stands in the line's own direction (#2730).</summary>
     internal void Right_to_left_text_is_drawn_selected_clicked_and_found_where_its_characters_stand()
     {
         string file = Path.Combine(folder, "Greetings.cs");
@@ -95,6 +96,15 @@ public sealed class MouseSelectionTests : IDisposable
             int to = persian + "کتاب دن".Length;
             Ui.DragDrawn(window, Place(window, editor, from), Place(window, editor, to));
             AssertDrawnSelected(window, editor, from, to, "A drag across part of a Persian string");
+
+            int formFeed = written.IndexOf('\f');
+            int word = formFeed - "שלום".Length;
+            double hebrewRight = Enumerable.Range(word + 1, "שלום".Length - 1).Max(at => editor.PointOf(at).X);
+            (double markLeft, double markRight) = Cell(editor, formFeed);
+            (double xLeft, _) = Cell(editor, formFeed + 1);
+            Assert.True(markLeft > hebrewRight && markRight > markLeft && xLeft >= markRight - 0.5,
+                $"\"שלום\" then a form feed and X: the form feed's mark ^L is drawn from {markLeft} to {markRight}, the Hebrew's letters reaching {hebrewRight} and X from {xLeft}, "
+                + "where the mark stands right of the Hebrew word and left of X, as its character stands in the line's left-to-right order");
 
             int caret = hebrew + 1;
             editor.Selections = SelectionSet.Single(caret);
@@ -128,6 +138,68 @@ public sealed class MouseSelectionTests : IDisposable
             AssertDrawnOver(window, editor, current, current + "دنیا".Length, TokenKeys.Editor_SearchCurrent, "Find's current match in a Persian string");
             AssertDrawnOver(window, editor, other, other + "دنیا".Length, TokenKeys.Editor_SearchMatch, "Find's other match in a Persian comment");
             Ui.Press(window, "ESCAPE");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>Where right-to-left text meets a quote, one column has two places, one at each end of the run: a caret put
+    /// there by a click, by Right past the opening quote, or by typing Arabic before the closing quote stands beside what it
+    /// was put against, and one put at the run's other end stands there (#2717).</summary>
+    internal void A_caret_at_either_end_of_a_right_to_left_run_stands_where_it_was_put_by_a_click_a_key_or_typing()
+    {
+        string file = Path.Combine(folder, "Greetings.cs");
+        File.WriteAllText(file, "namespace Probe;\n\npublic static class Greetings\n{\n    public const string Arabic = \"مرحبا بالعالم\";\n}\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.OpenFile(file);
+            Ui.Settle();
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            string written = editor.Document.Snapshot.GetText(0, editor.Document.Snapshot.Length);
+            int start = written.IndexOf("مرحبا", StringComparison.Ordinal);
+            int end = start + "مرحبا بالعالم".Length;
+            // The run lies between the quotes: its left end is the opening quote's right edge, its right end the closing one's left.
+            double right = editor.PointOf(end).X;
+            double quote = editor.PointOf(end + 1).X - right;
+            double left = editor.PointOf(start - 1).X + quote;
+            double lastLetter = editor.PointOf(end - 1).X;
+            double firstLetter = editor.PointOf(start + 1).X;
+            double middle = editor.PointOf(start).Y + (editor.LineHeight / 2);
+            Assert.True(left < lastLetter && firstLetter < right && Math.Abs(editor.PointOf(start).X - right) < 1,
+                $"\"مرحبا بالعالم\" runs from {left} to {right}, its last letter's right edge at {lastLetter}, its first's left at {firstLetter}: not drawn right to left between its quotes");
+
+            void Put(string how, int caret, double at)
+            {
+                Ui.Settle();
+                Assert.True(editor.Selections.Primary.Caret == caret && Math.Abs(editor.PointOf(caret).X - at) < 1,
+                    $"{how} put the caret at {editor.Selections.Primary.Caret}, drawn at {editor.PointOf(editor.Selections.Primary.Caret).X}, where it stands at {caret}, drawn at {at}: "
+                    + $"the caret jumps to the other end of the run, which runs from {left} to {right}");
+            }
+
+            Ui.Click(editor, new Point(left + ((lastLetter - left) / 4), middle));
+            Put("A click just left of the last letter of \"مرحبا بالعالم\"", end, left);
+            Ui.Click(editor, new Point(left - (quote / 4), middle));
+            Put("A click on the right of its opening quote", start, left);
+            Ui.Click(editor, new Point(right - ((right - firstLetter) / 4), middle));
+            Put("A click just right of its first letter", start, right);
+            Ui.Click(editor, new Point(right + (quote / 4), middle));
+            Put("A click on the left of its closing quote", end, right);
+
+            editor.Selections = SelectionSet.Single(start - 1);
+            Ui.Press(window, "RIGHT");
+            Put("Right from before its opening quote", start, left);
+
+            editor.Selections = SelectionSet.Single(end);
+            window.KeyTextInput("ي");
+            Put("ي typed before its closing quote", end + 1, left);
+            window.KeyTextInput("ة");
+            Put("ة typed after it", end + 2, left);
+            Ui.Press(window, "RIGHT");
+            Ui.Press(window, "LEFT");
+            Put("Left from after its closing quote", end + 2, editor.PointOf(end + 3).X - quote);
         }
         finally
         {

@@ -194,7 +194,7 @@
       </trans-unit>
       <trans-unit id="SdkContainer">
         <source>The .NET SDK's container support: dotnet publish /t:{target} builds the image, with no Dockerfile</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il supporto dei contenitori di .NET SDK: dotnet publish /t:{target} compila l’immagine, senza Dockerfile</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il supporto dei container di .NET SDK: dotnet publish /t:{target} compila l’immagine, senza Dockerfile</target>
         <note>Add Docker Support's second choice; {target} is the SDK's publish target.</note>
       </trans-unit>
       <trans-unit id="ImageBuilt">

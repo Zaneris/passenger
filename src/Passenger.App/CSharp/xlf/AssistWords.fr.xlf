@@ -267,6 +267,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Modificateur</target>
         <note>The title of Change Signature's column of each parameter's modifier (ref, out, in, params).</note>
       </trans-unit>
+      <trans-unit id="ReceiverKeepsThis">
+        <source>An extension method's receiver keeps its this modifier</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le récepteur d’une méthode d’extension garde son modificateur this</target>
+        <note>Why Change Signature's modifier drop-down is greyed on an extension method's first parameter, its receiver, written with this.</note>
+      </trans-unit>
+      <trans-unit id="NoGDScriptModifiers">
+        <source>GDScript's parameters take no modifier</source>
+        <target state="translated" state-qualifier="leveraged-mt">Les paramètres de GDScript ne prennent aucun modificateur</target>
+        <note>Why Change Signature's modifier drop-down is greyed for a GDScript function, whose parameters have no ref, out, in or params.</note>
+      </trans-unit>
       <trans-unit id="TypeColumn">
         <source>Type</source>
         <target state="translated" state-qualifier="leveraged-mt">Type</target>
@@ -1614,6 +1624,11 @@ Renommer quand même {old} en {name}, en laissant {count, plural, one {cet empla
         <target state="translated" state-qualifier="leveraged-mt">{name} est déclaré en dehors du code du dossier</target>
         <note>Why Go to Declaration or Find Usages from XAML goes nowhere: {name}, the symbol, is declared outside the open folder's code.</note>
       </trans-unit>
+      <trans-unit id="AppHostLacksReference">
+        <source>AppHost resource ''{service}'' does not reference ''{resource}''. Add {call}({resource}) to ''{service}''.</source>
+        <target state="translated" state-qualifier="leveraged-mt">La ressource « {service} » de l’AppHost ne référence pas « {resource} ». Ajoutez {call}({resource}) à « {service} ».</target>
+        <note>A warning on a service's read of a resource its AppHost does not pass it: {service} the service's resource name, {resource} the resource's, {call} the AppHost's call in its language (WithReference, withReference or with_reference, as written).</note>
+      </trans-unit>
       <trans-unit id="AddWithReference">
         <source>Add {call}({resource}) to {service}</source>
         <target state="translated" state-qualifier="leveraged-mt">Ajouter {call}({resource}) à {service}</target>
@@ -2935,8 +2950,8 @@ Renommer quand même {old} en {name}, en laissant {count, plural, one {cet empla
         <note>A warning on an Aspire AppHost's parameter; {name} its name.</note>
       </trans-unit>
       <trans-unit id="NoResourceNamed">
-        <source>No resource of the AppHost is named ''{name}'', and the service''s appsettings give no connection string of that name.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aucune ressource de l’AppHost ne s’appelle « {name} », et les appsettings du service ne fournissent aucune chaîne de connexion de ce nom.</target>
+        <source>No resource of the AppHost is named ''{name}'', and nothing the service runs with gives a connection string of that name.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aucune ressource de l’AppHost ne s’appelle « {name} », et rien de ce avec quoi le service s’exécute ne fournit de chaîne de connexion de ce nom.</target>
         <note>A warning on a connection string's name a service reads; {name} the name.</note>
       </trans-unit>
       <trans-unit id="AppHostNamesNoResource">
@@ -2950,8 +2965,8 @@ Renommer quand même {old} en {name}, en laissant {count, plural, one {cet empla
         <note>A warning on a name an AppHost of another language than C# gives where a resource's name is taken; {name} the name, {near} a resource's name spelled nearly so.</note>
       </trans-unit>
       <trans-unit id="NoResourceNamedNear">
-        <source>No resource of the AppHost is named ''{name}'', and the service''s appsettings give no connection string of that name. Did you mean ''{near}''?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aucune ressource de l’AppHost ne s’appelle « {name} », et les appsettings du service ne fournissent aucune chaîne de connexion de ce nom. Vouliez-vous dire « {near} » ?</target>
+        <source>No resource of the AppHost is named ''{name}'', and nothing the service runs with gives a connection string of that name. Did you mean ''{near}''?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aucune ressource de l’AppHost ne s’appelle « {name} », et rien de ce avec quoi le service s’exécute ne fournit de chaîne de connexion de ce nom. Vouliez-vous dire « {near} » ?</target>
         <note>A warning on a connection string's name a service reads; {name} the name, {near} a resource's name spelled nearly so.</note>
       </trans-unit>
       <trans-unit id="CompletionKindLocal">
@@ -3562,14 +3577,14 @@ Cliquez pour afficher ou masquer les incréments en fin de ligne</target>
         <note>The card over a function's cognitive complexity above its first line: its name and score, then that a click shows or hides what adds to it at the ends of its lines.</note>
       </trans-unit>
       <trans-unit id="ComplexitySignpost">
-        <source>complexity {score, number}</source>
-        <target state="translated" state-qualifier="leveraged-mt">complexité {score, number}</target>
-        <note>A signpost above a function's first line, after a colored dot, beside its usages' count ("5 usages"): its cognitive complexity, a short word for it, lowercase as the signposts' words are, and its score.</note>
+        <source>cognitive complexity {score, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">complexité cognitive {score, number}</target>
+        <note>A signpost above a function's first line, after a colored dot, beside its usages' count ("5 usages"): its cognitive complexity, named whole so it reads apart from Code Metrics' cyclomatic complexity, lowercase as the signposts' words are, and its score.</note>
       </trans-unit>
       <trans-unit id="ComplexitySignpostOf">
-        <source>complexity {score, number} ({function})</source>
-        <target state="translated" state-qualifier="leveraged-mt">complexité {score, number} ({function})</target>
-        <note>A signpost above a line where several functions begin (a method and the lambdas in it), after a colored dot: one function's cognitive complexity, as "complexity 3", and its name.</note>
+        <source>cognitive complexity {score, number} ({function})</source>
+        <target state="translated" state-qualifier="leveraged-mt">complexité cognitive {score, number} ({function})</target>
+        <note>A signpost above a line where several functions begin (a method and the lambdas in it), after a colored dot: one function's cognitive complexity, as "cognitive complexity 3", and its name.</note>
       </trans-unit>
       <trans-unit id="ServerToLoadRestored">
         <source>the C# language server to load {project} again with what its restore brought</source>

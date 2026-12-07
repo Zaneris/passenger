@@ -177,6 +177,11 @@
         <target state="translated" state-qualifier="leveraged-mt">ਫ਼ਾਈਲ ਮਾਸਕ</target>
         <note>The tip of Find in Files' file mask switch, before its keys.</note>
       </trans-unit>
+      <trans-unit id="FileMaskOff">
+        <source>Tick File mask to search only the files the mask matches</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਿਰਫ਼ ਮਾਸਕ ਨਾਲ ਮੇਲ ਖਾਂਦੀਆਂ ਫ਼ਾਈਲਾਂ ਵਿੱਚ ਖੋਜਣ ਲਈ “ਫ਼ਾਈਲ ਮਾਸਕ” ਚੁਣੋ</target>
+        <note>Why Find in Files' file mask field is greyed: its switch, File mask, is off.</note>
+      </trans-unit>
       <trans-unit id="Replacement">
         <source>Replacement</source>
         <target state="translated" state-qualifier="leveraged-mt">ਬਦਲਵਾਂ ਟੈਕਸਟ</target>

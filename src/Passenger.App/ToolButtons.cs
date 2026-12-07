@@ -144,10 +144,10 @@ public static class ToolButtons
         return button;
     }
 
-    /// <summary>Greys a button (or a choice that greys as one does) while it can't act, its tip saying why: after an icon's
-    /// <paramref name="tip"/> (its keys kept) or name, as a refusal follows what it stopped ("Delete: main is checked out"),
-    /// or alone on one of words, which names itself; null gives it back its tip while it can act, else its name alone. A
-    /// screen reader names it as before. UiRulesTests fails a control greyed with why by hand.</summary>
+    /// <summary>Greys a button (or a choice that greys as one does: a check box, a drop-down) while it can't act, its tip
+    /// saying why: after an icon's <paramref name="tip"/> (its keys kept) or name, as a refusal follows what it stopped
+    /// ("Delete: main is checked out"), or alone on one of words, which names itself; null gives it back its tip while it can
+    /// act, else its name alone. A screen reader names it as before. UiRulesTests fails a control greyed with why by hand.</summary>
     public static void Grey(Control button, Words? why, Words? tip = null)
     {
         Words? name = ShownWords.Of(button, AutomationProperties.NameProperty) ?? AutomationProperties.GetName(button);

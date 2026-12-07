@@ -2789,7 +2789,7 @@
       </trans-unit>
       <trans-unit id="CannotStartHere">
         <source>{note} It cannot start here: {why}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{note} Sie kann hier nicht starten: {why}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{note} Hier kann sie nicht starten: {why}.</target>
         <note>Edit Configurations: a run of several parts' note with why it cannot start here.</note>
       </trans-unit>
       <trans-unit id="ProfilesNotWritten">
@@ -2944,7 +2944,7 @@
       </trans-unit>
       <trans-unit id="KeptOverSource">
         <source>{origin}. It follows its {source, select, launchProfile {launch profile} composeProject {Docker Compose project} composeFile {compose file} dockerfile {Dockerfile} packageJson {package.json} other {project}} as that changes, but a field changed here keeps its own value, saved with this folder.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{origin}. Sie folgt jeder Änderung {source, select, launchProfile {ihres Startprofils} composeProject {ihres Docker Compose-Projekts} composeFile {ihrer Compose-Datei} dockerfile {ihres Dockerfiles} packageJson {ihrer package.json} other {ihres Projekts}}, doch ein hier geändertes Feld behält seinen eigenen Wert, gespeichert mit diesem Ordner.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{origin}. Die Konfiguration folgt jeder Änderung {source, select, launchProfile {ihres Startprofils} composeProject {ihres Docker Compose-Projekts} composeFile {ihrer Compose-Datei} dockerfile {ihres Dockerfiles} packageJson {ihrer package.json} other {ihres Projekts}}, doch ein hier geändertes Feld behält seinen eigenen Wert, gespeichert mit diesem Ordner.</target>
         <note>Edit Configurations: a generated configuration's note: where it comes from, that it changes as what it is made from changes, and that a field the person changes in the dialog keeps their value instead, which Passenger keeps with the open folder (never in the project's files). The source is what a generated configuration is made from: launchProfile, composeProject, composeFile, dockerfile, packageJson or project.</note>
       </trans-unit>
       <trans-unit id="HotReloadSentence">
@@ -2959,7 +2959,7 @@
       </trans-unit>
       <trans-unit id="CannotRunHereSentence">
         <source>It cannot run here: {why}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sie kann hier nicht ausgeführt werden: {why}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hier kann sie nicht ausgeführt werden: {why}.</target>
         <note>Edit Configurations: a configuration's note: why it cannot run on this machine.</note>
       </trans-unit>
       <trans-unit id="Sentences">
@@ -3039,7 +3039,7 @@
       </trans-unit>
       <trans-unit id="NoPlaceForNamesChanges">
         <source>{file} has no place for {name}'s changes: they stay kept with the folder</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} hat keinen Platz für die Änderungen von {name}: Sie bleiben beim Ordner gespeichert</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} hat keinen Platz für die Änderungen von {name}: Die Änderungen bleiben beim Ordner gespeichert</target>
         <note>Why Write to Launch Profile wrote nothing.</note>
       </trans-unit>
       <trans-unit id="FileNotChanged">
@@ -3569,7 +3569,7 @@
       </trans-unit>
       <trans-unit id="ServicesFollowedAgain">
         <source>{run}'s services still run: following their log again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Dienste von {run} laufen noch: Ihrem Protokoll wird wieder gefolgt</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Dienste von {run} laufen noch: Passenger folgt wieder ihrem Protokoll</target>
         <note>The Run console of a container run whose log stopped while its services still run, as Passenger follows it again.</note>
       </trans-unit>
       <trans-unit id="RunsUninspected">

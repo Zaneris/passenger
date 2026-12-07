@@ -177,6 +177,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Máscara de archivo</target>
         <note>The tip of Find in Files' file mask switch, before its keys.</note>
       </trans-unit>
+      <trans-unit id="FileMaskOff">
+        <source>Tick File mask to search only the files the mask matches</source>
+        <target state="translated" state-qualifier="leveraged-mt">Active «Máscara de archivo» para buscar solo en los archivos que coincidan con la máscara</target>
+        <note>Why Find in Files' file mask field is greyed: its switch, File mask, is off.</note>
+      </trans-unit>
       <trans-unit id="Replacement">
         <source>Replacement</source>
         <target state="translated" state-qualifier="leveraged-mt">Reemplazo</target>

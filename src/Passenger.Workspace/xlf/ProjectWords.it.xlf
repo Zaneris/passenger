@@ -64,12 +64,12 @@
       </trans-unit>
       <trans-unit id="NamedAtTop">
         <source>A project named {project} is in the solution''s top already, which can hold only one of a name: put it in another solution folder</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un progetto denominato {project} è già nel livello superiore della soluzione, che può contenerne solo uno con quel nome: metterlo in un’altra cartella della soluzione</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un progetto denominato {project} è già nel livello superiore della soluzione, che può contenerne solo uno con quel nome: mettilo in un’altra cartella della soluzione</target>
         <note>Why a project was not put at a .slnx solution's top: another of its file name is there.</note>
       </trans-unit>
       <trans-unit id="NamedInFolder">
         <source>A project named {project} is in the solution folder {folder} already, which can hold only one of a name: put it in another solution folder</source>
-        <target state="translated" state-qualifier="leveraged-mt">Un progetto denominato {project} è già nella cartella della soluzione {folder}, che può contenerne solo uno con quel nome: metterlo in un’altra cartella della soluzione</target>
+        <target state="translated" state-qualifier="leveraged-mt">Un progetto denominato {project} è già nella cartella della soluzione {folder}, che può contenerne solo uno con quel nome: mettilo in un’altra cartella della soluzione</target>
         <note>Why a project was not put in a .slnx solution's folder: another of its file name is there.</note>
       </trans-unit>
       <trans-unit id="AlreadyReferences">
@@ -231,6 +231,11 @@
         <source>{projitems} would still take {file} as {type}</source>
         <target state="translated" state-qualifier="leveraged-mt">{projitems} includerebbe ancora {file} come {type}</target>
         <note>Why a shared project's items could not be changed, said as a sentence of its own or after a colon; {projitems} the .projitems file's name. {file} the file's name; {type} the item type that takes it (Compile).</note>
+      </trans-unit>
+      <trans-unit id="LinkedByImport">
+        <source>{file} is linked by a file {project} imports, not by {project} itself</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} è collegato da un file che {project} importa, non da {project} stesso</target>
+        <note>Why a file a project links from outside its folder could not be taken out of it, said after a colon; {project} the project file's name (Lib.csproj), {file} the file's name.</note>
       </trans-unit>
       <trans-unit id="SharedNotXml">
         <source>{projitems} does not read as XML: {why}</source>

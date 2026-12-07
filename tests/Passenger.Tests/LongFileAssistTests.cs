@@ -36,7 +36,7 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
     public void A_key_in_a_file_of_twenty_thousand_lines_costs_what_it_changed_and_usages_and_lists_of_thousands_never_hold_the_window()
     {
         Flow.StepApart("typing a dot in a file of twenty thousand lines opens completion without parsing the file again", () => new LongFileAssistTests(project), t => t.Typing_a_dot_in_a_file_of_twenty_thousand_lines_opens_completion_without_parsing_the_file_again());
-        Flow.StepApart("a statement's semicolon in a file of twenty thousand lines is laid out at a short file's cost", () => new LongFileAssistTests(project), t => t.A_statements_semicolon_in_a_file_of_twenty_thousand_lines_is_laid_out_at_a_short_files_cost());
+        Flow.StepApart("a statement's semicolon in a file of twenty thousand lines is laid out and annotated at a short file's cost", () => new LongFileAssistTests(project), t => t.A_statements_semicolon_in_a_file_of_twenty_thousand_lines_is_laid_out_and_annotated_at_a_short_files_cost());
         Flow.StepApart("squiggles and colours in a file of twenty thousand lines stay on their words, and a key reads and decodes only what it changed", () => new LongFileAssistTests(project), t => t.Squiggles_and_colours_in_a_file_of_twenty_thousand_lines_stay_on_their_words_and_a_key_reads_and_decodes_only_what_it_changed());
         Flow.StepApart("the usages of a method called thousands of times are read off the window's thread", () => new LongFileAssistTests(project), t => t.The_usages_of_a_method_called_thousands_of_times_are_read_off_the_UI_thread());
         Flow.StepApart("a key above thousands of hinted calls costs what it does above a few and wraps only its line", () => new LongFileAssistTests(project), t => t.A_key_above_thousands_of_hinted_calls_costs_what_it_does_above_a_few_and_wraps_only_its_line());
@@ -79,10 +79,10 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
 
     /// <summary>A statement's ';' typed in a file of 20,000 lines lays the statement out as it does in a short file whose
     /// screen shows the same code, and costs the UI thread what it does there: the key, from its change, its syntax read
-    /// from the file's own parse off the UI thread, and each frame until its layout is made, a statement's few edits, the
-    /// file's Git blame carried through them for its signposts' authors. The least of three rounds, each taken back by one
-    /// Undo; what the window allocates is the count, never a time.</summary>
-    private void A_statements_semicolon_in_a_file_of_twenty_thousand_lines_is_laid_out_at_a_short_files_cost()
+    /// from the file's own parse off the UI thread, and each frame until its layout is made and its pause has passed, a
+    /// statement's few edits, the file's Git blame carried through them for its signposts' authors and its annotations, open
+    /// (#2658). The least of three rounds, each taken back by one Undo; what the window allocates is the count, never a time.</summary>
+    private void A_statements_semicolon_in_a_file_of_twenty_thousand_lines_is_laid_out_and_annotated_at_a_short_files_cost()
     {
         MainWindow window = project.Open("Brief.cs");
         (long fewKey, long fewFrame) = LaidOut(window, "Brief.cs");
@@ -100,12 +100,15 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
     /// <summary>What a statement's ';' typed on a new line of its own in Last() allocates on the UI thread from its change
     /// to the end of its handling, and the most a frame does from then until it is laid out, each frame the headless input
     /// draws as it settles after the key taking its share of what that ran; the least of three rounds. The file's blame
-    /// lands first, and each round's carries the typed line as not committed yet, the line above as committed.</summary>
+    /// lands first, its annotations open, and each round's carries the typed line as not committed yet, the line above as
+    /// committed, the annotations naming it so, as wide as their longest label.</summary>
     private (long Key, long Frame) LaidOut(MainWindow window, string file)
     {
         window.OpenFile(project.PathOf(file));
         OpenDocument document = window.EditorArea.Active!;
         Ui.WaitFor(() => window.Vcs.BlameOf(document) is { Count: > 0 }, $"{file}'s Git blame, which its signposts' authors read");
+        Task annotating = window.ToggleAnnotationsAsync(document);
+        Ui.Landed(() => annotating.IsCompleted && document.GutterAnnotations.Count > 0, $"{file}'s annotations");
         Ui.Settle();
         CodeEditor editor = window.EditorArea.CodeEditor;
         string Line() => editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line);
@@ -148,6 +151,11 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
             string Blamed(int line) => line >= blame.Count ? "no line" : blame[line].IsCommitted ? blame[line].Author : "not committed";
             Assert.True(Blamed(typed) == "not committed" && Blamed(typed - 1) == "Passenger Tests",
                 $"The blame carried through the ';' in {file} reads line {typed + 1} as {Blamed(typed)} and the line above as {Blamed(typed - 1)}");
+            Passenger.App.Vcs.BlameLabels labels = document.GutterAnnotations;
+            int widest = labels.Max(l => l?.Length ?? 0);
+            Assert.True(labels.Count == blame.Count && labels[typed] == "Not committed yet" && labels.Longest == widest,
+                $"The annotations through the ';' in {file} name line {typed + 1} '{labels[typed]}' over {labels.Count} lines of the blame's {blame.Count}, "
+                + $"and are {labels.Longest} characters wide where their longest label is {widest}");
             least = (Math.Min(least.Key, key), Math.Min(least.Frame, frame));
             Ui.Run(window, EditorActions.Undo);
         }

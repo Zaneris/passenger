@@ -238,6 +238,9 @@ public sealed class ExceptionBreakpoint(string? type) : Breakpoint
 
     public override string Location => Type ?? AnyException;
 
+    /// <summary>"Any exception" in the person's language; a type by its full name.</summary>
+    public override Words Named => Type is null ? DebuggingWords.AnyExceptionName : Words.Verbatim(Type);
+
     /// <summary>Why an exception breakpoint in <paramref name="scenarios"/> never stops, the same wherever it is said (its
     /// Suspend If, an agent's answer): it stops only when one of each row, thrown and handled, holds, so a row with none
     /// leaves it inactive; null where each row has one.</summary>
@@ -301,6 +304,8 @@ public sealed class BindingErrorBreakpoint : Breakpoint
     public BindingErrorBreakpoint() => Enabled = false;
 
     public override string Location => AnyBindingError;
+
+    public override Words Named => DebuggingWords.AnyBindingErrorName;
 }
 
 /// <summary>The GDScript Errors breakpoint: on, a Godot game being debugged stops at a script error where the error was
@@ -313,6 +318,8 @@ public sealed class ScriptErrorBreakpoint : Breakpoint
     public const string AnyScriptError = "Any GDScript error";
 
     public override string Location => AnyScriptError;
+
+    public override Words Named => DebuggingWords.AnyScriptErrorName;
 }
 
 public enum BreakpointStatus
@@ -927,23 +934,43 @@ public sealed class BreakpointStore
     }
 
     /// <summary>Sets a breakpoint on a line, or removes those there (its XAML attributes' and C# lambdas' too).</summary>
-    public void Toggle(string path, int line)
+    public void Toggle(string path, int line) => ToggleKind(path, line, null);
+
+    /// <summary>Sets a breakpoint of a kind on a line (<paramref name="kind"/> makes it temporary or a snapshot point; none,
+    /// one that stops), or removes those there (its XAML attributes' and C# lambdas' too).</summary>
+    public void ToggleKind(string path, int line, Action<LineBreakpoint>? kind) => ToggleAs(path, line, () => Made(new LineBreakpoint(path, line), kind));
+
+    /// <summary>Makes a breakpoint temporary, taken away once it takes a hit.</summary>
+    public static void MadeTemporary(LineBreakpoint made) => made.Temporary = true;
+
+    /// <summary>Makes a breakpoint a snapshot point, capturing each hit as the program goes on.</summary>
+    public static void MadeSnapshot(LineBreakpoint made) => made.Snapshot = new SnapshotPoint();
+
+    private static LineBreakpoint Made(LineBreakpoint made, Action<LineBreakpoint>? kind)
+    {
+        kind?.Invoke(made);
+        return made;
+    }
+
+    /// <summary>Sets the breakpoint <paramref name="made"/> makes on a line, or removes those there (its XAML attributes'
+    /// and C# lambdas' too): every kind's toggle, a breakpoint's, a tracepoint's, a temporary one's or a snapshot point's.</summary>
+    private void ToggleAs(string path, int line, Func<LineBreakpoint> made)
     {
         List<LineBreakpoint> list = For(path);
         List<LineBreakpoint> there = [.. list.Where(b => b.Line == line)];
         Unanchor(there);
         if (list.RemoveAll(b => b.Line == line) == 0)
         {
-            list.Add(Anchored(new LineBreakpoint(path, line)));
+            list.Add(Anchored(made()));
             Sort(list);
         }
         Changed?.Invoke(this, path);
         WaitNoMore(there);
     }
 
-    /// <summary>Sets a breakpoint on the XAML attribute whose name begins at a column (from zero) of a line, or removes the
-    /// one there; the line's own and its other attributes' stay.</summary>
-    public void ToggleAttribute(string path, int line, string attribute, int column)
+    /// <summary>Sets a breakpoint, of a kind where <paramref name="kind"/> makes one, on the XAML attribute whose name begins
+    /// at a column (from zero) of a line, or removes the one there; the line's own and its other attributes' stay.</summary>
+    public void ToggleAttribute(string path, int line, string attribute, int column, Action<LineBreakpoint>? kind = null)
     {
         List<LineBreakpoint> list = For(path);
         LineBreakpoint? existing = OnAttribute(path, line, attribute, column);
@@ -954,7 +981,7 @@ public sealed class BreakpointStore
         }
         else
         {
-            list.Add(Anchored(new LineBreakpoint(path, line, attribute, column)));
+            list.Add(Anchored(Made(new LineBreakpoint(path, line, attribute, column), kind)));
             Sort(list);
         }
         Changed?.Invoke(this, path);
@@ -974,15 +1001,15 @@ public sealed class BreakpointStore
     }
 
     /// <summary>The breakpoint on a line, on a XAML attribute of it or at a C# lambda's column (from zero) on it, set if there
-    /// is none.</summary>
-    public LineBreakpoint Set(string path, int line, string? attribute = null, int? column = null)
+    /// is none, of a kind where <paramref name="kind"/> makes one.</summary>
+    public LineBreakpoint Set(string path, int line, string? attribute = null, int? column = null, Action<LineBreakpoint>? kind = null)
     {
         List<LineBreakpoint> list = For(path);
         if (list.FirstOrDefault(b => b.Line == line && b.Attribute == attribute && b.Column == column) is { } existing)
         {
             return existing;
         }
-        LineBreakpoint added = Anchored(new LineBreakpoint(path, line, attribute, column));
+        LineBreakpoint added = Anchored(Made(new LineBreakpoint(path, line, attribute, column), kind));
         list.Add(added);
         Sort(list);
         Changed?.Invoke(this, path);
@@ -1084,48 +1111,11 @@ public sealed class BreakpointStore
         Raise(breakpoint);
     }
 
-    /// <summary>Sets a breakpoint that does not stop (Shift+click in the gutter), or removes the one on that line.</summary>
-    public void ToggleTracepoint(string path, int line)
-    {
-        if (In(path).Any(b => b.Line == line))
-        {
-            Toggle(path, line);
-            return;
-        }
-        LineBreakpoint tracepoint = Anchored(new LineBreakpoint(path, line) { Suspend = false });
-        List<LineBreakpoint> list = For(path);
-        list.Add(tracepoint);
-        Sort(list);
-        Changed?.Invoke(this, path);
-    }
-
-    /// <summary>Sets a temporary breakpoint on a line, taken away once it takes a hit, or removes those on that line.</summary>
-    public void ToggleTemporary(string path, int line)
-    {
-        if (In(path).Any(b => b.Line == line))
-        {
-            Toggle(path, line);
-            return;
-        }
-        List<LineBreakpoint> list = For(path);
-        list.Add(Anchored(new LineBreakpoint(path, line) { Temporary = true }));
-        Sort(list);
-        Changed?.Invoke(this, path);
-    }
+    /// <summary>Sets a breakpoint that does not stop (Shift+click in the gutter), or removes those on that line.</summary>
+    public void ToggleTracepoint(string path, int line) => ToggleAs(path, line, () => new LineBreakpoint(path, line) { Suspend = false });
 
     /// <summary>Sets a snapshot point on a line, capturing each hit as the program goes on, or removes those on that line.</summary>
-    public void ToggleSnapshot(string path, int line)
-    {
-        if (In(path).Any(b => b.Line == line))
-        {
-            Toggle(path, line);
-            return;
-        }
-        List<LineBreakpoint> list = For(path);
-        list.Add(Anchored(new LineBreakpoint(path, line) { Snapshot = new SnapshotPoint() }));
-        Sort(list);
-        Changed?.Invoke(this, path);
-    }
+    public void ToggleSnapshot(string path, int line) => ToggleKind(path, line, MadeSnapshot);
 
     /// <summary>Makes a breakpoint a snapshot point asking <paramref name="snapshot"/> of its hits, or one that stops or logs
     /// (null).</summary>

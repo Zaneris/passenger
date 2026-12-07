@@ -279,7 +279,7 @@ public sealed class RequestsView : DockPanel
             slow.IsVisible = command.Slow;
             repeated.IsVisible = command.Repeated;
             ((TextBlock)repeated.Child!).Text = command.Repeated ? string.Create(CultureInfo.InvariantCulture, $"×{command.Runs}") : string.Empty;
-            text.Text = string.Join(' ', command.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+            text.Text = Database.SqlConsole.Line(command.Text);
             ShownWords.Set(Line, ToolTip.TipProperty, Words.Code(command.Parameters is { Length: > 0 } parameters ? command.Text + "\n" + parameters : command.Text));
         }
     }

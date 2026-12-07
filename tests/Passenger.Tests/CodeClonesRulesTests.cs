@@ -24,12 +24,10 @@ public sealed class CodeClonesRulesTests
         CancellationToken cancel = TestContext.Current.CancellationToken;
         IReadOnlyList<string> generated = GeneratedFolders(root);
         List<(string Path, SyntaxNode Root)> files = [];
-        foreach (string file in Directory.EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        foreach ((string relative, string file) in SourceFiles.CSharp())
         {
-            string relative = Path.GetRelativePath(root, file).Replace('\\', '/');
             string text = File.ReadAllText(file);
-            if (relative.Contains("/obj/", StringComparison.Ordinal) || relative.Contains("/bin/", StringComparison.Ordinal)
-                || generated.Any(folder => relative.StartsWith(folder, StringComparison.Ordinal)) || Generated(text))
+            if (generated.Any(folder => relative.StartsWith(folder, StringComparison.Ordinal)) || Generated(text))
             {
                 continue;
             }

@@ -134,6 +134,10 @@ public sealed class TestController : IAsyncDisposable
     /// null with no window to show it in.</summary>
     public ActionWork? Work { get; init; }
 
+    /// <summary>Why no test project of the folder can be known: its projects are never read while it is not trusted; null
+    /// while they are.</summary>
+    public Func<Words?> Refused { get; init; } = () => null;
+
     /// <summary>The run under way as the window shows it.</summary>
     private Working? working;
 
@@ -716,15 +720,15 @@ public sealed class TestController : IAsyncDisposable
     public CoverageReport? Coverage { get; private set; }
 
     /// <summary>What the last coverage measured left out, each with why.</summary>
-    public IReadOnlyList<string> Unmeasured { get; private set; } = [];
+    public IReadOnlyList<Words> Unmeasured { get; private set; } = [];
 
     /// <summary>The coverage measured changed: a run with coverage ended, or it was cleared.</summary>
     public event EventHandler? CoverageChanged;
 
     /// <summary>Takes a run's coverage in, what it left out said in the run's output.</summary>
-    private void Measured(CoverageReport report, IReadOnlyList<string> unmeasured)
+    private void Measured(CoverageReport report, IReadOnlyList<Words> unmeasured)
     {
-        foreach (string why in unmeasured)
+        foreach (Words why in unmeasured)
         {
             log(why);
         }
@@ -859,7 +863,7 @@ public sealed class TestController : IAsyncDisposable
         })]);
         Tree.EmptyText = folder is null ? TestingWords.OpenForTests
             : awaitingProjects || Finder.IsLooking ? TestingWords.LookingForTests
-            : tests.Count == 0 ? TestingWords.NoTestProjectsYet
+            : tests.Count == 0 ? Refused() ?? TestingWords.NoTestProjectsYet
             : TestingWords.NoTestsYet;
     }
 

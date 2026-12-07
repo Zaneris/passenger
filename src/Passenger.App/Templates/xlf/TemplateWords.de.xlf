@@ -154,7 +154,7 @@
       </trans-unit>
       <trans-unit id="FamilyWindowsTip">
         <source>{family}{types}: they build here but run only on Windows</source>
-        <target state="translated" state-qualifier="leveraged-mt">{family}{types}: Sie werden hier erstellt, laufen aber nur unter Windows</target>
+        <target state="translated" state-qualifier="leveraged-mt">{family}{types}: Diese werden hier erstellt, laufen aber nur unter Windows</target>
         <note>A family row's tip; {types} is ': ' and its templates' names, or nothing.</note>
       </trans-unit>
       <trans-unit id="OwnTip">
@@ -314,7 +314,7 @@
       </trans-unit>
       <trans-unit id="InstallFailedOutput">
         <source>Installation of {pack} has failed ({ended}): its output says why</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Installation von {pack} ist fehlgeschlagen ({ended}): Ihre Ausgabe nennt den Grund</target>
+        <target state="translated" state-qualifier="leveraged-mt">Die Installation von {pack} ist fehlgeschlagen ({ended}): Die Ausgabe der Installation nennt den Grund</target>
         <note>Why Install failed; {ended} is how dotnet ended (exit code 1).</note>
       </trans-unit>
       <trans-unit id="Unread">
@@ -411,6 +411,11 @@
         <source>{app} runs only on Windows: Passenger builds the project here for its code help, and Run, Debug and Profile need Windows</source>
         <target state="translated" state-qualifier="leveraged-mt">{app} läuft nur unter Windows: Passenger erstellt das Projekt hier für seine Codehilfe, und Ausführen, Debuggen und Profilerstellung erfordern Windows</target>
         <note>Under a Windows-only template off Windows; {app} is its kind (WPF, Windows Forms).</note>
+      </trans-unit>
+      <trans-unit id="OneFramework">
+        <source>The template offers no other target framework</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Vorlage bietet kein anderes Zielframework</target>
+        <note>Why New Project's Framework drop-down is greyed: the template chosen, in the language chosen, targets one framework alone.</note>
       </trans-unit>
       <trans-unit id="NoContainers">
         <source>{why}: Docker and Docker Compose are not offered</source>

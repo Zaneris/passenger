@@ -23,6 +23,9 @@ internal sealed class ProgramHolds
     /// <summary>When the latest stop was heard: one heard after a continue was asked is a hold of its own.</summary>
     private long latest = long.MinValue;
 
+    /// <summary>When the latest event was heard, which only the program's running to it brings.</summary>
+    private long latestEvent = long.MinValue;
+
     /// <summary>The threads held apart since those folded, each from the continue that let the rest of the program go to its
     /// evaluation's end, null while it runs.</summary>
     private readonly List<(int Thread, long Start, long? End)> apart = [];
@@ -39,6 +42,7 @@ internal sealed class ProgramHolds
         lock (gate)
         {
             latest = Math.Max(latest, at);
+            latestEvent = heard ? Math.Max(latestEvent, at) : latestEvent;
             if (heard && unseen is (long asked, int[] left) && asked < at)
             {
                 unseen = null;
@@ -54,13 +58,24 @@ internal sealed class ProgramHolds
 
     /// <summary>A continue asked at <paramref name="asked"/> that the program was seen neither running after nor stopped
     /// since: it ran to its next event before the continue answered (as on Linux, the event not yet heard), or another stop
-    /// still holds it. The hold under way ends there once an event is heard after it; a continue before then settles it in
-    /// its place (<see cref="Went"/>, <see cref="StillHeld"/>).</summary>
+    /// still holds it. The hold under way ends there once an event is heard after it, or at once where one was heard after
+    /// it already (the runtime's callback thread hears it beside the continue); a continue before then settles it in its
+    /// place (<see cref="Went"/>, <see cref="StillHeld"/>).</summary>
     public void Unseen(long asked, IEnumerable<int> apartThreads)
     {
         lock (gate)
         {
-            unseen = (asked, [.. apartThreads]);
+            if (latestEvent <= asked)
+            {
+                unseen = (asked, [.. apartThreads]);
+                return;
+            }
+            unseen = null;
+            End(asked);
+            foreach (int thread in apartThreads)
+            {
+                HoldApart(thread, asked);
+            }
         }
     }
 

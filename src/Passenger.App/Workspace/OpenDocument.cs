@@ -43,7 +43,7 @@ public sealed class OpenDocument : Observable
     private IReadOnlyList<TestMark> testMarks = [];
     private IReadOnlyList<ColourMark> colourMarks = [];
     private IReadOnlyList<ChangeMark> changeMarks = [];
-    private IReadOnlyList<string?> gutterAnnotations = [];
+    private Vcs.BlameLabels gutterAnnotations = Vcs.BlameLabels.None;
     private IReadOnlyList<int> bookmarks = [];
     private IFoldFinder? finder;
     private bool softWrap;
@@ -782,7 +782,7 @@ public sealed class OpenDocument : Observable
     }
 
     /// <summary>Text per line at the gutter's left (Git blame's), empty for none.</summary>
-    public IReadOnlyList<string?> GutterAnnotations
+    public Vcs.BlameLabels GutterAnnotations
     {
         get => gutterAnnotations;
         set => Set(ref gutterAnnotations, value);

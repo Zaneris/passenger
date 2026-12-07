@@ -327,6 +327,7 @@ public sealed partial class CodeEditor
         }
         UnfoldEditedAfter(plan);
         IReadOnlyList<FoldRegion> foldsBefore = FoldRegions;
+        SelectionSet caretsBefore = selections;
         editing = true;
         try
         {
@@ -339,8 +340,8 @@ public sealed partial class CodeEditor
         KeepSplitBlocks(plan);
         KeepTypedClosers(plan);
         FollowMoves(foldsBefore, plan);
-        // A caret the edit leaves where a row wraps stands after the text it typed, at the end of the row before.
-        nextWrapLeaning = CaretsAtWraps(plan.Selections);
+        // Where a row wraps or the text turns, a caret the edit leaves stands beside the text it typed.
+        nextWrapLeaning = CaretsLeaningBack(caretsBefore, plan.Selections);
         SetSelections(plan.Selections, reveal: true);
     }
 

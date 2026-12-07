@@ -22,7 +22,7 @@ public static class CrashFile
         try
         {
             Containers.OwnFiles.Made(IdeLog.Folder);
-            Containers.OwnFiles.Write(path, CrashText.Of(thrown, DateTime.Now, Environment.ProcessId, $"{Product.Version} ({Product.Commit ?? "no commit"})"));
+            Containers.OwnFiles.Write(path, CrashText.Of(thrown, DateTime.Now, Environment.ProcessId, Product.Named));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -30,8 +30,8 @@ public static class CrashFile
         }
     }
 
-    /// <summary>The crash kept since the last start, said once (<see cref="IdeErrors.Recall"/>) and its file removed, the
-    /// log keeping its text.</summary>
+    /// <summary>The crash kept since the last start, said once (<see cref="IdeErrors.Recall"/>), masked as every IDE error is,
+    /// and its file removed, the log keeping its text.</summary>
     public static Task SayLastAsync() => BackgroundWork.Run(() =>
     {
         string path = PathOf;
@@ -42,7 +42,7 @@ public static class CrashFile
         try
         {
             DateTime written = File.GetLastWriteTime(path);
-            string text = File.ReadAllText(path);
+            string text = IdeErrors.Masked(File.ReadAllText(path));
             File.Delete(path);
             if (CrashText.Read(text, written) is { } crash)
             {

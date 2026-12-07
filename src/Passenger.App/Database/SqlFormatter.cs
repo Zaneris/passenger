@@ -423,11 +423,11 @@ public static class SqlFormatter
                 kindOf = c is '-' or '#' or '/' ? Kind.Comment : Kind.Quoted;
                 i = past;
             }
-            else if (char.IsLetter(c) || c is '_' or '@' or '#' && kind == DatabaseKind.SqlServer)
+            else if (SqlNames.Starts(c) || c is '@' or '#' && kind == DatabaseKind.SqlServer)
             {
                 i++;
                 // SQL Server's names alone go on through @ and #: PostgreSQL's @ is an operator's, MySQL's # a comment's.
-                while (i < sql.Length && (char.IsLetterOrDigit(sql[i]) || sql[i] is '_' or '$' || sql[i] is '@' or '#' && kind == DatabaseKind.SqlServer))
+                while (i < sql.Length && (SqlNames.Continues(sql[i]) || sql[i] is '@' or '#' && kind == DatabaseKind.SqlServer))
                 {
                     i++;
                 }

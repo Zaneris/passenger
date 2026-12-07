@@ -87,6 +87,9 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     private readonly ToggleButton mute;
     private readonly EmptyState placeholder;
     private readonly Banner offer = new();
+
+    /// <summary>Over the live stop's values: where Step Back goes, where nothing of the person's was recorded lately.</summary>
+    private readonly Banner quiet;
     private readonly Button offerLink;
     private readonly DockPanel consolePane;
     private readonly ListBox snapshots;
@@ -248,6 +251,9 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         Banner moved = new();
         moved.Link(ReadAgain, model.ReadAgain);
         moved.Say(model.Moved);
+        // Over the live stop's values, where nothing of the person's was recorded in its frame lately: where Step Back goes.
+        quiet = Banner.Wrapping();
+        quiet.Say(QuietSaid());
         // Over the values of a snapshot shown as a past stop: which it is, its values as they were then, as a moment's says.
         Banner past = Banner.Past();
         past.Link(BackToSnapshots, model.ShowSnapshots);
@@ -268,6 +274,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         model.MovedChanged += (_, _) =>
         {
             moved.Say(model.Moved);
+            quiet.Say(QuietSaid());
             past.Say(PastSaid());
             string? before = recalled.Said;
             recalled.Say(RecalledSaid());
@@ -278,7 +285,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
             unrecorded.IsVisible = model.ShownSnapshot is { Moment: not null };
             ShowTools();
         };
-        DockPanel variablesPane = new() { Children = { evaluate, moved, past, recalled, unrecorded, variables } };
+        DockPanel variablesPane = new() { Children = { evaluate, moved, quiet, past, recalled, unrecorded, variables } };
 
         // Enter or a double click shows a moment as a past stop, as choosing it does.
         moments = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = momentRows };
@@ -422,10 +429,14 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
             justMyCode.IsChecked = model.ShowsJustMyCode;
         };
 
-        // Beside the tabs on one line, the steps through code, then through time, then Evaluate, Just My Code apart at the end.
+        // Beside the tabs on one line: the steps through code, then through time, Evaluate, Just My Code apart at the end.
+        Button more = null!;
+        more = ToolButtons.Of(IconKeys.More, ToolWindowWords.More,
+            () => ToolColumn.ShowMore(more, Steps.GoneWhole.OfType<Button>().Where(tool => tool.IsVisible), PlacementMode.BottomEdgeAlignedRight));
         steps = new ShrinkingRow
         {
             Spacing = Gaps.Hair,
+            Lister = more,
             Children =
             {
                 new Border { Width = 12 },
@@ -453,11 +464,11 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
                 model.Overlays,
                 model.GameAudio,
             ]);
-        foreach (Control going in steps.Children.Skip(5))
+        // Short of room, all after Step Over give way from the end back to More before the row goes under the tabs.
+        foreach (Control going in steps.Children.Skip(2))
         {
             ShrinkingRow.SetGoesWhole(going, true);
         }
-        ShrinkingRow.SetGoesWhole(tools[AppActions.SmartStepInto], true);
         ToolFlow.SetFills(steps, new ToolLayout.Fills(0));
         ToolFlow top = new() { Margin = new Thickness(Gaps.Small, Gaps.Hair), Spacing = Gaps.Hair, Children = { tabs, steps } };
         Border topBar = ToolBars.Top(top);
@@ -528,6 +539,9 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     /// <summary>What the Timeline pane says over its moments.</summary>
     public string? TimelineWords => timelineSaid.IsVisible ? timelineSaid.Text : null;
 
+    /// <summary>What the banner over the live stop's values says of where Step Back goes, null while it says nothing.</summary>
+    public string? QuietWords => quiet.Said;
+
     /// <summary>The tools beside the tabs at the window's top, those with no room gone whole.</summary>
     public ShrinkingRow Steps => steps;
 
@@ -550,6 +564,10 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
 
     /// <summary>What Variables says over a snapshot's values shown as a past stop, null while it shows none.</summary>
     private Words? PastSaid() => model.ShownSnapshot is { Moment: null } shown ? shown.Taken.Cut is { } cut ? Debugging.DebuggingWords.SaidAndCut(shown.Said, cut.Said) : shown.Said : null;
+
+    /// <summary>What Variables says over the live stop's values of where Step Back goes (<see cref="DebugModel.Quiet"/>), null
+    /// while a past stop is shown.</summary>
+    private Words? QuietSaid() => model.ShownSnapshot is null ? model.Quiet : null;
 
     /// <summary>What Variables says over a recorded moment's values shown as a past stop, null while it shows none.</summary>
     private Words? RecalledSaid() => model.ShownSnapshot is { Moment: not null } shown ? shown.Taken.Cut is { } cut ? Debugging.DebuggingWords.SaidAndCut(shown.Said, cut.Said) : shown.Said : null;
@@ -579,7 +597,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
                 TimelinePlace.Live => ToolWindowWords.LiveStopRow,
                 _ => shown.Moment!.Said.Said,
             });
-            ShownWords.Set(where, TextBlock.TextProperty, shown.Moment is { } moment ? ToolWindowWords.MomentWhere(model.PlaceShown(moment.Place) ?? moment.Place.Name, BeforeStop(moment))
+            ShownWords.Set(where, TextBlock.TextProperty, shown.Moment is { } moment ? ToolWindowWords.MomentWhere(model.PlaceShown(Standing(moment)) ?? moment.Place.Name, BeforeStop(moment))
                 : shown.Where is { } live ? Words.Verbatim(model.PlaceShown(live) ?? live.Name) : null);
         });
     }
@@ -699,7 +717,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
                 : ToolWindowWords.NoCallsOf(subject.Said)
                 : model.Moments.Count > 0 ? ToolWindowWords.NoMomentFits : model.TimelineEmpty();
             noMoments.Say(why);
-            if (why == Refusals.StartedUnrecorded)
+            if (why == Refusals.StartedUnrecorded || why == Refusals.StartedUnrecordedAsked)
             {
                 noMoments.Offer(AppActions.RestartToRecord, ActionTitles.RestartToRecord);
             }
@@ -850,7 +868,12 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     /// <summary>Whether a moment's words or place hold a word of the filter's.</summary>
     private bool Fits(DapMoment moment, string word) =>
         moment.Said.Said.Shown.Contains(word, StringComparison.CurrentCultureIgnoreCase)
-        || (model.PlaceShown(moment.Place) ?? moment.Place.Name).Contains(word, StringComparison.OrdinalIgnoreCase);
+        || (model.PlaceShown(Standing(moment)) ?? moment.Place.Name).Contains(word, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Where a moment read stands to be told (<see cref="MomentSteps.Standing"/>): a loop's turn at the line calling it.</summary>
+    private DapStackFrame Standing(DapMoment moment) =>
+        momentsRead is { } read && Sorted.FirstAtOrAfter(read.Moments.Count, read.Moments, static (moments, at) => moments[at].Index, moment.Index) is int at
+            && at < read.Moments.Count && read.Moments[at].Index == moment.Index ? MomentSteps.Standing(read.Moments, at) : moment.Place;
 
     /// <summary>Opens a call's row or closes it, as its chevron and Right and Left do.</summary>
     private void ToggleMoment(TimelineRow row)
@@ -869,8 +892,9 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         moments.Retell();
     }
 
-    /// <summary>A snapshot's row: its point and number, what its point reads at each (its Also read, "total = 6"), then when,
-    /// on which thread and how long the program was held, muted; so a snapshot point reads as a log, none opened.</summary>
+    /// <summary>A snapshot's row: its number and point, what its point reads at each (its Also read, "total: 6", a failed read
+    /// in the error colour), then when, on which thread and how long the program was held, muted; so a snapshot point reads
+    /// as a log, none opened.</summary>
     private Control SnapshotRow()
     {
         TextBlock point = new() { VerticalAlignment = VerticalAlignment.Center };
@@ -879,9 +903,22 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
         ShrinkingRow row = new() { Height = ListRow.Height, Spacing = Gaps.Normal, Children = { point, read, when } };
         return row.Showing<TakenSnapshot>(snapshot =>
         {
-            ShownWords.Set(point, TextBlock.TextProperty, ToolWindowWords.SnapshotNamed(snapshot.Point, Core.Numbers.Words(snapshot.Number)));
-            read.Text = snapshot.ReadSaid;
-            read.IsVisible = read.Text.Length > 0;
+            ShownWords.Set(point, TextBlock.TextProperty, ToolWindowWords.SnapshotNamed(number: Core.Numbers.Words(snapshot.Number), point: snapshot.Point));
+            read.Inlines!.Clear();
+            foreach ((string said, bool failed) in snapshot.Reads)
+            {
+                if (read.Inlines.Count > 0)
+                {
+                    read.Inlines.Add(new Avalonia.Controls.Documents.Run(" · "));
+                }
+                Avalonia.Controls.Documents.Run value = new(said);
+                if (failed)
+                {
+                    value.Bind(Avalonia.Controls.Documents.TextElement.ForegroundProperty, value.GetResourceObservable(TokenKeys.Error));
+                }
+                read.Inlines.Add(value);
+            }
+            read.IsVisible = read.Inlines.Count > 0;
             ShownWords.Set(when, TextBlock.TextProperty, ToolWindowWords.SnapshotTaken(snapshot.Time, snapshot.Program, snapshot.ThreadName, Core.Durations.Words(snapshot.Paused)));
         });
     }
@@ -953,24 +990,27 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
     /// <summary>The width from which the Timeline stands beside the values in a tab too short for its rows under them.</summary>
     private const double TimelineBesideShort = 760;
 
-    /// <summary>The Timeline beside the frames and values where the tab is wide, as a docked window's few rows of height
-    /// leave a call's rows no room under the values, and where it is fairly narrow but too short for a row under them (a
-    /// 1000 by 700 window's); under them where it is narrow (a place beside another in the least window), as its columns need the width, giving way
-    /// down to its bar to the room a stop's values need (<see cref="ValuesKept"/>) until the person moves the divider; none
-    /// where the program neither records nor recorded.</summary>
+    /// <summary>The Timeline beside the frames and values where the tab is wide, or fairly narrow but too short for a row
+    /// under them (a 1000 by 700 window's); under them where it is narrow, as its columns need the width, giving way down to
+    /// its bar to the room a stop's values need (<see cref="ValuesKept"/>), and its bar too where that leaves them fewer than
+    /// <see cref="ValuesLeast"/> rows unless it was asked for, until the person moves the divider; none where the program
+    /// neither records nor recorded.</summary>
     private void LaysTimeline()
     {
         // Each by its least as its style sets it, never as a short row last laid it out.
         double bar = timelineBar.MinHeight;
-        double stop = evaluate.MinHeight + evaluate.Margin.Top + evaluate.Margin.Bottom + ValuesKept * ListRow.Height;
+        double field = evaluate.MinHeight + evaluate.Margin.Top + evaluate.Margin.Bottom;
+        double stop = field + ValuesKept * ListRow.Height;
         double room = framesColumn.Bounds.Height - TimelineDivider;
         // Under the values where the tab is narrow, but beside them where under them it would have room for no row.
         double wide = debugger?.Bounds.Width ?? 0;
-        framesColumn.SetPresentation(stack: debugger is null || wide < TimelineBeside && (wide < TimelineBesideShort || room - stop - bar >= 2 * ListRow.Height),
-            onlyFirst: !model.HasTimeline);
-        framesColumn.SecondLeastHigh = bar;
+        bool under = debugger is null || wide < TimelineBeside && (wide < TimelineBesideShort || room - stop - bar >= 2 * ListRow.Height);
+        framesColumn.SetPresentation(stack: under, onlyFirst: !model.HasTimeline);
+        // Too short for its bar and the values' least, the Timeline gives up its bar too, its divider at the foot to drag up.
+        bool barless = under && !model.TimelineAsked && room - bar < field + ValuesLeast * ListRow.Height;
+        framesColumn.SecondLeastHigh = barless ? 0 : bar;
         // Short of room for a call's titles and a row under its bar, the Timeline keeps its bar alone, never part of a row.
-        framesColumn.FirstKeptHigh = room - stop - bar < 2 * ListRow.Height ? Math.Max(0, room - bar) : stop;
+        framesColumn.FirstKeptHigh = barless ? Math.Max(0, room) : room - stop - bar < 2 * ListRow.Height ? Math.Max(0, room - bar) : stop;
     }
 
     /// <summary>The height of the divider's row between the Timeline and the frames and values.</summary>
@@ -978,6 +1018,10 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
 
     /// <summary>How many of a stop's values Variables keeps in sight under the Timeline, which gives way to them.</summary>
     public const int ValuesKept = 5;
+
+    /// <summary>The fewest of a stop's values Variables keeps in sight with the Timeline's bar under it; with less room the
+    /// Timeline gives up its bar too, unless it was asked for.</summary>
+    public const int ValuesLeast = 2;
 
     /// <summary>The frames and values, and the Timeline under them or beside them, and its divider.</summary>
     public PaneSplit TimelineSplit => framesColumn;
@@ -1162,18 +1206,8 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
 
     private Button Tool(string action, string icon, Words tip) => tools[action] = ToolButtons.Of(action, icon, tip, model.Request);
 
-    /// <summary>A thread by its name, its id after only where another thread shown has the same name; one unnamed by its id.</summary>
-    private Words ThreadLabel(DapThread thread)
-    {
-        if (string.IsNullOrEmpty(thread.Name) || thread.Name == "<No Name>")
-        {
-            return DebuggingWords.ThreadNumbered(Id(thread.Id)).Capitalized();
-        }
-        Words name = thread.NameWords?.Said ?? Words.Verbatim(thread.Name);
-        return model.Threads.Any(other => other.Id != thread.Id && other.Name == thread.Name) ? DebuggingWords.ThreadNamed(name, Id(thread.Id)) : name;
-    }
-
-    private static string Id(int id) => id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    /// <summary>A thread as the threads list names it (<see cref="ThreadNames.Listed"/>).</summary>
+    private Words ThreadLabel(DapThread thread) => ThreadNames.Listed(thread, model.Threads);
 
     /// <summary>Says again the place each row names, a frame's, a moment's, a call's caller's and the live stop's, whose code
     /// an edit made while paused may have moved.</summary>

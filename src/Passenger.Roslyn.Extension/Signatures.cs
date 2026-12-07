@@ -312,7 +312,7 @@ internal static class Signatures
                 }
             }
         }
-        SymbolRenameOptions options = new(RenameOverloads: false, RenameInStrings: false, RenameInComments: true, RenameFile: false);
+        SymbolRenameOptions options = new(RenameOverloads: false, RenameInStrings: false, RenameInComments: false, RenameFile: false);
         foreach (bool final in new[] { false, true })
         {
             foreach ((MethodId member, int ordinal, string name) in renames)
@@ -332,11 +332,11 @@ internal static class Signatures
         return solution;
     }
 
-    /// <summary>Every declaration's parameters and return type as asked, every call's arguments in the new order with the
-    /// new parameters' values, and every cref's parameter types, each file through one editor of its own. Each use left
-    /// as it was that the new signature leaves wrong is named with why, at its place in <paramref name="before"/>: a call
-    /// whose arguments do not all bind or pass as their parameters take them, a method group the method no longer fits or
-    /// whose delegate's calls would reach other parameters, a call made without the method's name that no longer compiles.</summary>
+    /// <summary>Every declaration's parameters, param tags and return type as asked, every call's arguments in the new order
+    /// with the new parameters' values (a generator's in its file, <see cref="WithMadeCallsAsync"/>), and every cref's parameter
+    /// types. Each use left that the new signature leaves wrong is named with why, at its place in <paramref name="before"/>: a
+    /// call whose arguments do not all bind or pass, a method group it no longer fits or whose calls would reach other
+    /// parameters, a call made without its name, a removed parameter's read in a declaration's code.</summary>
     private static async Task<(Solution Solution, IReadOnlyList<UseLeft> Left)> RestructureAsync(Solution before, Solution solution, IReadOnlyList<MethodId> members,
         MethodId main, IReadOnlyList<Parameter> original, SignatureChange change, SyntaxAnnotation marker, CancellationToken cancel)
     {
@@ -345,6 +345,7 @@ internal static class Signatures
         HashSet<(DocumentId, TextSpan)> seen = [];
         List<(Document Document, BaseMethodDeclarationSyntax Declaration, bool Marked)> declarations = [];
         List<(Document Document, SyntaxNode Call, List<Passed> Plan)> calls = [];
+        List<MadeCall> madeCalls = [];
         List<(Document Document, NameMemberCrefSyntax Cref, IMethodSymbol Method)> crefs = [];
         List<Held> held = [];
         List<UseLeft> left = [];
@@ -368,13 +369,28 @@ internal static class Signatures
             {
                 foreach (ReferenceLocation place in referenced.Locations)
                 {
-                    if (!place.Location.IsInSource || place.Document is SourceGeneratedDocument || !seen.Add((place.Document.Id, place.Location.SourceSpan)))
+                    if (!place.Location.IsInSource || !seen.Add((place.Document.Id, place.Location.SourceSpan)))
                     {
                         continue;
                     }
                     (SyntaxNode root, SemanticModel model) = await BoundAsync(place.Document, cancel).ConfigureAwait(false)
                         ?? throw new InvalidOperationException($"{place.Document.FilePath} has no syntax tree or semantic model");
                     int at = place.Location.SourceSpan.Start;
+                    if (place.Document is SourceGeneratedDocument generated)
+                    {
+                        if (await MadeUseAsync(solution, generated, root, model, place, method, change, sameCalls && sameTypes, cancel).ConfigureAwait(false) is { } use)
+                        {
+                            if (use.Call is { } made)
+                            {
+                                madeCalls.Add(made);
+                            }
+                            else
+                            {
+                                left.Add(use.Left!);
+                            }
+                        }
+                        continue;
+                    }
                     if (root.FindToken(at, findInsideTrivia: true).Parent?.AncestorsAndSelf().OfType<NameMemberCrefSyntax>().FirstOrDefault() is { } cref)
                     {
                         if (cref.Parameters is not null && !sameTypes)
@@ -448,10 +464,16 @@ internal static class Signatures
         }
         foreach ((Document document, BaseMethodDeclarationSyntax declaration, bool marked) in declarations)
         {
+            foreach ((int at, Wording why) in await RemovedReadsAsync(document, declaration, change, cancel).ConfigureAwait(false))
+            {
+                left.Add(await LeftAsync(before, document, at, why, cancel).ConfigureAwait(false));
+            }
             (await editors.OfAsync(document).ConfigureAwait(false)).ReplaceNode(declaration, (current, _) =>
             {
                 BaseMethodDeclarationSyntax now = (BaseMethodDeclarationSyntax)current;
-                now = now.WithParameterList(Parameters(now.ParameterList, original, change));
+                ParameterListSyntax parameters = Parameters(now.ParameterList, original, change);
+                now = Documented(now, [.. now.ParameterList.Parameters.Select(p => p.Identifier.ValueText)], [.. parameters.Parameters.Select(p => p.Identifier.ValueText)])
+                    .WithParameterList(parameters);
                 if (now is MethodDeclarationSyntax named && Normalized(change.ReturnType) != Normalized(named.ReturnType.ToString()) && change.ReturnType.Trim().Length > 0)
                 {
                     now = named.WithReturnType(CodeBrackets.TypeName(change.ReturnType.Trim())!.WithTriviaFrom(named.ReturnType));
@@ -486,7 +508,111 @@ internal static class Signatures
                 left.Add(await LeftAsync(before, use.Document, use.At, why, cancel).ConfigureAwait(false));
             }
         }
+        solution = await WithMadeCallsAsync(solution, madeCalls, left, cancel).ConfigureAwait(false);
         return (solution, [.. left.DistinctBy(u => (u.Path, u.At)).OrderBy(u => u.Path, StringComparer.Ordinal).ThenBy(u => u.At.Line).ThenBy(u => u.At.Character)]);
+    }
+
+    /// <summary>A call in what a source generator made of a file of the project's own, as its line directives map it there
+    /// (a Razor component's code): its arguments as planned, its name as the change gives the method.</summary>
+    private sealed record MadeCall(SourceGeneratedDocument Document, SyntaxNode Call, List<Passed> Plan, string? Name, Wording Method);
+
+    /// <summary>A use in a generator's code, where a line directive maps it to a file of the project's own: a call to change
+    /// there, else why it is left. Null for a use in code of the generator's own, which no file of the project's holds.</summary>
+    private static async Task<(MadeCall? Call, UseLeft? Left)?> MadeUseAsync(Solution solution, SourceGeneratedDocument generated, SyntaxNode root, SemanticModel model,
+        ReferenceLocation place, IMethodSymbol method, SignatureChange change, bool sameCalls, CancellationToken cancel)
+    {
+        SyntaxNode node = root.FindNode(place.Location.SourceSpan, getInnermostNodeForTie: true);
+        if (await MadeCode.SourceOfAsync(solution, generated, node.Span, cancel).ConfigureAwait(false) is not { } source || node.AncestorsAndSelf().Any(n => n is CrefSyntax))
+        {
+            return null;
+        }
+        UseLeft Left(Wording why) => new(source.File.FilePath!, PlaceAt(source.Text, source.Span.Start), why);
+        string? name = method.MethodKind == MethodKind.Ordinary && IsName(change.Name) && change.Name != method.Name ? change.Name : null;
+        if (!place.IsImplicit && Called(node) is { } call)
+        {
+            // One that does not bind as the change has the method (a named argument whose parameter it renames) is left.
+            (List<Passed>? plan, Wording? unpassed) = Plan(model, call, method, change, cancel);
+            return plan is not null ? (new MadeCall(generated, call, plan, name, Named(method, change)), null)
+                : (null, Left(unpassed is not null ? Wordings.CallLeft(Named(method, change), unpassed) : Wordings.CallUnmatched(Named(method, change))));
+        }
+        return sameCalls && name is null ? null : (null, Left(Wordings.MadeUseLeft(Named(method, change))));
+    }
+
+    /// <summary>The files generators' code is made from, each call there written as in that code with its arguments as
+    /// planned (<see cref="MadeUseAsync"/>), a call inside another's changed with it; a call whose new text cannot be placed
+    /// (two of the generators' copies of it written two ways) left as it was, said in <paramref name="left"/>.</summary>
+    private static async Task<Solution> WithMadeCallsAsync(Solution solution, List<MadeCall> calls, List<UseLeft> left, CancellationToken cancel)
+    {
+        Dictionary<DocumentId, (AdditionalDocument File, SourceText Text, Dictionary<TextSpan, string> Edits)> files = [];
+        foreach (IGrouping<DocumentId, MadeCall> made in calls.GroupBy(c => c.Document.Id))
+        {
+            SourceGeneratedDocument document = made.First().Document;
+            SyntaxEditor editor = new((await document.GetSyntaxRootAsync(cancel).ConfigureAwait(false))!, solution.Services);
+            List<(MadeCall Call, SyntaxAnnotation Mark)> outer = [];
+            // The last first, as in a file of code, so a call inside another's argument is changed with it.
+            foreach (MadeCall call in made.OrderByDescending(c => c.Call.SpanStart))
+            {
+                SyntaxAnnotation mark = new();
+                editor.ReplaceNode(call.Call, (current, _) => Renamed(WithArguments(current, call.Plan), call.Name).WithAdditionalAnnotations(mark));
+                if (!made.Any(other => other.Call != call.Call && other.Call.Span.Contains(call.Call.Span)))
+                {
+                    outer.Add((call, mark));
+                }
+            }
+            SyntaxNode changed = editor.GetChangedRoot();
+            foreach ((MadeCall call, SyntaxAnnotation mark) in outer)
+            {
+                // A call whose whole text the file does not hold where its name is (an argument made by the generator) stays.
+                if (await MadeCode.SourceOfAsync(solution, document, call.Call.Span, cancel).ConfigureAwait(false) is not { } source
+                    || changed.GetAnnotatedNodes(mark).FirstOrDefault() is not { } now)
+                {
+                    if (await MadeCode.SourceOfAsync(solution, document, call.Call.GetFirstToken().Span, cancel).ConfigureAwait(false) is { } at)
+                    {
+                        left.Add(new UseLeft(at.File.FilePath!, PlaceAt(at.Text, at.Span.Start), Wordings.CallUnmatched(call.Method)));
+                    }
+                    continue;
+                }
+                string text = now.ToString();
+                if (text == source.Text.ToString(source.Span))
+                {
+                    continue;
+                }
+                if (!files.TryGetValue(source.File.Id, out (AdditionalDocument File, SourceText Text, Dictionary<TextSpan, string> Edits) file))
+                {
+                    files[source.File.Id] = file = (source.File, source.Text, []);
+                }
+                // The same call in two of the generator's files is one call of the file, written once; two ways, it stays.
+                if (file.Edits.TryGetValue(source.Span, out string? other) ? other != text : file.Edits.Keys.Any(k => k.OverlapsWith(source.Span)))
+                {
+                    left.Add(new UseLeft(source.File.FilePath!, PlaceAt(source.Text, source.Span.Start), Wordings.CallUnmatched(call.Method)));
+                    file.Edits.Remove(source.Span);
+                    continue;
+                }
+                file.Edits[source.Span] = text;
+            }
+        }
+        foreach ((DocumentId id, (AdditionalDocument _, SourceText text, Dictionary<TextSpan, string> edits)) in files)
+        {
+            solution = solution.WithAdditionalDocumentText(id, text.WithChanges(edits.OrderBy(e => e.Key.Start).Select(e => new TextChange(e.Key, e.Value))));
+        }
+        return solution;
+    }
+
+    /// <summary>A call by a method's new name, where the change gives it one: the name it is called by, written so.</summary>
+    private static SyntaxNode Renamed(SyntaxNode call, string? name)
+    {
+        if (name is null || call is not InvocationExpressionSyntax invocation)
+        {
+            return call;
+        }
+        SimpleNameSyntax? called = invocation.Expression switch
+        {
+            MemberAccessExpressionSyntax access => access.Name,
+            MemberBindingExpressionSyntax binding => binding.Name,
+            SimpleNameSyntax simple => simple,
+            _ => null,
+        };
+        return called is null ? call : call.ReplaceToken(called.Identifier, SyntaxFactory.Identifier(name).WithTriviaFrom(called.Identifier));
     }
 
     /// <summary>A use that is no call to change, marked to be found again once the signature changed, and why the new
@@ -616,6 +742,149 @@ internal static class Signatures
             parameters.Add(made);
         }
         return list.WithParameters(LaidAs(list.Parameters, parameters));
+    }
+
+    /// <summary>Each read of a parameter the change removes in a declaration's own code (its body, its constructor
+    /// initializer), at its offset, with why it is left: once the parameter is gone the code no longer compiles.</summary>
+    private static async Task<List<(int At, Wording Why)>> RemovedReadsAsync(Document document, BaseMethodDeclarationSyntax declaration, SignatureChange change,
+        CancellationToken cancel)
+    {
+        HashSet<int> kept = [.. change.Parameters.Select(p => p.From)];
+        List<ParameterSyntax> removed = [.. declaration.ParameterList.Parameters.Where((_, at) => !kept.Contains(at))];
+        if (removed.Count == 0 || await document.GetSemanticModelAsync(cancel).ConfigureAwait(false) is not { } model
+            || model.GetDeclaredSymbol(declaration, cancel) is not IMethodSymbol method)
+        {
+            return [];
+        }
+        List<(int At, Wording Why)> reads = [];
+        foreach (ParameterSyntax parameter in removed)
+        {
+            IParameterSymbol? symbol = model.GetDeclaredSymbol(parameter, cancel);
+            string name = parameter.Identifier.ValueText;
+            foreach (IdentifierNameSyntax use in declaration.DescendantNodes().OfType<IdentifierNameSyntax>())
+            {
+                if (use.Identifier.ValueText == name && SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(use, cancel).Symbol, symbol))
+                {
+                    reads.Add((use.SpanStart, Wordings.RemovedParameterRead(name, Named(method, change))));
+                }
+            }
+        }
+        return reads;
+    }
+
+    /// <summary>A declaration's documentation comment with its param tags following the parameters named <paramref name="was"/>
+    /// as they come to be named <paramref name="now"/>: the tags' places taken in the new order, a removed parameter's tag
+    /// gone with its line, and a new parameter given an empty tag after the last where every parameter had one. A comment
+    /// with no tag of a parameter, or one that would not read again as a comment, is left as written.</summary>
+    private static BaseMethodDeclarationSyntax Documented(BaseMethodDeclarationSyntax declaration, IReadOnlyList<string> was, IReadOnlyList<string> now)
+    {
+        SyntaxTriviaList leading = declaration.GetLeadingTrivia();
+        for (int index = 0; index < leading.Count; index++)
+        {
+            if (leading[index].GetStructure() is not DocumentationCommentTriviaSyntax comment)
+            {
+                continue;
+            }
+            // A second tag of a name is no parameter's place, and stays as written.
+            List<(string Name, XmlNodeSyntax Tag)> tags = [];
+            foreach (XmlNodeSyntax node in comment.Content)
+            {
+                if (ParamName(node) is { } named && was.Contains(named) && tags.All(tag => tag.Name != named))
+                {
+                    tags.Add((named, node));
+                }
+            }
+            if (tags.Count == 0)
+            {
+                continue;
+            }
+            List<string> texts = [.. now.Select(name => tags.FirstOrDefault(tag => tag.Name == name).Tag?.ToString()
+                ?? (tags.Count == was.Count ? $"<param name=\"{name}\"></param>" : null)).OfType<string>()];
+            string text = comment.ToFullString();
+            int origin = comment.FullSpan.Start;
+            List<(int Start, int End, string Text)> edits = [];
+            for (int at = 0; at < tags.Count; at++)
+            {
+                (int start, int end) = (tags[at].Tag.Span.Start - origin, tags[at].Tag.Span.End - origin);
+                if (at >= texts.Count)
+                {
+                    edits.Add(TakenOut(text, start, end));
+                    continue;
+                }
+                string written = texts[at];
+                if (at == tags.Count - 1)
+                {
+                    // Each new tag on a line of its own after the last, as that line begins, its indent outside the comment on the first.
+                    string before = text[LineStart(text, start)..start];
+                    string exterior = (LineStart(text, start) == 0 && index > 0 && leading[index - 1].IsKind(SyntaxKind.WhitespaceTrivia) ? leading[index - 1].ToString() : string.Empty)
+                        + before[..ExteriorLength(before)];
+                    string lineBreak = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+                    written += string.Concat(texts.Skip(tags.Count).Select(more => lineBreak + exterior + more));
+                }
+                edits.Add((start, end, written));
+            }
+            foreach ((int start, int end, string written) in edits.OrderByDescending(e => e.Start))
+            {
+                text = text[..start] + written + text[end..];
+            }
+            // The comment begins at its first line's exterior, whose indent lies before it, so a line taken from the start leaves none.
+            text = text.TrimStart(' ', '\t');
+            if (text.Length == 0)
+            {
+                int from = index > 0 && leading[index - 1].IsKind(SyntaxKind.WhitespaceTrivia) ? index - 1 : index;
+                return declaration.WithLeadingTrivia(leading.Take(from).Concat(leading.Skip(index + 1)));
+            }
+            SyntaxTriviaList read = SyntaxFactory.ParseLeadingTrivia(text);
+            return read.Count == 1 && read[0].IsKind(leading[index].Kind()) ? declaration.ReplaceTrivia(leading[index], read[0]) : declaration;
+        }
+        return declaration;
+    }
+
+    /// <summary>The name a documentation comment's param tag names, null for any other node.</summary>
+    private static string? ParamName(XmlNodeSyntax node)
+    {
+        (XmlNameSyntax? name, SyntaxList<XmlAttributeSyntax> attributes) = node switch
+        {
+            XmlElementSyntax element => (element.StartTag.Name, element.StartTag.Attributes),
+            XmlEmptyElementSyntax empty => (empty.Name, empty.Attributes),
+            _ => (null, default),
+        };
+        return name is { Prefix: null } && name.LocalName.ValueText == "param" ? attributes.OfType<XmlNameAttributeSyntax>().FirstOrDefault()?.Identifier.Identifier.ValueText : null;
+    }
+
+    /// <summary>A tag taken out of a comment's text: with its line where nothing else is on it, else alone.</summary>
+    private static (int Start, int End, string Text) TakenOut(string text, int start, int end)
+    {
+        int line = LineStart(text, start);
+        int next = text.IndexOf('\n', end);
+        string before = text[line..start];
+        return next >= 0 && ExteriorLength(before) == before.Length && text[end..next].Trim().Length == 0 ? (line, next + 1, string.Empty) : (start, end, string.Empty);
+    }
+
+    private static int LineStart(string text, int at) => at == 0 ? 0 : text.LastIndexOf('\n', at - 1) + 1;
+
+    /// <summary>How much of a comment's line, from its start, is the comment's exterior: indent, the line's /// or *, and the
+    /// spaces after it.</summary>
+    private static int ExteriorLength(string line)
+    {
+        int at = 0;
+        while (at < line.Length && line[at] is ' ' or '\t')
+        {
+            at++;
+        }
+        if (line.AsSpan(at).StartsWith("///", StringComparison.Ordinal))
+        {
+            at += 3;
+        }
+        else if (at < line.Length && line[at] == '*' && (at + 1 == line.Length || line[at + 1] != '/'))
+        {
+            at++;
+        }
+        while (at < line.Length && line[at] is ' ' or '\t')
+        {
+            at++;
+        }
+        return at;
     }
 
     /// <summary>A parameter as asked, which <see cref="RefactoringChecks.WhyNotSignature"/> read whole before.</summary>
@@ -902,7 +1171,7 @@ internal static class Signatures
             SemanticModel model = (await document.GetSemanticModelAsync(cancel).ConfigureAwait(false))!;
             if (model.GetDeclaredSymbol(declaration, cancel) is IMethodSymbol method)
             {
-                SymbolRenameOptions options = new(RenameOverloads: false, RenameInStrings: false, RenameInComments: true, RenameFile: false);
+                SymbolRenameOptions options = new(RenameOverloads: false, RenameInStrings: false, RenameInComments: false, RenameFile: false);
                 return await Renamer.RenameSymbolAsync(solution, method, options, name, cancel).ConfigureAwait(false);
             }
         }

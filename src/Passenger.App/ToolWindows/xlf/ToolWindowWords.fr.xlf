@@ -105,7 +105,7 @@
       <trans-unit id="More">
         <source>More</source>
         <target state="translated" state-qualifier="leveraged-mt">Plus</target>
-        <note>The tip of the button at the foot of a tool window's toolbar down its left, listing the buttons it has no room for.</note>
+        <note>The tip of the button listing the buttons a tool window's toolbar has no room for: at the foot of its toolbar down its left, or at the end of a row of its tools (the Debug window's steps).</note>
       </trans-unit>
       <trans-unit id="CloseSession">
         <source>Close Session</source>
@@ -445,7 +445,7 @@
       <trans-unit id="NothingMeasuredFits">
         <source>Nothing measured fits the filter</source>
         <target state="translated" state-qualifier="leveraged-mt">Aucune mesure ne correspond au filtre</target>
-        <note>The Coverage window's words when its filter hides every row.</note>
+        <note>The Coverage and Code Metrics windows' words when the filter hides every row.</note>
       </trans-unit>
       <trans-unit id="CoveredTip">
         <source>{name}
@@ -766,9 +766,9 @@
         <note>A snapshot's or a recorded moment's menu item showing its frames and values, as Enter does.</note>
       </trans-unit>
       <trans-unit id="SnapshotNamed">
-        <source>{point} #{number}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{point} #{number}</target>
-        <note>A snapshot's row in the Debug window's Snapshots, before what it read: {point} its snapshot point's place (Program.cs:12), {number} its number among the folder's snapshots.</note>
+        <source>Snapshot {number} of {point}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Instantané {number} de {point}</target>
+        <note>A snapshot's row in the Debug window's Snapshots, before what it read, as its banner names it: {number} its number among the folder's snapshots, {point} its snapshot point's place (Program.cs:12).</note>
       </trans-unit>
       <trans-unit id="SnapshotTaken">
         <source>{time} · {program} · {thread} · held {paused}</source>
@@ -2084,6 +2084,11 @@ Maintenez {key} pour sélectionner plusieurs filtres</target>
         <target state="translated" state-qualifier="leveraged-mt">Aucun package des flux ne correspond à la recherche</target>
         <note>The NuGet window's words while a search found nothing.</note>
       </trans-unit>
+      <trans-unit id="NoFeedAnswered">
+        <source>No feed answered the search</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aucun flux n’a répondu à la recherche</target>
+        <note>The NuGet window's words while every feed a search asked failed to answer it.</note>
+      </trans-unit>
       <trans-unit id="NoPackagesInstalled">
         <source>No packages installed: search the feeds to add one</source>
         <target state="translated" state-qualifier="leveraged-mt">Aucun package installé : recherchez dans les flux pour en ajouter un</target>
@@ -2120,14 +2125,9 @@ Maintenez {key} pour sélectionner plusieurs filtres</target>
         <note>Part of the NuGet window's status, after a semicolon: the feeds that did not say which versions are deprecated.</note>
       </trans-unit>
       <trans-unit id="UnableToFetch">
-        <source>Unable to fetch packages: {feeds} {count, plural, one {is invalid} other {are invalid}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Impossible de récupérer les packages : {feeds} {count, plural, one {n’est pas valide} many {ne sont pas valides} other {ne sont pas valides}}</target>
+        <source>Unable to fetch packages: {feeds} {count, plural, other {did not answer}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Impossible de récupérer les packages : {feeds} {count, plural, one {n’a pas répondu} many {n’ont pas répondu} other {n’ont pas répondu}}</target>
         <note>The NuGet window's status where feeds did not answer a search.</note>
-      </trans-unit>
-      <trans-unit id="UnableToFetchWhy">
-        <source>Unable to fetch packages: {feed} is invalid ({why})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Impossible de récupérer les packages : {feed} n’est pas valide ({why})</target>
-        <note>The NuGet window's status where one feed did not answer a search, and why.</note>
       </trans-unit>
       <trans-unit id="NothingFound">
         <source>Nothing found</source>

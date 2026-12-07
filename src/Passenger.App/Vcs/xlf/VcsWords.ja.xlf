@@ -342,6 +342,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{commit} をチェリーピックしました</target>
         <note>What Cherry-Pick did.</note>
       </trans-unit>
+      <trans-unit id="HasCommitAlready">
+        <source>{branch} has {commit} already</source>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} には {commit} が既に含まれています</target>
+        <note>Why Cherry-Pick is greyed on a commit: the branch checked out (or HEAD) has it in its history.</note>
+      </trans-unit>
       <trans-unit id="CherryPickConflicts">
         <source>Cherry-pick stopped due to conflicts</source>
         <target state="translated" state-qualifier="leveraged-mt">競合のためチェリーピックが停止しました</target>
@@ -2766,7 +2771,7 @@ Click to compare {branch} with {upstream} in the Git window</source>
       </trans-unit>
       <trans-unit id="UncommittedAsked">
         <source>Your changes to {count, plural, one {{name}} other {these # files}} are not committed. Bring them to {to}, stash them, or discard them?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {{name}}} への変更はコミットされていません。{to} に持ち越しますか、スタッシュしますか、それとも破棄しますか?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =1 {{name}} other {これら # 個のファイル}} への変更はコミットされていません。{to} に持ち越しますか、スタッシュしますか、それとも破棄しますか?</target>
         <note>A checkout's question of uncommitted changes: {name} is the one file's name; {to} the branch checked out.</note>
       </trans-unit>
       <trans-unit id="CannotBringSentence">
@@ -2781,7 +2786,7 @@ Click to compare {branch} with {upstream} in the Git window</source>
       </trans-unit>
       <trans-unit id="DiscardAsked">
         <source>Discard the changes to {count, plural, one {{name}} other {these # files}} and check out {to}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {{name}}} への変更を破棄して {to} をチェックアウトしますか?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =1 {{name}} other {これら # 個のファイル}} への変更を破棄して {to} をチェックアウトしますか?</target>
         <note>The question before a checkout discards uncommitted changes: {name} is the one file's name; {to} the branch checked out.</note>
       </trans-unit>
       <trans-unit id="DiscardAnswerDo">
@@ -2813,6 +2818,51 @@ Click to compare {branch} with {upstream} in the Git window</source>
         <source>{said}, and the changes left on it were unstashed</source>
         <target state="translated" state-qualifier="leveraged-mt">{said}。そこに残っていた変更をスタッシュ解除しました</target>
         <note>What a checkout came to where it unstashed the changes left on the branch checked out again: what the checkout said first.</note>
+      </trans-unit>
+      <trans-unit id="CherryPickOf">
+        <source>the cherry-pick of {commit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{commit} のチェリーピック</target>
+        <note>A clause naming a cherry-pick, said inside a question or a refusal of uncommitted changes in its way: {commit} is the commit's short hash.</note>
+      </trans-unit>
+      <trans-unit id="RevertOf">
+        <source>the revert of {commit}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{commit} のリバート</target>
+        <note>A clause naming a revert of a commit, said inside a question or a refusal of uncommitted changes in its way: {commit} is the commit's short hash.</note>
+      </trans-unit>
+      <trans-unit id="MergeOf">
+        <source>the merge of {branch} into {into}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{branch} から {into} へのマージ</target>
+        <note>A clause naming a merge of a branch into the one checked out, said inside a question or a refusal of uncommitted changes in its way.</note>
+      </trans-unit>
+      <trans-unit id="CheckoutOf">
+        <source>the checkout of {to}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{to} のチェックアウト</target>
+        <note>A clause naming a checkout of a branch or commit, said inside a refusal of uncommitted changes in its way.</note>
+      </trans-unit>
+      <trans-unit id="InTheWayAsked">
+        <source>Your changes to {files} are in the way of {what}. Stash them, or discard them?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{files} への変更が {what} の妨げになっています。スタッシュしますか、それとも破棄しますか?</target>
+        <note>The question of uncommitted changes git would write over in a cherry-pick, a revert or a merge: {files} names the files in its way; {what} is the operation, as a clause (the cherry-pick of a1b2c3d).</note>
+      </trans-unit>
+      <trans-unit id="UnstashAfter">
+        <source>Unstash them after {what}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} の後にスタッシュ解除する</target>
+        <note>The check box under the question of uncommitted changes in a cherry-pick's, a revert's or a merge's way: the stash is unstashed once it is done. {what} is the operation, as a clause (the cherry-pick of a1b2c3d).</note>
+      </trans-unit>
+      <trans-unit id="DiscardBefore">
+        <source>Discard the changes to {count, plural, one {{name}} other {these # files}} before {what}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =1 {{name}} other {これら # 個のファイル}} への変更を破棄して {what} を続けますか?</target>
+        <note>The question before uncommitted changes in a cherry-pick's, a revert's or a merge's way are discarded: {name} is the one file's name; {what} the operation, as a clause (the cherry-pick of a1b2c3d).</note>
+      </trans-unit>
+      <trans-unit id="UnstashedAfter">
+        <source>{said}, and your changes were unstashed</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said}。変更をスタッシュ解除しました</target>
+        <note>What a cherry-pick, a revert or a merge came to with the uncommitted changes stashed before it and unstashed after: what it said first.</note>
+      </trans-unit>
+      <trans-unit id="LeftStashed">
+        <source>{said}, and your changes stay in the stash list</source>
+        <target state="translated" state-qualifier="leveraged-mt">{said}。変更はスタッシュ一覧に残っています</target>
+        <note>What a cherry-pick, a revert or a merge came to with the uncommitted changes stashed before it and left stashed (as asked, or as it stopped for conflicts): what it said first.</note>
       </trans-unit>
       <trans-unit id="NoConflictsFound">
         <source>No conflicts found</source>
@@ -3286,7 +3336,7 @@ Click to compare {branch} with {upstream} in the Git window</source>
       </trans-unit>
       <trans-unit id="RollbackAsked">
         <source>Roll back the changes to {count, plural, one {{name}} other {these # files}}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {{name}}} への変更をロールバックしますか?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =1 {{name}} other {これら # 個のファイル}} への変更をロールバックしますか?</target>
         <note>Rollback's question: {name} is the one file's name.</note>
       </trans-unit>
       <trans-unit id="RollbackAnswer">

@@ -317,6 +317,11 @@
         <target state="translated" state-qualifier="leveraged-mt">मान बदलने पर रोकें किसी Avalonia या WPF ऐप की प्रॉपर्टी वॉच करता है</target>
         <note>The Live Visual Tree window: why Break When Value Changes is greyed for a Godot game, or a .NET MAUI, WinUI or Windows Forms app.</note>
       </trans-unit>
+      <trans-unit id="SelectElementNotWinUI">
+        <source>Select Element is not available for a WinUI app: choose its elements in the tree</source>
+        <target state="translated" state-qualifier="leveraged-mt">WinUI ऐप के लिए एलिमेंट चुनें उपलब्ध नहीं है: उसके एलिमेंट ट्री में चुनें</target>
+        <note>The Live Visual Tree window: why Select Element is greyed for a WinUI app, whose windows nothing is drawn over.</note>
+      </trans-unit>
       <trans-unit id="BreakNeedsDebugger">
         <source>Break When Value Changes needs the app debugged</source>
         <target state="translated" state-qualifier="leveraged-mt">मान बदलने पर रोकें के लिए ऐप का डीबग होना ज़रूरी है</target>
@@ -353,8 +358,8 @@
         <note>The Live Visual Tree window: the details pane of a game engine's scene (a Godot game's, a Unity Editor's Play mode) while no node is chosen.</note>
       </trans-unit>
       <trans-unit id="NothingShown">
-        <source>Debug an Avalonia, WPF or WinUI app to see its windows and controls here, or run a Godot game to see its nodes.</source>
-        <target state="translated" state-qualifier="leveraged-mt">किसी Avalonia, WPF या WinUI ऐप की विंडो और कंट्रोल यहाँ देखने के लिए उसे डीबग करें, या किसी Godot गेम के नोड देखने के लिए उसे चलाएँ।</target>
+        <source>Debug an Avalonia, WPF, WinUI, .NET MAUI or Windows Forms app to see its windows and controls here, or run a Godot game or play the Unity Editor connected here to see its scene.</source>
+        <target state="translated" state-qualifier="leveraged-mt">किसी Avalonia, WPF, WinUI, .NET MAUI या Windows Forms ऐप की विंडो और कंट्रोल यहाँ देखने के लिए उसे डीबग करें, या किसी Godot गेम का सीन देखने के लिए उसे चलाएँ या यहाँ जुड़े Unity एडिटर में प्ले करें।</target>
         <note>The Live Visual Tree window: what it says while it follows no app.</note>
       </trans-unit>
       <trans-unit id="WaitingForMonitors">
@@ -388,8 +393,8 @@
         <note>The Live Visual Tree window: why a game's loop cannot be paused or stepped.</note>
       </trans-unit>
       <trans-unit id="NoGameRunning">
-        <source>No game is running: Run or Debug a Godot game, or play the Unity Editor linked here, to pause its loop</source>
-        <target state="translated" state-qualifier="leveraged-mt">कोई गेम नहीं चल रहा: उसका लूप रोकने के लिए कोई Godot गेम रन या डीबग करें, या यहाँ लिंक Unity एडिटर में प्ले करें</target>
+        <source>No game is running: Run or Debug a Godot game, or play the Unity Editor connected here, to pause its loop</source>
+        <target state="translated" state-qualifier="leveraged-mt">कोई गेम नहीं चल रहा: उसका लूप रोकने के लिए कोई Godot गेम रन या डीबग करें, या यहाँ जुड़े Unity एडिटर में प्ले करें</target>
         <note>The Live Visual Tree window: why Pause Game Loop is greyed.</note>
       </trans-unit>
       <trans-unit id="PausingLoop">
@@ -458,8 +463,8 @@
         <note>The Live Visual Tree window: the note over the tree while the app is paused in the debugger.</note>
       </trans-unit>
       <trans-unit id="NothingDebugged">
-        <source>No Avalonia, WPF or WinUI app is being debugged, nor a Godot game running</source>
-        <target state="translated" state-qualifier="leveraged-mt">न कोई Avalonia, WPF या WinUI ऐप डीबग हो रहा है, न कोई Godot गेम चल रहा है</target>
+        <source>No Avalonia, WPF, WinUI, .NET MAUI or Windows Forms app is being debugged, nor a Godot game or the Unity Editor's Play mode running</source>
+        <target state="translated" state-qualifier="leveraged-mt">न कोई Avalonia, WPF, WinUI, .NET MAUI या Windows Forms ऐप डीबग हो रहा है, न कोई Godot गेम या Unity एडिटर का Play मोड चल रहा है</target>
         <note>The Live Visual Tree window: why it cannot ask an app.</note>
       </trans-unit>
       <trans-unit id="NoWindowsYet">

@@ -84,6 +84,6 @@ public static class EditorGutters
         public IReadOnlyList<ColourMark> ColourMarks => EditorGutter.Of(editor)?.Marks.ColourMarks ?? [];
 
         /// <summary>The text per line its gutter's annotations column shows (Git blame's), empty for none.</summary>
-        public IReadOnlyList<string?> GutterAnnotations => EditorGutter.Of(editor)?.Blame.Labels ?? [];
+        public IReadOnlyList<string?> GutterAnnotations => EditorGutter.Of(editor)?.Blame.Labels ?? Vcs.BlameLabels.None;
     }
 }

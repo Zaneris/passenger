@@ -66,6 +66,7 @@
     <Compile Include="../../src/Passenger.App/TabsInSight.cs" Link="App/TabsInSight.cs" />
     <Compile Include="../../src/Passenger.App/Database/DatabaseKind.cs" Link="App/DatabaseKind.cs" />
     <Compile Include="../../src/Passenger.App/Database/SqlText.cs" Link="App/SqlText.cs" />
+    <Compile Include="../../src/Passenger.App/Database/SqlNames.cs" Link="App/SqlNames.cs" />
     <Compile Include="../../src/Passenger.App/Database/SqlPlaces.cs" Link="App/SqlPlaces.cs" />
     <Compile Include="../../src/Passenger.App/Database/DocumentShell.Text.cs" Link="App/DocumentShell.Text.cs" />
     <Compile Include="../../src/Passenger.App/Database/RedisCommands.Text.cs" Link="App/RedisCommands.Text.cs" />
@@ -688,6 +689,7 @@
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Godot/GodotMembers.cs" Link="App/GodotMembers.cs" />
     <Compile Include="../../src/Passenger.App/Godot/GodotLiveReads.cs" Link="App/GodotLiveReads.cs" />
+    <Compile Include="../../src/Passenger.App/Debugging/InlineValues.Said.cs" Link="App/InlineValues.Said.cs" />
   </ItemGroup>
 
   <!-- A Godot class's or member's place in Godot's class reference, and what a GDScript card names, from names and texts
@@ -737,6 +739,7 @@
     <EmbeddedResource Include="../../src/Passenger.Languages/CSharp/SignpostWords.resx" LogicalName="Passenger.Languages.CSharp.SignpostWords.resources" WordsNamespace="Passenger.Languages.CSharp" />
     <Compile Include="../../src/Passenger.Languages/CSharp/CognitiveComplexity.cs" Link="Languages/CognitiveComplexity.cs" />
     <Compile Include="../../src/Passenger.App/Vcs/CarriedBlame.cs" Link="App/CarriedBlame.cs" />
+    <Compile Include="../../src/Passenger.App/Vcs/BlameLabels.cs" Link="App/BlameLabels.cs" />
   </ItemGroup>
 
   <!-- Which problems Problems' filter shows, from their fields alone, compiled in since its project is the app's. -->

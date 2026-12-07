@@ -94,7 +94,7 @@
       </trans-unit>
       <trans-unit id="WinUINoPreview">
         <source>WinUI draws XAML only inside its running app, so it has no preview: run the app and see it in the Live Visual Tree</source>
-        <target state="translated" state-qualifier="leveraged-mt">WinUI disegna lo XAML solo all’interno della sua app in esecuzione, quindi non ha anteprima: eseguire l’app e vederla nell’albero visuale attivo</target>
+        <target state="translated" state-qualifier="leveraged-mt">WinUI disegna lo XAML solo all’interno della sua app in esecuzione, quindi non ha anteprima: esegui l’app e vedila nell’albero visuale attivo</target>
         <note>A WinUI file's preview, offering Run.</note>
       </trans-unit>
       <trans-unit id="NoPreview">
@@ -109,27 +109,27 @@
       </trans-unit>
       <trans-unit id="BuildRunning">
         <source>Build {program}, which runs {project}, to preview its XAML: the previewer draws it in that program's last build</source>
-        <target state="translated" state-qualifier="leveraged-mt">Compilare {program}, che esegue {project}, per l’anteprima del suo XAML: l’anteprima lo disegna nell’ultima build di quel programma</target>
+        <target state="translated" state-qualifier="leveraged-mt">Compila {program}, che esegue {project}, per l’anteprima del suo XAML: l’anteprima lo disegna nell’ultima build di quel programma</target>
         <note>A library's preview while the program that runs it has no build; both are projects' names.</note>
       </trans-unit>
       <trans-unit id="BuildForFramework">
         <source>Build {project} to preview its XAML for {framework}: the previewer draws that framework's last build, and it has none</source>
-        <target state="translated" state-qualifier="leveraged-mt">Compilare {project} per l’anteprima del suo XAML per {framework}: l’anteprima disegna l’ultima build di quel framework, che non ne ha</target>
+        <target state="translated" state-qualifier="leveraged-mt">Compila {project} per l’anteprima del suo XAML per {framework}: l’anteprima disegna l’ultima build di quel framework, che non ne ha</target>
         <note>A multi-targeted project's preview while the framework chosen has no build.</note>
       </trans-unit>
       <trans-unit id="BuildToPreview">
         <source>Build {project} to preview its XAML: the previewer draws its last build</source>
-        <target state="translated" state-qualifier="leveraged-mt">Compilare {project} per l’anteprima del suo XAML: l’anteprima disegna la sua ultima build</target>
+        <target state="translated" state-qualifier="leveraged-mt">Compila {project} per l’anteprima del suo XAML: l’anteprima disegna la sua ultima build</target>
         <note>A preview while the project has no build.</note>
       </trans-unit>
       <trans-unit id="NotRestoredAvalonia">
         <source>{project}'s restore ({assets}) names no Avalonia package in the package cache: restore {project}, then build it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il ripristino di {project} ({assets}) non indica alcun pacchetto Avalonia nella cache dei pacchetti: ripristinare {project}, poi compilarlo</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il ripristino di {project} ({assets}) non indica alcun pacchetto Avalonia nella cache dei pacchetti: ripristina {project}, poi compilalo</target>
         <note>An Avalonia preview whose project's restore names no Avalonia package; {assets} is its assets file.</note>
       </trans-unit>
       <trans-unit id="NotRestored">
         <source>{project} has not been restored (no project.assets.json): build it to preview its XAML</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} non è stato ripristinato (nessun project.assets.json): compilarlo per l’anteprima del suo XAML</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} non è stato ripristinato (nessun project.assets.json): compilalo per l’anteprima del suo XAML</target>
         <note>An Avalonia preview whose project was never restored.</note>
       </trans-unit>
       <trans-unit id="NoHostApp">
@@ -364,7 +364,7 @@
       </trans-unit>
       <trans-unit id="PropertyNotChosen">
         <source>At least one property must be selected</source>
-        <target state="translated" state-qualifier="leveraged-mt">È necessario selezionare almeno una proprietà</target>
+        <target state="translated" state-qualifier="leveraged-mt">Seleziona almeno una proprietà</target>
         <note>Why Extract XAML Style cannot go on: none of the element's properties is checked.</note>
       </trans-unit>
     </body>

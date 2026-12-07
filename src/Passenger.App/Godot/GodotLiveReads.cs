@@ -59,11 +59,9 @@ public sealed record GodotScriptRead(int Count, ulong Node, string NodeName, IRe
 /// thousandth), a vector's parts in parentheses, a string in quotes, a node path with the node it reaches.</summary>
 public static class GodotLiveWords
 {
-    /// <summary>The longest hint; a longer one is cut.</summary>
-    public const int Longest = 60;
-
-    /// <summary>A member's hint: <c>speed: 312.5</c>, in the person's language.</summary>
-    public static string Hint(string member, GodotMemberValue read) => Cut($"{member}: {Of(read, UiLanguage.InForce)}");
+    /// <summary>A member's hint, as a stop's inline values say a value (<see cref="Debugging.InlineValues.Said"/>):
+    /// <c>speed: 312.5</c>, in the person's language.</summary>
+    public static string Hint(string member, GodotMemberValue read) => Debugging.InlineValues.Said(member, Of(read, UiLanguage.InForce));
 
     /// <summary>What a value read says, a path to no node said in <paramref name="language"/>.</summary>
     public static string Of(GodotMemberValue read, UiLanguage language) => read switch
@@ -123,8 +121,6 @@ public static class GodotLiveWords
         GodotMath => ["x", "y", "z", "w"],
         _ => [],
     };
-
-    private static string Cut(string words) => TextCuts.To(words, Longest);
 }
 
 /// <summary>The last minute of each member's readings that have numbers, by the node and the member: at most one a second

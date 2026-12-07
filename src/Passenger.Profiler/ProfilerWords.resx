@@ -68,29 +68,13 @@
     <value>All threads</value>
     <comment>The root of a profiled run's flame graph, whose width is every sample of every thread.</comment>
   </data>
-  <data name="Thread" xml:space="preserve">
-    <value>Thread {id}</value>
-    <comment>A thread the profiler sampled, named by its id (a number), in the call tree and on the timeline.</comment>
-  </data>
-  <data name="ThreadNamed" xml:space="preserve">
-    <value>Thread {id} ({named})</value>
-    <comment>A thread the profiler sampled, by its id (a number) and what the runtime calls it, as the runtime says it in English (.NET Finalizer, .NET TP Worker).</comment>
-  </data>
-  <data name="MainThreadOf" xml:space="preserve">
-    <value>Main thread ({thread})</value>
-    <comment>The thread that runs a profiled program's entry point, in the call tree: then its name (Thread 1234).</comment>
-  </data>
-  <data name="MainThread" xml:space="preserve">
-    <value>Main thread</value>
-    <comment>The timeline's row of the thread that runs a profiled program's entry point, named short.</comment>
-  </data>
   <data name="SnapshotNumbered" xml:space="preserve">
-    <value>Snapshot #{number}</value>
-    <comment>A memory snapshot by its number in the run (Snapshot #2), in the Memory page's list, trail and sentences.</comment>
+    <value>Snapshot {number}</value>
+    <comment>A memory snapshot by its number in the run (Snapshot 2), in the Memory page's list, trail and sentences.</comment>
   </data>
   <data name="ComparisonOf" xml:space="preserve">
     <value>Comparison of {older} to {newer}</value>
-    <comment>Two memory snapshots compared, in the Memory page's trail: the older's name, then the newer's (Snapshot #1, Snapshot #2).</comment>
+    <comment>Two memory snapshots compared, in the Memory page's trail: the older's name, then the newer's (Snapshot 1, Snapshot 2).</comment>
   </data>
   <data name="NewObjectsOf" xml:space="preserve">
     <value>New objects of the type {type}</value>
@@ -390,27 +374,27 @@
   </data>
   <data name="SnapshotLetGo" xml:space="preserve">
     <value>{snapshot}'s objects were let go</value>
-    <comment>Why a memory snapshot no longer holds its objects, a sentence: its name (Snapshot #2).</comment>
+    <comment>Why a memory snapshot no longer holds its objects, a sentence: its name (Snapshot 2).</comment>
   </data>
   <data name="SnapshotLetGoFor" xml:space="preserve">
     <value>{snapshot}'s objects were let go as {taken} was taken: a run keeps those of its newest {count, plural, one {# snapshot} other {# snapshots}}</value>
-    <comment>Why a memory snapshot no longer holds its objects, a sentence and the tip of its row on the Memory page: its name, the newer one's (Snapshot #2), and how many a run keeps.</comment>
+    <comment>Why a memory snapshot no longer holds its objects, a sentence and the tip of its row on the Memory page: its name, the newer one's (Snapshot 2), and how many a run keeps.</comment>
   </data>
   <data name="SnapshotRemoved" xml:space="preserve">
     <value>{snapshot} was removed</value>
-    <comment>Why a memory snapshot no longer holds its objects, a sentence: its name (Snapshot #2).</comment>
+    <comment>Why a memory snapshot no longer holds its objects, a sentence: its name (Snapshot 2).</comment>
   </data>
   <data name="ComparedWithItself" xml:space="preserve">
     <value>{snapshot} is the snapshot itself</value>
-    <comment>Why two memory snapshots cannot be compared, a sentence: the snapshot's name (Snapshot #2).</comment>
+    <comment>Why two memory snapshots cannot be compared, a sentence: the snapshot's name (Snapshot 2).</comment>
   </data>
   <data name="ComparedAcrossRuns" xml:space="preserve">
     <value>{snapshot} and {other} are of different runs: objects are told apart only within one</value>
-    <comment>Why two memory snapshots cannot be compared, a sentence: their names (Snapshot #2).</comment>
+    <comment>Why two memory snapshots cannot be compared, a sentence: their names (Snapshot 2).</comment>
   </data>
   <data name="ObjectsNotFollowed" xml:space="preserve">
     <value>The objects of {older} could not be followed to {newer}: the program's collections were not all seen</value>
-    <comment>Why two memory snapshots cannot be compared, a sentence: their names (Snapshot #1, Snapshot #2).</comment>
+    <comment>Why two memory snapshots cannot be compared, a sentence: their names (Snapshot 1, Snapshot 2).</comment>
   </data>
   <data name="RootStatic" xml:space="preserve">
     <value>Static reference</value>
@@ -489,8 +473,8 @@
     <comment>A GC root on the Memory page: a static field each thread has its own of (a thread static); {field} as code names it.</comment>
   </data>
   <data name="OnThread" xml:space="preserve">
-    <value>{method} (thread #{thread})</value>
-    <comment>A GC root on the Memory page: a local variable's method, then the managed thread it runs on by its id (a number).</comment>
+    <value>{method} ({thread})</value>
+    <comment>A GC root on the Memory page: a local variable's method, then the managed thread it runs on, as a sentence names a thread (thread 12).</comment>
   </data>
   <data name="AfterKind" xml:space="preserve">
     <value>: {name}</value>

@@ -110,6 +110,10 @@ public partial class MainWindow
     /// <summary>Why nothing of the open folder's code runs: it is not trusted (<see cref="ProjectSession.Trusted"/>).</summary>
     private Words? Untrusted() => session.Folder is not null && !session.Trusted ? Refusals.Untrusted : null;
 
+    /// <summary>Why an action asking the C# language server of the file shown cannot run: no file, or no server, as the folder
+    /// is not trusted or has none (<see cref="ProjectSession.WhyNoCSharp"/>).</summary>
+    private Words? NeedsCSharpServer(ActionContext context) => Refusals.NeedsFile(context) ?? (session.CSharp is null ? session.WhyNoCSharp : null);
+
     /// <summary>Why an action working in a tool window that serves one kind of project cannot run: the window serves nothing
     /// in the open folder, in the words its own action greys with (<see cref="Docking.ToolWindow.Unserved"/>).</summary>
     private Words? Unserved([IdentifierOf(typeof(ToolWindowIds))] string window) => Dock[window].Unserved;
@@ -301,10 +305,11 @@ public partial class MainWindow
         Add(A.CodeBlockEndWithSelection, ActionTitles.CodeBlockEndWithSelection, ActionGroups.Editor, _ => ToCodeBlock(end: true, extend: true), Refusals.NeedsFile);
         Add(A.GoToRegion, ActionTitles.GoToRegion, ActionGroups.Navigate, _ => GoToRegion(), WhyNoCSharpStructure, ("Navigate", 1, 7), words: ["Regions", "#region"]);
         Add(A.QuickImplementations, ActionTitles.QuickImplementations, ActionGroups.Code, _ => IdeErrors.Observe(Assist.QuickImplementationsAsync(TitleOf(A.QuickImplementations))),
-            WhyNoCSharpStructure, words: ["Quick Definition", "Peek Definition", "Peek Implementation"]);
+            c => WhyNoCSharpStructure(c) ?? NeedsCSharpServer(c), words: ["Quick Definition", "Peek Definition", "Peek Implementation"]);
         Add(A.ErrorDescription, ActionTitles.ErrorDescription, ActionGroups.Code, _ => IdeErrors.Observe(Assist.ErrorDescriptionAsync(TitleOf(A.ErrorDescription))), Refusals.NeedsFile,
             words: ["Problem", "Diagnostic"]);
-        Add(A.ExpressionTypeInfo, ActionTitles.ExpressionTypeInfo, ActionGroups.Code, _ => IdeErrors.Observe(Assist.ExpressionTypeAsync(TitleOf(A.ExpressionTypeInfo))), WhyNoCSharpStructure,
+        Add(A.ExpressionTypeInfo, ActionTitles.ExpressionTypeInfo, ActionGroups.Code, _ => IdeErrors.Observe(Assist.ExpressionTypeAsync(TitleOf(A.ExpressionTypeInfo))),
+            c => WhyNoCSharpStructure(c) ?? NeedsCSharpServer(c),
             words: ["Type of Expression"]);
         Add(A.CollapseSelection, ActionTitles.CollapseSelection, ActionGroups.Editor, _ => CollapseSelection(), Refusals.NeedsFile, words: ["Fold Selection", "Folding"]);
         Add(A.CollapseBlock, ActionTitles.CollapseBlock, ActionGroups.Editor, _ => CollapseBlock(), Refusals.NeedsFile, words: ["Fold Block", "Folding"]);
@@ -597,19 +602,8 @@ public partial class MainWindow
             // In a lambda, its own, set if it has none: the line's is edited from outside the lambda.
             if ((own ?? (lambda is null ? here.FirstOrDefault(b => b.Line == line) : null)) is not { } editing)
             {
-                // Edit Breakpoint on a line with none sets one to edit: on an XAML attribute or in a lambda, its own.
-                if (attribute is { } named)
-                {
-                    session.Debug.Breakpoints.ToggleAttribute(c.File.Path, line, named.Name, named.At.Column);
-                }
-                else if (lambda is { } inside)
-                {
-                    session.Debug.ToggleLambda(c.File, inside);
-                }
-                else
-                {
-                    session.Debug.Breakpoints.Toggle(c.File.Path, line);
-                }
+                // Edit Breakpoint on a line with none sets one to edit where Toggle Breakpoint would.
+                session.Debug.ToggleAt(c);
                 editing = lambda is not null ? session.Debug.OnLambda(c.File, lambda.Value)!
                     : attribute is { } set ? session.Debug.Breakpoints.OnAttribute(c.File.Path, line, set.Name, set.At.Column)!
                     : session.Debug.Breakpoints.In(c.File.Path).First(b => b.Line == line && b.Attribute is null);

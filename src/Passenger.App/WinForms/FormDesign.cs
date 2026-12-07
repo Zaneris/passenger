@@ -22,13 +22,23 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
 
     private readonly Func<string, TextSnapshot?> texts;
     private readonly Func<FormProject> project;
+
+    /// <summary>The window's waits held while the designer draws what it was sent.</summary>
+    private readonly AnswerHold drawing = new();
     private FormDesignHost? host;
+
+    /// <summary>The build the designer was last started on, as its project named it then; null for none.</summary>
+    private string? startedOn;
+
     private string? inspected;
     private int sequence;
     private int starts;
     private bool resting;
     private bool disposed;
     private bool listed;
+
+    /// <summary>Whether the last designer ended by itself, so the next edit or build starts another.</summary>
+    private bool lapsed;
 
     /// <summary>The newest request sent, by its sequence: an older one ready after it never takes its place.</summary>
     private int lastSent;
@@ -109,6 +119,9 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     /// <summary>Whether a designer runs for the form, rather than the pane saying why none does.</summary>
     public bool Running => host is not null;
 
+    /// <summary>The assembly of the build the designer draws from; null while none runs, or one runs without a build.</summary>
+    public string? DrawnFrom => host?.Build?.Assembly;
+
     /// <summary>The Toolbox's items as the designer listed them from the project's build; none until it has.</summary>
     public IReadOnlyList<ToolboxEntry> Toolbox { get; private set; } = [];
 
@@ -123,6 +136,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
     {
         UiThread.Check();
         int start = ++starts;
+        lapsed = false;
         if (!OperatingSystem.IsWindows())
         {
             Say(Refusals.FormsDrawOnWindows);
@@ -140,22 +154,54 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         {
             return;
         }
-        FormDesignHost? started = await FormDesignHost.StartAsync(assembly, Say, Answered, Ended);
+        FormDesignHost? started = await FormDesignHost.StartAsync(Path.GetFileName(files.Code), assembly, Say, Answered, Ended);
         if (disposed || resting || start != starts)
         {
             started?.Dispose();
             return;
         }
         host = started;
+        startedOn = assembly;
         listed = false;
         lastSent = 0;
         IdeErrors.Observe(UpdateAsync());
+        // An evaluation or a build that landed while it started may name another build.
+        IdeErrors.Observe(FollowBuildAsync());
+    }
+
+    /// <summary>The designer started again where the project's newest build, as the window holds the project now, is not the
+    /// one it was started on (<see cref="Outdated"/>): an evaluation landed naming a build where there was none, or a build
+    /// made another; one that ended by itself started again.</summary>
+    public async Task FollowBuildAsync()
+    {
+        UiThread.Check();
+        if (lapsed && !resting && !disposed)
+        {
+            await StartAsync();
+            return;
+        }
+        if (host is not { } running)
+        {
+            return;
+        }
+        FormFiles files = Files;
+        FormProject now = project();
+        string? started = startedOn;
+        if (await BackgroundWork.Run(() => Outdated(started, running.Build, now.Built(files))) && host == running)
+        {
+            await RestartAsync();
+        }
     }
 
     /// <summary>The designer code as it stands, read off the window's thread and sent to the designer to draw.</summary>
     public async Task UpdateAsync()
     {
         UiThread.Check();
+        if (lapsed && !disposed && !resting)
+        {
+            await StartAsync();
+            return;
+        }
         // An edit under way is answered first: a request sent meanwhile would take its place; the edit asks again as it ends.
         if (disposed || resting || host is null || editing is not null)
         {
@@ -179,6 +225,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         if (host is not null && request.Sequence > lastSent)
         {
             lastSent = request.Sequence;
+            drawing.Hold();
             host.Send(request);
         }
     }
@@ -357,9 +404,12 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         return StartAsync();
     }
 
-    /// <summary>Whether a build since the designer started changed the build it draws from (or gave it one where it had none).</summary>
-    public bool Outdated(string? newest) =>
-        host is not null && (host.Build is { } drawn ? newest is null || !PathNames.Same(drawn.Assembly, newest) || PreviewedBuild.Of(newest, configured: false).Written != drawn.Written : newest is not null);
+    /// <summary>Whether the project's newest build (<paramref name="newest"/>) is not the one a designer was started on
+    /// (<paramref name="started"/>, drawing from <paramref name="drawn"/>): another, one where it had none, or the build it
+    /// draws from written again since (<see cref="PreviewedBuild.Stands(string)"/>). A project naming none (another
+    /// configuration chosen, not built yet) leaves it drawing from the one it has. Read off the window's thread.</summary>
+    private static bool Outdated(string? started, PreviewedBuild? drawn, string? newest) =>
+        newest is not null && (started is null || !PathNames.Same(started, newest) || drawn is not null && !drawn.Stands(newest));
 
     /// <summary>The design is no longer shown: its designer ends, the last frame kept for when it shows again.</summary>
     public void Rest()
@@ -370,6 +420,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             return;
         }
         resting = true;
+        lapsed = false;
         starts++;
         Stop();
         Say(FormWords.Rests);
@@ -393,6 +444,10 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
         if (disposed)
         {
             return;
+        }
+        if (answer.Sequence >= lastSent)
+        {
+            drawing.Let();
         }
         if (answer.Toolbox is { } toolbox)
         {
@@ -451,6 +506,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             ? FormWords.AtLine(Numbers.Words(sent.Text.GetPosition(sent.Source.Statements[index].At).Line + 1), note.Message.Said)
             : note.Message.Said;
 
+    /// <summary>The designer ended by itself: let go of, the pane saying how, so the next edit or build starts another.</summary>
     private void Ended(Words words)
     {
         if (disposed)
@@ -458,6 +514,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
             return;
         }
         Stop();
+        lapsed = true;
         Say(words);
     }
 
@@ -474,6 +531,7 @@ public sealed class FormDesign : Editors.IRestingView, IDisposable
 
     private void Stop()
     {
+        drawing.Let();
         host?.Dispose();
         host = null;
         editing?.Answer.TrySetResult(null);

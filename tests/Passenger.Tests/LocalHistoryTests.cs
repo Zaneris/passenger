@@ -117,7 +117,7 @@ public sealed class LocalHistoryTests : IDisposable
         File.WriteAllText(shop, elsewhere);
         Ui.WaitFor(() => Text(window) == elsewhere, "the open file to take the change made elsewhere");
 
-        HistoryTab history = ShowFromFileMenu(window, "Show History…");
+        HistoryTab history = ShowFromFileMenu(window, "Show History");
         Assert.True(window.DockHost.IsShown(ToolWindowIds.LocalHistory), "Show History left the Local History window hidden");
         Assert.Equal(["Shop.cs"], window.LocalHistoryWindow.Titles);
         Ui.Landed(() => history.Rows.Count == 4, "the four versions: three saves and the change made elsewhere");
@@ -136,7 +136,7 @@ public sealed class LocalHistoryTests : IDisposable
         MainWindow window = Open("Shop.cs");
         SaveThree(window);
 
-        Ui.ChooseFromEditorMenu(window, "Local History", "Show History…");
+        Ui.ChooseFromEditorMenu(window, "Local History", "Show History");
         HistoryTab history = window.LocalHistoryWindow.Shown!;
         Ui.Landed(() => history.Rows.Count == 3, "the three saves");
         history.Select(history.Rows[^1]);
@@ -155,7 +155,7 @@ public sealed class LocalHistoryTests : IDisposable
         string shop = Write("Shop.cs", Original);
         MainWindow window = Open("Shop.cs");
         SaveThree(window);
-        HistoryTab history = ShowFromFileMenu(window, "Show History…");
+        HistoryTab history = ShowFromFileMenu(window, "Show History");
         Ui.Landed(() => history.Rows.Count == 3, "the three saves");
 
         history.Select(history.Rows[1]);
@@ -192,7 +192,7 @@ public sealed class LocalHistoryTests : IDisposable
         FilePropertiesTests.Answer(window, "Cafe.cs: Reload or Convert to ISO-8859-1", "Convert");
         Assert.Equal(System.Text.Encoding.Latin1.GetBytes(Cafe), File.ReadAllBytes(path));
 
-        HistoryTab history = ShowFromFileMenu(window, "Show History…");
+        HistoryTab history = ShowFromFileMenu(window, "Show History");
         Ui.Landed(() => history.Rows.Count == 2, "the save and the conversion");
         history.Select(history.Rows[0]);
         Ui.Landed(() => history.Diff?.Left.Document.Snapshot.ToString() == Cafe, "the version before the conversion");
@@ -228,7 +228,7 @@ public sealed class LocalHistoryTests : IDisposable
         Ui.Settle();
         Assert.True(window.EditorArea.Active is { IsBinary: true }, "notes.dat, now binary, did not open as its bytes' text");
 
-        HistoryTab history = ShowFromFileMenu(window, "Show History…");
+        HistoryTab history = ShowFromFileMenu(window, "Show History");
         Ui.Landed(() => history.Rows.Count == 1, "the change made elsewhere while it was text");
         history.Select(history.Rows[0]);
         Ui.Settle();
@@ -253,7 +253,7 @@ public sealed class LocalHistoryTests : IDisposable
         Assert.Equal("Label Before cleanup created", window.Status);
         Save(window, 6, 8, "count++; ");
 
-        HistoryTab history = ShowFromFileMenu(window, "Show History…");
+        HistoryTab history = ShowFromFileMenu(window, "Show History");
         Ui.Landed(() => history.Rows.Count == 3, "the two saves and the label between them");
         Assert.Equal(["Change", "Before cleanup", "Change"], history.Rows.Select(r => r.Title.English));
         Assert.True(history.Rows[1].IsLabel, "The label is listed as a change, not a label");
@@ -299,7 +299,7 @@ public sealed class LocalHistoryTests : IDisposable
         VcsOutcome checkedOut = Ui.Await(checkout, "side checked out");
         Assert.True(checkedOut.Succeeded, checkedOut.Message);
         KeptAs("Notes.txt", "Git checkout", "main\n");
-        HistoryTab shown = ShowFromFileMenu(window, "Show History…");
+        HistoryTab shown = ShowFromFileMenu(window, "Show History");
         Ui.WaitFor(() => shown.Rows.Count == 1, "the checkout's change to the open file");
         Assert.Equal("Git checkout", shown.Rows[0].Title.English);
         Ui.Landed(() => shown.Diff?.Left.Document.Snapshot.ToString() == Original, "the file as main had it");
@@ -362,7 +362,7 @@ public sealed class LocalHistoryTests : IDisposable
         {
             window.OpenFile(Path.Combine(folder, name));
             Ui.Settle();
-            HistoryTab history = ShowFromFileMenu(window, "Show History…");
+            HistoryTab history = ShowFromFileMenu(window, "Show History");
             Ui.WaitFor(() => history.Rows.Count > 0 && history.Rows[0].Title.English != LocalHistory.ExternalChange || history.Rows.Count > 1,
                 () => $"{name}'s resolution kept, its history listing [{string.Join(", ", history.Rows.Select(r => r.Title.English))}]");
             Assert.True(history.Rows[0].Title.English == title, $"{name} resolved by {title} is kept as [{string.Join(", ", history.Rows.Select(r => r.Title.English))}]");
@@ -511,7 +511,7 @@ public sealed class LocalHistoryTests : IDisposable
         const string Changed = "sealed class Piece0\n{\n}\n";
         File.WriteAllText(opened, Changed);
         Ui.WaitFor(() => Text(window) == Changed, "the tree's file opened following its change made elsewhere");
-        HistoryTab its = ShowFromFileMenu(window, "Show History…");
+        HistoryTab its = ShowFromFileMenu(window, "Show History");
         Ui.Landed(() => its.Rows.Count == 1, "the change made elsewhere to the tree's file once opened");
         Assert.Equal(LocalHistory.ExternalChange, its.Rows[0].Title.English);
         Ui.Landed(() => its.Diff?.Left.Document.Snapshot.ToString() == "class Piece0\n{\n}\n", "the tree's file as it came");
@@ -581,7 +581,7 @@ public sealed class LocalHistoryTests : IDisposable
         Ui.ChooseFromRowMenu(window, Show(window, b), "Delete…");
         Ui.WaitFor(() => !File.Exists(b), "B.cs deleted");
 
-        Ui.ChooseFromRowMenu(window, Show(window, Path.Combine(folder, "src")), "Local History", "Show History…");
+        Ui.ChooseFromRowMenu(window, Show(window, Path.Combine(folder, "src")), "Local History", "Show History");
         HistoryTab history = window.LocalHistoryWindow.Shown!;
         Assert.Equal("src", window.LocalHistoryWindow.Titles.Single());
         Ui.Landed(() => history.Rows.Count == 3, "A.cs's save, B.cs's save and B.cs's deletion");
@@ -743,7 +743,7 @@ public sealed class LocalHistoryTests : IDisposable
             $"{{\"s\":6,\"t\":{now - 2990},\"k\":\"changed\",\"p\":\"Notes.txt\",\"b\":\"{notes}\",\"a\":\"{notesNow}\",\"n\":\"{LocalHistory.ExternalChange}\"}}\n"));
         MainWindow window = Open("Shop.cs", state, new HistoryKeeping());
 
-        HistoryTab history = ShowFromFileMenu(window, "Show History…");
+        HistoryTab history = ShowFromFileMenu(window, "Show History");
         Ui.Landed(() => history.Rows.Count > 0, "Shop.cs's history");
         Assert.Equal(["Change Signature"], history.Rows.Select(r => r.Title.English));
         HistoryTab both = window.ShowLocalHistory(folder)!;
@@ -768,7 +768,7 @@ public sealed class LocalHistoryTests : IDisposable
         Ui.Settle();
 
         MainWindow later = Open(@"Shop\Copy.cs", state, new HistoryKeeping());
-        HistoryTab history = ShowFromFileMenu(later, "Show History…");
+        HistoryTab history = ShowFromFileMenu(later, "Show History");
         Ui.Settle();
         Assert.True(history.Rows.Any(r => r.Title.English == "Change"),
             $"A later Passenger on the same state listed none of the save kept for Shop\\Copy.cs, only [{string.Join(", ", history.Rows.Select(r => r.Title.English))}]: its history was kept under Shop/Copy.cs, another file's name");
@@ -839,7 +839,7 @@ public sealed class LocalHistoryTests : IDisposable
         Ui.ChooseFromRowMenu(window, Show(window, b), "Delete…");
         Ui.WaitFor(() => !File.Exists(b), "B.cs deleted");
 
-        Ui.ChooseFromRowMenu(window, Show(window, Path.Combine(folder, "src")), "Local History", "Show History…");
+        Ui.ChooseFromRowMenu(window, Show(window, Path.Combine(folder, "src")), "Local History", "Show History");
         HistoryTab history = window.LocalHistoryWindow.Shown!;
         Ui.Landed(() => history.Rows.Count > 0 && history.Rows[0].Title.English == "Delete B.cs", "B.cs's deletion");
         Ui.Landed(() => history.Diff?.Left.Document.Snapshot.ToString() == "sealed class B\n{\n}\n", "B.cs as it was deleted");
@@ -853,7 +853,7 @@ public sealed class LocalHistoryTests : IDisposable
 
         window.OpenFile(a);
         Ui.Settle();
-        history = ShowFromFileMenu(window, "Show History…");
+        history = ShowFromFileMenu(window, "Show History");
         Ui.Landed(() => history.Rows.Count == 2, "A.cs's two saves");
         // The first save's version: A.cs as it was before it.
         history.Select(history.Rows[1]);
@@ -885,7 +885,7 @@ public sealed class LocalHistoryTests : IDisposable
         Assert.True(File.Exists(purchase));
         Save(window, 6, 8, "count++; ");
 
-        Ui.ChooseFromRowMenu(window, Show(window, purchase), "Local History", "Show History…");
+        Ui.ChooseFromRowMenu(window, Show(window, purchase), "Local History", "Show History");
         HistoryTab history = window.LocalHistoryWindow.Shown!;
         Ui.Landed(() => history.Rows.Count == 3, "the saves under both names and the rename between them");
         Assert.Equal(["Change", "Rename Order.cs to Purchase.cs", "Change"], history.Rows.Select(r => r.Title.English));
@@ -918,10 +918,10 @@ public sealed class LocalHistoryTests : IDisposable
             Ui.AwaitPumped(replacing, "the replace");
             Assert.Equal("a count of things\n", File.ReadAllText(notes));
 
-            HistoryTab saved = ShowFromFileMenu(window, "Show History…");
+            HistoryTab saved = ShowFromFileMenu(window, "Show History");
             Ui.Landed(() => saved.Rows.Count == 1, "the save of Shop.cs");
             Assert.True(saved.Rows[0].Title.English == "Change", $"The save made while the replace wrote is filed as '{saved.Rows[0].Title.English}', not as the person's own change");
-            Ui.ChooseFromRowMenu(window, Show(window, notes), "Local History", "Show History…");
+            Ui.ChooseFromRowMenu(window, Show(window, notes), "Local History", "Show History");
             HistoryTab replaced = window.LocalHistoryWindow.Shown!;
             Ui.Landed(() => replaced.Rows.Count > 0, "the replace's write of Notes.txt");
             Assert.Equal(Passenger.App.Workspace.FilesReplaced.Title(query, "count").English, replaced.Rows[0].Title.English);
@@ -959,7 +959,7 @@ public sealed class LocalHistoryTests : IDisposable
         Ui.Run(window, EditorActions.Undo);
         Assert.True(File.ReadAllText(notes) == Original, $"Undo left the file made anew as '{File.ReadAllText(notes)}', not as it was: {window.Status}");
 
-        Ui.ChooseFromRowMenu(window, Show(window, notes), "Local History", "Show History…");
+        Ui.ChooseFromRowMenu(window, Show(window, notes), "Local History", "Show History");
         HistoryTab history = window.LocalHistoryWindow.Shown!;
         Ui.Landed(() => history.Rows.Count > 1, "the file's versions");
         history.Select(history.Rows[^1]);
@@ -1042,12 +1042,12 @@ public sealed class LocalHistoryTests : IDisposable
             Set(Now() + TimeSpan.FromHours(6));
             SaveEdit(window, new TextEdit(0, 0, $"// {save}\n"));
         }
-        HistoryTab history = ShowFromFileMenu(window, "Show History…");
+        HistoryTab history = ShowFromFileMenu(window, "Show History");
         Ui.Landed(() => history.Rows.Count is > 0 and < 12, "the oldest saves pruned as the days turned");
         window.Close();
 
         MainWindow again = Open("Shop.cs", kept, day);
-        history = ShowFromFileMenu(again, "Show History…");
+        history = ShowFromFileMenu(again, "Show History");
         Ui.Landed(() => history.Rows.Count == 4, "the last day's four saves");
         history.Select(history.Rows[^1]);
         string eighth = string.Concat(Enumerable.Range(1, 8).Reverse().Select(n => $"// {n}\n")) + Original;
@@ -1066,7 +1066,7 @@ public sealed class LocalHistoryTests : IDisposable
             string noise = Convert.ToHexString(random.GetItems<byte>(Enumerable.Range(0, 256).Select(i => (byte)i).ToArray(), 3000));
             SaveEdit(third, new TextEdit(0, third.EditorArea.CodeEditor.Document.Snapshot.Length, $"// {save}\n{noise}\n"));
         }
-        history = ShowFromFileMenu(third, "Show History…");
+        history = ShowFromFileMenu(third, "Show History");
         Ui.Landed(() => history.Rows.Count is >= 1 and < 8, "the oldest versions pruned past the store's limit");
         Assert.StartsWith("// 7\n", Version(history, 0), StringComparison.Ordinal);
         third.Close();

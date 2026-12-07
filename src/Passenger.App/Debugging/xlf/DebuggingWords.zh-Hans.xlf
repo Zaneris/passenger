@@ -127,6 +127,21 @@
         <target state="translated" state-qualifier="leveraged-mt">无其他断点</target>
         <note>A breakpoint's Wait for: it waits for no other breakpoint.</note>
       </trans-unit>
+      <trans-unit id="AnyExceptionName">
+        <source>Any exception</source>
+        <target state="translated" state-qualifier="leveraged-mt">任何异常</target>
+        <note>The exception breakpoint every folder has, which stops at an exception of any type, as the Breakpoints window names it.</note>
+      </trans-unit>
+      <trans-unit id="AnyBindingErrorName">
+        <source>Any binding error</source>
+        <target state="translated" state-qualifier="leveraged-mt">任何绑定错误</target>
+        <note>The breakpoint every folder has under XAML Binding Errors, which stops a debugged app at any binding that fails, as the Breakpoints window names it.</note>
+      </trans-unit>
+      <trans-unit id="AnyScriptErrorName">
+        <source>Any GDScript error</source>
+        <target state="translated" state-qualifier="leveraged-mt">任何 GDScript 错误</target>
+        <note>The breakpoint every folder has under GDScript Errors, which stops a debugged Godot game at any script error, as the Breakpoints window names it.</note>
+      </trans-unit>
       <trans-unit id="BreakpointEnabled">
         <source>Enabled</source>
         <target state="translated" state-qualifier="leveraged-mt">已启用</target>
@@ -1359,6 +1374,16 @@
         <target state="translated" state-qualifier="leveraged-mt">从这里到 {place} 处的停止点之间，你的代码没有运行任何调用：录制保存的是调用，而不是每一行</target>
         <note>Over a method's start shown by Step Back where the program's stop came next in the same method ({place}: the stop's file and line, Program.cs:2), no call of the person's code made between them, so the step back went from the stop straight to the method's start.</note>
       </trans-unit>
+      <trans-unit id="QuietLoop">
+        <source>No calls of yours in this loop since it began: {action} goes to {moment}, {before} earlier</source>
+        <target state="translated" state-qualifier="leveraged-mt">此循环开始以来没有你的代码的调用：{action} 将转到 {moment}，在 {before} 之前</target>
+        <note>Over the values at a stop in a loop where nothing of the person's code was recorded since the loop began (no call of theirs, no library call marking a loop's turn, as Console.ReadLine): where a step back goes ({action}: Step Back's title; {moment}: what was recorded there, SetUp() or Add(2, 3)) and how long before the stop it was ({before}: 4 min).</note>
+      </trans-unit>
+      <trans-unit id="QuietCall">
+        <source>No calls of yours in {call} since it began: {action} goes to its start, {before} earlier</source>
+        <target state="translated" state-qualifier="leveraged-mt">{call} 开始以来没有你的代码的调用：{action} 将转到它的开始处，在 {before} 之前</target>
+        <note>Over the values at a stop where nothing of the person's code was recorded in the method stopped in since its call began ({call}: that call, Run(5)): a step back ({action}: Step Back's title) goes to the call's start, which was {before} before the stop (4 min).</note>
+      </trans-unit>
       <trans-unit id="RecordingKeepsCalls">
         <source>The recording keeps calls, not each line: a step goes to a call made, a method's start or its return, or an exception</source>
         <target state="translated" state-qualifier="leveraged-mt">录制保存的是调用，而不是每一行：每一步会转到一次调用、某个方法的开始或返回，或一个异常</target>
@@ -1428,16 +1453,6 @@
         <source>Snapshot {number} of {point}, taken at {time} on {thread}. The program was held {paused}.</source>
         <target state="translated" state-qualifier="leveraged-mt">{point} 的快照 {number}，于 {time} 在 {thread} 上捕获。程序为此暂停了 {paused}。</target>
         <note>What a snapshot point's capture is, over its values: {number} among the folder's, {point} the point (Program.cs:12), {time} when (14:02:11.532), {thread} its thread, {paused} how long the program was held for it.</note>
-      </trans-unit>
-      <trans-unit id="ThreadNumbered">
-        <source>thread {id}</source>
-        <target state="translated" state-qualifier="leveraged-mt">线程 {id}</target>
-        <note>A thread with no name, by its id, in a snapshot's or a recorded moment's words.</note>
-      </trans-unit>
-      <trans-unit id="ThreadNamed">
-        <source>{name} ({id})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name}（{id}）</target>
-        <note>A thread by its name and its id, in the Snapshots tab's rows.</note>
       </trans-unit>
       <trans-unit id="RecordingReadsOwnFrame">
         <source>A recording reads the values of each call's own frame alone</source>

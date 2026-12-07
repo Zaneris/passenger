@@ -24,7 +24,7 @@
       </trans-unit>
       <trans-unit id="QuestionTitle">
         <source>Send to {host} what this request reads from your computer?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Inviare a {host} ciò che questa richiesta legge dal computer?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi inviare a {host} ciò che questa richiesta legge dal tuo computer?</target>
         <note>The title of the question a request asks before it sends what it reads; {host} is the host and port it goes to.</note>
       </trans-unit>
       <trans-unit id="SendsTo">
@@ -34,7 +34,7 @@
       </trans-unit>
       <trans-unit id="QuestionNote">
         <source>A folder's .http and env files can name anything on your computer. Allowed, these go to {host} from this folder until it closes; Always for this folder keeps that, and anything else asks again.</source>
-        <target state="translated" state-qualifier="leveraged-mt">I file .http ed env di una cartella possono indicare qualsiasi cosa sul computer. Se consentiti, questi vanno a {host} da questa cartella finché non viene chiusa; Sempre per questa cartella lo mantiene, e qualsiasi altra cosa chiede di nuovo.</target>
+        <target state="translated" state-qualifier="leveraged-mt">I file .http ed env di una cartella possono indicare qualsiasi cosa sul tuo computer. Se consentiti, questi vanno a {host} da questa cartella finché non viene chiusa; Sempre per questa cartella lo mantiene, e qualsiasi altra cosa chiede di nuovo.</target>
         <note>The question's words under the list of what a request reads; 'Always for this folder' is its check box.</note>
       </trans-unit>
       <trans-unit id="AlwaysForFolder">
@@ -59,7 +59,7 @@
       </trans-unit>
       <trans-unit id="NoValueFor">
         <source>No value for {names}: set it in the file (@{first} = …) or in {file}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nessun valore per {names}: impostarlo nel file (@{first} = …) o in {file}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nessun valore per {names}: impostalo nel file (@{first} = …) o in {file}</target>
         <note>Why a request is not sent; {names} are its variables with no value, as '{{name}}' each, {first} the first one's name, {file} the environments' file (http-client.env.json).</note>
       </trans-unit>
       <trans-unit id="NoHttpUrl">
@@ -144,7 +144,7 @@
       </trans-unit>
       <trans-unit id="NotACriterion">
         <source>"{kind}" is no criterion: begin with status, time, header, body or json</source>
-        <target state="translated" state-qualifier="leveraged-mt">"{kind}" non è un criterio: iniziare con status, time, header, body o json</target>
+        <target state="translated" state-qualifier="leveraged-mt">"{kind}" non è un criterio: inizia con status, time, header, body o json</target>
         <note>Why a criterion does not read; status, time, header, body and json are its keywords, written as they are.</note>
       </trans-unit>
       <trans-unit id="TakesNumber">
@@ -169,7 +169,7 @@
       </trans-unit>
       <trans-unit id="NotACheck">
         <source>"{op}" is no check: use {ops}</source>
-        <target state="translated" state-qualifier="leveraged-mt">"{op}" non è un controllo: usare {ops}</target>
+        <target state="translated" state-qualifier="leveraged-mt">"{op}" non è un controllo: usa {ops}</target>
         <note>Why a criterion does not read; {ops} are its checks' keywords (exists, missing, …).</note>
       </trans-unit>
       <trans-unit id="NotARegex">
@@ -214,7 +214,7 @@
       </trans-unit>
       <trans-unit id="NameThePath">
         <source>Name the path the app serves its OpenAPI document at (/openapi/v1.json), or its URL on this machine</source>
-        <target state="translated" state-qualifier="leveraged-mt">Indicare il percorso in cui l’app serve il suo documento OpenAPI (/openapi/v1.json), o il suo URL su questo computer</target>
+        <target state="translated" state-qualifier="leveraged-mt">Indica il percorso in cui l’app serve il suo documento OpenAPI (/openapi/v1.json), o il suo URL su questo computer</target>
         <note>Why what is typed in Name OpenAPI Document is no document.</note>
       </trans-unit>
       <trans-unit id="NotThisMachine">
@@ -339,12 +339,12 @@
       </trans-unit>
       <trans-unit id="TestToSee">
         <source>Test a request to see its response here</source>
-        <target state="translated" state-qualifier="leveraged-mt">Testare una richiesta per vederne qui la risposta</target>
+        <target state="translated" state-qualifier="leveraged-mt">Testa una richiesta per vederne qui la risposta</target>
         <note>The Endpoints window's answer pane before any test.</note>
       </trans-unit>
       <trans-unit id="SendToSee">
         <source>Send to see the response</source>
-        <target state="translated" state-qualifier="leveraged-mt">Inviare per vedere la risposta</target>
+        <target state="translated" state-qualifier="leveraged-mt">Invia per vedere la risposta</target>
         <note>Interactive Test's answer pane before any send.</note>
       </trans-unit>
       <trans-unit id="SendRequest">
@@ -364,7 +364,7 @@
       </trans-unit>
       <trans-unit id="NoRequests">
         <source>No requests: add an .http file (GET https://…)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nessuna richiesta: aggiungere un file .http (GET https://…)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nessuna richiesta: aggiungi un file .http (GET https://…)</target>
         <note>The Endpoints window's words where the folder has no requests.</note>
       </trans-unit>
       <trans-unit id="NoEnvironmentChosen">
@@ -399,7 +399,7 @@
       </trans-unit>
       <trans-unit id="WaitingForAnswer">
         <source>Waiting for your answer: may {request} send what it reads to {host}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">In attesa di risposta: {request} può inviare ciò che legge a {host}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">In attesa della tua risposta: {request} può inviare ciò che legge a {host}?</target>
         <note>A test's stage while its question is asked.</note>
       </trans-unit>
       <trans-unit id="Sending">
@@ -416,6 +416,21 @@
         <source>Not sent: what it reads was not allowed to go to {host}</source>
         <target state="translated" state-qualifier="leveraged-mt">Non inviata: non è stato consentito che ciò che legge andasse a {host}</target>
         <note>Why a request was not sent: the person did not allow it.</note>
+      </trans-unit>
+      <trans-unit id="RunAndSend">
+        <source>Run {configuration} and Send</source>
+        <target state="translated" state-qualifier="leveraged-mt">Esegui {configuration} e invia</target>
+        <note>The link over a request's failed answer where the app it goes to is not running: runs the app's run configuration, then sends the request once the app answers.</note>
+      </trans-unit>
+      <trans-unit id="WaitingToSend">
+        <source>Waiting for {app} to answer at {address} before sending…</source>
+        <target state="translated" state-qualifier="leveraged-mt">In attesa che {app} risponda su {address} prima dell’invio…</target>
+        <note>The status bar while an app just run is waited for before a request is sent to it: {app} is its project's name.</note>
+      </trans-unit>
+      <trans-unit id="NotAnsweredToSend">
+        <source>{app} did not answer at {address} within {limit}, so nothing was sent</source>
+        <target state="translated" state-qualifier="leveraged-mt">{app} non ha risposto su {address} entro {limit}, quindi non è stato inviato nulla</target>
+        <note>The status bar where an app run to take a request never answered within the while given: {app} is its project's name.</note>
       </trans-unit>
       <trans-unit id="TestFailed">
         <source>{request} failed: {error}</source>
@@ -568,13 +583,13 @@
         <note>A command's row menu item opening its text in an editor.</note>
       </trans-unit>
       <trans-unit id="OpenInSqlConsole">
-        <source>Open in SQL Console</source>
-        <target state="translated" state-qualifier="leveraged-mt">Apri nella console SQL</target>
+        <source>Open in Query Console</source>
+        <target state="translated" state-qualifier="leveraged-mt">Apri nella console di query</target>
         <note>A command's row menu item.</note>
       </trans-unit>
       <trans-unit id="NoRequestsYet">
         <source>No requests yet: run or debug a web app and send it one</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ancora nessuna richiesta: eseguire o eseguire il debug di un’app web e inviargliene una</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ancora nessuna richiesta: esegui o esegui il debug di un’app web e inviagliene una</target>
         <note>The Requests window's words while it lists none.</note>
       </trans-unit>
       <trans-unit id="ClearRequests">

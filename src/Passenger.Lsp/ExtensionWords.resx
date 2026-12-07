@@ -220,6 +220,14 @@
     <value>a call of {method} whose arguments do not all match its parameters</value>
     <comment>A use Change Signature left as it was; {method} the method.</comment>
   </data>
+  <data name="MadeUseLeft" xml:space="preserve">
+    <value>a use of {method} in code made from this file, which Change Signature cannot change</value>
+    <comment>A use Change Signature left as it was, in the C# a generator writes from a file (a Razor component's markup); {method} the method.</comment>
+  </data>
+  <data name="RemovedParameterRead" xml:space="preserve">
+    <value>a use of the parameter ''{parameter}'', which the new signature of {method} removes</value>
+    <comment>A use Change Signature left as it was: a parameter it removes still read in the method's code; {parameter} the parameter's name, {method} the method.</comment>
+  </data>
   <data name="GroupAs" xml:space="preserve">
     <value>{method} as {made}</value>
     <comment>A method named where a delegate is made of it; {method} the method, {made} the delegate (a Func&lt;int&gt;).</comment>
@@ -271,6 +279,14 @@
   <data name="FileNotOnDisk" xml:space="preserve">
     <value>The file is not on disk</value>
     <comment>Why a C# refactoring refuses what it is asked: a new file beside one the server holds no path of.</comment>
+  </data>
+  <data name="MadeChangeUnplaced" xml:space="preserve">
+    <value>it changes the code a source generator makes at {place}, which no file holds as that code writes it</value>
+    <comment>Why a language server's change was not made, after 'Introduce Parameter was not applied:': it reaches C# a generator writes (a Razor component's) where the file it is made from does not hold that code as written; {place} the file and line (Home.razor:17).</comment>
+  </data>
+  <data name="MovedUseLeft" xml:space="preserve">
+    <value>a use of {type} in code made from this file, which Move to Namespace cannot change</value>
+    <comment>A use Move to Namespace left as it was, in the C# a generator writes from a file (a Razor component's markup), written with a namespace the file does not hold as the code does; {type} the type's name.</comment>
   </data>
   <data name="FileExists" xml:space="preserve">
     <value>Unable to move {type} because a file with the name ''{fileName}'' already exists</value>
@@ -347,6 +363,10 @@
   <data name="SomeCode" xml:space="preserve">
     <value>code</value>
     <comment>What uses a member, where it is in no type or member.</comment>
+  </data>
+  <data name="TopLevelStatements" xml:space="preserve">
+    <value>{type} (top-level statements)</value>
+    <comment>Code that uses a member, where it is a program's top-level statements, as the Debug window's frames name them; {type} the class the compiler puts them in, as written (Program).</comment>
   </data>
   <data name="Apart" xml:space="preserve">
     <value>{first}; {rest}</value>

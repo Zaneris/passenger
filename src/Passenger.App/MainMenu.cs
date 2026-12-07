@@ -83,7 +83,13 @@ public static class MainMenu
     public static MenuEntry Of(IEnumerable<IdeAction> actions, string title) => Menu(title, Placed(actions));
 
     /// <summary>The actions a menu holds, its submenus' among them, in its order.</summary>
-    public static IEnumerable<string> ActionsIn(MenuEntry menu) => menu.Action is { } id ? [id] : (menu.Items ?? []).SelectMany(ActionsIn);
+    private static IEnumerable<string> ActionsIn(MenuEntry menu) => menu.Action is { } id ? [id] : (menu.Items ?? []).SelectMany(ActionsIn);
+
+    /// <summary>The actions of the menu titled <paramref name="title"/> that can run where they were asked for, in its order,
+    /// but the one asking for them: what a menu's quick list (VCS Operations, Unit Test Operations) and Refactor This offer
+    /// of it.</summary>
+    public static IEnumerable<string> RunnableIn(ActionRegistry registry, string title, ActionContext context, [IdentifierOf(typeof(AppActions))] string asking) =>
+        ActionsIn(Of(registry.All, title)).Where(id => id != asking && registry.WhyNot(id, context) is null);
 
     /// <summary>Each place in a menu two entries name, actions or submenus, with what names it: none where every entry has
     /// a place of its own, so a menu's order is its places' and never the order its actions were registered in.</summary>

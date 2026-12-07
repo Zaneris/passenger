@@ -29,7 +29,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
     /// <summary>The assembly of the file's XAML as the previewer loads it: the app's own, or a library's copy beside the
     /// program running it (<see cref="PreviewedBuild.Library"/>).</summary>
     private readonly string xamlAssembly;
-    private readonly XamlPreview.PreviewerLog log;
+    private readonly PreviewerLog log;
     private IDisposable? listening;
     private IAvaloniaRemoteTransportConnection? connection;
     private Process? host;
@@ -58,7 +58,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
     private AvaloniaPreviewHost(XamlPreview preview, PreviewedBuild build)
     {
         this.preview = preview;
-        log = new XamlPreview.PreviewerLog(preview, "Avalonia");
+        log = preview.LogOf("Avalonia");
         Build = build;
         output = build.Assembly;
         xamlAssembly = build.Library ?? build.Assembly;
@@ -387,7 +387,7 @@ internal sealed class AvaloniaPreviewHost : IPreviewHost
         if (!disposed && process == host)
         {
             ended = true;
-            log.Ended(this, process.ExitCode);
+            preview.Ended(this, log.Ended(process.ExitCode));
         }
     }
 

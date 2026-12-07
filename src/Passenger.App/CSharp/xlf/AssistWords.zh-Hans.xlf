@@ -267,6 +267,16 @@
         <target state="translated" state-qualifier="leveraged-mt">修饰符</target>
         <note>The title of Change Signature's column of each parameter's modifier (ref, out, in, params).</note>
       </trans-unit>
+      <trans-unit id="ReceiverKeepsThis">
+        <source>An extension method's receiver keeps its this modifier</source>
+        <target state="translated" state-qualifier="leveraged-mt">扩展方法的接收器保留其 this 修饰符</target>
+        <note>Why Change Signature's modifier drop-down is greyed on an extension method's first parameter, its receiver, written with this.</note>
+      </trans-unit>
+      <trans-unit id="NoGDScriptModifiers">
+        <source>GDScript's parameters take no modifier</source>
+        <target state="translated" state-qualifier="leveraged-mt">GDScript 的参数不接受修饰符</target>
+        <note>Why Change Signature's modifier drop-down is greyed for a GDScript function, whose parameters have no ref, out, in or params.</note>
+      </trans-unit>
       <trans-unit id="TypeColumn">
         <source>Type</source>
         <target state="translated" state-qualifier="leveraged-mt">类型</target>
@@ -1614,6 +1624,11 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <target state="translated" state-qualifier="leveraged-mt">{name} 在文件夹的代码之外声明</target>
         <note>Why Go to Declaration or Find Usages from XAML goes nowhere: {name}, the symbol, is declared outside the open folder's code.</note>
       </trans-unit>
+      <trans-unit id="AppHostLacksReference">
+        <source>AppHost resource ''{service}'' does not reference ''{resource}''. Add {call}({resource}) to ''{service}''.</source>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost 资源“{service}”未引用“{resource}”。请将 {call}({resource}) 添加到“{service}”。</target>
+        <note>A warning on a service's read of a resource its AppHost does not pass it: {service} the service's resource name, {resource} the resource's, {call} the AppHost's call in its language (WithReference, withReference or with_reference, as written).</note>
+      </trans-unit>
       <trans-unit id="AddWithReference">
         <source>Add {call}({resource}) to {service}</source>
         <target state="translated" state-qualifier="leveraged-mt">将 {call}({resource}) 添加到 {service}</target>
@@ -2935,8 +2950,8 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <note>A warning on an Aspire AppHost's parameter; {name} its name.</note>
       </trans-unit>
       <trans-unit id="NoResourceNamed">
-        <source>No resource of the AppHost is named ''{name}'', and the service''s appsettings give no connection string of that name.</source>
-        <target state="translated" state-qualifier="leveraged-mt">AppHost 中没有名为“{name}”的资源，服务的 appsettings 也未提供该名称的连接字符串。</target>
+        <source>No resource of the AppHost is named ''{name}'', and nothing the service runs with gives a connection string of that name.</source>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost 中没有名为“{name}”的资源，服务运行时所用的配置也均未提供该名称的连接字符串。</target>
         <note>A warning on a connection string's name a service reads; {name} the name.</note>
       </trans-unit>
       <trans-unit id="AppHostNamesNoResource">
@@ -2950,8 +2965,8 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <note>A warning on a name an AppHost of another language than C# gives where a resource's name is taken; {name} the name, {near} a resource's name spelled nearly so.</note>
       </trans-unit>
       <trans-unit id="NoResourceNamedNear">
-        <source>No resource of the AppHost is named ''{name}'', and the service''s appsettings give no connection string of that name. Did you mean ''{near}''?</source>
-        <target state="translated" state-qualifier="leveraged-mt">AppHost 中没有名为“{name}”的资源，服务的 appsettings 也未提供该名称的连接字符串。是否指的是“{near}”？</target>
+        <source>No resource of the AppHost is named ''{name}'', and nothing the service runs with gives a connection string of that name. Did you mean ''{near}''?</source>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost 中没有名为“{name}”的资源，服务运行时所用的配置也均未提供该名称的连接字符串。是否指的是“{near}”？</target>
         <note>A warning on a connection string's name a service reads; {name} the name, {near} a resource's name spelled nearly so.</note>
       </trans-unit>
       <trans-unit id="CompletionKindLocal">
@@ -3562,14 +3577,14 @@ Click to toggle the increments at the ends of lines</source>
         <note>The card over a function's cognitive complexity above its first line: its name and score, then that a click shows or hides what adds to it at the ends of its lines.</note>
       </trans-unit>
       <trans-unit id="ComplexitySignpost">
-        <source>complexity {score, number}</source>
-        <target state="translated" state-qualifier="leveraged-mt">复杂度 {score, number}</target>
-        <note>A signpost above a function's first line, after a colored dot, beside its usages' count ("5 usages"): its cognitive complexity, a short word for it, lowercase as the signposts' words are, and its score.</note>
+        <source>cognitive complexity {score, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">认知复杂度 {score, number}</target>
+        <note>A signpost above a function's first line, after a colored dot, beside its usages' count ("5 usages"): its cognitive complexity, named whole so it reads apart from Code Metrics' cyclomatic complexity, lowercase as the signposts' words are, and its score.</note>
       </trans-unit>
       <trans-unit id="ComplexitySignpostOf">
-        <source>complexity {score, number} ({function})</source>
-        <target state="translated" state-qualifier="leveraged-mt">复杂度 {score, number} ({function})</target>
-        <note>A signpost above a line where several functions begin (a method and the lambdas in it), after a colored dot: one function's cognitive complexity, as "complexity 3", and its name.</note>
+        <source>cognitive complexity {score, number} ({function})</source>
+        <target state="translated" state-qualifier="leveraged-mt">认知复杂度 {score, number} ({function})</target>
+        <note>A signpost above a line where several functions begin (a method and the lambdas in it), after a colored dot: one function's cognitive complexity, as "cognitive complexity 3", and its name.</note>
       </trans-unit>
       <trans-unit id="ServerToLoadRestored">
         <source>the C# language server to load {project} again with what its restore brought</source>

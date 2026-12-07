@@ -800,16 +800,5 @@ public sealed class DatabaseConnectionDialog : IdeWindow
         return string.Create(CultureInfo.InvariantCulture, $"{written},{number}");
     }
 
-    private static void MarkConnection(string text)
-    {
-        ContainerSecrets.Mark(text);
-        try
-        {
-            DatabaseKinds.MarkSecrets(text);
-        }
-        catch (ArgumentException)
-        {
-            // The provider's builder reports incomplete input beside the form.
-        }
-    }
+    private static void MarkConnection(string text) => DatabaseKinds.MarkFound(text);
 }

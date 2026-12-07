@@ -34,6 +34,10 @@ internal static class Shown
         return Projected.Is(shown, "Microsoft.UI.Xaml.Controls.ContentControl") && Projected.Get(shown, "Content") is string content ? content : null;
     }
 
+    /// <summary>An element as a sentence names it: its type, then #name, or the text it shows when it has no name.</summary>
+    public static string Called(Inspector inspector, Visual element) =>
+        Words.Called(element.ToString(), element.Name is null && inspector.ObjectOf(element) is { } shown ? TextOf(shown) : null);
+
     /// <summary>An element's box in its window's units, its transforms included; null for one in no window or not laid out.</summary>
     public static Box? BoxIn(object shown)
     {

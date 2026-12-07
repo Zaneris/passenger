@@ -4,7 +4,6 @@ using Passenger.App.Testing;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
-using Passenger.Text;
 using A = Passenger.App.AppActions;
 
 namespace Passenger.App;
@@ -97,7 +96,7 @@ public partial class MainWindow
 
     /// <summary>Why the person's work has the machine now, which continuous testing waits out; null while it is free.</summary>
     private Words? MachineTaken(ProjectSession of) =>
-        IsBuilding ? Refusals.Building
+        IsBuilding ? TestingWords.BuildRunning
         : of.Tests.IsBusy ? TestingWords.TestsRunning
         : of.Debug.IsDebugging ? TestingWords.ProgramDebugged
         : of.Profiled is not null || of.ProfileStarting is not null ? TestingWords.ProgramProfiled
@@ -138,7 +137,7 @@ public partial class MainWindow
             foreach (string identity in mark.Tests)
             {
                 (Words shown, TestNode? node) = ReachedTestOf(identity);
-                menu.Items.Add(ToolWindows.ListMenus.Item(shown, () => GoToTestCode(node)));
+                menu.Items.Add(ToolWindows.ListMenus.Item(shown, () => IdeErrors.Observe(GoToReportedAsync(node?.Path, node?.Line ?? 0))));
             }
             menu.Items.Add(new Separator());
             menu.Items.Add(ToolWindows.ListMenus.Item(TestingWords.RunTheseTests(nodes.Count), () => RunTests(() => session.Tests.RunAsync(Folder!, nodes)), WhyNotRunReached(nodes)));
@@ -172,15 +171,6 @@ public partial class MainWindow
             _ => "other",
         };
         return (TestingWords.ReachedTest(state, node?.Name ?? named[^1]), node);
-    }
-
-    /// <summary>Goes to a test method's code, where the tree knows its file.</summary>
-    private void GoToTestCode(TestNode? node)
-    {
-        if (node?.Path is { } path && File.Exists(path))
-        {
-            NavigateTo(PathNames.Canonical(path), new TextPosition(Math.Max(0, node.Line - 1), 0));
-        }
     }
 
     /// <summary>Why Run These Tests cannot run the tests a line's mark names; null while it can.</summary>

@@ -84,8 +84,8 @@ internal static class Declarations
     }
 
     /// <summary>A file's namespaces, types and members as an outline's rows, each made by <paramref name="row"/> from what it
-    /// declares and its depth, spanning its declaration's lines in the editor's lines; a row the outline
-    /// <paramref name="before"/> has in its place unchanged is that one. Made off the window's thread.</summary>
+    /// declares and its depth, spanning its declaration from its first character to its last in the editor's lines; a row
+    /// the outline <paramref name="before"/> has in its place unchanged is that one. Made off the window's thread.</summary>
     public static Outline<T> Rows<T>(ParsedText syntax, Func<Declared, int, T> row, Outline<T>? before = null, CancellationToken cancel = default)
         where T : class
     {
@@ -93,12 +93,12 @@ internal static class Declarations
         return Outline<T>.Of<Node>([.. Under(syntax.Root)], node => Holds(node.Syntax) ? [.. Under(node.Syntax)] : null, (node, depth) =>
         {
             Part part = node.Part;
-            int last = Line(node.Syntax.Span.End);
-            Declared declared = new(part.Name, part.Kind, part.Symbol, text.GetPosition(Math.Min(part.At, text.Length)), part.Type?.ToString(), last);
-            return (row(declared, depth), Line(node.Syntax.SpanStart), last);
+            TextPosition last = Place(node.Syntax.Span.End);
+            Declared declared = new(part.Name, part.Kind, part.Symbol, Place(part.At), part.Type?.ToString(), last.Line);
+            return (row(declared, depth), Place(node.Syntax.SpanStart), last);
         }, before, cancel);
 
-        int Line(int offset) => text.GetLineFromOffset(Math.Min(offset, text.Length));
+        TextPosition Place(int offset) => text.GetPosition(Math.Min(offset, text.Length));
 
         static IEnumerable<Node> Under(SyntaxNode node) => node.ChildNodes().SelectMany(child => Parts(child).Select(part => new Node(child, part)));
     }

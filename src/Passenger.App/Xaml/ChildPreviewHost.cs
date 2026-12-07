@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
-using System.Threading.Channels;
 using Avalonia;
 using Avalonia.Media.Imaging;
 using Passenger.App.Run;
@@ -12,6 +11,11 @@ using Passenger.Xaml.Projects;
 
 namespace Passenger.App.Xaml;
 
+/// <summary>What a previewer runs a build for 32-bit x86 on (<see cref="ChildPreviewHost.X86Async"/>): the dotnet of the x86 .NET
+/// installation in <paramref name="Root"/>, or the apphost a self-contained build carries, made to start the previewer
+/// (<paramref name="Carried"/>), which takes the previewer's own arguments alone.</summary>
+internal sealed record X86Start(string? Root, string? Carried);
+
 /// <summary>A previewer of Passenger's own (WPF's, MAUI's) in a process of its own, run through ChildProcesses on a copy of
 /// the project's last build (the state's <c>previews/</c>, so a build never meets its assemblies locked). Each request
 /// goes as a JSON line with App.xaml's text, open or on disk; each answer comes back as one (<see cref="PreviewWire"/>), a
@@ -19,11 +23,9 @@ namespace Passenger.App.Xaml;
 /// What a previewer is asked is its own; the rest is here. A UI-thread object.</summary>
 internal abstract class ChildPreviewHost : IPreviewHost
 {
-    private readonly Channel<Sent> outgoing = Channel.CreateUnbounded<Sent>(new UnboundedChannelOptions { SingleReader = true });
-
     /// <summary>The texts sent and not yet answered, by sequence: what an answer's boxes are placed on, read by the reader.</summary>
     private readonly ConcurrentDictionary<int, TextSnapshot> unanswered = new();
-    private Process? process;
+    private PreviewerProcess<PreviewReply>? peer;
     private Stopwatch? starting;
     private int sequence;
     private bool disposed;
@@ -36,7 +38,7 @@ internal abstract class ChildPreviewHost : IPreviewHost
         Build = build;
         Assembly = assembly;
         Shadow = shadow;
-        Log = new XamlPreview.PreviewerLog(preview, previewer);
+        Log = preview.LogOf(previewer);
     }
 
     public PreviewedBuild Build { get; }
@@ -51,23 +53,93 @@ internal abstract class ChildPreviewHost : IPreviewHost
     /// <summary>The copy's folder.</summary>
     protected string Shadow { get; }
 
-    protected XamlPreview.PreviewerLog Log { get; }
+    protected PreviewerLog Log { get; }
 
     /// <summary>Where the builds previewed are copied, a folder per preview named for the IDE's process.</summary>
     private static string Copies => Path.Combine(StateStore.DefaultRoot, "previews");
 
-    /// <summary>The x86 .NET a previewer (Windows Forms' designer too) runs on where the assembly it loads is built for 32-bit
-    /// x86, which no 64-bit process loads, else none; or why not, where that .NET lacks a framework the runtime configuration
-    /// of <paramref name="configured"/> names.</summary>
-    internal static async Task<(string? Root, Words? Refused)> X86Async(string assembly, string configured)
+    /// <summary>The command that starts <paramref name="previewer"/>, a previewer of Passenger's own built for any processor
+    /// (WPF's, Windows Forms' designer), on <paramref name="assembly"/> in a copy of its build (<see cref="CopyAsync"/>): on the
+    /// copy's runtime configuration and dependencies, packages probed for in <paramref name="caches"/> too, for 32-bit x86 as
+    /// <see cref="X86Async"/> says; on its own configuration, rolling forward to the newest runtime, for a build of none or
+    /// before .NET 8, or with no assembly. Null with why where it cannot start.</summary>
+    internal static async Task<(ProcessStartInfo? Start, Words? Refused)> CommandAsync(string previewer, string? assembly, IEnumerable<string> caches)
+    {
+        string configuration = Path.ChangeExtension(previewer, ".runtimeconfig.json");
+        string folder = Path.GetDirectoryName(assembly ?? previewer)!;
+        bool own = true;
+        X86Start? x86 = null;
+        List<string> hosting = ["exec"];
+        if (assembly is not null)
+        {
+            string name = Path.GetFileNameWithoutExtension(assembly);
+            string? runs = await BackgroundWork.Run(() => RuntimeConfig.Read(assembly)?.TargetFramework);
+            own = FrameworkNames.Major(runs) is not >= 8;
+            if (!own)
+            {
+                configuration = Path.Combine(folder, name + ".runtimeconfig.json");
+            }
+            (x86, Words? refused) = await X86Async(assembly, own ? previewer : assembly, previewer);
+            if (refused is not null)
+            {
+                return (null, refused);
+            }
+            hosting.AddRange(["--runtimeconfig", configuration]);
+            string dependencies = Path.Combine(folder, name + ".deps.json");
+            if (File.Exists(dependencies))
+            {
+                hosting.AddRange(["--depsfile", dependencies]);
+            }
+            foreach (string cache in caches)
+            {
+                hosting.AddRange(["--additionalprobingpath", cache]);
+            }
+        }
+        else
+        {
+            hosting.AddRange(["--runtimeconfig", configuration]);
+        }
+        string[] loads = assembly is null ? [] : ["--assembly", assembly];
+        // The previewer, built for any processor, runs as the x86 dotnet or the build's own apphost runs it.
+        ProcessStartInfo start = x86 switch
+        {
+            { Carried: { } carried } => ChildProcesses.Command(carried, loads, folder),
+            { Root: { } root } => ChildProcesses.DotnetCommand(Path.Combine(root, Dotnet.HostName), [.. hosting, previewer, .. loads], folder),
+            _ => ChildProcesses.DotnetCommand([.. hosting, previewer, .. loads], folder),
+        };
+        if (own)
+        {
+            // Its own configuration rolls forward to the newest runtime, which a project on a preview of .NET needs.
+            start.Environment[RuntimeVariables.RollForwardToPrerelease] = "1";
+        }
+        return (start, null);
+    }
+
+    /// <summary>What a previewer (<paramref name="previewer"/>) runs on where the assembly it loads, in a copy of its build, is
+    /// built for 32-bit x86, which no 64-bit process loads, else none: run on the build's runtime
+    /// (<paramref name="configured"/> the assembly), a self-contained build's apphost made to start it on the runtime the
+    /// build carries (<see cref="AppHosts.Carrying"/>); else the x86 .NET, or why not, where it lacks a framework the runtime
+    /// configuration of <paramref name="configured"/> names.</summary>
+    private static async Task<(X86Start? Start, Words? Refused)> X86Async(string assembly, string configured, string previewer)
     {
         if (!OperatingSystem.IsWindows() || !await BackgroundWork.Run(() => X86Programs.Requires(assembly)))
         {
             return (null, null);
         }
+        try
+        {
+            if (await BackgroundWork.Run(() => RuntimeConfig.Read(configured) is { SelfContained: true } ? AppHosts.Carrying(Path.GetDirectoryName(assembly)!, assembly, previewer) : null) is { } carried)
+            {
+                return (new X86Start(null, carried), null);
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return (null, XamlWords.CopyFailed(RefusedException.Of(error)));
+        }
         string root = X86Programs.Root(new Dictionary<string, string>());
         return await BackgroundWork.Run(() => X86Programs.Lacking(root, configured, new Dictionary<string, string>())) is { Count: > 0 } lacking
-            ? (root, Refusals.X86RuntimeMissing(root, lacking)) : (root, null);
+            ? (null, Refusals.X86RuntimeMissing(root, lacking)) : (new X86Start(root, null), null);
     }
 
     /// <summary>A build's folder copied for a previewer (Windows Forms' designer too) to load from, and the build as it stood;
@@ -114,31 +186,17 @@ internal abstract class ChildPreviewHost : IPreviewHost
     /// the pane says <paramref name="said"/> meanwhile.</summary>
     protected async Task StartAsync(ProcessStartInfo start, Words said)
     {
-        start.RedirectStandardInput = true;
-        start.RedirectStandardOutput = true;
-        start.RedirectStandardError = true;
-        Process started;
-        using (BackgroundWork.Scope())
-        {
-            started = await ChildProcesses.StartAsync(start);
-        }
-        process = started;
-        Task errors = ChildProcesses.Hear(started, errors: Log.Heard);
-        IdeErrors.Observe(errors);
+        peer = await PreviewerProcess<PreviewReply>.StartAsync(start, PreviewWire.Reply, Log, Read, exitCode => Preview.Ended(this, Log.Ended(exitCode)));
         starting = Stopwatch.StartNew();
-        // Long-lived readers of the previewer's streams: each answer holds the window's work itself (UiThread.Post).
-        IdeErrors.Observe(BackgroundWork.Unheld(() => WriteAsync(started)));
-        Task output = BackgroundWork.Unheld(() => ReadAsync(started));
-        IdeErrors.Observe(output);
-        AvaloniaPreviewHost.HearEnd(started, [errors, output], () => Ended(started));
         Preview.Say(said);
         Update();
     }
 
-    /// <summary>Sends the file's text as it stands, with App.xaml's as it stands when it is open.</summary>
+    /// <summary>Sends the file's text as it stands, with App.xaml's as it stands when it is open: read from disk off the
+    /// window's thread when it is not.</summary>
     public void Update()
     {
-        if (disposed || process is null)
+        if (disposed || peer is null)
         {
             return;
         }
@@ -146,9 +204,14 @@ internal abstract class ChildPreviewHost : IPreviewHost
         TextSnapshot text = Preview.Document.Document.Text.Snapshot;
         unanswered[sequence] = text;
         string? application = Builder.Current.Application?.Path;
+        string? open = application is null ? null : Preview.Document.Service.OpenText(application)?.ToString();
+        Func<(string Path, string Xaml)?, string> line = Request(sequence, text);
         Preview.Hold();
-        outgoing.Writer.TryWrite(new Sent(application, application is null ? null : Preview.Document.Service.OpenText(application)?.ToString(),
-            Request(sequence, text)));
+        peer.Send(async () =>
+        {
+            string? xaml = application is null ? null : open ?? (File.Exists(application) ? await File.ReadAllTextAsync(application) : null);
+            return line(xaml is null ? null : (application!, xaml));
+        });
     }
 
     /// <summary>The window's scale changed: the file drawn again at it.</summary>
@@ -158,59 +221,20 @@ internal abstract class ChildPreviewHost : IPreviewHost
     /// line it returns is written off it, given App.xaml's path and text where the project has one.</summary>
     protected abstract Func<(string Path, string Xaml)?, string> Request(int sequence, TextSnapshot text);
 
-    /// <summary>Writes each request off the UI thread: App.xaml read from disk when it is not open, and the text, which may
-    /// be long, sent in order.</summary>
-    private async Task WriteAsync(Process to)
+    /// <summary>An answer read off the UI thread, its frame decoded and its boxes placed on the XAML it answers before it is
+    /// shown.</summary>
+    private void Read(PreviewReply answer)
     {
-        try
+        TextSnapshot? sent = unanswered.GetValueOrDefault(answer.Sequence);
+        Bitmap? frame = null;
+        IReadOnlyList<PreviewElement> elements = [];
+        if (answer is { Kind: PreviewKinds.Frame, Png: { } png })
         {
-            await foreach (Sent request in outgoing.Reader.ReadAllAsync())
-            {
-                (string Path, string Xaml)? application = null;
-                if (request.Application is { } path)
-                {
-                    string? text = request.ApplicationText;
-                    if (text is null && File.Exists(path))
-                    {
-                        text = await File.ReadAllTextAsync(path);
-                    }
-                    application = text is null ? null : (path, text);
-                }
-                await to.StandardInput.WriteLineAsync(request.Line(application));
-                await to.StandardInput.FlushAsync();
-            }
+            using MemoryStream bytes = new(png);
+            frame = new Bitmap(bytes);
+            elements = sent is null ? [] : XamlPreview.Placed(sent, [.. (answer.Elements ?? []).Select(b => (b.Line, b.Column, new Rect(b.X, b.Y, b.Width, b.Height)))]);
         }
-        catch (Exception error) when (error is IOException or ObjectDisposedException or InvalidOperationException)
-        {
-            // The previewer ended, which Ended says.
-        }
-    }
-
-    /// <summary>Reads the previewer's answers off the UI thread, each frame decoded and its boxes placed on the XAML it
-    /// answers before it is shown.</summary>
-    private async Task ReadAsync(Process from)
-    {
-        try
-        {
-            // A line that is not the protocol's is the previewer's own output.
-            await foreach (PreviewReply answer in JsonLines.ReadAsync(ChildProcesses.OutputStream(from), PreviewWire.Reply, (line, _) => Log.Heard(line)))
-            {
-                TextSnapshot? sent = unanswered.GetValueOrDefault(answer.Sequence);
-                Bitmap? frame = null;
-                IReadOnlyList<PreviewElement> elements = [];
-                if (answer is { Kind: PreviewKinds.Frame, Png: { } png })
-                {
-                    using MemoryStream bytes = new(png);
-                    frame = new Bitmap(bytes);
-                    elements = sent is null ? [] : XamlPreview.Placed(sent, [.. (answer.Elements ?? []).Select(b => (b.Line, b.Column, new Rect(b.X, b.Y, b.Width, b.Height)))]);
-                }
-                UiThread.Post(() => Received(answer, frame, sent, elements));
-            }
-        }
-        catch (Exception error) when (error is IOException or ObjectDisposedException or InvalidOperationException)
-        {
-            // The previewer ended, which Ended says.
-        }
+        UiThread.Post(() => Received(answer, frame, sent, elements));
     }
 
     private void Received(PreviewReply answer, Bitmap? frame, TextSnapshot? sent, IReadOnlyList<PreviewElement> elements)
@@ -256,14 +280,6 @@ internal abstract class ChildPreviewHost : IPreviewHost
             Preview.Let();
         }
         Preview.Tell();
-    }
-
-    private void Ended(Process ended)
-    {
-        if (!disposed && ended == process)
-        {
-            Log.Ended(this, ended.ExitCode);
-        }
     }
 
     /// <summary>A build's folder copied, its subfolders too (satellite assemblies, runtimes/), for the previewer to load from.</summary>
@@ -343,16 +359,7 @@ internal abstract class ChildPreviewHost : IPreviewHost
             return;
         }
         disposed = true;
-        outgoing.Writer.TryComplete();
-        Process? running = process;
-        process = null;
-        if (running is not null)
-        {
-            ChildProcesses.Kill(running);
-        }
-        Forget(Shadow, running);
+        peer?.End();
+        Forget(Shadow, peer?.Process);
     }
-
-    /// <summary>A request as the UI thread made it, for the writer to finish: App.xaml's path, and its text when it is open.</summary>
-    private sealed record Sent(string? Application, string? ApplicationText, Func<(string Path, string Xaml)?, string> Line);
 }

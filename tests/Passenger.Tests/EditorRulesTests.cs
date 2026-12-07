@@ -72,6 +72,22 @@ public sealed partial class EditorRulesTests
             + $"can drift from it, keeping what no row on screen draws or dropping what one does: keep them in a FrameKept:\n{string.Join("\n", found)}");
     }
 
+    /// <summary>The editor fills a chip's ground (an inlay hint's, a folded region's placeholder's, an annotation of the chip's
+    /// look) in DrawChip alone: a chip filled elsewhere takes a shape of its own, so chips beside the code differ.</summary>
+    [Fact]
+    public void Every_chip_beside_the_code_is_drawn_by_DrawChip()
+    {
+        List<string> found = [];
+        foreach (string file in Directory.EnumerateFiles(Path.Combine(Debugging.Helpers.Debuggees.Root, "src", "Passenger.Editor"), "*.cs", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        {
+            string[] lines = File.ReadAllLines(file);
+            found.AddRange(lines.Select((line, at) => (line, at)).Where(l => l.line.Contains("FillRectangle(palette.InlayHintBack", StringComparison.Ordinal))
+                .Select(l => $"{Path.GetFileName(file)}:{l.at + 1}: {l.line.Trim()}"));
+        }
+        Assert.True(found is [var drawn] && drawn.StartsWith("CodeEditor.Render.cs:", StringComparison.Ordinal),
+            $"The editor fills a chip's ground in {found.Count} places, so chips beside the code take shapes of their own: draw each through DrawChip:\n{string.Join("\n", found)}");
+    }
+
     /// <summary>Whether a field's type is a dictionary whose values are tuples holding a long, as a frame's number is kept.</summary>
     private static bool Stamped(Type type) =>
         type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Dictionary<,>)

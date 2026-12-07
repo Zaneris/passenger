@@ -34,7 +34,7 @@
       </trans-unit>
       <trans-unit id="NewerSdk">
         <source>it builds with Godot.NET.Sdk {sdk}, newer than the Godot {godot} that runs it: run it on Godot {sdk} or newer, or build it with Godot.NET.Sdk {godot}</source>
-        <target state="translated" state-qualifier="leveraged-mt">viene compilato con Godot.NET.Sdk {sdk}, successivo al Godot {godot} che lo esegue: eseguirlo su Godot {sdk} o successivo, oppure compilarlo con Godot.NET.Sdk {godot}</target>
+        <target state="translated" state-qualifier="leveraged-mt">viene compilato con Godot.NET.Sdk {sdk}, successivo al Godot {godot} che lo esegue: eseguilo su Godot {sdk} o successivo, oppure compilalo con Godot.NET.Sdk {godot}</target>
         <note>Why a Godot game cannot run, after "cannot run:": its project's Godot.NET.Sdk is newer than the Godot; {sdk} that SDK's version, {godot} the running Godot's version.</note>
       </trans-unit>
     </body>

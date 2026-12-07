@@ -9,15 +9,19 @@ using Passenger.Text;
 
 namespace Passenger.App.Navigation;
 
+/// <summary>How a person opened a file: whole (the Explorer, Go to File, the system), or at a place in it (a declaration,
+/// a usage, a search's hit, a debugger's stop), which a Windows Forms form's file shows its design or its code by.</summary>
+public enum OpenedAs { Whole, AtPlace }
+
 /// <summary>What a window lends its navigation: its editors, its session (whose <see cref="NavigationHistory"/>,
-/// index, recent files and language server it goes by), its popups and status bar, opening a file in it, a file's text as
-/// the editor or the disk has it, and its Go to Declaration.</summary>
+/// index, recent files and language server it goes by), its popups and status bar, opening a file in it as a person opened
+/// it, a file's text as the editor or the disk has it, and its Go to Declaration.</summary>
 public sealed record NavigatorParts(
     EditorArea Editors,
     Func<ProjectSession> Session,
     PopupHost Popups,
     StatusBar Status,
-    Func<string, Words?> OpenFile,
+    Func<string, OpenedAs, Words?> OpenFile,
     Func<string, TextSnapshot?> TextOf)
 {
     /// <summary>Go to Declaration from the active editor's caret.</summary>
@@ -134,13 +138,13 @@ public sealed class Navigator
 
     private bool Reachable(string path) => Editors.Documents.Any(d => d.Path == path) || File.Exists(path);
 
-    /// <summary>Opens a file for a navigation or Back and Forward, which keep the place it leaves themselves.</summary>
+    /// <summary>Opens a file at a place in it for a navigation or Back and Forward, which keep the place it leaves themselves.</summary>
     private void Show(string path)
     {
         navigating = true;
         try
         {
-            parts.OpenFile(path);
+            parts.OpenFile(path, OpenedAs.AtPlace);
         }
         finally
         {
@@ -334,7 +338,7 @@ public sealed class Navigator
             }
             else if (hit is not null)
             {
-                parts.OpenFile(hit.FullPath);
+                parts.OpenFile(hit.FullPath, OpenedAs.Whole);
             }
         });
     }
@@ -367,6 +371,10 @@ public sealed class Navigator
             {
                 IdeErrors.Observe(GoToGeneratedAsync(uri, made));
             }
+            else if (row is { OpensWhole: true })
+            {
+                parts.OpenFile(row.Path, OpenedAs.Whole);
+            }
             else if (row is not null)
             {
                 NavigateTo(row.Path, row.ServerPosition is { } at ? ServerPlaces.PositionOf(Editors, row.Path, at) : row.Position);
@@ -380,7 +388,7 @@ public sealed class Navigator
     {
         if (Session.CSharp is not { Session: { } server } csharp)
         {
-            parts.Status.Text = Refusals.NoCSharp;
+            parts.Status.Text = Session.WhyNoCSharp;
             return;
         }
         Lsp.LspLocation asked = new(uri, new Lsp.LspRange(at, at));
@@ -423,7 +431,7 @@ public sealed class Navigator
         CSharpService? csharp = Session.CSharp;
         if (csharp?.Session is not { IsLoaded: true } server)
         {
-            throw new Lsp.LanguageServerFailed(csharp is null ? Refusals.NoCSharp : NavigationWords.ServerNotReady(csharp.State));
+            throw new Lsp.LanguageServerFailed(csharp is null ? Session.WhyNoCSharp : NavigationWords.ServerNotReady(csharp.State));
         }
         IReadOnlyList<Lsp.SymbolInformation> found = await server.SymbolsAsync(asked, cancel);
         string? root = Session.Folder;
@@ -479,7 +487,10 @@ public sealed class Navigator
         return [.. GoToRank.Ordered(symbols.Concat(files), found => found.Rank).ThenBy(found => KindOrder(found.Row)).Select(found => found.Row)];
 
         SymbolRow FileRow(string relative, TextPosition? place = null) =>
-            new(Path.GetFileName(relative), null, Path.GetDirectoryName(relative), SymbolRow.FileKind, Path.Combine(root, relative), place ?? new TextPosition(0, 0));
+            new(Path.GetFileName(relative), null, Path.GetDirectoryName(relative), SymbolRow.FileKind, Path.Combine(root, relative), place ?? new TextPosition(0, 0))
+            {
+                OpensWhole = place is null,
+            };
     }
 
     /// <summary>A symbol's row, at <paramref name="at"/>: where the server put it, as the editor counts its file's lines.</summary>
@@ -519,7 +530,7 @@ public sealed class Navigator
             return;
         }
         Outline<SymbolRow>? outline = null;
-        int caretLine = Editors.CodeEditor.CaretPosition.Line;
+        TextPosition caret = Editors.CodeEditor.CaretPosition;
         SymbolPopup popup = new(NavigationWords.FileStructure(active.Name), NavigationWords.OutlineFilter, async (query, cancel) =>
         {
             // Where the outline comes from now: a server started again while the popup is open has a new document.
@@ -528,7 +539,7 @@ public sealed class Navigator
             IReadOnlyList<SymbolRow> rows = outline.Rows;
             string filter = query.Trim();
             return filter.Length == 0 ? rows : await BackgroundWork.Run(() => FilterOutline(rows, filter), cancel);
-        }, initial: _ => outline is { } shown ? Math.Max(0, shown.InnermostAt(caretLine)) : 0);
+        }, initial: _ => outline is { } shown ? Math.Max(0, shown.InnermostAt(caret)) : 0);
         parts.Popups.Show(popup, row =>
         {
             if (row is not null)

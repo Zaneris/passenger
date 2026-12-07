@@ -417,6 +417,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Non envoyé : ce qu’il lit n’a pas été autorisé à partir vers {host}</target>
         <note>Why a request was not sent: the person did not allow it.</note>
       </trans-unit>
+      <trans-unit id="RunAndSend">
+        <source>Run {configuration} and Send</source>
+        <target state="translated" state-qualifier="leveraged-mt">Exécuter {configuration} et envoyer</target>
+        <note>The link over a request's failed answer where the app it goes to is not running: runs the app's run configuration, then sends the request once the app answers.</note>
+      </trans-unit>
+      <trans-unit id="WaitingToSend">
+        <source>Waiting for {app} to answer at {address} before sending…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Attente de la réponse de {app} à {address} avant l’envoi…</target>
+        <note>The status bar while an app just run is waited for before a request is sent to it: {app} is its project's name.</note>
+      </trans-unit>
+      <trans-unit id="NotAnsweredToSend">
+        <source>{app} did not answer at {address} within {limit}, so nothing was sent</source>
+        <target state="translated" state-qualifier="leveraged-mt">{app} n’a pas répondu à {address} en {limit}, rien n’a donc été envoyé</target>
+        <note>The status bar where an app run to take a request never answered within the while given: {app} is its project's name.</note>
+      </trans-unit>
       <trans-unit id="TestFailed">
         <source>{request} failed: {error}</source>
         <target state="translated" state-qualifier="leveraged-mt">{request} a échoué : {error}</target>
@@ -568,8 +583,8 @@
         <note>A command's row menu item opening its text in an editor.</note>
       </trans-unit>
       <trans-unit id="OpenInSqlConsole">
-        <source>Open in SQL Console</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ouvrir dans la console SQL</target>
+        <source>Open in Query Console</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ouvrir dans la console de requêtes</target>
         <note>A command's row menu item.</note>
       </trans-unit>
       <trans-unit id="NoRequestsYet">

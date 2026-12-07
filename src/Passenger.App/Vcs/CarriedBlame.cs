@@ -9,7 +9,8 @@ namespace Passenger.App.Vcs;
 /// <summary>A file's one blame carried through its edits: the lines as git blamed the text it read, and the changes made
 /// since, taken in only as it is read (<see cref="Now"/>), so a key costs a change kept. A line an edit touched or made is
 /// one not committed yet, as git blames a working tree's; the lines it did not touch keep their commits. A change is
-/// carried at the cost of the lines it reached (<see cref="Runs"/>), never a copy of the file's.</summary>
+/// carried at the cost of the lines it reached (<see cref="Runs"/>), never a copy of the file's, and so are the lines each
+/// commit holds, which the annotations' width is read from (<see cref="Labels"/>).</summary>
 internal sealed class CarriedBlame(IReadOnlyList<BlameLine> lines, TextSnapshot text)
 {
     /// <summary>What git says of a line not committed yet.</summary>
@@ -19,6 +20,43 @@ internal sealed class CarriedBlame(IReadOnlyList<BlameLine> lines, TextSnapshot 
     private readonly List<Splice> splices = [];
     private Runs lines = Runs.Of(lines);
     private TextSnapshot text = text;
+
+    /// <summary>Each commit the lines as they stand hold, by hash: a line of it, and how many it holds.</summary>
+    private readonly Dictionary<string, (BlameLine Line, int Count)> commits = Counted(lines);
+
+    /// <summary>Each commit's label, by hash, made the first time a line of it is drawn.</summary>
+    private readonly Dictionary<string, string> labels = new(StringComparer.Ordinal);
+
+    /// <summary>The annotations of the text as it stands (<see cref="Now"/>), each commit labelled by
+    /// <paramref name="label"/>, as wide as the longest label of a commit the lines hold; null where the changes kept no
+    /// longer lead to it.</summary>
+    public BlameLabels? Labels(TextSnapshot now, Func<BlameLine, string> label)
+    {
+        if (Now(now) is not { } current)
+        {
+            return null;
+        }
+        int longest = 0;
+        foreach ((BlameLine line, int count) in commits.Values)
+        {
+            longest = count > 0 ? Math.Max(longest, LabelOf(line, label).Length) : longest;
+        }
+        return new BlameLabels(current, line => LabelOf(line, label), longest);
+    }
+
+    private string LabelOf(BlameLine line, Func<BlameLine, string> label) =>
+        labels.TryGetValue(line.Hash, out string? made) ? made : labels[line.Hash] = label(line);
+
+    /// <summary>The lines each commit of git's answer holds.</summary>
+    private static Dictionary<string, (BlameLine Line, int Count)> Counted(IReadOnlyList<BlameLine> blamed)
+    {
+        Dictionary<string, (BlameLine Line, int Count)> counted = new(StringComparer.Ordinal);
+        foreach (BlameLine line in blamed)
+        {
+            counted[line.Hash] = (line, counted.TryGetValue(line.Hash, out (BlameLine Line, int Count) known) ? known.Count + 1 : 1);
+        }
+        return counted;
+    }
 
     /// <summary>Keeps a change of the text to take in as the blame is next read.</summary>
     public void Follow(DocumentChangedEventArgs change) => since.Add(change);
@@ -31,7 +69,9 @@ internal sealed class CarriedBlame(IReadOnlyList<BlameLine> lines, TextSnapshot 
         {
             if (ReferenceEquals(change.Before, text))
             {
-                lines = lines.Spliced(Splices(change, lines.Count));
+                List<Splice> made = Splices(change, lines.Count);
+                Count(made);
+                lines = lines.Spliced(made);
                 text = change.After;
             }
         }
@@ -73,6 +113,27 @@ internal sealed class CarriedBlame(IReadOnlyList<BlameLine> lines, TextSnapshot 
     }
 
     private static int Breaks(string text) => text.AsSpan().Count('\n');
+
+    /// <summary>The lines each commit holds counted through splices of the lines as they stand: those each takes out, read
+    /// one by one, and those it puts in, not committed yet.</summary>
+    private void Count(List<Splice> made)
+    {
+        foreach (Splice splice in made)
+        {
+            for (int k = splice.At; k < splice.At + splice.Removed; k++)
+            {
+                BlameLine gone = lines[k];
+                (BlameLine line, int count) = commits[gone.Hash];
+                commits[gone.Hash] = (line, count - 1);
+            }
+            if (splice.Added > 0)
+            {
+                commits[Uncommitted.Hash] = commits.TryGetValue(Uncommitted.Hash, out (BlameLine Line, int Count) uncommitted)
+                    ? (uncommitted.Line, uncommitted.Count + splice.Added)
+                    : (Uncommitted, splice.Added);
+            }
+        }
+    }
 
     /// <summary><see cref="Removed"/> lines from line <see cref="At"/> on of a blame, from zero, in the place of which go
     /// <see cref="Added"/> lines not committed yet.</summary>

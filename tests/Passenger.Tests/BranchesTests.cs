@@ -79,10 +79,9 @@ public sealed class BranchesTests : IDisposable
     }
 
     /// <summary>The Branches panel beyond the gate's as one flow, each step the check one test made in an instance of
-    /// its own: each side button greyed with why where the chosen row gives it nothing to act on, Show Diff with
-    /// Working Tree listing its files and opening their diffs, an added row's diff showing the file beside the branch's
-    /// empty side, the branch menu over 5,000 branches costing the window what 30 do, a checkout with uncommitted
-    /// changes asking what becomes of them, and the branch menu listing and searching the remotes' branches.</summary>
+    /// its own: side buttons greyed with why, Show Diff with Working Tree listing its files and opening their diffs (an
+    /// added row's beside the branch's empty side), the branch menu over 5,000 branches costing what 30 do, a checkout and
+    /// a cherry-pick asking what becomes of uncommitted changes, and the branch menu searching the remotes' branches.</summary>
     [AvaloniaFact]
     public void A_branchs_diff_with_the_working_tree_opens_its_files_and_the_panel_says_what_it_cannot_do()
     {
@@ -92,6 +91,7 @@ public sealed class BranchesTests : IDisposable
         Flow.StepApart<BranchesTests>("the branch menu over 5000 branches costs the window what 30 do and more branches searches them all", t => t.The_branch_menu_over_5000_branches_costs_the_window_what_30_do_and_more_branches_searches_them_all());
         Flow.StepApart<BranchesTests>("get from a branch takes its version of a changed file one it lacks and one only it has each one undo and a closed files diff with it is edited in place", t => t.Get_from_a_branch_takes_its_version_of_a_changed_file_one_it_lacks_and_one_only_it_has_each_one_undo_and_a_closed_files_diff_with_it_is_edited_in_place());
         Flow.StepApart<BranchesTests>("a checkout with uncommitted changes asks to bring stash or discard them saying where git cannot bring them and unstashes on return", t => t.A_checkout_with_uncommitted_changes_asks_to_bring_stash_or_discard_them_saying_where_git_cannot_bring_them_and_unstashes_on_return());
+        Flow.StepApart<BranchesTests>("a cherry-pick with changes in its way asks to stash or discard them and an agents is refused naming the files", t => t.A_cherry_pick_with_changes_in_its_way_asks_to_stash_or_discard_them_and_an_agents_is_refused_naming_the_files());
         Flow.StepApart<BranchesTests>("the branch menu lists each remotes branches searches them with the locals and checks one out tracking it", t => t.The_branch_menu_lists_each_remotes_branches_searches_them_with_the_locals_and_checks_one_out_tracking_it());
     }
 
@@ -236,6 +236,63 @@ public sealed class BranchesTests : IDisposable
     }
 
     private string[] StashList() => Git("stash", "list", "--format=%gs").Split('\n', StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary>Cherry-Pick with an uncommitted change in its way asks what a checkout asks, the change's file listed: Stash
+    /// (Enter's) or Discard…, Bring never offered as git cannot bring it, and git never left to refuse in its first line
+    /// alone; Stash makes the commit on the head and unstashes the change after it, as its box asks. An agent's cherry-pick,
+    /// which asks nobody, is refused naming the file in its way, nothing changed.</summary>
+    private void A_cherry_pick_with_changes_in_its_way_asks_to_stash_or_discard_them_and_an_agents_is_refused_naming_the_files()
+    {
+        string shop = Path.Combine(folder, "Shop.cs");
+        string twice = Shop.Replace("count++", "count += 2", StringComparison.Ordinal);
+        Git("switch", "-q", "feature");
+        Commit("Shop.cs", twice, "Twice");
+        Commit("Shop.cs", twice.Replace("class Shop", "sealed class Shop", StringComparison.Ordinal), "Sealed");
+        Git("switch", "-q", "main");
+        string longer = Shop.Replace("int count", "long count", StringComparison.Ordinal);
+        File.WriteAllText(shop, longer);
+        MainWindow window = Open(seen: true);
+        try
+        {
+            Ui.WaitFor(() => window.Vcs.Changes.Count == 1, "Shop.cs changed, Git listing it");
+            GitLogView log = window.GitLog;
+            Ui.Landed(() => log.Rows.Any(r => r.Commit.Subject == "Sealed"), "feature's commits in the log");
+            ListBox commits = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(log).OfType<ListBox>().First(l => ReferenceEquals(l.ItemsSource, log.Rows));
+            CommitInfo picked = log.Rows.First(r => r.Commit.Subject == "Twice").Commit;
+            log.Select(picked);
+            Ui.ChooseFromMenu(commits, "Cherry-Pick");
+            Ui.PumpUntil(() => window.ChangesQuestion is { IsVisible: true }, "the question of the change in the cherry-pick's way");
+            ChoiceDialog question = DialogButtonsTests.Check(window.ChangesQuestion!);
+            Button[] answers = [.. question.GetVisualDescendants().OfType<Button>().Where(b => b is not Avalonia.Controls.Primitives.ToggleButton && b.Content is string && b.IsEffectivelyVisible)];
+            Assert.Equal(["Cancel", MainWindow.DiscardUncommitted, MainWindow.StashChanges], answers.Select(b => (string)b.Content!).Order(StringComparer.Ordinal));
+            Assert.True(answers.Single(b => b.IsDefault).Content is MainWindow.StashChanges, "Stash is not Enter's where git cannot bring the change");
+            Assert.Contains(question.GetVisualDescendants().OfType<TextBlock>(),
+                t => t.Text == $"Your changes to Shop.cs are in the way of the cherry-pick of {picked.Short}. Stash them, or discard them?");
+            CheckBox after = question.GetVisualDescendants().OfType<CheckBox>().Single(c => (string?)c.Content == $"Unstash them after the cherry-pick of {picked.Short}");
+            Assert.True(after.IsChecked, "The box unstashing the change after the cherry-pick was not ticked to begin with");
+            Ui.ClickButton(question, MainWindow.StashChanges);
+            Ui.WaitFor(() => File.ReadAllText(shop) == longer.Replace("count++", "count += 2", StringComparison.Ordinal),
+                () => $"Twice picked onto main and the change in its way unstashed after it: {window.Status}");
+            Assert.Equal("Twice", Git("log", "-1", "--format=%s").Trim());
+            Assert.Empty(StashList());
+            Assert.Equal($"Cherry-picked {picked.Short}, and your changes were unstashed", window.Status);
+
+            // An agent's input asks nobody: the cherry-pick of Sealed is refused naming Shop.cs, git never run.
+            string head = Git("rev-parse", "HEAD").Trim();
+            CommitInfo sealedOne = log.Rows.First(r => r.Commit.Subject == "Sealed").Commit;
+            log.Select(sealedOne);
+            Assert.Null(AgentAsks.Input(() => Ui.ChooseFromMenu(commits, "Cherry-Pick")));
+            Ui.WaitFor(() => window.Status == $"Your uncommitted changes to Shop.cs are in the way of the cherry-pick of {sealedOne.Short}: commit, stash or discard them first",
+                () => $"the agent's cherry-pick refused naming Shop.cs: {window.Status}");
+            Assert.Null(window.ChangesQuestion);
+            Assert.True(Git("rev-parse", "HEAD").Trim() == head && StashList().Length == 0 && File.ReadAllText(shop).Contains("long count", StringComparison.Ordinal),
+                "The agent's refused cherry-pick moved the head, stashed the change or wrote over it");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 
     private void The_panel_lists_head_local_branches_by_directory_the_remotes_branches_and_the_tags_in_riders_order()
     {

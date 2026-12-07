@@ -52,6 +52,11 @@ public static class BreakpointStates
     /// <summary>Whether a breakpoint captures its hits (a snapshot point) rather than stopping, as a select of its words reads it.</summary>
     private static string Captures(Breakpoint breakpoint) => (breakpoint as CodeBreakpoint)?.Snapshot is null ? "stops" : "captures";
 
+    /// <summary>The debugger's own words of a breakpoint while it is on and not muted: why it is not bound, or what a hit came
+    /// to (a condition it could not evaluate, a snapshot point's limit reached); null where it said nothing.</summary>
+    public static Words? Said(Breakpoint breakpoint, bool debugging, bool muted) =>
+        debugging && !muted && breakpoint.Enabled && breakpoint.Message is { IsEmpty: false } why ? why : null;
+
     /// <summary>What the hover says of a breakpoint, a line each: its kind and state (for one set on a line no code runs on,
     /// where it moves), the debugger's words of it (why it is not bound, or where it stops), then what it carries.</summary>
     public static IReadOnlyList<Words> Words(Breakpoint breakpoint, bool debugging, bool muted, Unrun? unrun = null)
@@ -73,7 +78,7 @@ public static class BreakpointStates
             "not bound" => DebuggingWords.BreakpointNotBound(kind, captures),
             _ => DebuggingWords.BreakpointMoved(kind, LineNumber(breakpoint is LineBreakpoint { MovedBy: int by } line ? line.Line + by : 0), captures),
         }];
-        if (debugging && !muted && breakpoint.Enabled && breakpoint.Message is { IsEmpty: false } why)
+        if (Said(breakpoint, debugging, muted) is { } why)
         {
             words.Add(why.TrimmedEnd('.'));
         }

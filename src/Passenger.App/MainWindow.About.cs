@@ -17,10 +17,15 @@ public partial class MainWindow
         });
 
     /// <summary>About, over this window until it is closed; its links close it and open the notices or the licence in
-    /// an editor here, read-only.</summary>
+    /// an editor here, read-only; its Copy and Close copies what a report says of this Passenger, masked as a report is.</summary>
     public AboutDialog ShowAbout()
     {
-        AboutDialog dialog = new(path => OpenFile(path));
+        Func<(ReportFacts Facts, ReportPrivacy Privacy)> gathered = ReportGathered();
+        AboutDialog dialog = new(path => OpenFile(path), () =>
+        {
+            (ReportFacts facts, ReportPrivacy privacy) = gathered();
+            return facts.Masked(privacy).Said;
+        });
         IdeErrors.Observe(dialog.ShowDialog(this));
         return dialog;
     }

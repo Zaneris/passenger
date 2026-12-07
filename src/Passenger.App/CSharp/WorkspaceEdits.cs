@@ -114,6 +114,40 @@ public static class WorkspaceEdits
         return null;
     }
 
+    /// <summary>A C# server's edit with its changes of what source generators made (a Razor component's code, which no file
+    /// on disk holds) taken to the files the code is made from, as the extension places them
+    /// (<see cref="Roslyn.Extension.Handlers.MadeEdits"/>), else why not, the edit then made nowhere. An edit of no document
+    /// it neither finds on disk nor makes is answered as it is, nothing asked, as is one a server without the extension made.</summary>
+    public static async Task<(JsonElement Edit, Words? Unplaced)> MadeFromAsync(EditorArea editors, LspDocument? server, JsonElement edit)
+    {
+        IReadOnlyList<FileEdits> changes = Shapes.WorkspaceEdit(edit);
+        HashSet<string> coming = new([.. changes.Where(c => c.Operation is not null).Select(c => Resource.Read(c.Operation!.Value)).Select(r => r.To ?? r.Path)], PathNames.Comparer);
+        List<FileEdits> made = [.. changes.Where(c => c.Operation is null && (DocumentUris.GeneratedName(c.Uri) is not null
+            || (Uri.TryCreate(c.Uri, UriKind.Absolute, out Uri? uri) && uri.IsFile && DocumentUris.ToPath(c.Uri) is { } path
+                && !coming.Contains(path) && editors.Find(path) is null && !File.Exists(path))))];
+        if (made.Count == 0 || server is null)
+        {
+            return (edit, null);
+        }
+        Roslyn.Extension.MadeEditsPlaced placed;
+        try
+        {
+            placed = await server.MadeEditsAsync([.. made.Select(c => new Roslyn.Extension.MadeDocumentEdits(c.Uri, [.. c.Edits.Select(e => new Roslyn.Extension.Edit(
+                new Roslyn.Extension.Place(e.Range.Start.Line, e.Range.Start.Character), new Roslyn.Extension.Place(e.Range.End.Line, e.Range.End.Character), e.NewText))]))]);
+        }
+        catch (LanguageServerFailed)
+        {
+            // A server without Passenger's extension: what the edit names is judged as any file it names (StaleAsync).
+            return (edit, null);
+        }
+        if (placed.Problem is { } problem)
+        {
+            return (edit, problem.Said);
+        }
+        return placed.Taken.Count == 0 ? (edit, null) : (TypeRename.With(TypeRename.Without(edit, placed.Taken), [.. placed.Files.Select(f => (PathNames.Canonical(f.Path),
+            (IReadOnlyList<LspTextEdit>)[.. f.Edits.Select(e => new LspTextEdit(new LspRange(new LspPosition(e.Start.Line, e.Start.Character), new LspPosition(e.End.Line, e.End.Character)), e.Text))]))]), null);
+    }
+
     /// <summary>Lets go of the files heard changed that the server holds as the disk has them, or holds no document of, asked
     /// before a command asks it so that what it works out is from them (<see cref="WatchedFiles.Settle"/>); those it holds
     /// otherwise are judged once it has answered (<see cref="StaleAsync(EditorArea, Held?, JsonElement, DateTime?, Patience?, IReadOnlyCollection{string}?, Written?)"/>).</summary>

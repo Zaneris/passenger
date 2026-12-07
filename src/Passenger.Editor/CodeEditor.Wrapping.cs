@@ -24,8 +24,9 @@ public sealed partial class CodeEditor
     /// them again.</summary>
     private int look;
 
-    /// <summary>The offsets of carets standing at the end of the row before a wrap there rather than at the start of the
-    /// next; any other move or edit of the carets clears them.</summary>
+    /// <summary>The offsets of carets leaning back: standing at the end of the row before a wrap there rather than at the
+    /// start of the next, or against the character before them where the text changes direction rather than before the one
+    /// after; any other move or edit of the carets clears them.</summary>
     private HashSet<int> wrapLeaning = [];
 
     /// <summary>What the next <see cref="SetSelections"/> leaves in <see cref="wrapLeaning"/>.</summary>
@@ -286,7 +287,8 @@ public sealed partial class CodeEditor
 
     private bool IsHidden(int line) => Folding.IsHidden(line);
 
-    /// <summary>Whether a caret at an offset stands at the end of the row before a wrap there.</summary>
+    /// <summary>Whether a caret at an offset leans back: at the end of the row before a wrap there, or against the character
+    /// before it where the text changes direction.</summary>
     private bool LeansBack(int offset) => wrapLeaning.Contains(offset);
 
     /// <summary>A row of a line: its text's span, from a row of the line (from zero) as the wraps now have it.</summary>
@@ -325,7 +327,9 @@ public sealed partial class CodeEditor
     }
 
     /// <summary>Where a caret at an offset is drawn: its row, and its x from the text's left edge, on the side of the hints
-    /// there it stands; past the chip for the place after a placeholder.</summary>
+    /// there it stands; past the chip for the place after a placeholder. One leaning back (<paramref name="beforeWrap"/>)
+    /// stands at the end of the row before a wrap there, and against the character before it where the text changes
+    /// direction.</summary>
     private (int Row, double X) Place(TextSnapshot text, int offset, bool beforeWrap)
     {
         if (FoldBefore(text, offset) is int folded && FoldedAt(folded) is { } fold)
@@ -335,11 +339,17 @@ public sealed partial class CodeEditor
         (RowSpan span, int row) = RowOfOffset(text, offset, beforeWrap);
         LineView view = ViewOf(text, span);
         int at = Math.Clamp(offset, span.Start, span.End);
-        return (row, span.Indent + XWith(view, GapsOn(span), at - span.Start, StandsAfterHints(at)));
+        Gap[] gaps = GapsOn(span);
+        if (beforeWrap && EdgeBack(text, span, view, gaps, at - span.Start) is double back)
+        {
+            return (row, span.Indent + back);
+        }
+        return (row, span.Indent + XWith(view, gaps, at - span.Start, StandsAfterHints(at)));
     }
 
     /// <summary>The offset nearest an x on a row; at a wrapped row's end, the next row's first offset, whose caret then
-    /// stands before the wrap (<paramref name="beforeWrap"/>). With <paramref name="pastFolds"/>, an x past the middle of a
+    /// stands before the wrap (<paramref name="beforeWrap"/>), as one on the trailing side of a character where the text
+    /// changes direction stands against it. With <paramref name="pastFolds"/>, an x past the middle of a
     /// row's placeholder is the place after it, where a click or a move up or down goes; a column of carets stops before it.</summary>
     private int OffsetAtRow(TextSnapshot text, int row, double x, out bool beforeWrap, bool pastFolds = false)
     {
@@ -355,12 +365,14 @@ public sealed partial class CodeEditor
             beforeWrap = false;
             return after;
         }
-        int column = ColumnWith(view, GapsOn(span), x - span.Indent, span.Length);
+        Gap[] gaps = GapsOn(span);
+        int column = ColumnWith(view, gaps, x - span.Indent, span.Length, out bool back);
         if (column > 0 && column < span.Length && char.IsLowSurrogate(text[span.Start + column]))
         {
             column--;
         }
-        beforeWrap = !span.IsLast && column == span.Length;
+        // On the trailing side of a character where the text turns, the caret stands against that character.
+        beforeWrap = (!span.IsLast && column == span.Length) || (back && TurnsAt(text, span, view, gaps, column));
         return span.Start + column;
     }
 
@@ -427,6 +439,32 @@ public sealed partial class CodeEditor
     /// <summary>A row above a line on screen: the line, the row's place in the rows above all lines and among its line's,
     /// and the row it stands at.</summary>
     private readonly record struct AboveSpan(int Line, int Index, int Nth, int Row);
+
+    /// <summary>The carets an edit leaves leaning back, from <paramref name="before"/> to <paramref name="after"/>: those where a
+    /// row wraps (<see cref="CaretsAtWraps"/>), and on the rows shown, those where the text changes direction that the edit
+    /// moved on, typing before them, or that leaned back before it, so each stays beside what it typed or stood against.</summary>
+    private HashSet<int>? CaretsLeaningBack(SelectionSet before, SelectionSet after)
+    {
+        HashSet<int>? at = CaretsAtWraps(after);
+        if (before.Count != after.Count || Bounds.Height <= 0)
+        {
+            return at;
+        }
+        TextSnapshot text = document.Snapshot;
+        (int first, int last) = LinesShown;
+        for (int i = 0; i < after.Count; i++)
+        {
+            int was = before.Items[i].Caret;
+            int caret = Math.Min(after.Items[i].Caret, text.Length);
+            if ((caret > was || LeansBack(was))
+                && (i == after.PrimaryIndex || text.GetLineFromOffset(caret) is int line && line >= first && line <= last)
+                && TurnsAt(text, caret))
+            {
+                (at ??= []).Add(caret);
+            }
+        }
+        return at;
+    }
 
     /// <summary>The carets that land where a row wraps, which stand after the text before them: where typing put them.</summary>
     private HashSet<int>? CaretsAtWraps(SelectionSet carets)
@@ -573,6 +611,8 @@ public sealed partial class CodeEditor
         }
         // The rows span the new width, and those come into view are drawn with this frame, not the next.
         rowsStale = true;
+        // The bars measured at arrange took the size before it: Bounds is set only once arranged.
+        UpdateScrollBars();
         PrepareFrame();
     }
 
@@ -800,10 +840,10 @@ public sealed partial class CodeEditor
     /// <summary>The graphemes' widths in the editor's font now, measured once each.</summary>
     private Advances Measures()
     {
-        double tab = metrics.CharWidth * Indent.TabWidth;
+        double tab = metrics.CharWidth * Math.Max(1, Indent.TabWidth);
         if (advances is null || advances.Tab != tab)
         {
-            advances = new Advances(Measure, tab);
+            advances = new Advances(Measure, tab, metrics.CharWidth);
         }
         return advances;
     }
@@ -843,7 +883,7 @@ public sealed partial class CodeEditor
         }
         chars.Begin(text, line);
         int firstText = 0;
-        double indent = 0;
+        Int128 indent = 0;
         while (firstText < length)
         {
             chars.Cover(firstText, firstText + 1);
@@ -852,14 +892,14 @@ public sealed partial class CodeEditor
             {
                 break;
             }
-            indent += c == '\t' ? measure.Tab : measure.Of(chars.Span(firstText, 1));
+            indent += c == '\t' ? measure.TabFrom(indent) : measure.UnitsOf(chars.Span(firstText, 1));
             firstText++;
         }
         if (firstText == length)
         {
             return null;
         }
-        double drawnIndent = indentWraps && indent <= width / 2 ? indent : 0;
+        double drawnIndent = indentWraps && ToDouble(indent) <= width / 2 ? ToDouble(indent) : 0;
         RowRule rule = new(line.Start, firstText, Fixed(width), Fixed(width - drawnIndent), measure, hints);
         rows.Clear();
         (int end, int firstReach) = RowEnd(chars, 0, rule);
@@ -872,10 +912,10 @@ public sealed partial class CodeEditor
     }
 
     /// <summary>Where a line's row from a column wraps (-1 where the line ends on it), and past what column it read, which an
-    /// edit beyond leaves it as it is: its graphemes' widths and its hints' summed exactly from its start, so it is the same
-    /// whatever came before, and past its room it ends after its last space, comma or semicolon, else before its last dot or
-    /// bracket, else before the grapheme that would not fit. Spaces never wrap: they stay at the end of their row however
-    /// far they reach, so a row starts with text.</summary>
+    /// edit beyond leaves it as it is: its graphemes' widths (a tab's to a stop from the row's start, hints left out) and
+    /// its hints' summed exactly from its start, so it is the same whatever came before, and past its room it ends after its
+    /// last space, comma or semicolon, else before its last dot or bracket, else before the grapheme that would not fit.
+    /// Spaces never wrap: they stay at the end of their row however far they reach, so a row starts with text.</summary>
     private static (int End, int Reach) RowEnd(WrapReading chars, int start, in RowRule rule)
     {
         int length = chars.Length;
@@ -888,6 +928,7 @@ public sealed partial class CodeEditor
             return plain;
         }
         Int128 x = 0;
+        Int128 drawn = 0;
         int good = -1;
         int fair = -1;
         int i = start;
@@ -914,7 +955,7 @@ public sealed partial class CodeEditor
                 hintAt = hints.ColumnOf(h, rule.LineStart);
             }
             int size = chars.Grapheme(i);
-            Int128 advance = c == '\t' ? rule.Tab
+            Int128 advance = c == '\t' ? rule.Measure.TabFrom(drawn)
                 : size == 1 && rule.Uniform >= 0 && c is >= ' ' and <= '~' ? rule.Uniform
                 : Fixed(rule.Measure.Of(chars.Span(i, size)));
             if (x + advance > room && i > start && !IsBlank(c))
@@ -922,6 +963,7 @@ public sealed partial class CodeEditor
                 return (good > start ? good : fair > start ? fair : i, i + size + 2);
             }
             x += advance;
+            drawn += advance;
             i += size;
         }
         return (-1, length + 1);
@@ -1043,8 +1085,8 @@ public sealed partial class CodeEditor
     }
 
     /// <summary>What a line's rows wrap by: where the line starts, where its text begins after its indent, the room of its
-    /// first row and of the rest, the graphemes' widths, the hints sharing the rows, and printable ASCII's one width (or
-    /// -1) and a tab's in <see cref="Unit"/>s.</summary>
+    /// first row and of the rest, the graphemes' and tabs' widths, the hints sharing the rows, and printable ASCII's one
+    /// width (or -1) in <see cref="Unit"/>s.</summary>
     private readonly struct RowRule(int lineStart, int firstText, Int128 firstRoom, Int128 room, Advances measure, RowHints hints)
     {
         public int LineStart { get; } = lineStart;
@@ -1053,8 +1095,7 @@ public sealed partial class CodeEditor
         public Int128 Room { get; } = room;
         public Advances Measure { get; } = measure;
         public RowHints Hints { get; } = hints;
-        public Int128 Uniform { get; } = double.IsNaN(measure.Uniform) ? -1 : Fixed(measure.Uniform);
-        public Int128 Tab { get; } = Fixed(measure.Tab);
+        public Int128 Uniform { get; } = measure.UniformUnits;
     }
 
     /// <summary>The line being wrapped, read from its text a window at a time, so wrapping a few of its rows reads only

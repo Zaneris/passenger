@@ -80,5 +80,5 @@ public sealed class RunOffersPopup : SearchPopup<RunOffer>, IOwnKeys
 
     /// <summary>A choice's row: its name, greyed where it cannot run here, and what it says beside that (why not, for
     /// such a one) at the right, muted.</summary>
-    protected override Control Row() => Vcs.ChoicePopup.RowOf<RunOffer>(c => c.Label, c => c.Refused ?? c.Detail, c => c.Refused is not null);
+    protected override Control Row() => Vcs.ChoicePopup.RowOf<RunOffer>(c => c.Label, c => c.Detail, c => c.Refused);
 }

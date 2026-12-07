@@ -65,8 +65,9 @@ public sealed class EditorGroup : DockPanel
     private readonly ToggleButton markdownSplit;
     private readonly ToggleButton markdownOnly;
 
-    /// <summary>Editor and Preview's mark, turned a quarter while the preview stands under the editor.</summary>
-    private readonly PathIcon splitMark = new();
+    /// <summary>The mark of a file shown with its preview, Editor and Preview's and the preview toggle's, each turned a
+    /// quarter while the preview stands under the editor; the preview's own mark is Preview Only's.</summary>
+    private readonly PathIcon splitMark = SplitMark(), toggleMark = SplitMark();
 
 
     private readonly ItemsControl strip;
@@ -113,7 +114,7 @@ public sealed class EditorGroup : DockPanel
             ItemsPanel = new FuncTemplate<Panel?>(() => new StackPanel { Orientation = Orientation.Horizontal }),
         };
         ReusedRows.Use(strip, Tab);
-        PreviewToggle = ToolButtons.Toggle(IconKeys.Preview, EditorWords.Preview);
+        PreviewToggle = ToolButtons.Give(new ToggleButton(), toggleMark, EditorWords.Preview);
         PreviewToggle.Classes.Add(StyleClasses.TabStripTool);
         PreviewToggle.IsVisible = false;
         PreviewToggle[DockProperty] = Dock.Right;
@@ -123,7 +124,6 @@ public sealed class EditorGroup : DockPanel
             // It says what is in force once its action ran, or was refused.
             FollowPreviewToggle();
         };
-        splitMark.Bind(PathIcon.DataProperty, splitMark.GetResourceObservable(IconKeys.Diff));
         markdownEditor = MarkdownButton(ToolButtons.Toggle(IconKeys.DocumentText, ActionTitles.MarkdownEditorOnly), PaneView.Editor);
         markdownSplit = MarkdownButton(ToolButtons.Give(new ToggleButton(), splitMark, ActionTitles.MarkdownEditorAndPreview), PaneView.Split);
         markdownOnly = MarkdownButton(ToolButtons.Toggle(IconKeys.Preview, ActionTitles.MarkdownPreviewOnly), PaneView.Preview);
@@ -177,7 +177,7 @@ public sealed class EditorGroup : DockPanel
         body = new ToolWindows.PaneSplit(new Panel { Children = { editorPlace, new ThemeBackdrop(BackgroundPlaces.Editor) } }, null, "*,1,*");
         body.DirectionChanged += (_, _) =>
         {
-            splitMark.RenderTransform = body.IsStacked ? new RotateTransform(90) : null;
+            splitMark.RenderTransform = toggleMark.RenderTransform = body.IsStacked ? new RotateTransform(90) : null;
             FollowSplitWords();
         };
         Children.Add(body);
@@ -295,6 +295,14 @@ public sealed class EditorGroup : DockPanel
 
     /// <summary>Whether the pane of the file's own stands under the editor rather than beside it.</summary>
     public bool SideUnder => body.IsStacked;
+
+    /// <summary>The editor split with its preview, as the strip marks a file shown with it.</summary>
+    private static PathIcon SplitMark()
+    {
+        PathIcon mark = new();
+        mark.Bind(PathIcon.DataProperty, mark.GetResourceObservable(IconKeys.Diff));
+        return mark;
+    }
 
     public FindBar Find { get; }
 

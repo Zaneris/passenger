@@ -507,6 +507,7 @@ internal static class MemberMoves
         return symbol switch
         {
             INamedTypeSymbol type => Wordings.Verbatim(type.Name),
+            IMethodSymbol { Name: WellKnownMemberNames.TopLevelStatementsEntryPointMethodName, ContainingType: { } program } => Wordings.TopLevelStatements(program.Name),
             { ContainingType: { } type } => Wordings.Verbatim($"{type.Name}.{symbol.Name}"),
             _ => symbol?.Name is { } name ? Wordings.Verbatim(name) : Wordings.SomeCode,
         };

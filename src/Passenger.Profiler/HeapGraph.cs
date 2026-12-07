@@ -30,7 +30,7 @@ public sealed record GcRoot(RootKind Kind, string Name, int Thread = 0)
     {
         0 => Words.Verbatim(Name),
         < 0 => ProfilerWords.ThreadStatic(Name),
-        _ => ProfilerWords.OnThread(Name, Words.Verbatim(Thread.ToString(CultureInfo.InvariantCulture))),
+        _ => ProfilerWords.OnThread(Name, ThreadWords.Numbered(Words.Verbatim(Thread.ToString(CultureInfo.InvariantCulture)))),
     };
 
     /// <summary>The kind as shown, with a handle's flag, in English as an agent reads it.</summary>

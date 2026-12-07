@@ -127,6 +127,21 @@
         <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਹੋਰ ਬ੍ਰੇਕਪੁਆਇੰਟ ਨਹੀਂ</target>
         <note>A breakpoint's Wait for: it waits for no other breakpoint.</note>
       </trans-unit>
+      <trans-unit id="AnyExceptionName">
+        <source>Any exception</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਵੀ ਐਕਸੈਪਸ਼ਨ</target>
+        <note>The exception breakpoint every folder has, which stops at an exception of any type, as the Breakpoints window names it.</note>
+      </trans-unit>
+      <trans-unit id="AnyBindingErrorName">
+        <source>Any binding error</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਵੀ ਬਾਈਂਡਿੰਗ ਗਲਤੀ</target>
+        <note>The breakpoint every folder has under XAML Binding Errors, which stops a debugged app at any binding that fails, as the Breakpoints window names it.</note>
+      </trans-unit>
+      <trans-unit id="AnyScriptErrorName">
+        <source>Any GDScript error</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਵੀ GDScript ਗਲਤੀ</target>
+        <note>The breakpoint every folder has under GDScript Errors, which stops a debugged Godot game at any script error, as the Breakpoints window names it.</note>
+      </trans-unit>
       <trans-unit id="BreakpointEnabled">
         <source>Enabled</source>
         <target state="translated" state-qualifier="leveraged-mt">ਚਾਲੂ</target>
@@ -1359,6 +1374,16 @@
         <target state="translated" state-qualifier="leveraged-mt">ਇੱਥੋਂ {place} 'ਤੇ ਠਹਿਰਾਅ ਤੱਕ ਤੁਹਾਡੇ ਕੋਡ ਦੀ ਕੋਈ ਕਾਲ ਨਹੀਂ ਚੱਲੀ: ਰਿਕਾਰਡਿੰਗ ਕਾਲਾਂ ਰੱਖਦੀ ਹੈ, ਹਰ ਲਾਈਨ ਨਹੀਂ</target>
         <note>Over a method's start shown by Step Back where the program's stop came next in the same method ({place}: the stop's file and line, Program.cs:2), no call of the person's code made between them, so the step back went from the stop straight to the method's start.</note>
       </trans-unit>
+      <trans-unit id="QuietLoop">
+        <source>No calls of yours in this loop since it began: {action} goes to {moment}, {before} earlier</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਲੂਪ ਸ਼ੁਰੂ ਹੋਣ ਤੋਂ ਬਾਅਦ ਇਸ ਵਿੱਚ ਤੁਹਾਡੇ ਕੋਡ ਦੀ ਕੋਈ ਕਾਲ ਨਹੀਂ: {action} {moment} 'ਤੇ ਜਾਂਦਾ ਹੈ, {before} ਪਹਿਲਾਂ</target>
+        <note>Over the values at a stop in a loop where nothing of the person's code was recorded since the loop began (no call of theirs, no library call marking a loop's turn, as Console.ReadLine): where a step back goes ({action}: Step Back's title; {moment}: what was recorded there, SetUp() or Add(2, 3)) and how long before the stop it was ({before}: 4 min).</note>
+      </trans-unit>
+      <trans-unit id="QuietCall">
+        <source>No calls of yours in {call} since it began: {action} goes to its start, {before} earlier</source>
+        <target state="translated" state-qualifier="leveraged-mt">{call} ਸ਼ੁਰੂ ਹੋਣ ਤੋਂ ਬਾਅਦ ਇਸ ਵਿੱਚ ਤੁਹਾਡੇ ਕੋਡ ਦੀ ਕੋਈ ਕਾਲ ਨਹੀਂ: {action} ਇਸਦੀ ਸ਼ੁਰੂਆਤ 'ਤੇ ਜਾਂਦਾ ਹੈ, {before} ਪਹਿਲਾਂ</target>
+        <note>Over the values at a stop where nothing of the person's code was recorded in the method stopped in since its call began ({call}: that call, Run(5)): a step back ({action}: Step Back's title) goes to the call's start, which was {before} before the stop (4 min).</note>
+      </trans-unit>
       <trans-unit id="RecordingKeepsCalls">
         <source>The recording keeps calls, not each line: a step goes to a call made, a method's start or its return, or an exception</source>
         <target state="translated" state-qualifier="leveraged-mt">ਰਿਕਾਰਡਿੰਗ ਕਾਲਾਂ ਰੱਖਦੀ ਹੈ, ਹਰ ਲਾਈਨ ਨਹੀਂ: ਇੱਕ ਸਟੈੱਪ ਕਿਸੇ ਕੀਤੀ ਕਾਲ, ਕਿਸੇ ਮੈਥਡ ਦੀ ਸ਼ੁਰੂਆਤ ਜਾਂ ਉਸ ਦੀ ਵਾਪਸੀ, ਜਾਂ ਕਿਸੇ ਐਕਸੈਪਸ਼ਨ ’ਤੇ ਜਾਂਦਾ ਹੈ</target>
@@ -1428,16 +1453,6 @@
         <source>Snapshot {number} of {point}, taken at {time} on {thread}. The program was held {paused}.</source>
         <target state="translated" state-qualifier="leveraged-mt">{point} ਦਾ ਸਨੈਪਸ਼ਾਟ {number}, {time} 'ਤੇ {thread} 'ਤੇ ਲਿਆ। ਪ੍ਰੋਗਰਾਮ {paused} ਰੁਕਿਆ ਰਿਹਾ।</target>
         <note>What a snapshot point's capture is, over its values: {number} among the folder's, {point} the point (Program.cs:12), {time} when (14:02:11.532), {thread} its thread, {paused} how long the program was held for it.</note>
-      </trans-unit>
-      <trans-unit id="ThreadNumbered">
-        <source>thread {id}</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਥ੍ਰੈੱਡ {id}</target>
-        <note>A thread with no name, by its id, in a snapshot's or a recorded moment's words.</note>
-      </trans-unit>
-      <trans-unit id="ThreadNamed">
-        <source>{name} ({id})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} ({id})</target>
-        <note>A thread by its name and its id, in the Snapshots tab's rows.</note>
       </trans-unit>
       <trans-unit id="RecordingReadsOwnFrame">
         <source>A recording reads the values of each call's own frame alone</source>

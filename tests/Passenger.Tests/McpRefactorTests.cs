@@ -155,7 +155,10 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
 
     private void An_agent_changes_a_signature_for_every_caller_moves_types_and_extracts_an_interface_each_undone_whole_by_the_person()
     {
-        Shop(("Calc.cs", Calc), ("Till.cs", Till), ("Report.cs", Report), ("Order.cs", Order), ("OrderBook.cs", OrderBook), ("Shapes.cs", Shapes));
+        const string Ledger = "namespace Shop;\n\npublic partial class Ledger\n{\n    public Order First() => new Order();\n}\n";
+        const string LedgerLines = "namespace Shop;\n\npublic partial class Ledger\n{\n    public int Lines => 0;\n}\n";
+        Shop(("Calc.cs", Calc), ("Till.cs", Till), ("Report.cs", Report), ("Order.cs", Order), ("OrderBook.cs", OrderBook), ("Shapes.cs", Shapes),
+            ("Ledger.cs", Ledger), ("Ledger.Lines.cs", LedgerLines));
         MainWindow window = AgentsWindow(Folder);
         List<string> asked = AnswerUndo(window);
         McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
@@ -206,6 +209,10 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
             JsonElement spaced = Refactor(client, Place("move", "OrderBook.cs", OrderBook, "class OrderBo", new { @namespace = "Sales" }));
             Assert.StartsWith("Moved class OrderBook to namespace Sales", spaced.GetProperty("said").GetString(), StringComparison.Ordinal);
             Assert.Equal("using Shop;\n\n" + OrderBook.Replace("namespace Shop;", "namespace Sales;", StringComparison.Ordinal), File.ReadAllText(PathOf("OrderBook.cs")));
+            // A partial type moves whole: left behind, its other part would be another class of the same name.
+            Refactor(client, Place("move", "Ledger.cs", Ledger, "class Ledg", new { @namespace = "Sales" }));
+            Assert.Equal("using Shop;\n\n" + Ledger.Replace("namespace Shop;", "namespace Sales;", StringComparison.Ordinal), File.ReadAllText(PathOf("Ledger.cs")));
+            Assert.Equal(LedgerLines.Replace("namespace Shop;", "namespace Sales;", StringComparison.Ordinal), File.ReadAllText(PathOf("Ledger.Lines.cs")));
             JsonElement filed = Refactor(client, Place("move", "Shapes.cs", Shapes, "class Circ", new { file = "Circle.cs" }));
             Assert.Equal(["Circle.cs created", "Shapes.cs changed"], Files(filed));
             Assert.Equal("namespace Shop;\n\npublic class Circle\n{\n    public double Area(double radius) => Math.PI * radius * radius;\n}\n", File.ReadAllText(PathOf("Circle.cs")).ReplaceLineEndings("\n"));
@@ -237,8 +244,10 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
             Task<CallToolResult> refusing = Waiting.Apart(() => Result(client, McpTools.Refactor, Place("safe_delete", "Calc.cs", Calc, "int Sca")));
             Press(Question(window, "the question for the agent's refactoring"), McpWords.AllowForSession.English);
             CallToolResult refused = Await(refusing, "Safe Delete of a used method");
+            // Each use on a line of its own, so a statement's own ';' never runs into what parts two uses.
             Assert.True(refused.IsError == true && Text(refused).Contains("has 3 usages that would no longer compile", StringComparison.Ordinal)
-                && Text(refused).Contains("Till.cs:5: public static int Total()", StringComparison.Ordinal) && Text(refused).Contains("give options {\"deleteAnyway\": true}", StringComparison.Ordinal),
+                && Text(refused).Contains("once it is deleted:\n  Calc.cs:7: public static int Twice(int value) => Scale(value, 2, 0);\n  Till.cs:5: public static int Total()", StringComparison.Ordinal)
+                && Text(refused).Contains("unused: 1);\nFix them first, or give options {\"deleteAnyway\": true}", StringComparison.Ordinal),
                 $"Safe Delete of a used method answered: {Text(refused)}");
             Assert.Equal(Calc, File.ReadAllText(PathOf("Calc.cs")));
             JsonElement usages = Refactor(client, Place("safe_delete", "Calc.cs", Calc, "int Sca"), describe: true).GetProperty("usages");
@@ -445,14 +454,16 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
         Assert.Equal(["Coins.cs changed"], Files(handled));
     }
 
-    /// <summary>Change Signature onto a name and parameter types another member of the type has (renamed to an existing
-    /// overload's, or a parameter retyped to match one) is refused naming that member, nothing changed, and a change made
-    /// says the files it changed: the build would otherwise break, a second change writing its temporary names into the
-    /// other member. A type or value nested past what the parser is given is refused saying so, the server answering on.</summary>
+    /// <summary>Change Signature onto another member's name and parameter types (an overload's, or a parameter retyped to
+    /// match one) is refused naming that member, nothing changed, and a change made says its files: else the build breaks. A
+    /// type or value nested past what the parser is given is refused, the server answering on; a parameter renamed leaves its
+    /// documentation's words as written, the tags following the new order, a removed one's gone and a new one's made, and a
+    /// removed parameter the body still reads is said as left.</summary>
     private async Task An_agent_changing_a_signature_onto_another_members_or_nested_too_deeply_is_refused_saying_why_and_a_change_counts_the_files_it_changed()
     {
         await TakeFolderAsync();
-        const string Tally = "namespace Shop;\n\npublic class Tally\n{\n    public int Add(int a, int b)\n    {\n        return a + b;\n    }\n\n"
+        const string Tally = "namespace Shop;\n\npublic class Tally\n{\n    /// <summary>Adds b to a.</summary>\n    /// <param name=\"a\">The first.</param>\n"
+            + "    /// <param name=\"b\">The second.</param>\n    public int Add(int a, int b)\n    {\n        return a + b;\n    }\n\n"
             + "    public int Multiply(int a, int b) => a * b;\n\n    public int Multiply(long a, int b) => (int)a * b;\n\n    public int Count;\n}\n";
         Shop(("Calc.cs", Calc), ("Till.cs", Till), ("Report.cs", Report), ("Tally.cs", Tally));
         await using McpClient client = await Start(["--mcp", Folder]);
@@ -516,7 +527,22 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
         }));
         Assert.Equal(["Tally.cs changed"], Files(changed));
         Assert.Equal("Changed the signature of Tally.Sum in 1 file", changed.GetProperty("said").GetString());
-        Assert.Contains("public int Sum(int second, int first)\n    {\n        return first + second;", File.ReadAllText(PathOf("Tally.cs")), StringComparison.Ordinal);
+        string summed = File.ReadAllText(PathOf("Tally.cs"));
+        // The comment's words stay as written, as Rename leaves them: only its tags name the parameters, in their new order.
+        Assert.Contains("    /// <summary>Adds b to a.</summary>\n    /// <param name=\"second\">The second.</param>\n    /// <param name=\"first\">The first.</param>\n"
+            + "    public int Sum(int second, int first)\n    {\n        return first + second;", summed, StringComparison.Ordinal);
+
+        // A parameter removed takes its tag with it and a new one gets one, its read in the body said as left, as a call left is.
+        JsonElement removed = await Call(client, McpTools.Refactor, Place("change_signature", "Tally.cs", summed, "int Su", new
+        {
+            parameters = new object[] { new { from = "second" }, new { type = "int", name = "third", callValue = "0" } },
+        }));
+        (int line, int column) = LineColumn(summed, "first + second", summed.IndexOf("first + second", StringComparison.Ordinal));
+        const string why = "a use of the parameter 'first', which the new signature of Tally.Sum removes";
+        Assert.Equal([$"Tally.cs:{line}:{column}: {why}, so it was left as it is"], removed.GetProperty("notApplied").EnumerateArray().Select(n => n.GetString()));
+        Assert.Equal($"Changed the signature of Tally.Sum in 1 file, but left 1 use as it was: Tally.cs:{line}, {why}", removed.GetProperty("said").GetString());
+        Assert.Contains("    /// <summary>Adds b to a.</summary>\n    /// <param name=\"second\">The second.</param>\n    /// <param name=\"third\"></param>\n"
+            + "    public int Sum(int second, int third)\n", File.ReadAllText(PathOf("Tally.cs")), StringComparison.Ordinal);
     }
 
     /// <summary>Push Members Down gives a method to a derived class that declares only another overload of it, and Pull
@@ -590,17 +616,20 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>Push Members Down of a member the base's own code still calls, one a class not chosen calls as its own, or one
-    /// reached through the base's type, is refused naming each use, nothing changed; members nothing left behind uses go,
-    /// the chosen class's override of one becoming its own virtual member, and the project builds.</summary>
+    /// reached through the base's type (in top-level statements too, named as the Debug window names them), is refused
+    /// naming each use, nothing changed; members nothing left behind uses go, the chosen class's override of one becoming
+    /// its own virtual member, and the project builds.</summary>
     private async Task An_agent_pushing_down_a_member_still_used_where_it_would_be_gone_finds_it_refused()
     {
         await TakeFolderAsync();
         const string Shape = "namespace Shop;\n\npublic class Shape\n{\n    public virtual string Describe() => \"shape\";\n\n    public string Summary() => Describe() + \"!\";\n\n"
-            + "    public string Label() => \"label\";\n\n    public int Corners() => 0;\n\n    public virtual int Sides() => 0;\n\n    public string Badge() => \"badge\";\n}\n";
+            + "    public string Label() => \"label\";\n\n    public int Corners() => 0;\n\n    public virtual int Sides() => 0;\n\n    public string Badge() => \"badge\";\n\n"
+            + "    public string Name() => \"shape\";\n}\n";
         const string Square = "namespace Shop;\n\npublic class Square : Shape\n{\n    public override string Describe() => \"square\";\n\n    public override int Sides() => 4;\n\n"
             + "    public string Tag() => Badge() + Sides();\n}\n";
         const string Circle = "namespace Shop;\n\npublic class Circle : Shape\n{\n    public string Show(Shape other) => Label() + other.Corners();\n}\n";
-        Shop(("Shape.cs", Shape), ("Square.cs", Square), ("Circle.cs", Circle));
+        const string Program = "Console.WriteLine(new Shop.Shape().Name());\n";
+        Shop(("Shape.cs", Shape), ("Square.cs", Square), ("Circle.cs", Circle), ("Program.cs", Program));
         await using McpClient client = await Start(["--mcp", Folder]);
 
         foreach ((string member, string said) in new[]
@@ -608,6 +637,7 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
             ("Describe", "'Describe' would be gone from code still using it: Shape.Summary in Shape.cs, through 'Shape'"),
             ("Label", "'Label' would be gone from code still using it: Circle.Show in Circle.cs, through 'Circle': push it down to 'Circle' too"),
             ("Corners", "'Corners' would be gone from code still using it: Circle.Show in Circle.cs, through 'Shape'"),
+            ("Name", "'Name' would be gone from code still using it: Program (top-level statements) in Program.cs, through 'Shape'"),
         })
         {
             CallToolResult refused = await Result(client, McpTools.Refactor, Place("push_members_down", "Shape.cs", Shape, "class Sha", new { targets = new[] { "Square" }, members = new[] { member } }));

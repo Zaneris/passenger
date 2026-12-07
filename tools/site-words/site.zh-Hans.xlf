@@ -227,9 +227,9 @@
         <target state="translated" state-qualifier="leveraged-mt">后退调试</target>
         <note>index: h3 1 (and 1 more page)</note>
       </trans-unit>
-      <trans-unit id="c0949f891147">
-        <source>Nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so whenever it stops, Step Back and Step Forward walk the moments that led there: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an unhandled exception, its card's Step Back to the Throw goes straight to where it was thrown.</source>
-        <target state="translated" state-qualifier="leveraged-mt">无需任何设置，也不用记着去开启：你调试的每个程序都会在运行时录制，因此每次中断时，“后退一步”和“前进一步”都会带你走过导致这次中断的各个时刻：代码发出的每次调用及其参数和返回值、跨线程追踪的 async 方法，以及代码旁当时的各个值。中断在未处理的异常上时，点一下它卡片上的“后退到引发处”，就能直接回到它被引发的地方。</target>
+      <trans-unit id="8b9ee5657c6f">
+        <source>Nothing to set up and nothing to remember to turn on: every program you debug records as it runs, so whenever it stops, Step Back and Step Forward walk the moments that led there: each call your code made with its arguments and return value, async methods followed across threads, the values beside the code as they were. Stopped on an unhandled exception, its card's Step Back to the Call That Threw goes straight to the call it was thrown in, with the arguments it was given.</source>
+        <target state="translated" state-qualifier="leveraged-mt">无需任何设置，也不用记着去开启：你调试的每个程序都会在运行时录制，因此每次中断时，“后退一步”和“前进一步”都会带你走过导致这次中断的各个时刻：代码发出的每次调用及其参数和返回值、跨线程追踪的 async 方法，以及代码旁当时的各个值。中断在未处理的异常上时，点一下它卡片上的“后退到引发它的调用”，就能直接回到引发它的那次调用，连同调用收到的参数。</target>
         <note>index: p 6</note>
       </trans-unit>
       <trans-unit id="ffb835999a9e">

@@ -75,11 +75,11 @@ public sealed class EfEnvironmentChoices
         : MigrationsWords.NoEnvironmentName(name);
 
     /// <summary>The environments a startup project names: those its appsettings.{Environment}.json files are of, and those
-    /// its launch profiles run it in (Development for a profile that names none, or where it has none), each once, in
-    /// order. Read from the disk, on any thread.</summary>
+    /// its launch profiles run it in (dotnet ef's Development for a profile that names none, or where it has none), each
+    /// once, in order. Read from the disk, on any thread.</summary>
     public static IReadOnlyList<string> Named(ProjectModel startup)
     {
-        List<string> found = [.. ConfigurationFiles.Environments(Run.LaunchProfile.SettingsPath(startup), Text)];
+        List<string> found = [.. ConfigurationFiles.Environments(Run.LaunchProfile.SettingsPath(startup), Text, "Development")];
         try
         {
             found.AddRange(Directory.EnumerateFiles(startup.Folder, AppSettingsFiles.Of("*")).Select(AppSettingsFiles.EnvironmentOf).OfType<string>()

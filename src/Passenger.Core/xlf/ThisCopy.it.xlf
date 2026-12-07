@@ -4,7 +4,7 @@
     <body>
       <trans-unit id="DataNotFolder">
         <source>{data} is no folder, where a folder named {name} beside Passenger makes it portable, keeping its state there: remove it, or make it a folder</source>
-        <target state="translated" state-qualifier="leveraged-mt">{data} non è una cartella, mentre una cartella chiamata {name} accanto a Passenger lo rende portatile, conservandovi il suo stato: rimuoverlo o renderlo una cartella</target>
+        <target state="translated" state-qualifier="leveraged-mt">{data} non è una cartella, mentre una cartella chiamata {name} accanto a Passenger lo rende portatile, conservandovi il suo stato: rimuovilo o rendilo una cartella</target>
         <note>Why Passenger did not start, said on the terminal after "passenger: ": a file stands where a portable copy's state folder goes; {data} its path, {name} the folder's name as written.</note>
       </trans-unit>
       <trans-unit id="DataUnwritable">

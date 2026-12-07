@@ -15,9 +15,10 @@ internal static class RecorderPlans
     internal readonly record struct Shape(RecorderLayout.ValueKind Kind, byte Size);
 
     /// <summary>Writes the plan of a module whose image is at <paramref name="imageBase"/>: its methods' rows indexed, each
-    /// recorded one's shape; its entry in the module table, which the functions the recorder hooks by it name, or null where
-    /// the region has no room left, the module then unrecorded.</summary>
-    public static uint? Write(RecorderRegion region, ulong imageBase, ModuleMetadataReader module, IEnumerable<int> tokens, IEnumerable<ModuleMetadataReader.AsyncMethod> asyncMethods)
+    /// recorded one's shape, <paramref name="also"/> among its flags; its entry in the module table, which the functions the
+    /// recorder hooks by it name, or null where the region has no room left, the module then unrecorded.</summary>
+    public static uint? Write(RecorderRegion region, ulong imageBase, ModuleMetadataReader module, IEnumerable<int> tokens, IEnumerable<ModuleMetadataReader.AsyncMethod> asyncMethods,
+        RecorderLayout.PlanFlags also = RecorderLayout.PlanFlags.None)
     {
         MetadataReader reader = module.PeMetadataReader;
         int methods = reader.GetTableRowCount(TableIndex.MethodDef);
@@ -44,7 +45,7 @@ internal static class RecorderPlans
                 return null;
             }
             long blob = plans + next;
-            region.Write8(blob + RecorderLayout.Plan.Flags, (byte)(RecorderLayout.PlanFlags.Recorded | (shaped.HasThis ? RecorderLayout.PlanFlags.HasThis : 0)
+            region.Write8(blob + RecorderLayout.Plan.Flags, (byte)(RecorderLayout.PlanFlags.Recorded | also | (shaped.HasThis ? RecorderLayout.PlanFlags.HasThis : 0)
                 | (module.IsRuntimeAsync(token) ? RecorderLayout.PlanFlags.RuntimeAsync : 0)));
             region.Write8(blob + RecorderLayout.Plan.Count, (byte)shaped.Values.Length);
             region.Write8(blob + RecorderLayout.Plan.Return, (byte)shaped.Returned.Kind);

@@ -8,23 +8,16 @@ namespace Passenger.Inspector.WinForms;
 
 /// <summary>A picture of one of a Windows Forms app's windows as the app itself draws it (<see cref="ControlDrawing"/>), so it
 /// is the same on the screen, behind other windows or on a desktop of its own: the window's client area with every control
-/// in it, then the drop-downs it has open, where they are over it. Cropped to an element's part, or a part asked for.</summary>
+/// in it, then the drop-downs it has open, where they are over it, drawn at its own pixels (its units), then cropped to the
+/// part <see cref="Serving.PictureOf"/> keeps and scaled.</summary>
 internal static class Pictures
 {
-    /// <summary>The longer side of a picture when no scale is asked for: the window's own pixels, fewer for a large one.</summary>
-    private const int Longest = 1600;
-
     public static Picture Take(Inspector inspector, Component shown, Request request)
     {
-        Control top = Shown.TopOf(shown) is { } held && inspector.TopLevels().Contains(held) ? held : throw new Refusal($"{Shown.Called(shown)} is in no window");
+        Control top = Shown.TopOf(shown) is { } held && inspector.TopLevels().Contains(held) ? held : throw Serving.NoWindow(Shown.Called(shown));
         Rectangle client = Shown.ClientOf(top);
-        Rectangle area = request.Area is { } asked
-            ? Rectangle.Intersect(Rectangle.Round(new RectangleF((float)asked.X, (float)asked.Y, (float)asked.Width, (float)asked.Height)), client)
-            : Rectangle.Intersect(Shown.BoxIn(shown, top) ?? client, client);
-        if (area.Width < 1 || area.Height < 1)
-        {
-            throw new Refusal($"{Shown.Called(shown)} shows nothing of itself to draw");
-        }
+        (Box asked, double scale) = Serving.PictureOf(request, Shown.BoxIn(shown, top) is { } box ? new Box(box.X, box.Y, box.Width, box.Height) : null,
+            Shown.Called(shown), client.Width, client.Height, 1);
         using Bitmap whole = new(Math.Max(1, client.Width), Math.Max(1, client.Height), PixelFormat.Format32bppArgb);
         using (Graphics drawing = Graphics.FromImage(whole))
         {
@@ -37,7 +30,8 @@ internal static class Pictures
                 ControlDrawing.Draw(drawing, open, origin, new Rectangle(new Point(at.X - origin.X, at.Y - origin.Y), open.ClientSize), alone: true);
             }
         }
-        double scale = Math.Clamp(request.Scale ?? Math.Min(1, (double)Longest / Math.Max(area.Width, area.Height)), 0.05, 8);
+        PicturePart kept = Serving.PartOf(asked, 1, whole.Width, whole.Height);
+        Rectangle area = new(kept.X, kept.Y, kept.Width, kept.Height);
         int width = Math.Max(1, (int)Math.Round(area.Width * scale));
         int height = Math.Max(1, (int)Math.Round(area.Height * scale));
         using Bitmap cropped = new(width, height, PixelFormat.Format32bppArgb);

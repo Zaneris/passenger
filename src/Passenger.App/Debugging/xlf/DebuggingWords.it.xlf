@@ -34,7 +34,7 @@
       </trans-unit>
       <trans-unit id="CannotLetGo">
         <source>{name} cannot be let go: Hot Reload changed its code, after which its runtime lets no debugger go; restart it to run it without the debugger</source>
-        <target state="translated" state-qualifier="leveraged-mt">Impossibile rilasciare {name}: Ricaricamento rapido ne ha modificato il codice, dopodiché il suo runtime non lascia andare alcun debugger; riavviarlo per eseguirlo senza debugger</target>
+        <target state="translated" state-qualifier="leveraged-mt">Impossibile rilasciare {name}: Ricaricamento rapido ne ha modificato il codice, dopodiché il suo runtime non lascia andare alcun debugger; riavvialo per eseguirlo senza debugger</target>
         <note>Detach, or a tab's close, of a program Hot Reload changed, whose runtime would hold it for good once let go.</note>
       </trans-unit>
       <trans-unit id="FolderClosed">
@@ -126,6 +126,21 @@
         <source>No other breakpoint</source>
         <target state="translated" state-qualifier="leveraged-mt">Nessun altro punto di interruzione</target>
         <note>A breakpoint's Wait for: it waits for no other breakpoint.</note>
+      </trans-unit>
+      <trans-unit id="AnyExceptionName">
+        <source>Any exception</source>
+        <target state="translated" state-qualifier="leveraged-mt">Qualsiasi eccezione</target>
+        <note>The exception breakpoint every folder has, which stops at an exception of any type, as the Breakpoints window names it.</note>
+      </trans-unit>
+      <trans-unit id="AnyBindingErrorName">
+        <source>Any binding error</source>
+        <target state="translated" state-qualifier="leveraged-mt">Qualsiasi errore di binding</target>
+        <note>The breakpoint every folder has under XAML Binding Errors, which stops a debugged app at any binding that fails, as the Breakpoints window names it.</note>
+      </trans-unit>
+      <trans-unit id="AnyScriptErrorName">
+        <source>Any GDScript error</source>
+        <target state="translated" state-qualifier="leveraged-mt">Qualsiasi errore GDScript</target>
+        <note>The breakpoint every folder has under GDScript Errors, which stops a debugged Godot game at any script error, as the Breakpoints window names it.</note>
       </trans-unit>
       <trans-unit id="BreakpointEnabled">
         <source>Enabled</source>
@@ -394,7 +409,7 @@
       </trans-unit>
       <trans-unit id="ServerRestartedSinceLaunch">
         <source>The C# language server restarted since the program was launched: restart to apply changes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il server di linguaggio C# è stato riavviato dall’avvio del programma: riavviare per applicare le modifiche</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il server di linguaggio C# è stato riavviato dall’avvio del programma: riavvia per applicare le modifiche</target>
         <note>Apply Changes refused: the server holding the program's Hot Reload session restarted.</note>
       </trans-unit>
       <trans-unit id="DebuggerCouldNotSay">
@@ -434,7 +449,7 @@
       </trans-unit>
       <trans-unit id="RuntimeRefusedUpdate">
         <source>The runtime refused the update to {module}: restart to apply changes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il runtime ha rifiutato l’aggiornamento di {module}: riavviare per applicare le modifiche</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il runtime ha rifiutato l’aggiornamento di {module}: riavvia per applicare le modifiche</target>
         <note>Apply Changes: the runtime refused a module's update without saying why.</note>
       </trans-unit>
       <trans-unit id="CSharpApplied">
@@ -524,7 +539,7 @@
       </trans-unit>
       <trans-unit id="SeveralNamed">
         <source>Reattach to Process: {count, number} programs are named {program}; choose one</source>
-        <target state="translated" state-qualifier="leveraged-mt">Riconnetti a processo: {count, number} programmi si chiamano {program}; sceglierne uno</target>
+        <target state="translated" state-qualifier="leveraged-mt">Riconnetti a processo: {count, number} programmi si chiamano {program}; scegline uno</target>
         <note>Reattach to Process found several programs of the name, and opens Attach to Process to choose.</note>
       </trans-unit>
       <trans-unit id="SavedForWatch">
@@ -539,12 +554,12 @@
       </trans-unit>
       <trans-unit id="RunsWithoutHotReload">
         <source>This program runs without Hot Reload: Run it with Hot Reload on ({settings}), or Debug it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Questo programma viene eseguito senza Ricaricamento rapido: eseguirlo con Ricaricamento rapido attivo ({settings}), oppure eseguirne il debug</target>
+        <target state="translated" state-qualifier="leveraged-mt">Questo programma viene eseguito senza Ricaricamento rapido: eseguilo con Ricaricamento rapido attivo ({settings}), oppure eseguine il debug</target>
         <note>Apply Hot Reload Changes refused: what Run runs takes no Hot Reload; {settings} is the Settings page that turns it on.</note>
       </trans-unit>
       <trans-unit id="NothingRunsForHotReload">
         <source>Nothing runs: Debug the program, or Run it with Hot Reload on ({settings})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nulla in esecuzione: eseguire il debug del programma, oppure eseguirlo con Ricaricamento rapido attivo ({settings})</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nulla in esecuzione: esegui il debug del programma, oppure eseguilo con Ricaricamento rapido attivo ({settings})</target>
         <note>Apply Hot Reload Changes refused: nothing runs; {settings} is the Settings page that turns Hot Reload on.</note>
       </trans-unit>
       <trans-unit id="WatchApplied">
@@ -664,7 +679,7 @@
       </trans-unit>
       <trans-unit id="SmartStepIntoChoose">
         <source>Smart Step Into: choose a call with the arrow keys or {next}, {take} to step into it, {leave} to leave</source>
-        <target state="translated" state-qualifier="leveraged-mt">Esegui istruzione intelligente: scegliere una chiamata con i tasti di direzione o {next}, {take} per entrarvi, {leave} per uscire</target>
+        <target state="translated" state-qualifier="leveraged-mt">Esegui istruzione intelligente: scegli una chiamata con i tasti di direzione o {next}, {take} per entrarvi, {leave} per uscire</target>
         <note>The status bar while Smart Step Into's calls are marked: the keys that choose one ({next}), step into it ({take}) and leave ({leave}).</note>
       </trans-unit>
       <trans-unit id="SetNextStatementFailed">
@@ -734,7 +749,7 @@
       </trans-unit>
       <trans-unit id="ThrownUncaughtByCode">
         <source>{type} (thrown, not caught in your code)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{type} (generata, non intercettata nel codice utente)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{type} (generata, non intercettata nel tuo codice)</target>
         <note>The status bar and the line an exception was thrown at: an exception none of the person's own code catches, though the runtime or a library may, {type} its type's name.</note>
       </trans-unit>
       <trans-unit id="ValueChangedSaid">
@@ -904,7 +919,7 @@
       </trans-unit>
       <trans-unit id="KindTracepoint">
         <source>Tracepoint</source>
-        <target state="translated" state-qualifier="leveraged-mt">Punto di analisi</target>
+        <target state="translated" state-qualifier="leveraged-mt">Tracepoint</target>
         <note>A breakpoint that logs and goes on, as its hover's first line begins.</note>
       </trans-unit>
       <trans-unit id="KindSnapshotPoint">
@@ -919,7 +934,7 @@
       </trans-unit>
       <trans-unit id="KindMethodTracepoint">
         <source>Method tracepoint</source>
-        <target state="translated" state-qualifier="leveraged-mt">Punto di analisi del metodo</target>
+        <target state="translated" state-qualifier="leveraged-mt">Tracepoint del metodo</target>
         <note>A method breakpoint that logs and goes on, as its hover's first line begins.</note>
       </trans-unit>
       <trans-unit id="KindMethodSnapshotPoint">
@@ -1044,12 +1059,12 @@
       </trans-unit>
       <trans-unit id="LineNotBuilt">
         <source>Its line was written after the program being debugged was built: restart debugging to build it</source>
-        <target state="translated" state-qualifier="leveraged-mt">La sua riga è stata scritta dopo la compilazione del programma in debug: riavviare il debug per compilarla</target>
+        <target state="translated" state-qualifier="leveraged-mt">La sua riga è stata scritta dopo la compilazione del programma in debug: riavvia il debug per compilarla</target>
         <note>Why a breakpoint will not be hit: its line is newer than the program's build.</note>
       </trans-unit>
       <trans-unit id="LineNotLoaded">
         <source>Its line was written after the game loaded its script: save it with Hot Reload on, and the game reloads it</source>
-        <target state="translated" state-qualifier="leveraged-mt">La sua riga è stata scritta dopo che il gioco ne ha caricato lo script: salvarlo con Ricaricamento rapido attivo e il gioco lo ricaricherà</target>
+        <target state="translated" state-qualifier="leveraged-mt">La sua riga è stata scritta dopo che il gioco ne ha caricato lo script: salvalo con Ricaricamento rapido attivo e il gioco lo ricaricherà</target>
         <note>Why a GDScript breakpoint will not be hit: its line is newer than the script the game loaded.</note>
       </trans-unit>
       <trans-unit id="NoInspectedApp">
@@ -1074,12 +1089,12 @@
       </trans-unit>
       <trans-unit id="InAContainer">
         <source>in a container</source>
-        <target state="translated" state-qualifier="leveraged-mt">in un contenitore</target>
+        <target state="translated" state-qualifier="leveraged-mt">in un container</target>
         <note>Attach to Process: where the programs listed run, as 'No .NET process runs …' says it.</note>
       </trans-unit>
       <trans-unit id="InContainer">
         <source>in container {container}</source>
-        <target state="translated" state-qualifier="leveraged-mt">nel contenitore {container}</target>
+        <target state="translated" state-qualifier="leveraged-mt">nel container {container}</target>
         <note>Attach to Process: where the programs listed run, one container by name.</note>
       </trans-unit>
       <trans-unit id="Anywhere">
@@ -1109,7 +1124,7 @@
       </trans-unit>
       <trans-unit id="SearchProcessesPlaceholder">
         <source>Search processes by name, ID, user, command line or container</source>
-        <target state="translated" state-qualifier="leveraged-mt">Cerca processi per nome, ID, utente, riga di comando o contenitore</target>
+        <target state="translated" state-qualifier="leveraged-mt">Cerca processi per nome, ID, utente, riga di comando o container</target>
         <note>Attach to Process: what the empty search field shows.</note>
       </trans-unit>
       <trans-unit id="RefreshProcesses">
@@ -1164,12 +1179,12 @@
       </trans-unit>
       <trans-unit id="ContainerHeading">
         <source>Container {container}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Contenitore {container}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Container {container}</target>
         <note>Attach to Process: the heading over a container's programs, and its choice in Show Processes Running…</note>
       </trans-unit>
       <trans-unit id="ContainerCopiesTools">
         <source>Container {container}: attaching copies Passenger's container tools into it ({folder})</source>
-        <target state="translated" state-qualifier="leveraged-mt">Contenitore {container}: la connessione vi copia gli strumenti per contenitori di Passenger ({folder})</target>
+        <target state="translated" state-qualifier="leveraged-mt">Container {container}: la connessione vi copia gli strumenti per container di Passenger ({folder})</target>
         <note>Attach to Process: the heading over a container's programs where its tools are not in it yet, {folder} where they go.</note>
       </trans-unit>
       <trans-unit id="NoProcessMatches">
@@ -1189,7 +1204,7 @@
       </trans-unit>
       <trans-unit id="NothingToProfile">
         <source>Nothing of the folder's runs, and no .NET program runs in a container, to profile</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nulla della cartella è in esecuzione, né alcun programma .NET in un contenitore, da profilare</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nulla della cartella è in esecuzione, né alcun programma .NET in un container, da profilare</target>
         <note>Attach Profiler: nothing to profile.</note>
       </trans-unit>
       <trans-unit id="NoProcesses">
@@ -1209,7 +1224,7 @@
       </trans-unit>
       <trans-unit id="AllContainers">
         <source>All Containers</source>
-        <target state="translated" state-qualifier="leveraged-mt">Tutti i contenitori</target>
+        <target state="translated" state-qualifier="leveraged-mt">Tutti i container</target>
         <note>Attach to Process | Show Processes Running…: every container.</note>
       </trans-unit>
       <trans-unit id="OpenInEditor">
@@ -1356,8 +1371,18 @@
       </trans-unit>
       <trans-unit id="NothingCalledBeforeStop">
         <source>No call of your code ran from here to the stop at {place}: the recording keeps calls, not each line</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nessuna chiamata del codice utente è stata eseguita da qui all’arresto in {place}: la registrazione conserva le chiamate, non ogni riga</target>
+        <target state="translated" state-qualifier="leveraged-mt">Nessuna chiamata del tuo codice è stata eseguita da qui all’arresto in {place}: la registrazione conserva le chiamate, non ogni riga</target>
         <note>Over a method's start shown by Step Back where the program's stop came next in the same method ({place}: the stop's file and line, Program.cs:2), no call of the person's code made between them, so the step back went from the stop straight to the method's start.</note>
+      </trans-unit>
+      <trans-unit id="QuietLoop">
+        <source>No calls of yours in this loop since it began: {action} goes to {moment}, {before} earlier</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nessuna chiamata del tuo codice in questo ciclo da quando è iniziato: {action} va a {moment}, {before} prima</target>
+        <note>Over the values at a stop in a loop where nothing of the person's code was recorded since the loop began (no call of theirs, no library call marking a loop's turn, as Console.ReadLine): where a step back goes ({action}: Step Back's title; {moment}: what was recorded there, SetUp() or Add(2, 3)) and how long before the stop it was ({before}: 4 min).</note>
+      </trans-unit>
+      <trans-unit id="QuietCall">
+        <source>No calls of yours in {call} since it began: {action} goes to its start, {before} earlier</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nessuna chiamata del tuo codice in {call} da quando è iniziata: {action} va al suo inizio, {before} prima</target>
+        <note>Over the values at a stop where nothing of the person's code was recorded in the method stopped in since its call began ({call}: that call, Run(5)): a step back ({action}: Step Back's title) goes to the call's start, which was {before} before the stop (4 min).</note>
       </trans-unit>
       <trans-unit id="RecordingKeepsCalls">
         <source>The recording keeps calls, not each line: a step goes to a call made, a method's start or its return, or an exception</source>
@@ -1429,16 +1454,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Snapshot {number} di {point}, acquisito alle {time} su {thread}. Il programma è stato trattenuto {paused}.</target>
         <note>What a snapshot point's capture is, over its values: {number} among the folder's, {point} the point (Program.cs:12), {time} when (14:02:11.532), {thread} its thread, {paused} how long the program was held for it.</note>
       </trans-unit>
-      <trans-unit id="ThreadNumbered">
-        <source>thread {id}</source>
-        <target state="translated" state-qualifier="leveraged-mt">thread {id}</target>
-        <note>A thread with no name, by its id, in a snapshot's or a recorded moment's words.</note>
-      </trans-unit>
-      <trans-unit id="ThreadNamed">
-        <source>{name} ({id})</source>
-        <target state="translated" state-qualifier="leveraged-mt">{name} ({id})</target>
-        <note>A thread by its name and its id, in the Snapshots tab's rows.</note>
-      </trans-unit>
       <trans-unit id="RecordingReadsOwnFrame">
         <source>A recording reads the values of each call's own frame alone</source>
         <target state="translated" state-qualifier="leveraged-mt">Una registrazione legge solo i valori del frame di ciascuna chiamata</target>
@@ -1471,12 +1486,12 @@
       </trans-unit>
       <trans-unit id="NoBrowserProxy">
         <source>{project}'s restore brought no .NET browser debug proxy ({file}, in {pack}): restore it, then debug again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il ripristino di {project} non ha portato alcun proxy di debug del browser .NET ({file}, in {pack}): ripristinarlo, quindi eseguire di nuovo il debug</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il ripristino di {project} non ha portato alcun proxy di debug del browser .NET ({file}, in {pack}): ripristinalo, quindi esegui di nuovo il debug</target>
         <note>Why no browser debugs a Blazor app's WebAssembly code: its restore lacks .NET's debug proxy ({file}) of the package {pack}.</note>
       </trans-unit>
       <trans-unit id="DidYouMean">
         <source>{message} Did you mean {nearest}?</source>
-        <target state="translated" state-qualifier="leveraged-mt">{message} Si intendeva {nearest}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{message} Intendevi {nearest}?</target>
         <note>A failed binding's message from its framework ({message}), with the nearest members its source's type has ({nearest}, one or another).</note>
       </trans-unit>
       <trans-unit id="BindingStopped">
@@ -1516,7 +1531,7 @@
       </trans-unit>
       <trans-unit id="BrowserReload">
         <source>Hot Reload of a Blazor app's WebAssembly half comes through dotnet watch's browser refresh, not the debugger in the browser: Run the app with Hot Reload to have its page take changes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il Ricaricamento rapido della metà WebAssembly di un’app Blazor arriva tramite l’aggiornamento del browser di dotnet watch, non tramite il debugger nel browser: eseguire l’app con Ricaricamento rapido perché la sua pagina accetti le modifiche</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il Ricaricamento rapido della metà WebAssembly di un’app Blazor arriva tramite l’aggiornamento del browser di dotnet watch, non tramite il debugger nel browser: esegui l’app con Ricaricamento rapido perché la sua pagina accetti le modifiche</target>
         <note>Why Apply Hot Reload Changes cannot reach a Blazor app's code debugged in the browser.</note>
       </trans-unit>
       <trans-unit id="StillTakingHold">
@@ -1721,7 +1736,7 @@
       </trans-unit>
       <trans-unit id="RestartAppAsked">
         <source>Do you want to restart your app?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Riavviare l’app?</target>
+        <target state="translated" state-qualifier="leveraged-mt">Vuoi riavviare l’app?</target>
         <note>Hot Reload's question when it cannot apply an edit, as dotnet watch asks it.</note>
       </trans-unit>
       <trans-unit id="RestartAskedAfter">
@@ -1780,7 +1795,7 @@
       </trans-unit>
       <trans-unit id="XamlUnplaced">
         <source>{project}'s build records no element's place in its XAML (XamlDebuggingInformation is off, as in a Release build), so WPF tells of none and no XAML breakpoint can stop: debug a Debug build</source>
-        <target state="translated" state-qualifier="leveraged-mt">La build di {project} non registra la posizione di alcun elemento nel suo XAML (XamlDebuggingInformation è disattivato, come in una build Release), quindi WPF non ne segnala alcuna e nessun punto di interruzione XAML può arrestarsi: eseguire il debug di una build Debug</target>
+        <target state="translated" state-qualifier="leveraged-mt">La build di {project} non registra la posizione di alcun elemento nel suo XAML (XamlDebuggingInformation è disattivato, come in una build Release), quindi WPF non ne segnala alcuna e nessun punto di interruzione XAML può arrestarsi: esegui il debug di una build Debug</target>
         <note>Why a WPF program's XAML breakpoints cannot stop, on each of them: its build, {project}'s, records no element's place in its XAML.</note>
       </trans-unit>
       <trans-unit id="AttachedConsole">
@@ -1790,12 +1805,12 @@
       </trans-unit>
       <trans-unit id="HandlersUnreached">
         <source>Hot Reload: Passenger's hook cannot reach a program in a container or on another machine, so its update handlers are not called: a Blazor component shows an edit only as it next renders</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ricaricamento rapido: l’hook di Passenger non può raggiungere un programma in un contenitore o su un altro computer, quindi i suoi gestori di aggiornamento non vengono chiamati: un componente Blazor mostra una modifica solo al rendering successivo</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ricaricamento rapido: l’hook di Passenger non può raggiungere un programma in un container o su un altro computer, quindi i suoi gestori di aggiornamento non vengono chiamati: un componente Blazor mostra una modifica solo al rendering successivo</target>
         <note>A Debug or Run console's line, once, where Hot Reload updated a program Passenger's hook cannot reach.</note>
       </trans-unit>
       <trans-unit id="ResourceNeedsRestartLine">
         <source>Hot Reload: This resource needs restart; restart it through its owner</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ricaricamento rapido: questa risorsa deve essere riavviata; riavviarla tramite il suo proprietario</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ricaricamento rapido: questa risorsa deve essere riavviata; riavviala tramite il suo proprietario</target>
         <note>A Debug console's line where an edit needs an AppHost resource restarted, which its AppHost does.</note>
       </trans-unit>
       <trans-unit id="AttachedThroughStarter">
@@ -1840,7 +1855,7 @@
       </trans-unit>
       <trans-unit id="InputInContainer">
         <source>in its container, {container}</source>
-        <target state="translated" state-qualifier="leveraged-mt">nel suo contenitore, {container}</target>
+        <target state="translated" state-qualifier="leveraged-mt">nel suo container, {container}</target>
         <note>Where a program in a container the debugger attached to reads its standard input.</note>
       </trans-unit>
       <trans-unit id="InputFromWhatStarted">
@@ -1870,12 +1885,12 @@
       </trans-unit>
       <trans-unit id="BrowserUnkeptKeyGone">
         <source>Hot Reload: the browser is not kept up: the key {program}'s build made for its browser tools is gone ({key}): build {program} again</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ricaricamento rapido: il browser non viene mantenuto aggiornato: la chiave creata dalla build di {program} per i suoi strumenti del browser non c’è più ({key}): compilare di nuovo {program}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ricaricamento rapido: il browser non viene mantenuto aggiornato: la chiave creata dalla build di {program} per i suoi strumenti del browser non c’è più ({key}): compila di nuovo {program}</target>
         <note>A Debug console's line where a web app's pages cannot be kept up with its edits: {key} is the key file's path.</note>
       </trans-unit>
       <trans-unit id="ScopedCssNotTaken">
         <source>Hot Reload: {library}'s scoped CSS is not in {app}'s pages, as {app}'s build took in none of it: build {app} again to have it</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ricaricamento rapido: il CSS con ambito di {library} non è nelle pagine di {app}, poiché la build di {app} non ne ha incluso nulla: compilare di nuovo {app} per averlo</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ricaricamento rapido: il CSS con ambito di {library} non è nelle pagine di {app}, poiché la build di {app} non ne ha incluso nulla: compila di nuovo {app} per averlo</target>
         <note>A Debug console's line where an edited component's styles cannot reach the app's pages: {library} names the project whose styles changed.</note>
       </trans-unit>
       <trans-unit id="ScopedCssUnbundled">

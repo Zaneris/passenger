@@ -387,6 +387,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Avalonia や WPF のファイルを、プレビューの横に開き、アプリの実行中はライブ ビジュアル ツリーの横にも開きます。いずれかで選んだ要素は他でも選択されます。</target>
         <note>Settings row note: XamlWorkspace.</note>
       </trans-unit>
+      <trans-unit id="OpenFormsInDesignerLabel">
+        <source>Open forms in the designer</source>
+        <target state="translated" state-qualifier="leveraged-mt">フォームをデザイナーで開く</target>
+        <note>Settings row label: OpenFormsInDesigner. A form is a Windows Forms form or user control; the designer is the Windows Forms designer.</note>
+      </trans-unit>
+      <trans-unit id="OpenFormsInDesignerNote">
+        <source>A Windows Forms form or user control opened from the {explorer}, {goToFile} or the system shows its design and the {toolbox}, its code a key away ({viewCode}). Opened at a place in its code (a declaration, a search result, a breakpoint), it shows its code. Off, a form opens as its code.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{explorer}、[{goToFile}]、またはシステムから開いた Windows Forms のフォームやユーザー コントロールは、デザインと{toolbox}を表示します。コードはキー 1 つ ([{viewCode}]) で表示できます。コード内の場所 (宣言、検索結果、ブレークポイント) で開いた場合は、コードを表示します。オフにすると、フォームはコードとして開きます。</target>
+        <note>Settings row note: OpenFormsInDesigner; {explorer} and {toolbox} are the tool windows' titles (Explorer, Toolbox), {goToFile} and {viewCode} the actions' (Go to File, View Code).</note>
+      </trans-unit>
       <trans-unit id="SolutionWideAnalysisLabel">
         <source>Solution-wide analysis</source>
         <target state="translated" state-qualifier="leveraged-mt">ソリューション全体の解析</target>
@@ -1626,6 +1636,11 @@
         <source>xaml workspace axaml preview designer live visual tree selection properties avalonia wpf layout side by side</source>
         <target state="translated" state-qualifier="leveraged-mt">XAML ワークスペース プレビュー デザイナー ライブ ビジュアル ツリー 選択 プロパティ 並べて</target>
         <note>Settings' search: the words that find the row “Open XAML files in the XAML workspace”, apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="OpenFormsInDesignerWords">
+        <source>windows forms winforms form user control designer design view code toolbox open layout</source>
+        <target state="translated" state-qualifier="leveraged-mt">windows forms winforms フォーム ユーザー コントロール デザイナー デザイン コードの表示 ツールボックス 開く レイアウト</target>
+        <note>Settings' search: the words that find the row “Open forms in the designer”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SolutionWideAnalysisWords">
         <source>errors problems whole solution analysis inspections without build cost memory processor slow large</source>

@@ -203,7 +203,7 @@
             <div class="feature">
                 <div class="text">
                     <h3>Débogage à rebours</h3>
-                    <p>Rien à configurer, rien à penser à activer : chaque programme que vous déboguez enregistre pendant son exécution, et à chaque arrêt, Reculer d’un pas et Avancer d’un pas parcourent les moments qui y ont mené : chaque appel de votre code avec ses arguments et sa valeur de retour, les méthodes async suivies d’un thread à l’autre, et les valeurs à côté du code telles qu’elles étaient. Arrêté sur une exception non gérée, Reculer jusqu’à la levée, sur sa carte, mène droit à l’endroit où elle a été levée.</p>
+                    <p>Rien à configurer, rien à penser à activer : chaque programme que vous déboguez enregistre pendant son exécution, et à chaque arrêt, Reculer d’un pas et Avancer d’un pas parcourent les moments qui y ont mené : chaque appel de votre code avec ses arguments et sa valeur de retour, les méthodes async suivies d’un thread à l’autre, et les valeurs à côté du code telles qu’elles étaient. Arrêté sur une exception non gérée, Reculer jusqu’à l’appel qui l’a levée, sur sa carte, mène droit à l’appel où elle a été levée, avec les arguments qu’il a reçus.</p>
                     <h3>Le code à venir, avant qu’il ne s’exécute</h3>
                     <p>À chaque arrêt, l’éditeur grise le code que les valeurs actuelles n’exécuteront pas et affiche les valeurs que prendront ses variables locales, dans les méthodes async aussi, calculées sans exécuter la moindre ligne de votre code.</p>
                     <a class="more" href="/fr/debugging">Le débogage en détail</a>

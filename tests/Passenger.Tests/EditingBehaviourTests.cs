@@ -53,8 +53,9 @@ public sealed class EditingBehaviourTests
 
     /// <summary>Occurrences taken from a caret leave longer names holding the word alone, a brace typed above the one
     /// Enter wrote types over it unless a block around lacks its own, Tab steps over a closer the typing help wrote, Cyclic
-    /// Expand Word finishes a word begun as the text's words, Paste as Plain Text pastes what Paste reindents as it is, and
-    /// a control character shows its mark two columns wide, a line or paragraph separator its mark one.</summary>
+    /// Expand Word finishes a word begun as the text's words, Paste as Plain Text pastes what Paste reindents as it is, a
+    /// control character shows its mark two columns wide, a line or paragraph separator its mark one, and a tab reaches the
+    /// next tab stop wherever it starts.</summary>
     [AvaloniaFact]
     public void Words_and_braces_typed_go_where_a_person_means()
     {
@@ -68,6 +69,84 @@ public sealed class EditingBehaviourTests
         Flow.StepApart<EditingBehaviourTests>("a xaml file's elements outline in structure and file structure by what names them and follow its typing", t => t.A_xaml_files_elements_outline_in_structure_and_file_structure_by_what_names_them_and_follow_its_typing());
         Flow.StepApart<EditingBehaviourTests>("split line transpose delete to line ends overwrite and column mode act on their keys", t => t.Split_line_transpose_delete_to_line_ends_overwrite_and_column_mode_act_on_their_keys());
         Flow.StepApart<EditingBehaviourTests>("a control character shows its mark two columns wide a separator typed its mark one and the line goes on past each", t => t.A_control_character_shows_its_mark_two_columns_wide_a_separator_typed_its_mark_one_and_the_line_goes_on_past_each());
+        Flow.StepApart<EditingBehaviourTests>("a tab reaches the next stop wherever it starts on a short line a long one and a wrapped one and carets cloned down a column stay in it", t => t.A_tab_reaches_the_next_stop_wherever_it_starts_on_a_short_line_a_long_one_and_a_wrapped_one_and_carets_cloned_down_a_column_stay_in_it());
+    }
+
+    /// <summary>A tab reaches the next stop from wherever it starts: the X after "a", "ab", "abc" and a lone tab stand in one
+    /// column, the one after "abcd" at the next stop, and after Hebrew or Chinese at a stop right of the word; carets cloned
+    /// down from before the first X stand before each; on a line too long to lay out whole, the fields after its tabs stand
+    /// at their stops, a letter typed before its first tab or among the hundreds of letters before the next leaving them
+    /// there; and soft wrap puts a field on the row where the same field after two spaces in place of its tab goes (#2690).</summary>
+    private void A_tab_reaches_the_next_stop_wherever_it_starts_on_a_short_line_a_long_one_and_a_wrapped_one_and_carets_cloned_down_a_column_stay_in_it()
+    {
+        string fields = new string('y', 600) + string.Concat(Enumerable.Repeat("\tfield", 400));
+        string tabbed = string.Concat(Enumerable.Repeat("ab\t", 60));
+        string spaced = string.Concat(Enumerable.Repeat("ab  ", 60));
+        EditorRig rig = new($"a\tX\nab\tX\nabc\tX\nabcd\tX\n\tX\nשלום\tX\n中\tX\na\tX{fields}\n{tabbed}\n{spaced}");
+        TextSnapshot text = rig.Document.Snapshot;
+        int Start(int line) => text.GetLineStart(line);
+        int X(int line) => Start(line) + text.GetLineText(line).IndexOf('X', StringComparison.Ordinal);
+        double At(int offset) => rig.Editor.PointOf(offset).X;
+        double column = (At(Start(3) + 4) - At(Start(3))) / 4;
+        double stop = column * rig.Editor.Indent.TabWidth;
+        foreach (int line in new[] { 1, 2, 4, 7 })
+        {
+            Assert.True(Math.Abs(At(X(line)) - At(X(0))) < 0.5, $"The X on line {line + 1} stands at {At(X(line))}, the one after \"a\" and a tab at {At(X(0))}: a tab is drawn as wide wherever it starts, not to the next stop");
+        }
+        Assert.True(Math.Abs(At(X(0)) - At(Start(0)) - stop) < 0.5, $"The X after \"a\" and a tab stands {At(X(0)) - At(Start(0))} from the line's start, not at the first stop, {stop}");
+        Assert.True(Math.Abs(At(X(3)) - At(Start(3)) - (2 * stop)) < 0.5, $"The X after \"abcd\" and a tab stands {At(X(3)) - At(Start(3))} from the line's start, not at the second stop, {2 * stop}");
+        // A right-to-left word's first character is drawn at its right: the lines' left edge is the first line's start.
+        foreach (int line in new[] { 5, 6 })
+        {
+            double from = At(X(line)) - At(Start(0));
+            double letters = Enumerable.Range(Start(line), X(line) - Start(line)).Max(At) - At(Start(0));
+            Assert.True(Math.Abs(from - (Math.Round(from / stop) * stop)) < 0.5 && from > letters, $"The X after \"{text.GetLineText(line)[..^2]}\" and a tab stands {from} from the line's start, its letters reaching {letters}: not at a stop past them");
+        }
+
+        rig.PlaceCaret(X(0));
+        rig.Press("control shift DOWN");
+        rig.Press("control shift DOWN");
+        string carets = string.Join(", ", rig.Editor.Selections.Items.Select(s => s.Caret));
+        Assert.True(carets == $"{X(0)}, {X(1)}, {X(2)}", $"Carets cloned down from before the X on line 1 stand at {carets}, not before the X on lines 1 to 3, {X(0)}, {X(1)} and {X(2)}");
+        rig.Press("ESCAPE");
+
+        // Field k of the long line starts at column 8k + 608, far past what is laid out on screen; every column of fifty of
+        // them stands where it does, so a column read from a measure kept past an edit is held as well as one after a tab.
+        int Field(int k) => Start(7) + 604 + (6 * k);
+        void FieldsAtTheirStops(string after, int typed)
+        {
+            foreach (int k in new[] { 0, 1, 199, 399 })
+            {
+                double at = At(Field(k) + typed) - At(Start(7));
+                Assert.True(Math.Abs(at - ((2 * k) + 152) * stop) < 0.5, $"{after}, field {k} of the long line stands at {at}, not at its stop, {((2 * k) + 152) * stop}");
+            }
+            for (int at = Field(100); at < Field(150); at++)
+            {
+                double now = At(at + typed) - At(Start(7));
+                double cells = 608 + (8 * ((at - Field(0)) / 6)) + ((at - Field(0)) % 6);
+                Assert.True(Math.Abs(now - (cells * column)) < 0.5, $"{after}, column {at + typed - Start(7)} of the long line stands at {now}, not at {cells * column}: a tab before it is not as wide as from where it starts");
+            }
+        }
+        FieldsAtTheirStops("As the line is first measured", 0);
+        foreach ((int at, string where) in new[] { (1, "before the long line's first tab"), (100, "among the hundreds of letters before its second") })
+        {
+            rig.PlaceCaret(Start(7) + at);
+            rig.Type("b");
+            text = rig.Document.Snapshot;
+            Assert.True(Math.Abs(At(X(7)) - At(X(0))) < 0.5, $"After \"b\" typed {where} the long line's X stands at {At(X(7))}, not at the stop the first X stands at, {At(X(0))}");
+            FieldsAtTheirStops($"After \"b\" typed {where}", text.GetLine(7).Length - 3003);
+        }
+
+        rig.Window.Width = 640;
+        rig.Editor.SoftWrap = true;
+        Ui.Settle();
+        Assert.True(Ui.RowOf(rig.Editor, text.GetLine(9).End) > Ui.RowOf(rig.Editor, Start(9)), "The line of fields does not wrap in an editor 640 wide");
+        for (int k = 0; k < 60; k++)
+        {
+            int tabRow = Ui.RowOf(rig.Editor, Start(8) + (3 * k)) - Ui.RowOf(rig.Editor, Start(8));
+            int spaceRow = Ui.RowOf(rig.Editor, Start(9) + (4 * k)) - Ui.RowOf(rig.Editor, Start(9));
+            Assert.True(tabRow == spaceRow, $"Field {k} after tabs is on row {tabRow + 1} of its line, after two spaces in place of each tab on row {spaceRow + 1}: soft wrap measures a tab otherwise than it is drawn");
+        }
     }
 
     /// <summary>A form feed is drawn as ^L, two columns, where it ended the line it stood on, the text after it unseen: the

@@ -64,7 +64,7 @@
       </trans-unit>
       <trans-unit id="MappingCommandUnread">
         <source>{command} is not a command Vim mode's mappings file reads: it reads map, noremap, unmap (n, v, x, o and i), let mapleader and set</source>
-        <target state="translated" state-qualifier="leveraged-mt">{command} ist kein Befehl, den die Zuordnungsdatei des Vim-Modus liest: Sie liest map, noremap, unmap (n, v, x, o und i), let mapleader und set</target>
+        <target state="translated" state-qualifier="leveraged-mt">{command} ist kein Befehl, den die Zuordnungsdatei des Vim-Modus liest: Die Datei liest map, noremap, unmap (n, v, x, o und i), let mapleader und set</target>
         <note>A problem of a line of the vimrc Passenger reads; {command} the line's command as written. The commands listed are Vim's own names.</note>
       </trans-unit>
       <trans-unit id="SetNamesOptions">

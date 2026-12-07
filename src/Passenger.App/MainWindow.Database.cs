@@ -51,7 +51,7 @@ public partial class MainWindow
         {
             SqlConsoleView view = new(() => controller.Sources, console => console.Connection is { } id && controller.Find(id) is { } source ? controller.HistoryOf(source) : [],
                 action => Request(action));
-            view.HistoryChosen += (_, chosen) => WriteIntoConsole(chosen.Console, chosen.Ran.Statement.TrimEnd() + (chosen.Ran.Statement.TrimEnd().EndsWith(';') ? string.Empty : ";") + "\n");
+            view.HistoryChosen += (_, chosen) => WriteIntoConsole(chosen.Console, SqlConsole.Ended(chosen.Ran.Statement));
             view.ConnectionChosen += (_, chosen) =>
             {
                 if (WhyNotConsoleOf(chosen.Console.Path, chosen.Source) is { } other)
@@ -677,12 +677,27 @@ public partial class MainWindow
         {
             return;
         }
-        string path = DatabaseDdl.CopyOf(node.Source, node.Database, target);
-        await BackgroundWork.Run(() =>
+        await OpenSqlCopyAsync(DatabaseDdl.CopyOf(node.Source, node.Database, target), text, Words.Verbatim(target.ToString()));
+    }
+
+    /// <summary>SQL opened whole in a read-only tab from its copy in the state's cache (a definition's, a running program's
+    /// command's), written off the window's thread as a file only the person may read, a tab showing the copy read again;
+    /// why it was not written or opened said.</summary>
+    private async Task OpenSqlCopyAsync(string path, string text, Words what)
+    {
+        try
         {
-            Containers.OwnFiles.Made(Path.GetDirectoryName(path)!);
-            Containers.OwnFiles.Write(path, text);
-        });
+            await BackgroundWork.Run(() =>
+            {
+                Containers.OwnFiles.Made(Path.GetDirectoryName(path)!);
+                Containers.OwnFiles.Write(path, text);
+            });
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            Refuse(WindowWords.NotOpened(what, RefusedException.Of(error)));
+            return;
+        }
         Editors.Find(path)?.Reload(overUnsaved: true);
         if (Editors.Open(path) is { } failed)
         {

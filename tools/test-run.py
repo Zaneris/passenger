@@ -34,6 +34,7 @@ ROOT = shards.ROOT
 PROJECT = shards.PROJECT
 ASSEMBLY = os.path.join(ROOT, "artifacts", "bin", "Passenger.Tests", "debug", "Passenger.Tests.dll")
 UNIT_ASSEMBLY = os.path.join(ROOT, "artifacts", "bin", "Passenger.UnitTests", "debug", "Passenger.UnitTests.dll")
+ASSEMBLIES = {PROJECT: ASSEMBLY, shards.UNIT_PROJECT: UNIT_ASSEMBLY}
 RESULTS = os.path.join(ROOT, "artifacts", "test-results", "local")
 SYSTEM = {"Darwin": "macOS", "Windows": "Windows", "Linux": "Linux"}.get(platform.system(), "Linux")
 TIME_SCALE = "PASSENGER_TEST_TIME_SCALE"
@@ -335,9 +336,24 @@ def tally(folder):
 
 
 def one_process(lane, chosen):
-    """The lane as one dotnet test of each of its projects, which builds what it needs first, xunit keeping its order."""
+    """The lane as one dotnet test of each of its projects the filter chooses a test in, xunit keeping its order: with a
+    filter, each project is built and its tests listed first, one it chooses none in passed over (dotnet test fails on a
+    project it runs nothing in), and a filter choosing none anywhere is said and fails."""
+    running = shards.projects(lane)
+    if chosen:
+        running = []
+        for project in shards.projects(lane):
+            built = subprocess.run(["dotnet", "build", project], cwd=ROOT)
+            if built.returncode != 0:
+                return built.returncode
+            # A listing that failed chooses nothing for sure, so its project runs and says what failed.
+            if listing(chosen, [ASSEMBLIES[project]]) != []:
+                running.append(project)
+        if not running:
+            print(f"No test matches the filter {chosen}")
+            return 1
     codes = [subprocess.run(["dotnet", "test", project] + (["--filter", chosen] if chosen else []), cwd=ROOT).returncode
-             for project in shards.projects(lane)]
+             for project in running]
     return next((code for code in codes if code != 0), 0)
 
 

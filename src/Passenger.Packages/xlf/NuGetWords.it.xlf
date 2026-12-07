@@ -94,7 +94,7 @@
       </trans-unit>
       <trans-unit id="NoRegistrations">
         <source>{feed} offers neither registrations nor a flat container</source>
-        <target state="translated" state-qualifier="leveraged-mt">{feed} non offre né registrazioni né un contenitore flat</target>
+        <target state="translated" state-qualifier="leveraged-mt">{feed} non offre né registrazioni né un flat container</target>
         <note>Why a NuGet feed did not answer, as a clause after the feed's name ("nuget.org: …") or as the NuGet window's problem; {feed} the feed.</note>
       </trans-unit>
       <trans-unit id="PageMissing">

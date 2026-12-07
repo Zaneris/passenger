@@ -16,6 +16,7 @@ public sealed class ProjectEditsTests : IDisposable
     public void A_move_is_followed_by_every_path_a_project_names_escaped_as_msbuild_reads_it() => Cases.AllApart<ProjectEditsTests>(
         ("a project moved deeper follows its imports and hint paths and another projects import into it follows it", test => test.A_project_moved_deeper_follows_its_imports_and_hint_paths_and_another_projects_import_into_it_follows_it()),
         ("each file a list names follows its move the rest of the list as written", test => test.Each_file_a_list_names_follows_its_move_the_rest_of_the_list_as_written()),
+        ("a linked file renamed takes its links name along and one moved or linked by another name keeps it", test => test.A_linked_file_renamed_takes_its_links_name_along_and_one_moved_or_linked_by_another_name_keeps_it()),
         ("a file whose name holds an ampersand is named escaped as it moves and the project still reads as xml", test => test.A_file_whose_name_holds_an_ampersand_is_named_escaped_as_it_moves_and_the_project_still_reads_as_xml()),
         ("a reference to a project in a folder of msbuilds own characters is read back as that project", test => test.A_reference_to_a_project_in_a_folder_of_msbuilds_own_characters_is_read_back_as_that_project()),
         ("a move follows paths written escaped and escapes the paths it writes", test => test.A_move_follows_paths_written_escaped_and_escapes_the_paths_it_writes()),
@@ -105,6 +106,38 @@ public sealed class ProjectEditsTests : IDisposable
             "The project did not follow the files its lists name, so the build looks for each where it was (CS2001)");
         Assert.Equal(App.Replace("..\\Linked\\Beta.cs", "..\\Linked\\Parts\\Beta.cs", StringComparison.Ordinal)
             .Replace(" B&amp;C.txt ", " Notes/B&amp;C.txt ", StringComparison.Ordinal).Replace(";F.txt", ";Old/F.txt", StringComparison.Ordinal), File.ReadAllText(project));
+    }
+
+    /// <summary>A linked file renamed is shown by its new name: a Link naming it by its file's name, as an attribute or an
+    /// element, takes the new name in its folder, where one naming it otherwise, or a file moved keeping its name, stays.</summary>
+    private void A_linked_file_renamed_takes_its_links_name_along_and_one_moved_or_linked_by_another_name_keeps_it()
+    {
+        const string App = """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <ItemGroup>
+                <Compile Include="..\Linked\Shared.cs" Link="Linked\Shared.cs" />
+                <Compile Include="..\Linked\Other.cs" Link="Linked\Named.cs" />
+                <None Include="..\Art\logo.png">
+                  <Link>Images/logo.png</Link>
+                </None>
+                <None Include="..\Art\icon.png">
+                  <Link>icon.png</Link>
+                </None>
+              </ItemGroup>
+            </Project>
+
+            """;
+        Write("App/App.csproj", App);
+        string project = Path.Combine(root, "App", "App.csproj");
+
+        Assert.True(ProjectEdits.MoveItems(project, [(Path.Combine(root, "Linked", "Shared.cs"), Path.Combine(root, "Linked", "SharedThing.cs")),
+            (Path.Combine(root, "Linked", "Other.cs"), Path.Combine(root, "Linked", "Other2.cs")), (Path.Combine(root, "Art", "logo.png"), Path.Combine(root, "Art", "Old", "logo.png")),
+            (Path.Combine(root, "Art", "icon.png"), Path.Combine(root, "Art", "app icon.png"))]),
+            "The project did not follow its linked files renamed and moved");
+        Assert.Equal(App.Replace("..\\Linked\\Shared.cs\" Link=\"Linked\\Shared.cs", "..\\Linked\\SharedThing.cs\" Link=\"Linked\\SharedThing.cs", StringComparison.Ordinal)
+            .Replace("..\\Linked\\Other.cs", "..\\Linked\\Other2.cs", StringComparison.Ordinal)
+            .Replace("..\\Art\\logo.png", "..\\Art\\Old\\logo.png", StringComparison.Ordinal)
+            .Replace("..\\Art\\icon.png", "..\\Art\\app icon.png", StringComparison.Ordinal).Replace(">icon.png<", ">app icon.png<", StringComparison.Ordinal), File.ReadAllText(project));
     }
 
     /// <summary>A file a project names, renamed to a name holding an ampersand, is named escaped, so the project still reads

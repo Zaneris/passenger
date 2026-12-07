@@ -121,7 +121,7 @@ public sealed partial class DebugController
             }
             else if (line > stopLine)
             {
-                after.Add(new LineAnnotation(line, $"{value.Name}: {InlineValues.Cut(value.Value)}", LineAnnotationLook.Muted));
+                after.Add(new LineAnnotation(line, InlineValues.Said(value.Name, value.Value), LineAnnotationLook.Muted));
             }
         }
         return (after, here);

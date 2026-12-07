@@ -1,5 +1,4 @@
 using System.Globalization;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -44,15 +43,13 @@ public sealed class ClonesView : DockPanel
     private readonly TreeRows<CloneRow> rows = [];
     private readonly TreeList list;
     private readonly EmptyState placeholder;
-    private readonly TextBlock summary = MutedText.CaptionWrapped(string.Empty);
+    private readonly TextBlock summary = MutedText.Summary();
     private readonly Banner cut = Banner.Wrapping();
     private List<CloneRow> top = [];
     private string? folder;
 
     public ClonesView()
     {
-        summary.Margin = new Thickness(Gaps.Wide, Gaps.Small, Gaps.Wide, Gaps.Small);
-        DockPanel.SetDock(summary, Dock.Top);
         Children.Add(ToolBars.Side(
             ToolButtons.Of(AppActions.FindClones, IconKeys.Rerun, ActionTitles.FindClones, Request),
             ToolButtons.Of(AppActions.CompareClones, IconKeys.Diff, ActionTitles.CompareClones, Request),
@@ -144,8 +141,7 @@ public sealed class ClonesView : DockPanel
         UiThread.Check();
         Found = found;
         folder = openFolder;
-        ShownWords.Set(summary, TextBlock.TextProperty, found?.Said);
-        summary.IsVisible = found is not null;
+        MutedText.Say(summary, found?.Said);
         cut.Say(found?.Cut);
         top = [];
         foreach (CloneSet set in found?.Sets ?? [])

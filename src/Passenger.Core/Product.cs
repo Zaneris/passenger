@@ -18,6 +18,13 @@ public static class Product
     /// <summary>The full hash of the commit it was built from, or null for a build from source outside Git.</summary>
     public static string? Commit { get; } = Informational.Split('+') is [_, { Length: > 0 } commit, ..] ? commit : null;
 
+    /// <summary>The first characters of <see cref="Commit"/>, as About and a report show it; null as it is.</summary>
+    public static string? ShortCommit => Commit?[..Math.Min(12, Commit.Length)];
+
+    /// <summary>This build as the log, a crash and a report name it: its version and its commit's first characters
+    /// ("0.5.0 (5039509c5a1b)"), or that it was built outside Git.</summary>
+    public static string Named => ShortCommit is { } commit ? $"{Version} ({commit})" : $"{Version} (built outside Git)";
+
     /// <summary>The .NET it runs on and the processor it runs as (".NET 11.0.0 arm64").</summary>
     public static string Runtime => $"{RuntimeInformation.FrameworkDescription} {RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant()}";
 

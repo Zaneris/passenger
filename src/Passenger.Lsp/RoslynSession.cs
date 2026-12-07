@@ -337,11 +337,11 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
     public Task<T> ExtensionAsync<T>(string handler, object message, CancellationToken cancel = default) =>
         RoslynExtension.AskWorkspaceAsync<T>(Server, handler, message, cancel);
 
-    /// <summary>Where a library's type, or a member of it, that a XAML file names is declared, as Go to Declaration finds it in
+    /// <summary>Where a library's type, or a member of it, that a file names is declared, as Go to Declaration finds it in
     /// C#: its source in the solution, else the code the server writes of its metadata, which it reads on from as it reads
     /// C#'s; none where the compilation of the file's project has no such type (<see cref="Roslyn.Extension.LibraryAsked"/>).</summary>
-    public async Task<IReadOnlyList<LspLocation>> LibraryDeclarationAsync(string path, string type, string? member, string? kind, CancellationToken cancel = default) =>
-        [.. (await ExtensionAsync<Roslyn.Extension.LibraryDeclared>(Roslyn.Extension.Handlers.LibraryDeclaration, new Roslyn.Extension.LibraryAsked(path, type, member, kind), cancel)
+    public async Task<IReadOnlyList<LspLocation>> LibraryDeclarationAsync(string path, string type, string? member, string? kind, string? id = null, CancellationToken cancel = default) =>
+        [.. (await ExtensionAsync<Roslyn.Extension.LibraryDeclared>(Roslyn.Extension.Handlers.LibraryDeclaration, new Roslyn.Extension.LibraryAsked(path, type, member, kind, id), cancel)
             .ConfigureAwait(false)).Places.Select(p => new LspLocation(p.Uri, new LspRange(new LspPosition(p.Start.Line, p.Start.Character), new LspPosition(p.End.Line, p.End.Character))))];
 
     /// <summary>Has the server hold a file of Passenger's own copy of a library's code as it holds its own copies, before the
@@ -1160,6 +1160,11 @@ public sealed class LspDocument : IDisposable
     /// has no document of), which an edit placed by its lines and columns needs the disk to match.</summary>
     public async Task<IReadOnlyList<Roslyn.Extension.TextHeld>> HeldTextsAsync(IReadOnlyList<string> paths, CancellationToken cancel = default) =>
         (await RoslynExtension.AskWorkspaceAsync<Roslyn.Extension.TextsHeld>(Server, Roslyn.Extension.Handlers.DocumentTexts, new Roslyn.Extension.TextsAsked(paths), cancel).ConfigureAwait(false)).Texts;
+
+    /// <summary>A server's edits of documents source generators made taken to the files of the solution's own the code is
+    /// made from (<see cref="Roslyn.Extension.Handlers.MadeEdits"/>).</summary>
+    public Task<Roslyn.Extension.MadeEditsPlaced> MadeEditsAsync(IReadOnlyList<Roslyn.Extension.MadeDocumentEdits> documents, CancellationToken cancel = default) =>
+        RoslynExtension.AskWorkspaceAsync<Roslyn.Extension.MadeEditsPlaced>(Server, Roslyn.Extension.Handlers.MadeEdits, new Roslyn.Extension.MadeEditsAsked(documents), cancel);
 
     /// <summary>The documents of the solution written on disk at or after a time (UTC), or gone from it since, and those
     /// heard changed that no command has seen the document's server read since, which it may hold as they were.</summary>

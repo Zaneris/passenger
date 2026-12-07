@@ -146,6 +146,12 @@ impl Functions {
         self.ids.read().is_ok_and(|ids| ids.get(&function_id).is_some_and(|&index| index != REFUSED))
     }
 
+    /// Whether the function `function_id` is of the person's own code: one the recorder hooked whose plan marks no loop's turn.
+    pub fn persons(&self, region: Region, function_id: u64) -> bool {
+        let Some(index) = self.ids.read().ok().and_then(|ids| ids.get(&function_id).copied()) else { return false };
+        index != REFUSED && region.u32(entry(region, index) + function::FLAGS) as u8 & plan_flags::TURN == 0
+    }
+
     /// The runtime's module `module_id` unloading: its functions' ids are let go, as the runtime may give them to others,
     /// and those the table had no room for, whose module is not kept.
     pub fn unloaded(&self, region: Region, module_id: u64) {
@@ -229,6 +235,10 @@ mod tests {
         assert_eq!(functions.take(r, 0x1001, 0x0600_0002, planned, 0), None);
         assert_eq!((r.u32(header::FUNCTIONS_USED), r.u32(header::UNHOOKED)), (16, 2), "the functions left unhooked, counted once each");
         assert!(functions.hooks(0xF05) && !functions.hooks(0x1000) && !functions.hooks(0x2000));
+        // A hooked function is the person's own unless its plan marks a loop's turn.
+        assert!(functions.persons(r, 0xF05) && !functions.persons(r, 0x1000) && !functions.persons(r, 0x2000));
+        r.set_u32(entry(r, 5) + function::FLAGS, (plan_flags::RECORDED | plan_flags::TURN) as u32);
+        assert!(!functions.persons(r, 0xF05), "a function marking a loop's turn was taken for the person's own code");
         // Its module unloaded, a function's id may be another's.
         plan_of(r, 0xA, 0x7000, 0x0600_0002).expect("planned");
         functions.unloaded(r, 0xA);

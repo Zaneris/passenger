@@ -330,11 +330,13 @@ public sealed class DatabaseRows(string[] columns, object?[][] rows, bool more =
     public override string Cell(int row, int column) => ContainerSecrets.InSaid(Text(row, column));
 
     /// <summary>A cell's text whole, none of it masked: what a write over its masked text puts back what it hid from; a date
-    /// or time as the person's language writes it, to the part of a second it holds (<see cref="Moments"/>).</summary>
+    /// or time as the person's language writes it, to the part of a second it holds (<see cref="Moments"/>), a moment kept
+    /// with its zone (a UTC reading, PostgreSQL's timestamptz) in the machine's time zone, one kept with none as it was read.</summary>
     public string Text(int row, int column) => Rows[row][column] switch
     {
         null => "NULL",
         byte[] bytes => $"[{Numbers.Said(bytes.Length)} bytes]",
+        DateTime { Kind: DateTimeKind.Utc } at => Moments.Words(new DateTimeOffset(at), MomentParts.Exact).Shown,
         DateTime at => Moments.Read(at).Shown,
         DateTimeOffset at => Moments.Words(at, MomentParts.Exact).Shown,
         DateOnly day => Moments.Read(day).Shown,

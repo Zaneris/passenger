@@ -216,6 +216,8 @@ public sealed class PackageSourcesTests : NuGetFeedsFolder
         Ui.Landed(() => searched.IsCompleted, "the private feed's search");
         Assert.True(nuget.Status.Contains("asks for credentials (401 Unauthorized)", StringComparison.Ordinal) && nuget.Rows.Count == 0,
             $"The private feed's search on another host that asks for credentials found [{string.Join(", ", Ids(nuget))}] and said \"{nuget.Status}\"");
+        Assert.True(nuget.Status.StartsWith("private did not answer: ", StringComparison.Ordinal) && nuget.ListSays == "No feed answered the search",
+            $"A search no feed answered said \"{nuget.Status}\" over a list saying \"{nuget.ListSays}\", as if the feed were invalid or had no such package");
         Assert.True(feed.Requests.Any(r => r.Path == "/v3/index.json" && r.Authorized), "The private feed's own service index was not read with its credentials");
         Assert.True(elsewhere.Requests.Count > 0 && elsewhere.Requests.All(r => r.Authorization is null),
             $"The other host was sent [{string.Join(", ", elsewhere.Requests.Select(r => r.Authorization ?? "nothing"))}] for the private feed's search");

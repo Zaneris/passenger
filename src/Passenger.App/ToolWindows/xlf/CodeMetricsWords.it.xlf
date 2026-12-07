@@ -69,7 +69,7 @@
       </trans-unit>
       <trans-unit id="InheritanceDepthTip">
         <source>The longest chain of base classes. A deeper chain means more levels of inherited behavior to consider when making a change.</source>
-        <target state="translated" state-qualifier="leveraged-mt">La catena più lunga di classi base. Una catena più profonda indica più livelli di comportamento ereditato da considerare quando si apporta una modifica.</target>
+        <target state="translated" state-qualifier="leveraged-mt">La catena più lunga di classi base. Una catena più profonda indica più livelli di comportamento ereditato da considerare quando apporti una modifica.</target>
         <note>The tip of the Code Metrics window's Inheritance depth column, saying what it measures.</note>
       </trans-unit>
       <trans-unit id="ClassCouplingTip">
@@ -79,7 +79,7 @@
       </trans-unit>
       <trans-unit id="SourceLinesTip">
         <source>Roslyn's count of source lines in declarations, including comments and blank lines within them. Use Physical total to see the full line count of the included source files.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Il conteggio di Roslyn delle righe di codice sorgente nelle dichiarazioni, inclusi i commenti e le righe vuote al loro interno. Usare Totale fisico per il conteggio completo delle righe dei file sorgente inclusi.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Il conteggio di Roslyn delle righe di codice sorgente nelle dichiarazioni, inclusi i commenti e le righe vuote al loro interno. Usa Totale fisico per il conteggio completo delle righe dei file sorgente inclusi.</target>
         <note>The tip of the Code Metrics window's Source lines column, saying what it measures; the Physical total it names is that column's title.</note>
       </trans-unit>
       <trans-unit id="ExecutableLinesTip">
@@ -116,11 +116,6 @@
         <source>Filter metrics</source>
         <target state="translated" state-qualifier="leveraged-mt">Filtra metriche</target>
         <note>The name of the Code Metrics window's search field, which narrows its rows to those whose name holds the words.</note>
-      </trans-unit>
-      <trans-unit id="NothingFits">
-        <source>No project, namespace, type or member measured fits the filter</source>
-        <target state="translated" state-qualifier="leveraged-mt">Nessun progetto, spazio dei nomi, tipo o membro misurato corrisponde al filtro</target>
-        <note>The Code Metrics window where its filter leaves no row.</note>
       </trans-unit>
       <trans-unit id="NoProjects">
         <source>No C# project was found to measure</source>

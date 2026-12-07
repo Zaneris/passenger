@@ -1,3 +1,4 @@
+using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Languages.Aspire;
 using Passenger.Lsp;
@@ -128,27 +129,19 @@ public sealed partial class CSharpDocument
 
     /// <summary>A service's Aspire warnings, by its C# AppHost's graph or the one its AppHost of another language gives it
     /// (<see cref="CSharpService.AspireGraphOf"/>): the references its AppHost lacks, said with the call that gives one in the
-    /// AppHost's language, and the connection strings it reads by a name no resource has.</summary>
+    /// AppHost's language, and the connection strings it reads by a name no resource has and nothing it runs with gives.</summary>
     private async Task<IReadOnlyList<Diagnostic>> AspireDiagnosticsAsync(LspDocument lsp, CancellationToken cancel)
     {
         try
         {
             AspireGivenGraph? given = service.AspireGraphOf is { } graphOf ? await graphOf(document.Path) : null;
             AspireHelp help = await lsp.ExtensionAsync<AspireHelp>(Handlers.AspireCodeHelp, new AspireHelpRequest(null, Given: given), cancel);
-            string call = given is not null && AppHostScripts.LanguageOf(given.AppHost) is { } language
-                ? AppHostScripts.ReferenceCall(language) : "WithReference";
-            // The service's own settings may give a name no resource has, in the environment an AppHost runs its services in.
-            AspireUnknownConnection[] unknown = help.Unknown is { Count: > 0 } named
-                ? await BackgroundWork.Run(() => named.Where(u => BackingService.Configured(Path.GetDirectoryName(u.Project)!, u.Name, "Development") is null).ToArray())
-                : [];
-            return [.. unknown.Select(Unknown), .. help.Missing.Select(m => new Diagnostic
-            {
-                Range = new LspRange(new LspPosition(m.Start.Line, m.Start.Character), new LspPosition(m.End.Line, m.End.Character)),
-                Severity = DiagnosticSeverity.Warning,
-                Source = AspireDiagnosticSource,
-                Message = $"AppHost resource '{m.Service}' does not reference '{m.Resource}'. Add {call}({m.Resource}) to '{m.Service}'.",
-                Data = DataOf(new AspireReferenceMark(m.Service, m.Resource, given?.AppHost)),
-            })];
+            Words call = Words.Verbatim(AppHostScripts.ReferenceCallOf(given?.AppHost));
+            AspireUnknownConnection[] unknown = help.Unknown is { Count: > 0 } named ? await UngivenAsync(named) : [];
+            return [.. unknown.Select(Unknown), .. help.Missing.Select(m => Own(AspireDiagnosticSource,
+                AssistWords.AppHostLacksReference(service: Words.Verbatim(m.Service), resource: Words.Verbatim(m.Resource), call: call),
+                new LspRange(new LspPosition(m.Start.Line, m.Start.Character), new LspPosition(m.End.Line, m.End.Character)),
+                new AspireReferenceMark(m.Service, m.Resource, given?.AppHost)))];
         }
         catch (LanguageServerFailed)
         {
@@ -156,9 +149,25 @@ public sealed partial class CSharpDocument
         }
     }
 
-    /// <summary>The warning of a connection string a service reads by a name no resource of its AppHost has and its
-    /// settings do not give, with the declared names near it, which its fix changes it to
-    /// (<see cref="Spelling.Near"/>).</summary>
+    /// <summary>The connection strings read by a name no resource has that nothing the programs running the file's code run
+    /// with gives either, read as its warnings of configuration keys read what gives one (<see cref="ConfiguredCode.Given"/>):
+    /// their settings files, launch profiles, user secrets, compose files and AppHosts, the files open as they stand.</summary>
+    private async Task<AspireUnknownConnection[]> UngivenAsync(IReadOnlyList<AspireUnknownConnection> named)
+    {
+        if (service.ConfiguredCodeOf?.Invoke(document.Path) is not { } code)
+        {
+            return [.. named];
+        }
+        Func<string, string?> text = service.OpenTexts().Text;
+        return await BackgroundWork.Run(() =>
+        {
+            GivenKey[] given = [.. code.Given(text).Select(g => g.Given)];
+            return named.Where(u => !ConfigurationFiles.Gives(given, $"ConnectionStrings:{u.Name}", section: false)).ToArray();
+        });
+    }
+
+    /// <summary>The warning of a connection string a service reads by a name no resource of its AppHost has and nothing it
+    /// runs with gives, with the declared names near it, which its fix changes it to (<see cref="Spelling.Near"/>).</summary>
     private static Diagnostic Unknown(AspireUnknownConnection read)
     {
         IReadOnlyList<string> near = Spelling.Near(read.Name, read.Declared);

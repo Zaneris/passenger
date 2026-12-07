@@ -21,6 +21,7 @@ public static class Handlers
     public const string InterfacesLacking = "Passenger.Roslyn.Extension.InterfacesLacking";
     public const string DocumentTexts = "Passenger.Roslyn.Extension.DocumentTexts";
     public const string DocumentsWritten = "Passenger.Roslyn.Extension.DocumentsWritten";
+    public const string MadeEdits = "Passenger.Roslyn.Extension.MadeEdits";
     public const string ReferencesRead = "Passenger.Roslyn.Extension.ReferencesRead";
     public const string ReferencedFiles = "Passenger.Roslyn.Extension.ReferencedFiles";
     public const string GeneratorsRun = "Passenger.Roslyn.Extension.GeneratorsRun";
@@ -100,7 +101,7 @@ public static class Handlers
     public static readonly IReadOnlyList<string> All =
     [
         DescribeSignature, ChangeSignature, DescribeInterface, ExtractInterface, DescribeType, MoveTypeToFile, MoveTypeToNamespace,
-        DescribeHierarchy, PullMembersUp, PushMembersDown, InterfacesLacking, DocumentTexts, DocumentsWritten, ReferencesRead, ReferencedFiles, GeneratorsRun, AspireProjectDeclaration, AspireCodeHelp, AspireReferenceFix, AspireRunResources,
+        DescribeHierarchy, PullMembersUp, PushMembersDown, InterfacesLacking, DocumentTexts, DocumentsWritten, MadeEdits, ReferencesRead, ReferencedFiles, GeneratorsRun, AspireProjectDeclaration, AspireCodeHelp, AspireReferenceFix, AspireRunResources,
         AspireRename, AspireParameters, AspireNames, AspireRenameReads, ConnectionReads, WebRoutes, RouteBody, LocalizedReads, SymbolsNamed, SymbolAt, LibrarySymbolAt, LibraryDeclaredHere, LibraryUsages, LibraryHold, LibraryDeclaration, ParameterAliases, SymbolContainers, WrittenPlaces,
         ComponentClass, GeneratedTexts, GeneratedNamed, GeneratedListed, PartialHalf, GeneratedParts, GeneratedDocuments, JsInteropCalls, GodotCode, GodotNames, GodotPaths, GodotKindStrings, GodotNameStrings, GodotFix, ToolkitRenames, GeneratedMembers,
         MauiExpressionCompletion, MauiExpressionSymbol, MauiXamlChecks, MauiExpressionUses, MauiExpressionHover, XamlCodeCompletion, XamlCodeSymbol, XamlCodeChecks, XamlCodeHover, XamlCodeUses,
@@ -230,6 +231,23 @@ public sealed record TextHeld(
     [property: JsonPropertyName("path")] string Path,
     [property: JsonPropertyName("hash")] string? Hash);
 
+/// <summary>A server's edits of documents a file of no disk's names (<paramref name="Documents"/>, by the URIs the edit names
+/// them by), asked to be taken to the files of the projects' own that source generators made those documents from.</summary>
+public sealed record MadeEditsAsked([property: JsonPropertyName("documents")] IReadOnlyList<MadeDocumentEdits> Documents);
+
+/// <summary>One document's edits, in its text as the server holds it.</summary>
+public sealed record MadeDocumentEdits(
+    [property: JsonPropertyName("uri")] string Uri,
+    [property: JsonPropertyName("edits")] IReadOnlyList<Edit> Edits);
+
+/// <summary>The edits taken to the files the generators' code is made from (<paramref name="Files"/>, by their paths), the
+/// URIs of the documents asked of that are generators' (<paramref name="Taken"/>), and why the edits cannot be made where one
+/// cannot be placed in such a file (<paramref name="Problem"/>, then no files).</summary>
+public sealed record MadeEditsPlaced(
+    [property: JsonPropertyName("files")] IReadOnlyList<FileChange> Files,
+    [property: JsonPropertyName("taken")] IReadOnlyList<string> Taken,
+    [property: JsonPropertyName("problem")] Wording? Problem);
+
 /// <summary>The solution's documents written on disk at or after a time, or gone from it since, asked for, and of the files
 /// whose change on disk the server is told of (<paramref name="Changed"/>), those that are documents: what the server worked
 /// out a moment after may be from those files as they were, until it reads them again or loads their projects again
@@ -300,14 +318,16 @@ public sealed record LibraryFileGiven(
 /// <summary>Whether the server holds a file of a library's code given it (<see cref="Handlers.LibraryHold"/>).</summary>
 public sealed record LibraryFileHeld([property: JsonPropertyName("held")] bool Held);
 
-/// <summary>A library's type, or a member of it, that a XAML file names, whose declaration is asked for in the compilation of
-/// the project holding the file (<see cref="Handlers.LibraryDeclaration"/>): the type by its metadata name (a nested type's after a
-/// <c>+</c>), a member by its name and kind, as a documentation id's letter (P, F, M or E).</summary>
+/// <summary>A library's type, or a member of it, that a file names (a XAML file, or the compiled code of a C# file), whose
+/// declaration is asked for in the compilation of the project holding the file (<see cref="Handlers.LibraryDeclaration"/>):
+/// the type by its metadata name (a nested type's after a <c>+</c>), a member by its name and kind, as a documentation id's
+/// letter (P, F, M or E), and by its documentation id where the file names one overload of several.</summary>
 public sealed record LibraryAsked(
     [property: JsonPropertyName("path")] string Path,
     [property: JsonPropertyName("type")] string Type,
     [property: JsonPropertyName("member")] string? Member,
-    [property: JsonPropertyName("kind")] string? Kind);
+    [property: JsonPropertyName("kind")] string? Kind,
+    [property: JsonPropertyName("id")] string? Id = null);
 
 /// <summary>Where a library's symbol is declared, as Go to Declaration finds it in C# (<see cref="Handlers.LibraryDeclaration"/>)
 /// or in the library's code asked from (<see cref="Handlers.LibraryDeclaredHere"/>), or where the solution uses it

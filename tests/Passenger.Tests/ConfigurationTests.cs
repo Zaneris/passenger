@@ -300,10 +300,11 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
     /// <summary>The open file's markers, as a wait that gave up says them.</summary>
     private static string Marked(MainWindow window) => string.Join(" | ", window.EditorArea.Active?.Markers.Select(m => m.Message) ?? []);
 
-    /// <summary>A library's read is checked against what runs it, Admin and Shop, which reference it, never the library's own
-    /// folder: a key Shop's appsettings.json gives is not warned of, one neither gives is, naming both. The given key's card
-    /// and Go to Declaration go to Shop's appsettings.json, which completes the library's keys; the missing key's fixes offer
-    /// each program's appsettings.json, and Shop's sets it there, after which the warning goes.</summary>
+    /// <summary>A library's read is checked against what runs it, Admin and Shop, never its own folder, each in the
+    /// environment a run of it runs in: a key Shop's appsettings.json gives is not warned of, one neither gives is, naming
+    /// both, Admin's appsettings.Development.json giving nothing as nothing runs Admin in Development. The given key's card
+    /// and Go to Declaration go to Shop's appsettings.json, which completes the library's keys; the missing key's fixes
+    /// offer each program's appsettings.json, and Shop's sets it there, after which the warning goes.</summary>
     private void A_library_s_read_is_checked_against_the_programs_that_reference_it()
     {
         string settings = project.PathOf("Shop/appsettings.json");
@@ -311,7 +312,8 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
         try
         {
             Ui.WaitFor(() => Missing(window, "Admin or Shop").SetEquals(["Catalog:Sale"]),
-                () => $"Catalog:Sale, which neither program gives, and only it, to be warned of, naming both: {Marked(window)}");
+                () => $"Catalog:Sale, which neither program gives in the environment it runs in (Admin's appsettings.Development.json aside, as nothing runs Admin in Development), "
+                    + $"and only it, to be warned of, naming both: {Marked(window)}");
             string card = Hover(window, "Catalog:Title\"");
             Assert.True(card.Contains("Shop's appsettings.json = Spring", StringComparison.Ordinal), $"Catalog:Title's card: {card}");
 
@@ -593,6 +595,8 @@ public sealed class ConfigurationTests : IClassFixture<ConfigurationTests.Projec
                 """);
             TestFolders.Write(Folder, "Admin/Admin.csproj", TestProjects.Console().With(Catalog));
             TestFolders.Write(Folder, "Admin/Program.cs", "System.Console.WriteLine(\"admin\");\n");
+            // Admin, which no launch profile runs, runs in Production, the host's own default, so this gives it nothing.
+            TestFolders.Write(Folder, "Admin/appsettings.Development.json", "{\n  \"Catalog\": {\n    \"Sale\": \"Winter\"\n  }\n}\n");
             // A library no program references.
             TestFolders.Write(Folder, "Tools/Tools.csproj", TestProjects.Library("<Nullable>enable</Nullable>").With(Configured));
             TestFolders.Write(Folder, "Tools/ToolSettings.cs", """

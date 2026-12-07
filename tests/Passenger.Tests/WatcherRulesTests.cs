@@ -1,6 +1,3 @@
-using System.Text.RegularExpressions;
-using Passenger.Tests.Debugging.Helpers;
-
 namespace Passenger.Tests;
 
 /// <summary>A folder's tree is watched and walked only through Passenger's homes for each: what another program changes on
@@ -21,8 +18,8 @@ public sealed class WatcherRulesTests
     /// dropped stays unseen. Read from the code as written, comments passed over.</summary>
     private static void No_FileSystemWatcher_is_named_outside_WatchedFile_and_WatchedTree()
     {
-        List<string> found = [.. Named("FileSystemWatcher", ["src/Passenger.App/Workspace/WatchedFile.cs", "src/Passenger.App/Workspace/WatchedTree.cs", "src/Passenger.App/Workspace/SharedWatch.cs"]),
-            .. Named("SharedWatch", ["src/Passenger.App/Workspace/WatchedTree.cs", "src/Passenger.App/Workspace/SharedWatch.cs"])];
+        List<string> found = [.. SourceFiles.Lines(@"\bFileSystemWatcher\b", homes: ["src/Passenger.App/Workspace/WatchedFile.cs", "src/Passenger.App/Workspace/WatchedTree.cs", "src/Passenger.App/Workspace/SharedWatch.cs"]),
+            .. SourceFiles.Lines(@"\bSharedWatch\b", homes: ["src/Passenger.App/Workspace/WatchedTree.cs", "src/Passenger.App/Workspace/SharedWatch.cs"])];
         Assert.True(found.Count == 0, "A system's watch used outside WatchedFile and WatchedTree hears no change it lost, as the system may drop one without "
             + $"a word, and is never looked at again as a window comes in front: watch a file alone through WatchedFile, a folder through WatchedTree:\n{string.Join('\n', found)}");
     }
@@ -32,33 +29,9 @@ public sealed class WatcherRulesTests
     /// directory service whether the person is in its group. Read from the code as written, comments passed over.</summary>
     private static void No_link_is_told_apart_by_its_attributes_outside_FileLinks()
     {
-        List<string> found = Named("ReparsePoint", ["src/Passenger.Core/FileLinks.cs"]);
+        List<string> found = SourceFiles.Lines(@"\bReparsePoint\b", homes: ["src/Passenger.Core/FileLinks.cs"]);
         Assert.True(found.Count == 0, "A link told apart by its attributes, where the system has no reparse points, reads whether each file is read-only "
             + "too, which may ask the directory service of every file another user owns, so a walk of .NET's root-owned packs takes seconds: tell "
             + $"links apart through FileLinks.Is:\n{string.Join('\n', found)}");
-    }
-
-    /// <summary>Each line of src's C# outside <paramref name="homes"/> naming <paramref name="name"/>, comments passed over.</summary>
-    private static List<string> Named(string name, string[] homes)
-    {
-        string root = Debuggees.Root;
-        List<string> found = [];
-        foreach (string file in Directory.EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
-        {
-            string relative = Path.GetRelativePath(root, file).Replace('\\', '/');
-            if (homes.Contains(relative) || relative.Contains("/obj/", StringComparison.Ordinal) || relative.Contains("/bin/", StringComparison.Ordinal))
-            {
-                continue;
-            }
-            string[] lines = File.ReadAllLines(file);
-            for (int line = 0; line < lines.Length; line++)
-            {
-                if (!lines[line].TrimStart().StartsWith("//", StringComparison.Ordinal) && Regex.IsMatch(lines[line], $@"\b{name}\b"))
-                {
-                    found.Add($"{relative}:{line + 1}: {lines[line].Trim()}");
-                }
-            }
-        }
-        return found;
     }
 }

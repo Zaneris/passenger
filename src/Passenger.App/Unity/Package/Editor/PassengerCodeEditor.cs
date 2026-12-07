@@ -61,7 +61,7 @@ namespace Passenger.Unity
 
         public void OnGUI()
         {
-            EditorGUILayout.LabelField(PassengerLink.Linked ? "Linked to the Passenger window open on this project" : "No Passenger window open on this project is linked",
+            EditorGUILayout.LabelField(PassengerLink.Linked ? "Connected to the Passenger window open on this project" : "No Passenger window open on this project is connected",
                 EditorStyles.miniLabel);
             if (GUILayout.Button("Regenerate project files", GUILayout.Width(252)))
             {

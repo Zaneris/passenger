@@ -8,9 +8,9 @@
         <note>A container's action refused: no container is chosen.</note>
       </trans-unit>
       <trans-unit id="Cannot">
-        <source>{name} cannot {action}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Não é possível executar {action} em {name}</target>
-        <note>A container's action refused for what is chosen; {action} is the container engine's command (start, stop, restart, pause, remove, pull).</note>
+        <source>{action, select, start {{name} cannot start} stop {{name} cannot stop} restart {{name} cannot restart} pause {{name} cannot pause} remove {{name} cannot be removed} pull {{name} cannot be pulled} other {{name} cannot do that}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{action, select, start {Não é possível iniciar {name}} stop {Não é possível parar {name}} restart {Não é possível reiniciar {name}} pause {Não é possível pausar {name}} remove {Não é possível remover {name}} pull {Não é possível efetuar pull de {name}} other {Não é possível fazer isso com {name}}}</target>
+        <note>A container's action refused for what is chosen; {name} is the container, service or project; {action} chooses the action, never shown.</note>
       </trans-unit>
       <trans-unit id="NoServiceChosen">
         <source>No Compose service is chosen in the Containers window</source>
@@ -268,9 +268,9 @@
         <note>Pull refused for an image with no name.</note>
       </trans-unit>
       <trans-unit id="KindCannot">
-        <source>A {kind} cannot {action}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Não é possível executar {action} em um elemento do tipo {kind}</target>
-        <note>A container action refused for what is chosen; {kind} is the engine's (image, volume, network), {action} the engine's command (start, stop, pause).</note>
+        <source>{kind, select, image {An image} volume {A volume} network {A network} other {It}} {action, select, start {cannot start} stop {cannot stop} restart {cannot restart} pause {cannot pause} remove {cannot be removed} pull {cannot be pulled} other {cannot do that}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{action, select, start {Não é possível iniciar} stop {Não é possível parar} restart {Não é possível reiniciar} pause {Não é possível pausar} remove {Não é possível remover} pull {Não é possível efetuar pull em} other {Não é possível fazer isso com}} {kind, select, image {uma imagem} volume {um volume} network {uma rede} other {este elemento}}</target>
+        <note>A container action refused for what is chosen in the Containers window; {kind} chooses what it is (an image, a volume, a network) and {action} the action, neither shown.</note>
       </trans-unit>
       <trans-unit id="Doing">
         <source>{action, select, start {Starting {name}…} stop {Stopping {name}…} restart {Restarting {name}…} pause {Pausing {name}…} unpause {Unpausing {name}…} remove {Removing {name}…} pull {Pulling {name}…} other {{action} {name}…}}</source>

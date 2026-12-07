@@ -81,6 +81,12 @@ public sealed class GitView : DockPanel
 
     public event EventHandler<CommitInfo>? InteractiveRebaseRequested;
 
+    /// <summary>A commit any tab's log makes again on the head.</summary>
+    public event EventHandler<CommitInfo>? CherryPickRequested;
+
+    /// <summary>A commit any tab's log undoes by a new one.</summary>
+    public event EventHandler<CommitInfo>? RevertRequested;
+
     /// <summary>A tag to make at a commit of a log.</summary>
     public event EventHandler<CommitInfo>? NewTagRequested;
 
@@ -219,6 +225,8 @@ public sealed class GitView : DockPanel
         view.CheckoutRequested += (_, commit) => CheckoutRequested?.Invoke(this, commit);
         view.ResetRequested += (_, reset) => ResetRequested?.Invoke(this, reset);
         view.InteractiveRebaseRequested += (_, commit) => InteractiveRebaseRequested?.Invoke(this, commit);
+        view.CherryPickRequested += (_, commit) => CherryPickRequested?.Invoke(this, commit);
+        view.RevertRequested += (_, commit) => RevertRequested?.Invoke(this, commit);
         view.NewTagRequested += (_, commit) => NewTagRequested?.Invoke(this, commit);
         return view;
     }

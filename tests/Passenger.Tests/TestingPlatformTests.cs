@@ -435,6 +435,14 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
         Ui.WaitFor(() => !window.Tests.IsBusy, () => $"the person's second run: {window.BottomPanel.Tests.Status}", TimeSpan.FromSeconds(300));
         Assert.Null(window.Questions.Showing(Declared.ContinuousTesting));
 
+        // The person's build is waited for too, said as the clause the toggle's sentence goes on with, as the run's is.
+        Task<Passenger.App.Run.BuildOutcome> building = window.BuildAsync();
+        Ui.PumpUntil(() => window.IsBuilding, "the person's build begun");
+        Assert.Equal("Continuous testing waits: a build is running", ActionTips.Of(toggle));
+        Assert.True(Ui.Await(building, "the person's build", TimeSpan.FromSeconds(300)).Succeeded, "The person's build of the suite failed");
+        window.ShowToolWindow(ToolWindowIds.Tests);
+        Ui.Settle();
+
         // Turned off by its toggle, a save runs nothing, and what it built for the folder is gone.
         Ui.Click(toggle);
         Assert.True(!window.Continuous.IsOn && toggle.IsChecked == false && ActionTips.Of(toggle) == "Continuous Testing",

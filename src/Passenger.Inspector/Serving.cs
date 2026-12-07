@@ -132,6 +132,42 @@ internal static class Serving
         ? string.Create(CultureInfo.InvariantCulture, $"{element} is outside its window, which is {width:0} by {height:0}")
         : string.Create(CultureInfo.InvariantCulture, $"That part is outside the window, which is {width:0} by {height:0}"));
 
+    /// <summary>The refusal of what is asked of an element no window holds, as a sentence names it (<see cref="Words.Called"/>).</summary>
+    public static Refusal NoWindow(string called) => new($"{called} is in no window");
+
+    /// <summary>The longer side of a picture's part, in pixels, at no scale asked for.</summary>
+    private const int LongestPicture = 1600;
+
+    /// <summary>The pixels a window may take as it is drawn whole, before its picture's crop.</summary>
+    private const double MostPicturePixels = 25_000_000;
+
+    /// <summary>What a picture of a window keeps, in every framework: the part asked for, else the element's box
+    /// (<paramref name="element"/>, <paramref name="called"/> as a sentence names it), within the window's client area of
+    /// <paramref name="width"/> by <paramref name="height"/> units, refused where nothing of it is; and the scale it is drawn
+    /// at, the one asked, else the window's <paramref name="scaling"/> but less where the part's longer side would pass 1600
+    /// pixels, lowered where the whole window would pass 25 million, and kept from 0.05 to 8.</summary>
+    public static (Box Area, double Scale) PictureOf(Request request, Box? element, string called, double width, double height, double scaling)
+    {
+        Box window = new(0, 0, width, height);
+        if (Overlap(request.Area ?? element ?? window, window) is not { Width: >= 1, Height: >= 1 } area)
+        {
+            throw OutsideWindow(request.Area is null ? called : null, width, height);
+        }
+        double scale = request.Scale ?? Math.Min(scaling, LongestPicture / Math.Max(area.Width, area.Height));
+        return (area, Math.Clamp(Math.Min(scale, Math.Sqrt(MostPicturePixels / Math.Max(1, width * height))), 0.05, 8));
+    }
+
+    /// <summary>A picture's part (<see cref="PictureOf"/>) in the pixels of its window drawn whole at <paramref name="scale"/>,
+    /// <paramref name="drawnWidth"/> by <paramref name="drawnHeight"/>: every pixel the part touches, within the drawing.</summary>
+    public static PicturePart PartOf(Box area, double scale, int drawnWidth, int drawnHeight)
+    {
+        int x = Math.Clamp((int)Math.Floor(area.X * scale), 0, drawnWidth - 1);
+        int y = Math.Clamp((int)Math.Floor(area.Y * scale), 0, drawnHeight - 1);
+        int right = Math.Clamp((int)Math.Ceiling((area.X + area.Width) * scale), x + 1, drawnWidth);
+        int bottom = Math.Clamp((int)Math.Ceiling((area.Y + area.Height) * scale), y + 1, drawnHeight);
+        return new PicturePart(x, y, right - x, bottom - y, scale);
+    }
+
     /// <summary>The modifiers held, Primary as the system's command key (<see cref="HeldModifiers.Held"/>), in a framework's
     /// own flags for Control, Shift, Alt and Meta.</summary>
     public static TFlags Held<TFlags>(IReadOnlyList<Modifier>? modifiers, TFlags control, TFlags shift, TFlags alt, TFlags meta) where TFlags : struct, Enum
@@ -156,6 +192,14 @@ internal static class Serving
         Enum.TryParse(chord.Key, ignoreCase: true, out TKey key) && !int.TryParse(chord.Key, out _) && !EqualityComparer<TKey>.Default.Equals(key, none)
             ? key
             : throw new Refusal($"No key '{chord.Key}'");
+}
+
+/// <summary>A picture's part in the pixels of its window drawn whole at its scale, from its top left
+/// (<see cref="Serving.PartOf"/>).</summary>
+internal readonly record struct PicturePart(int X, int Y, int Width, int Height, double Scale)
+{
+    /// <summary>The part as a picture's answer names it, in the window's units.</summary>
+    public Box Area => new(X / Scale, Y / Scale, Width / Scale, Height / Scale);
 }
 
 /// <summary>The inspector's work on the app's UI thread that is the same in either framework: each request's answer, by
@@ -405,7 +449,7 @@ internal abstract class Driving<T, TTop> where T : class where TTop : class, T
     /// <summary>An element as an agent's answer names it (<see cref="Words.Named"/>).</summary>
     protected abstract string Named(T element);
 
-    protected Refusal NoWindow(T element) => new($"{Called(element)} is in no window");
+    protected Refusal NoWindow(T element) => Serving.NoWindow(Called(element));
 
     /// <summary>Where the pointer acts: the point asked for in the window, or an element's centre (of the part of it its
     /// window and clipping ancestors show), or a point in the element from its top left. An element hidden, disabled, out

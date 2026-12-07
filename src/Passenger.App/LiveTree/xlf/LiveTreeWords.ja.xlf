@@ -317,6 +317,11 @@
         <target state="translated" state-qualifier="leveraged-mt">[値の変更時に中断] は Avalonia または WPF アプリのプロパティを監視します</target>
         <note>The Live Visual Tree window: why Break When Value Changes is greyed for a Godot game, or a .NET MAUI, WinUI or Windows Forms app.</note>
       </trans-unit>
+      <trans-unit id="SelectElementNotWinUI">
+        <source>Select Element is not available for a WinUI app: choose its elements in the tree</source>
+        <target state="translated" state-qualifier="leveraged-mt">WinUI アプリでは要素の選択を使えません: その要素はツリーで選んでください</target>
+        <note>The Live Visual Tree window: why Select Element is greyed for a WinUI app, whose windows nothing is drawn over.</note>
+      </trans-unit>
       <trans-unit id="BreakNeedsDebugger">
         <source>Break When Value Changes needs the app debugged</source>
         <target state="translated" state-qualifier="leveraged-mt">[値の変更時に中断] にはアプリのデバッグが必要です</target>
@@ -353,8 +358,8 @@
         <note>The Live Visual Tree window: the details pane of a game engine's scene (a Godot game's, a Unity Editor's Play mode) while no node is chosen.</note>
       </trans-unit>
       <trans-unit id="NothingShown">
-        <source>Debug an Avalonia, WPF or WinUI app to see its windows and controls here, or run a Godot game to see its nodes.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Avalonia、WPF、WinUI アプリをデバッグするとそのウィンドウとコントロールが、Godot ゲームを実行するとそのノードがここに表示されます。</target>
+        <source>Debug an Avalonia, WPF, WinUI, .NET MAUI or Windows Forms app to see its windows and controls here, or run a Godot game or play the Unity Editor connected here to see its scene.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Avalonia、WPF、WinUI、.NET MAUI、Windows Forms アプリをデバッグするとそのウィンドウとコントロールが、Godot ゲームを実行するか、ここに接続された Unity Editor で再生するとそのシーンがここに表示されます。</target>
         <note>The Live Visual Tree window: what it says while it follows no app.</note>
       </trans-unit>
       <trans-unit id="WaitingForMonitors">
@@ -388,8 +393,8 @@
         <note>The Live Visual Tree window: why a game's loop cannot be paused or stepped.</note>
       </trans-unit>
       <trans-unit id="NoGameRunning">
-        <source>No game is running: Run or Debug a Godot game, or play the Unity Editor linked here, to pause its loop</source>
-        <target state="translated" state-qualifier="leveraged-mt">実行中のゲームはありません: ループを一時停止するには、Godot ゲームを実行またはデバッグするか、ここにリンクされた Unity Editor で再生してください</target>
+        <source>No game is running: Run or Debug a Godot game, or play the Unity Editor connected here, to pause its loop</source>
+        <target state="translated" state-qualifier="leveraged-mt">実行中のゲームはありません: ループを一時停止するには、Godot ゲームを実行またはデバッグするか、ここに接続された Unity Editor で再生してください</target>
         <note>The Live Visual Tree window: why Pause Game Loop is greyed.</note>
       </trans-unit>
       <trans-unit id="PausingLoop">
@@ -458,8 +463,8 @@
         <note>The Live Visual Tree window: the note over the tree while the app is paused in the debugger.</note>
       </trans-unit>
       <trans-unit id="NothingDebugged">
-        <source>No Avalonia, WPF or WinUI app is being debugged, nor a Godot game running</source>
-        <target state="translated" state-qualifier="leveraged-mt">デバッグ中の Avalonia、WPF、WinUI アプリも、実行中の Godot ゲームもありません</target>
+        <source>No Avalonia, WPF, WinUI, .NET MAUI or Windows Forms app is being debugged, nor a Godot game or the Unity Editor's Play mode running</source>
+        <target state="translated" state-qualifier="leveraged-mt">デバッグ中の Avalonia、WPF、WinUI、.NET MAUI、Windows Forms アプリも、実行中の Godot ゲームや Unity Editor の再生モードもありません</target>
         <note>The Live Visual Tree window: why it cannot ask an app.</note>
       </trans-unit>
       <trans-unit id="NoWindowsYet">

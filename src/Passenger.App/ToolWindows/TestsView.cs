@@ -303,7 +303,7 @@ public sealed class TestsView : DockPanel
         // A frame's file found or gone on the disk makes it the person's code or none of it.
         Links.Changed += (_, _) => UiThread.Post(ShowStack);
         details.FoldsToggled += (_, regions) => openRuns = [.. regions.Where(r => !r.Folded).Select(r => detailsText.Snapshot.GetLineFromOffset(r.Start))];
-        details.IsVisible = !noDetails.IsVisible;
+        details.IsVisible = detailsText.Snapshot.Length > 0;
         detailsPane.Children.Insert(0, details);
         ShowStack();
         return details;
@@ -466,7 +466,7 @@ public sealed class TestsView : DockPanel
 
     /// <summary>What the details say while they show nothing: that a test is to be chosen, that the one chosen has not run
     /// yet or is running, or that no test under the group chosen has run or failed; nothing while there are no tests,
-    /// which the tree says itself.</summary>
+    /// which the tree says itself. The editor shows only text, never an empty page with its caret's line.</summary>
     private void SayWhyNoDetails() => SayWhyNoDetails(detailsText.Snapshot.Length == 0);
 
     private void SayWhyNoDetails(bool empty)
@@ -480,7 +480,7 @@ public sealed class TestsView : DockPanel
         noDetails.IsVisible = why is not null;
         if (details is not null)
         {
-            details.IsVisible = why is null;
+            details.IsVisible = !empty;
         }
     }
 

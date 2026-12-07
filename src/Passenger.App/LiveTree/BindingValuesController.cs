@@ -19,9 +19,6 @@ namespace Passenger.App.LiveTree;
 /// choice, for the lines shown. A UI-thread object.</summary>
 public sealed class BindingValuesController
 {
-    /// <summary>The longest value shown after a line.</summary>
-    private const int Longest = 60;
-
     private readonly EditorArea editors;
     private readonly LiveTreeController tree;
     private readonly Debounce soon;
@@ -456,12 +453,12 @@ public sealed class BindingValuesController
             }
             if (bound.Failure is { } failure)
             {
-                Words failed = bound.FailedAt is { } step ? LiveTreeWords.BindingFailedAtAfterLine(label, step, Cut(failure)) : LiveTreeWords.BindingFailedAfterLine(label, Cut(failure));
+                Words failed = bound.FailedAt is { } step ? LiveTreeWords.BindingFailedAtAfterLine(label, step, InlineValues.Cut(failure)) : LiveTreeWords.BindingFailedAfterLine(label, InlineValues.Cut(failure));
                 shown.Add(new LineAnnotation(binding.EndLine, failed, LineAnnotationLook.Error));
             }
             else if (bound.Value is { } value)
             {
-                Words said = bound.Unbound == true ? LiveTreeWords.ValueSetSince(label, Cut(value.Text)) : Words.Verbatim($"{label}: {Cut(value.Text)}");
+                Words said = bound.Unbound == true ? LiveTreeWords.ValueSetSince(label, InlineValues.Cut(value.Text)) : Words.Verbatim(InlineValues.Said(label, value.Text));
                 shown.Add(new LineAnnotation(binding.EndLine, said, LineAnnotationLook.Muted));
             }
         }
@@ -513,6 +510,4 @@ public sealed class BindingValuesController
 
     /// <summary>A property as its attribute names it, an XML prefix left off: Text, Grid.Row.</summary>
     private static string Label(string property) => property[(property.LastIndexOf(':') + 1)..];
-
-    private static string Cut(string value) => TextCuts.To(value, Longest);
 }

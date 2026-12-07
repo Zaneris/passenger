@@ -737,13 +737,13 @@ public sealed class BreakpointsWindow : UserControl
         chosenPane.IsVisible = true;
         if (Chosen is { } breakpoint)
         {
-            title.Text = breakpoint.Location;
+            ShownWords.Set(title, TextBlock.TextProperty, breakpoint.Named);
             properties.Show(breakpoint, store);
             properties.IsVisible = true;
         }
         else
         {
-            title.Text = string.Empty;
+            ShownWords.Set(title, TextBlock.TextProperty, null);
             properties.IsVisible = false;
         }
         bool removable = Chosen is { } chosen && Removable(chosen);
@@ -872,12 +872,12 @@ public sealed class BreakpointsWindow : UserControl
         {
             IdeErrors.Observe(ShowCode(code, line));
         }
-        TextBlock place = new() { Text = breakpoint.Location, VerticalAlignment = VerticalAlignment.Center };
-        if (breakpoint is ExceptionBreakpoint { Type: { } type })
+        TextBlock place = new() { VerticalAlignment = VerticalAlignment.Center };
+        // An exception's type as C# writes it, its full name in its tip.
+        ShownWords.Set(place, TextBlock.TextProperty, breakpoint is ExceptionBreakpoint { Type: { } type } ? Words.Verbatim(TypeNames.Short(type)) : breakpoint.Named);
+        if (breakpoint is ExceptionBreakpoint { Type: { } full })
         {
-            // An exception's type as C# writes it, its full name in its tip.
-            place.Text = TypeNames.Short(type);
-            ShownWords.Set(place, ToolTip.TipProperty, Words.Verbatim(type));
+            ShownWords.Set(place, ToolTip.TipProperty, Words.Verbatim(full));
         }
         // Its code gives way first, then what it does, then its place, each cut at the row's edge.
         return new ListBoxItem

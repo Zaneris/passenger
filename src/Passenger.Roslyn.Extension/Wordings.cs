@@ -156,6 +156,12 @@ public static class Wordings
     public static Wording CallUnmatched(Wording method) =>
         Of($"a call of {method.English} whose arguments do not all match its parameters", nameof(CallUnmatched), Said("method", method));
 
+    public static Wording MadeUseLeft(Wording method) =>
+        Of($"a use of {method.English} in code made from this file, which Change Signature cannot change", nameof(MadeUseLeft), Said("method", method));
+
+    public static Wording RemovedParameterRead(string parameter, Wording method) =>
+        Of($"a use of the parameter '{parameter}', which the new signature of {method.English} removes", nameof(RemovedParameterRead), Text("parameter", parameter), Said("method", method));
+
     public static Wording GroupAs(Wording method, Wording made) => Of($"{method.English} as {made.English}", nameof(GroupAs), Said("method", method), Said("made", made));
 
     public static Wording GroupNoLongerFits(Wording group) => Of($"{group.English}, which the new signature no longer fits", nameof(GroupNoLongerFits), Said("group", group));
@@ -191,6 +197,12 @@ public static class Wordings
         Of($"{member} is not a public member of '{type}' an interface can have", nameof(NotAnInterfaceMember), Text("member", member), Text("type", type));
 
     public static Wording FileNotOnDisk => Of("The file is not on disk", nameof(FileNotOnDisk));
+
+    public static Wording MadeChangeUnplaced(string place) =>
+        Of($"it changes the code a source generator makes at {place}, which no file holds as that code writes it", nameof(MadeChangeUnplaced), Text("place", place));
+
+    public static Wording MovedUseLeft(string type) =>
+        Of($"a use of {type} in code made from this file, which Move to Namespace cannot change", nameof(MovedUseLeft), Text("type", type));
 
     public static Wording FileExists(string type, string fileName) =>
         Of($"Unable to move {type} because a file with the name '{fileName}' already exists", nameof(FileExists), Text("type", type), Text("fileName", fileName));
@@ -244,6 +256,8 @@ public static class Wordings
 
     /// <summary>Code that is in no type or member, as a use names what it is in.</summary>
     public static Wording SomeCode => Of("code", nameof(SomeCode));
+
+    public static Wording TopLevelStatements(string type) => Of($"{type} (top-level statements)", nameof(TopLevelStatements), Text("type", type));
 
     /// <summary>Uses one after the other, apart by semicolons.</summary>
     public static Wording Apart(IReadOnlyList<Wording> uses) =>

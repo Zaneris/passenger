@@ -320,6 +320,14 @@
     <value>An Avalonia or WPF file opens beside its preview and, while its app runs, the Live Visual Tree, an element chosen in any of them chosen in the others.</value>
     <comment>Settings row note: XamlWorkspace.</comment>
   </data>
+  <data name="OpenFormsInDesignerLabel" xml:space="preserve">
+    <value>Open forms in the designer</value>
+    <comment>Settings row label: OpenFormsInDesigner. A form is a Windows Forms form or user control; the designer is the Windows Forms designer.</comment>
+  </data>
+  <data name="OpenFormsInDesignerNote" xml:space="preserve">
+    <value>A Windows Forms form or user control opened from the {explorer}, {goToFile} or the system shows its design and the {toolbox}, its code a key away ({viewCode}). Opened at a place in its code (a declaration, a search result, a breakpoint), it shows its code. Off, a form opens as its code.</value>
+    <comment>Settings row note: OpenFormsInDesigner; {explorer} and {toolbox} are the tool windows' titles (Explorer, Toolbox), {goToFile} and {viewCode} the actions' (Go to File, View Code).</comment>
+  </data>
   <data name="SolutionWideAnalysisLabel" xml:space="preserve">
     <value>Solution-wide analysis</value>
     <comment>Settings row label: SolutionWideAnalysis.</comment>
@@ -1311,6 +1319,10 @@
   <data name="XamlWorkspaceWords" xml:space="preserve">
     <value>xaml workspace axaml preview designer live visual tree selection properties avalonia wpf layout side by side</value>
     <comment>Settings' search: the words that find the row “Open XAML files in the XAML workspace”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="OpenFormsInDesignerWords" xml:space="preserve">
+    <value>windows forms winforms form user control designer design view code toolbox open layout</value>
+    <comment>Settings' search: the words that find the row “Open forms in the designer”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="SolutionWideAnalysisWords" xml:space="preserve">
     <value>errors problems whole solution analysis inspections without build cost memory processor slow large</value>
