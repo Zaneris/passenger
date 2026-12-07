@@ -2267,10 +2267,23 @@ public sealed class ProjectSession : IAsyncDisposable
         if (CSharp is { } csharp)
         {
             csharp.FilesChanged(changes);
+            IdeErrors.Observe(ReloadTypedAsync(csharp, [.. changes.Paths]));
         }
         else if (ahead is not null && Folder is { } folder)
         {
             (unheardAhead ??= new HeldChanges(folder)).Add(changes);
+        }
+    }
+
+    /// <summary>The server loads again each project whose last design-time builds made a class of a .resx changed (written in
+    /// place or put in its place), so the project is built again and its class made anew (<see
+    /// cref="ProjectBuilds.TypedOfAsync"/>).</summary>
+    private async Task ReloadTypedAsync(CSharpService csharp, IReadOnlyList<string> changed)
+    {
+        IReadOnlyList<string> typed = await DesignTimeBuilds.TypedOfAsync(changed);
+        if (typed.Count > 0 && CSharp == csharp)
+        {
+            csharp.Reload(typed);
         }
     }
 

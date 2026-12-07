@@ -739,7 +739,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
     /// class Word_0), before the solution's own names that start with it, so no limit cuts it; the solution's own come before
     /// the rest of what generators declare. A class the project's own generator makes whole of a .resx, as Passenger's words
     /// classes are made (Passenger.Core.Clauses), is found by its name exactly and by a name like it, and so is the class
-    /// MSBuild writes of a .resx it is asked to (StronglyTypedLanguage), which code using it reads with no build.</summary>
+    /// MSBuild writes of a .resx (StronglyTypedLanguage), read with no build and made again as the .resx changes.</summary>
     private async Task An_agents_find_symbol_lists_a_generated_symbol_it_names_first_before_the_solutions_own_names_like_it()
     {
         await TakeFolderAsync();
@@ -767,6 +767,12 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
             $"find_symbol did not find the class MSBuild writes of Strings.resx by its name: {string.Join(", ", typed.Select(s => s.GetRawText()))}");
         JsonElement read = await Call(client, McpTools.Diagnostics, new() { ["path"] = "Greeting.cs" });
         Assert.True(read.EnumerateArray().All(d => d.GetProperty("severity").GetString() != "error"), $"Greeting.cs, which uses Strings, is marked: {read.GetRawText()}");
+        // Its key renamed, as a person renames one in the .resx's table and saves: the class is made again, without Hello.
+        Write("Strings.resx", "<root>\n  <resheader name=\"resmimetype\">\n    <value>text/microsoft-resx</value>\n  </resheader>\n"
+            + "  <data name=\"Hi\" xml:space=\"preserve\">\n    <value>Hello</value>\n  </data>\n</root>\n");
+        await Until(async () => (await Call(client, McpTools.Diagnostics, new() { ["path"] = "Greeting.cs" })).EnumerateArray()
+            .Any(d => d.TryGetProperty("code", out JsonElement code) && code.GetString() == "CS0117"),
+            "Greeting.cs marked for Strings.Hello once the .resx's key was renamed, its class made again");
 
         JsonElement[] found = [.. (await Call(client, McpTools.FindSymbol, new() { ["query"] = "Word_0" })).EnumerateArray()];
         // The generator's class and its constructor, both named Word_0.
