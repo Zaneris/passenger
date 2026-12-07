@@ -321,6 +321,7 @@ public partial class MainWindow
         BindAspire(next);
         BindSoundCues(next);
         BindErrorFiles(next);
+        BindStaleAnalyzers(next);
         next.WorkspaceChanged += (_, _) => WhileBound(next, () => Editors.ProjectsChanged());
         buildRun.RunningChanged += (_, _) => WhileBound(next, () =>
         {

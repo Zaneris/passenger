@@ -121,11 +121,12 @@ public partial class MainWindow
     /// <summary>The open folder's watcher, those of Git's folders outside it and the language server's own look again, off the
     /// window's thread, for what the system dropped without a word (macOS's watcher passes over its word that it did): each
     /// folder they recorded whose stamp moved is listed again, and what came or went there is handed over as heard, which
-    /// the task waits for, as it waits for the open files to read their conventions again where a place they were looked
-    /// for moved; the secrets files its configuration reads are looked at again too.</summary>
+    /// the task waits for, as it waits for the open files to read their conventions again where their places moved; the
+    /// secrets files its configuration reads and the builds of the solution's own analyzer projects are looked at again.</summary>
     private Task LookAgainAsync()
     {
         session.Secrets.LookAgain();
+        session.StaleAnalyzers.LookAgain();
         return Task.WhenAll(session.Watcher?.LookAgainAsync() ?? Task.CompletedTask, session.Vcs.WatchersLookAgainAsync(),
             session.CSharp?.Watching?.LookAgainAsync() ?? Task.CompletedTask, conventions.LookAgainAsync());
     }

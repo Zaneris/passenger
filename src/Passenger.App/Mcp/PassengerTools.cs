@@ -497,12 +497,15 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         TextSnapshot answered = lsp.Text.Snapshot;
         IReadOnlyList<string> messages = await lsp.EnglishAsync([.. found.Select(d => d.Message)]);
+        // What its banner says of an analyzer project its project loads, built older than its source: why generated names are missing.
+        await Session.StaleAnalyzers.Looked.WaitAsync(cancel);
+        Words? stale = Session.StaleAnalyzers.LoadedBy(Session.ProjectOf(document.Path)) is { } loaded ? global::Passenger.App.Workspace.StaleAnalyzers.Said(loaded) : null;
         return (IReadOnlyList<Finding>)[.. found.Select((d, i) =>
         {
             TextPosition at = ServerPlaces.PositionOf(answered, d.Range.Start);
             return new Finding(d.Severity switch { DiagnosticSeverity.Error => "error", DiagnosticSeverity.Warning => "warning", DiagnosticSeverity.Information => "info", _ => "hint" }, d.Code, messages[i],
                 Relative(document.Path), at.Line + 1, at.Column + 1);
-        })];
+        }), .. stale is null ? [] : (Finding[])[new Finding("warning", null, stale.English, Relative(document.Path), 1, 1)]];
     });
 
     /// <summary>Waits until a feature's marks are of its steps matched against the step definitions as the code stands: the

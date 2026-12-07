@@ -67,8 +67,9 @@ public partial class MainWindow
     public ProblemSeverity? StatusSeverity => status.Severity;
 
     /// <summary>Problems' Toolset, Environment: each project's load warnings and errors, under the project, the file its
-    /// words name (else its project file) the place to go to and the advisory or page its message names the link; and what a
-    /// project's build lacks to reach its Godot folder, which nothing else says.</summary>
+    /// words name (else its project file) the place to go to and the advisory or page its message names the link; what a
+    /// project's build lacks to reach its Godot folder, which nothing else says; and the analyzer projects built older than
+    /// their sources (<see cref="StaleAnalyzerProblems"/>).</summary>
     private void ShowProjectProblems()
     {
         ShowUncheckedProblems();
@@ -80,7 +81,8 @@ public partial class MainWindow
                 Link = Problem.LinkIn(p.Message), Worded = p.Worded, Unplaced = p.Line <= 0,
             }),
             .. Projects.Select(p => (p.Path, Message: p.GodotLayoutProblem)).Where(p => p.Message is not null)
-                .Select(p => new Problem(ProblemSeverity.Warning, p.Message!, null, p.Path, new TextPosition(0, 0), Path.GetFileNameWithoutExtension(p.Path)) { Unplaced = true })]);
+                .Select(p => new Problem(ProblemSeverity.Warning, p.Message!, null, p.Path, new TextPosition(0, 0), Path.GetFileNameWithoutExtension(p.Path)) { Unplaced = true }),
+            .. StaleAnalyzerProblems()]);
     }
 
     /// <summary>Turns solution-wide analysis on or off, as the status bar's glyph's menu does, and keeps the choice.</summary>

@@ -95,6 +95,7 @@ public sealed class ProjectLoadTests : IDisposable
         Flow.StepApart<ProjectLoadTests>("a self contained program and one its design time build builds self contained load with their code", t => t.A_self_contained_program_and_one_its_design_time_build_builds_self_contained_load_with_their_code());
         Flow.StepApart<ProjectLoadTests>("a project whose design time build writes to the console loads with its code and the log keeps each line as its builds output", t => t.A_project_whose_design_time_build_writes_to_the_console_loads_with_its_code_and_the_log_keeps_each_line_as_its_builds_output());
         Flow.StepApart<ProjectLoadTests>("a link in problems pressed as the load is reported again opens its advisory once let go", t => t.A_link_in_problems_pressed_as_the_load_is_reported_again_opens_its_advisory_once_let_go());
+        Flow.StepApart<ProjectLoadTests>("a generator project of the solution built older than its source is said over the files using it and in problems until its build brings its names", t => t.A_generator_project_of_the_solution_built_older_than_its_source_is_said_over_the_files_using_it_and_in_problems_until_its_build_brings_its_names());
         Flow.Step("a read-only folder and a missing local source are each said as they are", () => Cases.All(
             ("a project in a read only folder is said to be read only where msbuild cannot write", () => Flow.StepApart("a project in a read only folder is said to be read only where msbuild cannot write", () => new ProjectLoadTests(), t => t.A_project_in_a_read_only_folder_is_said_to_be_read_only_where_msbuild_cannot_write())),
             ("a local source not there under a system folder is said in nugets words not as that folder being read only", () => Flow.StepApart("a local source not there under a system folder is said in nugets words not as that folder being read only", () => new ProjectLoadTests(), t => t.A_local_source_not_there_under_a_system_folder_is_said_in_nugets_words_not_as_that_folder_being_read_only()))));
@@ -143,6 +144,54 @@ public sealed class ProjectLoadTests : IDisposable
         Ui.Click(Links(nuget).Single(b => (string?)b.Content == Advisory), settle: false);
         Assert.True(window.Browsed.Count(u => u == new Uri(Advisory)) == 2, "The NuGet window's advisory link did not open the advisory");
         window.Close();
+    }
+
+    /// <summary>#2813: a solution's own source generator, built before its source last changed, generates its old names, so
+    /// a file using a new one shows the compiler's error; the banner over that file and Problems' Toolset say the generator
+    /// project is built older than its source, the banner offering its build, which Passenger never runs by itself; that
+    /// build takes the words away and the new name resolves.</summary>
+    private void A_generator_project_of_the_solution_built_older_than_its_source_is_said_over_the_files_using_it_and_in_problems_until_its_build_brings_its_names()
+    {
+        File.Delete(project);
+        string roslyn = typeof(Microsoft.CodeAnalysis.IIncrementalGenerator).Assembly.Location;
+        TestFolders.Write(folder, "Gen/Gen.csproj", TestProjects.Library().With(
+            $"  <ItemGroup>\n    <Reference Include=\"Microsoft.CodeAnalysis\" HintPath=\"{roslyn}\" Private=\"false\" />\n  </ItemGroup>\n"));
+        string generator = TestFolders.Write(folder, "Gen/Made.cs", Generator("One"));
+        TestFolders.Write(folder, "App/App.csproj", TestProjects.Console().With(
+            "  <ItemGroup>\n    <ProjectReference Include=\"../Gen/Gen.csproj\" OutputItemType=\"Analyzer\" ReferenceOutputAssembly=\"false\" />\n  </ItemGroup>\n"));
+        string program = TestFolders.Write(folder, "App/Program.cs", "System.Console.WriteLine(App.Made.Two);\n");
+        TestFolders.Write(folder, "Generated.slnx", "<Solution>\n  <Project Path=\"App/App.csproj\" />\n  <Project Path=\"Gen/Gen.csproj\" />\n</Solution>\n");
+        ChildResult built = Ui.Await(ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["build", PathNames.Canonical(Path.Combine(folder, "Gen", "Gen.csproj")), "-nologo", "-v:q"]),
+            limit: TimeSpan.FromMinutes(3).Scaled()), "the generator's first build");
+        Assert.True(built.Succeeded, $"The generator did not build: {built.Output}{built.Error}");
+        // Its source changed since: it now makes Two, which its build has not made.
+        File.WriteAllText(generator, Generator("Two"));
+
+        MainWindow window = Open();
+        window.OpenFile(program);
+        OpenDocument opened = window.EditorArea.Active!;
+        Words said = Passenger.App.Workspace.WorkspaceWords.AnalyzerBuiltOlder(Words.Verbatim("Gen"));
+        Ui.WaitFor(() => window.EditorArea.ActiveGroup.BannerText == said.Shown && opened.Markers.Any(m => m.Kind == MarkerKind.Error),
+            () => $"the banner over Program.cs to say Gen is built older than its source and Two marked missing: it says \"{window.EditorArea.ActiveGroup.BannerText}\", "
+                + $"marks [{string.Join("; ", opened.Markers.Select(m => m.Message))}]");
+        Assert.Equal(Passenger.App.Workspace.WorkspaceWords.BuildAnalyzer(Words.Verbatim("Gen")).Shown, window.EditorArea.ActiveGroup.BannerLink);
+        Problem row = Assert.Single(window.BottomPanel.Problems.ToolsetProblems, p => p.Project == "Gen");
+        Assert.True(row is { Severity: ProblemSeverity.Warning, Unplaced: true } && row.Message == said.English && row.Path is { } at && PathNames.Same(at, PathNames.Canonical(Path.Combine(folder, "Gen", "Gen.csproj"))),
+            $"Problems' Toolset lists the stale generator as {row.Severity} \"{row.Message}\" at {row.Path}, not a warning at Gen.csproj saying it is built older than its source");
+        Assert.False(window.IsBuilding, "Passenger built the stale generator by itself, where only the person's choice builds it");
+
+        Ui.Click(window.EditorArea.ActiveGroup.BannerLinkControl);
+        Ui.WaitFor(() => !window.IsBuilding && window.EditorArea.ActiveGroup.BannerText is null && !window.BottomPanel.Problems.ToolsetProblems.Any(p => p.Project == "Gen"),
+            () => $"Gen's build to take the banner and Problems' row away: the banner says \"{window.EditorArea.ActiveGroup.BannerText}\", Toolset lists [{string.Join("; ", window.BottomPanel.Problems.ToolsetProblems.Select(p => p.Message))}]",
+            TimeSpan.FromMinutes(3).Scaled());
+        Ui.WaitFor(() => !opened.Markers.Any(m => m.Kind == MarkerKind.Error), () => $"Two to resolve once Gen is built, the file marked [{string.Join("; ", opened.Markers.Select(m => m.Message))}]",
+            TimeSpan.FromMinutes(2).Scaled());
+        window.Close();
+
+        // A generator making App.Made with the one name given, as its build makes it.
+        static string Generator(string name) => "using Microsoft.CodeAnalysis;\n\n[Generator]\npublic sealed class Made : IIncrementalGenerator\n{\n"
+            + "    public void Initialize(IncrementalGeneratorInitializationContext context) =>\n"
+            + $"        context.RegisterPostInitializationOutput(output => output.AddSource(\"Made.g.cs\", \"namespace App;\\n\\npublic static class Made\\n{{\\n    public const int {name} = 1;\\n}}\\n\"));\n}}\n";
     }
 
     /// <summary>A link in Problems pressed as the projects' load is reported again opens once let go, whether the report

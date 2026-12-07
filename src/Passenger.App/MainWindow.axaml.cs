@@ -103,7 +103,7 @@ public partial class MainWindow : IdeWindow
             AddFileOperations, () => AcceptDrops(this), AddFileProperties, AddTargetFramework, AddRunTargets, AddRunAnything, AddCodeMoves,
             AddBuildConfigurations, AddMobile, AddNodePackages, AddAutosave, AddReadOnly, AddConflicts, AddLookingAgain, AddConventions, AddErrors, AddAbout, AddContextHelp,
             AddUpdates, AddWhatsNew, AddAgents, AddDiscord, AddShutdown, AddOwnWindows, AddPreview, AddXamlWorkspace, AddMarkdownPreview,
-            AddFormDesigner, AddPropertiesWindow
+            AddFormDesigner, AddPropertiesWindow, AddStaleAnalyzers
         ])
         {
             add();

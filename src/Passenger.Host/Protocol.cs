@@ -310,6 +310,10 @@ public sealed record FrameworkDependencies(string? Framework, IReadOnlyList<Pack
     /// <summary>The assembly the framework's build makes, wherever its output folder was moved; null without one.</summary>
     public string? TargetPath { get; init; }
 
+    /// <summary>The projects among <see cref="Projects"/> whose build its compiler loads as analyzers and source generators
+    /// (a ProjectReference whose OutputItemType is Analyzer), each by its full path.</summary>
+    public IReadOnlyList<string> AnalyzerProjects { get; init; } = [];
+
     /// <summary>The reference pack of each shared framework it references, as the SDK names it for this framework.</summary>
     public IReadOnlyList<TargetingPack> TargetingPacks { get; init; } = [];
 

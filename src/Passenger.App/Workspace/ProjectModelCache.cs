@@ -24,7 +24,12 @@ public sealed record ProjectModelCache : IStateDocument<ProjectModelCache>
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned, ForgetWindowsTargeted, ForgetAll, ForgetUncarried, ForgetUnpublishable, ForgetAll,
         ForgetUnrestored, ForgetUndefined, ForgetUnversioned, ForgetUnserved, ForgetUncentral, ForgetGodotless,
         ForgetUnfoldered, ForgetUnbundled, ForgetGodotFoldered, ForgetUnconfigured, ForgetUndeclared, ForgetFunctionless, ForgetUnshared,
-        ForgetMauiless, ForgetUnassembled];
+        ForgetMauiless, ForgetUnassembled, ForgetUnanalyzed];
+
+    /// <summary>The evaluations of projects referencing others, kept before they carried which of those their compiler loads
+    /// as analyzers and generators, whose builds older than their sources the projects using them say, are evaluated again.</summary>
+    private static void ForgetUnanalyzed(JsonObject document) => Forget(document, kept => kept["dependencies"] is JsonArray frameworks
+        && frameworks.Any(f => f?["projects"] is JsonArray { Count: > 0 }));
 
     /// <summary>Every evaluation, kept before they carried the assemblies a project references by themselves, which its
     /// Dependencies list and Add Reference offers to take out.</summary>
