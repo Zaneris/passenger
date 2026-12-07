@@ -24,6 +24,8 @@ public sealed class UnityTests : IDisposable
         ("A program is told as Unitys editor on its project or a player by its executables layout", test => test.A_program_is_told_as_Unitys_editor_on_its_project_or_a_player_by_its_executables_layout()),
         ("A project is found by its version file from any folder in it and its editor version read", test => test.A_project_is_found_by_its_version_file_from_any_folder_in_it_and_its_editor_version_read()),
         ("Unitys versions are ordered as Unity releases them", test => test.Unitys_versions_are_ordered_as_Unity_releases_them()),
+        ("The configuration Unity last compiled the editors code in is read from its compilation data",
+            test => test.The_configuration_Unity_last_compiled_the_editors_code_in_is_read_from_its_compilation_data()),
         ("The projects Unity compiles are told in both its ways of writing them", test => test.The_projects_Unity_compiles_are_told_in_both_its_ways_of_writing_them()),
         ("Unitys messages are kept from findings of unused members and parameters and nothing else is", test => test.Unitys_messages_are_kept_from_findings_of_unused_members_and_parameters_and_nothing_else_is()),
         ("Unitys messages are offered where a scripts member begins and written with their types as the file names them",
@@ -252,6 +254,27 @@ public sealed class UnityTests : IDisposable
         string[] newest = ["7000.0.0f1", "7000.0.0b1", "7000.0.0a23", "7000.0.0a9", "6000.0.23p2", "6000.0.23f1", "6000.0.9f1", "Hub"];
         string[] ordered = [.. newest.Reverse().OrderByDescending(v => v, UnityEditors.Newer)];
         Assert.True(ordered.SequenceEqual(newest), $"Unity's versions were ordered {string.Join(", ", ordered)}, so a test taking the newest Unity 7 takes another");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Unity's MSBuild compilation writes a file for each compilation of the editor's code named for the
+    /// configuration it compiled in: the newest says the configuration its projects' outputs stand in, none where it has
+    /// compiled nothing (a project Unity compiles otherwise, or one never opened).</summary>
+    private Task The_configuration_Unity_last_compiled_the_editors_code_in_is_read_from_its_compilation_data()
+    {
+        string project = Path.Combine(root, "Compiled");
+        Assert.True(UnityProject.CompiledAs(project) is null, "A project Unity never compiled through MSBuild was read as compiled in a configuration");
+        string data = Path.Combine(project, UnityProject.CompilationData);
+        Directory.CreateDirectory(data);
+        DateTime then = new(2026, 12, 6, 22, 0, 0, DateTimeKind.Utc);
+        foreach ((string file, int minutes) in ((string, int)[])[("EditorDebug.json", 0), ("EditorRelease.json", 5), ("PlayerStandaloneOSXRelease.json", 9)])
+        {
+            File.WriteAllText(Path.Combine(data, file), "{}");
+            File.SetLastWriteTimeUtc(Path.Combine(data, file), then.AddMinutes(minutes));
+        }
+        Assert.True(UnityProject.CompiledAs(project) == "Release", $"The editor's code compiled last in Release was read as compiled in {UnityProject.CompiledAs(project) ?? "none"}");
+        File.SetLastWriteTimeUtc(Path.Combine(data, "EditorDebug.json"), then.AddMinutes(7));
+        Assert.True(UnityProject.CompiledAs(project) == "Debug", $"The editor's code compiled last in Debug, as it is for debugging, was read as compiled in {UnityProject.CompiledAs(project) ?? "none"}");
         return Task.CompletedTask;
     }
 

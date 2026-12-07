@@ -11,11 +11,12 @@ namespace Passenger.App.Workspace;
 
 /// <summary>The opening of the folder a windowless Passenger's command line names, begun on workers as the process starts,
 /// while its window is still being built: the folder read for its solution and projects, the project host started, the
-/// projects evaluated and built at design time there, and a C# language server started and loading them. The window's
-/// session takes each part up as it opens that folder, in place of beginning it (an evaluation or build as from a cache,
-/// its stamps checked, so what changed since is done again; the server only if it loads what the session would, given
-/// the session's options, everything it said meanwhile held for the session to hear), and <see cref="EndAsync"/> ends the
-/// server it did not take. A part that cannot be done is left to the session, which says why. Not a UI-thread object.</summary>
+/// projects evaluated and built at design time there (a Unity project's as Unity compiled them), and a C# language server
+/// started and loading them. The window's session takes each part up as it opens that folder, in place of beginning it (an
+/// evaluation or build as from a cache, its stamps checked, so what changed since is done again; the server only if it
+/// loads what the session would, given the session's options, everything it said meanwhile held for the session to hear),
+/// and <see cref="EndAsync"/> ends the server it did not take. A part that cannot be done is left to the session, which
+/// says why. Not a UI-thread object.</summary>
 public sealed class HeadStart
 {
     private readonly Lock gate = new();
@@ -124,6 +125,7 @@ public sealed class HeadStart
             {
                 return new ProjectModelCache();
             }
+            BuildChoice? build = BuildConfigurationChoices.AsUnityCompiles(read);
             EvaluateDone done = await host.EvaluateAsync(projects, ProjectModels.Properties(read), project =>
             {
                 if (project.Complete)
@@ -133,11 +135,11 @@ public sealed class HeadStart
                         complete[project.Path] = project;
                     }
                 }
-            });
+            }, each: ProjectModels.Each(read with { Build = build }));
             IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Project host (process {host.ProcessId}) evaluated {Numbers.Said(projects.Count)} projects of {Folder} ahead of its window in {Numbers.Fixed(done.Seconds, 2)} s"));
             lock (complete)
             {
-                return new ProjectModelCache { Sdk = host.Sdk, Projects = new(complete, StringComparer.Ordinal) };
+                return new ProjectModelCache { Sdk = host.Sdk, Configured = build?.Chosen.Key, Projects = new(complete, StringComparer.Ordinal) };
             }
         }
         catch (Exception unevaluated) when (unevaluated is ProjectHostFailed or IOException or UnauthorizedAccessException)
@@ -158,6 +160,7 @@ public sealed class HeadStart
                 return new ProjectBuildCache();
             }
             buildsBegan = DateTime.UtcNow;
+            BuildChoice? build = BuildConfigurationChoices.AsUnityCompiles(read);
             BuildDone done = await host.BuildAsync(projects, ProjectBuilds.Properties(ProjectModels.Properties(read)), project =>
             {
                 if (project.Problem is null)
@@ -168,11 +171,11 @@ public sealed class HeadStart
                         built[project.Path] = kept;
                     }
                 }
-            });
+            }, each: ProjectModels.Each(read with { Build = build }));
             IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Project host (process {host.ProcessId}) built {Numbers.Said(done.Built)} projects of {Folder} at design time ahead of its window in {Numbers.Fixed(done.Seconds, 2)} s"));
             lock (built)
             {
-                return new ProjectBuildCache { Sdk = host.Sdk, Solution = read.Solution?.Path, Projects = new(built, StringComparer.Ordinal) };
+                return new ProjectBuildCache { Sdk = host.Sdk, Solution = read.Solution?.Path, Configured = build?.Chosen.Key, Projects = new(built, StringComparer.Ordinal) };
             }
         }
         catch (Exception unbuilt) when (unbuilt is ProjectHostFailed or IOException or UnauthorizedAccessException)

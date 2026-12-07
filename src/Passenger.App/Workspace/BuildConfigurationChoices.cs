@@ -11,7 +11,8 @@ namespace Passenger.App.Workspace;
 /// declare (<see cref="BuildConfigurations.Declared"/>). The one MSBuild takes given none is chosen until another is, and a
 /// choice is kept with the folder (<see cref="WorkspaceState.Build"/>), with what the solution maps each project to under
 /// it, so the folder opens building as it last did: the default's too where it maps a project otherwise than a build of it
-/// given nothing builds it. None is offered where Unity compiles every project itself. A UI-thread object.</summary>
+/// given nothing builds it. None is offered where Unity compiles every project itself, each then read in the configuration
+/// Unity last compiled it in. A UI-thread object.</summary>
 public sealed class BuildConfigurationChoices
 {
     private StateDocument<WorkspaceState>? kept;
@@ -76,8 +77,13 @@ public sealed class BuildConfigurationChoices
         if (workspace.UnityCompilesAll)
         {
             // Unity compiles the code itself, as its own configurations say: none is Passenger's to give.
+            BuildChoice? unitys = await BackgroundWork.Run(() => AsUnityCompiles(workspace));
+            if (mine != reads)
+            {
+                return;
+            }
             Take([], null, ofSolution: false, problem: null);
-            Apply(null, []);
+            Set(unitys);
             return;
         }
         if (workspace.Solution is not { } solution)
@@ -220,9 +226,21 @@ public sealed class BuildConfigurationChoices
 
     /// <summary>The one chosen and its mapping given from now on, kept with the folder: nothing for the default where nothing
     /// changes what it builds (<see cref="Of"/>).</summary>
-    private void Apply(BuildConfiguration? chosen, IReadOnlyList<SolutionBuilt> mapped)
+    private void Apply(BuildConfiguration? chosen, IReadOnlyList<SolutionBuilt> mapped) =>
+        Set(chosen is null || Default is null ? null : Of(chosen, OfSolution, mapped));
+
+    /// <summary>What a folder whose projects Unity compiles itself (<see cref="WorkspaceModel.UnityCompilesAll"/>) is read
+    /// as, ahead of its window too: the configuration Unity last compiled the editor's code in (<see cref="UnityProject.CompiledAs"/>),
+    /// so its projects find the outputs they reference one another by; null for Debug, what MSBuild takes given none, where
+    /// Unity has compiled nothing yet, or for any other folder. It reads the disk.</summary>
+    public static BuildChoice? AsUnityCompiles(WorkspaceModel workspace) =>
+        workspace is { UnityCompilesAll: true, Unity: { } unity } && UnityProject.CompiledAs(unity) is { } compiled
+            && !compiled.Equals(BuildConfigurations.GivenNone.Configuration, StringComparison.OrdinalIgnoreCase)
+            ? new BuildChoice(new BuildConfiguration(compiled, BuildConfigurations.AnyCpu), OfSolution: false) : null;
+
+    /// <summary>What builds are given from now on, kept with the folder; Changed where it differs.</summary>
+    private void Set(BuildChoice? next)
     {
-        BuildChoice? next = chosen is null || Default is null ? null : Of(chosen, OfSolution, mapped);
         bool same = next is null ? choice is null
             : choice is not null && choice.Chosen.Key == next.Chosen.Key && choice.OfSolution == next.OfSolution
               && choice.Mapped.SequenceEqual(next.Mapped);

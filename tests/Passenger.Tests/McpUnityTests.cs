@@ -29,6 +29,48 @@ public sealed class McpUnityTests : McpRig
     {
         await Flow.StepApartAsync("an agents own passenger links an editor started on its state and reads the scenes it plays", () => new McpUnityTests(), t => t.An_agents_own_passenger_links_an_editor_started_on_its_state_and_reads_the_scenes_it_plays());
         await Flow.StepApartAsync("an agents own passenger named the persons state folder lists itself for no editor", () => new McpUnityTests(), t => t.An_agents_own_passenger_named_the_persons_state_folder_lists_itself_for_no_editor());
+        await Flow.StepApartAsync("a unity projects code is read as unity compiled it", () => new McpUnityTests(), t => t.A_Unity_projects_code_is_read_as_Unity_compiled_it());
+    }
+
+    /// <summary>A Unity project of Unity's MSBuild compilation, stood in for (no Unity needed): its solution names its own
+    /// assembly's project alone, which references a package's project Unity wrote under Library, compiled in Release as
+    /// Unity compiles the editor's code by default and its compilation data says; the agent's diagnostics of a script using
+    /// the package's type find it, where read in Debug the reference was to an output Unity never made.</summary>
+    internal async Task A_Unity_projects_code_is_read_as_Unity_compiled_it()
+    {
+        string project = PathNames.Canonical(TestFolders.Create("unity-mcp-compiled-"));
+        try
+        {
+            TestFolders.Write(project, UnityProject.VersionFile, "m_EditorVersion: 7000.0.0a23\n");
+            string package = Path.Combine(project, UnityProject.Library, "PackageCache", "com.example.kit", "Kit.gen.csproj");
+            TestFolders.Write(project, "Library/PackageCache/com.example.kit/Kit.gen.csproj",
+                $"<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>{TestProjects.Framework}</TargetFramework></PropertyGroup></Project>\n");
+            TestFolders.Write(project, "Library/PackageCache/com.example.kit/Kit.cs", "namespace Example.Kit\n{\n    public sealed class Wheel\n    {\n    }\n}\n");
+            TestFolders.Write(project, "Assets/Assembly-CSharp.gen.csproj", $$"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFramework>{{TestProjects.Framework}}</TargetFramework>
+                  </PropertyGroup>
+                  <ItemGroup>
+                    <ProjectCapability Include="Unity" />
+                    <ProjectReference Include="../Library/PackageCache/com.example.kit/Kit.gen.csproj" />
+                  </ItemGroup>
+                </Project>
+                """);
+            TestFolders.Write(project, "Assets/Mover.cs", "using Example.Kit;\n\npublic class Mover\n{\n    public Wheel Front;\n}\n");
+            TestFolders.Write(project, "compiled.slnx", "<Solution>\n  <Project Path=\"Assets/Assembly-CSharp.gen.csproj\" />\n</Solution>\n");
+            ChildResult built = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["build", package, "-c", "Release", "-nologo", "-v:q"], project), limit: Restore.Limit.Scaled());
+            Assert.True(built.Succeeded, $"The package's project could not be built in Release as Unity builds it:\n{built.Output}{built.Error}");
+            TestFolders.Write(project, Path.Combine(UnityProject.CompilationData, "EditorRelease.json"), "{}\n");
+            await using McpClient client = await Start(["--mcp", project]);
+            JsonElement[] found = [.. (await Call(client, McpTools.Diagnostics, new() { ["path"] = "Assets/Mover.cs" })).EnumerateArray()];
+            Assert.True(!found.Any(d => JsonMembers.Text(d, "severity") == "error"),
+                $"A script using a package's type was read with errors, as if Unity had compiled the package in Debug: {string.Join("; ", found.Select(d => d.ToString()))}");
+        }
+        finally
+        {
+            TestFolders.Delete(project);
+        }
     }
 
     internal async Task An_agents_own_passenger_links_an_editor_started_on_its_state_and_reads_the_scenes_it_plays()

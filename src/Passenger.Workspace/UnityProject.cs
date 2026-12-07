@@ -57,6 +57,31 @@ public static class UnityProject
         }
     }
 
+    /// <summary>The folder under a project's Library where Unity's MSBuild compilation keeps what it knows of each compilation's
+    /// projects, a file of each named for what it compiled and the configuration it compiled in (EditorRelease.json).</summary>
+    public static readonly string CompilationData = Path.Combine(Library, "MSBuild", "ProjectData");
+
+    /// <summary>What names a compilation of the editor's code among those files, before its configuration.</summary>
+    private const string EditorCompilation = "Editor";
+
+    /// <summary>The configuration Unity's MSBuild compilation last compiled the editor's code in (Release, Debug while the
+    /// editor compiles for debugging), whose outputs the projects it wrote reference one another by, as the newest of its
+    /// files under <see cref="CompilationData"/> names it; null where it has compiled none. It reads the disk.</summary>
+    public static string? CompiledAs(string project)
+    {
+        try
+        {
+            FileInfo? newest = new DirectoryInfo(Path.Combine(project, CompilationData)).EnumerateFiles(EditorCompilation + "*.json")
+                .MaxBy(file => file.LastWriteTimeUtc);
+            string? configuration = newest is null ? null : Path.GetFileNameWithoutExtension(newest.Name)[EditorCompilation.Length..];
+            return configuration is { Length: > 0 } && configuration.All(char.IsAsciiLetterOrDigit) ? configuration : null;
+        }
+        catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>The folders of a project whose source its people write: its assets and its embedded packages, never what
     /// Unity fetched into Library.</summary>
     public static IReadOnlyList<string> OwnFolders(string project) => [Path.Combine(project, Assets), Path.Combine(project, Packages)];
