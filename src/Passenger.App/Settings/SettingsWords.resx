@@ -29,8 +29,8 @@
     <comment>Settings | General | Language: the choice that follows the system, naming the language it comes to in that language's own name.</comment>
   </data>
   <data name="LanguageName" xml:space="preserve">
-    <value>{language, select, en {English} de {German} es {Spanish} fr {French} hi {Hindi} it {Italian} ja {Japanese} pa {Punjabi} pt {Brazilian Portuguese} zh_Hans {Simplified Chinese} other {}}</value>
-    <comment>Settings | General | Language: a language Passenger can be read in, named as the Unicode CLDR names it in a list of languages, by its tag: en English, de German, es Spanish, fr French, hi Hindi, it Italian, ja Japanese, pa Punjabi, pt Brazilian Portuguese, zh_Hans Simplified Chinese. The translation into a language names that language as it names itself (in German: de {Deutsch}), and every other as it names them.</comment>
+    <value>{language, select, en {English} de {German} es {Spanish} fr {French} hi {Hindi} it {Italian} ja {Japanese} pa {Punjabi} pt {Brazilian Portuguese} tr {Turkish} zh_Hans {Simplified Chinese} other {}}</value>
+    <comment>Settings | General | Language: a language Passenger can be read in, named as the Unicode CLDR names it in a list of languages, by its tag: en English, de German, es Spanish, fr French, hi Hindi, it Italian, ja Japanese, pa Punjabi, pt Brazilian Portuguese, tr Turkish, zh_Hans Simplified Chinese. The translation into a language names that language as it names itself (in German: de {Deutsch}), and every other as it names them.</comment>
   </data>
   <data name="LanguageNamedInBoth" xml:space="preserve">
     <value>{own} — {yours}</value>

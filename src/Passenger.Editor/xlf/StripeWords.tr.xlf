@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="tr" original="../StripeWords.resx">
+    <body>
+      <trans-unit id="AddedLines">
+        <source>Added lines</source>
+        <target state="new">Added lines</target>
+        <note>The tip of a mark on the editor's error stripe (the bar beside its scroll bar): lines added since the file's last commit.</note>
+      </trans-unit>
+      <trans-unit id="DeletedLines">
+        <source>Deleted lines</source>
+        <target state="new">Deleted lines</target>
+        <note>The tip of a mark on the editor's error stripe (the bar beside its scroll bar): lines deleted since the file's last commit.</note>
+      </trans-unit>
+      <trans-unit id="ModifiedLines">
+        <source>Modified lines</source>
+        <target state="new">Modified lines</target>
+        <note>The tip of a mark on the editor's error stripe (the bar beside its scroll bar): lines changed since the file's last commit.</note>
+      </trans-unit>
+      <trans-unit id="Conflict">
+        <source>Conflict</source>
+        <target state="new">Conflict</target>
+        <note>The tip of a mark on the editor's error stripe (the bar beside its scroll bar): lines Git has in conflict.</note>
+      </trans-unit>
+      <trans-unit id="Bookmark">
+        <source>Bookmark</source>
+        <target state="new">Bookmark</target>
+        <note>The tip of a mark on the editor's error stripe (the bar beside its scroll bar): a bookmarked line.</note>
+      </trans-unit>
+      <trans-unit id="SearchResult">
+        <source>Search result</source>
+        <target state="new">Search result</target>
+        <note>The tip of a mark on the editor's error stripe (the bar beside its scroll bar): a match of the find bar's search.</note>
+      </trans-unit>
+      <trans-unit id="SameWord">
+        <source>Same word</source>
+        <target state="new">Same word</target>
+        <note>The tip of a mark on the editor's error stripe (the bar beside its scroll bar): another place of the word at the caret, found by its text.</note>
+      </trans-unit>
+      <trans-unit id="WriteUsage">
+        <source>Write usage</source>
+        <target state="new">Write usage</target>
+        <note>The tip of a mark on the editor's error stripe (the bar beside its scroll bar): a place the symbol at the caret is written.</note>
+      </trans-unit>
+      <trans-unit id="ReadUsage">
+        <source>Read usage</source>
+        <target state="new">Read usage</target>
+        <note>The tip of a mark on the editor's error stripe (the bar beside its scroll bar): a place the symbol at the caret is read.</note>
+      </trans-unit>
+      <trans-unit id="Caret">
+        <source>Caret</source>
+        <target state="new">Caret</target>
+        <note>The tip of a mark on the editor's error stripe (the bar beside its scroll bar): the caret's line.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

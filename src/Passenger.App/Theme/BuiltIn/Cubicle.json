@@ -11,6 +11,7 @@
     "ja": "長い作業日のための落ち着いた高密度のテーマ: 角は四角く余白は狭く、冷たいグレーに明快な青のアクセント。エクスプローラーは右にドッキングし、ビルドの出力と問題は下に表示します。",
     "pa": "ਲੰਮੇ ਕੰਮਕਾਜੀ ਦਿਨਾਂ ਲਈ ਸ਼ਾਂਤ ਅਤੇ ਸੰਘਣਾ: ਚੌਰਸ ਕੋਨੇ, ਤੰਗ ਹਾਸ਼ੀਏ ਅਤੇ ਠੰਢੇ ਸਲੇਟੀ ਰੰਗਾਂ ਉੱਤੇ ਸਾਫ਼ ਨੀਲਾ ਐਕਸੈਂਟ, ਐਕਸਪਲੋਰਰ ਸੱਜੇ ਪਾਸੇ ਡੌਕ ਕੀਤਾ ਅਤੇ ਬਿਲਡ ਦਾ ਆਉਟਪੁੱਟ ਅਤੇ ਸਮੱਸਿਆਵਾਂ ਹੇਠਾਂ।",
     "pt": "Calmo e denso para longos dias de trabalho: cantos retos, margens justas e um destaque azul nítido sobre cinzas frios, o Explorador encaixado à direita e a saída do Build e os Problemas embaixo.",
+    "tr": "Uzun iş günleri için sakin ve yoğun: kare köşeler, dar kenar boşlukları ve soğuk grilerin üzerinde net bir mavi vurgu; gezgin sağa yerleşik, derlemenin çıkışı ve sorunlar altta.",
     "zh-Hans": "沉静紧凑，适合长时间工作：方角、紧凑的边距，冷灰底色上清晰的蓝色强调色，资源管理器停靠在右侧，生成输出和问题位于下方。"
   },
   "tokens": {

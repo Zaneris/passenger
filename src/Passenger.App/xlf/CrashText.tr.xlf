@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="tr" original="../CrashText.resx">
+    <body>
+      <trans-unit id="LastRunEndedOn">
+        <source>Passenger ended on this error as it last ran: {message}</source>
+        <target state="new">Passenger ended on this error as it last ran: {message}</target>
+        <note>What the window says of an error Passenger ended on as it last ran, as it starts again: {message} the error's own message, as the runtime words it.</note>
+      </trans-unit>
+      <trans-unit id="LastRunEnded">
+        <source>Passenger ended on this error as it last ran</source>
+        <target state="new">Passenger ended on this error as it last ran</target>
+        <note>What the window says of an error with no message Passenger ended on as it last ran, as it starts again.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

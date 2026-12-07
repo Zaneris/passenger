@@ -11,6 +11,7 @@
     "ja": "すべての文字と輪郭を最もくっきりと: 文字は背景に対して WCAG AAA の 7:1、輪郭は太く、夜は黄色のアクセントとシアンのフォーカス、昼は濃い青とマゼンタ、コメントは斜体。システムがハイ コントラストを求めている間、Passenger はこのテーマを使います。",
     "pa": "ਹਰ ਸ਼ਬਦ ਅਤੇ ਹਰ ਕਿਨਾਰਾ ਸਭ ਤੋਂ ਸਾਫ਼: ਸ਼ਬਦ ਜਿਸ ਉੱਤੇ ਪੜ੍ਹੇ ਜਾਂਦੇ ਹਨ ਉਸ ਉੱਤੇ WCAG AAA ਦੇ 7 ਤੋਂ 1 ਉੱਤੇ, ਗੂੜ੍ਹੇ ਕਿਨਾਰੇ, ਰਾਤ ਨੂੰ ਪੀਲਾ ਐਕਸੈਂਟ ਅਤੇ ਸਿਆਨ ਫੋਕਸ, ਦਿਨ ਨੂੰ ਗੂੜ੍ਹਾ ਨੀਲਾ ਅਤੇ ਮੈਜੈਂਟਾ, ਟਿੱਪਣੀਆਂ ਇਟੈਲਿਕ ਵਿੱਚ, ਉਹ ਥੀਮ ਜੋ Passenger ਉਦੋਂ ਲੈਂਦਾ ਹੈ ਜਦੋਂ ਸਿਸਟਮ ਉੱਚ ਕੰਟ੍ਰਾਸਟ ਮੰਗਦਾ ਹੈ।",
     "pt": "Cada palavra e cada borda o mais nítidas possível: palavras a 7 para 1 segundo o WCAG AAA sobre o fundo em que são lidas, bordas fortes, um destaque amarelo e um foco ciano à noite, azul profundo e magenta de dia, comentários em itálico; o tema que o Passenger usa enquanto o sistema pede Alto Contraste.",
+    "tr": "Her sözcük ve kenar en net hâlinde: sözcükler okundukları zemin üzerinde WCAG AAA’nın 7’ye 1 oranında, güçlü kenarlar, gece sarı vurgu ve camgöbeği odak, gündüz koyu mavi ve macenta, italik açıklamalar; sistem yüksek karşıtlık istediği sürece Passenger’ın aldığı tema.",
     "zh-Hans": "每个字、每条边缘都清晰到极致：文字与其底色的对比度达到 WCAG AAA 的 7:1，边缘醒目，夜间为黄色强调色与青色焦点，日间为深蓝与品红，注释为斜体；系统要求高对比度时 Passenger 采用此主题。"
   },
   "tokens": {

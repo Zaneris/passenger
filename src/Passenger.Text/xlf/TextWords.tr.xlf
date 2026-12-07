@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="tr" original="../TextWords.resx">
+    <body>
+      <trans-unit id="SavedAsUtf8">
+        <source>{file} was saved as UTF-8: {encoding} cannot hold ''{character}''</source>
+        <target state="new">{file} was saved as UTF-8: {encoding} cannot hold ''{character}''</target>
+        <note>A save whose text its encoding could not hold, so it was written as UTF-8: {file} the file's name, {encoding} the encoding's name (Latin-1), {character} the first character it could not hold.</note>
+      </trans-unit>
+      <trans-unit id="ByteOrderMarkAdded">
+        <source>Byte order mark added</source>
+        <target state="new">Byte order mark added</target>
+        <note>How a file's stored bytes differ from the last commit's: a byte order mark it gained.</note>
+      </trans-unit>
+      <trans-unit id="ByteOrderMarkRemoved">
+        <source>Byte order mark removed</source>
+        <target state="new">Byte order mark removed</target>
+        <note>How a file's stored bytes differ from the last commit's: the byte order mark it lost.</note>
+      </trans-unit>
+      <trans-unit id="EncodingChanged">
+        <source>Encoding changed from {before} to {after}</source>
+        <target state="new">Encoding changed from {before} to {after}</target>
+        <note>How a file's stored bytes differ from the last commit's: its encoding, each named as written (UTF-8, UTF-16 LE).</note>
+      </trans-unit>
+      <trans-unit id="FolderGone">
+        <source>its folder {folder} was moved or deleted, and only Save makes it again</source>
+        <target state="new">its folder {folder} was moved or deleted, and only Save makes it again</target>
+        <note>Why a file could not be saved: its folder ({folder}, its name) is gone; said after the file's name and a colon.</note>
+      </trans-unit>
+      <trans-unit id="FileReadOnly">
+        <source>{file} is read-only</source>
+        <target state="new">{file} is read-only</target>
+        <note>Why a file could not be written: it is marked read-only on disk.</note>
+      </trans-unit>
+      <trans-unit id="HeldByAnotherProgram">
+        <source>{file} is open in another program, which keeps it from being renamed</source>
+        <target state="new">{file} is open in another program, which keeps it from being renamed</target>
+        <note>Why a file can't be renamed or moved now (Windows): another program holds it.</note>
+      </trans-unit>
+      <trans-unit id="RenameDenied">
+        <source>{file} may not be renamed here: access is denied</source>
+        <target state="new">{file} may not be renamed here: access is denied</target>
+        <note>Why a file can't be renamed or moved now (Windows): the system denies it.</note>
+      </trans-unit>
+      <trans-unit id="FolderNotWritable">
+        <source>{file} cannot be renamed, as its folder {folder} may not be written in</source>
+        <target state="new">{file} cannot be renamed, as its folder {folder} may not be written in</target>
+        <note>Why a file can't be renamed or moved now (macOS, Linux): its folder ({folder}, its name) may not be written in.</note>
+      </trans-unit>
+      <trans-unit id="SeparatorsChanged">
+        <source>Line separators changed: {changes}</source>
+        <target state="new">Line separators changed: {changes}</target>
+        <note>What a diff says of the lines both sides share whose separators changed, which its hunks never show; {changes} lists each change, apart by semicolons.</note>
+      </trans-unit>
+      <trans-unit id="SeparatorLinesChanged">
+        <source>{lines, plural, one {# line} other {# lines}} from {before} to {after}</source>
+        <target state="new">{lines, plural, one {# line} other {# lines}} from {before} to {after}</target>
+        <note>One change of separators: how many lines went from one separator to another, each named as written (LF, CRLF).</note>
+      </trans-unit>
+      <trans-unit id="SeparatorAddedAtEnd">
+        <source>{separator} added at the end</source>
+        <target state="new">{separator} added at the end</target>
+        <note>One change of separators: the text now ends with a separator it did not (LF, CRLF).</note>
+      </trans-unit>
+      <trans-unit id="SeparatorRemovedFromEnd">
+        <source>{separator} removed from the end</source>
+        <target state="new">{separator} removed from the end</target>
+        <note>One change of separators: the text no longer ends with the separator it did (LF, CRLF).</note>
+      </trans-unit>
+      <trans-unit id="EditorConfigRoot">
+        <source>Whether this is the top .editorconfig: none above its folder is read.</source>
+        <target state="new">Whether this is the top .editorconfig: none above its folder is read.</target>
+        <note>What the .editorconfig key root does, as its completion and hover card say it.</note>
+      </trans-unit>
+      <trans-unit id="EditorConfigIndentStyle">
+        <source>Whether a line is indented with tabs or spaces.</source>
+        <target state="new">Whether a line is indented with tabs or spaces.</target>
+        <note>What the .editorconfig key indent_style does, as its completion and hover card say it.</note>
+      </trans-unit>
+      <trans-unit id="EditorConfigIndentSize">
+        <source>How many columns an indent is, or tab for tab_width's.</source>
+        <target state="new">How many columns an indent is, or tab for tab_width's.</target>
+        <note>What the .editorconfig key indent_size does; tab and tab_width are the format's own words, as written.</note>
+      </trans-unit>
+      <trans-unit id="EditorConfigTabWidth">
+        <source>How many columns a tab is; indent_size's unless given.</source>
+        <target state="new">How many columns a tab is; indent_size's unless given.</target>
+        <note>What the .editorconfig key tab_width does; indent_size is the key's name, as written.</note>
+      </trans-unit>
+      <trans-unit id="EditorConfigEndOfLine">
+        <source>The line break a save writes.</source>
+        <target state="new">The line break a save writes.</target>
+        <note>What the .editorconfig key end_of_line does, as its completion and hover card say it.</note>
+      </trans-unit>
+      <trans-unit id="EditorConfigCharset">
+        <source>The encoding a save writes.</source>
+        <target state="new">The encoding a save writes.</target>
+        <note>What the .editorconfig key charset does, as its completion and hover card say it.</note>
+      </trans-unit>
+      <trans-unit id="EditorConfigTrimTrailingWhitespace">
+        <source>Whether a save takes the white space off each line's end.</source>
+        <target state="new">Whether a save takes the white space off each line's end.</target>
+        <note>What the .editorconfig key trim_trailing_whitespace does, as its completion and hover card say it.</note>
+      </trans-unit>
+      <trans-unit id="EditorConfigInsertFinalNewline">
+        <source>Whether a save ends the file with a line break (true) or none (false).</source>
+        <target state="new">Whether a save ends the file with a line break (true) or none (false).</target>
+        <note>What the .editorconfig key insert_final_newline does; true and false are its values, as written.</note>
+      </trans-unit>
+      <trans-unit id="EditorConfigSays">
+        <source>{key} = {value} in {file}</source>
+        <target state="new">{key} = {value} in {file}</target>
+        <note>Where an .editorconfig sets a key, as a status bar tip names it (end_of_line = lf in /src/.editorconfig).</note>
+      </trans-unit>
+      <trans-unit id="NotTextFile">
+        <source>{file} is not a text file</source>
+        <target state="new">{file} is not a text file</target>
+        <note>Why something failed, said as a sentence of its own or after a colon. a file Passenger was to change does not read as text; {file} its name.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

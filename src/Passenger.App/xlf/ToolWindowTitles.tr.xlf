@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="tr" original="../ToolWindowTitles.resx">
+    <body>
+      <trans-unit id="Explorer">
+        <source>Explorer</source>
+        <target state="translated" state-qualifier="leveraged-mt">Gezgin</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. The folder's and solution's files.</note>
+      </trans-unit>
+      <trans-unit id="Structure">
+        <source>Structure</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yapı</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. The open file's types and members.</note>
+      </trans-unit>
+      <trans-unit id="SyntaxTree">
+        <source>Syntax Tree</source>
+        <target state="translated" state-qualifier="leveraged-mt">Söz Dizimi Ağacı</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. The C# parser's tree of the open file.</note>
+      </trans-unit>
+      <trans-unit id="Bookmarks">
+        <source>Bookmarks</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yer İşaretleri</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action.</note>
+      </trans-unit>
+      <trans-unit id="Commit">
+        <source>Commit</source>
+        <target state="translated" state-qualifier="leveraged-mt">Commit</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. Git's changes to commit.</note>
+      </trans-unit>
+      <trans-unit id="Run">
+        <source>Run</source>
+        <target state="translated" state-qualifier="leveraged-mt">Çalıştır</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. The consoles of the programs run.</note>
+      </trans-unit>
+      <trans-unit id="Debug">
+        <source>Debug</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hata Ayıklama</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. The debugger's sessions, frames and values.</note>
+      </trans-unit>
+      <trans-unit id="Tests">
+        <source>Unit Tests</source>
+        <target state="translated" state-qualifier="leveraged-mt">Birim Testleri</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action.</note>
+      </trans-unit>
+      <trans-unit id="Build">
+        <source>Build</source>
+        <target state="translated" state-qualifier="leveraged-mt">Derleme</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. The builds' output.</note>
+      </trans-unit>
+      <trans-unit id="Problems">
+        <source>Problems</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sorunlar</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. The errors and warnings of the file and the solution.</note>
+      </trans-unit>
+      <trans-unit id="ProblemsCounted">
+        <source>Problems {count, number}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sorunlar {count, number}</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. Problems with its count of errors and warnings beside it.</note>
+      </trans-unit>
+      <trans-unit id="Find">
+        <source>Find</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bul</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. Find in Files' and Find Usages' results.</note>
+      </trans-unit>
+      <trans-unit id="Git">
+        <source>Git</source>
+        <target state="translated" state-qualifier="leveraged-mt">Git</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. Git's log and branches.</note>
+      </trans-unit>
+      <trans-unit id="NuGet">
+        <source>NuGet</source>
+        <target state="translated" state-qualifier="leveraged-mt">NuGet</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. NuGet's packages; NuGet is a name.</note>
+      </trans-unit>
+      <trans-unit id="Terminal">
+        <source>Terminal</source>
+        <target state="translated" state-qualifier="leveraged-mt">Terminal</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action.</note>
+      </trans-unit>
+      <trans-unit id="LocalHistory">
+        <source>Local History</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yerel Geçmiş</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. The versions of the files Passenger kept.</note>
+      </trans-unit>
+      <trans-unit id="Containers">
+        <source>Containers</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kapsayıcılar</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. The container engine's containers and images.</note>
+      </trans-unit>
+      <trans-unit id="Profiler">
+        <source>Performance Profiler</source>
+        <target state="translated" state-qualifier="leveraged-mt">Performans Profil Oluşturucu</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action.</note>
+      </trans-unit>
+      <trans-unit id="Hierarchy">
+        <source>Hierarchy</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hiyerarşi</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. A type's or call's hierarchy.</note>
+      </trans-unit>
+      <trans-unit id="Endpoints">
+        <source>Endpoints</source>
+        <target state="translated" state-qualifier="leveraged-mt">Uç Noktalar</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. A web app's HTTP endpoints.</note>
+      </trans-unit>
+      <trans-unit id="Requests">
+        <source>Requests</source>
+        <target state="translated" state-qualifier="leveraged-mt">İstekler</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. The HTTP requests a running web app served.</note>
+      </trans-unit>
+      <trans-unit id="LiveTree">
+        <source>Live Visual Tree</source>
+        <target state="translated" state-qualifier="leveraged-mt">Canlı Görsel Ağaç</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. A running app's tree of controls.</note>
+      </trans-unit>
+      <trans-unit id="Game">
+        <source>Game</source>
+        <target state="translated" state-qualifier="leveraged-mt">Oyun</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. A running Godot game's picture.</note>
+      </trans-unit>
+      <trans-unit id="Aspire">
+        <source>Aspire</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. Aspire's resources; Aspire is a name.</note>
+      </trans-unit>
+      <trans-unit id="Migrations">
+        <source>Migrations</source>
+        <target state="translated" state-qualifier="leveraged-mt">Geçişler</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. Entity Framework Core's migrations.</note>
+      </trans-unit>
+      <trans-unit id="StepLibrary">
+        <source>Step Library</source>
+        <target state="translated" state-qualifier="leveraged-mt">Adım Kitaplığı</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. A BDD project's step definitions.</note>
+      </trans-unit>
+      <trans-unit id="Coverage">
+        <source>Coverage</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kapsam</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. The code a test run covered.</note>
+      </trans-unit>
+      <trans-unit id="Modules">
+        <source>Modules</source>
+        <target state="translated" state-qualifier="leveraged-mt">Modüller</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. The modules a debugged program loaded.</note>
+      </trans-unit>
+      <trans-unit id="IlViewer">
+        <source>Compiled Code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Derlenmiş Kod</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. The open method's IL and low-level C#.</note>
+      </trans-unit>
+      <trans-unit id="CodeMetrics">
+        <source>Code Metrics</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kod Ölçümleri</target>
+        <note>The window that reports code metrics for a project or solution.</note>
+      </trans-unit>
+      <trans-unit id="DependencyMap">
+        <source>Dependency Map</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bağımlılık Haritası</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action.</note>
+      </trans-unit>
+      <trans-unit id="Database">
+        <source>DB Deck</source>
+        <target state="translated" state-qualifier="leveraged-mt">DB Güvertesi</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. The databases' connections, tables and queries. DB is the language's own short form for database (BD in French, Spanish and Portuguese; DB in German and Italian), and Deck its word for a ship's deck (Deck, pont, cubierta, ponte, convés, 甲板), keeping the sense of being on board.</note>
+      </trans-unit>
+      <trans-unit id="Clones">
+        <source>Clones</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kopyalar</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. Code written more than once in the solution.</note>
+      </trans-unit>
+      <trans-unit id="Toolbox">
+        <source>Toolbox</source>
+        <target state="translated" state-qualifier="leveraged-mt">Araç Kutusu</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. The controls a form designer adds.</note>
+      </trans-unit>
+      <trans-unit id="Properties">
+        <source>Properties</source>
+        <target state="translated" state-qualifier="leveraged-mt">Özellikler</target>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. The properties of what is chosen in a design: a form's component, a XAML element, a Godot scene's node.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

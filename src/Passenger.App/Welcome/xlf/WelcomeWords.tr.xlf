@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="tr" original="../WelcomeWords.resx">
+    <body>
+      <trans-unit id="WelcomeTitle">
+        <source>Welcome to Passenger</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger’a Hoş Geldiniz</target>
+        <note>The Welcome page's and the first start's title.</note>
+      </trans-unit>
+      <trans-unit id="Subtitle">
+        <source>Version {version}. Start a new solution, open a solution, project, folder or file, or clone a repository.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sürüm {version}. Yeni bir çözüm başlatın; bir çözüm, proje, klasör veya dosya açın ya da bir depoyu klonlayın.</target>
+        <note>The Welcome page's words under its title; {version} is Passenger's.</note>
+      </trans-unit>
+      <trans-unit id="NewSolution">
+        <source>New Solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yeni Çözüm</target>
+        <note>The Welcome page's action making a new solution.</note>
+      </trans-unit>
+      <trans-unit id="FromTemplate">
+        <source>From a template</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bir şablondan</target>
+        <note>What New Solution makes its solution from.</note>
+      </trans-unit>
+      <trans-unit id="OpenSolution">
+        <source>Open Solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">Çözüm Aç</target>
+        <note>The Welcome page's action opening a solution or project.</note>
+      </trans-unit>
+      <trans-unit id="SolutionOrProject">
+        <source>A solution or project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bir çözüm veya proje</target>
+        <note>What Open Solution opens.</note>
+      </trans-unit>
+      <trans-unit id="OpenFolder">
+        <source>Open Folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">Klasör Aç</target>
+        <note>The Welcome page's action opening a folder.</note>
+      </trans-unit>
+      <trans-unit id="FolderOfCode">
+        <source>A folder of code</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bir kod klasörü</target>
+        <note>What Open Folder opens.</note>
+      </trans-unit>
+      <trans-unit id="OpenFile">
+        <source>Open File</source>
+        <target state="translated" state-qualifier="leveraged-mt">Dosya Aç</target>
+        <note>The Welcome page's action opening a file.</note>
+      </trans-unit>
+      <trans-unit id="AnyFile">
+        <source>Any file, on its own</source>
+        <target state="translated" state-qualifier="leveraged-mt">Herhangi bir dosya, tek başına</target>
+        <note>What Open File opens.</note>
+      </trans-unit>
+      <trans-unit id="CloneRepository">
+        <source>Clone Repository</source>
+        <target state="translated" state-qualifier="leveraged-mt">Depoyu Klonla</target>
+        <note>The Welcome page's action cloning a repository.</note>
+      </trans-unit>
+      <trans-unit id="FromGitUrl">
+        <source>From a Git URL</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bir Git URL’sinden</target>
+        <note>What Clone Repository clones from.</note>
+      </trans-unit>
+      <trans-unit id="RecentSolutions">
+        <source>Recent solutions</source>
+        <target state="translated" state-qualifier="leveraged-mt">Son çözümler</target>
+        <note>The Welcome page's heading over what was opened before.</note>
+      </trans-unit>
+      <trans-unit id="SearchRecent">
+        <source>Search recent solutions</source>
+        <target state="translated" state-qualifier="leveraged-mt">Son çözümlerde ara</target>
+        <note>The Welcome page's search field.</note>
+      </trans-unit>
+      <trans-unit id="Open">
+        <source>Open</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aç</target>
+        <note>A recent solution's row menu item opening it.</note>
+      </trans-unit>
+      <trans-unit id="RemoveFromRecent">
+        <source>Remove from Recent Solutions</source>
+        <target state="translated" state-qualifier="leveraged-mt">Son Çözümlerden Kaldır</target>
+        <note>A recent solution's row menu item.</note>
+      </trans-unit>
+      <trans-unit id="NoRecent">
+        <source>No recent solutions yet
+The solutions, projects and folders you open are listed here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Henüz son çözüm yok
+Açtığınız çözümler, projeler ve klasörler burada listelenir</target>
+        <note>The Welcome page's list before anything was opened.</note>
+      </trans-unit>
+      <trans-unit id="Missing">
+        <source>Missing</source>
+        <target state="translated" state-qualifier="leveraged-mt">Eksik</target>
+        <note>A recent solution's mark where its file or folder is gone.</note>
+      </trans-unit>
+      <trans-unit id="SolutionFilter">
+        <source>Solution Filter</source>
+        <target state="translated" state-qualifier="leveraged-mt">Çözüm Filtresi</target>
+        <note>What a recent path opens as.</note>
+      </trans-unit>
+      <trans-unit id="Solution">
+        <source>Solution</source>
+        <target state="translated" state-qualifier="leveraged-mt">Çözüm</target>
+        <note>What a recent path opens as.</note>
+      </trans-unit>
+      <trans-unit id="Project">
+        <source>Project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Proje</target>
+        <note>What a recent path opens as.</note>
+      </trans-unit>
+      <trans-unit id="Folder">
+        <source>Folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">Klasör</target>
+        <note>What a recent path opens as.</note>
+      </trans-unit>
+      <trans-unit id="Back">
+        <source>Back</source>
+        <target state="translated" state-qualifier="leveraged-mt">Geri</target>
+        <note>The first start's link to the question before.</note>
+      </trans-unit>
+      <trans-unit id="KeepDefaults">
+        <source>Keep the Defaults</source>
+        <target state="translated" state-qualifier="leveraged-mt">Varsayılanları Koru</target>
+        <note>The first start's link leaving every choice as it is.</note>
+      </trans-unit>
+      <trans-unit id="VimOverKeys">
+        <source>Vim mode over these keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bu tuşların üzerinde Vim modu</target>
+        <note>The first start's switch turning Vim mode on over the keymap chosen.</note>
+      </trans-unit>
+      <trans-unit id="PassengerLook">
+        <source>Roomy and rounded, in deep blues</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ferah ve yuvarlak, koyu mavilerle</target>
+        <note>Passenger's own theme in a few words, on its tile.</note>
+      </trans-unit>
+      <trans-unit id="ChooseThemeContrast">
+        <source>Your system asks for high contrast, so {contrast} shows while it does. Choose the theme for when it no longer asks, then dark or light. {place} changes either at any time.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sisteminiz yüksek karşıtlık istiyor; bu nedenle istediği sürece {contrast} gösterilir. Artık istemediğinde kullanılacak temayı, ardından koyu veya açık seçin. {place} ikisini de istediğiniz zaman değiştirir.</target>
+        <note>The first start's theme question while the system asks for high contrast; {place} is where Settings changes it.</note>
+      </trans-unit>
+      <trans-unit id="ChooseTheme">
+        <source>Choose a theme to begin, then dark or light. {place} changes either at any time.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Başlamak için bir tema, ardından koyu veya açık seçin. {place} ikisini de istediğiniz zaman değiştirir.</target>
+        <note>The first start's theme question; {place} is where Settings changes it.</note>
+      </trans-unit>
+      <trans-unit id="DarkOrLight">
+        <source>Dark or light</source>
+        <target state="translated" state-qualifier="leveraged-mt">Koyu veya açık</target>
+        <note>The first start's second question's title.</note>
+      </trans-unit>
+      <trans-unit id="ComesInBoth">
+        <source>{theme} comes in both. {place} changes it at any time.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{theme} ikisinde de gelir. {place} bunu istediğiniz zaman değiştirir.</target>
+        <note>The first start's dark or light question.</note>
+      </trans-unit>
+      <trans-unit id="Dark">
+        <source>Dark</source>
+        <target state="translated" state-qualifier="leveraged-mt">Koyu</target>
+        <note>The first start's dark tile.</note>
+      </trans-unit>
+      <trans-unit id="Light">
+        <source>Light</source>
+        <target state="translated" state-qualifier="leveraged-mt">Açık</target>
+        <note>The first start's light tile.</note>
+      </trans-unit>
+      <trans-unit id="YourKeys">
+        <source>Your keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tuşlarınız</target>
+        <note>The first start's keymap question's title.</note>
+      </trans-unit>
+      <trans-unit id="ChooseKeys">
+        <source>Choose the keys your hands know. {keymap} changes them and any shortcut at any time, and {typing} turns Vim mode on or off.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ellerinizin bildiği tuşları seçin. {keymap} bunları ve her kısayolu istediğiniz zaman değiştirir; {typing} Vim modunu açar veya kapatır.</target>
+        <note>The first start's keymap question; {keymap} and {typing} are where Settings changes them.</note>
+      </trans-unit>
+      <trans-unit id="VisualStudioMacKeys">
+        <source>Visual Studio for Mac's keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">Visual Studio for Mac tuşları</target>
+        <note>A keymap tile's words on the Mac.</note>
+      </trans-unit>
+      <trans-unit id="VisualStudioKeys">
+        <source>Visual Studio's keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">Visual Studio tuşları</target>
+        <note>A keymap tile's words.</note>
+      </trans-unit>
+      <trans-unit id="VsCodeMacKeys">
+        <source>VS Code's keys on macOS</source>
+        <target state="translated" state-qualifier="leveraged-mt">macOS’te VS Code tuşları</target>
+        <note>A keymap tile's words on the Mac.</note>
+      </trans-unit>
+      <trans-unit id="VsCodeKeys">
+        <source>VS Code's keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">VS Code tuşları</target>
+        <note>A keymap tile's words.</note>
+      </trans-unit>
+      <trans-unit id="IntelliJMacKeys">
+        <source>IntelliJ IDEA's keys on macOS</source>
+        <target state="translated" state-qualifier="leveraged-mt">macOS’te IntelliJ IDEA tuşları</target>
+        <note>A keymap tile's words on the Mac.</note>
+      </trans-unit>
+      <trans-unit id="IntelliJKeys">
+        <source>IntelliJ IDEA's keys</source>
+        <target state="translated" state-qualifier="leveraged-mt">IntelliJ IDEA tuşları</target>
+        <note>A keymap tile's words.</note>
+      </trans-unit>
+      <trans-unit id="EmacsKeys">
+        <source>Emacs's keys on every system</source>
+        <target state="translated" state-qualifier="leveraged-mt">Her sistemde Emacs tuşları</target>
+        <note>A keymap tile's words.</note>
+      </trans-unit>
+      <trans-unit id="FollowSystem">
+        <source>Follow the system</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sistemi izle</target>
+        <note>The first start's choice following the system's dark or light.</note>
+      </trans-unit>
+      <trans-unit id="FollowSystemNow">
+        <source>Follow the system ({variant, select, dark {dark} other {light}} now)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sistemi izle (şu anda {variant, select, dark {koyu} other {açık}})</target>
+        <note>The first start's choice following the system, saying what it is now.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

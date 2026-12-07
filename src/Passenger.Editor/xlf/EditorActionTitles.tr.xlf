@@ -1,0 +1,412 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="tr" original="../EditorActionTitles.resx">
+    <body>
+      <trans-unit id="Left">
+        <source>Left</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sol</target>
+        <note>The title of the editor action Left, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Right">
+        <source>Right</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sağ</target>
+        <note>The title of the editor action Right, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Up">
+        <source>Up</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yukarı</target>
+        <note>The title of the editor action Up, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Down">
+        <source>Down</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aşağı</target>
+        <note>The title of the editor action Down, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="WordLeft">
+        <source>Word Left</source>
+        <target state="translated" state-qualifier="leveraged-mt">Soldaki Sözcük</target>
+        <note>The title of the editor action WordLeft, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="WordRight">
+        <source>Word Right</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sağdaki Sözcük</target>
+        <note>The title of the editor action WordRight, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="LineStart">
+        <source>Line Start</source>
+        <target state="translated" state-qualifier="leveraged-mt">Satır Başı</target>
+        <note>The title of the editor action LineStart, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="LineEnd">
+        <source>Line End</source>
+        <target state="translated" state-qualifier="leveraged-mt">Satır Sonu</target>
+        <note>The title of the editor action LineEnd, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="TextStart">
+        <source>Text Start</source>
+        <target state="translated" state-qualifier="leveraged-mt">Metin Başı</target>
+        <note>The title of the editor action TextStart, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="TextEnd">
+        <source>Text End</source>
+        <target state="translated" state-qualifier="leveraged-mt">Metin Sonu</target>
+        <note>The title of the editor action TextEnd, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="PageUp">
+        <source>Page Up</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sayfa Yukarı</target>
+        <note>The title of the editor action PageUp, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="PageDown">
+        <source>Page Down</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sayfa Aşağı</target>
+        <note>The title of the editor action PageDown, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="ScrollUp">
+        <source>Scroll Up</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yukarı Kaydır</target>
+        <note>The title of the editor action ScrollUp, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="ScrollDown">
+        <source>Scroll Down</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aşağı Kaydır</target>
+        <note>The title of the editor action ScrollDown, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Backspace">
+        <source>Backspace</source>
+        <target state="translated" state-qualifier="leveraged-mt">Geri Sil</target>
+        <note>The title of the editor action Backspace, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Delete">
+        <source>Delete</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sil</target>
+        <note>The title of the editor action Delete, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="DeleteWordLeft">
+        <source>Delete Word Left</source>
+        <target state="translated" state-qualifier="leveraged-mt">Soldaki Sözcüğü Sil</target>
+        <note>The title of the editor action DeleteWordLeft, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="DeleteWordRight">
+        <source>Delete Word Right</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sağdaki Sözcüğü Sil</target>
+        <note>The title of the editor action DeleteWordRight, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="NewLine">
+        <source>New Line</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yeni Satır</target>
+        <note>The title of the editor action NewLine, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="StartNewLine">
+        <source>Start New Line</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yeni Satır Başlat</target>
+        <note>The title of the editor action StartNewLine, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="StartNewLineBefore">
+        <source>Start New Line Before</source>
+        <target state="translated" state-qualifier="leveraged-mt">Öncesinde Yeni Satır Başlat</target>
+        <note>The title of the editor action StartNewLineBefore, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Indent">
+        <source>Indent</source>
+        <target state="translated" state-qualifier="leveraged-mt">Girinti Artır</target>
+        <note>The title of the editor action Indent, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Outdent">
+        <source>Outdent</source>
+        <target state="translated" state-qualifier="leveraged-mt">Girinti Azalt</target>
+        <note>The title of the editor action Outdent, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Duplicate">
+        <source>Duplicate</source>
+        <target state="translated" state-qualifier="leveraged-mt">Çoğalt</target>
+        <note>The title of the editor action Duplicate, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="DeleteLine">
+        <source>Delete Line</source>
+        <target state="translated" state-qualifier="leveraged-mt">Satırı Sil</target>
+        <note>The title of the editor action DeleteLine, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="MoveLineUp">
+        <source>Move Line Up</source>
+        <target state="translated" state-qualifier="leveraged-mt">Satırı Yukarı Taşı</target>
+        <note>The title of the editor action MoveLineUp, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="MoveLineDown">
+        <source>Move Line Down</source>
+        <target state="translated" state-qualifier="leveraged-mt">Satırı Aşağı Taşı</target>
+        <note>The title of the editor action MoveLineDown, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="ToggleLineComment">
+        <source>Comment with Line Comment</source>
+        <target state="translated" state-qualifier="leveraged-mt">Satır Açıklamasıyla Açıklama Yap</target>
+        <note>The title of the editor action ToggleLineComment, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="ToggleBlockComment">
+        <source>Comment with Block Comment</source>
+        <target state="translated" state-qualifier="leveraged-mt">Blok Açıklamasıyla Açıklama Yap</target>
+        <note>The title of the editor action ToggleBlockComment, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Comment">
+        <source>Comment</source>
+        <target state="translated" state-qualifier="leveraged-mt">Açıklama Yap</target>
+        <note>The title of the editor action Comment, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Uncomment">
+        <source>Uncomment</source>
+        <target state="translated" state-qualifier="leveraged-mt">Açıklamayı Kaldır</target>
+        <note>The title of the editor action Uncomment, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="JoinLines">
+        <source>Join Lines</source>
+        <target state="translated" state-qualifier="leveraged-mt">Satırları Birleştir</target>
+        <note>The title of the editor action JoinLines, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="ToggleCase">
+        <source>Toggle Case</source>
+        <target state="translated" state-qualifier="leveraged-mt">Büyük/Küçük Harf Değiştir</target>
+        <note>The title of the editor action ToggleCase, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="CutToLineEnd">
+        <source>Cut to Line End</source>
+        <target state="translated" state-qualifier="leveraged-mt">Satır Sonuna Kadar Kes</target>
+        <note>The title of the editor action CutToLineEnd, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="SplitLine">
+        <source>Split Line</source>
+        <target state="translated" state-qualifier="leveraged-mt">Satırı Böl</target>
+        <note>The title of the editor action SplitLine, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="DeleteToLineStart">
+        <source>Delete to Line Start</source>
+        <target state="translated" state-qualifier="leveraged-mt">Satır Başına Kadar Sil</target>
+        <note>The title of the editor action DeleteToLineStart, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="DeleteToLineEnd">
+        <source>Delete to Line End</source>
+        <target state="translated" state-qualifier="leveraged-mt">Satır Sonuna Kadar Sil</target>
+        <note>The title of the editor action DeleteToLineEnd, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Transpose">
+        <source>Transpose</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yer Değiştir</target>
+        <note>The title of the editor action Transpose, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="ToggleOverwrite">
+        <source>Toggle Insert/Overwrite</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ekle/Üzerine Yaz Arasında Geçiş Yap</target>
+        <note>The title of the editor action ToggleOverwrite, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="ToggleColumnMode">
+        <source>Column Selection Mode</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sütun Seçimi Modu</target>
+        <note>The title of the editor action ToggleColumnMode, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Undo">
+        <source>Undo</source>
+        <target state="translated" state-qualifier="leveraged-mt">Geri Al</target>
+        <note>The title of the editor action Undo, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Redo">
+        <source>Redo</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yinele</target>
+        <note>The title of the editor action Redo, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Cut">
+        <source>Cut</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kes</target>
+        <note>The title of the editor action Cut, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Copy">
+        <source>Copy</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kopyala</target>
+        <note>The title of the editor action Copy, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Paste">
+        <source>Paste</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yapıştır</target>
+        <note>The title of the editor action Paste, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="PasteAsPlainText">
+        <source>Paste as Plain Text</source>
+        <target state="translated" state-qualifier="leveraged-mt">Düz Metin Olarak Yapıştır</target>
+        <note>The title of the editor action PasteAsPlainText, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="ExpandWord">
+        <source>Cyclic Expand Word</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sözcüğü Döngüsel Tamamla</target>
+        <note>The title of the editor action ExpandWord, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="ExpandWordBackward">
+        <source>Cyclic Expand Word (Backward)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sözcüğü Döngüsel Tamamla (Geriye)</target>
+        <note>The title of the editor action ExpandWordBackward, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="SelectAll">
+        <source>Select All</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tümünü Seç</target>
+        <note>The title of the editor action SelectAll, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="SelectNextOccurrence">
+        <source>Select Next Occurrence</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sonraki Geçiş Yerini Seç</target>
+        <note>The title of the editor action SelectNextOccurrence, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="UnselectOccurrence">
+        <source>Unselect Occurrence</source>
+        <target state="translated" state-qualifier="leveraged-mt">Geçiş Yerinin Seçimini Kaldır</target>
+        <note>The title of the editor action UnselectOccurrence, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="SelectAllOccurrences">
+        <source>Select All Occurrences</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tüm Geçiş Yerlerini Seç</target>
+        <note>The title of the editor action SelectAllOccurrences, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="CaretPerLine">
+        <source>Caret Per Line</source>
+        <target state="translated" state-qualifier="leveraged-mt">Satır Başına Bir İmleç</target>
+        <note>The title of the editor action CaretPerLine, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="CloneCaretAbove">
+        <source>Clone Caret Above</source>
+        <target state="translated" state-qualifier="leveraged-mt">İmleci Yukarıya Çoğalt</target>
+        <note>The title of the editor action CloneCaretAbove, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="CloneCaretBelow">
+        <source>Clone Caret Below</source>
+        <target state="translated" state-qualifier="leveraged-mt">İmleci Aşağıya Çoğalt</target>
+        <note>The title of the editor action CloneCaretBelow, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Escape">
+        <source>Escape</source>
+        <target state="translated" state-qualifier="leveraged-mt">Escape</target>
+        <note>The title of the editor action Escape, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="ToggleFold">
+        <source>Toggle Folding</source>
+        <target state="translated" state-qualifier="leveraged-mt">Daraltmayı Aç/Kapat</target>
+        <note>The title of the editor action ToggleFold, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Fold">
+        <source>Collapse</source>
+        <target state="translated" state-qualifier="leveraged-mt">Daralt</target>
+        <note>The title of the editor action Fold, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="Unfold">
+        <source>Expand</source>
+        <target state="translated" state-qualifier="leveraged-mt">Genişlet</target>
+        <note>The title of the editor action Unfold, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="FoldAll">
+        <source>Collapse All</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tümünü Daralt</target>
+        <note>The title of the editor action FoldAll, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="UnfoldAll">
+        <source>Expand All</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tümünü Genişlet</target>
+        <note>The title of the editor action UnfoldAll, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="FoldToDefinitions">
+        <source>Collapse to Definitions</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tanımlara Kadar Daralt</target>
+        <note>The title of the editor action FoldToDefinitions, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="UnfoldDocComments">
+        <source>Expand Doc Comments</source>
+        <target state="translated" state-qualifier="leveraged-mt">Belge Açıklamalarını Genişlet</target>
+        <note>The title of the editor action UnfoldDocComments, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="FoldDocComments">
+        <source>Collapse Doc Comments</source>
+        <target state="translated" state-qualifier="leveraged-mt">Belge Açıklamalarını Daralt</target>
+        <note>The title of the editor action FoldDocComments, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="UnfoldRecursively">
+        <source>Expand Recursively</source>
+        <target state="translated" state-qualifier="leveraged-mt">Özyinelemeli Genişlet</target>
+        <note>The title of the editor action UnfoldRecursively, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="FoldRecursively">
+        <source>Collapse Recursively</source>
+        <target state="translated" state-qualifier="leveraged-mt">Özyinelemeli Daralt</target>
+        <note>The title of the editor action FoldRecursively, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="UnfoldToLevel1">
+        <source>Expand to Level 1</source>
+        <target state="translated" state-qualifier="leveraged-mt">1. Düzeye Kadar Genişlet</target>
+        <note>The title of the editor action UnfoldToLevel1, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="UnfoldToLevel2">
+        <source>Expand to Level 2</source>
+        <target state="translated" state-qualifier="leveraged-mt">2. Düzeye Kadar Genişlet</target>
+        <note>The title of the editor action UnfoldToLevel2, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="UnfoldToLevel3">
+        <source>Expand to Level 3</source>
+        <target state="translated" state-qualifier="leveraged-mt">3. Düzeye Kadar Genişlet</target>
+        <note>The title of the editor action UnfoldToLevel3, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="UnfoldToLevel4">
+        <source>Expand to Level 4</source>
+        <target state="translated" state-qualifier="leveraged-mt">4. Düzeye Kadar Genişlet</target>
+        <note>The title of the editor action UnfoldToLevel4, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="UnfoldToLevel5">
+        <source>Expand to Level 5</source>
+        <target state="translated" state-qualifier="leveraged-mt">5. Düzeye Kadar Genişlet</target>
+        <note>The title of the editor action UnfoldToLevel5, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="UnfoldAllToLevel1">
+        <source>Expand All to Level 1</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tümünü 1. Düzeye Kadar Genişlet</target>
+        <note>The title of the editor action UnfoldAllToLevel1, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="UnfoldAllToLevel2">
+        <source>Expand All to Level 2</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tümünü 2. Düzeye Kadar Genişlet</target>
+        <note>The title of the editor action UnfoldAllToLevel2, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="UnfoldAllToLevel3">
+        <source>Expand All to Level 3</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tümünü 3. Düzeye Kadar Genişlet</target>
+        <note>The title of the editor action UnfoldAllToLevel3, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="UnfoldAllToLevel4">
+        <source>Expand All to Level 4</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tümünü 4. Düzeye Kadar Genişlet</target>
+        <note>The title of the editor action UnfoldAllToLevel4, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="UnfoldAllToLevel5">
+        <source>Expand All to Level 5</source>
+        <target state="translated" state-qualifier="leveraged-mt">Tümünü 5. Düzeye Kadar Genişlet</target>
+        <note>The title of the editor action UnfoldAllToLevel5, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="MatchBrace">
+        <source>Move Caret to Matching Brace</source>
+        <target state="translated" state-qualifier="leveraged-mt">İmleci Eşleşen Ayraca Taşı</target>
+        <note>The title of the editor action MatchBrace, as the menus, Find Action and the keymap list it.</note>
+      </trans-unit>
+      <trans-unit id="AddOrRemoveCaret">
+        <source>Add or Remove Caret</source>
+        <target state="translated" state-qualifier="leveraged-mt">İmleç Ekle veya Kaldır</target>
+        <note>The title of the mouse's editor action AddOrRemoveCaret, named where a gesture's keys conflict.</note>
+      </trans-unit>
+      <trans-unit id="ColumnSelectionFromCaret">
+        <source>Column Selection from Caret</source>
+        <target state="translated" state-qualifier="leveraged-mt">İmleçten Sütun Seçimi</target>
+        <note>The title of the mouse's editor action ColumnSelectionFromCaret, named where a gesture's keys conflict.</note>
+      </trans-unit>
+      <trans-unit id="ColumnSelectionDrag">
+        <source>Column Selection</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sütun Seçimi</target>
+        <note>The title of the mouse's editor action ColumnSelectionDrag, named where a gesture's keys conflict.</note>
+      </trans-unit>
+      <trans-unit id="AddColumnSelectionDrag">
+        <source>Add Column Selection</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sütun Seçimi Ekle</target>
+        <note>The title of the mouse's editor action AddColumnSelectionDrag, named where a gesture's keys conflict.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

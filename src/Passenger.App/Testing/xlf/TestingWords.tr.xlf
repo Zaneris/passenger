@@ -1,0 +1,949 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="tr" original="../TestingWords.resx">
+    <body>
+      <trans-unit id="RunTheseTests">
+        <source>{tests, plural, one {Run This Test} other {Run These Tests}}</source>
+        <target state="new">{tests, plural, one {Run This Test} other {Run These Tests}}</target>
+        <note>An editor's menu over the tests that cover a line: runs them.</note>
+      </trans-unit>
+      <trans-unit id="Stopped">
+        <source>Tests stopped</source>
+        <target state="new">Tests stopped</target>
+        <note>What the window says when Stop ends a run before its tests ran.</note>
+      </trans-unit>
+      <trans-unit id="AlreadyRunning">
+        <source>Tests are already running</source>
+        <target state="new">Tests are already running</target>
+        <note>Why a run or a look for the tests cannot begin.</note>
+      </trans-unit>
+      <trans-unit id="NotFoundBecause">
+        <source>The tests could not be found: {problem}</source>
+        <target state="new">The tests could not be found: {problem}</target>
+        <note>A look for the tests that failed, and the system's words why.</note>
+      </trans-unit>
+      <trans-unit id="CouldNotRun">
+        <source>The tests could not run: {problem}</source>
+        <target state="new">The tests could not run: {problem}</target>
+        <note>A run of tests that failed, and the system's words why.</note>
+      </trans-unit>
+      <trans-unit id="FailedOnRun">
+        <source>{test} failed on run {run, number}</source>
+        <target state="new">{test} failed on run {run, number}</target>
+        <note>Run Until Failure's end: the test that failed and on which of its runs.</note>
+      </trans-unit>
+      <trans-unit id="BrokeOff">
+        <source>Run {run, number} broke off</source>
+        <target state="new">Run {run, number} broke off</target>
+        <note>Run Until Failure's end: a run that broke off.</note>
+      </trans-unit>
+      <trans-unit id="BrokeOffWhy">
+        <source>Run {run, number} broke off: {why}</source>
+        <target state="new">Run {run, number} broke off: {why}</target>
+        <note>Run Until Failure's end: a run that broke off, and the runner's words why.</note>
+      </trans-unit>
+      <trans-unit id="StoppedAfter">
+        <source>{runs, plural, one {Stopped after # run; none failed} other {Stopped after # runs; none failed}}</source>
+        <target state="new">{runs, plural, one {Stopped after # run; none failed} other {Stopped after # runs; none failed}}</target>
+        <note>Run Until Failure stopped by the person, none of its runs having failed.</note>
+      </trans-unit>
+      <trans-unit id="RunNumbered">
+        <source>Run {run, number}: {said}</source>
+        <target state="new">Run {run, number}: {said}</target>
+        <note>What one of Run Until Failure's runs says, with its number.</note>
+      </trans-unit>
+      <trans-unit id="BuildingProjects">
+        <source>Building the test projects…</source>
+        <target state="new">Building the test projects…</target>
+        <note>A run's first stage: its test projects built.</note>
+      </trans-unit>
+      <trans-unit id="FindingTests">
+        <source>Finding the tests…</source>
+        <target state="new">Finding the tests…</target>
+        <note>A run's stage: the tests looked for in what was built.</note>
+      </trans-unit>
+      <trans-unit id="NoTestsToRun">
+        <source>There are no tests to run</source>
+        <target state="new">There are no tests to run</target>
+        <note>A run of every test that found none.</note>
+      </trans-unit>
+      <trans-unit id="NoTestsToRunWhy">
+        <source>There are no tests to run: {why}</source>
+        <target state="new">There are no tests to run: {why}</target>
+        <note>A run of every test that found none, and why some projects' tests could not be found.</note>
+      </trans-unit>
+      <trans-unit id="NoneOfTheseFound">
+        <source>None of these tests was found in the test projects as built</source>
+        <target state="new">None of these tests was found in the test projects as built</target>
+        <note>A run of chosen tests none of which the build has.</note>
+      </trans-unit>
+      <trans-unit id="NoneOfTheseFoundWhy">
+        <source>None of these tests was found in the test projects as built: {why}</source>
+        <target state="new">None of these tests was found in the test projects as built: {why}</target>
+        <note>A run of chosen tests none of which the build has, and why some projects' tests could not be found.</note>
+      </trans-unit>
+      <trans-unit id="CheckingEngine">
+        <source>Checking the container engine for Testcontainers…</source>
+        <target state="new">Checking the container engine for Testcontainers…</target>
+        <note>A run's stage: the container engine asked before tests that use Testcontainers.</note>
+      </trans-unit>
+      <trans-unit id="EngineProblem">
+        <source>The tests were not run: they use Testcontainers, and {problem}</source>
+        <target state="new">The tests were not run: they use Testcontainers, and {problem}</target>
+        <note>A run refused as the container engine cannot serve; {problem}, why not.</note>
+      </trans-unit>
+      <trans-unit id="RunningTests">
+        <source>{tests, plural, one {Running # test} other {Running # tests}}</source>
+        <target state="new">{tests, plural, one {Running # test} other {Running # tests}}</target>
+        <note>A run under way, and how many tests it runs.</note>
+      </trans-unit>
+      <trans-unit id="RunningTestsGoing">
+        <source>{tests, plural, one {Running # test…} other {Running # tests…}}</source>
+        <target state="new">{tests, plural, one {Running # test…} other {Running # tests…}}</target>
+        <note>A run's stage: its tests running.</note>
+      </trans-unit>
+      <trans-unit id="ReadingCoverage">
+        <source>Reading the tests' coverage…</source>
+        <target state="new">Reading the tests' coverage…</target>
+        <note>A run's last stage: the coverage it measured read.</note>
+      </trans-unit>
+      <trans-unit id="NoCoverage">
+        <source>no coverage was measured</source>
+        <target state="new">no coverage was measured</target>
+        <note>What a run with coverage measured where it measured nothing, said after its tally and, begun with a capital, in the Coverage window.</note>
+      </trans-unit>
+      <trans-unit id="CoverageRan">
+        <source>{lines}, {branches} run</source>
+        <target state="new">{lines}, {branches} run</target>
+        <note>What a run with coverage measured, said after its tally and, begun with a capital, in the Coverage window: the lines and the branches its tests ran ({lines} is 82% of lines (41 of 50), {branches} 75% of branches (3 of 4)).</note>
+      </trans-unit>
+      <trans-unit id="CoverageRanNoBranches">
+        <source>{lines} run, in code with no branches</source>
+        <target state="new">{lines} run, in code with no branches</target>
+        <note>What a run with coverage measured of code with no branches (no if, switch or loop), said after its tally and, begun with a capital, in the Coverage window: the lines its tests ran ({lines} is 82% of lines (41 of 50)).</note>
+      </trans-unit>
+      <trans-unit id="Lines">
+        <source>{percent} of lines ({run, number} of {lines, number})</source>
+        <target state="new">{percent} of lines ({run, number} of {lines, number})</target>
+        <note>Coverage of lines: the share run ({percent}, as 82%), the lines run and the lines measured.</note>
+      </trans-unit>
+      <trans-unit id="Branches">
+        <source>{percent} of branches ({taken, number} of {branches, number})</source>
+        <target state="new">{percent} of branches ({taken, number} of {branches, number})</target>
+        <note>Coverage of branches: the share taken ({percent}, as 75%), the branches taken and the branches measured.</note>
+      </trans-unit>
+      <trans-unit id="NoBranches">
+        <source>no branches</source>
+        <target state="new">no branches</target>
+        <note>Where code has no branches, in place of the share of branches taken.</note>
+      </trans-unit>
+      <trans-unit id="Tally">
+        <source>{skipped, plural, =0 {Tests passed: {passed, number}, failed: {failed, number} of {total, number} in {elapsed}} other {Tests passed: {passed, number}, failed: {failed, number}, skipped: # of {total, number} in {elapsed}}}</source>
+        <target state="new">{skipped, plural, =0 {Tests passed: {passed, number}, failed: {failed, number} of {total, number} in {elapsed}} other {Tests passed: {passed, number}, failed: {failed, number}, skipped: # of {total, number} in {elapsed}}}</target>
+        <note>A run's tally: how many tests passed, failed and were skipped, of how many, and how long it took.</note>
+      </trans-unit>
+      <trans-unit id="TallyNotRun">
+        <source>{skipped, plural, =0 {Tests passed: {passed, number}, failed: {failed, number}, not run: {notRun, number} of {total, number} in {elapsed}} other {Tests passed: {passed, number}, failed: {failed, number}, skipped: #, not run: {notRun, number} of {total, number} in {elapsed}}}</source>
+        <target state="new">{skipped, plural, =0 {Tests passed: {passed, number}, failed: {failed, number}, not run: {notRun, number} of {total, number} in {elapsed}} other {Tests passed: {passed, number}, failed: {failed, number}, skipped: #, not run: {notRun, number} of {total, number} in {elapsed}}}</target>
+        <note>A run's tally where tests it asked for gave no result: how many passed, failed, were skipped and were not run, of how many, and how long it took.</note>
+      </trans-unit>
+      <trans-unit id="TallyStopped">
+        <source>{tally}, stopped</source>
+        <target state="new">{tally}, stopped</target>
+        <note>A run's tally where Stop ended it.</note>
+      </trans-unit>
+      <trans-unit id="TallyBrokenOff">
+        <source>{tally}, broken off</source>
+        <target state="new">{tally}, broken off</target>
+        <note>A run's tally where it broke off.</note>
+      </trans-unit>
+      <trans-unit id="TallyBrokenOffWhy">
+        <source>{tally}, broken off: {why}</source>
+        <target state="new">{tally}, broken off: {why}</target>
+        <note>A run's tally where it broke off, and the runner's words why.</note>
+      </trans-unit>
+      <trans-unit id="NoTestRan">
+        <source>No test ran: {why}</source>
+        <target state="new">No test ran: {why}</target>
+        <note>A run that ended, neither stopped nor broken off, with no result for any test it was asked to run, in place of its tally; {why} says why, apart by semicolons: each test project that gave none (RanNone, RanNoneOf), and the explicit tests left out (ExplicitAsked).</note>
+      </trans-unit>
+      <trans-unit id="RanNone">
+        <source>{project} gave no result for {tests, plural, one {the test} other {any of the # tests}} asked of it</source>
+        <target state="new">{project} gave no result for {tests, plural, one {the test} other {any of the # tests}} asked of it</target>
+        <note>Why a run said no test ran: a test project as built for a framework ({project}, as "Calc.Tests (net10.0)") whose test host was asked to run its tests and told no result for any.</note>
+      </trans-unit>
+      <trans-unit id="RanNoneOf">
+        <source>{project} gave no result for {tests, plural, one {# test} other {# tests}} of the {asked, number} asked of it</source>
+        <target state="new">{project} gave no result for {tests, plural, one {# test} other {# tests}} of the {asked, number} asked of it</target>
+        <note>Why a run's tally counts tests not run: a test project as built for a framework ({project}, as "Calc.Tests (net10.0)") that gave results for some of the {asked} tests asked of it and none for {tests} of them.</note>
+      </trans-unit>
+      <trans-unit id="NoResultForIt">
+        <source>{project} gave no result for this test</source>
+        <target state="new">{project} gave no result for this test</target>
+        <note>Why a test in the Unit Tests window was not run: its test project as built for a framework ({project}, as "Calc.Tests (net10.0)") gave results for other tests asked of it and none for this one.</note>
+      </trans-unit>
+      <trans-unit id="ExplicitAsked">
+        <source>{tests, plural, one {{name} is explicit: it runs only when chosen by name} other {# tests are explicit: they run only when chosen by name}}</source>
+        <target state="new">{tests, plural, one {{name} is explicit: it runs only when chosen by name} other {# tests are explicit: they run only when chosen by name}}</target>
+        <note>Why a run's tally counts tests not run: tests their code marks explicit (xUnit's Explicit = true, NUnit's and TUnit's [Explicit]) that a run of a group they are in (a class, a project, every test) left out, as none was chosen itself (its row, the method at the caret, an agent's filter naming it); {name} is the one test's name.</note>
+      </trans-unit>
+      <trans-unit id="ExplicitNotRun">
+        <source>The test is explicit: it runs only when chosen by name</source>
+        <target state="new">The test is explicit: it runs only when chosen by name</target>
+        <note>Why a test in the Unit Tests window was not run: its code marks it explicit (xUnit's Explicit = true, NUnit's and TUnit's [Explicit]), and the run was of a group it is in (a class, a project, every test), where it was not chosen itself (its row, the method at the caret, an agent's filter naming it).</note>
+      </trans-unit>
+      <trans-unit id="ExplicitOnlyAsked">
+        <source>{tests, plural, one {{name} is not explicit: xUnit's explicit option of its project runs explicit tests alone} other {# tests are not explicit: xUnit's explicit option of their projects runs explicit tests alone}}</source>
+        <target state="new">{tests, plural, one {{name} is not explicit: xUnit's explicit option of its project runs explicit tests alone} other {# tests are not explicit: xUnit's explicit option of their projects runs explicit tests alone}}</target>
+        <note>Why a run's tally counts tests not run: tests their code does not mark explicit, of xUnit v3 projects whose own configuration sets xUnit's explicit option to only (its testconfig.json, or its run settings), so xUnit runs their explicit tests alone and these never; {name} is the one test's name. Keep "xUnit" and "explicit" as the option's name.</note>
+      </trans-unit>
+      <trans-unit id="ExplicitOnlyNotRun">
+        <source>The test is not explicit: xUnit's explicit option of its project runs explicit tests alone</source>
+        <target state="new">The test is not explicit: xUnit's explicit option of its project runs explicit tests alone</target>
+        <note>Why a test in the Unit Tests window was not run: its code does not mark it explicit, and its xUnit v3 project's own configuration sets xUnit's explicit option to only (its testconfig.json, or its run settings), so xUnit runs the project's explicit tests alone and this one never. Keep "xUnit" and "explicit" as the option's name.</note>
+      </trans-unit>
+      <trans-unit id="StoppedBeforeIt">
+        <source>The run was stopped before this test gave a result</source>
+        <target state="new">The run was stopped before this test gave a result</target>
+        <note>Why a test in the Unit Tests window was not run: Stop ended the run first.</note>
+      </trans-unit>
+      <trans-unit id="BrokeOffBeforeIt">
+        <source>The run broke off before this test gave a result</source>
+        <target state="new">The run broke off before this test gave a result</target>
+        <note>Why a test in the Unit Tests window was not run: the run broke off first, as where its test host ended early.</note>
+      </trans-unit>
+      <trans-unit id="BrokeOffBeforeItWhy">
+        <source>The run broke off before this test gave a result: {why}</source>
+        <target state="new">The run broke off before this test gave a result: {why}</target>
+        <note>Why a test in the Unit Tests window was not run: the run broke off first, and the runner's words why.</note>
+      </trans-unit>
+      <trans-unit id="NoneFailed">
+        <source>No test failed</source>
+        <target state="new">No test failed</target>
+        <note>What Rerun Failed Tests says with no test failed.</note>
+      </trans-unit>
+      <trans-unit id="OpenForTests">
+        <source>Open a folder or solution to see its tests</source>
+        <target state="new">Open a folder or solution to see its tests</target>
+        <note>The Unit Tests window with no folder open.</note>
+      </trans-unit>
+      <trans-unit id="LookingForTests">
+        <source>Looking for tests…</source>
+        <target state="new">Looking for tests…</target>
+        <note>The Unit Tests window while it looks for the folder's tests.</note>
+      </trans-unit>
+      <trans-unit id="NoTestProjectsYet">
+        <source>No test projects: none references xUnit, NUnit or MSTest</source>
+        <target state="new">No test projects: none references xUnit, NUnit or MSTest</target>
+        <note>The Unit Tests window over a folder with no test project.</note>
+      </trans-unit>
+      <trans-unit id="NoTestsYet">
+        <source>No tests in the test projects yet</source>
+        <target state="new">No tests in the test projects yet</target>
+        <note>The Unit Tests window over test projects with no test.</note>
+      </trans-unit>
+      <trans-unit id="NoTestProjects">
+        <source>There are no test projects: none references a test SDK or adapter</source>
+        <target state="new">There are no test projects: none references a test SDK or adapter</target>
+        <note>A run or a look for the tests in a folder with no test project.</note>
+      </trans-unit>
+      <trans-unit id="Found">
+        <source>Found {tests, plural, one {# test} other {# tests}} in {projects, plural, one {# project} other {# projects}}</source>
+        <target state="new">Found {tests, plural, one {# test} other {# tests}} in {projects, plural, one {# project} other {# projects}}</target>
+        <note>The tests found, and in how many projects.</note>
+      </trans-unit>
+      <trans-unit id="NoneOfSession">
+        <source>None of this session's tests is found</source>
+        <target state="new">None of this session's tests is found</target>
+        <note>The Unit Tests window showing a session none of whose tests the build has.</note>
+      </trans-unit>
+      <trans-unit id="NoneMatching">
+        <source>No matching tests</source>
+        <target state="new">No matching tests</target>
+        <note>The Unit Tests window whose filters and search let no test through.</note>
+      </trans-unit>
+      <trans-unit id="ProjectsChosen">
+        <source>the projects chosen</source>
+        <target state="new">the projects chosen</target>
+        <note>What a run of the projects chosen in the Explorer names them, said in "No tests were found in …".</note>
+      </trans-unit>
+      <trans-unit id="NoneFoundIn">
+        <source>No tests were found in {what}</source>
+        <target state="new">No tests were found in {what}</target>
+        <note>A run of the projects chosen in the Explorer that found no test ({what}, the project or folder chosen).</note>
+      </trans-unit>
+      <trans-unit id="NoneFoundInWhy">
+        <source>No tests were found in {what}: {why}</source>
+        <target state="new">No tests were found in {what}: {why}</target>
+        <note>A run of the projects chosen that found no test, and why some projects' tests could not be found.</note>
+      </trans-unit>
+      <trans-unit id="ContinuousBuildingAll">
+        <source>Testing continuously: building the tests in Passenger's own folder…</source>
+        <target state="new">Testing continuously: building the tests in Passenger's own folder…</target>
+        <note>A continuous testing round's first stage.</note>
+      </trans-unit>
+      <trans-unit id="ContinuousWaits">
+        <source>Continuous testing waits: {why}</source>
+        <target state="new">Continuous testing waits: {why}</target>
+        <note>A continuous testing round put off for the person's own work ({why}, as "the tests are running").</note>
+      </trans-unit>
+      <trans-unit id="ContinuousOn">
+        <source>Continuous testing is on: a save runs the tests its changes reach</source>
+        <target state="new">Continuous testing is on: a save runs the tests its changes reach</target>
+        <note>Continuous Testing's toggle's tip while it is on and no round has run yet.</note>
+      </trans-unit>
+      <trans-unit id="ContinuousStopped">
+        <source>Continuous testing stopped</source>
+        <target state="new">Continuous testing stopped</target>
+        <note>A continuous testing round stopped.</note>
+      </trans-unit>
+      <trans-unit id="ContinuousCouldNotRun">
+        <source>Continuous testing could not run the tests: {problem}</source>
+        <target state="new">Continuous testing could not run the tests: {problem}</target>
+        <note>A continuous testing round that failed, and the system's words why.</note>
+      </trans-unit>
+      <trans-unit id="ContinuousNoProjects">
+        <source>Continuous testing found no test projects</source>
+        <target state="new">Continuous testing found no test projects</target>
+        <note>A continuous testing round in a folder with no test project.</note>
+      </trans-unit>
+      <trans-unit id="ContinuousBuilding">
+        <source>Testing continuously: building {project} in Passenger's own folder…</source>
+        <target state="new">Testing continuously: building {project} in Passenger's own folder…</target>
+        <note>A continuous testing round's stage: a test project built in Passenger's own folder.</note>
+      </trans-unit>
+      <trans-unit id="ContinuousUnbuilt">
+        <source>Continuous testing could not build {project}: {why}</source>
+        <target state="new">Continuous testing could not build {project}: {why}</target>
+        <note>A continuous testing round whose build failed, and the build's errors or how it ended.</note>
+      </trans-unit>
+      <trans-unit id="ContinuousFindingBuilt">
+        <source>Testing continuously: finding what the build made…</source>
+        <target state="new">Testing continuously: finding what the build made…</target>
+        <note>A continuous testing round's stage.</note>
+      </trans-unit>
+      <trans-unit id="ContinuousInstrumenting">
+        <source>Testing continuously: instrumenting {files} for {project}…</source>
+        <target state="new">Testing continuously: instrumenting {files} for {project}…</target>
+        <note>A continuous testing round's stage: assemblies made to tell which lines their tests run.</note>
+      </trans-unit>
+      <trans-unit id="ContinuousFinding">
+        <source>Testing continuously: finding the tests…</source>
+        <target state="new">Testing continuously: finding the tests…</target>
+        <note>A continuous testing round's stage.</note>
+      </trans-unit>
+      <trans-unit id="ContinuousNoneReached">
+        <source>Testing continuously: no test runs what changed</source>
+        <target state="new">Testing continuously: no test runs what changed</target>
+        <note>A continuous testing round with no test to run.</note>
+      </trans-unit>
+      <trans-unit id="ContinuousRanOf">
+        <source>Testing continuously: ran {done, number} of {tests, plural, one {# test} other {# tests}}…</source>
+        <target state="new">Testing continuously: ran {done, number} of {tests, plural, one {# test} other {# tests}}…</target>
+        <note>A continuous testing round's stage: how many of its tests have run.</note>
+      </trans-unit>
+      <trans-unit id="ContinuousRan">
+        <source>Testing continuously: {tally}</source>
+        <target state="new">Testing continuously: {tally}</target>
+        <note>What a continuous testing round came to: {tally} is a run's tally, as Tests passed: 5, failed: 1 of 6 in 339 ms.</note>
+      </trans-unit>
+      <trans-unit id="BuildRunning">
+        <source>a build is running</source>
+        <target state="new">a build is running</target>
+        <note>Why continuous testing waits, said after "Continuous testing waits:".</note>
+      </trans-unit>
+      <trans-unit id="TestsRunning">
+        <source>the tests are running</source>
+        <target state="new">the tests are running</target>
+        <note>Why continuous testing waits, said after "Continuous testing waits:".</note>
+      </trans-unit>
+      <trans-unit id="ProgramDebugged">
+        <source>a program is debugged</source>
+        <target state="new">a program is debugged</target>
+        <note>Why continuous testing waits, said after "Continuous testing waits:".</note>
+      </trans-unit>
+      <trans-unit id="ProgramProfiled">
+        <source>a program is profiled</source>
+        <target state="new">a program is profiled</target>
+        <note>Why continuous testing waits, said after "Continuous testing waits:".</note>
+      </trans-unit>
+      <trans-unit id="NoTestRunsLine">
+        <source>No test runs line {line}</source>
+        <target state="new">No test runs line {line}</target>
+        <note>A line's mark's menu where no test runs the line ({line}, its number).</note>
+      </trans-unit>
+      <trans-unit id="LineRunBy">
+        <source>Line {line}, run by {tests, plural, one {# test} other {# tests}}</source>
+        <target state="new">Line {line}, run by {tests, plural, one {# test} other {# tests}}</target>
+        <note>The heading of a line's mark's menu: the tests that run it.</note>
+      </trans-unit>
+      <trans-unit id="ReachedTest">
+        <source>{state, select, passed {{name} (passed)} failed {{name} (failed)} skipped {{name} (skipped)} other {{name} (not run)}}</source>
+        <target state="new">{state, select, passed {{name} (passed)} failed {{name} (failed)} skipped {{name} (skipped)} other {{name} (not run)}}</target>
+        <note>A test in a line's mark's menu, with how it last ended.</note>
+      </trans-unit>
+      <trans-unit id="NoneInWindow">
+        <source>None of these tests is in the Unit Tests window</source>
+        <target state="new">None of these tests is in the Unit Tests window</target>
+        <note>Why Run These Tests cannot run the tests a line's mark names.</note>
+      </trans-unit>
+      <trans-unit id="RunNamed">
+        <source>Run ''{name}''</source>
+        <target state="new">Run ''{name}''</target>
+        <note>A test's run icon's menu item: runs that test, or every test of its class ({name}).</note>
+      </trans-unit>
+      <trans-unit id="DebugNamed">
+        <source>Debug ''{name}''</source>
+        <target state="new">Debug ''{name}''</target>
+        <note>A test's run icon's menu item: debugs that test, or every test of its class.</note>
+      </trans-unit>
+      <trans-unit id="RunNamedUntilFailure">
+        <source>Run ''{name}'' Until Failure</source>
+        <target state="new">Run ''{name}'' Until Failure</target>
+        <note>A test's run icon's menu item: runs it again and again until it fails.</note>
+      </trans-unit>
+      <trans-unit id="RunNamedWithCoverage">
+        <source>Run ''{name}'' with Coverage</source>
+        <target state="new">Run ''{name}'' with Coverage</target>
+        <note>A test's run icon's menu item: runs it measuring the lines it runs.</note>
+      </trans-unit>
+      <trans-unit id="TestsProgram">
+        <source>Tests</source>
+        <target state="new">Tests</target>
+        <note>The name of the program a debugged test run starts, as the debugger names it.</note>
+      </trans-unit>
+      <trans-unit id="SessionOfSeveral">
+        <source>{first} and {more, plural, one {# more} other {# more}}</source>
+        <target state="new">{first} and {more, plural, one {# more} other {# more}}</target>
+        <note>The name a new unit test session of several tests, classes or projects takes: {first} the first one's name, {more} how many more it holds.</note>
+      </trans-unit>
+      <trans-unit id="SessionRenamed">
+        <source>Unit test session renamed {name}</source>
+        <target state="new">Unit test session renamed {name}</target>
+        <note>The status bar once a unit test session is renamed; {name} its new name.</note>
+      </trans-unit>
+      <trans-unit id="SessionMade">
+        <source>New unit test session: {name}</source>
+        <target state="new">New unit test session: {name}</target>
+        <note>A new unit test session made of the tests chosen.</note>
+      </trans-unit>
+      <trans-unit id="AppendedTo">
+        <source>Appended to {name}</source>
+        <target state="new">Appended to {name}</target>
+        <note>The tests chosen added to the current unit test session.</note>
+      </trans-unit>
+      <trans-unit id="HeldAlready">
+        <source>{name} holds them already</source>
+        <target state="new">{name} holds them already</target>
+        <note>The tests chosen are in the current unit test session already.</note>
+      </trans-unit>
+      <trans-unit id="SearchActions">
+        <source>Search unit test actions</source>
+        <target state="new">Search unit test actions</target>
+        <note>The search field's placeholder in Unit Test Operations.</note>
+      </trans-unit>
+      <trans-unit id="ContinuousBuiltNone">
+        <source>Continuous testing built no test project in its own folder</source>
+        <target state="new">Continuous testing built no test project in its own folder</target>
+        <note>A continuous testing round whose builds left nothing to run.</note>
+      </trans-unit>
+      <trans-unit id="CoverageExported">
+        <source>Coverage exported to {path}</source>
+        <target state="new">Coverage exported to {path}</target>
+        <note>Export Coverage done.</note>
+      </trans-unit>
+      <trans-unit id="CoverageNotExported">
+        <source>The coverage could not be exported: {why}</source>
+        <target state="new">The coverage could not be exported: {why}</target>
+        <note>Export Coverage failed, and why.</note>
+      </trans-unit>
+      <trans-unit id="ExportCoverageCommand">
+        <source>Export Coverage</source>
+        <target state="new">Export Coverage</target>
+        <note>The name Undo and Local History give Export Coverage's writing of a Cobertura file.</note>
+      </trans-unit>
+      <trans-unit id="GroupingHierarchy">
+        <source>Test Hierarchy</source>
+        <target state="new">Test Hierarchy</target>
+        <note>A grouping of the Tests window's Group By menu: no groups above the test classes.</note>
+      </trans-unit>
+      <trans-unit id="GroupingStructure">
+        <source>Project Structure</source>
+        <target state="new">Project Structure</target>
+        <note>A grouping of the Tests window's Group By menu: by project, then by folder.</note>
+      </trans-unit>
+      <trans-unit id="GroupingProjects">
+        <source>Projects</source>
+        <target state="new">Projects</target>
+        <note>A grouping of the Tests window's Group By menu: by project.</note>
+      </trans-unit>
+      <trans-unit id="GroupingNamespaces">
+        <source>Namespaces</source>
+        <target state="new">Namespaces</target>
+        <note>A grouping of the Tests window's Group By menu: by namespace.</note>
+      </trans-unit>
+      <trans-unit id="GroupingProjectsNamespaces">
+        <source>Projects and Namespaces</source>
+        <target state="new">Projects and Namespaces</target>
+        <note>A grouping of the Tests window's Group By menu: by project, then by namespace.</note>
+      </trans-unit>
+      <trans-unit id="GroupingCategories">
+        <source>Categories</source>
+        <target state="new">Categories</target>
+        <note>A grouping of the Tests window's Group By menu: by category.</note>
+      </trans-unit>
+      <trans-unit id="GroupingProjectCategories">
+        <source>Project and Categories</source>
+        <target state="new">Project and Categories</target>
+        <note>A grouping of the Tests window's Group By menu: by project, then by category.</note>
+      </trans-unit>
+      <trans-unit id="LevelTargetFramework">
+        <source>Target Framework</source>
+        <target state="new">Target Framework</target>
+        <note>A level of the Tests window's Group By menu: tests grouped by the framework they run on.</note>
+      </trans-unit>
+      <trans-unit id="LevelProject">
+        <source>Project</source>
+        <target state="new">Project</target>
+        <note>A level of the Tests window's Group By menu: tests grouped by project.</note>
+      </trans-unit>
+      <trans-unit id="LevelFileSystem">
+        <source>File System</source>
+        <target state="new">File System</target>
+        <note>A level of the Tests window's Group By menu: tests grouped by folder.</note>
+      </trans-unit>
+      <trans-unit id="LevelNamespace">
+        <source>Namespace</source>
+        <target state="new">Namespace</target>
+        <note>A level of the Tests window's Group By menu: tests grouped by namespace.</note>
+      </trans-unit>
+      <trans-unit id="LevelCategory">
+        <source>Category</source>
+        <target state="new">Category</target>
+        <note>A level of the Tests window's Group By menu: tests grouped by category.</note>
+      </trans-unit>
+      <trans-unit id="LevelDuration">
+        <source>Duration</source>
+        <target state="new">Duration</target>
+        <note>A level of the Tests window's Group By menu: tests grouped by how long they take.</note>
+      </trans-unit>
+      <trans-unit id="Uncategorized">
+        <source>&lt;Uncategorized&gt;</source>
+        <target state="new">&lt;Uncategorized&gt;</target>
+        <note>The group of the Tests window's Categories grouping holding the tests with no category.</note>
+      </trans-unit>
+      <trans-unit id="GradeFast">
+        <source>Fast (&lt;100 ms)</source>
+        <target state="new">Fast (&lt;100 ms)</target>
+        <note>A group of the Tests window's Duration grouping: the tests that ran in under 100 ms.</note>
+      </trans-unit>
+      <trans-unit id="GradeMedium">
+        <source>Medium (&gt;100 ms)</source>
+        <target state="new">Medium (&gt;100 ms)</target>
+        <note>A group of the Tests window's Duration grouping: the tests that ran for 100 ms to a second.</note>
+      </trans-unit>
+      <trans-unit id="GradeSlow">
+        <source>Slow (&gt;1 sec)</source>
+        <target state="new">Slow (&gt;1 sec)</target>
+        <note>A group of the Tests window's Duration grouping: the tests that ran for a second to 15 seconds.</note>
+      </trans-unit>
+      <trans-unit id="GradeSlower">
+        <source>Slower (&gt;15 sec)</source>
+        <target state="new">Slower (&gt;15 sec)</target>
+        <note>A group of the Tests window's Duration grouping: the tests that ran for 15 to 30 seconds.</note>
+      </trans-unit>
+      <trans-unit id="GradeSlowest">
+        <source>Slowest (&gt;30 sec)</source>
+        <target state="new">Slowest (&gt;30 sec)</target>
+        <note>A group of the Tests window's Duration grouping: the tests that ran for over 30 seconds.</note>
+      </trans-unit>
+      <trans-unit id="GradeNotRun">
+        <source>Not Run</source>
+        <target state="new">Not Run</target>
+        <note>A group of the Tests window's Duration grouping: the tests that have not run.</note>
+      </trans-unit>
+      <trans-unit id="CoberturaReports">
+        <source>Cobertura reports</source>
+        <target state="new">Cobertura reports</target>
+        <note>The kind of file Export Coverage as Cobertura's save panel offers.</note>
+      </trans-unit>
+      <trans-unit id="ChangedSince">
+        <source>The test's code has changed since it ran</source>
+        <target state="new">The test's code has changed since it ran</target>
+        <note>Over a test's results in the Unit Tests window's details, once its code changed after this session's run.</note>
+      </trans-unit>
+      <trans-unit id="EarlierRun">
+        <source>From an earlier run, at {at}</source>
+        <target state="new">From an earlier run, at {at}</target>
+        <note>Over a test's results kept from an earlier session's run, {at} when that run began.</note>
+      </trans-unit>
+      <trans-unit id="EarlierRunChanged">
+        <source>From an earlier run, at {at}; the test's code has changed since</source>
+        <target state="new">From an earlier run, at {at}; the test's code has changed since</target>
+        <note>Over a test's results kept from an earlier session's run, {at} when that run began, its code changed since.</note>
+      </trans-unit>
+      <trans-unit id="ResultState">
+        <source>{state, select, Passed {Passed} Failed {Failed} Skipped {Skipped} Running {Running} other {Not run}}</source>
+        <target state="new">{state, select, Passed {Passed} Failed {Failed} Skipped {Skipped} Running {Running} other {Not run}}</target>
+        <note>A test result's first line in the Unit Tests window's details: how it ended.</note>
+      </trans-unit>
+      <trans-unit id="ResultNamedState">
+        <source>{name}: {state, select, Passed {Passed} Failed {Failed} Skipped {Skipped} Running {Running} other {Not run}}</source>
+        <target state="new">{name}: {state, select, Passed {Passed} Failed {Failed} Skipped {Skipped} Running {Running} other {Not run}}</target>
+        <note>A test case's result's first line in the Unit Tests window's details: its name, then how it ended.</note>
+      </trans-unit>
+      <trans-unit id="ResultOutput">
+        <source>Output:
+{output}</source>
+        <target state="new">Output:
+{output}</target>
+        <note>A test result's output in the Unit Tests window's details, {output} what the test wrote.</note>
+      </trans-unit>
+      <trans-unit id="ResultAttachments">
+        <source>Attachments:
+{attachments}</source>
+        <target state="new">Attachments:
+{attachments}</target>
+        <note>A test result's attachments in the Unit Tests window's details, a line each, its name and path.</note>
+      </trans-unit>
+      <trans-unit id="ContinuousBrokeOff">
+        <source>Continuous testing's run broke off: {why}</source>
+        <target state="new">Continuous testing's run broke off: {why}</target>
+        <note>The Build window's line where a round of continuous testing broke off: what its runner said, as written.</note>
+      </trans-unit>
+      <trans-unit id="RunnerGaveNoReason">
+        <source>the runner gave no reason</source>
+        <target state="new">the runner gave no reason</target>
+        <note>Why a test assembly's tests could not be found, where its runner said nothing: a clause, after what could not be found.</note>
+      </trans-unit>
+      <trans-unit id="GoDotTestNeverEnded">
+        <source>The test never ended: Godot ended as it ran</source>
+        <target state="new">The test never ended: Godot ended as it ran</target>
+        <note>A GoDotTest test's result where Godot ended while it ran.</note>
+      </trans-unit>
+      <trans-unit id="GoDotTestLifecycleFailed">
+        <source>Its [{type}] method {method} failed</source>
+        <target state="new">Its [{type}] method {method} failed</target>
+        <note>A GoDotTest test's result where a method run around it failed: {type} is the method's attribute (Setup, Cleanup, SetupAll, CleanupAll), {method} its name.</note>
+      </trans-unit>
+      <trans-unit id="GoDotTestLifecycleFailedSaying">
+        <source>Its [{type}] method {method} failed: {why}</source>
+        <target state="new">Its [{type}] method {method} failed: {why}</target>
+        <note>A GoDotTest test's result where a method run around it failed: {type} is the method's attribute (Setup, Cleanup, SetupAll, CleanupAll), {method} its name, {why} what GoDotTest said, as written.</note>
+      </trans-unit>
+      <trans-unit id="GutNoAssertions">
+        <source>The test made no assertions</source>
+        <target state="new">The test made no assertions</target>
+        <note>A GUT test's result where it passed without asserting anything.</note>
+      </trans-unit>
+      <trans-unit id="GutWroteNoResultsDebugged">
+        <source>GUT wrote no results: its Godot ended before it told them (the Debug window has what it wrote)</source>
+        <target state="new">GUT wrote no results: its Godot ended before it told them (the Debug window has what it wrote)</target>
+        <note>A debugged run of GUT's tests that wrote no results file.</note>
+      </trans-unit>
+      <trans-unit id="GutWroteNoResults">
+        <source>GUT wrote no results: {why}</source>
+        <target state="new">GUT wrote no results: {why}</target>
+        <note>A run of GUT's tests that wrote no results file: {why} how its Godot ended.</note>
+      </trans-unit>
+      <trans-unit id="GutResultsUnread">
+        <source>GUT's results could not be read: {why}</source>
+        <target state="new">GUT's results could not be read: {why}</target>
+        <note>A run of GUT's tests whose results file could not be read: the system's reason, as it says it.</note>
+      </trans-unit>
+      <trans-unit id="GoDotTestNoProject">
+        <source>GoDotTest's tests cannot run: {project} is in no Godot project (no project.godot beside it or above)</source>
+        <target state="new">GoDotTest's tests cannot run: {project} is in no Godot project (no project.godot beside it or above)</target>
+        <note>A run of GoDotTest's tests refused: {project} is the test project's path; project.godot is a file's name.</note>
+      </trans-unit>
+      <trans-unit id="GoDotTestResultsUnread">
+        <source>GoDotTest's results could not be read: {why}</source>
+        <target state="new">GoDotTest's results could not be read: {why}</target>
+        <note>A run of GoDotTest's tests whose log could not be read: the system's reason, as it says it.</note>
+      </trans-unit>
+      <trans-unit id="GoDotTestRanNone">
+        <source>GoDotTest ran no test: {why}. The game runs its tests where its first scene's script calls GoTest.RunTests for {flag}</source>
+        <target state="new">GoDotTest ran no test: {why}. The game runs its tests where its first scene's script calls GoTest.RunTests for {flag}</target>
+        <note>A run of GoDotTest's tests that ran none: {why} how its Godot ended; GoTest.RunTests is a method's name and {flag} the command-line flag (--run-tests).</note>
+      </trans-unit>
+      <trans-unit id="GoDotTestAlikeTogether">
+        <source>GoDotTest names {classes} alike ({suite}), so it ran them together and told one result for {test}</source>
+        <target state="new">GoDotTest names {classes} alike ({suite}), so it ran them together and told one result for {test}</target>
+        <note>Why one GoDotTest result stands for several tests: {classes} lists the test classes of one name in different namespaces, {suite} that name, {test} the test it told.</note>
+      </trans-unit>
+      <trans-unit id="GdUnit4NeedsGodot">
+        <source>GdUnit4's tests that need Godot's engine cannot run: {why}</source>
+        <target state="new">GdUnit4's tests that need Godot's engine cannot run: {why}</target>
+        <note>The Build window's line before a run of a Godot project's C# tests where no Godot is found to run them: {why} why not.</note>
+      </trans-unit>
+      <trans-unit id="FrameworkCannotRun">
+        <source>{framework}'s tests cannot run: {why}</source>
+        <target state="new">{framework}'s tests cannot run: {why}</target>
+        <note>A run of a Godot test framework's tests refused before Godot starts: {framework} is GUT or GoDotTest, {why} why not.</note>
+      </trans-unit>
+      <trans-unit id="GodotEnded">
+        <source>Godot ended</source>
+        <target state="new">Godot ended</target>
+        <note>How a debugged test run's Godot ended, in a sentence that names it.</note>
+      </trans-unit>
+      <trans-unit id="GodotEndedWith">
+        <source>Godot ended with {ending}</source>
+        <target state="new">Godot ended with {ending}</target>
+        <note>How a test run's Godot ended, in a sentence that names it: {ending} its exit code and the first line it wrote.</note>
+      </trans-unit>
+      <trans-unit id="RanBeside">
+        <source>{framework} also ran {count, plural, one {{count, number} test} other {{count, number} tests}} no row shows, {failed, number} failed</source>
+        <target state="new">{framework} also ran {count, plural, one {{count, number} test} other {{count, number} tests}} no row shows, {failed, number} failed</target>
+        <note>The Build window's line after a Godot test framework's run that ran tests the Unit Tests window does not list (one a script inherits): {framework} is GUT or GoDotTest.</note>
+      </trans-unit>
+      <trans-unit id="BesideFailed">
+        <source>  {test} failed</source>
+        <target state="new">  {test} failed</target>
+        <note>A failed test of those a Godot test framework also ran, on its own line under the count, indented.</note>
+      </trans-unit>
+      <trans-unit id="BesideFailedSaying">
+        <source>  {test} failed: {why}</source>
+        <target state="new">  {test} failed: {why}</target>
+        <note>A failed test of those a Godot test framework also ran, on its own line under the count, indented: {why} why, as its runner wrote it.</note>
+      </trans-unit>
+      <trans-unit id="TestsNotDebugged">
+        <source>{name} could not be debugged: {why}</source>
+        <target state="new">{name} could not be debugged: {why}</target>
+        <note>A debugged run of a device's tests that could not start under the debugger: {name} names the test app, {why} the debugger's reason, as it said it.</note>
+      </trans-unit>
+      <trans-unit id="TestsNotStarted">
+        <source>{assembly} ({framework}) could not start: {why}</source>
+        <target state="new">{assembly} ({framework}) could not start: {why}</target>
+        <note>A run of a device's tests whose program could not start: {assembly} names the test assembly, {framework} its target framework, {why} the system's reason.</note>
+      </trans-unit>
+      <trans-unit id="TestAppNotStarted">
+        <source>{name} could not start: {why}</source>
+        <target state="new">{name} could not start: {why}</target>
+        <note>A run of a device's tests whose test app could not start there: {name} names the test app, {why} why not.</note>
+      </trans-unit>
+      <trans-unit id="InstrumentationFailed">
+        <source>the instrumentation failed: {why}</source>
+        <target state="new">the instrumentation failed: {why}</target>
+        <note>Why a device's test app's run did not finish as its instrumentation meant, after its assembly's name: its result names an error; {why} the error's first line, as written.</note>
+      </trans-unit>
+      <trans-unit id="InstrumentedAppEnded">
+        <source>its app ended as it ran: {why}</source>
+        <target state="new">its app ended as it ran: {why}</target>
+        <note>Why a device's test app's run did not finish as its instrumentation meant, after its assembly's name: the system said the app crashed; {why} its first line, as written.</note>
+      </trans-unit>
+      <trans-unit id="InstrumentationUnstarted">
+        <source>the instrumentation could not start: {why}</source>
+        <target state="new">the instrumentation could not start: {why}</target>
+        <note>Why a device's test app's run did not finish as its instrumentation meant, after its assembly's name: the system refused to start it; {why} its first line, as written.</note>
+      </trans-unit>
+      <trans-unit id="InstrumentationCutShort">
+        <source>the instrumentation ended before it finished: its app may have crashed</source>
+        <target state="new">the instrumentation ended before it finished: its app may have crashed</target>
+        <note>Why a device's test app's run did not finish as its instrumentation meant, after its assembly's name: it wrote no end.</note>
+      </trans-unit>
+      <trans-unit id="InstrumentationCode">
+        <source>the instrumentation finished with code {code}</source>
+        <target state="new">the instrumentation finished with code {code}</target>
+        <note>Why a device's test app's run did not finish as its instrumentation meant, after its assembly's name: it ended with a code other than a finished run's; {code} that code, as written.</note>
+      </trans-unit>
+      <trans-unit id="AssemblyProblem">
+        <source>{name}: {why}</source>
+        <target state="new">{name}: {why}</target>
+        <note>Why a test assembly's run on a device did not finish as meant: {name} the assembly's name, {why} why.</note>
+      </trans-unit>
+      <trans-unit id="BrokenWhile">
+        <source>while {tests} ran</source>
+        <target state="new">while {tests} ran</target>
+        <note>Why a VSTest run broke off, where nothing said why: the tests running then, by their full names, apart by commas.</note>
+      </trans-unit>
+      <trans-unit id="BrokenBecauseWhile">
+        <source>{why}, while {tests} ran</source>
+        <target state="new">{why}, while {tests} ran</target>
+        <note>Why a VSTest run broke off: {why} VSTest's own words or the last error it logged, {tests} the tests running then by their full names, apart by commas.</note>
+      </trans-unit>
+      <trans-unit id="OutputLeftOut">
+        <source>[{lines, plural, one {# earlier line} other {# earlier lines}} of output ({characters, number} characters) left out; the Unit Tests window shows them]
+{rest}</source>
+        <target state="new">[{lines, plural, one {# earlier line} other {# earlier lines}} of output ({characters, number} characters) left out; the Unit Tests window shows them]
+{rest}</target>
+        <note>A test's output cut to its last lines, as an agent's answer gives a failed test's: a note of what came before, then {rest}, the lines kept, as the test wrote them.</note>
+      </trans-unit>
+      <trans-unit id="MoreLeftOut">
+        <source>{text}
+[{count, number} more characters left out]</source>
+        <target state="new">{text}
+[{count, number} more characters left out]</target>
+        <note>A test's message or stack trace kept from an earlier session, cut to its first characters: the text as kept, then how many characters were left out.</note>
+      </trans-unit>
+      <trans-unit id="EarlierLeftOut">
+        <source>[{count, number} earlier characters left out]
+{text}</source>
+        <target state="new">[{count, number} earlier characters left out]
+{text}</target>
+        <note>A test's output kept from an earlier session, cut to its last characters: how many characters were left out before it, then the text as kept.</note>
+      </trans-unit>
+      <trans-unit id="HostCouldNotStart">
+        <source>{host} could not start: {why}</source>
+        <target state="new">{host} could not start: {why}</target>
+        <note>A Testing Platform test host's program could not start, and why.</note>
+      </trans-unit>
+      <trans-unit id="HostNotDebugged">
+        <source>{host} could not be debugged: {why}</source>
+        <target state="new">{host} could not be debugged: {why}</target>
+        <note>A Testing Platform test host on a device could not be debugged, and why.</note>
+      </trans-unit>
+      <trans-unit id="HostRefused">
+        <source>{host} refused {method}: {why}</source>
+        <target state="new">{host} refused {method}: {why}</target>
+        <note>A Testing Platform test host refused a request of its protocol, {method} the request's name, {why} the host's own words.</note>
+      </trans-unit>
+      <trans-unit id="HostEndedUnanswered">
+        <source>{host} ended before it answered {method}</source>
+        <target state="new">{host} ended before it answered {method}</target>
+        <note>A Testing Platform test host ended before answering a request of its protocol, {method} the request's name.</note>
+      </trans-unit>
+      <trans-unit id="HostFailedWithCode">
+        <source>{why} ({code})</source>
+        <target state="new">{why} ({code})</target>
+        <note>Why a Testing Platform test host failed, then its exit code as the system writes it.</note>
+      </trans-unit>
+      <trans-unit id="HostEndedUnconnected">
+        <source>{host} ended before it connected</source>
+        <target state="new">{host} ended before it connected</target>
+        <note>A Testing Platform test host's program ended before it connected back to Passenger.</note>
+      </trans-unit>
+      <trans-unit id="HostEndedWithCodeUnconnected">
+        <source>{host} ended with {code} before it connected</source>
+        <target state="new">{host} ended with {code} before it connected</target>
+        <note>A Testing Platform test host's program ended before it connected back to Passenger, {code} its exit code as the system writes it.</note>
+      </trans-unit>
+      <trans-unit id="HostUnconnected">
+        <source>{host} had not connected after {while}</source>
+        <target state="new">{host} had not connected after {while}</target>
+        <note>A Testing Platform test host's program had not connected back to Passenger within the time it is given.</note>
+      </trans-unit>
+      <trans-unit id="HostFailedSaying">
+        <source>{why}:
+{said}</source>
+        <target state="new">{why}:
+{said}</target>
+        <note>Why a test host failed, then what its program wrote last, as written.</note>
+      </trans-unit>
+      <trans-unit id="HostFailedSayingLine">
+        <source>{why}: {said}</source>
+        <target state="new">{why}: {said}</target>
+        <note>Why a test host failed, then what its program wrote last as one line, as the Unit Tests window says an assembly whose tests were not found.</note>
+      </trans-unit>
+      <trans-unit id="RanUnchosen">
+        <source>{project}'s instrumentation runs all its tests at once, so it ran {count, plural, one {# test} other {# tests}} not chosen beside those chosen</source>
+        <target state="new">{project}'s instrumentation runs all its tests at once, so it ran {count, plural, one {# test} other {# tests}} not chosen beside those chosen</target>
+        <note>The Build console during a device test run: {project} the test project, {count} how many tests not chosen ran.</note>
+      </trans-unit>
+      <trans-unit id="AssemblySays">
+        <source>{name}: {said}</source>
+        <target state="new">{name}: {said}</target>
+        <note>The Build console during a device test run: why a test assembly's run went wrong, {name} the assembly, {said} why.</note>
+      </trans-unit>
+      <trans-unit id="ResultsNotBrought">
+        <source>The tests' results file could not be brought from the device, so their failures are told without their details: {said}</source>
+        <target state="new">The tests' results file could not be brought from the device, so their failures are told without their details: {said}</target>
+        <note>The Build console during a device test run: {said} what adb said.</note>
+      </trans-unit>
+      <trans-unit id="ResultsUnread">
+        <source>The tests' results file {file} could not be read, so their failures are told without their details: {why}</source>
+        <target state="new">The tests' results file {file} could not be read, so their failures are told without their details: {why}</target>
+        <note>The Build console during a device test run: {file} the results file, {why} the system's words.</note>
+      </trans-unit>
+      <trans-unit id="BuildsElsewhere">
+        <source>{project} builds where its project names, not in Passenger's own folder, so it is not tested continuously</source>
+        <target state="new">{project} builds where its project names, not in Passenger's own folder, so it is not tested continuously</target>
+        <note>The Build console as continuous testing starts: a test project whose build output its project file places, which continuous testing cannot build apart; {project} its name.</note>
+      </trans-unit>
+      <trans-unit id="NotBuilt">
+        <source>{project}: {file} ({framework}) has not been built</source>
+        <target state="new">{project}: {file} ({framework}) has not been built</target>
+        <note>The Build console before a test run: a test assembly not built yet; {project} its project, {file} the assembly's file, {framework} its target framework.</note>
+      </trans-unit>
+      <trans-unit id="RunSettingsLeftOut">
+        <source>The run settings {file} were left out: {why}</source>
+        <target state="new">The run settings {file} were left out: {why}</target>
+        <note>The Build console before a test run: a .runsettings file that could not be read; {file} the file, {why} the system's words.</note>
+      </trans-unit>
+      <trans-unit id="NotInstrumented">
+        <source>{file}'s code could not be instrumented ({code})</source>
+        <target state="new">{file}'s code could not be instrumented ({code})</target>
+        <note>The Build console during a run that records which lines tests ran: an assembly ({file}) the instrumenter could not change; {code} its exit code.</note>
+      </trans-unit>
+      <trans-unit id="HookUnreached">
+        <source>The test host never reached Passenger's hook, so which lines its tests ran is not known</source>
+        <target state="new">The test host never reached Passenger's hook, so which lines its tests ran is not known</target>
+        <note>The Build console after a run that records which lines tests ran: the test host never connected to Passenger.</note>
+      </trans-unit>
+      <trans-unit id="VariableUnnamable">
+        <source>The environment variable {name} cannot be given to the tests: VSTest names each in XML, which cannot hold that name</source>
+        <target state="new">The environment variable {name} cannot be given to the tests: VSTest names each in XML, which cannot hold that name</target>
+        <note>The Build console before a VSTest run: an environment variable whose name XML cannot hold; {name} as written.</note>
+      </trans-unit>
+      <trans-unit id="RunnerUnbuilt">
+        <source>GdUnit4's {build} of its test runner into {assembly} failed, so Godot ran none of its tests that need the engine: {errors}.</source>
+        <target state="new">GdUnit4's {build} of its test runner into {assembly} failed, so Godot ran none of its tests that need the engine: {errors}.</target>
+        <note>Why a test assembly's tests that need Godot's engine never ran: GdUnit4 could not build its test runner; {build} the build (dotnet build, or a build through Godot's editor), {assembly} the test assembly, {errors} the compiler's errors or what was said.</note>
+      </trans-unit>
+      <trans-unit id="RunnerUnbuiltOnOlderBase">
+        <source>GdUnit4's {build} of its test runner into {assembly} failed, so Godot ran none of its tests that need the engine: {errors}. This Godot's C# source generators cannot build a class whose base class an older Godot's built, as GdUnit4's test runner's is: these tests run on the Godot GdUnit4 was built for, or with a GdUnit4 built for this one.</source>
+        <target state="new">GdUnit4's {build} of its test runner into {assembly} failed, so Godot ran none of its tests that need the engine: {errors}. This Godot's C# source generators cannot build a class whose base class an older Godot's built, as GdUnit4's test runner's is: these tests run on the Godot GdUnit4 was built for, or with a GdUnit4 built for this one.</target>
+        <note>Why a test assembly's tests that need Godot's engine never ran, where the runner's base class was built by an older Godot; {build}, {assembly} and {errors} as in RunnerUnbuilt.</note>
+      </trans-unit>
+      <trans-unit id="DotnetBuild">
+        <source>dotnet build</source>
+        <target state="new">dotnet build</target>
+        <note>The build GdUnit4 runs first, named in RunnerUnbuilt: the command, as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="GodotEditorBuild">
+        <source>build through Godot's editor</source>
+        <target state="new">build through Godot's editor</target>
+        <note>The build GdUnit4 runs through Godot's headless editor, named in RunnerUnbuilt.</note>
+      </trans-unit>
+      <trans-unit id="CoverageUnread">
+        <source>The coverage report {file} could not be read: {why}</source>
+        <target state="new">The coverage report {file} could not be read: {why}</target>
+        <note>The Build console after a run with coverage: a coverage report left out, {file} its name, {why} the system's or the JSON reader's words.</note>
+      </trans-unit>
+      <trans-unit id="UnityTestsUnrun">
+        <source>Unity's tests run in the Unity Editor, which no window here is connected to</source>
+        <target state="new">Unity's tests run in the Unity Editor, which no window here is connected to</target>
+        <note>Why a run of a Unity project's tests ran nothing where no Passenger window can reach a Unity Editor (a test run of its own).</note>
+      </trans-unit>
+      <trans-unit id="CodeNotInstrumented">
+        <source>{project}'s code could not be instrumented</source>
+        <target state="new">{project}'s code could not be instrumented</target>
+        <note>Why tests could not be found or run, a sentence the Tests window says. {project} the project's name; instrumenting adds the coverage counters.</note>
+      </trans-unit>
+      <trans-unit id="OutputsUnasked">
+        <source>MSBuild could not say where the test projects build: {why}</source>
+        <target state="new">MSBuild could not say where the test projects build: {why}</target>
+        <note>Why tests could not be found or run, a sentence the Tests window says. {why} why, a sentence or a list of them apart by semicolons.</note>
+      </trans-unit>
+      <trans-unit id="HookGone">
+        <source>The test host's hook ended before it answered</source>
+        <target state="new">The test host's hook ended before it answered</target>
+        <note>Why tests could not be found or run, a sentence the Tests window says. </note>
+      </trans-unit>
+      <trans-unit id="VsTestNoSdk">
+        <source>VSTest cannot start: the folder's .NET SDK could not be named ({why})</source>
+        <target state="new">VSTest cannot start: the folder's .NET SDK could not be named ({why})</target>
+        <note>Why tests could not be found or run, a sentence the Tests window says. {why} why, a sentence.</note>
+      </trans-unit>
+      <trans-unit id="VsTestMissing">
+        <source>The SDK {sdk} has no vstest.console</source>
+        <target state="new">The SDK {sdk} has no vstest.console</target>
+        <note>Why tests could not be found or run, a sentence the Tests window says. {sdk} the .NET SDK's version; vstest.console a program's name.</note>
+      </trans-unit>
+      <trans-unit id="UnderOnePercent">
+        <source>&lt;{percent}</source>
+        <target state="new">&lt;{percent}</target>
+        <note>A share of code tests ran that is more than none but less than one percent: {percent} is one percent as the language writes it (1%).</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

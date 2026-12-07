@@ -33,7 +33,7 @@ public class WordsTests
         ("words sort by the person's language's collation and match ignoring accents and case", Words_sort_by_their_languages_collation_and_match_ignoring_accents));
 
     /// <summary>The languages Core's words carry that the moments, order and matching rows read, beside this project's own.</summary>
-    private static UiLanguage Spoken(string tag) => UiLanguage.Of(tag, [.. new[] { "de", "fr", "ja", "zh-Hans" }.Select(CultureInfo.GetCultureInfo)])
+    private static UiLanguage Spoken(string tag) => UiLanguage.Of(tag, [.. new[] { "de", "fr", "ja", "tr", "zh-Hans" }.Select(CultureInfo.GetCultureInfo)])
         ?? throw new InvalidOperationException($"{tag} reaches no language Core carries");
 
     private static void A_moment_is_said_in_the_persons_culture()
@@ -69,6 +69,7 @@ public class WordsTests
             ("French puts É beside E", Spoken("fr"), ["Zèbre", "École", "Arbre", "Eau"], ["Arbre", "Eau", "École", "Zèbre"]),
             ("Chinese sorts by pinyin", Spoken("zh-Hans"), ["上海", "北京", "广州"], ["北京", "广州", "上海"]),
             ("Japanese sorts hiragana and katakana together, by their sounds", Spoken("ja"), ["かもめ", "アサヒ", "さくら"], ["アサヒ", "かもめ", "さくら"]),
+            ("Turkish puts ç after c and the dotless ı before i", Spoken("tr"), ["iğne", "ılık", "çay", "ceviz"], ["ceviz", "çay", "ılık", "iğne"]),
         ], row =>
         {
             string[] sorted = [.. row.Item3.Order(Collation.Of(row.Item2))];
@@ -292,6 +293,7 @@ public class WordsTests
         UiLanguage canada = In("fr-CA");
         UiLanguage punjabi = In("pa-IN");
         UiLanguage japanese = Spoken("ja-JP");
+        UiLanguage turkish = Spoken("tr-TR");
         string Grouped(double number) => number.ToString("#,0.###", canada.Asked);
         Words three = Plural.Listed(Words.Names(["Api", "Web", "Worker"]));
         Cases.Each(
@@ -300,11 +302,13 @@ public class WordsTests
             ("three names, in French", three.In(canada), "Api, Web et Worker"),
             ("a choice of two, in Punjabi", Plural.Either(Words.Names(["Api", "Web"])).In(punjabi), "Api ਜਾਂ Web"),
             ("three names, in Japanese", three.In(japanese), "Api、Web、Worker"),
+            ("three names, in Turkish", three.In(turkish), "Api, Web ve Worker"),
             ("a while of minutes, in English", Durations.Words(TimeSpan.FromSeconds(90)).English, "1.5 minutes"),
             ("a while of minutes, French's one", Durations.Words(TimeSpan.FromSeconds(90)).In(canada), $"{Grouped(1.5)} minute"),
             ("a while of milliseconds, in French", Durations.Words(TimeSpan.FromMilliseconds(250)).In(canada), "250\u202Fms"),
             ("a while of hours, Punjabi's other", Durations.Words(TimeSpan.FromHours(2)).In(punjabi), "2 ਘੰਟੇ"),
             ("a while of hours, in Japanese", Durations.Words(TimeSpan.FromHours(2)).In(japanese), "2 時間"),
+            ("a while of hours, in Turkish", Durations.Words(TimeSpan.FromHours(2)).In(turkish), "2 saat"),
             ("a size, in English", Sizes.Words(1536).English, "1.5 KB"),
             ("a size, in French", Sizes.Words(1536).In(canada), $"{Grouped(1.5)}\u202Fko"),
             ("a count, in French", Numbers.Words(1234567).In(canada), Grouped(1234567)),
@@ -352,7 +356,7 @@ public class WordsTests
         ("en", 1.0, 0, "one"), ("en", 0.0, 0, "other"), ("en", 1.0, 1, "other"),
         ("fr", 0.0, 0, "one"), ("fr", 1.5, 1, "one"), ("fr", 2.0, 0, "other"), ("fr", 1_000_000.0, 0, "many"),
         ("pt", 0.0, 0, "one"), ("pt-PT", 0.0, 0, "other"), ("hi", 0.0, 0, "one"), ("pa", 1.0, 0, "one"), ("pa", 2.0, 0, "other"),
-        ("zh-Hans", 1.0, 0, "other"), ("ja", 1.0, 0, "other"), ("ru", 2.0, 0, "few"), ("ru", 5.0, 0, "many"), ("ru", 21.0, 0, "one"),
+        ("zh-Hans", 1.0, 0, "other"), ("ja", 1.0, 0, "other"), ("tr", 1.0, 0, "one"), ("tr", 2.0, 0, "other"), ("ru", 2.0, 0, "few"), ("ru", 5.0, 0, "many"), ("ru", 21.0, 0, "one"),
         ("ar", 0.0, 0, "zero"), ("ar", 2.0, 0, "two"), ("ar", 103.0, 0, "few"), ("ar", 11.0, 0, "many"), ("ar", 100.0, 0, "other"),
     ], row =>
     {

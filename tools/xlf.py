@@ -365,7 +365,7 @@ def problems(lang, resx_name, key, source, target, note=""):
         found.append(("note", "reads as its English: right for a name, else translate it"))
     if lang == "de" and re.search(r"\b(?:Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres|Ihnen)\b", text_of(translated.parts)):
         found.append(("warn", "a capital Sie or Ihr reads as the formal you, where German says du: name what it stands for, or rephrase so it is lower case"))
-    if lang == "tr" and re.search(r"(?:\}|#)['’][a-zçğıöşü]", target):
+    if lang == "tr" and re.search(r"(?:\}|(?<![CF])#)['’][a-zçğıöşü]", target):
         found.append(("warn", "a Turkish ending joins an argument or a count, whose last sound Passenger cannot see: let a noun after it take the ending"))
     if lang == "tr" and re.search(r"[A-Za-zÇĞİÖŞÜçğıöşü]'[a-zçğıöşü]", text_of(translated.parts)):
         found.append(("note", "Turkish writes the typographic apostrophe ’ before an ending (Passenger’ın), as the glossary says"))

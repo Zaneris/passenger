@@ -26,7 +26,7 @@ BASE = f"https://raw.githubusercontent.com/unicode-org/cldr/release-{VERSION}/co
 MAIN = f"https://raw.githubusercontent.com/unicode-org/cldr/release-{VERSION}/common/main/"
 # The languages Passenger's first translations are made in, by CLDR's locale ids; a language a translation file carries is
 # taken too.
-LANGUAGES = ["de", "es", "fr", "hi", "it", "ja", "pa", "pt", "zh"]
+LANGUAGES = ["de", "es", "fr", "hi", "it", "ja", "pa", "pt", "tr", "zh"]
 # Each unit Passenger says, by its name in LanguagePatterns, CLDR's unit and the width it is said in.
 UNITS = [
     ("millisecond", "duration-millisecond", "short"),

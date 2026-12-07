@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="tr" original="../KeymapWords.resx">
+    <body>
+      <trans-unit id="TwoKeys">
+        <source>''{text}'' names two keys</source>
+        <target state="new">''{text}'' names two keys</target>
+        <note>Why a keystroke written as text names none, a clause said after a colon (--key takes a keystroke such as cmd+shift+L, not 'x': {this}). {text} the keystroke as written.</note>
+      </trans-unit>
+      <trans-unit id="NoKey">
+        <source>''{text}'' names no key</source>
+        <target state="new">''{text}'' names no key</target>
+        <note>Why a keystroke written as text names none, a clause said after a colon (--key takes a keystroke such as cmd+shift+L, not 'x': {this}). {text} the keystroke as written.</note>
+      </trans-unit>
+      <trans-unit id="UnknownKey">
+        <source>unknown key ''{name}''</source>
+        <target state="new">unknown key ''{name}''</target>
+        <note>Why a keystroke written as text names none, a clause said after a colon (--key takes a keystroke such as cmd+shift+L, not 'x': {this}). {name} the part of it read as a key's name.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="tr" original="../ChromiumBrowsers.resx">
+    <body>
+      <trans-unit id="NoneNamedThere">
+        <source>{where} names {program} as the browser to debug them in, and there is no program there: name a Chromium browser that is, or install Google Chrome (google.com/chrome) or Microsoft Edge (microsoft.com/edge)</source>
+        <target state="new">{where} names {program} as the browser to debug them in, and there is no program there: name a Chromium browser that is, or install Google Chrome (google.com/chrome) or Microsoft Edge (microsoft.com/edge)</target>
+        <note>Why a web app's code in the browser cannot be debugged: the browser a setting names is not there; {where} the setting's place ("Settings | Run"), {program} the path it names; the browsers' names and addresses stay as written.</note>
+      </trans-unit>
+      <trans-unit id="NoneFound">
+        <source>No Chromium browser (Chrome, Edge, Chromium or Brave) was found to debug them in: install Google Chrome (google.com/chrome) or Microsoft Edge (microsoft.com/edge), or name one in {where}</source>
+        <target state="new">No Chromium browser (Chrome, Edge, Chromium or Brave) was found to debug them in: install Google Chrome (google.com/chrome) or Microsoft Edge (microsoft.com/edge), or name one in {where}</target>
+        <note>Why a web app's code in the browser cannot be debugged: no browser was found; {where} the setting's place ("Settings | Run"); the browsers' names and addresses stay as written.</note>
+      </trans-unit>
+      <trans-unit id="SandboxRefused">
+        <source>{browser} ({program}) ended as it started: the system refused it its sandbox ("No usable sandbox!"), as Ubuntu 23.10 and later do for a Chromium browser with no AppArmor profile of its own. Install Google Chrome or Microsoft Edge from their own packages (google.com/chrome, microsoft.com/edge), which carry their profile, or give this browser an AppArmor profile that allows it user namespaces: {page}</source>
+        <target state="new">{browser} ({program}) ended as it started: the system refused it its sandbox ("No usable sandbox!"), as Ubuntu 23.10 and later do for a Chromium browser with no AppArmor profile of its own. Install Google Chrome or Microsoft Edge from their own packages (google.com/chrome, microsoft.com/edge), which carry their profile, or give this browser an AppArmor profile that allows it user namespaces: {page}</target>
+        <note>Why a browser started for debugging ended at once on Linux; {browser} its name, {program} its path, {page} the address of Chromium's page on it; "No usable sandbox!" is the browser's own words, AppArmor a name.</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>
