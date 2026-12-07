@@ -361,7 +361,7 @@ public static class PassengerApp
         return taken;
     }
 
-    /// <summary>The window watching for updates, which hands it on as it closes.</summary>
+    /// <summary>The window watching for updates, which hands it on as it closes while another is open.</summary>
     internal static void WatchUpdatesIn(MainWindow window) => updates = window;
 
     /// <summary>The window watching for updates, or null before one does.</summary>
@@ -443,11 +443,11 @@ public static class PassengerApp
                 Ending.Add(ended);
             }
         }
-        if (updates == window && window.HandsOnUpdates() && Front is { } next)
+        if (updates == window && Fronts.LastOrDefault(w => w.IsVisible) is { } next)
         {
-            // Not at once: the closing window's own end (its update's word in the log) comes first.
+            // At once, in a quit too: the window taking it over may close next, and the last to close installs.
             updates = next;
-            Avalonia.Threading.Dispatcher.UIThread.Post(() => next.TakeOverUpdates(window));
+            next.TakeOverUpdates(window);
         }
         FrontChanged?.Invoke(null, EventArgs.Empty);
     }

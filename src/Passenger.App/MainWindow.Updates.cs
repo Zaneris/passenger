@@ -142,7 +142,11 @@ public partial class MainWindow
         {
             updateTimer?.Stop();
             updatesEnd.Cancel();
-            // Closed alone, another window open takes the watch over, and with it the update made ready (PassengerApp).
+            // With another window open, that one takes the watch over with its state, a download under way included (PassengerApp).
+            if (!HandsOnUpdates())
+            {
+                downloading?.Cancel();
+            }
             if (readyRelease is { } ready && !HandsOnUpdates())
             {
                 IdeErrors.Write($"Updates: closing with Passenger {ready.Version} ready to install{(restartToUpdate ? ", to start it again" : string.Empty)}");
@@ -178,35 +182,34 @@ public partial class MainWindow
     }
 
     /// <summary>Whether the window closing hands its watch for updates to another window open, rather than installing
-    /// what it made ready as Passenger ends: it closes alone, not as Passenger quits.</summary>
-    internal bool HandsOnUpdates() =>
-        !quitting && PassengerApp.Windows.Any(w => w != this && w.IsVisible);
+    /// what it made ready as Passenger ends: another stays open, as Passenger quits too, whose windows close in turn, the
+    /// last installing it.</summary>
+    internal bool HandsOnUpdates() => PassengerApp.Windows.Any(w => w != this && w.IsVisible);
 
-    /// <summary>The process's one watch for updates, taken from the window that had it as that one closed with this one
-    /// open: its way of installing and the update it made ready, which this window offers and installs as Passenger ends,
-    /// and the checks, the first now.</summary>
+    /// <summary>The process's one watch for updates, moved here from the window that had it as that one closed with this one
+    /// open, with all it held: its way of installing, the release found and what the notice says, a download under way
+    /// (which lands here), the update made ready and a Restart to Update under way, which this window offers, carries on
+    /// and installs as Passenger ends; and the checks, the first now unless a download or a restart is under way.</summary>
     internal void TakeOverUpdates(MainWindow from)
     {
-        if (!IsVisible)
-        {
-            return;
-        }
         selfUpdate ??= from.selfUpdate;
         updatesElsewhere ??= from.updatesElsewhere;
-        if (said is null && from.said is not null)
+        if (from.said is not null)
         {
             (said, notice) = (from.said, from.notice);
         }
-        shownRelease ??= from.shownRelease;
-        byHand ??= from.byHand;
+        shownRelease = from.shownRelease ?? shownRelease;
+        byHand = from.byHand ?? byHand;
         announcedHere ??= from.announcedHere;
-        if (from.readyRelease is { } ready && selfUpdate is not null)
+        answeredAt ??= from.answeredAt;
+        if (selfUpdate is not null)
         {
-            readyRelease = ready;
-            ShowReady(ready);
+            (readyRelease, restartToUpdate, restarting) = (from.readyRelease ?? readyRelease, from.restartToUpdate, from.restarting);
+            (downloading, downloadingRelease, downloadTask) = (from.downloading, from.downloadingRelease, from.downloadTask);
         }
+        (from.readyRelease, from.restartToUpdate, from.restarting, from.downloading, from.downloadingRelease, from.downloadTask) = (null, false, null, null, null, null);
         watchesUpdates = true;
-        WatchUpdates(settings.CheckForUpdates);
+        WatchUpdates(settings.CheckForUpdates, askNow: restarting is null && downloading is null);
     }
 
     /// <summary>Has the agents' relays of the install wait for the update about to be installed as the last window closes,
@@ -236,10 +239,10 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Starts the checks, the first now, as the setting comes on, and stops them (and drops a download made or
-    /// under way) as it goes off. A look after asks once a check is due: a day after the last answer, after a check that
-    /// failed, or with the clock set back before the last answer.</summary>
-    private void WatchUpdates(bool on)
+    /// <summary>Starts the checks, the first now unless <paramref name="askNow"/> is false, as the setting comes on, and
+    /// stops them (and drops a download made or under way) as it goes off. A look after asks once a check is due: a day
+    /// after the last answer, after a check that failed, or with the clock set back before the last answer.</summary>
+    private void WatchUpdates(bool on, bool askNow = true)
     {
         if (!watchesUpdates || on == (updateTimer is not null))
         {
@@ -262,7 +265,10 @@ public partial class MainWindow
             }
         };
         updateTimer.Start();
-        AskForUpdates();
+        if (askNow)
+        {
+            AskForUpdates();
+        }
     }
 
     /// <summary>The window's own check, unless one is under way (its download included).</summary>
@@ -387,11 +393,12 @@ public partial class MainWindow
 
     /// <summary>Downloads and checks the release's package, the status bar saying how far it has come, then offers
     /// Restart to Update; a package refused, or one that would not come, is said, and the notice links the release
-    /// instead.</summary>
+    /// instead. All of it lands in the window watching then, which may have taken the watch over from this one.</summary>
     private async Task DownloadAsync(Updater updater, LatestRelease release)
     {
         downloading?.Cancel();
-        CancellationTokenSource mine = CancellationTokenSource.CreateLinkedTokenSource(updatesEnd.Token);
+        // Ended as the window closes, but where another takes the watch over with it.
+        CancellationTokenSource mine = new();
         downloading = mine;
         downloadingRelease = release;
         readyRelease = null;
@@ -401,9 +408,9 @@ public partial class MainWindow
         // Progress posted before the download ended can land after its outcome, which it must not cover.
         Action<int> progress = UiThread.Marshal<int>(percent =>
         {
-            if (downloading == mine && !cancel.IsCancellationRequested)
+            if (UpdatesOwner is { } owner && owner.downloading == mine && !cancel.IsCancellationRequested)
             {
-                ShowDownloading(release, percent);
+                owner.ShowDownloading(release, percent);
             }
         });
         // Not BackgroundWork: a download of minutes would hold every screenshot; its progress lands as it goes.
@@ -426,10 +433,11 @@ public partial class MainWindow
         }
         finally
         {
-            if (downloading == mine)
+            MainWindow holder = UpdatesOwner;
+            if (holder.downloading == mine)
             {
-                downloading = null;
-                downloadingRelease = null;
+                holder.downloading = null;
+                holder.downloadingRelease = null;
             }
             if (cancel.IsCancellationRequested)
             {
@@ -437,10 +445,15 @@ public partial class MainWindow
             }
             mine.Dispose();
         }
-        if (outcome is null)
+        if (outcome is not null)
         {
-            return;
+            UpdatesOwner.Downloaded(release, outcome);
         }
+    }
+
+    /// <summary>What a download of <paramref name="release"/> came to, shown by the window watching.</summary>
+    private void Downloaded(LatestRelease release, UpdateOutcome outcome)
+    {
         IdeErrors.Write($"Updates: {outcome.Said}");
         switch (outcome)
         {
@@ -525,12 +538,14 @@ public partial class MainWindow
         asking.Closed += closed;
         PassengerApp.Quit(givenUp: () =>
         {
-            restartToUpdate = false;
+            // The window watching now, which took the watch over where this one closed first.
+            MainWindow owner = UpdatesOwner;
+            owner.restartToUpdate = false;
             updater.LetRelaysGo();
             asking.Closed -= closed;
-            if (readyRelease == ready)
+            if (owner.readyRelease == ready)
             {
-                ShowReady(ready);
+                owner.ShowReady(ready);
             }
             if (PassengerApp.Windows.LastOrDefault(w => w.IsVisible) is { } kept)
             {
@@ -544,10 +559,10 @@ public partial class MainWindow
                     under.Tell(false, why);
                 }
             }
-            Restarted(under);
+            owner.Restarted(under);
         });
         // The windows closing in turn, the last first: the one still open holds the rest.
-        if (restarting == under && !under.HasEnded && PassengerApp.Windows.LastOrDefault(w => w.IsVisible) is { } holding)
+        if (UpdatesOwner.restarting == under && !under.HasEnded && PassengerApp.Windows.LastOrDefault(w => w.IsVisible) is { } holding)
         {
             under.Say(UpdatesWords.RestartWaitsFor(holding.SolutionTitle, ready.Version));
         }

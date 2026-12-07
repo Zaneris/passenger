@@ -86,6 +86,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         Flow.StepApart("an installed Passenger offers to restart into a security release at once when it is ready", () => new UpdatesTests(images), t => t.An_installed_Passenger_offers_to_restart_into_a_security_release_at_once_when_it_is_ready());
         Flow.StepApart("an agents click on Restart to Update in the persons window restarts nothing and is told why", () => new UpdatesTests(images), t => t.An_agents_click_on_Restart_to_Update_in_the_persons_window_restarts_nothing_and_is_told_why());
         Flow.StepApart("restart to Update answers its click at once each stage said and a window kept open puts it back saying why", () => new UpdatesTests(images), t => t.Restart_to_Update_answers_its_click_at_once_each_stage_said_and_a_window_kept_open_puts_it_back_saying_why());
+        Flow.StepApart("the watch moves to a window left open with its download and its Restart to Update in a quit too", () => new UpdatesTests(images), t => t.The_watch_moves_to_a_window_left_open_with_its_download_and_its_Restart_to_Update_in_a_quit_too());
         Flow.StepApart("a newer release its download and Restart to Update are said in every window from one check and one download", () => new UpdatesTests(images), t => t.A_newer_release_its_download_and_Restart_to_Update_are_said_in_every_window_from_one_check_and_one_download());
         Flow.StepApart("a download that does not match the SHA 256 its release gives is refused and the person told why", () => new UpdatesTests(images), t => t.A_download_that_does_not_match_the_SHA_256_its_release_gives_is_refused_and_the_person_told_why());
         Flow.StepApart("with Check for updates off nothing is downloaded and turning it off drops a download made", () => new UpdatesTests(images), t => t.With_Check_for_updates_off_nothing_is_downloaded_and_turning_it_off_drops_a_download_made());
@@ -756,6 +757,89 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
             if (window.IsVisible)
             {
                 window.Close();
+            }
+        }
+
+        static ChoiceDialog Unsaved(MainWindow window)
+        {
+            Ui.WaitFor(() => window.OwnedWindows.OfType<ChoiceDialog>().Any(), "the window to ask about the changes to its read-only file it cannot save");
+            return DialogButtonsTests.Check(window.OwnedWindows.OfType<ChoiceDialog>().Single());
+        }
+    }
+
+    /// <summary>The window watching for updates hands the watch, with all it held, to a window left open whenever it closes
+    /// (#2804): closed by hand during its download, the window in front takes the download over, which lands there as
+    /// Restart to Update with nothing downloaded again; and closed first in a quit for Restart to Update, the window left
+    /// open by its question offers it again, its notice's click starting it, and installs it as it closes.</summary>
+    private void The_watch_moves_to_a_window_left_open_with_its_download_and_its_Restart_to_Update_in_a_quit_too()
+    {
+        using IDisposable theme = TestsTheme();
+        HeldUpdater updater = new(TestFolders.Create("moved-update-"));
+        string newer = Bumped(1, 0);
+        github.Answer = Release($"v{newer}");
+        string folder = PathNames.Canonical(Plain("restart-moved-"));
+        string locked = Path.Combine(folder, "Locked.txt");
+        File.WriteAllText(locked, "kept\n");
+        File.SetAttributes(locked, FileAttributes.ReadOnly);
+        // Made first, so a quit closes it last: its read-only file's question keeps it open.
+        MainWindow left = Started();
+        MainWindow first = Started(updater);
+        MainWindow second = Started();
+        try
+        {
+            left.OpenFolder(folder);
+            Ui.Settle();
+            left.Confirm = (_, _, _) => Task.FromResult(false);
+            left.OpenFile("Locked.txt");
+            Ui.Settle();
+            left.EditorArea.CodeEditor.Selections = Passenger.Text.SelectionSet.Single(0);
+            left.KeyTextInput("still ");
+            Ui.Settle();
+            Assert.True(left.EditorArea.Active is { IsModified: true, Name: "Locked.txt" }, "The read-only file was not left changed and unsaved");
+
+            updater.HoldDownload();
+            first.WatchForUpdates();
+            Ui.PumpUntil(() => Notice(second) is { } shown && shown.StartsWith($"Downloading Passenger {newer}: ", StringComparison.Ordinal),
+                $"v{newer} to be downloading");
+            PassengerApp.BringForward(second);
+            first.Close();
+            Ui.Settle();
+            updater.LetDownload();
+            string offered = $"Restart to update to Passenger {newer}";
+            Ui.WaitFor(() => Notice(second) == offered && second.UpdateReady?.Version == newer,
+                () => $"the window in front to take the download over as the watching one closed, offering Restart to Update to v{newer}: {UpdatesSaid(second)}");
+            Assert.True(updater.Downloads == 1 && github.Requests.Count == 1,
+                $"The window taking the watch over downloaded v{newer} {updater.Downloads} times in {github.Requests.Count} requests, where the download under way was its");
+
+            // A quit closes the watching window first, then the one whose question keeps it open.
+            Ui.Click(second.FindControl<Button>("UpdateButton")!);
+            ChoiceDialog asked = Unsaved(left);
+            Ui.ClickButton(asked, "Cancel");
+            string named = Path.GetFileName(folder);
+            Ui.WaitFor(() => !second.IsVisible && Notice(left) == offered && left.UpdateReady?.Version == newer,
+                () => $"the window left open to offer Restart to Update again: {UpdatesSaid(left)}");
+            Assert.Equal($"Did not restart to update to Passenger {newer}: the window on {named} stayed open", left.Status);
+
+            Ui.Click(left.FindControl<Button>("UpdateButton")!);
+            asked = Unsaved(left);
+            Assert.True(Notice(left) == $"Restarting to update to Passenger {newer}…",
+                $"The notice's click in the window left did not start Restart to Update again: {UpdatesSaid(left)}");
+            Ui.ClickButton(asked, "Close Without Saving");
+            Ui.WaitFor(() => !left.IsVisible, "the window left to close once its read-only file's question was answered");
+            Ended(left);
+            left.InstallUpdate();
+            Assert.True(updater.Installs.SequenceEqual([true]),
+                $"Restart to Update from the window left installed {updater.Installs.Count} times, restarting {string.Join(", ", updater.Installs)}, where once, restarting");
+        }
+        finally
+        {
+            File.SetAttributes(locked, FileAttributes.Normal);
+            foreach (MainWindow open in (MainWindow[])[second, first, left])
+            {
+                if (open.IsVisible)
+                {
+                    open.Close();
+                }
             }
         }
 
@@ -2199,6 +2283,8 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
     {
         private readonly ManualResetEventSlim let = new(initialState: true);
         private volatile bool looking;
+        private TaskCompletionSource? downloadHeld;
+        private int downloads;
 
         public override string Installed => folder;
 
@@ -2216,8 +2302,23 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
 
         public void Let() => let.Set();
 
-        protected override Task<UpdateOutcome> PrepareAsync(LatestRelease release, Action<int> progress, CancellationToken cancel) =>
-            Task.FromResult<UpdateOutcome>(new UpdateOutcome.Ready($"Passenger {release.Version} made ready by a stand-in"));
+        /// <summary>How many downloads were begun.</summary>
+        public int Downloads => Volatile.Read(ref downloads);
+
+        /// <summary>Holds the next download until <see cref="LetDownload"/>.</summary>
+        public void HoldDownload() => downloadHeld = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void LetDownload() => downloadHeld?.TrySetResult();
+
+        protected override async Task<UpdateOutcome> PrepareAsync(LatestRelease release, Action<int> progress, CancellationToken cancel)
+        {
+            Interlocked.Increment(ref downloads);
+            if (downloadHeld is { } held)
+            {
+                await held.Task.WaitAsync(cancel);
+            }
+            return new UpdateOutcome.Ready($"Passenger {release.Version} made ready by a stand-in");
+        }
 
         public override void Install(bool restart) => Installs.Add(restart);
 
