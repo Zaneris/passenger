@@ -145,7 +145,11 @@ public partial class MainWindow
     /// <summary>Problems' File and Toolset tabs say why nothing checked what they would list: a C# file shown with no C#
     /// language server (the folder not trusted, or it has none) or of a project whose load failed, and projects never
     /// loaded while the folder is not trusted.</summary>
-    private void ShowUncheckedProblems() => Bottom.Problems.ShowUnchecked(WhyFileUnchecked(), Untrusted());
+    private void ShowUncheckedProblems()
+    {
+        Bottom.Problems.ShowUnchecked(WhyFileUnchecked(), Untrusted());
+        ShowFileProblemCounts();
+    }
 
     /// <summary>Why the server checked nothing in the C# file shown: none runs, or its project's last load failed, which the
     /// Toolset tab lists; null where it checks it.</summary>
@@ -303,14 +307,20 @@ public partial class MainWindow
     /// (a diff, a tool window's tab).</summary>
     public (int Errors, int Warnings)? FileProblemsShown => FileProblemsButton.IsVisible ? fileCountsShown : null;
 
+    /// <summary>Why nothing checked the file shown, as the status bar says it in its counts' place; null where something
+    /// checks it, or no file of text is shown.</summary>
+    public string? FileUncheckedShown => FileProblemsButton.IsVisible && FileUncheckedIcon.IsVisible ? fileCountsUnchecked : null;
+
     /// <summary>The counts the status bar shows and the file it shows them of, by its name then: markers moved by a key,
     /// which change no count, word nothing again.</summary>
     private (int Errors, int Warnings) fileCountsShown;
     private OpenDocument? fileCountsOf;
     private string? fileCountsName;
+    private string? fileCountsUnchecked;
 
     /// <summary>The status bar's counts of the file shown: its errors and warnings, each with its icon while there are
-    /// some, or a green tick with none; nothing with no file of text shown.</summary>
+    /// some, or a green tick with none; a C# file nothing checked (<see cref="WhyFileUnchecked"/>) a hollow mark saying
+    /// why, as Problems' File tab does; nothing with no file of text shown.</summary>
     private void ShowFileProblemCounts()
     {
         if (problemsFile is not { HoldsText: true } file)
@@ -321,22 +331,27 @@ public partial class MainWindow
             return;
         }
         (int errors, int warnings) = file.Decorations.Problems;
-        if (fileCountsOf == file && fileCountsName == file.Name && fileCountsShown == (errors, warnings) && FileProblemsButton.IsVisible)
+        Words? notChecked = WhyFileUnchecked();
+        if (fileCountsOf == file && fileCountsName == file.Name && fileCountsShown == (errors, warnings) && fileCountsUnchecked == notChecked?.Shown
+            && FileProblemsButton.IsVisible)
         {
             return;
         }
         fileCountsOf = file;
         fileCountsName = file.Name;
         fileCountsShown = (errors, warnings);
-        FileCleanIcon.IsVisible = errors + warnings == 0;
-        FileErrors.IsVisible = errors > 0;
+        fileCountsUnchecked = notChecked?.Shown;
+        // What a reading of it as a file of no project found counts nothing: nothing checked it.
+        FileUncheckedIcon.IsVisible = notChecked is not null;
+        FileCleanIcon.IsVisible = notChecked is null && errors + warnings == 0;
+        FileErrors.IsVisible = notChecked is null && errors > 0;
         ShownWords.SetText(FileErrorsText, Numbers.Words(errors));
-        FileWarnings.IsVisible = warnings > 0;
+        FileWarnings.IsVisible = notChecked is null && warnings > 0;
         ShownWords.SetText(FileWarningsText, Numbers.Words(warnings));
-        ToolButtons.Tip(FileProblemsButton, errors + warnings == 0 ? WindowWords.FileClean(file.Name)
+        ToolButtons.Tip(FileProblemsButton, notChecked ?? (errors + warnings == 0 ? WindowWords.FileClean(file.Name)
             : errors == 0 ? WindowWords.FileWarnings(warnings, file.Name)
             : warnings == 0 ? WindowWords.FileErrors(errors, file.Name)
-            : WindowWords.FileErrorsAndWarnings(errors, warnings, file.Name));
+            : WindowWords.FileErrorsAndWarnings(errors, warnings, file.Name)));
         FileProblemsButton.IsVisible = ProblemsWidget.IsVisible = true;
     }
 

@@ -208,6 +208,7 @@
                         <Button Name="FileProblemsButton" Classes="statusItem" IsVisible="False" Click="OnFileProblemsClicked">
                             <StackPanel Orientation="Horizontal" Spacing="{x:Static app:Gaps.Normal}">
                                 <PathIcon Name="FileCleanIcon" Data="{DynamicResource Icon.Check}" Foreground="{DynamicResource Passenger.Test.Passed}" Width="14" Height="14" />
+                                <PathIcon Name="FileUncheckedIcon" Data="{DynamicResource Icon.TestNotRun}" Foreground="{DynamicResource Passenger.Test.NotRun}" Width="14" Height="14" IsVisible="False" />
                                 <StackPanel Name="FileErrors" Orientation="Horizontal" Spacing="{x:Static app:Gaps.Tight}">
                                     <PathIcon Data="{DynamicResource Icon.Error}" Foreground="{DynamicResource Passenger.Error}" Width="14" Height="14" />
                                     <TextBlock Name="FileErrorsText" Classes="status" />

@@ -1276,8 +1276,9 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
     }
 
     /// <summary>A C# file of a project whose load failed, of which the language server took in nothing, has the File tab
-    /// say that nothing checked it, naming the project and the tab listing its load's problem, where it would say the file
-    /// has none; once the project is put right and loads, the file's problems are listed as they are found (#2776).</summary>
+    /// and the status bar say that nothing checked it, naming the project and the tab listing its load's problem, where
+    /// they would say the file has none; once the project is put right and loads, the file's problems are listed and
+    /// counted as they are found (#2776, #2789).</summary>
     private void The_file_tab_says_nothing_checked_a_file_of_a_project_that_failed_to_load_and_lists_it_once_the_project_loads()
     {
         string folder = PathNames.Canonical(TestFolders.Create("unloaded-"));
@@ -1296,10 +1297,14 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         Ui.WaitFor(() => EmptySaid(window) == notChecked && problems.FileProblems.Any(p => p.Code == "CA1822")
             && problems.ToolsetProblems.Any(p => p.Project == "Demo" && p.Message.Contains("Demo refuses to compile", StringComparison.Ordinal)),
             () => $"the File tab to say nothing checked Program.cs, whose project failed to load, where it says \"{EmptySaid(window)}\" of [{string.Join(" | ", problems.FileProblems.Select(p => p.Code))}] (Toolset lists [{string.Join(" | ", problems.ToolsetProblems.Select(p => p.Message))}])");
+        // The status bar says it too, in its tick's place (#2789).
+        Assert.True(window.FileUncheckedShown == notChecked, $"The status bar's mark of Program.cs says \"{window.FileUncheckedShown}\" with {window.FileProblemsShown}, not that nothing checked it");
 
         File.WriteAllText(demo, loads);
         Ui.WaitFor(() => problems.FileProblems.Any(p => p.Code == "CS0168") && EmptySaid(window) is null,
             () => $"Program.cs's unused local listed once Demo loads, where the File tab says \"{EmptySaid(window)}\" and lists [{string.Join(" | ", problems.FileProblems.Select(p => p.Message))}]", TimeSpan.FromMinutes(2));
+        Ui.WaitFor(() => window.FileUncheckedShown is null && window.FileProblemsShown is (0, > 0),
+            () => $"the status bar to count Program.cs's warnings once Demo loads, where it says \"{window.FileUncheckedShown}\" with {window.FileProblemsShown}");
         window.Close();
     }
 
