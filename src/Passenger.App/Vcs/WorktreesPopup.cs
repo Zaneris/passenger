@@ -64,7 +64,8 @@ public sealed class WorktreesPopup : SearchPopup<WorktreeRow>, IOwnKeys
         // The tick as a menu's value in force has it (the branch popup's current branch): its size, in the words' colour.
         RowIcon here = new() { ForegroundKey = TokenKeys.Text, Margin = new Thickness(0, 0, Gaps.Tight, 0), VerticalAlignment = VerticalAlignment.Center };
         RowIcon mark = new() { DataKey = IconKeys.Explorer, Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center };
-        TextBlock beside = ListRow.DetailText();
+        // Its folder kept to its end, which tells two folders of one name apart.
+        TextBlock beside = ListRow.DetailText(path: true);
         TextBlock named = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         ShrinkingRow row = new() { Height = ListRow.Height, Margin = ListRow.Inset, Children = { here, mark, named, beside } };
         return row.Showing<WorktreeRow>(worktree =>
