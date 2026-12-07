@@ -2704,15 +2704,10 @@ Click to compare {branch} with {upstream} in the Git window</source>
         <target state="translated" state-qualifier="leveraged-mt">正在读取工作树…</target>
         <note>Open Worktree's work while it reads the repository's worktrees.</note>
       </trans-unit>
-      <trans-unit id="WorktreesTitle">
-        <source>Open Worktree</source>
-        <target state="translated" state-qualifier="leveraged-mt">打开工作树</target>
-        <note>The title of Open Worktree's list, the repository's worktrees to open one from.</note>
-      </trans-unit>
-      <trans-unit id="SearchWorktrees">
-        <source>Search for worktrees</source>
-        <target state="translated" state-qualifier="leveraged-mt">搜索工作树</target>
-        <note>The search field of Open Worktree's list.</note>
+      <trans-unit id="WorktreesHint">
+        <source>Open a worktree; {keys} opens it in a new window</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开工作树；按 {keys} 在新窗口中打开</target>
+        <note>Open Worktree's hint in its search field: Enter opens the worktree chosen where Open project in says, and {keys} (Command+Enter on a Mac, Ctrl+Enter elsewhere) always opens it in a new window.</note>
       </trans-unit>
       <trans-unit id="NoWorktreeMatches">
         <source>No worktree matches</source>

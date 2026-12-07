@@ -16,15 +16,19 @@ public sealed record WorktreeRow(Words Label, Words Detail, WorktreeInfo Worktre
 
 /// <summary>Open Worktree…: a search box over the repository's worktrees, this window's first, its name strong behind a
 /// tick and its mark in the chosen mark's colour, and the next one chosen as it opens; narrowed as every choice popup narrows
-/// (<see cref="ChoicePopup.Narrowed"/>). Enter or a double-click takes the one chosen, the command key with Enter takes
-/// it for a window of its own (<see cref="InNewWindow"/>), Escape gives up. Both Enters are its own
+/// (<see cref="ChoicePopup.Narrowed"/>). Enter or a double-click takes the one chosen, <see cref="ApartKey"/> takes it for
+/// a window of its own (<see cref="InNewWindow"/>), as the search's hint says, Escape gives up. Both Enters are its own
 /// (<see cref="IOwnKeys"/>), so no keymap runs them while it has the keys.</summary>
 public sealed class WorktreesPopup : SearchPopup<WorktreeRow>, IOwnKeys
 {
     private readonly IReadOnlyList<WorktreeRow> worktrees;
 
-    public WorktreesPopup(IReadOnlyList<WorktreeRow> worktrees)
-        : base(VcsWords.WorktreesTitle, VcsWords.SearchWorktrees, PopupFrame.Medium)
+    /// <summary>The key that takes the choice for a window of its own.</summary>
+    public static readonly Keystroke ApartKey = new(Key.Enter, Keystroke.Command);
+
+    /// <param name="title">The action's title, as the registry has it.</param>
+    public WorktreesPopup(Words title, IReadOnlyList<WorktreeRow> worktrees)
+        : base(title, VcsWords.WorktreesHint(KeyWords.Of(ApartKey)), PopupFrame.Medium)
     {
         this.worktrees = [.. worktrees.OrderByDescending(w => w.Here)];
         QueryChanged();
@@ -41,7 +45,7 @@ public sealed class WorktreesPopup : SearchPopup<WorktreeRow>, IOwnKeys
 
     protected override bool TakesKey(KeyEventArgs e)
     {
-        if (e.Key != Key.Enter || e.KeyModifiers != Keystroke.Command)
+        if (Keystroke.From(e) != ApartKey)
         {
             return false;
         }

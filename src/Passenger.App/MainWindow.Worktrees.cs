@@ -59,7 +59,7 @@ public partial class MainWindow
     public async Task<WorktreesPopup?> ShowWorktreesAsync()
     {
         VcsController vcs = session.Vcs;
-        if (vcs.Repository is not { } repository)
+        if (vcs.Repository is null)
         {
             status.Text = vcs.NoRepository;
             return null;
@@ -74,14 +74,8 @@ public partial class MainWindow
         {
             return null;
         }
-        WorktreesPopup popup = new([.. worktrees.Where(w => w.Gone is null).Select(w =>
-        {
-            bool here = PathNames.Same(PathNames.Canonical(w.Folder), repository.Root);
-            return new WorktreeRow(
-                w.BranchName is { } branch ? Words.Verbatim(branch)
-                    : w.Head is { } head ? ToolWindows.ToolWindowWords.DetachedAt(Words.Verbatim(GitHashes.Short(head) ?? head)) : ToolWindows.ToolWindowWords.NoCommitYet,
-                Words.Verbatim(w.Name), w, here);
-        })]);
+        WorktreesPopup popup = new(TitleOf(AppActions.Worktrees), [.. worktrees.Where(w => w.Gone is null)
+            .Select(w => new WorktreeRow(ToolWindows.BranchesPanel.CheckedOut(w), Words.Verbatim(w.Name), w, vcs.Shows(w)))]);
         popups.Show(popup, chosen =>
         {
             if (chosen is { Here: false })

@@ -349,7 +349,7 @@ public sealed class BranchesPanel : DockPanel
     /// greyed saying why where it cannot be.</summary>
     public IReadOnlyList<Control> WorktreeMenu(WorktreeInfo worktree)
     {
-        Words? here = IsThisWindows(worktree) ? ToolWindowWords.WorktreeShownHere(worktree.Name) : null;
+        Words? here = vcs.Shows(worktree) ? ToolWindowWords.WorktreeShownHere(worktree.Name) : null;
         Words? gone = worktree.Gone is { } why ? ToolWindowWords.WorktreeGone(worktree.Name, why) : null;
         return
         [
@@ -375,11 +375,14 @@ public sealed class BranchesPanel : DockPanel
     {
         { IsMain: true } => ToolWindowWords.MainWorktree(worktree.Name),
         { Locked: { } reason } => reason.Length > 0 ? ToolWindowWords.WorktreeLockedFor(worktree.Name, Words.Verbatim(reason)) : ToolWindowWords.WorktreeLocked(worktree.Name),
-        _ when IsThisWindows(worktree) => ToolWindowWords.WorktreeShownRemove(worktree.Name),
+        _ when vcs.Shows(worktree) => ToolWindowWords.WorktreeShownRemove(worktree.Name),
         _ => WhyNotRemoveWorktree?.Invoke(worktree),
     };
 
-    private bool IsThisWindows(WorktreeInfo worktree) => vcs.Repository is { } shown && PathNames.Same(PathNames.Canonical(worktree.Folder), shown.Root);
+    /// <summary>What a working tree has checked out, as its row here and Open Worktree… say it: its branch, else the commit
+    /// it stands at, else that it has none yet.</summary>
+    public static Words CheckedOut(WorktreeInfo worktree) => worktree.BranchName is { } name ? Words.Verbatim(name)
+        : worktree.Head is { } head ? ToolWindowWords.DetachedAt(Words.Verbatim(GitHashes.Short(head) ?? head)) : ToolWindowWords.NoCommitYet;
 
     /// <summary>A menu's item greyed once what it does is found refused (a checkout writing out a file git cannot here), its
     /// tip saying why.</summary>
@@ -725,9 +728,7 @@ public sealed class BranchesPanel : DockPanel
     {
         if (node.Worktree is { } worktree)
         {
-            Words checkedOut = worktree.BranchName is { } name ? Words.Verbatim(name)
-                : worktree.Head is { } head ? ToolWindowWords.DetachedAt(Words.Verbatim(GitHashes.Short(head) ?? head)) : ToolWindowWords.NoCommitYet;
-            return ((Words?[])[checkedOut, IsThisWindows(worktree) ? ToolWindowWords.ThisWindow : null, worktree.Locked is not null ? ToolWindowWords.Locked : null,
+            return ((Words?[])[CheckedOut(worktree), vcs.Shows(worktree) ? ToolWindowWords.ThisWindow : null, worktree.Locked is not null ? ToolWindowWords.Locked : null,
                 worktree.Gone is not null ? ToolWindowWords.FolderGone : null]).OfType<Words>().Aggregate(Clauses.Beside);
         }
         if (node.Branch is { Kind: RefKind.Local } branch)
@@ -759,7 +760,7 @@ public sealed class BranchesPanel : DockPanel
             mark.IsVisible = node.Kind is BranchNodeKind.Ref or BranchNodeKind.Head or BranchNodeKind.Worktree;
             mark.DataKey = node.Kind is BranchNodeKind.Worktree ? IconKeys.Explorer : node.Branch?.Kind == RefKind.Tag ? IconKeys.Label : node.IsFavorite ? IconKeys.StarFilled : IconKeys.Branch;
             mark.ForegroundKey = node.IsFavorite ? TokenKeys.Vcs_Favorite
-                : node.Branch?.IsCurrent == true || node.Kind == BranchNodeKind.Head || node.Worktree is { } shown && IsThisWindows(shown) ? TokenKeys.ChosenMark : null;
+                : node.Branch?.IsCurrent == true || node.Kind == BranchNodeKind.Head || node.Worktree is { } shown && vcs.Shows(shown) ? TokenKeys.ChosenMark : null;
             ShownWords.Set(name, TextBlock.TextProperty, node.Said);
             name.Classes.Set(StyleClasses.Strong, node.Kind is BranchNodeKind.Group);
             Words? detail = Detail(node);

@@ -1027,7 +1027,7 @@ public static class AppActions
     public const string NewTag = "app.vcs.newTag";
     public const string NewWorktree = "app.vcs.newWorktree";
 
-    // The repository's worktrees to open one from: no action of Rider's, so no keys.
+    // Rider's Git.Show.WorkingTrees, its Working Trees tab, and Git.WorkingTrees.Open: no keys in any of its keymaps.
     public const string Worktrees = "app.vcs.worktrees";
 
     // Rider's Git.Configure.Remotes, Manage Remotes…, and Push to a remote other than the upstream (its Push dialog's

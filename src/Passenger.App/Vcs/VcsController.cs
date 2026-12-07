@@ -2053,6 +2053,9 @@ public sealed class VcsController : IDisposable
     /// <summary>The repository's working trees, the main one first; none outside a working tree.</summary>
     public async Task<IReadOnlyList<WorktreeInfo>> WorktreesAsync() => git is { } repository ? await repository.WorktreesAsync() : [];
 
+    /// <summary>Whether a working tree is the one the window shows.</summary>
+    public bool Shows(WorktreeInfo worktree) => git is { } repository && PathNames.Same(PathNames.Canonical(worktree.Folder), repository.Root);
+
     /// <summary>Why New Worktree… cannot add one: no working tree, or a folder not trusted, where checking a branch out
     /// would run the repository's filters and hooks.</summary>
     public Words? WhyNotNewWorktree => git is null ? NoRepository : WhyNotRemote;

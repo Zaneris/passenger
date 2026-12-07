@@ -2164,13 +2164,9 @@ Click to compare {branch} with {upstream} in the Git window</value>
     <value>Reading the worktrees…</value>
     <comment>Open Worktree's work while it reads the repository's worktrees.</comment>
   </data>
-  <data name="WorktreesTitle" xml:space="preserve">
-    <value>Open Worktree</value>
-    <comment>The title of Open Worktree's list, the repository's worktrees to open one from.</comment>
-  </data>
-  <data name="SearchWorktrees" xml:space="preserve">
-    <value>Search for worktrees</value>
-    <comment>The search field of Open Worktree's list.</comment>
+  <data name="WorktreesHint" xml:space="preserve">
+    <value>Open a worktree; {keys} opens it in a new window</value>
+    <comment>Open Worktree's hint in its search field: Enter opens the worktree chosen where Open project in says, and {keys} (Command+Enter on a Mac, Ctrl+Enter elsewhere) always opens it in a new window.</comment>
   </data>
   <data name="NoWorktreeMatches" xml:space="preserve">
     <value>No worktree matches</value>
