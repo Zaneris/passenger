@@ -1822,6 +1822,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         Assert.False(window.IsVisible, "Restart to Update did not close the window with only agents' relays running from the app");
         Assert.False(agents.IsVisible, "Restart to Update left the agents' window open");
         Ended(window);
+        Ended(agents);
         // A call while Passenger restarts finds no window on its folder, and waits for the new version's, starting none.
         Heard told = new();
         Task<CallToolResult> meanwhile = Waiting.Apart(() => Result(joined, McpTools.Workspace, heard: told));
@@ -1830,7 +1831,8 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         // The new version's windows, as its start opens them again.
         MainWindow restarted = AgentsWindow(joining, languageServer: false);
         MainWindow restartedIdle = AgentsWindow(idle, languageServer: false);
-        window.InstallUpdate();
+        // The quit closed the watching window first, which handed the watch to the agents' window, the last to close.
+        agents.InstallUpdate();
         Assert.True(copy.InstalledVersion == newer, $"Restart to Update with agents' relays running left {copy.Bundle} at {copy.InstalledVersion}, not {newer}");
         Assert.True(Ui.Shared(copy.Started) == $"started {newer}\n", $"Restart to Update did not start the new version once: what started says '{Ui.Shared(copy.Started)}'");
 
@@ -1916,9 +1918,11 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         Assert.False(window.IsVisible, "Restart to Update did not close the window with only an agent's relay running from the install");
         Assert.False(agents.IsVisible, "Restart to Update left the agents' window open");
         Ended(window);
+        Ended(agents);
         // The new version's window, as its start opens it again.
         MainWindow restarted = AgentsWindow(joining, languageServer: false);
-        window.InstallUpdate();
+        // The quit closed the watching window first, which handed the watch to the agents' window, the last to close.
+        agents.InstallUpdate();
         string said = string.Join('\n', Ui.IdeLog().Split('\n').Where(l => l.Contains("Updates:", StringComparison.Ordinal)).TakeLast(4));
         Assert.True(copy.InstalledVersion == newer, $"Restart to Update left {copy.Install} at {copy.InstalledVersion}, not {newer}: {said}");
         Assert.True(Ui.Shared(copy.Started) == $"started {newer}\n", $"Restart to Update did not start the new version once: what started says '{Ui.Shared(copy.Started)}'");
