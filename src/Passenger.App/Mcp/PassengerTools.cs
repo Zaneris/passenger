@@ -404,16 +404,17 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return HeldFindings(places);
     });
 
-    /// <summary>A file's findings as an answer holds them (<see cref="AgentAnswers.Severest"/>): all of them in their order
-    /// where they fit within <see cref="AgentAnswers.MostCharacters"/>, else the severest first, each severity's by place,
-    /// followed by how many of each severity were left out and the severity and from that read on.</summary>
+    /// <summary>A file's findings as an answer holds them (<see cref="AgentAnswers.Severest"/>): all of them by place, as the
+    /// editor marks them, where they fit within <see cref="AgentAnswers.MostCharacters"/>, else the severest first, each
+    /// severity's by place, followed by how many of each severity were left out and the severity and from that read on.</summary>
     private static object HeldFindings(IReadOnlyList<Finding> found)
     {
-        (IReadOnlyList<Finding>[] kept, int[] left) = AgentAnswers.Severest<Finding>([[.. found.OrderBy(f => f.Line).ThenBy(f => f.Column)]], f => Rank(f.Severity) ?? 2, 4,
+        List<Finding> placed = [.. found.OrderBy(f => f.Path, StringComparer.Ordinal).ThenBy(f => f.Line).ThenBy(f => f.Column)];
+        (IReadOnlyList<Finding>[] kept, int[] left) = AgentAnswers.Severest<Finding>([placed], f => Rank(f.Severity) ?? 2, 4,
             int.MaxValue, Size, AgentAnswers.MostCharacters - WordsRoom);
         if (left.Sum() == 0)
         {
-            return found;
+            return placed;
         }
         Finding next = found.Except(kept[0]).OrderBy(f => Rank(f.Severity) ?? 2).ThenBy(f => f.Line).ThenBy(f => f.Column).First();
         return Listed(kept[0], AgentAnswers.More(left.Sum(), "finding", string.Create(CultureInfo.InvariantCulture, $"{LeftOut(left)}; severity {next.Severity} with from {next.Line} lists those from that line on")));

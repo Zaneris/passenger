@@ -1107,7 +1107,8 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>An agent's Passenger started on a folder whose design-time build is held, its head start waiting for every
     /// build before its language server loads anything, says past its limit (its own, 2 s) that C# is still starting and
     /// for what, in the workspace's state and the status bar; once the build ends C# is ready, the status bar says so, and
-    /// solution-wide analysis turned on while it started lists the warning of a file nobody opened.</summary>
+    /// solution-wide analysis turned on while it started lists the warning of a file nobody opened, and at once an error
+    /// another program wrote; a file's marks are listed by place.</summary>
     private async Task A_head_start_past_its_limit_is_said_to_be_still_starting_and_once_its_builds_end_the_solution_is_ready_and_analysed()
     {
         string folder = await TakeFolderAsync();
@@ -1135,6 +1136,18 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         solution = [.. (await Call(client, McpTools.Diagnostics)).GetProperty("solution").EnumerateArray()
             .Select(p => $"{p.GetProperty("code").GetString()} {p.GetProperty("path").GetString()}:{p.GetProperty("line").GetInt32()}")];
         Assert.True(solution.Contains("CS0219 Helper.cs:5"), $"Solution-wide analysis lost Helper.cs's warning once an agent's outline of it held it open: {string.Join("; ", solution)}");
+
+        // A file's marks by place, as the editor marks them, where the server lists its analyzers' after the compiler's.
+        File.WriteAllText(Path.Combine(folder, "Ordered.cs"), "static class Ordered\n{\n    static int First()\n    {\n        int x = 1;\n        x = 2;\n        return 0;\n    }\n\n"
+            + "    static void Second()\n    {\n        int y = 1;\n    }\n}\n");
+        (int Line, int Column)[] places = [.. (await Call(client, McpTools.Diagnostics, new() { ["path"] = "Ordered.cs" })).EnumerateArray()
+            .Select(d => (d.GetProperty("line").GetInt32(), d.GetProperty("column").GetInt32()))];
+        Assert.True(places.Length > 2 && places.SequenceEqual(places.Order()), $"diagnostics listed Ordered.cs's marks out of place: {string.Join(", ", places)}");
+        // Another program's write a moment before is in the solution's problems at once, never as they were before it.
+        File.WriteAllText(Path.Combine(folder, "Program.cs"), "int broken = \"no\";\n" + File.ReadAllText(Path.Combine(folder, "Program.cs")));
+        solution = [.. (await Call(client, McpTools.Diagnostics)).GetProperty("solution").EnumerateArray()
+            .Select(p => $"{p.GetProperty("code").GetString()} {p.GetProperty("path").GetString()}:{p.GetProperty("line").GetInt32()}")];
+        Assert.True(solution.Contains("CS0029 Program.cs:1"), $"diagnostics right after another program wrote an error into Program.cs listed the solution as before: {string.Join("; ", solution)}");
     }
 
     /// <summary>A load past its limit holds the IDE's background work only until its warning is said: a screenshot of the

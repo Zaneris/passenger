@@ -620,7 +620,8 @@ public sealed partial class PassengerTools
     /// <summary>What the Problems window lists beyond a file's diagnostics, as diagnostics with no path or a folder's answers
     /// it: within the folder, of the severity and project asked, each list's severest first, by file and place, held to
     /// <see cref="AgentAnswers.MostFindings"/> in all, saying what it left out; with C#, once the language server answers
-    /// for the projects as they stand (<see cref="SettledServer"/>), refused as that refuses.</summary>
+    /// for the projects as they stand (<see cref="SettledServer"/>), refused as that refuses, and the solution's analysed
+    /// as of every change the server was told before (<see cref="CSharp.CSharpService.AnalysedSince"/>).</summary>
     private Task<ProblemsInfo> Problems(string? within, string? severity, string? project, CancellationToken cancel) => OnUi(cancel, async () =>
     {
         global::Passenger.Workspace.ProjectModel? named = project is null ? null : Project(project);
@@ -631,10 +632,16 @@ public sealed partial class PassengerTools
             await SettledServer(cancel);
             without = WentWithout(await UntakenAsync(cancel) ?? [])?.English;
         }
-        if (Session.CSharp is { SolutionWide: true })
+        if (Session.CSharp is { SolutionWide: true } wide)
         {
             // Looked at every 50 ms: the analysis's pulls and the open files' own, whose problems it lists, raise nothing as they land.
             await Until(() => Session.CSharp is not ({ IsAnalysing: true } or { PullsFiles: true }), ServerLimit, cancel);
+            // Every change the server was told before now analysed, where its word that the solution moved comes seconds later.
+            if (wide.Session?.Server.Changes is long told && !wide.AnalysedSince(told))
+            {
+                wide.AskAgainSince(told);
+                await When(() => Session.CSharp != wide || wide.AnalysedSince(told), ServerLimit, cancel, On(h => wide.PullAnalysed += h, h => wide.PullAnalysed -= h));
+            }
         }
         ToolWindows.ProblemsModel view = window.BottomPanel.Problems;
         List<Finding> toolset = Asked(view.ToolsetProblems.Where(p => Within(p.Path, p.Project)).Select(Found));

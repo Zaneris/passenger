@@ -788,6 +788,49 @@ public sealed partial class CSharpService : IAsyncDisposable
     /// held open for a change that came before it, and the round never answered.</summary>
     private readonly HashSet<CancellationTokenSource> keptThroughMoves = [];
 
+    /// <summary>Where the server's answers stood (<see cref="LanguageServer.Changes"/>) as each pull under way was asked.</summary>
+    private readonly Dictionary<CancellationTokenSource, long> askedAt = [];
+
+    /// <summary>Where the server's answers stood as each source's latest pull to have analysed every document was asked (none
+    /// named: the empty name): its problems are of every change the server was told before then.</summary>
+    private readonly Dictionary<string, long> analysedAt = new(StringComparer.Ordinal);
+
+    /// <summary>A source's pull analysed every document, or answered (<see cref="AnalysedSince"/>); raised on the UI thread.</summary>
+    public event EventHandler? PullAnalysed;
+
+    /// <summary>Whether every source's problems are of a pull asked once the server's answers stood at <paramref name="changes"/>
+    /// or later (<see cref="LanguageServer.Changes"/>), so of every change it was told before then.</summary>
+    public bool AnalysedSince(long changes)
+    {
+        UiThread.Check();
+        return session is not { } running
+            || running.Server.WorkspaceDiagnosticSources.All(source => analysedAt.GetValueOrDefault(source ?? string.Empty, -1) >= changes);
+    }
+
+    /// <summary>Lets go of every pull asked before the server's answers stood at <paramref name="changes"/>, each asked again at
+    /// once, as the server's word that its solution moved lets them go (<see cref="SolutionMoved"/>): a question of the
+    /// solution's problems takes in every change heard before it, never waiting for that word, which comes seconds after.</summary>
+    public void AskAgainSince(long changes)
+    {
+        UiThread.Check();
+        // Taken apart first: a pull let go may end at once, leaving the list as it does.
+        foreach (CancellationTokenSource asked in askedAt.Where(a => a.Value < changes && !keptThroughMoves.Contains(a.Key)).Select(a => a.Key).ToList())
+        {
+            asked.Cancel();
+        }
+    }
+
+    /// <summary>A source's pull asked at <paramref name="changes"/> has analysed every document, or answered.</summary>
+    private void Analysed(string? source, long changes)
+    {
+        string key = source ?? string.Empty;
+        if (changes > analysedAt.GetValueOrDefault(key, -1))
+        {
+            analysedAt[key] = changes;
+        }
+        PullAnalysed?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>How many pulls the analysis has asked of each source (none named: the empty name).</summary>
     private readonly Dictionary<string, int> pullsAsked = new(StringComparer.Ordinal);
 
@@ -1077,6 +1120,7 @@ public sealed partial class CSharpService : IAsyncDisposable
         solutionReports.Clear();
         reportsOf.Clear();
         analysed.Clear();
+        analysedAt.Clear();
     }
 
     /// <summary>The reports a pull changed, each URI made a path once and each file with problems looked at as the server read
@@ -1195,11 +1239,13 @@ public sealed partial class CSharpService : IAsyncDisposable
                     .Select(r => r.Value.Previous!)];
                 IReadOnlyDictionary<string, string>? frameworks = running.Server.ExtensionProblem is null ? AnalysedFrameworks() : null;
                 long asked = Stopwatch.GetTimestamp();
+                long stood = running.Server.Changes;
                 Channel<IReadOnlyList<WorkspaceDocumentDiagnosticReport>> streamed = Channel.CreateUnbounded<IReadOnlyList<WorkspaceDocumentDiagnosticReport>>(
                     new UnboundedChannelOptions { SingleReader = true });
                 using CancellationTokenSource round = CancellationTokenSource.CreateLinkedTokenSource(cancel);
                 // The first round is the analysis's start: no open file's change lets it go, however long it takes.
                 askedPulls[round] = !first;
+                askedAt[round] = stood;
                 if (first && frameworks is null)
                 {
                     keptThroughMoves.Add(round);
@@ -1229,6 +1275,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                             changed += await TakeAsync(Drain(streamed.Reader));
                             Step(AnalysisStepKind.Analysed, source, first ? 1 : 0);
                             Answered();
+                            Analysed(source, stood);
                             continue;
                         }
                         askedPulls[round] = false;
@@ -1248,6 +1295,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                 finally
                 {
                     askedPulls.Remove(round);
+                    askedAt.Remove(round);
                     keptThroughMoves.Remove(round);
                     streamed.Writer.TryComplete();
                     if (!pull.IsCompleted)
@@ -1273,6 +1321,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                 }
                 pause = RefusedPull;
                 Answered();
+                Analysed(source, stood);
                 // A source with nothing to hold a pull open on answers at once: it is asked again only now and then.
                 if (changed == 0 && Stopwatch.GetElapsedTime(asked) < TimeSpan.FromSeconds(1))
                 {
