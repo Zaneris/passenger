@@ -634,6 +634,7 @@
   <!-- What a template's project file builds, from its text alone, compiled in since its project is the app's. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Templates/TemplateProjects.cs" Link="App/TemplateProjects.cs" />
+    <Compile Include="../../src/Passenger.App/Templates/TemplateStrings.cs" Link="App/TemplateStrings.cs" />
   </ItemGroup>
 
   <!-- Godot's remote debug protocol, its Variant encoding and messages, from their bytes alone, the names Passenger's

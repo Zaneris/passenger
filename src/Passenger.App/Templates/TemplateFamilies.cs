@@ -96,7 +96,7 @@ public static class TemplateFamilies
             string shared = group.Count() > 1 ? Shared([.. group.Select(t => t.Name)]) : string.Empty;
             if (shared.Length == 0)
             {
-                others.AddRange(group.Select(t => Family(t.Name, [t], [], [])));
+                others.AddRange(group.Select(t => Family(t.Name, [t], [], []) with { Said = Words.Verbatim(t.Shown) }));
             }
             else
             {

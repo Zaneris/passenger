@@ -717,6 +717,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Wie Windows die App ausführt</target>
         <note>What the Packaging option of Passenger's own WinUI App template is for: whether Windows runs the app as a package or as a plain program.</note>
       </trans-unit>
+      <trans-unit id="ConfigureForHttps">
+        <source>Configure for HTTPS</source>
+        <target state="translated" state-qualifier="leveraged-mt">Für HTTPS konfigurieren</target>
+        <note>New Project's option of a web template whose host file names its HTTPS switch (disableHttpsSymbol) but gives it no name of its own: on, the project is made to serve HTTPS.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

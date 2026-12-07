@@ -135,7 +135,7 @@ public sealed class UiLanguage
     private static bool NamesScript(string tag) => tag.Split('-') is [_, { Length: 4 } script, ..] && script.All(char.IsAsciiLetter);
 
     /// <summary>The culture a tag names, where .NET knows it; null otherwise.</summary>
-    private static CultureInfo? Known(string tag)
+    public static CultureInfo? Known(string tag)
     {
         try
         {

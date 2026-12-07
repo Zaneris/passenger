@@ -26,7 +26,7 @@ public sealed record TemplateCatalog(string Sdk, IReadOnlyList<TemplateFamily> F
             $"{v.Identity}:{v.Language}:{string.Join(',', v.Frameworks)}:{v.DefaultFramework}:{v.OutputType}:{v.Description.English}:"
             + string.Join(',', v.Options.Select(o => string.Create(CultureInfo.InvariantCulture, $"{o.Name}={o.Default}/{o.Label}/{o.Kind}/{o.Choices.Count}/{o.EnabledWhen}/{o.Through}")));
         static string Type(string family, ProjectTemplate t) =>
-            $"{family}|{t.TypeName}|{t.Name}|{string.Join(',', t.ShortNames)}|{t.IsSolution}|{t.Pack?.Id}|{t.DefaultName}|{string.Join(';', t.Variants.Select(Variant))}";
+            $"{family}|{t.TypeName}|{t.Name}|{t.Shown}|{string.Join(',', t.ShortNames)}|{t.IsSolution}|{t.Pack?.Id}|{t.DefaultName}|{string.Join(';', t.Variants.Select(Variant))}";
         IEnumerable<string> types = families.SelectMany(f => f.Types.Select(t => Type(f.Name, t)));
         return string.Join('\n', [sdk, string.Join(',', formats), format, .. types, .. items.Select(i => Type("item", i))]);
     }
@@ -39,6 +39,10 @@ public sealed record ProjectTemplate(string Name, IReadOnlyList<string> ShortNam
 {
     /// <summary>The name it is created by.</summary>
     public string ShortName => ShortNames[0];
+
+    /// <summary>Its name as New Project shows it: its template's own in the language its words were read in, where it
+    /// carries one, else <see cref="Name"/>, by which it is known.</summary>
+    public string Shown { get; init; } = Name;
 
     /// <summary>The family New Project lists it in (<see cref="TemplateFamilies"/>).</summary>
     public string Family { get; init; } = Name;
@@ -157,7 +161,7 @@ public sealed record TemplateChoice(string Value, string Label, string? Descript
 /// (ProjectTemplates.Ahead.cs), with the kinds of <see cref="TemplatePacks"/> not installed, in families.</summary>
 public static partial class ProjectTemplates
 {
-    private static readonly ConcurrentDictionary<(string Sdk, string? Hive), Lazy<Task<TemplateCatalog>>> Read = new();
+    private static readonly ConcurrentDictionary<(string Sdk, string? Hive, string Language), Lazy<Task<TemplateCatalog>>> Read = new();
 
     /// <summary>A member's name read in any letter case, as ide.host.json files write them both ways.</summary>
     private const bool AnyCase = true;
@@ -227,8 +231,10 @@ public static partial class ProjectTemplates
     {
         string sdk = await SdkAsync(folder);
         Remember(folder);
-        (string, string?) key = (sdk, Hive);
-        Lazy<Task<TemplateCatalog>> once = Read.GetOrAdd(key, _ => new Lazy<Task<TemplateCatalog>>(() => ReadAsync(folder, sdk, key.Item2)));
+        // Read in the language in force, whose translations a template carries (its templatestrings files).
+        UiLanguage language = UiLanguage.InForce;
+        (string, string?, string) key = (sdk, Hive, language.Tag);
+        Lazy<Task<TemplateCatalog>> once = Read.GetOrAdd(key, _ => new Lazy<Task<TemplateCatalog>>(() => ReadAsync(folder, sdk, key.Item2, language)));
         try
         {
             TemplateCatalog catalog = await once.Value;
@@ -255,7 +261,7 @@ public static partial class ProjectTemplates
     internal static int LanguageOrder(string language) => language switch { "C#" => 0, "F#" => 1, "VB" => 2, _ => 3 };
 
     /// <summary>dotnet new list, which brings dotnet new's cache up to date, then the cache.</summary>
-    private static async Task<TemplateCatalog> ReadAsync(string folder, string sdk, string? custom)
+    private static async Task<TemplateCatalog> ReadAsync(string folder, string sdk, string? custom, UiLanguage language)
     {
         ChildResult listed = await ChildProcesses.RunAsync(NewCommand(["list", "--type", "project"], folder), limit: TimeSpan.FromMinutes(3));
         if (!listed.Succeeded)
@@ -265,7 +271,7 @@ public static partial class ProjectTemplates
         string root = TemplateRoot(custom)
             ?? throw new RefusedException(TemplateWords.NoTemplateHome);
         string cache = CacheFile(root, sdk) ?? throw new RefusedException(TemplateWords.NoTemplateCache(Path.Combine(root, "dotnetcli", sdk, "templatecache.json")));
-        return await ParseAsync(cache, sdk, folder);
+        return await ParseAsync(cache, sdk, folder, language);
     }
 
     /// <summary>The cache dotnet new keeps of an SDK's templates, when it keeps one.</summary>
@@ -279,14 +285,14 @@ public static partial class ProjectTemplates
 
     /// <summary>The templates in dotnet new's cache, each one's options from its parameters with its ide.host.json's over
     /// them, the project templates with the known packages' kinds it has not got (as the .NET a folder's projects take builds
-    /// them), in families, and the item templates.</summary>
-    private static async Task<TemplateCatalog> ParseAsync(string cache, string sdk, string folder)
+    /// them), in families, and the item templates; each template's words in <paramref name="language"/> where it carries them.</summary>
+    private static async Task<TemplateCatalog> ParseAsync(string cache, string sdk, string folder, UiLanguage language)
     {
         using JsonDocument document = await ReadSharedAsync(cache);
         List<JsonElement> all = JsonMembers.Value(document.RootElement, "TemplateInfo") is { ValueKind: JsonValueKind.Array } listed
             ? [.. listed.EnumerateArray()]
             : throw new RefusedException(TemplateWords.CacheListsNone(cache));
-        using HostFiles ide = new();
+        using HostFiles ide = new(language);
         List<ProjectTemplate> templates = Groups(all.Where(t => Tag(t, "type") is "project" or "solution" && Usable(t)), ide);
         List<ProjectTemplate> items = Groups(all.Where(t => Tag(t, "type") == "item" && Usable(t)), ide);
         (IReadOnlyList<string> formats, string format) = SolutionFormats(all);
@@ -318,6 +324,7 @@ public static partial class ProjectTemplates
             templates.Add(new ProjectTemplate(name, [.. JsonMembers.Texts(newest, "ShortNameList", AnyCase)], JsonMembers.Scalar(newest, "Author", AnyCase) ?? string.Empty,
                 [.. JsonMembers.Texts(newest, "Classifications", AnyCase)], DefaultName(newest, name), variants)
             {
+                Shown = Given(ide.Strings(newest).GetValueOrDefault("name")) ?? name,
                 IsSolution = Tag(newest, "type") == "solution",
                 TakesName = JsonMembers.Items(newest, "Parameters", AnyCase).Any(p => JsonMembers.Scalar(p, "Name", AnyCase) == "name" && JsonMembers.Scalar(p, "DefaultValue", AnyCase) is not null),
             });
@@ -371,6 +378,7 @@ public static partial class ProjectTemplates
     /// Windows' alone off Windows, which Passenger does not build.</summary>
     private static TemplateVariant? Variant(JsonElement template, HostFiles ide)
     {
+        IReadOnlyDictionary<string, string> strings = ide.Strings(template);
         Dictionary<string, JsonElement> parameters = new(StringComparer.Ordinal);
         foreach (JsonElement parameter in JsonMembers.Items(template, "Parameters", AnyCase))
         {
@@ -386,7 +394,7 @@ public static partial class ProjectTemplates
         if (parameters.TryGetValue("Framework", out JsonElement framework))
         {
             frameworkOption = LongName(cli, "Framework");
-            List<string> offered = [.. Choices(framework).Select(c => c.Value)];
+            List<string> offered = [.. Choices(framework, strings).Select(c => c.Value)];
             frameworks = [.. offered.Where(Targetable)];
             if (offered.Count > 0 && frameworks.Count == 0)
             {
@@ -401,13 +409,13 @@ public static partial class ProjectTemplates
             foreach (JsonElement symbol in JsonMembers.Items(host, "symbolInfo", AnyCase))
             {
                 if (JsonMembers.Scalar(symbol, "id", AnyCase) is { } id && Bool(symbol, "isVisible") && !NotShown.Contains(id) && parameters.TryGetValue(id, out JsonElement parameter)
-                    && Option(parameter, cli, symbol, picked: true, inverted: Bool(symbol, "invertBoolean"), label: JsonMembers.Scalar(JsonMembers.Object(symbol, "name", AnyCase), "text", AnyCase)) is { } option)
+                    && Option(parameter, cli, symbol, strings, picked: true, inverted: Bool(symbol, "invertBoolean"), label: JsonMembers.Scalar(JsonMembers.Object(symbol, "name", AnyCase), "text", AnyCase)) is { } option)
                 {
                     options.Add(option);
                 }
             }
             if (JsonMembers.Scalar(host, "disableHttpsSymbol", AnyCase) is { } https && parameters.TryGetValue(https, out JsonElement noHttps) && options.All(o => o.Name != https)
-                && Option(noHttps, cli, null, picked: true, inverted: true, label: "Configure for HTTPS") is { } configure)
+                && Option(noHttps, cli, null, strings, picked: true, inverted: true, label: TemplateWords.ConfigureForHttps.In(ide.Language)) is { } configure)
             {
                 options.Add(configure);
             }
@@ -432,12 +440,13 @@ public static partial class ProjectTemplates
                 }
                 continue;
             }
-            if (Option(parameter, cli, null, picked: false, inverted: false, label: null) is { } option)
+            if (Option(parameter, cli, null, strings, picked: false, inverted: false, label: null) is { } option)
             {
                 options.Add(option with { More = folds && !option.Required });
             }
         }
-        return new TemplateVariant(JsonMembers.Scalar(template, "Identity", AnyCase)!, Tag(template, "language") is { Length: > 0 } language ? language : null, Int(template, "Precedence"), Words.Verbatim(JsonMembers.Scalar(template, "Description", AnyCase) ?? string.Empty),
+        return new TemplateVariant(JsonMembers.Scalar(template, "Identity", AnyCase)!, Tag(template, "language") is { Length: > 0 } language ? language : null, Int(template, "Precedence"),
+            Words.Verbatim(Given(strings.GetValueOrDefault("description")) ?? JsonMembers.Scalar(template, "Description", AnyCase) ?? string.Empty),
             frameworkOption, frameworks, defaultFramework, options)
         {
             SkipRestoreOption = parameters.ContainsKey("skipRestore") ? LongName(cli, "skipRestore") : null,
@@ -530,7 +539,11 @@ public static partial class ProjectTemplates
         !Regex.IsMatch(framework, @"^net\d+$", RegexOptions.IgnoreCase)
         && (OperatingSystem.IsWindows() || !framework.EndsWith("-windows", StringComparison.OrdinalIgnoreCase));
 
-    private static TemplateOption? Option(JsonElement parameter, Dictionary<string, JsonElement> cli, JsonElement? ide, bool picked, bool inverted, string? label)
+    /// <summary>A parameter as an option: its name and description the template's own in the language read (<paramref
+    /// name="strings"/>) where it carries them, else as its ide.host.json, then its template.json, writes them; an inverted
+    /// one's as its ide.host.json writes them, which say the opposite of its parameter's.</summary>
+    private static TemplateOption? Option(JsonElement parameter, Dictionary<string, JsonElement> cli, JsonElement? ide, IReadOnlyDictionary<string, string> strings,
+        bool picked, bool inverted, string? label)
     {
         string name = JsonMembers.Scalar(parameter, "Name", AnyCase)!;
         if (JsonMembers.Scalar(parameter, "Type", AnyCase) is { } type && type != "parameter")
@@ -552,20 +565,21 @@ public static partial class ProjectTemplates
             "float" => TemplateOptionKind.Float,
             _ => TemplateOptionKind.Text,
         };
-        List<TemplateChoice> choices = [.. Choices(parameter)];
+        List<TemplateChoice> choices = [.. Choices(parameter, strings)];
         if (kind == TemplateOptionKind.Choice && choices.Count == 0)
         {
             return null;
         }
-        string? described = Given(ide is { } symbol ? JsonMembers.Scalar(JsonMembers.Object(symbol, "description", AnyCase), "text", AnyCase) : null)
+        string? translated(string key) => inverted ? null : Given(strings.GetValueOrDefault($"symbols/{name}/{key}"));
+        string? described = translated("description") ?? Given(ide is { } symbol ? JsonMembers.Scalar(JsonMembers.Object(symbol, "description", AnyCase), "text", AnyCase) : null)
             ?? Given(JsonMembers.Scalar(parameter, "Description", AnyCase));
-        string? named = Given(label) ?? Given(JsonMembers.Scalar(parameter, "DisplayName", AnyCase));
+        string? named = translated("displayName") ?? Given(label) ?? Given(JsonMembers.Scalar(parameter, "DisplayName", AnyCase));
         string option = LongName(cli, name);
         // With no name of its own, one the template picked is labelled by its description, then not told again as its tip.
         bool byDescription = named is null && picked && described is not null;
-        string shown = named is not null ? Plain(named) : byDescription ? Plain(described!.TrimEnd().TrimEnd('.')) : $"--{option}";
+        string shown = named is not null ? TemplateStrings.Plain(named) : byDescription ? TemplateStrings.Plain(described!.TrimEnd().TrimEnd('.')) : $"--{option}";
         string fallback = kind switch { TemplateOptionKind.Bool => "false", TemplateOptionKind.Choice => choices[0].Value, _ => string.Empty };
-        return new TemplateOption(name, option, shown, byDescription || described is null ? null : Plain(described), kind,
+        return new TemplateOption(name, option, shown, byDescription || described is null ? null : TemplateStrings.Plain(described), kind,
             JsonMembers.Scalar(parameter, "DefaultValue", AnyCase) ?? fallback, choices, inverted && kind == TemplateOptionKind.Bool,
             Bool(precedence, "IsRequired"), JsonMembers.Scalar(precedence, "IsEnabledCondition", AnyCase))
         {
@@ -573,20 +587,20 @@ public static partial class ProjectTemplates
         };
     }
 
-    private static IEnumerable<TemplateChoice> Choices(JsonElement parameter)
+    /// <summary>A choice parameter's choices, each named and described in the language read where the template carries it.</summary>
+    private static IEnumerable<TemplateChoice> Choices(JsonElement parameter, IReadOnlyDictionary<string, string> strings)
     {
+        string at = $"symbols/{JsonMembers.Scalar(parameter, "Name", AnyCase)}/choices/";
         foreach (JsonProperty choice in JsonMembers.Properties(parameter, "Choices"))
         {
-            string? display = JsonMembers.Scalar(choice.Value, "DisplayName", AnyCase);
-            yield return new TemplateChoice(choice.Name, string.IsNullOrWhiteSpace(display) ? choice.Name : display, JsonMembers.Scalar(choice.Value, "Description", AnyCase));
+            string? display = Given(strings.GetValueOrDefault($"{at}{choice.Name}/displayName")) ?? Given(JsonMembers.Scalar(choice.Value, "DisplayName", AnyCase));
+            yield return new TemplateChoice(choice.Name, display ?? choice.Name,
+                Given(strings.GetValueOrDefault($"{at}{choice.Name}/description")) ?? JsonMembers.Scalar(choice.Value, "Description", AnyCase));
         }
     }
 
     /// <summary>A template's text where it says something: dotnet new's cache keeps a name or description left out as "".</summary>
     private static string? Given(string? text) => string.IsNullOrWhiteSpace(text) ? null : text;
-
-    /// <summary>A label without its access-key underscores ("Do not use _top-level statements").</summary>
-    private static string Plain(string text) => Regex.Replace(text, "_(_?)", "$1");
 
     /// <summary>The command line's name for an option: its dotnetcli.host.json long name, else its own.</summary>
     private static string LongName(Dictionary<string, JsonElement> cli, string name) =>
@@ -627,7 +641,7 @@ public static partial class ProjectTemplates
         {
             return (["sln"], "sln");
         }
-        List<string> formats = [.. Choices(choice).Select(c => c.Value)];
+        List<string> formats = [.. Choices(choice, TemplateStrings.None).Select(c => c.Value)];
         string preferred = JsonMembers.Scalar(choice, "DefaultValue", AnyCase) is { } given && formats.Contains(given) ? given : formats.FirstOrDefault() ?? "sln";
         return (formats.Count == 0 ? ["sln"] : [.. formats.OrderBy(f => f == preferred ? 0 : 1)], preferred);
     }
@@ -644,13 +658,66 @@ public static partial class ProjectTemplates
 
     /// <summary>A template's own files in its package (or folder): its ide.host.json, the computed symbols of its
     /// template.json and the output type of the projects it makes, each package opened once and each template.json read once.</summary>
-    private sealed class HostFiles : IDisposable
+    private sealed class HostFiles(UiLanguage language) : IDisposable
     {
         private readonly Dictionary<string, ZipArchive?> packages = new(StringComparer.Ordinal);
         private readonly Dictionary<string, JsonElement?> parsed = new(StringComparer.Ordinal);
         private readonly List<JsonDocument> read = [];
 
         public JsonElement? Read(JsonElement template) => Parsed(template, "ide.host.json");
+
+        /// <summary>The language the templates' words are read in.</summary>
+        public UiLanguage Language => language;
+
+        /// <summary>The template's words in the language read, by the keys of its localize/templatestrings.CULTURE.json ("name",
+        /// "symbols/Framework/displayName"): of the nearest culture it carries (<see cref="TemplateStrings.Nearest"/>); none for English or
+        /// where it carries none.</summary>
+        public IReadOnlyDictionary<string, string> Strings(JsonElement template)
+        {
+            if (language.Reached is null || TemplateStrings.Nearest(Localized(template), language) is not { } culture
+                || Parsed(template, $"localize/templatestrings.{culture}.json") is not { ValueKind: JsonValueKind.Object } strings)
+            {
+                return TemplateStrings.None;
+            }
+            Dictionary<string, string> said = new(StringComparer.Ordinal);
+            foreach (JsonProperty each in strings.EnumerateObject())
+            {
+                if (each.Value.ValueKind == JsonValueKind.String && each.Value.GetString() is { } text)
+                {
+                    said[each.Name] = text;
+                }
+            }
+            return said;
+        }
+
+        /// <summary>The cultures a template carries its words in, by its localize folder's templatestrings files.</summary>
+        private List<string> Localized(JsonElement template)
+        {
+            if (JsonMembers.Scalar(template, "MountPointUri", AnyCase) is not { } mount || JsonMembers.Scalar(template, "ConfigPlace", AnyCase) is not { } place)
+            {
+                return [];
+            }
+            if (mount.StartsWith("file:", StringComparison.OrdinalIgnoreCase) && Uri.TryCreate(mount, UriKind.Absolute, out Uri? uri))
+            {
+                mount = uri.LocalPath;
+            }
+            string folder = $"{Folder(place.TrimStart('/'))}localize/";
+            const string Prefix = "templatestrings.";
+            const string Json = ".json";
+            try
+            {
+                IEnumerable<string> names = Directory.Exists(mount)
+                    ? Directory.Exists(Path.Combine(mount, folder)) ? Directory.EnumerateFiles(Path.Combine(mount, folder), Prefix + "*" + Json).Select(f => Path.GetFileName(f)) : []
+                    : Package(mount)?.Entries.Where(e => e.FullName.StartsWith(folder, StringComparison.Ordinal) && !e.FullName[folder.Length..].Contains('/')).Select(e => e.Name) ?? [];
+                // A culture's file names it between the two (templatestrings.json, a culture's of none, is passed over).
+                return [.. names.Where(n => n.Length > Prefix.Length + Json.Length && n.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase) && n.EndsWith(Json, StringComparison.OrdinalIgnoreCase))
+                    .Select(n => n[Prefix.Length..^Json.Length])];
+            }
+            catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
+            {
+                return [];
+            }
+        }
 
         /// <summary>The values of its template.json's computed symbols; none where it cannot be read.</summary>
         public IReadOnlyList<string> Computed(JsonElement template) =>

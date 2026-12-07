@@ -5,9 +5,11 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using Passenger.App;
+using Passenger.App.Settings;
 using Passenger.App.Templates;
 using Passenger.App.Workspace;
 using Passenger.Core;
+using Passenger.Editor;
 
 namespace Passenger.Tests;
 
@@ -364,6 +366,25 @@ public sealed class TemplateFamiliesTests : IDisposable
             Type(dialog, "Bye");
             Assert.Contains("--farewell Bye", dialog.Command, StringComparison.Ordinal);
             dialog.Cancel();
+
+            // In German, its name, description and options are its own German words, where it carries them.
+            UiLanguage.Put(UiLanguage.Of("de", LanguageSetting.Carried)!);
+            try
+            {
+                Ui.Click(window.Welcome.NewSolutionButton);
+                dialog = Opened(window);
+                Ui.WaitFor(() => dialog.TemplatesRead.IsCompleted, "the templates to be read in German");
+                Search(dialog, "probehost");
+                string[] read = [.. dialog.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && (t.Classes.Contains(StyleClasses.PageTitle) || t.Text == "Eine Sonde der Tests."))
+                    .Select(t => t.Text ?? string.Empty)];
+                Assert.True(read.Contains("Sonden-Host-App") && read.Contains("Eine Sonde der Tests.") && dialog.OptionLabels.SequenceEqual(["Use the full kind", "Extras einschließen", "Gruß", "--farewell"]),
+                    $"New Solution in German shows probehost as [{string.Join(", ", read)}] with the options [{string.Join(", ", dialog.OptionLabels)}], not in the German its template carries");
+                dialog.Cancel();
+            }
+            finally
+            {
+                UiLanguage.Put(LanguageSetting.InForce(null));
+            }
             window.Close();
         }
         finally
@@ -393,6 +414,7 @@ public sealed class TemplateFamiliesTests : IDisposable
               "identity": "Passenger.Tests.ProbeHost.CSharp",
               "groupIdentity": "Passenger.Tests.ProbeHost",
               "name": "Probe Host App",
+              "description": "A probe of the tests' own.",
               "shortName": "probehost",
               "sourceName": "ProbeHost",
               "preferNameDirectory": true,
@@ -432,6 +454,18 @@ public sealed class TemplateFamiliesTests : IDisposable
                 "Farewell": { "longName": "farewell" },
                 "Secret": { "longName": "secret", "isHidden": true }
               }
+            }
+            """);
+        // Its words in German, as the SDK's templates carry theirs: an inverted option keeps its host file's, which says its opposite.
+        Directory.CreateDirectory(Path.Combine(folder, ".template.config", "localize"));
+        File.WriteAllText(Path.Combine(folder, ".template.config", "localize", "templatestrings.de.json"), """
+            {
+              "name": "Sonden-Host-App",
+              "description": "Eine Sonde der Tests.",
+              "symbols/UseMinimal/displayName": "Minimal bleiben",
+              "symbols/IncludeExtras/displayName": "Extras _einschließen",
+              "symbols/Greeting/displayName": "Gruß",
+              "symbols/Greeting/description": "Was sie sagt."
             }
             """);
         File.WriteAllText(Path.Combine(folder, "ProbeHost.csproj"), TestProjects.Library());

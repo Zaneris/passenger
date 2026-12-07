@@ -705,7 +705,7 @@ public sealed class NewProjectDialog : IdeWindow
             }
             if (template.OwnProject)
             {
-                Stage(TemplateWords.WritingOwn(NameGiven, template.Name));
+                Stage(TemplateWords.WritingOwn(NameGiven, template.Shown));
                 if (await writes.During(() => WriteOwnAsync(plan.ProjectFolder, cancel.Token)) is { } unmade)
                 {
                     await FailedAsync(TemplateWords.NotCreated(NameGiven, unmade), writes);
@@ -714,7 +714,7 @@ public sealed class NewProjectDialog : IdeWindow
             }
             else
             {
-                Stage(TemplateWords.CreatingFrom(NameGiven, template.Name, template.ShortName));
+                Stage(TemplateWords.CreatingFrom(NameGiven, template.Shown, template.ShortName));
                 ChildResult made = await writes.During(() => RunAsync(Arguments(plan.ProjectFolder), plan.Root, cancel.Token));
                 if (!made.Succeeded)
                 {
@@ -1196,7 +1196,7 @@ public sealed class NewProjectDialog : IdeWindow
         // A folder not trusted (a new solution's an agent's input makes too) takes no restore, which a template that cannot skip it would run.
         if (Variant() is { Restores: true, SkipRestoreOption: null } && !WorkspaceTrust.Trusts(root) && (target is not null || AgentAsks.Inputting || !WorkspaceTrust.TrustsAlone(PathNames.Canonical(root))))
         {
-            return Refusals.RestoresUntrusted(template.Name);
+            return Refusals.RestoresUntrusted(template.Shown);
         }
         return options.WhyNot();
     }
@@ -1659,7 +1659,7 @@ public sealed class NewProjectDialog : IdeWindow
         setting = false;
         ToolButtons.Grey(framework, frameworks.Count > 1 ? null : TemplateWords.OneFramework);
         languageRow.IsVisible = template.Languages.Count > 1;
-        ShownWords.Set(heading, TextBlock.TextProperty, Words.Verbatim(template.Name));
+        ShownWords.Set(heading, TextBlock.TextProperty, Words.Verbatim(template.Shown));
         ShownWords.Set(description, TextBlock.TextProperty, Variant().Description);
         Words? windows = template.WindowsOnly is { } desktop ? TemplateWords.WindowsOnlyNote(desktop)
             : GodotWhyNot() ?? (template.GodotGame && !ScriptGame ? GodotTargets?.WhyNot(Framework) : null);
@@ -1745,14 +1745,14 @@ public sealed class NewProjectDialog : IdeWindow
         HashSet<string> kinds = new(template.Classifications, StringComparer.OrdinalIgnoreCase);
         if (InBrowser(template))
         {
-            return TemplateWords.InBrowser(template.Name);
+            return TemplateWords.InBrowser(template.Shown);
         }
         if (template.IsSolution || !(kinds.Contains("Web") || kinds.Contains("Worker")) || kinds.Overlaps(["Test", "Library", "Desktop"]))
         {
-            return TemplateWords.NotAService(template.Name);
+            return TemplateWords.NotAService(template.Shown);
         }
         return string.Equals(variant.OutputType, TemplateProjects.Library, StringComparison.OrdinalIgnoreCase)
-            ? TemplateWords.LibraryNotAService(template.Name)
+            ? TemplateWords.LibraryNotAService(template.Shown)
             : null;
     }
 
@@ -1935,8 +1935,8 @@ public sealed class NewProjectDialog : IdeWindow
             ShownWords.Set(heading, TextBlock.TextProperty, each.Heading);
             if (each is { Family: { } row, Recent: { } type })
             {
-                item[ShownWords.TipProperty] = type.Pack is not null ? TemplateWords.NotInstalledTip(type.Name, type.Pack.Named) : Words.Verbatim($"{row.Said.Shown}: {type.Name}");
-                ShownWords.Set(name, TextBlock.TextProperty, Words.Verbatim(type.Name));
+                item[ShownWords.TipProperty] = type.Pack is not null ? TemplateWords.NotInstalledTip(type.Shown, type.Pack.Named) : Words.Verbatim($"{row.Said.Shown}: {type.Shown}");
+                ShownWords.Set(name, TextBlock.TextProperty, Words.Verbatim(type.Shown));
                 Mark(mark, type.Pack is not null ? NotInstalled : type.WindowsOnly is not null ? WindowsOnly : null);
             }
             else if (each.Family is { } family)

@@ -584,4 +584,8 @@
     <value>How Windows runs the app</value>
     <comment>What the Packaging option of Passenger's own WinUI App template is for: whether Windows runs the app as a package or as a plain program.</comment>
   </data>
+  <data name="ConfigureForHttps" xml:space="preserve">
+    <value>Configure for HTTPS</value>
+    <comment>New Project's option of a web template whose host file names its HTTPS switch (disableHttpsSymbol) but gives it no name of its own: on, the project is made to serve HTTPS.</comment>
+  </data>
 </root>

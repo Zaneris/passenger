@@ -18,8 +18,9 @@ public static partial class ProjectTemplates
     /// <summary>How long the watch waits for the writes an install makes to end before reading again.</summary>
     private static readonly TimeSpan Settling = TimeSpan.FromMilliseconds(500);
 
-    /// <summary>The newest catalog read of each SDK and hive, kept while it is read again, for a dialog to show at once.</summary>
-    private static readonly ConcurrentDictionary<(string Sdk, string? Hive), TemplateCatalog> Newest = new();
+    /// <summary>The newest catalog read of each SDK and hive in each language, kept while it is read again, for a dialog to
+    /// show at once.</summary>
+    private static readonly ConcurrentDictionary<(string Sdk, string? Hive, string Language), TemplateCatalog> Newest = new();
 
     /// <summary>The SDK each folder's dotnet said last.</summary>
     private static readonly ConcurrentDictionary<string, string> Sdks = new(PathNames.Comparer);
@@ -57,7 +58,7 @@ public static partial class ProjectTemplates
     {
         foreach (string? sdk in (string?[])[Sdks.GetValueOrDefault(folder), lastSdk])
         {
-            if (sdk is not null && Newest.TryGetValue((sdk, Hive), out TemplateCatalog? catalog))
+            if (sdk is not null && Newest.TryGetValue((sdk, Hive, UiLanguage.InForce.Tag), out TemplateCatalog? catalog))
             {
                 return catalog;
             }
@@ -70,11 +71,12 @@ public static partial class ProjectTemplates
     public static async Task<TemplateCatalog?> LastListedAsync(string folder)
     {
         string sdk = await SdkAsync(folder);
-        if (Newest.TryGetValue((sdk, Hive), out TemplateCatalog? read))
+        UiLanguage language = UiLanguage.InForce;
+        if (Newest.TryGetValue((sdk, Hive, language.Tag), out TemplateCatalog? read))
         {
             return read;
         }
-        return TemplateRoot(Hive) is { } root && CacheFile(root, sdk) is { } cache ? await ParseAsync(cache, sdk, folder) : null;
+        return TemplateRoot(Hive) is { } root && CacheFile(root, sdk) is { } cache ? await ParseAsync(cache, sdk, folder, language) : null;
     }
 
     /// <summary>Reads the templates of the SDK a folder builds with ahead of the dialog, once the window is up and below
