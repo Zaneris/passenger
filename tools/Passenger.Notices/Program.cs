@@ -673,11 +673,11 @@ public static partial class NoticesFile
 
     private static string Invariant(FormattableString text) => FormattableString.Invariant(text);
 
-    [GeneratedRegex(@"^(third[-_ ]?party[-_ ]?notices?(text)?|notices?)(\.(txt|md|rtf))?$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(third[-_ ]?party[-_ ]?notices?(text)?|notices?)(\.(txt|md|rtf))?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex NoticeName();
 
     /// <summary>An npm package's licence file: LICENSE, LICENSE.md, License.txt, LICENSE-MIT.txt, LICENCE, COPYING.</summary>
-    [GeneratedRegex(@"^(licen[cs]e|copying)([-.][\w.-]*)?$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(licen[cs]e|copying)([-.][\w.-]*)?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex LicenceName();
 
     /// <summary>A licence file's copyright line, not a template's placeholder (Apache's "Copyright [yyyy] ...").</summary>

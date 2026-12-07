@@ -633,7 +633,7 @@ public partial class MainWindow
     [GeneratedRegex(@"^\s+[""']?(?<key>[A-Za-z0-9_.-]+)[""']?\s*:(?:\s|$)")]
     private static partial Regex ServiceKey();
 
-    [GeneratedRegex(@"^\s*FROM\s", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^\s*FROM\s", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex From();
 
     /// <summary>A run mark's menu item: Run, Debug or Profile what it marks, with the configuration it is of where several are.</summary>

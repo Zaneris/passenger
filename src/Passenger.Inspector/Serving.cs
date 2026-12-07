@@ -603,7 +603,7 @@ internal static class InspectorTrace
         {
             lock (Tracer)
             {
-                File.AppendAllText(file, $"{DateTime.Now:HH:mm:ss.fff} [{Environment.ProcessId}/{Environment.CurrentManagedThreadId}] {step}{Environment.NewLine}");
+                File.AppendAllText(file, string.Create(CultureInfo.InvariantCulture, $"{DateTime.Now:HH:mm:ss.fff} [{Environment.ProcessId}/{Environment.CurrentManagedThreadId}] {step}{Environment.NewLine}"));
             }
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)

@@ -38,7 +38,7 @@ public static partial class Trash
         // The Trash keeps what it already holds: a second one of a name takes the time beside it.
         if (Stands(target))
         {
-            target = Path.Combine(bin, $"{Path.GetFileNameWithoutExtension(name)} {DateTime.Now:HH-mm-ss-fff}{Path.GetExtension(name)}");
+            target = Path.Combine(bin, string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileNameWithoutExtension(name)} {DateTime.Now:HH-mm-ss-fff}{Path.GetExtension(name)}"));
         }
         MoveTo(path, target);
         return new Trashed(path, target, null);
@@ -197,7 +197,7 @@ public static partial class Trash
             {
                 using FileStream claimed = new(record, FileMode.CreateNew, FileAccess.Write);
                 using StreamWriter writer = new(claimed);
-                writer.Write($"[Trash Info]\nPath={where}\nDeletionDate={DateTime.Now:yyyy-MM-ddTHH:mm:ss}\n");
+                writer.Write(string.Create(CultureInfo.InvariantCulture, $"[Trash Info]\nPath={where}\nDeletionDate={DateTime.Now:yyyy-MM-ddTHH:mm:ss}\n"));
             }
             catch (IOException) when (File.Exists(record))
             {

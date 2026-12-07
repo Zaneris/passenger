@@ -1304,7 +1304,7 @@ public sealed partial class GodotShaderLanguage
                             if (identifier == "SCREEN_TEXTURE" || identifier == "DEPTH_TEXTURE" || identifier == "NORMAL_ROUGHNESS_TEXTURE")
                             {
                                 string name = (identifier);
-                                string nameLower = name.ToLower();
+                                string nameLower = name.ToLowerInvariant();
                                 SetError(Format(("%s has been removed in favor of using hint_%s with a uniform.\nTo continue with minimal code changes add 'uniform sampler2D %s : hint_%s, filter_linear_mipmap;' near the top of your shader."), name, nameLower, name, nameLower));
                                 return null;
                             }

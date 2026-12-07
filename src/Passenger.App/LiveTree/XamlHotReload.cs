@@ -307,7 +307,7 @@ public sealed class XamlHotReload(LiveApp app, Func<string, TextSnapshot?> texts
                 attributes.Add((reader.Name, reader.Value));
             }
             reader.MoveToElement();
-            return [.. attributes.Order()];
+            return [.. attributes.OrderBy(a => a.Item1, StringComparer.Ordinal).ThenBy(a => a.Item2, StringComparer.Ordinal)];
         }
     }
 

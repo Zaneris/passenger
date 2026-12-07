@@ -506,9 +506,9 @@ public sealed class AspireModel : IDisposable
         }
         AspireResource? old = SelectedResource;
         bool consoleChanged = !resources.Where(resource => !resource.IsHidden)
-            .Select(resource => (resource.Name, resource.Generation)).OrderBy(item => item.Name)
+            .Select(resource => (resource.Name, resource.Generation)).OrderBy(item => item.Name, StringComparer.Ordinal)
             .SequenceEqual(snapshot.Where(resource => !resource.IsHidden)
-                .Select(resource => (resource.Name, resource.Generation)).OrderBy(item => item.Name));
+                .Select(resource => (resource.Name, resource.Generation)).OrderBy(item => item.Name, StringComparer.Ordinal));
         resources = Array.AsReadOnly(snapshot.ToArray());
         Fill(old?.Name);
         liveResources = true;

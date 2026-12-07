@@ -161,6 +161,6 @@ public sealed partial record DotnetWant(DotnetLack Lack, SdkWanted? Install)
     [GeneratedRegex(@"^(\d+)\.(\d+)\.")]
     private static partial Regex SdkChannel();
 
-    [GeneratedRegex(@"^net(\d+)\.(\d+)(?:-|$)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^net(\d+)\.(\d+)(?:-|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex NetFramework();
 }

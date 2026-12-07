@@ -775,9 +775,9 @@ internal static partial class RouteReading
         /// <summary>A template's [controller], [action] and [area] tokens filled in.</summary>
         private static string Tokens(string template, string controller, string action, string? area)
         {
-            string filled = Regex.Replace(template, @"\[controller\]", controller, RegexOptions.IgnoreCase);
-            filled = Regex.Replace(filled, @"\[action\]", action, RegexOptions.IgnoreCase);
-            return area is null ? filled : Regex.Replace(filled, @"\[area\]", area, RegexOptions.IgnoreCase);
+            string filled = Regex.Replace(template, @"\[controller\]", controller, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            filled = Regex.Replace(filled, @"\[action\]", action, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            return area is null ? filled : Regex.Replace(filled, @"\[area\]", area, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         }
 
         // Razor Pages and Blazor
@@ -919,7 +919,7 @@ internal static partial class RouteReading
             }
         }
 
-        [GeneratedRegex(@"^Areas/(?<area>[^/]+)/Pages/(?<rest>.+)$", RegexOptions.IgnoreCase)]
+        [GeneratedRegex(@"^Areas/(?<area>[^/]+)/Pages/(?<rest>.+)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
         private static partial Regex AreaPage();
 
         [GeneratedRegex(@"^On(?<verb>Get|Post|Put|Delete|Patch|Head|Options)(?<name>[A-Za-z0-9_]*?)(?:Async)?$")]

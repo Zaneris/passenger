@@ -79,6 +79,8 @@ public class WordsTests
             ("French typed without accents finds the accented", "Débogage", "debogage", true),
             ("German's umlaut is found by its plain vowel, in any case", "Änderungen übernehmen", "ANDERUNG", true),
             ("Chinese is found as written", "调试程序", "调试", true),
+            ("Turkish typed without its dotless ı finds it", "Kesme noktası", "noktasi", true),
+            ("Turkish's dotted İ is found by a capital I, as the dotless ı by an i", "İptal Işık", "IPTAL isik", true),
             ("a word not there is not found", "Débogage", "deboguer", false),
         ], row => Assert.True(WordsMatch.Finds(row.Item2, row.Item3) == row.Item4,
             $"{row.Item1}, yet \"{row.Item3}\" {(row.Item4 ? "does not find" : "finds")} \"{row.Item2}\""), row => row.Item1);

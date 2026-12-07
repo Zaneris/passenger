@@ -253,7 +253,7 @@ public static partial class RouteRequests
         return Wildcard().Replace(chosen, "${scheme}://localhost${port}").TrimEnd('/');
     }
 
-    [GeneratedRegex(@"^(?<scheme>https?)://(?:\*|\+|0\.0\.0\.0|\[::\])(?<port>:\d+)?", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(?<scheme>https?)://(?:\*|\+|0\.0\.0\.0|\[::\])(?<port>:\d+)?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Wildcard();
 
     /// <summary>The line a request is on in the text of its file as given.</summary>

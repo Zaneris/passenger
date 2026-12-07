@@ -238,6 +238,36 @@ internal static class Rules
             + "names it and one rooted on no drive from that folder's volume, and takes a chain past its limit for links that go "
             + "round. One link read alone (LinkTarget, or ResolveLinkTarget with returnFinalTarget the constant false) passes.");
 
+    public static readonly DiagnosticDescriptor CultureText = new(
+        "PSG0019",
+        "Text is cased, compared or sorted in the machine's culture",
+        "{0} {1} text in the culture of the machine it runs on, where Turkish upper-cases file to FİLE and lower-cases ID to ıd: write the choice it means ({2})",
+        Category,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "A string's ToUpper, ToLower, Compare, CompareTo, StartsWith, EndsWith, IndexOf and LastIndexOf, a char's "
+            + "ToUpper and ToLower, the default comparer of strings and a regular expression ignoring case all take the "
+            + "culture of the machine they run on, unless the call says otherwise: under Turkish an identifier, a keyword, a "
+            + "file's extension or a key's name changes its letters (i and I are no pair there), and ICU's comparisons pass "
+            + "over what a program reads (a lone line feed inside a carriage return's pair). What a program or an agent reads "
+            + "is cased and compared ordinally or invariantly, and words a person reads in the person's own culture "
+            + "(Collation.Shown, WordsMatch): every call says which, the current culture's choice written too.");
+
+    public static readonly DiagnosticDescriptor CultureRead = new(
+        "PSG0020",
+        "A fractional number or a moment is read, or a moment written, in the machine's culture",
+        "{0} {1} in the culture of the machine it runs on, where Turkish reads 1.5 as 15 and Thai writes the year 2569: {2}",
+        Category,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "A fractional number or a moment parsed with no format provider (Parse, TryParse, their Exact forms, "
+            + "Convert's) reads the text by the culture of the machine the code runs on, its decimal and group separators "
+            + "swapped in Turkish and German, and a moment written with no provider takes that culture's calendar, separators "
+            + "and names. Text a program wrote is read in the invariant culture; a moment a person reads is said through "
+            + "Moments, and one a program reads is written in the invariant culture or a round-trip format (o, r, s, u), which "
+            + "reads alike in every culture. A whole number reads alike in every culture, and a provider the code names is its "
+            + "choice.");
+
     public static readonly DiagnosticDescriptor KeysUnread = new(
         "PSG9001",
         "A resource keys file is not read",

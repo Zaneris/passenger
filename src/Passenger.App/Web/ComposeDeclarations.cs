@@ -370,6 +370,6 @@ public static partial class ComposeDeclarations
     private static Regex EnvLine(string name) => new($@"^\s*(?:export\s+)?(?<name>{Regex.Escape(name)})\s*[=:]");
 
     /// <summary>A dotnet publish or build of a project on a line that is no comment.</summary>
-    [GeneratedRegex(@"^(?![ \t]*#)[^\n]*?dotnet\s+(?:publish|build)\s+""?(?<project>[^""\s]+\.(?:cs|fs|vb)proj)""?", RegexOptions.IgnoreCase | RegexOptions.Multiline)]
+    [GeneratedRegex(@"^(?![ \t]*#)[^\n]*?dotnet\s+(?:publish|build)\s+""?(?<project>[^""\s]+\.(?:cs|fs|vb)proj)""?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Multiline)]
     private static partial Regex Publish();
 }

@@ -406,7 +406,7 @@ internal sealed partial class WebAssist(AssistContext context, PopupPlacement po
             : null;
     }
 
-    [GeneratedRegex(@"^\s*FROM\s+(?:--\S+\s+)*(?<image>[^\s]+)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^\s*FROM\s+(?:--\S+\s+)*(?<image>[^\s]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex FromLine();
 
     internal static bool IsPackageJson(OpenDocument document) => Path.GetFileName(document.Path).Equals("package.json", StringComparison.OrdinalIgnoreCase);

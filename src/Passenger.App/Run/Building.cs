@@ -219,7 +219,7 @@ public static partial class BuildOutput
         }
     }
 
-    [GeneratedRegex(@"<TargetFrameworks?>[^<]*-windows", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"<TargetFrameworks?>[^<]*-windows", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex WindowsTarget();
 
     /// <summary>The project and assembly a build's line says it made ("  Lib -> /src/Lib/bin/Debug/net10.0/Lib.dll"), or null.</summary>

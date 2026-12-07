@@ -46,7 +46,7 @@ internal static partial class FeatureLoadProblems
         return problem with { Message = whole, Told = whole };
     }
 
-    [GeneratedRegex(@"^(?<file>[^\r\n]+?\.feature)(?<place>\(\d+(?:,\d+)?\))?: (?<message>[\s\S]*)$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(?<file>[^\r\n]+?\.feature)(?<place>\(\d+(?:,\d+)?\))?: (?<message>[\s\S]*)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Named();
 
     /// <summary>The place Gherkin's reader writes before its message, "(2:1): ", which the file's place says already.</summary>

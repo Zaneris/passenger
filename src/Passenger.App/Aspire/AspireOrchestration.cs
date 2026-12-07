@@ -513,7 +513,7 @@ public static class AspireOrchestration
     private static string? AspireVersion(string text) =>
         System.Text.RegularExpressions.Regex.Match(text,
             "Aspire\\.AppHost\\.Sdk/(?<v>[0-9][^\"\\s;]*)|Name=\"Aspire\\.AppHost\\.Sdk\"\\s+Version=\"(?<v>[^\"]+)\"|Include=\"Aspire\\.Hosting\\.AppHost\"\\s+Version=\"(?<v>[^\"]+)\"",
-            System.Text.RegularExpressions.RegexOptions.IgnoreCase) is { Success: true } found ? found.Groups["v"].Value : null;
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant) is { Success: true } found ? found.Groups["v"].Value : null;
 
     /// <summary>What a service the AppHost names already gives (<see cref="AspireServices.Read"/>): its name and its path or
     /// type, each written as a literal; refused where the syntax leaves either unknown.</summary>

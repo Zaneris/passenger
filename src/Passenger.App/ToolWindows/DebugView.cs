@@ -867,7 +867,7 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
 
     /// <summary>Whether a moment's words or place hold a word of the filter's.</summary>
     private bool Fits(DapMoment moment, string word) =>
-        moment.Said.Said.Shown.Contains(word, StringComparison.CurrentCultureIgnoreCase)
+        WordsMatch.Finds(moment.Said.Said.Shown, word)
         || (model.PlaceShown(Standing(moment)) ?? moment.Place.Name).Contains(word, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Where a moment read stands to be told (<see cref="MomentSteps.Standing"/>): a loop's turn at the line calling it.</summary>

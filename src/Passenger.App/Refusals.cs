@@ -312,9 +312,6 @@ public static partial class Refusals
     /// <summary>A file's cell its column's type does not read.</summary>
     public static Words NotAValue(string text, Words kind, string column) => NotAValueOf(TextCuts.To(text, 61), kind, column);
 
-    /// <summary>A refusal's clause said alone, as a sentence of its own, its first letter made a capital.</summary>
-    public static string Sentence(string clause) => clause.Length == 0 ? clause : char.ToUpperInvariant(clause[0]) + clause[1..];
-
     /// <summary>Why no match of a search is replaced: replacing every one would make the text longer than a replacement
     /// may (<see cref="SearchResult.TooLong"/>), worked out before any is made; null when it would not.</summary>
     public static Words? TooLongReplaced(SearchResult found, string replacement) =>

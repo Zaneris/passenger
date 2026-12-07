@@ -147,6 +147,7 @@ tests run with a 4 MB `System.GC.Gen0MaxBudget`, so a young collection fits a 14
 - **A catch-all is a boundary** that passes on what it caught (PSG0005); a catch around the runtime's interop takes what
   it can throw, `Failures.OfRuntime` (`OfReading` for files and metadata).
 - **A malformed flag or environment value is fatal**, never a silent default (`LaunchOptions.cs`).
+- **Text a program reads is cased, compared, sorted and matched with its choice written** (PSG0019, `CultureText`): ordinal or invariant where a program or file reads it, the person's culture only for words a person reads (`Collation.Shown`, `WordsMatch`); a fractional number or a moment is read or written with a provider (PSG0020, `CultureReads`); a `[GeneratedRegex]` ignoring case takes `CultureInvariant`.
 - **A warning is fixed at its cause.** NoWarn, a pragma, a lowered severity, a suppression, an analyzer's baseline, or a
   raised budget or limit does not count as fixing it.
 - **Work nothing awaits goes to `IdeErrors.Observe`** (`Core.UnawaitedWork.Observe` below the App), a fault no one is to
@@ -720,6 +721,7 @@ a new name, and `just site-shots` retakes its images.
   image whose file was replaced (`just package-mac` ejects one first) or a bundle written into (#450). Tests never start
   a program inside an unsigned bundle, and a run's folder ends in `.noindex`, so Spotlight reads none of it.
 - **Linux**: file systems tell letter case apart, so a test of another letter case skips there.
+- **On macOS .NET takes its process culture from `LANG`/`LC_ALL`**, so a run under tr-TR sets both; a `[GeneratedRegex]` method counts as generated code through its generator's half, so an analyzer reads its attributes per syntax tree (`CultureText`).
 - **MSBuild**: on Windows it takes the SDK through DOTNET_ROOT's links as they stand (its packs the link folder's), where off Windows the locator resolves the link. Its locator takes DOTNET_ROOT's installation, then a process named dotnet, before DOTNET_HOST_PATH, and lists SDKs only of the first holding any: a helper loading another installation's MSBuild is given it as DOTNET_ROOT (`Dotnet.Apart`). A Remove glob (by its source an Include's or Update's too) is unescaped twice, an Exclude's or Import's
   once, and an escaped wildcard beside one written makes a whole glob a plain name fitting no file, one alone a wildcard only in an Exclude (`ItemPaths`); a build through another
   spelling of a project's path deletes what the first wrote (IncrementalClean; a shell or MSBuild takes an inherited PWD

@@ -322,7 +322,7 @@ public sealed class LanguageServer : IAsyncDisposable
     public WatchedFiles WatchedFiles { get; }
 
     /// <summary>A line of the client's own in the server's log, timed as the server's are.</summary>
-    internal void Note(string line) => log.Write($"{DateTime.Now:HH:mm:ss.fff} {line}");
+    internal void Note(string line) => log.Write(string.Create(CultureInfo.InvariantCulture, $"{DateTime.Now:HH:mm:ss.fff} {line}"));
 
     /// <summary>What the server's log notes as the server says its projects loaded.</summary>
     public const string LoadedNote = "The server said its projects loaded";
@@ -1539,7 +1539,7 @@ public sealed class LanguageServer : IAsyncDisposable
                     // Open somewhere that shares no deletion (a reader on Windows): it goes another time.
                 }
             }
-            return new ServerLog(Path.Combine(folder, $"server-{DateTime.Now:yyyyMMdd-HHmmss}-{named}.log"));
+            return new ServerLog(Path.Combine(folder, string.Create(CultureInfo.InvariantCulture, $"server-{DateTime.Now:yyyyMMdd-HHmmss}-{named}.log")));
         }
 
         /// <summary>Whether a log's process, the last part of its name, is running: its own or, its id reused, another's,
@@ -1655,7 +1655,7 @@ public sealed class LanguageServer : IAsyncDisposable
         /// <summary>A message the server logged or asked to show, written in the log and told to whoever listens.</summary>
         private void Heard(LogMessageParams message, bool shown)
         {
-            Owner?.log.Write($"{DateTime.Now:HH:mm:ss.fff} {(shown ? "Shown: " : string.Empty)}{message.Message}");
+            Owner?.log.Write(string.Create(CultureInfo.InvariantCulture, $"{DateTime.Now:HH:mm:ss.fff} {(shown ? "Shown: " : string.Empty)}{message.Message}"));
             if (Owner is { } owner)
             {
                 owner.Say(() => (shown ? owner.Shown : owner.Logged)?.Invoke(owner, message));
@@ -1773,7 +1773,7 @@ public sealed class LanguageServer : IAsyncDisposable
 
         private void Say(string method, JsonElement said)
         {
-            Owner?.log.Write($"{DateTime.Now:HH:mm:ss.fff} {method} {(said.ValueKind == JsonValueKind.Undefined ? string.Empty : said.GetRawText())}");
+            Owner?.log.Write(string.Create(CultureInfo.InvariantCulture, $"{DateTime.Now:HH:mm:ss.fff} {method} {(said.ValueKind == JsonValueKind.Undefined ? string.Empty : said.GetRawText())}"));
             if (Owner is { } owner)
             {
                 owner.Said?.Invoke(owner, new ServerMessage(method, said.ValueKind == JsonValueKind.Undefined ? said : said.Clone()));
@@ -1790,7 +1790,7 @@ public sealed class LanguageServer : IAsyncDisposable
         [JsonRpcMethod(LspMethods.TypeScriptVersion)]
         public void TypeScriptVersion(JsonElement version)
         {
-            Owner?.log.Write($"{DateTime.Now:HH:mm:ss.fff} TypeScript {version}");
+            Owner?.log.Write(string.Create(CultureInfo.InvariantCulture, $"{DateTime.Now:HH:mm:ss.fff} TypeScript {version}"));
             if (Owner is { } owner && JsonMembers.Text(version, "version") is { } number)
             {
                 string? source = JsonMembers.Text(version, "source");

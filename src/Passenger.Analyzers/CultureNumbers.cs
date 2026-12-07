@@ -43,11 +43,7 @@ public sealed class CultureNumbers() : HomeOnlyRule(Rules.CultureNumber, "Passen
     /// <summary>What the rule knows of this compilation's types.</summary>
     private sealed class Kinds(Compilation compilation, INamedTypeSymbol provider)
     {
-        private readonly INamedTypeSymbol? culture = compilation.GetTypeByMetadataName("System.Globalization.CultureInfo");
-        private readonly INamedTypeSymbol? numberFormat = compilation.GetTypeByMetadataName("System.Globalization.NumberFormatInfo");
-        private readonly INamedTypeSymbol? thread = compilation.GetTypeByMetadataName("System.Threading.Thread");
-        private readonly INamedTypeSymbol? formattable = compilation.GetTypeByMetadataName("System.FormattableString");
-        private readonly INamedTypeSymbol? iformattable = compilation.GetTypeByMetadataName("System.IFormattable");
+        private readonly FormatCultures cultures = new(compilation, provider);
         private readonly INamedTypeSymbol? builder = compilation.GetTypeByMetadataName("System.Text.StringBuilder");
         private readonly INamedTypeSymbol? writer = compilation.GetTypeByMetadataName("System.IO.TextWriter");
         private readonly INamedTypeSymbol? console = compilation.GetTypeByMetadataName("System.Console");
@@ -58,7 +54,7 @@ public sealed class CultureNumbers() : HomeOnlyRule(Rules.CultureNumber, "Passen
         /// <paramref name="format"/>.</summary>
         public object[]? Hole(IOperation? text, IOperation? value, IOperation? format)
         {
-            if (Number(value) is not { } type || Culture(text) is not { } given)
+            if (Number(value) is not { } type || cultures.Of(text) is not { } given)
             {
                 return null;
             }
@@ -72,7 +68,7 @@ public sealed class CultureNumbers() : HomeOnlyRule(Rules.CultureNumber, "Passen
             IOperation? given = call.Arguments.FirstOrDefault(a => Symbols.Same(a.Parameter?.Type, provider))?.Value;
             if (method.Name == "ToString" && Number(call.Instance) is { } type)
             {
-                return Flagged(call.Instance, type, Format(Named(call, "format")), new Given(given));
+                return Flagged(call.Instance, type, Format(Named(call, "format")), new FormatCultures.Given(given));
             }
             bool writes = method.ContainingType is { } home && (method.Name is "Append" or "Insert" && Symbols.Same(home, builder)
                 || method.Name is "Write" or "WriteLine" && (Derives(home, writer) || Symbols.Same(home, console))
@@ -84,21 +80,21 @@ public sealed class CultureNumbers() : HomeOnlyRule(Rules.CultureNumber, "Passen
             {
                 return null;
             }
-            return Flagged(argument.Value, Number(argument.Value) ?? written, null, new Given(given));
+            return Flagged(argument.Value, Number(argument.Value) ?? written, null, new FormatCultures.Given(given));
         }
 
         /// <summary>One side of a string joined by +.</summary>
-        public object[]? Joined(IOperation side) => Number(side) is { } type ? Flagged(side, type, null, new Given(null)) : null;
+        public object[]? Joined(IOperation side) => Number(side) is { } type ? Flagged(side, type, null, new FormatCultures.Given(null)) : null;
 
         /// <summary>The words of the rule's message where <paramref name="value"/>, of <paramref name="type"/>, in
         /// <paramref name="format"/>, given <paramref name="given"/>, is written in the machine's culture; null where it is not.</summary>
-        private object[]? Flagged(IOperation? value, ITypeSymbol type, string? format, Given given)
+        private object[]? Flagged(IOperation? value, ITypeSymbol type, string? format, FormatCultures.Given given)
         {
-            if (!Machines(given.Provider))
+            if (!cultures.Machines(given.Provider))
             {
                 return null;
             }
-            bool named = given.Provider is not null && Unwrapped(given.Provider) is IPropertyReferenceOperation;
+            bool named = given.Provider is not null && FormatCultures.Unwrapped(given.Provider) is IPropertyReferenceOperation;
             if (!named && !Floating(type) && !SetsApart(format) && !(Signed(type) && Signs(format) && !NeverNegative(value)))
             {
                 return null;
@@ -107,60 +103,9 @@ public sealed class CultureNumbers() : HomeOnlyRule(Rules.CultureNumber, "Passen
             return [format is null ? shown : $"{shown} in {format}"];
         }
 
-        /// <summary>The culture the interpolated string <paramref name="text"/> is formatted in, null where it is chosen
-        /// where the string is written out.</summary>
-        private Given? Culture(IOperation? text)
-        {
-            IOperation? at = text;
-            while (at?.Parent is IInterpolatedStringAdditionOperation)
-            {
-                at = at.Parent;
-            }
-            switch (at?.Parent)
-            {
-                case IInterpolatedStringHandlerCreationOperation { HandlerCreation: IObjectCreationOperation creation } handler:
-                    IOperation? argument = creation.Arguments.FirstOrDefault(a => Symbols.Same(a.Parameter?.Type, provider))?.Value;
-                    if (argument is null)
-                    {
-                        return new Given(null);
-                    }
-                    if (argument is IInterpolatedStringHandlerArgumentPlaceholderOperation
-                        {
-                            PlaceholderKind: InterpolatedStringArgumentPlaceholderKind.CallsiteArgument, ArgumentIndex: int index,
-                        }
-                        && handler.Parent is IArgumentOperation { Parent: { } passed })
-                    {
-                        IEnumerable<IArgumentOperation> arguments = passed switch
-                        {
-                            IInvocationOperation call => call.Arguments,
-                            IObjectCreationOperation made => made.Arguments,
-                            _ => [],
-                        };
-                        return new Given(arguments.FirstOrDefault(a => a.Parameter?.Ordinal == index)?.Value ?? argument);
-                    }
-                    return new Given(argument);
-                case IConversionOperation conversion when Symbols.Same(conversion.Type, formattable) || Symbols.Same(conversion.Type, iformattable):
-                    return null;
-                default:
-                    return new Given(null);
-            }
-        }
-
-        /// <summary>Whether <paramref name="given"/>, a provider or none, formats in the machine's culture.</summary>
-        private bool Machines(IOperation? given) => Unwrapped(given) switch
-        {
-            null => true,
-            { ConstantValue: { HasValue: true, Value: null } } => true,
-            IDefaultValueOperation => true,
-            IPropertyReferenceOperation { Property: { } property } => property.Name is "CurrentCulture" or "CurrentUICulture"
-                && (Symbols.Same(property.ContainingType, culture) || Symbols.Same(property.ContainingType, thread))
-                || property.Name == "CurrentInfo" && Symbols.Same(property.ContainingType, numberFormat),
-            _ => false,
-        };
-
         /// <summary>The numeric type <paramref name="value"/> holds (a nullable's underlying one), null where it holds
         /// no number.</summary>
-        private ITypeSymbol? Number(IOperation? value) => Unwrapped(value)?.Type is { } type ? Number(type) : null;
+        private ITypeSymbol? Number(IOperation? value) => FormatCultures.Unwrapped(value)?.Type is { } type ? Number(type) : null;
 
         private ITypeSymbol? Number(ITypeSymbol type)
         {
@@ -194,23 +139,6 @@ public sealed class CultureNumbers() : HomeOnlyRule(Rules.CultureNumber, "Passen
         }
     }
 
-    /// <summary>The provider a number is formatted with, none where none was given.</summary>
-    private sealed class Given(IOperation? provider)
-    {
-        public IOperation? Provider { get; } = provider;
-    }
-
-    /// <summary>The operation under its implicit conversions (a boxing, a widening).</summary>
-    private static IOperation? Unwrapped(IOperation? value)
-    {
-        IOperation? at = value;
-        while (at is IConversionOperation { IsImplicit: true } conversion)
-        {
-            at = conversion.Operand;
-        }
-        return at;
-    }
-
     /// <summary>A format written as a constant, "?" where it is made as the code runs, null where there is none.</summary>
     private static string? Format(IOperation? format) => format switch
     {
@@ -221,7 +149,7 @@ public sealed class CultureNumbers() : HomeOnlyRule(Rules.CultureNumber, "Passen
     };
 
     /// <summary>Whether <paramref name="value"/> is a constant that is not negative, which no culture writes a sign for.</summary>
-    private static bool NeverNegative(IOperation? value) => Unwrapped(value)?.ConstantValue is { HasValue: true, Value: { } constant }
+    private static bool NeverNegative(IOperation? value) => FormatCultures.Unwrapped(value)?.ConstantValue is { HasValue: true, Value: { } constant }
         && constant is sbyte or short or int or long && Convert.ToInt64(constant, System.Globalization.CultureInfo.InvariantCulture) >= 0;
 
     /// <summary>Whether a negative whole number written in <paramref name="format"/> takes its minus sign from the culture: in

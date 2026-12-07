@@ -4,10 +4,10 @@ using System.Text;
 namespace Passenger.Core;
 
 /// <summary>Whether words a person reads hold what they typed, one matcher wherever words are searched (Find Action, Settings,
-/// the Step Library, completion of words, a drop-down's search): case and accents ignored, so "debogage" finds "Débogage"
-/// and "anderung" "Änderung". Each side is folded (<see cref="Folded"/>), a list's words once as it is made, never at each
-/// key: as long as the text, each character its letter without its accents, in lower case. Code names and paths are
-/// matched as they are written.</summary>
+/// the Step Library, completion of words, a drop-down's search): case and accents ignored, so "debogage" finds "Débogage",
+/// "anderung" "Änderung" and Turkish's "noktasi" "noktası", its I, İ, ı and i one letter. Each side is folded (<see
+/// cref="Folded"/>), a list's words once as it is made, never at each key: as long as the text, each character its letter
+/// without its accents, in lower case. Code names and paths are matched as they are written.</summary>
 public static class WordsMatch
 {
     /// <summary>Each character of the Basic Multilingual Plane folded, filled as each is first met (by any thread, each
@@ -40,7 +40,8 @@ public static class WordsMatch
     /// <summary>Whether words hold typed words, each folded now: for a list asked once, never a list asked at each key.</summary>
     public static bool Finds(string words, string typed) => Holds(Folded(words), Folded(typed));
 
-    /// <summary>A character's letter without its accents, in lower case; a surrogate as it is.</summary>
+    /// <summary>A character's letter without its accents, in lower case, Turkish's dotless ı an i as its capital I is; a
+    /// surrogate as it is.</summary>
     private static char Fold(char c)
     {
         if (c < 0x80)
@@ -50,6 +51,10 @@ public static class WordsMatch
         if (char.IsSurrogate(c))
         {
             return c;
+        }
+        if (c == 'ı')
+        {
+            return 'i';
         }
         char kept = Table[c];
         if (kept != 0)

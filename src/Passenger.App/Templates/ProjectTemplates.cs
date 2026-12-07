@@ -536,7 +536,7 @@ public static partial class ProjectTemplates
 
     /// <summary>A framework Passenger builds for here: no .NET Framework (net48), and Windows' own only on Windows.</summary>
     private static bool Targetable(string framework) =>
-        !Regex.IsMatch(framework, @"^net\d+$", RegexOptions.IgnoreCase)
+        !Regex.IsMatch(framework, @"^net\d+$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
         && (OperatingSystem.IsWindows() || !framework.EndsWith("-windows", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>A parameter as an option: its name and description the template's own in the language read (<paramref

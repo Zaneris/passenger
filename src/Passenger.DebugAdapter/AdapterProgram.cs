@@ -103,7 +103,7 @@ public static class AdapterProgram
             {
                 lock (logGate)
                 {
-                    logWriter.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] {message}");
+                    logWriter.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] {message}"));
                 }
             }
         }

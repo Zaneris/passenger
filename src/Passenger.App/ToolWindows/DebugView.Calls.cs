@@ -349,9 +349,9 @@ public sealed partial class DebugView
     /// <summary>Whether a call's place, values or end hold a word of the filter's.</summary>
     private bool CallFits(DapCall call, string word) =>
         (call.Caller is { } caller ? CallerPlace(caller) : string.Empty).Contains(word, StringComparison.OrdinalIgnoreCase)
-        || call.Values.Any(value => value?.Contains(word, StringComparison.CurrentCultureIgnoreCase) == true)
-        || (call.Result ?? string.Empty).Contains(word, StringComparison.CurrentCultureIgnoreCase)
-        || call.Threw?.Format.Contains(word, StringComparison.CurrentCultureIgnoreCase) == true;
+        || call.Values.Any(value => value?.Contains(word, StringComparison.OrdinalIgnoreCase) == true)
+        || (call.Result ?? string.Empty).Contains(word, StringComparison.OrdinalIgnoreCase)
+        || call.Threw?.Format.Contains(word, StringComparison.OrdinalIgnoreCase) == true;
 
     /// <summary>The moment shown chosen among the call rows, a call's end as its call (none where it is neither of the
     /// method's), those round it asked for where it is a call past those read.</summary>

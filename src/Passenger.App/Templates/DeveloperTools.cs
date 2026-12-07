@@ -11,7 +11,7 @@ namespace Passenger.App.Templates;
 public static partial class DeveloperTools
 {
     [GeneratedRegex("""^[ \t]*<Package(?:Reference|Version)\b[^>]*\bInclude="AvaloniaUI\.DiagnosticsSupport"[^>]*?(?:/>|>.*?</Package(?:Reference|Version)>)[ \t]*(?:\r?\n)?""",
-        RegexOptions.Multiline | RegexOptions.Singleline | RegexOptions.IgnoreCase)]
+        RegexOptions.Multiline | RegexOptions.Singleline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Package();
 
     [GeneratedRegex(@"^[ \t]*#if DEBUG[ \t]*\r?\n(?:[ \t]*[^\r\n]*\b(?:WithDeveloperTools|AttachDeveloperTools)\(\)[^\r\n]*\r?\n)+[ \t]*#endif[ \t]*(?:\r?\n)?",

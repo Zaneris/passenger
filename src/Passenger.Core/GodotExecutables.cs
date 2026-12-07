@@ -561,10 +561,10 @@ public static partial class GodotExecutables
     [GeneratedRegex(@"^(?<version>\d+\.\d+(?:\.\d+)?)\.(?<words>[A-Za-z][\w.]*)$")]
     private static partial Regex VersionAnswer();
 
-    [GeneratedRegex(@"^GodotSharp\.(\d+\.\d+(?:\.\d+)*(?:-[0-9A-Za-z.]+)?)\.nupkg$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^GodotSharp\.(\d+\.\d+(?:\.\d+)*(?:-[0-9A-Za-z.]+)?)\.nupkg$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex PackageVersion();
 
-    [GeneratedRegex(@"^Godot_v(\d+\.\d+(?:\.\d+)*)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^Godot_v(\d+\.\d+(?:\.\d+)*)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex DownloadVersion();
 
     [GeneratedRegex(@"<key>CFBundleShortVersionString</key>\s*<string>([^<]+)</string>")]

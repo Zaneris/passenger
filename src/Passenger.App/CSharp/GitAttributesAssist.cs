@@ -149,7 +149,7 @@ internal sealed class GitAttributesAssist(AssistContext context, CodeCompletion 
         }
         IEnumerable<(string, Words)> own = attribute.Values.Select(v => (v.Value, attribute.Driver is null ? v.Said : AssistWords.GitsOwnDriver(Words.Verbatim(attribute.Name), v.Said)));
         return attribute.Driver is { } kind && declared is not null
-            ? own.Concat(declared.Where(d => d.Kind == kind).Select(d => d.Name).Order()
+            ? own.Concat(declared.Where(d => d.Kind == kind).Select(d => d.Name).Order(StringComparer.Ordinal)
                 .Select(n => (n, AssistWords.DriverDeclared(Words.Verbatim(kind), Words.Verbatim($"[{kind} \"{n}\"]")))))
             : own;
     }

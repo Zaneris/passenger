@@ -167,7 +167,7 @@ public static partial class StepSamples
 
     private static StepSample FromMethod(StepBinding binding)
     {
-        string name = Regex.Replace(binding.Method, "^(Given|When|Then|StepDefinition)_?", "", RegexOptions.IgnoreCase);
+        string name = Regex.Replace(binding.Method, "^(Given|When|Then|StepDefinition)_?", "", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         string[] words = WordBreaks().Split(name).Where(w => w.Length > 0).ToArray();
         Writer writer = new();
         for (int i = 0; i < words.Length; i++)

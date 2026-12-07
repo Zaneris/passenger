@@ -109,7 +109,7 @@ public static partial class FileNesting
 
     public const string ComposeChildren = "docker-compose.api.override.yml, compose.override.yaml";
 
-    [GeneratedRegex(@"^(?<stem>.+)\.override\.(?<extension>ya?ml)$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(?<stem>.+)\.override\.(?<extension>ya?ml)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex ComposeOverride();
 
     /// <summary>The compose file an override of a folder goes under, by the rule <see cref="ComposeParent"/> says; null for

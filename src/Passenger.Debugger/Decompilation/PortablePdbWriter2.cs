@@ -307,7 +307,7 @@ public class PortablePdbWriter2
             if (debugDir is not null)
             {
                 CodeViewDebugDirectoryData portable = file.Reader.ReadCodeViewDebugDirectoryData(debugDir.Value);
-                Debug.Assert(!portable.Path.EndsWith(".ni.pdb"));
+                Debug.Assert(!portable.Path.EndsWith(".ni.pdb", StringComparison.OrdinalIgnoreCase));
                 pdbId = new BlobContentId(portable.Guid, debugDir.Value.Stamp);
             }
             else

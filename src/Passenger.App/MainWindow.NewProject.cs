@@ -323,10 +323,9 @@ public partial class MainWindow
     private void OfferGodotEditor(Words? said)
     {
         Words title = actions?[AppActions.GodotScriptEditor]?.TitleWhere(actions.Context()) ?? Words.Verbatim(AppActions.GodotScriptEditor);
-        string does = title.Shown.TrimEnd('…');
         Words opens = WindowWords.OpensScriptsFromGodot(title);
         status.Say(said is null ? opens : Clauses.Then(said, opens), null,
-            new StatusPlace(char.ToLowerInvariant(does[0]) + does[1..], () => Request(AppActions.GodotScriptEditor)));
+            new StatusPlace(title.TrimmedEnd('…').Uncapitalized(), () => Request(AppActions.GodotScriptEditor)));
     }
 
     /// <summary>Where a new project goes by default: the folder on disk a solution folder is named after (src for /src/),

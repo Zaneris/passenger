@@ -250,7 +250,7 @@ public sealed partial record DockerfileStages(IReadOnlyList<DockerfileStage> Sta
 
     /// <summary>An ENTRYPOINT that runs an assembly with dotnet: <c>["dotnet", "X.dll"]</c>, a shell's
     /// <c>["sh", "-c", "dotnet X.dll"]</c>, or the shell form <c>dotnet X.dll</c>, an <c>exec</c> before dotnet or not.</summary>
-    [GeneratedRegex(@"ENTRYPOINT\s*(?:\[\s*""dotnet""\s*,\s*""(?:[^""]*/)?(?<assembly>[^""/]+)\.dll""|\[\s*""(?:/bin/)?(?:ba)?sh""\s*,\s*""-c""\s*,\s*""(?:exec\s+)?dotnet\s+(?:\\"")?(?:[^""\s\\]*/)?(?<assembly>[^""\s/\\]+)\.dll|(?!\[)(?:exec\s+)?dotnet\s+""?(?:[^""\s]*/)?(?<assembly>[^""\s/]+)\.dll)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"ENTRYPOINT\s*(?:\[\s*""dotnet""\s*,\s*""(?:[^""]*/)?(?<assembly>[^""/]+)\.dll""|\[\s*""(?:/bin/)?(?:ba)?sh""\s*,\s*""-c""\s*,\s*""(?:exec\s+)?dotnet\s+(?:\\"")?(?:[^""\s\\]*/)?(?<assembly>[^""\s/\\]+)\.dll|(?!\[)(?:exec\s+)?dotnet\s+""?(?:[^""\s]*/)?(?<assembly>[^""\s/]+)\.dll)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex EntryPoint();
 
     [GeneratedRegex(@"\$\{(?<braced>[A-Za-z_][A-Za-z0-9_]*)(?::?-(?<default>[^}]*))?\}|\$(?<bare>[A-Za-z_][A-Za-z0-9_]*)")]

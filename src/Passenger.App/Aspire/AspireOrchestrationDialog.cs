@@ -22,12 +22,12 @@ public sealed class AspireOrchestrationDialog : IdeWindow
         MinHeight = 340;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         choices = [.. projects.Where(p => p.Exists && p.IsRunnable && !p.IsAspireHost && Path.GetExtension(p.Path) == ".csproj")
-            .OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(p => p.Name, Collation.Shown)
             .Select(p => new CheckChoice(p.Name, string.Empty, false, p))];
         List<ProjectModel?> hosts = [null, .. projects.Where(p => p.Exists && p.IsAspireHost)];
         List<ProjectModel?> defaults = [null, .. projects.Where(p => p.Exists && !p.IsAspireHost && !p.IsRunnable
             && !p.IsTestProject && Path.GetExtension(p.Path) == ".csproj")
-            .OrderByDescending(p => p.Name.EndsWith("ServiceDefaults", StringComparison.OrdinalIgnoreCase)).ThenBy(p => p.Name)];
+            .OrderByDescending(p => p.Name.EndsWith("ServiceDefaults", StringComparison.OrdinalIgnoreCase)).ThenBy(p => p.Name, Collation.Shown)];
         AppHost = new FormDropDown
         {
             ItemsSource = (object[])[.. DropDown.Choices([AspireWords.NewProject(Words.Verbatim($"{solutionName}.AppHost"))]), .. hosts.Skip(1).Select(p => p!.Name)],

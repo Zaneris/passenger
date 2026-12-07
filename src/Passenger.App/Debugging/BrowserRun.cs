@@ -343,6 +343,6 @@ public sealed partial class BrowserRun : IAsyncDisposable
         }
     }
 
-    [GeneratedRegex(@"listening on:?\s+https?://[^:\s]+:(?<port>\d+)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"listening on:?\s+https?://[^:\s]+:(?<port>\d+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Listening();
 }
