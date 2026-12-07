@@ -10,6 +10,7 @@ using Passenger.App.Vcs;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Lsp;
 using Passenger.Text;
 using Passenger.Vcs;
 
@@ -111,7 +112,8 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
 
     /// <summary>Rename on a class named like its file renames the file with it, its tab, breakpoint and bookmark following,
     /// its uses changing and Git seeing a rename; then Undo in the editor takes back what was typed after it on its own,
-    /// and the next Undo the class, its file and the other file together, asked first, and Redo makes it all again.</summary>
+    /// and the next Undo the class, its file and the other file together, asked first, and Redo makes it all again, the
+    /// moved file never a program of its own to the server meanwhile.</summary>
     private void Renaming_a_class_named_like_its_file_renames_the_file_Git_sees_a_rename_and_undo_and_redo_take_it_back_whole()
     {
         string till = Path.Combine(folder, "Till.cs");
@@ -143,6 +145,8 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
         editor.Focus();
         Ui.PlaceAfter(editor, "Total;");
         window.KeyTextInput(" // kept");
+        string serverLog = window.CSharpService!.Session!.Server.LogPath;
+        int undone = Ui.Shared(serverLog).Length;
         Ui.Run(window, EditorActions.Undo);
         Assert.Empty(asked);
         Assert.Equal(Order.Replace("Order", "Purchase", StringComparison.Ordinal), document.Text.Snapshot.ToString());
@@ -160,12 +164,20 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
         Ui.WaitFor(() => window.Vcs.Changes.Count == 0, "Git to list nothing changed once the rename was undone");
         Assert.Equal(string.Empty, Git("status", "--porcelain"));
 
+        int redone = Ui.Shared(serverLog).Length;
         Ui.Run(window, EditorActions.Redo);
         Assert.Equal(("Redo", "Redo Rename Order to Purchase? It changes Order.cs and Till.cs, and renames Order.cs to Purchase.cs."), asked[^1]);
         Assert.True(File.Exists(PurchasePath), $"Redo did not rename Order.cs again: {window.Status}");
         Assert.Equal(PurchasePath, document.Path);
         Assert.Equal(Order.Replace("Order", "Purchase", StringComparison.Ordinal), document.Text.Snapshot.ToString());
         Assert.Equal(Till.Replace("Order", "Purchase", StringComparison.Ordinal), File.ReadAllText(till));
+
+        // The file moved back and forth waits for Shop's load each time, so the server never takes it for a program of its own.
+        Ui.WaitFor(() => Ui.Shared(serverLog)[redone..].Contains(LanguageServer.LoadedNote, StringComparison.Ordinal), "the server to load Shop again after the Redo");
+        Ui.Hold(TimeSpan.FromSeconds(2), "a moment for a load of the moved file as a program of its own to show in the server's log, were one made");
+        string[] programs = [.. Ui.Shared(serverLog)[undone..].Split('\n').Where(line => line.Contains("[FileBasedProgramsProjectSystem]", StringComparison.Ordinal)
+            && (line.Contains("Order.cs", StringComparison.Ordinal) || line.Contains("Purchase.cs", StringComparison.Ordinal)))];
+        Assert.True(programs.Length == 0, $"The server loaded the moved file as a program of its own, out of Shop, before Shop's load took it in:\n{string.Join('\n', programs)}");
         window.Close();
     }
 
