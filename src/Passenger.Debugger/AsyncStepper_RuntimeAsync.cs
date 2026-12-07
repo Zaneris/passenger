@@ -37,6 +37,10 @@ internal sealed partial class AsyncStepper
         /// <summary>Whether the stepping thread has left the awaiting frame at the await, which then suspended.</summary>
         public bool Left { get; set; }
 
+        /// <summary>Whether what the awaiting method goes on with is an async iterator's end, which the step stops at, at
+        /// the await, before the method leaves the loop that end ends.</summary>
+        public bool TakesEnd { get; set; }
+
         /// <summary>The task the awaiting run's chain of continuations completes, which dispatches it again; none for a
         /// run whose chain has not suspended yet, the first run to go on then taken for it.</summary>
         public ICorDebugHandleValue? Chain { get; } = chain;
@@ -102,14 +106,19 @@ internal sealed partial class AsyncStepper
 
     /// <summary>Where an async iterator hands what it gave to a runtime-async consumer, whose run the runtime calls again
     /// only after that, from the continuation its dispatcher goes on with: the step waits at the IL after that consumer's
-    /// await. False where no runtime-async consumer waits there.</summary>
-    private bool WaitForRuntimeConsumer(ICorDebugThread thread)
+    /// await, and stops there for the iterator's end. False where no runtime-async consumer waits there.</summary>
+    private bool WaitForRuntimeConsumer(ICorDebugThread thread, bool ended)
     {
         try
         {
-            return thread.ActiveFrame is { } handing && _debugger.EnumerateFramesForThread(thread).FirstOrDefault(each => each is ICorDebugILFrame && IsDispatcher(each)) is { } dispatcher
+            if (thread.ActiveFrame is { } handing && _debugger.EnumerateFramesForThread(thread).FirstOrDefault(each => each is ICorDebugILFrame && IsDispatcher(each)) is { } dispatcher
                 && WaitingCallerOf(thread, dispatcher) is { } waiting && IsRuntimeAsync(waiting) && AwaitIn(waiting) is { } waited && ResumeOf(waiting, waited) is int resumes and >= 0
-                && Wait(thread, StepType.StepOut, handing, waiting, waited, resumes, frameAwaits: false, leaving: null);
+                && Wait(thread, StepType.StepOut, handing, waiting, waited, resumes, frameAwaits: false, leaving: null))
+            {
+                _runtimeStep!.TakesEnd = ended;
+                return true;
+            }
+            return false;
         }
         catch (Exception error) when (Failures.OfRuntime(error))
         {
@@ -425,7 +434,8 @@ internal sealed partial class AsyncStepper
     /// <summary>The awaiting method goes on after the await on a thread. In the awaiting frame itself, what it awaited was
     /// done at once: a step over or into goes on as it was, a step out on to the caller's next line. Elsewhere, once the
     /// step's frame has left and in the step's chain, it is the step's run going on, which the step goes on from on this
-    /// thread, or ends at once when that is past the await's statement; else it is another run's. True when it ended.</summary>
+    /// thread, or ends at once when that is past the await's statement or takes an async iterator's end; else it is another
+    /// run's. True when it ended.</summary>
     private async Task<bool> TakeRuntimeResume(RuntimeAsyncStep step, ICorDebugThread thread)
     {
         bool sameFrame = step is { FrameAwaits: true, Left: false } && thread.Id == step.Thread.Id && step.IsFrame(thread.ActiveFrame);
@@ -443,6 +453,11 @@ internal sealed partial class AsyncStepper
         }
         // No stepper stands here, so what the method stepped out of returned is boxed before one is made.
         await _debugger.BoxUnboxed(thread);
+        if (step.TakesEnd && _debugger.StopStepAt(thread))
+        {
+            _debugger.Log(string.Create(CultureInfo.InvariantCulture, $"The awaiting method goes on with the async iterator's end on thread {thread.Id}: the step ends at its await"));
+            return true;
+        }
         if (step.ResumesPast && _debugger.StopStepAt(thread))
         {
             _debugger.Log(string.Create(CultureInfo.InvariantCulture, $"The awaiting method goes on past the await's statement on thread {thread.Id}: the step ends there"));

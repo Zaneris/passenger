@@ -120,6 +120,10 @@ public partial class ManagedDebugger
             Hold(corThread, "held where it was announced, a test's hold");
             _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Held: thread {corThread.Id}, {held}, where it was announced, at its first instruction, a test's hold"));
         }
+        else if (_steppingAlone is int alone)
+        {
+            Hold(corThread, string.Create(CultureInfo.InvariantCulture, $"made while thread {alone} steps alone, a test's hold"));
+        }
         Continue(clearVariables: false);
         if (during is { } evaluation)
         {
@@ -691,12 +695,21 @@ public partial class ManagedDebugger
         {
             _returnGuard = null;
             lost.TryDeactivate();
-            if (runsOn && _asyncStepper?.WaitsForConsumer is true)
+            if (runsOn && _asyncStepper is { WaitsForConsumer: true } waiting)
             {
-                _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The step on thread {corThread.Id} leaves the async iterator, none of the user's code below it: the step waits for its consumer"));
                 _stepper = null;
                 EndReturnGuard();
                 EndReturnWatch();
+                if (_process is { } process && waiting.ConsumerOnItsWay(process, corThread.Id) is var (consumer, returning))
+                {
+                    // A consumer that had not yet looked takes what the iterator gave at once, with no hand-over: the step goes back with it.
+                    waiting.EndConsumerWait();
+                    _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The step on thread {corThread.Id} leaves the async iterator, its consumer on its way back through MoveNextAsync on thread {consumer.Id}: the step goes on there"));
+                    SetupStepper(consumer, StepType.StepOut, returning);
+                    Continue(clearVariables: true);
+                    return;
+                }
+                _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The step on thread {corThread.Id} leaves the async iterator, none of the user's code below it: the step waits for its consumer"));
                 Continue(clearVariables: true);
                 return;
             }
@@ -805,6 +818,15 @@ public partial class ManagedDebugger
             return;
         }
         ModuleInfo? module = FindModule(ilFrame.Function.Module);
+        if (_endTakenIn is { } taken && taken.ThreadId == corThread.Id && RangeOf(ilFrame) == taken.Frame && ilFrame.Function.Token == taken.Method
+            && module is not null && GetSourceInfoAtFrame(ilFrame, JustMyCodeNow is false) is { } awaited)
+        {
+            // Back at the consumer's await that took the async iterator's end, in its hidden code: shown at that await's statement.
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The step on thread {corThread.Id} is back at the await that took the async iterator's end: it stops there"));
+            _steppedIntoHidden = IsHiddenFrame(ilFrame) ? corThread.Id : null;
+            ReportStop(corThread.Id, StopReasons.Step, awaited.FilePath, awaited.StartLine, awaited.StartColumn, null);
+            return;
+        }
         if (module is not null && module.MetadataReader.IsCurrentSequencePointHidden(ilFrame.Function.Token, ilFrame.IP.pnOffset, module.MetadataReader.VersionOf(ilFrame)))
         {
             // Past a hidden sequence point, which would show the line before it as where the step ended.

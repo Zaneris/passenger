@@ -61,6 +61,15 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   "src/Passenger.App/Database/RedisCommands.Text.cs:241 RedisCommands.Unescaped; src/Passenger.Text/JsonPath.cs:189
   JsonPath.Unescaped". **The IDE**: two readers of backslash escapes wrote one loop twice; both read through
   BackslashEscapes.Read now (5d2eed85e).
+- `AsyncStepTests`' `Steps_through_an_async_method_stop_at_each_line_and_one_held_unfinished_goes_on_once_it_returns`,
+  step 4, CI 47795039187 (the report lane in Linux's gate shard 1, and Windows report shard 2), at 018932bc5:
+  "StateMachineAsyncConsoleApp: a Step Out from its await after the last item, its consumer waiting for its end stopped
+  for step at line 141, taken 60, where it should have stopped on the consumer's await foreach at line 137".
+  **The debugger**, by which thread ran ahead: back in the consumer before the iterator's run on another thread went on,
+  the step waited for the consumer, and the iterator's hand-over of its end stepped on through the consumer's hidden code
+  after its await to the line after the loop; on the Mac that run always ended first, so the step stopped at the
+  consumer's await at once. The end now stops on that await too, and PASSENGER_ENGINE_STEP_ALONE holds CI's order in the
+  test (64a3c3b5a).
 - `DebuggerTests`' `A_breakpoint_stops_at_its_statement_as_lines_come_and_go_above_it_and_in_a_lambda_where_it_is_set`,
   step 1, the Mac at a load above 20 (another agent's builds beside it): "The first stop's line said \"ran 231.6 ms since
   debugging began, held 244.1 ms by the debugger\" at line 4". **The test** took only a line ending at the run, where the

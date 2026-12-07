@@ -176,15 +176,9 @@ public partial class ManagedDebugger
             return null;
         }
 
-        ICorDebugObjectValue? objectValue = frame.StateMachine.UnwrapDebugValueToObjectOrNull();
-        if (objectValue is null)
-        {
-            return null;
-        }
-
-        int? state = ReadInt32Field(objectValue, ModuleMetadataReader.StateField) ?? ReadInt32Field(objectValue, "$State");
+        int? state = AwaitsAt(frame.StateMachine);
         ModuleMetadataReader.AsyncMethodSteppingInfo? steppingInfo = module.MetadataReader.GetAsyncMethodSteppingInfo(frame.MoveNextToken);
-        if (state is null || state < 0 || steppingInfo is null || state >= steppingInfo.AwaitInfos.Count)
+        if (state is null || steppingInfo is null || state >= steppingInfo.AwaitInfos.Count)
         {
             return null;
         }

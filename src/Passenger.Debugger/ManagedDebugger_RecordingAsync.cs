@@ -186,7 +186,7 @@ public partial class ManagedDebugger
             if (next.Kind == RecorderLayout.RecordKind.Suspended && next.Link == open.Machine)
             {
                 IReadOnlyList<RingValue> values = next.Values(region);
-                if (!ranAgain && values is [{ Bytes.Length: >= 8 } machine, ..] && StateOf(machine.Bytes) is (_, -2))
+                if (!ranAgain && values is [{ Bytes.Length: >= 8 } machine, ..] && StateOf(machine.Bytes) is (_, ModuleMetadataReader.AsyncDone))
                 {
                     Complete(open, resumed, values.Count > 1 ? values[1] : null, kept, clock, next.Collections == collections);
                 }
@@ -207,7 +207,7 @@ public partial class ManagedDebugger
             }
         }
         if (!ranAgain && _process is ICorDebugProcess5 heap && Read(heap, open.Machine, 2 * (int)region.Read32(RecorderLayout.Header.ObjectBytes)) is { Length: >= 8 } now
-            && StateOf(now) is ({ } layout, -2))
+            && StateOf(now) is ({ } layout, ModuleMetadataReader.AsyncDone))
         {
             RingValue? task = FieldNamed(layout, ModuleMetadataReader.BuilderField) is { } builder && builder.Offset + 8 <= now.Length
                 && BinaryPrimitives.ReadUInt64LittleEndian(now.AsSpan((int)builder.Offset)) is var address and not 0
@@ -262,7 +262,7 @@ public partial class ManagedDebugger
             return;
         }
         bool fresh = record.Collections == collections;
-        if (now == (run.Method?.Done ?? -2))
+        if (now == (run.Method?.Done ?? ModuleMetadataReader.AsyncDone))
         {
             Complete(run, record, values.Count > 1 ? values[1] : null, kept, clock, fresh);
         }

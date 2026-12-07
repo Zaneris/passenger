@@ -20,6 +20,11 @@ public static class AdapterEnvironment
     [IdentifierHome]
     public const string LateYieldVariable = "PASSENGER_ENGINE_LATE_YIELD";
 
+    /// <summary>The variable that, set to 1, has the engine hold every other thread while a step runs, so the stepping
+    /// thread lands before any other goes on, as a machine where it always ran ahead did: a test's hold.</summary>
+    [IdentifierHome]
+    public const string StepAloneVariable = "PASSENGER_ENGINE_STEP_ALONE";
+
     /// <summary>The variable naming a module, by its file's name, whose load the engine takes as the runtime's word that
     /// its debugging of the program failed for good, as the runtime once said under load: a test's hold.</summary>
     [IdentifierHome]
@@ -96,6 +101,10 @@ public static class AdapterEnvironment
     /// <summary>Whether <see cref="LateYieldVariable"/> holds the engine so; a value other than 1 is fatal, as a malformed
     /// flag is.</summary>
     public static bool LateYield => Flag(LateYieldVariable);
+
+    /// <summary>Whether <see cref="StepAloneVariable"/> holds the engine so; a value other than 1 is fatal, as a malformed
+    /// flag is.</summary>
+    public static bool StepAlone => Flag(StepAloneVariable);
 
     /// <summary>Whether <see cref="HoldNoneVariable"/> holds the engine so; a value other than 1 is fatal, as a malformed
     /// flag is.</summary>
