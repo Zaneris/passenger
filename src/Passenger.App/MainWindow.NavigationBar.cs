@@ -6,13 +6,16 @@ using A = Passenger.App.AppActions;
 namespace Passenger.App;
 
 /// <summary>The navigation bar over each editor (<see cref="NavigationBar"/>): where its files' outlines come from (a C#
-/// file's own parse, any other's as Structure reads it), the list a part opens, under it, narrowed as typed, the row chosen
+/// file's own parse, a JSON file's members at the caret, any other's as Structure reads it), the list a part opens, under it, narrowed as typed, the row chosen
 /// gone to in the bar's group, and Jump to Navigation Bar, which gives the bar the keys.</summary>
 public partial class MainWindow
 {
     private void AddNavigationBar()
     {
-        Editors.NavigationOutlineOf = document => document.Syntax is { } syntax ? new CSharp.CSharpOutline(syntax, document.Text) : session.OutlineOf(document);
+        // A JSON file's members are read at the caret alone, where the server's outline holds every member of a file of any size.
+        Editors.NavigationOutlineOf = document => document.Syntax is { } syntax ? new CSharp.CSharpOutline(syntax, document.Text)
+            : document.Language == Languages.Language.Json ? new Navigation.JsonOutline(document.Text)
+            : session.OutlineOf(document);
         Editors.NavigationListRequested += (_, list) => ShowNavigationList(list);
         Add(A.JumpToNavigationBar, ActionTitles.JumpToNavigationBar, ActionGroups.Navigate, _ => IdeErrors.Observe(JumpToNavigationBarAsync()),
             c => c.ByAgent ? Refusals.PersonsKeys : Refusals.NeedsFile(c) ?? (Editors.Active is { } file && Editors.NavigationOutlineOf(file) is null ? Refusals.NoOutline(file.Name) : null),

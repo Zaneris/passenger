@@ -477,11 +477,10 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
     }
 
     /// <summary>A minified JSON file, its two hundred objects on one line: the navigation bar names the object and key the
-    /// caret is in, found by the caret's column, and follows it to another along the line (#2691), from the JSON server's
-    /// symbols.</summary>
+    /// caret is in, found by the caret's column, and follows it to another along the line (#2691), read from the file's own
+    /// tokens with no server (#2692); an object's part lists its fellow items, read as the list opens, on its own.</summary>
     private static void In_a_JSON_file_of_one_line_the_navigation_bar_names_the_element_the_caret_is_in_by_its_column_following_it_along_the_line()
     {
-        SkipWithoutNode();
         string folder = PathNames.Canonical(TestFolders.Create("json-one-line-"));
         string json = "[" + string.Join(",", Enumerable.Range(0, 200).Select(i => $"{{\"k\":{i},\"v\":\"w{i}\"}}")) + "]\n";
         string path = Path.Combine(folder, "items.json");
@@ -498,6 +497,11 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
                 () => $"the bar naming the 121st object's v, where the caret is on its one line, not {string.Join(" › ", bar.Shown)}: the bar names what holds the caret's line, not the caret");
             editor.Selections = SelectionSet.Single(json.IndexOf("\"k\":7,", StringComparison.Ordinal) + 5);
             Ui.WaitFor(() => bar.Shown.SequenceEqual(["7", "k"]), () => $"the bar following the caret along the line to the 8th object's k, not {string.Join(" › ", bar.Shown)}");
+            Ui.Click(bar.Buttons[0]);
+            SymbolPopup items = Assert.IsType<SymbolPopup>(window.Popup);
+            Ui.WaitFor(() => items.IsSettled, "the file's items");
+            Assert.True(items.Selected?.Name == "7" && items.Rows.Count == 200, $"The items' list opened on {items.Selected?.Name} of {items.Rows.Count}, not on the 8th of 200");
+            Ui.Press(window, "Escape");
         }
         finally
         {

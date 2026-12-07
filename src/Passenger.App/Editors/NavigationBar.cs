@@ -24,7 +24,7 @@ public sealed record NavigationList(EditorGroup Group, Words Title, IReadOnlyLis
 /// beside it to go to, and after them, where the caret is in none of what the innermost holds, a mark listing that. The
 /// outline is the file's (<see cref="EditorArea.NavigationOutlineOf"/>): a C# file's read from each of its parses as it
 /// lands, any other's once typing pauses; the bar follows the caret once it rests in another part, so a key moving within
-/// one costs nothing. Shown while the setting has it and the file has an outline with something in it, a narrow editor
+/// one costs nothing, and an outline read at the caret alone (a JSON file's) is read again where it rests. Shown while the setting has it and the file has an outline with something in it, a narrow editor
 /// shortening its parts, the outermost going first (<see cref="PathCrumbs"/>). Left and Right move along it, Down opens
 /// a part's list as Enter and Space do, Escape gives the editor the keys back.</summary>
 public sealed class NavigationBar
@@ -43,6 +43,9 @@ public sealed class NavigationBar
 
     /// <summary>The file whose outline <see cref="outline"/> is, null while it is none's.</summary>
     private OpenDocument? outlined;
+
+    /// <summary>Where <see cref="outline"/> was read from, which says what its rows hold.</summary>
+    private FileOutline? outlinedBy;
     private CancellationTokenSource? asking;
 
     /// <summary>The innermost row holding the caret's line as the path shows it, or will once the caret has rested.</summary>
@@ -70,6 +73,11 @@ public sealed class NavigationBar
         Bar.AddHandler(InputElement.KeyDownEvent, OnKeyDown);
         follow = new Debounce(TypingPauses.NavigationBar, () =>
         {
+            // An outline read at the caret alone is read again where it rests.
+            if (outlinedBy is { AtCaret: true })
+            {
+                return ReadAsync();
+            }
             ShowPath();
             return Task.CompletedTask;
         });
@@ -108,6 +116,7 @@ public sealed class NavigationBar
         follow.Stop();
         outline = Outline<SymbolRow>.Empty;
         outlined = null;
+        outlinedBy = null;
         awaited = -2;
         if (next is not null)
         {
@@ -138,13 +147,14 @@ public sealed class NavigationBar
             follow.Stop();
             outline = Outline<SymbolRow>.Empty;
             outlined = null;
+            outlinedBy = null;
             ShowPath();
         }
         else if (outlined != document && asking is null)
         {
             IdeErrors.Observe(ReadAsync());
         }
-        Bar.IsVisible = has && (outlined != document || outline.Rows.Count > 0);
+        Bar.IsVisible = has && (outlined != document || (outlinedBy?.HoldsAnything(outline) ?? outline.Rows.Count > 0));
     }
 
     private void OnParsed(object? sender, ParsedText parsed)
@@ -181,15 +191,25 @@ public sealed class NavigationBar
         using IDisposable held = BackgroundWork.Scope();
         try
         {
-            Outline<SymbolRow> read = await source.ReadAsync(reading.Path, outlined == reading ? outline : null, mine.Token);
+            bool atCaret = source.AtCaret && group.Editor.Document == reading.Text;
+            TextPosition asked = atCaret ? CaretPlace() : default;
+            Outline<SymbolRow> read = atCaret
+                ? await source.ReadAtAsync(reading.Path, asked, outlined == reading ? outline : null, mine.Token)
+                : await source.ReadAsync(reading.Path, outlined == reading ? outline : null, mine.Token);
             if (mine.IsCancellationRequested || document != reading)
             {
                 return;
             }
             outline = read;
             outlined = reading;
+            outlinedBy = source;
             ShowPath();
             FollowSource();
+            // Read at a caret that has moved on since: read again where it rests.
+            if (atCaret && group.Editor.Document == reading.Text && CaretPlace() != asked)
+            {
+                follow.Restart();
+            }
         }
         catch (OperationCanceledException)
         {
@@ -215,6 +235,11 @@ public sealed class NavigationBar
         {
             return;
         }
+        if (outlinedBy is { AtCaret: true })
+        {
+            follow.Restart();
+            return;
+        }
         int innermost = outline.InnermostAt(CaretPlace());
         if (innermost != awaited)
         {
@@ -227,7 +252,7 @@ public sealed class NavigationBar
 
     /// <summary>Where the caret is in an outline, by its line and column: the rows holding it, outermost first, and the row
     /// whose own rows the last mark lists, where the innermost holds rows (the file's top, -1, where none holds the caret).</summary>
-    private static (int[] Path, int? Listed) Where(Outline<SymbolRow> outline, TextPosition caret)
+    private static (int[] Path, int? Listed) Where(FileOutline? source, Outline<SymbolRow> outline, TextPosition caret)
     {
         int innermost = outline.InnermostAt(caret);
         int depth = 0;
@@ -240,7 +265,7 @@ public sealed class NavigationBar
         {
             at[place] = i;
         }
-        bool holds = innermost + 1 < outline.Rows.Count && outline.ParentOf(innermost + 1) == innermost;
+        bool holds = source?.Holds(outline, innermost) ?? (innermost + 1 < outline.Rows.Count && outline.ParentOf(innermost + 1) == innermost);
         return (at, holds ? innermost : null);
     }
 
@@ -248,7 +273,7 @@ public sealed class NavigationBar
     private void ShowPath()
     {
         bool read = outlined is not null && outlined == document && group.Editor.Document == outlined.Text;
-        (int[] at, int? lists) = read ? Where(outline, CaretPlace()) : ([], null);
+        (int[] at, int? lists) = read ? Where(outlinedBy, outline, CaretPlace()) : ([], null);
         awaited = at.Length > 0 ? at[^1] : -1;
         if (lists == listed && at.Length == path.Length && at.AsSpan().SequenceEqual(pathAt) && Same(at))
         {
@@ -317,12 +342,18 @@ public sealed class NavigationBar
         {
             return;
         }
-        Offer(outline, parent, index < pathAt.Length ? pathAt[index] : -1, under, keyed);
+        Offer(outlinedBy, outline, parent, index < pathAt.Length ? pathAt[index] : -1, under, keyed);
     }
 
-    /// <summary>Asks the window to list a row's own rows (the file's top level for -1) under a control, one of them chosen.</summary>
-    private void Offer(Outline<SymbolRow> from, int parent, int chosen, Control under, bool byKeys)
+    /// <summary>Asks the window to list a row's own rows (the file's top level for -1) under a control, one of them chosen;
+    /// an outline read at the caret alone reads them first.</summary>
+    private void Offer(FileOutline? source, Outline<SymbolRow> from, int parent, int chosen, Control under, bool byKeys)
     {
+        if (source is { AtCaret: true } && document is { } reading)
+        {
+            IdeErrors.Observe(OfferHeldAsync(source, reading, from, parent, chosen, under, byKeys));
+            return;
+        }
         if (!byKeys)
         {
             group.FocusShown();
@@ -333,6 +364,28 @@ public sealed class NavigationBar
         for (int i = 0; i < children.Count; i++)
         {
             first = children[i] == chosen ? i : first;
+        }
+        area.NavigationListAsked(new NavigationList(group, ListTitle(from, parent), rows, first, under));
+    }
+
+    /// <summary>A row's own rows as an outline read at the caret alone reads them, listed as <see cref="Offer"/> lists them,
+    /// the row on the path among them chosen.</summary>
+    private async Task OfferHeldAsync(FileOutline source, OpenDocument reading, Outline<SymbolRow> from, int parent, int chosen, Control under, bool byKeys)
+    {
+        using IDisposable held = BackgroundWork.Scope();
+        IReadOnlyList<SymbolRow> rows = await source.HeldAsync(from, parent, reading.Path, CancellationToken.None);
+        if (document != reading)
+        {
+            return;
+        }
+        if (!byKeys)
+        {
+            group.FocusShown();
+        }
+        int first = 0;
+        for (int i = 0; i < rows.Count; i++)
+        {
+            first = chosen >= 0 && rows[i].Position == from.Rows[chosen].Position ? i : first;
         }
         area.NavigationListAsked(new NavigationList(group, ListTitle(from, parent), rows, first, under));
     }
@@ -352,7 +405,9 @@ public sealed class NavigationBar
         Outline<SymbolRow> read;
         try
         {
-            read = outlined == reading ? outline : await source.ReadAsync(reading.Path, null, CancellationToken.None);
+            read = outlined == reading ? outline
+                : source.AtCaret && group.Editor.Document == reading.Text ? await source.ReadAtAsync(reading.Path, CaretPlace(), null, CancellationToken.None)
+                : await source.ReadAsync(reading.Path, null, CancellationToken.None);
         }
         catch (OperationCanceledException)
         {
@@ -368,18 +423,19 @@ public sealed class NavigationBar
         {
             return true;
         }
-        if (read.Rows.Count == 0)
+        FileOutline by = outlined == reading ? outlinedBy ?? source : source;
+        if (!by.HoldsAnything(read))
         {
             return false;
         }
-        (int[] at, int? lists) = Where(read, CaretPlace());
+        (int[] at, int? lists) = Where(by, read, CaretPlace());
         if (lists is { } parent)
         {
-            Offer(read, parent, -1, group.Editor, byKeys: false);
+            Offer(by, read, parent, -1, group.Editor, byKeys: false);
         }
         else if (at.Length > 0)
         {
-            Offer(read, read.ParentOf(at[^1]), at[^1], group.Editor, byKeys: false);
+            Offer(by, read, read.ParentOf(at[^1]), at[^1], group.Editor, byKeys: false);
         }
         return true;
     }
