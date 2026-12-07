@@ -4,97 +4,97 @@
     <body>
       <trans-unit id="NotJson">
         <source>it does not read as JSON: {why}</source>
-        <target state="new">it does not read as JSON: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">JSON olarak okunmuyor: {why}</target>
         <note>Why a JSON file could not be changed where its values stand: it does not read as JSON; {why} the reader's own words, where and why.</note>
       </trans-unit>
       <trans-unit id="RootNotObject">
         <source>its root is not an object</source>
-        <target state="new">its root is not an object</target>
+        <target state="translated" state-qualifier="leveraged-mt">kökü bir nesne değil</target>
         <note>Why a JSON file could not be changed where its values stand: its root is no object.</note>
       </trans-unit>
       <trans-unit id="RootNotList">
         <source>its root is not a list</source>
-        <target state="new">its root is not a list</target>
+        <target state="translated" state-qualifier="leveraged-mt">kökü bir liste değil</target>
         <note>Why a JSON file could not be changed where its values stand: its root is no list.</note>
       </trans-unit>
       <trans-unit id="MemberNotList">
         <source>its {member} is not a list</source>
-        <target state="new">its {member} is not a list</target>
+        <target state="translated" state-qualifier="leveraged-mt">{member} bir liste değil</target>
         <note>Why a JSON file could not be changed where its values stand: a member on the way is no list; {member} its name, as written.</note>
       </trans-unit>
       <trans-unit id="MemberNotObject">
         <source>its {member} is not an object</source>
-        <target state="new">its {member} is not an object</target>
+        <target state="translated" state-qualifier="leveraged-mt">{member} bir nesne değil</target>
         <note>Why a JSON file could not be changed where its values stand: a member on the way is no object; {member} its name, as written.</note>
       </trans-unit>
       <trans-unit id="KeyIsValue">
         <source>{key} is a value there, not a section</source>
-        <target state="new">{key} is a value there, not a section</target>
+        <target state="translated" state-qualifier="leveraged-mt">{key} orada bir bölüm değil, bir değer</target>
         <note>Why a configuration key could not be set in a JSON file: a section on its way holds a value; {key} the key up to that section (Payments:ApiKey).</note>
       </trans-unit>
       <trans-unit id="MoreFollows">
         <source>more follows its value at {at, number}</source>
-        <target state="new">more follows its value at {at, number}</target>
+        <target state="translated" state-qualifier="leveraged-mt">değerinden sonra {at, number} konumunda başka şey geliyor</target>
         <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0.</note>
       </trans-unit>
       <trans-unit id="EndsWhereValue">
         <source>it ends where a value should be</source>
-        <target state="new">it ends where a value should be</target>
+        <target state="translated" state-qualifier="leveraged-mt">bir değerin olması gereken yerde bitiyor</target>
         <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). </note>
       </trans-unit>
       <trans-unit id="NestedTooDeeply">
         <source>it is nested too deeply to read at {at, number}</source>
-        <target state="new">it is nested too deeply to read at {at, number}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{at, number} konumunda okunamayacak kadar derin iç içe geçmiş</target>
         <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0.</note>
       </trans-unit>
       <trans-unit id="ObjectNotClosed">
         <source>an object is not closed</source>
-        <target state="new">an object is not closed</target>
+        <target state="translated" state-qualifier="leveraged-mt">bir nesne kapatılmamış</target>
         <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). </note>
       </trans-unit>
       <trans-unit id="NameNotQuoted">
         <source>a property's name is not quoted at {at, number}</source>
-        <target state="new">a property's name is not quoted at {at, number}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{at, number} konumunda bir özelliğin adı tırnak içinde değil</target>
         <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0.</note>
       </trans-unit>
       <trans-unit id="NameUnread">
         <source>a property's name does not read at {at, number}</source>
-        <target state="new">a property's name does not read at {at, number}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{at, number} konumunda bir özelliğin adı okunmuyor</target>
         <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0.</note>
       </trans-unit>
       <trans-unit id="NameNoColon">
         <source>a property's name is not followed by ':' at {at, number}</source>
-        <target state="new">a property's name is not followed by ':' at {at, number}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{at, number} konumunda bir özelliğin adından sonra ':' gelmiyor</target>
         <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0.</note>
       </trans-unit>
       <trans-unit id="ListNotClosed">
         <source>an array is not closed</source>
-        <target state="new">an array is not closed</target>
+        <target state="translated" state-qualifier="leveraged-mt">bir dizi kapatılmamış</target>
         <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). </note>
       </trans-unit>
       <trans-unit id="StringNotClosed">
         <source>a string is not closed</source>
-        <target state="new">a string is not closed</target>
+        <target state="translated" state-qualifier="leveraged-mt">bir dize kapatılmamış</target>
         <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). </note>
       </trans-unit>
       <trans-unit id="NoValue">
         <source>no value at {at, number}</source>
-        <target state="new">no value at {at, number}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{at, number} konumunda değer yok</target>
         <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0.</note>
       </trans-unit>
       <trans-unit id="CommentNotClosed">
         <source>a comment is not closed</source>
-        <target state="new">a comment is not closed</target>
+        <target state="translated" state-qualifier="leveraged-mt">bir açıklama kapatılmamış</target>
         <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). </note>
       </trans-unit>
       <trans-unit id="PropertyNotFollowed">
         <source>a property is followed by neither ',' nor ''{close}'' at {at, number}</source>
-        <target state="new">a property is followed by neither ',' nor ''{close}'' at {at, number}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{at, number} konumunda bir özellikten sonra ne ',' ne de “{close}” geliyor</target>
         <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0; {close} the bracket that would close it. </note>
       </trans-unit>
       <trans-unit id="ItemNotFollowed">
         <source>an item is followed by neither ',' nor ''{close}'' at {at, number}</source>
-        <target state="new">an item is followed by neither ',' nor ''{close}'' at {at, number}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{at, number} konumunda bir öğeden sonra ne ',' ne de “{close}” geliyor</target>
         <note>Why a JSON file does not read, a clause said after a colon (… does not read as JSON: {this}). {at} the place in the text it stopped at, counted in characters from 0; {close} the bracket that would close it. </note>
       </trans-unit>
     </body>
