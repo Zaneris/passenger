@@ -9,9 +9,11 @@ using UnityEngine;
 
 namespace Passenger.Unity
 {
-    /// <summary>The project's solution and C# projects, written as the Visual Studio Editor package (com.unity.ide.visualstudio,
-    /// MIT) writes them for Visual Studio Code: its SDK-style generator, the one its factory gives, asked through the
-    /// generator's interface. Passenger reads those projects; without that package nothing is written, which is said once.</summary>
+    /// <summary>The project's solution and C# projects: where Unity compiles through MSBuild (UNITY_MSBUILD_ENABLED), Unity's
+    /// own, which it writes itself beside each assembly's sources; else as the Visual Studio Editor package
+    /// (com.unity.ide.visualstudio, MIT) writes them for Visual Studio Code, its SDK-style generator, the one its factory
+    /// gives, asked through the generator's interface. Passenger reads those projects; without that package nothing is
+    /// written, which is said once.</summary>
     [NoAutoStaticsCleanup]
     internal static class ProjectFiles
     {
@@ -22,10 +24,24 @@ namespace Passenger.Unity
         private static bool looked;
         private static bool said;
 
-        /// <summary>The package's SDK-style generator, or null where the package is not in the project.</summary>
+        /// <summary>Whether Unity writes the projects itself, as it does where it compiles through MSBuild.</summary>
+        public static bool ByUnity
+        {
+            get
+            {
+#if UNITY_MSBUILD_ENABLED
+                return true;
+#else
+                return false;
+#endif
+            }
+        }
+
+        /// <summary>The package's SDK-style generator, or null where the package is not in the project or Unity writes the
+        /// projects itself.</summary>
         private static object Generator()
         {
-            if (looked)
+            if (looked || ByUnity)
             {
                 return generator;
             }
@@ -55,10 +71,10 @@ namespace Passenger.Unity
             return called?.Invoke(made, arguments);
         }
 
-        /// <summary>Writes the solution and every project again.</summary>
+        /// <summary>Writes the solution and every project again; nothing where Unity writes them.</summary>
         public static void Sync() => Call("Sync");
 
-        /// <summary>Writes again what the files changed reach.</summary>
+        /// <summary>Writes again what the files changed reach; nothing where Unity writes them.</summary>
         public static void SyncIfNeeded(IEnumerable<string> changed, IEnumerable<string> imported) => Call("SyncIfNeeded", changed, imported);
 
         /// <summary>Writes the solution and projects where none were written yet.</summary>
@@ -70,8 +86,19 @@ namespace Passenger.Unity
             }
         }
 
-        /// <summary>Whether a file is one the projects take (a script, a shader, an assembly definition), as the generator
-        /// says; with no generator, a script.</summary>
-        public static bool Takes(string path) => Call("IsSupportedFile", path) is bool takes ? takes : path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase);
+        /// <summary>Whether a file is one the projects take (a script, a shader, an assembly definition): as the generator
+        /// says, else by the extensions Unity's projects take (its own and those Project Settings adds), else a script.</summary>
+        public static bool Takes(string path)
+        {
+            if (Call("IsSupportedFile", path) is bool takes)
+            {
+                return takes;
+            }
+            string extension = System.IO.Path.GetExtension(path).TrimStart('.');
+            return extension.Equals("cs", StringComparison.OrdinalIgnoreCase)
+                || (ByUnity && (extension.Equals("asmdef", StringComparison.OrdinalIgnoreCase) || extension.Equals("asmref", StringComparison.OrdinalIgnoreCase)
+                    || EditorSettings.projectGenerationBuiltinExtensions.Concat(EditorSettings.projectGenerationUserExtensions)
+                        .Any(taken => taken.TrimStart('.').Equals(extension, StringComparison.OrdinalIgnoreCase))));
+        }
     }
 }

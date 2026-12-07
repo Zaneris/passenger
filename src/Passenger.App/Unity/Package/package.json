@@ -3,7 +3,7 @@
   "displayName": "Passenger",
   "version": "1.0.0",
   "unity": "7000.0",
-  "description": "Passenger as the Unity Editor's External Script Editor: scripts open in Passenger at their line, and the Passenger window open on the project plays, pauses, stops and refreshes the editor and hears its console. Its projects are those the Visual Studio Editor package writes.",
+  "description": "Passenger as the Unity Editor's External Script Editor: scripts open in Passenger at their line, and the Passenger window open on the project plays, pauses, stops and refreshes the editor and hears its console. Its projects are those Unity writes where it compiles through MSBuild, else those the Visual Studio Editor package writes.",
   "license": "MIT",
   "author": {
     "name": "Passenger",

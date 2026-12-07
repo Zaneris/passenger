@@ -372,8 +372,8 @@ namespace Passenger.Unity
             return found;
         }
 
-        /// <summary>This editor's process id, read through its Process: .NET Standard 2.1, which Unity's MSBuild mode compiles
-        /// the package against, has no Environment.ProcessId.</summary>
+        /// <summary>This editor's process id, read through its Process, which every framework Unity may compile the package
+        /// against has: .NET Standard 2.1 has no Environment.ProcessId.</summary>
         private static int EditorProcess()
         {
             using (System.Diagnostics.Process self = System.Diagnostics.Process.GetCurrentProcess())

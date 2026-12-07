@@ -137,7 +137,9 @@ namespace Passenger.Unity
         private static GameObject Hit(Camera camera, Ray ray)
         {
             GameObject nearest = null;
+#if PASSENGER_PHYSICS || PASSENGER_PHYSICS_2D
             float distance = float.PositiveInfinity;
+#endif
 #if PASSENGER_PHYSICS
             if (Physics.Raycast(ray, out RaycastHit hit, camera.farClipPlane, camera.cullingMask, QueryTriggerInteraction.Collide))
             {

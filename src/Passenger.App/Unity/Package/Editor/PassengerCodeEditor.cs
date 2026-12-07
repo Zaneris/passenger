@@ -10,8 +10,8 @@ namespace Passenger.Unity
 {
     /// <summary>Passenger as one of the Unity Editor's External Script Editors (Preferences, External Tools): a script opened
     /// goes to the Passenger window linked to the project, else starts Passenger on the project at the script's line, which a
-    /// Passenger running hands to its window; the project's solution and projects are written as the Visual Studio Editor
-    /// package writes them (<see cref="ProjectFiles"/>).</summary>
+    /// Passenger running hands to its window; the project's solution and projects are Unity's own where it compiles through
+    /// MSBuild, else written as the Visual Studio Editor package writes them (<see cref="ProjectFiles"/>).</summary>
     public sealed partial class PassengerCodeEditor : IExternalCodeEditor
     {
         private const string Name = "Passenger";
@@ -63,7 +63,11 @@ namespace Passenger.Unity
         {
             EditorGUILayout.LabelField(PassengerLink.Linked ? "Connected to the Passenger window open on this project" : "No Passenger window open on this project is connected",
                 EditorStyles.miniLabel);
-            if (GUILayout.Button("Regenerate project files", GUILayout.Width(252)))
+            if (ProjectFiles.ByUnity)
+            {
+                EditorGUILayout.LabelField("Unity's MSBuild compilation writes this project's solution and projects", EditorStyles.miniLabel);
+            }
+            else if (GUILayout.Button("Regenerate project files", GUILayout.Width(252)))
             {
                 ProjectFiles.Sync();
             }

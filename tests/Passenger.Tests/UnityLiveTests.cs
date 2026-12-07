@@ -17,11 +17,11 @@ namespace Passenger.Tests;
 /// Live Visual Tree showing the scene it plays with a GameObject's properties and setting one typed there, its loop paused and
 /// run a frame and its audio muted from here, an agent's key and click reaching the game and its picture drawn, a GameObject
 /// picked there selected in the editor's Hierarchy too, and Apply Hot Reload Changes taking a line added as it plays, a
-/// breakpoint on that line bound and hit; in Unity's MSBuild mode too, its tests run from here and a breakpoint hit. Skips
-/// where no Unity 7 is installed. Unity imports the project first, a minute or more, reading its licence as the person's
-/// editor does. Its preferences folder, caches and application support go to a home of the test's (<see cref="FixedHome"/>);
-/// its preferences domains can't (macOS keeps them by the user whatever the home), so the project names a company and
-/// product of its own, one domain every run reuses.</summary>
+/// breakpoint on that line bound and hit, with Unity's MSBuild compilation off; with it on, its tests run from here and a
+/// breakpoint hit. Skips where no Unity 7 is installed. Unity imports the project first, a minute or more, reading its
+/// licence as the person's editor does. Its preferences folder, caches and application support go to a home of the test's
+/// (<see cref="FixedHome"/>); its preferences domains can't (macOS keeps them by the user whatever the home), so the project
+/// names a company and product of its own, one domain every run reuses.</summary>
 [Collection(Alone.Name)]
 public sealed class UnityLiveTests
 {
@@ -64,11 +64,14 @@ public sealed class UnityLiveTests
         }
         """;
 
-    /// <summary>Keeps the editor up until the stop file is there or the time passes, and writes the name of the GameObject its
-    /// Hierarchy selects to the selection file as the selection changes.</summary>
+    /// <summary>Keeps the editor up until the stop file is there or the time passes, writes the name of the GameObject its
+    /// Hierarchy selects to the selection file as the selection changes, and once its code is up asks Passenger's External
+    /// Script Editor to write the project's solution and projects, as the editor asks the one a person chose.</summary>
     private const string Keep = """
         using System;
         using System.IO;
+        using System.Linq;
+        using Unity.CodeEditor;
         using Unity.Scripting.LifecycleManagement;
         using UnityEditor;
 
@@ -81,6 +84,17 @@ public sealed class UnityLiveTests
                 long until = long.TryParse(Environment.GetEnvironmentVariable("LIVE_KEEP_UNTIL"), out long given) ? given : 0;
                 if (stop.Length > 0)
                 {
+                    if (!SessionState.GetBool("LiveKeep.Synced", false))
+                    {
+                        SessionState.SetBool("LiveKeep.Synced", true);
+                        EditorApplication.delayCall += () =>
+                        {
+                            foreach (Type passenger in TypeCache.GetTypesDerivedFrom<IExternalCodeEditor>().Where(t => t.FullName == "Passenger.Unity.PassengerCodeEditor"))
+                            {
+                                ((IExternalCodeEditor)Activator.CreateInstance(passenger)).SyncAll();
+                            }
+                        };
+                    }
                     string selected = Path.Combine(Path.GetDirectoryName(stop), "selected");
                     string written = null;
                     EditorApplication.update += () =>
@@ -200,11 +214,22 @@ public sealed class UnityLiveTests
           activeInputHandler: 1
         """;
 
+    /// <summary>The editor's settings of a project Unity compiles on its own, the Visual Studio Editor package writing its
+    /// projects, where Unity would otherwise compile it through MSBuild with projects of its own.</summary>
+    private const string OwnCompilation = """
+        %YAML 1.1
+        %TAG !u! tag:unity3d.com,2011:
+        --- !u!159 &1
+        EditorSettings:
+          m_DisableMsBuildCompilationPipeline: 1
+        """;
+
     [AvaloniaFact]
     public void The_Unity_Editor_debugged_from_here_shows_its_scene_and_reloads_an_edit_with_its_breakpoint_bound()
     {
         UnityEditor unity = Installed();
         string project = Made(unity, """{ "dependencies": { "com.unity.ide.visualstudio": "2.0.29", "com.unity.inputsystem": "7.0.0", "com.unity.render-pipelines.universal": "17.7.0" } }""");
+        TestFolders.Write(project, "ProjectSettings/EditorSettings.asset", OwnCompilation + "\n");
         string mover = Path.Combine(project, "Assets", "Scripts", "Mover.cs");
         TestFolders.Write(project, "Assets/Scripts/Player.cs", Player + "\n");
         TestFolders.Write(project, "Assets/Editor/LiveScene.cs", Scene + "\n");
@@ -319,11 +344,12 @@ public sealed class UnityLiveTests
         }
         Assert.True(File.ReadAllText(Path.Combine(project, "ProjectSettings", "ProjectSettings.asset")).Contains("productName: UnityLiveTests", StringComparison.Ordinal),
             "Unity took the project's settings for a product of its own, so its preferences domain is named for the folder, one more each run");
+        PackageSaidNothing(project);
     }
 
-    /// <summary>The editor in Unity's MSBuild mode (-enable-msbuild), its projects written beside each assembly's sources on
-    /// Unity's SDK and compiled against .NET Standard 2.1, Passenger's package among them: it links, Passenger builds none
-    /// of the projects, finds the test assembly's tests and runs them in the editor, and Debug in Unity Editor stops at a
+    /// <summary>The editor in Unity's MSBuild compilation (its default, -enable-msbuild where it is not), its projects written
+    /// beside each assembly's sources on Unity's SDK, Passenger's package among them: it links, Passenger builds none of the
+    /// projects, finds the test assembly's tests and runs them in the editor, and Debug in Unity Editor stops at a
     /// breakpoint.</summary>
     [AvaloniaFact]
     public void The_Unity_Editor_in_MSBuild_mode_links_runs_its_tests_from_here_and_stops_at_a_breakpoint()
@@ -364,6 +390,17 @@ public sealed class UnityLiveTests
         {
             Quit(window, editor, stop);
         }
+        PackageSaidNothing(project);
+    }
+
+    /// <summary>The editor's log, once it quit, holds no compiler warning or error of Passenger's package and none of its
+    /// warnings that the project has no Visual Studio Editor package to write its projects, where Unity writes them itself.</summary>
+    private static void PackageSaidNothing(string project)
+    {
+        string[] said = [.. File.ReadLines(Path.Combine(project, "Logs", "live.log")).Where(line =>
+            (line.Contains(UnityPackage.Name, StringComparison.Ordinal) && System.Text.RegularExpressions.Regex.IsMatch(line, @"\.cs\(\d+,\d+\): (warning|error) "))
+            || line.Contains("Passenger reads the solution and projects", StringComparison.Ordinal)).Distinct()];
+        Assert.True(said.Length == 0, $"Passenger's package left the person's Unity console its own warnings:\n{string.Join('\n', said)}");
     }
 
     /// <summary>The Unity 7 editor installed here; the test skips where there is none.</summary>
