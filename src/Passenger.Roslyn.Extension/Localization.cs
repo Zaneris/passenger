@@ -54,7 +54,7 @@ internal static class LocalizationSource
                 continue;
             }
             SourceText text = await document.GetTextAsync(cancel).ConfigureAwait(false);
-            foreach ((string key, TextSpan span, bool exact, Resource resource) in Read(root, model, classes, cancel))
+            foreach ((string key, TextSpan span, bool exact, Resource resource) in Read(root, model, classes, solution, cancel))
             {
                 if (PlacesIn(root.SyntaxTree, text, span, path, razor, cancel) is not ({ } at, { } end) || !seen.Add((key, at.Line, at.Character)))
                 {
@@ -121,9 +121,11 @@ internal static class LocalizationSource
         public override int GetHashCode() => HashCode.Combine(SymbolEqualityComparer.Default.GetHashCode(Type), Localizer);
     }
 
-    /// <summary>The keys a document reads, each with its stretch (the key's characters in a plainly written string, a property's
-    /// name, else the whole expression) and what it reads them from.</summary>
-    private static IEnumerable<(string Key, TextSpan Span, bool Exact, Resource Resource)> Read(SyntaxNode root, SemanticModel model, HashSet<string> classes, CancellationToken cancel)
+    /// <summary>The keys a document reads, each with its stretch (the key's characters in a plainly written string, a member's
+    /// name, else the whole expression) and what it reads them from: a generated class's string property, or any member a
+    /// source generator alone declares (a words class's own type, a method given what its value names).</summary>
+    private static IEnumerable<(string Key, TextSpan Span, bool Exact, Resource Resource)> Read(SyntaxNode root, SemanticModel model, HashSet<string> classes, Solution solution,
+        CancellationToken cancel)
     {
         foreach (SyntaxNode node in root.DescendantNodes())
         {
@@ -145,9 +147,10 @@ internal static class LocalizationSource
                     yield return (key, Span(argument, key, out bool called), called, new Resource(type, true));
                     break;
                 case MemberAccessExpressionSyntax { Name: IdentifierNameSyntax name } member when classes.Contains(RightmostName(member.Expression))
-                    && model.GetSymbolInfo(member, cancel).Symbol is IPropertySymbol { IsStatic: true, Type.SpecialType: SpecialType.System_String } property
-                    && ResourceClass(property.ContainingType) && GeneratedKey(property, cancel) is { } generated:
-                    yield return (generated, name.Span, true, new Resource(property.ContainingType, false));
+                    && model.GetSymbolInfo(member, cancel).Symbol is { IsStatic: true } read and (IPropertySymbol or IMethodSymbol)
+                    && (read is IPropertySymbol { Type.SpecialType: SpecialType.System_String } || Generated(read, solution))
+                    && ResourceClass(read.ContainingType) && GeneratedKey(read, cancel) is { } generated:
+                    yield return (generated, name.Span, true, new Resource(read.ContainingType, false));
                     break;
             }
         }
@@ -165,7 +168,8 @@ internal static class LocalizationSource
         });
 
     /// <summary>The names of the classes a .resx generates that a project's code can reach: its own and its references'
-    /// classes with a static ResourceManager property, found by name in their declarations, binding nothing.</summary>
+    /// classes with a static ResourceManager property, found by name in their declarations, and those a source generator
+    /// makes with a static property of ResourceManager's type, by their syntax, binding nothing.</summary>
     private static async Task<HashSet<string>> ResourceClassNamesAsync(Project project, CancellationToken cancel)
     {
         HashSet<string> names = new(StringComparer.Ordinal);
@@ -182,28 +186,48 @@ internal static class LocalizationSource
                     names.Add(symbol.ContainingType.Name);
                 }
             }
+            foreach (SourceGeneratedDocument made in await reached.GetSourceGeneratedDocumentsAsync(cancel).ConfigureAwait(false))
+            {
+                if (await made.GetSyntaxRootAsync(cancel).ConfigureAwait(false) is { } root)
+                {
+                    names.UnionWith(root.DescendantNodes(n => n is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax or ClassDeclarationSyntax).OfType<ClassDeclarationSyntax>()
+                        .Where(c => c.Members.OfType<PropertyDeclarationSyntax>().Any(p => p.Modifiers.Any(SyntaxKind.StaticKeyword) && Names(p.Type, "ResourceManager")))
+                        .Select(c => c.Identifier.ValueText));
+                }
+            }
         }
         return names;
     }
 
-    /// <summary>Whether a class is one a .resx generates: it has a static ResourceManager property of that type.</summary>
-    private static bool ResourceClass(INamedTypeSymbol? type) =>
-        type is not null && type.GetMembers("ResourceManager").OfType<IPropertySymbol>().Any(p => p.IsStatic && p.Type.ToDisplayString() == ResourceManager);
+    /// <summary>Whether a member is a source generator's alone, its manager left out.</summary>
+    private static bool Generated(ISymbol member, Solution solution) =>
+        member is not IPropertySymbol { Type.Name: "ResourceManager" } && SymbolNames.IsGenerated(member, solution);
 
-    /// <summary>The key a generated class's property reads: the constant its getter gives a call (ResourceManager.GetString,
-    /// Arcade's GetResourceString), which the generator writes as the .resx names it.</summary>
-    private static string? GeneratedKey(IPropertySymbol property, CancellationToken cancel)
+    /// <summary>Whether a type as written is the one named, by its last name.</summary>
+    private static bool Names(TypeSyntax type, string name) => type is NameSyntax named && RightmostName(named) == name;
+
+    /// <summary>Whether a class is one a .resx generates: it has a static property of ResourceManager's type (ResourceManager,
+    /// or a generator's of its own name).</summary>
+    private static bool ResourceClass(INamedTypeSymbol? type) =>
+        type is not null && type.GetMembers().OfType<IPropertySymbol>().Any(p => p.IsStatic && p.Type.ToDisplayString() == ResourceManager);
+
+    /// <summary>The key a generated class's property or method reads: the first constant string its getter or body gives a
+    /// call or a creation (ResourceManager.GetString, Arcade's GetResourceString, a generator's words made of the manager and
+    /// the key), which the generator writes as the .resx names it.</summary>
+    private static string? GeneratedKey(ISymbol member, CancellationToken cancel)
     {
-        foreach (SyntaxReference reference in property.DeclaringSyntaxReferences)
+        foreach (SyntaxReference reference in member.DeclaringSyntaxReferences)
         {
-            if (reference.GetSyntax(cancel) is not PropertyDeclarationSyntax declared)
+            SyntaxNode? reads = reference.GetSyntax(cancel) switch
             {
-                continue;
-            }
-            SyntaxNode? getter = (SyntaxNode?)declared.ExpressionBody ?? declared.AccessorList?.Accessors.FirstOrDefault(a => a.IsKind(SyntaxKind.GetAccessorDeclaration));
-            foreach (InvocationExpressionSyntax call in getter?.DescendantNodesAndSelf().OfType<InvocationExpressionSyntax>() ?? [])
+                PropertyDeclarationSyntax declared => (SyntaxNode?)declared.ExpressionBody ?? declared.AccessorList?.Accessors.FirstOrDefault(a => a.IsKind(SyntaxKind.GetAccessorDeclaration)),
+                MethodDeclarationSyntax declared => (SyntaxNode?)declared.ExpressionBody ?? declared.Body,
+                _ => null,
+            };
+            foreach (ArgumentListSyntax given in reads?.DescendantNodesAndSelf().OfType<ArgumentListSyntax>() ?? [])
             {
-                if (call.ArgumentList.Arguments is [{ Expression: LiteralExpressionSyntax literal }, ..] && literal.IsKind(SyntaxKind.StringLiteralExpression))
+                if (given.Parent is InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax
+                    && given.Arguments.Select(a => a.Expression).OfType<LiteralExpressionSyntax>().FirstOrDefault(l => l.IsKind(SyntaxKind.StringLiteralExpression)) is { } literal)
                 {
                     return literal.Token.ValueText;
                 }
@@ -323,8 +347,7 @@ internal static class LocalizationSource
         {
             foreach (BaseObjectCreationExpressionSyntax made in reference.GetSyntax(cancel).DescendantNodes().OfType<BaseObjectCreationExpressionSyntax>())
             {
-                if (made.ArgumentList?.Arguments is not [{ Expression: { } first }, ..]
-                    || made is ObjectCreationExpressionSyntax { Type: var named } && !named.ToString().EndsWith("ResourceManager", StringComparison.Ordinal))
+                if (made.ArgumentList?.Arguments is not [{ Expression: { } first }, ..] || !MakesManager(made))
                 {
                     continue;
                 }
@@ -340,6 +363,17 @@ internal static class LocalizationSource
         }
         return null;
     }
+
+    /// <summary>Whether a creation is of a ResourceManager: so named, or a target-typed one a property or field of that type
+    /// is given.</summary>
+    private static bool MakesManager(BaseObjectCreationExpressionSyntax made) => made is ObjectCreationExpressionSyntax { Type: var named }
+        ? named.ToString().EndsWith("ResourceManager", StringComparison.Ordinal)
+        : made.Ancestors().FirstOrDefault(a => a is BasePropertyDeclarationSyntax or VariableDeclarationSyntax) switch
+        {
+            PropertyDeclarationSyntax property => Names(property.Type, "ResourceManager"),
+            VariableDeclarationSyntax variable => Names(variable.Type, "ResourceManager"),
+            _ => false,
+        };
 
     private static string? AttributeValue(IAssemblySymbol assembly, string attribute) =>
         assembly.GetAttributes().FirstOrDefault(a => a.AttributeClass?.ToDisplayString() == attribute)?.ConstructorArguments.FirstOrDefault().Value as string;

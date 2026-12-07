@@ -736,22 +736,24 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>find_symbol lists the name itself first though only a source generator declares it (the regex generator's
-    /// class Word_0), before the solution's own names that start with it, so no limit cuts it; the solution's own come before
-    /// the rest of what generators declare. A class the project's own generator makes whole of a .resx, as Passenger's words
-    /// classes are made (Passenger.Core.Clauses), is found by its name exactly and by a name like it, and so is the class
-    /// MSBuild writes of a .resx (StronglyTypedLanguage), read with no build and made again as the .resx changes.</summary>
+    /// class Word_0), before the solution's own names like it, so no limit cuts it. A class the project's own generator makes
+    /// of a .resx, as Passenger's words classes are made, is found by its name exactly and by a name like it, as is the class
+    /// MSBuild writes of a .resx (StronglyTypedLanguage), read with no build and made again as the .resx changes; a member of
+    /// either, read at a call site, says its words and leads to its .resx's entry.</summary>
     private async Task An_agents_find_symbol_lists_a_generated_symbol_it_names_first_before_the_solutions_own_names_like_it()
     {
         await TakeFolderAsync();
         Write("Words.cs", Words);
         Write("Counts.cs", "static class Word_0Count\n{\n    public static int Word_0Total;\n}\n");
         TestProjects.WordsGenerator(Path.Combine(Directory.CreateDirectory(Path.Combine(Folder, "Generators")).FullName, "SaidWords.dll"), "Sum.Said.Clauses");
-        Write("Clauses.resx", "<root>\n  <data name=\"Below\" xml:space=\"preserve\">\n    <value>Below</value>\n  </data>\n</root>\n");
+        Write("Said/Clauses.resx", "<root>\n  <data name=\"Below\" xml:space=\"preserve\">\n    <value>Below</value>\n  </data>\n"
+            + "  <data name=\"Beside\" xml:space=\"preserve\">\n    <value>Beside {thing}</value>\n  </data>\n</root>\n");
+        Write("Saying.cs", "static class Saying\n{\n    public static string Where => Sum.Said.Clauses.Beside(\"the door\");\n}\n");
         Write("Strings.resx", "<root>\n  <resheader name=\"resmimetype\">\n    <value>text/microsoft-resx</value>\n  </resheader>\n"
             + "  <data name=\"Hello\" xml:space=\"preserve\">\n    <value>Hello</value>\n  </data>\n</root>\n");
         Write("Greeting.cs", "static class Greeting\n{\n    public static string Said => Sum.Strings.Hello;\n}\n");
         Write("Sum.csproj", File.ReadAllText(Path.Combine(Folder, "Sum.csproj"))
-            .With("  <ItemGroup>\n    <Analyzer Include=\"Generators/SaidWords.dll\" />\n    <AdditionalFiles Include=\"Clauses.resx\" />\n"
+            .With("  <ItemGroup>\n    <Analyzer Include=\"Generators/SaidWords.dll\" />\n    <AdditionalFiles Include=\"Said/Clauses.resx\" />\n"
                 + "    <EmbeddedResource Update=\"Strings.resx\" StronglyTypedFileName=\"$(IntermediateOutputPath)Strings.Designer.cs\" StronglyTypedLanguage=\"CSharp\" "
                 + "StronglyTypedNamespace=\"Sum\" StronglyTypedClassName=\"Strings\" />\n  </ItemGroup>\n"));
         await using McpClient client = await Start(["--mcp", Folder]);
@@ -767,6 +769,14 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
             $"find_symbol did not find the class MSBuild writes of Strings.resx by its name: {string.Join(", ", typed.Select(s => s.GetRawText()))}");
         JsonElement read = await Call(client, McpTools.Diagnostics, new() { ["path"] = "Greeting.cs" });
         Assert.True(read.EnumerateArray().All(d => d.GetProperty("severity").GetString() != "error"), $"Greeting.cs, which uses Strings, is marked: {read.GetRawText()}");
+        // A member of either class at a call site says its words and leads to its .resx's entry, as a key read through a localizer does.
+        foreach ((string file, int column, string words, string entry) in ((string, int, string, string)[])[("Greeting.cs", 46, "neutral: Hello", "Strings.resx"), ("Saying.cs", 52, "neutral: Beside {thing}", "Said/Clauses.resx")])
+        {
+            string described = (await Call(client, McpTools.SymbolInfo, new() { ["path"] = file, ["line"] = 3, ["column"] = column })).GetString()!;
+            JsonElement declared = await Call(client, McpTools.Definition, new() { ["path"] = file, ["line"] = 3, ["column"] = column });
+            Assert.True(described.Contains(words, StringComparison.Ordinal) && declared.EnumerateArray().Any(d => d.GetProperty("path").GetString() == entry),
+                $"A generated class's member read in {file} is not described by its .resx's words ({described}) or does not lead to its entry ({declared.GetRawText()})");
+        }
         // Its key renamed, as a person renames one in the .resx's table and saves: the class is made again, without Hello.
         Write("Strings.resx", "<root>\n  <resheader name=\"resmimetype\">\n    <value>text/microsoft-resx</value>\n  </resheader>\n"
             + "  <data name=\"Hi\" xml:space=\"preserve\">\n    <value>Hello</value>\n  </data>\n</root>\n");

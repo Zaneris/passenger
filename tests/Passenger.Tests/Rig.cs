@@ -2730,9 +2730,10 @@ public static class TestProjects
     public static string With(this string project, string after) => project[..project.LastIndexOf("</Project>", StringComparison.Ordinal)] + after + "</Project>\n";
 
     /// <summary>A project's own source generator, compiled into <paramref name="path"/> to be given as an Analyzer: it makes a
-    /// static class <paramref name="type"/> (its namespace and name) of the keys of the .resx files it is given, each a
-    /// property, as Passenger's words classes are made of theirs. Compiled against the Roslyn the IDE carries, which is no
-    /// newer than the SDK's compiler or Roslyn's server that load it.</summary>
+    /// static class <paramref name="type"/> (its namespace and name) of the keys of the .resx files it is given, as Passenger's
+    /// words classes are made of theirs: each read from a ResourceManager of its own name, a property, or a method given the
+    /// thing its value names in braces. Compiled against the Roslyn the IDE carries, which is no newer than the SDK's compiler
+    /// or Roslyn's server that load it.</summary>
     public static void WordsGenerator(string path, string type)
     {
         int dot = type.LastIndexOf('.');
@@ -2753,10 +2754,17 @@ public static class TestProjects
                             for (int at = text.IndexOf("<data name=\""); at >= 0; at = text.IndexOf("<data name=\"", at + 1))
                             {
                                 string key = text.Substring(at + 12, text.IndexOf('"', at + 12) - at - 12);
-                                keys.Append("    public static string ").Append(key).Append(" => \"").Append(key).Append("\";\n");
+                                int value = text.IndexOf("<value>", at) + 7;
+                                keys.Append(text.Substring(value, text.IndexOf("</value>", value) - value).Contains("{thing}")
+                                    ? "    public static string " + key + "(string thing) => Text(WordsResources, \"" + key + "\").Replace(\"{thing}\", thing);\n"
+                                    : "    public static string " + key + " => Text(WordsResources, \"" + key + "\");\n");
                             }
                         }
-                        output.AddSource("{{type[(dot + 1)..]}}.g.cs", "namespace {{type[..dot]}};\n\npublic static class {{type[(dot + 1)..]}}\n{\n" + keys + "}\n");
+                        output.AddSource("{{type[(dot + 1)..]}}.g.cs", "namespace {{type[..dot]}};\n\npublic static class {{type[(dot + 1)..]}}\n{\n"
+                            + "    private static global::System.Resources.ResourceManager WordsResources { get; } = new(\"{{type}}\", typeof({{type[(dot + 1)..]}}).Assembly);\n\n"
+                            + "    private static string Text(global::System.Resources.ResourceManager words, string key)\n    {\n        try\n        {\n"
+                            + "            return words.GetString(key) ?? key;\n        }\n        catch (global::System.Resources.MissingManifestResourceException)\n"
+                            + "        {\n            return key;\n        }\n    }\n\n" + keys + "}\n");
                     });
             }
             """;
