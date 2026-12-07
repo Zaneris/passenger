@@ -253,8 +253,8 @@
         <note>The title of the action app.about in macOS's application menu.</note>
       </trans-unit>
       <trans-unit id="CheckForUpdates">
-        <source>Check for Updates…</source>
-        <target state="translated" state-qualifier="leveraged-mt">检查更新…</target>
+        <source>Check for Updates</source>
+        <target state="translated" state-qualifier="leveraged-mt">检查更新</target>
         <note>The title of the action app.checkForUpdates, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="RestartToUpdate">

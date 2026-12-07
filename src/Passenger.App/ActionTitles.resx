@@ -213,7 +213,7 @@
     <comment>The title of the action app.about in macOS's application menu.</comment>
   </data>
   <data name="CheckForUpdates" xml:space="preserve">
-    <value>Check for Updates…</value>
+    <value>Check for Updates</value>
     <comment>The title of the action app.checkForUpdates, as the menus, Find Action and its tips show it.</comment>
   </data>
   <data name="RestartToUpdate" xml:space="preserve">

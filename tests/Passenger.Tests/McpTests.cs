@@ -2035,7 +2035,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
 
         CallToolResult updates = await Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.CheckForUpdates });
         Assert.True(updates.IsError == true && Text(updates).Contains("Could not check for updates", StringComparison.Ordinal),
-            $"Check for Updates… with no release feed to ask answered: {Text(updates)}");
+            $"Check for Updates with no release feed to ask answered: {Text(updates)}");
     }
 
     /// <summary>A renamed file's diff names where it was and where it is, a new file's and a deleted one's are git's own,

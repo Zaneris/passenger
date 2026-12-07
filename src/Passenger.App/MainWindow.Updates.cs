@@ -271,7 +271,7 @@ public partial class MainWindow
         IdeErrors.Observe(ownCheck);
     }
 
-    /// <summary>Check for Updates…: the check held as this window's work from its first moment until it has found what there
+    /// <summary>Check for Updates: the check held as this window's work from its first moment until it has found what there
     /// is, telling it; a download it begins goes on as the window's own.</summary>
     private async Task CheckForUpdatesAskedAsync()
     {
