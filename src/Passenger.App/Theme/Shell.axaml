@@ -758,6 +758,18 @@
     <Style Selector="ToggleButton.stripe:pressed /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource Passenger.Selected}" />
     </Style>
+    <!-- A stripe's tips open beside it, into the window, clear of its buttons (as the status bar's open above it): one at
+         the pointer finds no room below at the stripe's foot, flips, and covers the button a click is meant for. -->
+    <Style Selector="ToggleButton.stripe.left">
+        <Setter Property="ToolTip.Placement" Value="Right" />
+        <Setter Property="ToolTip.HorizontalOffset" Value="6" />
+        <Setter Property="ToolTip.VerticalOffset" Value="0" />
+    </Style>
+    <Style Selector="ToggleButton.stripe.right">
+        <Setter Property="ToolTip.Placement" Value="Left" />
+        <Setter Property="ToolTip.HorizontalOffset" Value="-6" />
+        <Setter Property="ToolTip.VerticalOffset" Value="0" />
+    </Style>
 
     <!-- A toolbar widget (a name and a chevron) or a toolbar icon button. -->
     <Style Selector="Button.widget">
@@ -942,6 +954,13 @@
     <Style Selector="Button.statusItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource Passenger.Hover}" />
     </Style>
+    <!-- What the status bar holds opens its tip above the bar, clear of it (as a stripe's open beside it): one at the
+         pointer finds no room below at a screen's foot, flips, and covers the widget a click is meant for. A tip's offset
+         counts downwards, so above is negative. -->
+    <Style Selector="Button.statusItem, Button.statusMessage, TextBlock.status">
+        <Setter Property="ToolTip.Placement" Value="Top" />
+        <Setter Property="ToolTip.VerticalOffset" Value="-6" />
+    </Style>
     <Style Selector="TextBlock.status">
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Foreground" Value="{DynamicResource Passenger.TextMuted}" />
@@ -966,9 +985,6 @@
          has a place to go (StatusBar.Say's), when it is a link: the hand, a key's reach, and the link's colour underlined
          under the pointer. Its whole text shows above it, where the words it was cut from stay in sight. -->
     <Style Selector="Button.statusMessage">
-        <Setter Property="ToolTip.Placement" Value="Top" />
-        <!-- Clear of the bar: a tooltip's offset (Avalonia's 20) is downwards, for one under the pointer. -->
-        <Setter Property="ToolTip.VerticalOffset" Value="-6" />
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="BorderThickness" Value="0" />

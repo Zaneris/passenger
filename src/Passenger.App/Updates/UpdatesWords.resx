@@ -420,6 +420,26 @@
     <value>Restart into it now rather than later.</value>
     <comment>A line of a security update's tip once it is ready.</comment>
   </data>
+  <data name="RestartingTo" xml:space="preserve">
+    <value>Restarting to update to Passenger {version}…</value>
+    <comment>The update notice, greyed, from a click on Restart to Update until Passenger has closed to install the release; {version} is its version.</comment>
+  </data>
+  <data name="RestartingTip" xml:space="preserve">
+    <value>Passenger is closing to install {version}, then starts again.</value>
+    <comment>The tip of the update notice, greyed while Passenger restarts to update; {version} is the release's version.</comment>
+  </data>
+  <data name="RestartClosing" xml:space="preserve">
+    <value>Saving and closing to install Passenger {version}…</value>
+    <comment>The status bar's stage of Restart to Update from its click, as every window saves its files and closes; {version} is the release's version.</comment>
+  </data>
+  <data name="RestartWaitsFor" xml:space="preserve">
+    <value>Waiting for the window on {solution} to close, to install Passenger {version}</value>
+    <comment>The status bar's stage of Restart to Update while a window's close waits (a question it asks, its files being saved); {solution} is the solution or folder the window has open, {version} the release's version.</comment>
+  </data>
+  <data name="RestartKeptOpen" xml:space="preserve">
+    <value>Did not restart to update to Passenger {version}: the window on {solution} stayed open</value>
+    <comment>What Restart to Update came to once a window was kept open (the person answered its question so); {version} is the release's version, {solution} the solution or folder the window has open.</comment>
+  </data>
   <data name="ReadyInstallsAsItCloses" xml:space="preserve">
     <value>Passenger {version} is downloaded and checked. Click to restart into it;
 otherwise it installs when Passenger closes.</value>

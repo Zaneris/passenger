@@ -35,12 +35,28 @@ public sealed class FrameApart
         {
             return;
         }
+        asked = true;
+        WhenTaken(within, run);
+    }
+
+    /// <summary>Comes back on the window's thread once the frame holding what it changed so far is taken (at once while it
+    /// draws nothing): what the caller changes next draws in a later frame, and what it holds the thread for comes after
+    /// the change is on its way to the screen.</summary>
+    public static Task TakenAsync(Visual within)
+    {
+        TaskCompletionSource taken = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        WhenTaken(within, taken.SetResult);
+        return taken.Task;
+    }
+
+    private static void WhenTaken(Visual within, Action run)
+    {
+        UiThread.Check();
         if (ElementComposition.GetElementVisual(within)?.Compositor is not { } compositor)
         {
             run();
             return;
         }
-        asked = true;
         IdeErrors.Observe(compositor.RequestCompositionBatchCommitAsync().Processed.ContinueWith(Taken, run, CancellationToken.None,
             TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default));
     }
