@@ -91,7 +91,7 @@ public sealed class CommandLineTests : IDisposable
     [AvaloniaFact]
     public async Task A_start_that_fails_says_why_once_and_a_relative_state_folder_is_where_it_started()
     {
-        await Flow.StepApartAsync("a start failing before its log is set up leaves why in the log folder and the next start says it once", () => new CommandLineTests(), t => t.A_start_failing_before_its_log_is_set_up_leaves_why_in_the_log_folder_and_the_next_start_says_it_once());
+        await Flow.StepApartAsync("a start failing before its log is set up leaves why in the log once and the next start says it once", () => new CommandLineTests(), t => t.A_start_failing_before_its_log_is_set_up_leaves_why_in_the_log_once_and_the_next_start_says_it_once());
         await Flow.StepApartAsync("a relative state folder is named from where Passenger started and one that cannot be made ends the start saying so", () => new CommandLineTests(), t => t.A_relative_state_folder_is_named_from_where_Passenger_started_and_one_that_cannot_be_made_ends_the_start_saying_so());
         await Flow.StepApartAsync("a portable copy keeps its state in its data folder and writes nothing outside it but the temporary folder", () => new CommandLineTests(), t => t.A_portable_copy_keeps_its_state_in_its_data_folder_and_writes_nothing_outside_it_but_the_temporary_folder());
     }
@@ -651,12 +651,15 @@ public sealed class CommandLineTests : IDisposable
 
     /// <summary>A start that fails before its log is set up, made to throw in App.Initialize as a font or a theme read may,
     /// still ends as the runtime ends it, saying why on standard error, and keeps the exception in the log folder's
-    /// crash.log; the next start lists it among the IDE's errors, its red mark shown for a click, writes it to the log and
-    /// removes the file, and the start after says nothing more of it.</summary>
-    private async Task A_start_failing_before_its_log_is_set_up_leaves_why_in_the_log_folder_and_the_next_start_says_it_once()
+    /// crash.log and in the log; the next start lists it among the IDE's errors, its red mark shown for a click, and removes
+    /// the file, logging it no second time, and the start after says nothing more of it.</summary>
+    private async Task A_start_failing_before_its_log_is_set_up_leaves_why_in_the_log_once_and_the_next_start_says_it_once()
     {
         const string Failure = "a stand-in for a font that would not load";
         string crash = Path.Combine(settings, "logs", CrashFile.Name);
+        string thrown = $"System.InvalidOperationException: {Failure}";
+        int Logged() => File.Exists(Path.Combine(settings, "logs", "passenger.log"))
+            ? File.ReadAllText(Path.Combine(settings, "logs", "passenger.log")).Split(thrown).Length - 1 : 0;
         string[] look = ["notes.txt", "--click-name", "ErrorsButton", "--size", "960x500", "--scale", "1", "--screenshot", "out.png"];
 
         (int code, string error) = await Run(["notes.txt", "--size", "960x500", "--scale", "1", "--screenshot", "out.png"], settings,
@@ -668,13 +671,12 @@ public sealed class CommandLineTests : IDisposable
         string kept = await File.ReadAllTextAsync(crash, TestContext.Current.CancellationToken);
         Assert.True(kept.Contains($"System.InvalidOperationException: {Failure}", StringComparison.Ordinal) && kept.Contains("App.Initialize", StringComparison.Ordinal),
             $"{CrashFile.Name} does not keep the exception the start ended on, thrown in App.Initialize:\n{kept}");
+        Assert.True(Logged() == 1, $"The start that failed kept why in the log {Logged()} times, where the log has a crash once from the run it ended");
 
         (code, error) = await Run(look, settings);
         Assert.True(code == 0, $"The start after the failed one did not show the IDE's errors' mark for a click: it exited {code}, saying: {error}");
         Assert.False(File.Exists(crash), $"The start that said the crash left {CrashFile.Name} to say it again");
-        string log = await File.ReadAllTextAsync(Path.Combine(settings, "logs", "passenger.log"), TestContext.Current.CancellationToken);
-        Assert.True(log.Contains("ended on this error:", StringComparison.Ordinal) && log.Contains(Failure, StringComparison.Ordinal),
-            "The start that said the crash did not write it to the log, which keeps it once its file is gone");
+        Assert.True(Logged() == 1, $"The start that said the crash left it {Logged()} times in the log, which keeps it once, from the run it ended");
 
         (code, error) = await Run(look, settings);
         Assert.True(code == 2 && error.Contains("no control named ErrorsButton is shown in the window", StringComparison.Ordinal),
