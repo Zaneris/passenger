@@ -85,6 +85,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         await Flow.StepApartAsync("a 0 3 4 is told 0 4 1 is a security update in 0 4 0s words and a 0 4 0 that it is out", () => new UpdatesTests(images), t => t.A_0_3_4_is_told_0_4_1_is_a_security_update_in_0_4_0s_words_and_a_0_4_0_that_it_is_out());
         Flow.StepApart("an installed Passenger offers to restart into a security release at once when it is ready", () => new UpdatesTests(images), t => t.An_installed_Passenger_offers_to_restart_into_a_security_release_at_once_when_it_is_ready());
         Flow.StepApart("an agents click on Restart to Update in the persons window restarts nothing and is told why", () => new UpdatesTests(images), t => t.An_agents_click_on_Restart_to_Update_in_the_persons_window_restarts_nothing_and_is_told_why());
+        Flow.StepApart("restart to Update answers its click at once each stage said and a window kept open puts it back saying why", () => new UpdatesTests(images), t => t.Restart_to_Update_answers_its_click_at_once_each_stage_said_and_a_window_kept_open_puts_it_back_saying_why());
         Flow.StepApart("a newer release its download and Restart to Update are said in every window from one check and one download", () => new UpdatesTests(images), t => t.A_newer_release_its_download_and_Restart_to_Update_are_said_in_every_window_from_one_check_and_one_download());
         Flow.StepApart("a download that does not match the SHA 256 its release gives is refused and the person told why", () => new UpdatesTests(images), t => t.A_download_that_does_not_match_the_SHA_256_its_release_gives_is_refused_and_the_person_told_why());
         Flow.StepApart("with Check for updates off nothing is downloaded and turning it off drops a download made", () => new UpdatesTests(images), t => t.With_Check_for_updates_off_nothing_is_downloaded_and_turning_it_off_drops_a_download_made());
@@ -681,6 +682,87 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         {
             Gone(client);
             window.Close();
+        }
+    }
+
+    /// <summary>Restart to Update clicked as its tip shows (above the status bar, so the click reaches it) is answered at once:
+    /// the notice greyed and turning, refusing a second, the status bar saying the stage, all before any of the close's work
+    /// (the look for programs running from the install held meanwhile); the close waiting on a window's question says so,
+    /// and the window kept open puts the notice back, saying why, the update installing as Passenger later ends, starting
+    /// nothing.</summary>
+    private void Restart_to_Update_answers_its_click_at_once_each_stage_said_and_a_window_kept_open_puts_it_back_saying_why()
+    {
+        using IDisposable theme = TestsTheme();
+        HeldUpdater updater = new(TestFolders.Create("held-update-"));
+        string newer = Bumped(1, 0);
+        github.Answer = Release($"v{newer}");
+        string folder = PathNames.Canonical(Plain("restart-kept-"));
+        string locked = Path.Combine(folder, "Locked.txt");
+        File.WriteAllText(locked, "kept\n");
+        File.SetAttributes(locked, FileAttributes.ReadOnly);
+        MainWindow window = Started(updater);
+        try
+        {
+            window.OpenFolder(folder);
+            Ui.Settle();
+            // A file its close cannot save, so the close asks first.
+            window.Confirm = (_, _, _) => Task.FromResult(false);
+            window.OpenFile("Locked.txt");
+            Ui.Settle();
+            window.EditorArea.CodeEditor.Selections = Passenger.Text.SelectionSet.Single(0);
+            window.KeyTextInput("still ");
+            Ui.Settle();
+            Assert.True(window.EditorArea.Active is { IsModified: true, Name: "Locked.txt" }, "The read-only file was not left changed and unsaved");
+            window.WatchForUpdates();
+            string offered = $"Restart to update to Passenger {newer}";
+            Ui.WaitFor(() => Notice(window) == offered, $"the status bar to offer Restart to Update to v{newer}");
+
+            Button update = window.FindControl<Button>("UpdateButton")!;
+            Ui.Hover(update);
+            Ui.WaitFor(() => ToolTip.GetIsOpen(update), "the update notice's tip");
+            updater.Hold();
+            Ui.Click(update, settle: false);
+            Ui.PumpUntil(() => updater.Looking, "Restart to Update to look for programs running from the install");
+            string restarting = $"Restarting to update to Passenger {newer}…";
+            string closing = $"Saving and closing to install Passenger {newer}…";
+            Assert.True(Notice(window) == restarting && !update.IsEffectivelyEnabled && window.FindControl<Control>("UpdateWorking")!.IsVisible,
+                $"The click on Restart to Update was not answered at once, greyed and turning: {UpdatesSaid(window)}, enabled {update.IsEffectivelyEnabled}");
+            Assert.True(window.IsVisible && window.Status == closing, $"Restart to Update's first stage was not said before the close began: {UpdatesSaid(window)}");
+            Assert.Equal($"Already under way: {closing}", window.Actions.WhyNot(AppActions.RestartToUpdate, window.Actions.Context())?.Shown);
+            Assert.Equal($"Passenger is closing to install {newer}, then starts again.", ToolTip.GetTip(update) as string);
+
+            updater.Let();
+            ChoiceDialog asked = Unsaved(window);
+            string named = Path.GetFileName(folder);
+            Assert.True(window.Status == $"Waiting for the window on {named} to close, to install Passenger {newer}" && Notice(window) == restarting,
+                $"While the window's question holds the close, Restart to Update does not say what it waits for: {UpdatesSaid(window)}");
+            Ui.ClickButton(asked, "Cancel");
+            Ui.WaitFor(() => Notice(window) == offered && update.IsEffectivelyEnabled, () => $"the window kept open to put Restart to Update back: {UpdatesSaid(window)}");
+            Assert.True(window.IsVisible && window.UpdateReady?.Version == newer, $"Kept open, the window no longer offers v{newer}: {UpdatesSaid(window)}");
+            Assert.Equal($"Did not restart to update to Passenger {newer}: the window on {named} stayed open", window.Status);
+            Assert.True(window.Actions.WhyNot(AppActions.RestartToUpdate, window.Actions.Context())?.Shown is null, "Restart to Update cannot run again once put back");
+
+            // Closed later, the update installs as Passenger ends and starts nothing.
+            window.Close();
+            Ui.ClickButton(Unsaved(window), "Close Without Saving");
+            Ui.WaitFor(() => !window.IsVisible, "the window to close once its read-only file's question was answered");
+            Ended(window);
+            window.InstallUpdate();
+            Assert.True(updater.Installs.SequenceEqual([false]), $"Passenger closed after Restart to Update was given up installed {updater.Installs.Count} times, restarting {string.Join(", ", updater.Installs)}");
+        }
+        finally
+        {
+            File.SetAttributes(locked, FileAttributes.Normal);
+            if (window.IsVisible)
+            {
+                window.Close();
+            }
+        }
+
+        static ChoiceDialog Unsaved(MainWindow window)
+        {
+            Ui.WaitFor(() => window.OwnedWindows.OfType<ChoiceDialog>().Any(), "the window to ask about the changes to its read-only file it cannot save");
+            return DialogButtonsTests.Check(window.OwnedWindows.OfType<ChoiceDialog>().Single());
         }
     }
 
@@ -1287,7 +1369,6 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         using System.Diagnostics.Process other = ChildProcesses.Start(ChildProcesses.Command(executable, ["120"]));
         try
         {
-            string? before = window.Status;
             Ui.Click(window.FindControl<Button>("UpdateButton")!);
             Assert.True(window.IsVisible, "Restart to Update closed the window while another Passenger runs from the same app");
             Assert.True(Notice(window) == $"Passenger {newer} waits for 1 program to close",
@@ -1297,7 +1378,8 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
                 && tip.Contains($"process {other.Id}: ", StringComparison.Ordinal) && tip.Contains("Passenger 120", StringComparison.Ordinal)
                 && tip.Contains("Quit it", StringComparison.Ordinal),
                 $"The notice does not name what holds the update back in full, with what to do: '{tip}'");
-            Assert.True(window.Status == before, $"What holds the update back was said in the status bar's cut-off message: '{window.Status}'");
+            Assert.True(window.Status == $"Passenger {newer} waits for 1 program to close",
+                $"Restart to Update's click came to more, or less, in the status bar's cut-off message than the notice's words: '{window.Status}'");
 
             window.Close();
             Ended(window);
@@ -2110,6 +2192,47 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
     /// update, the loop running meanwhile; it ends within <see cref="MainWindow.EndLimit"/> of the close.</summary>
     private static void Ended(MainWindow window) =>
         Ui.AwaitPumped(window.Ended ?? Task.CompletedTask, "what the closed window started to end", MainWindow.EndLimit + TimeSpan.FromSeconds(5));
+
+    /// <summary>An updater standing in for this system's: a release made ready at once, each install recorded with whether
+    /// it restarts, and its look for programs running from the install held, off the window's thread, while a test holds it.</summary>
+    private sealed class HeldUpdater(string folder) : Updater
+    {
+        private readonly ManualResetEventSlim let = new(initialState: true);
+        private volatile bool looking;
+
+        public override string Installed => folder;
+
+        /// <summary>Whether the look held has begun.</summary>
+        public bool Looking => looking;
+
+        public List<bool> Installs { get; } = [];
+
+        /// <summary>Holds the next look made off the window's thread until <see cref="Let"/>.</summary>
+        public void Hold()
+        {
+            looking = false;
+            let.Reset();
+        }
+
+        public void Let() => let.Set();
+
+        protected override Task<UpdateOutcome> PrepareAsync(LatestRelease release, Action<int> progress, CancellationToken cancel) =>
+            Task.FromResult<UpdateOutcome>(new UpdateOutcome.Ready($"Passenger {release.Version} made ready by a stand-in"));
+
+        public override void Install(bool restart) => Installs.Add(restart);
+
+        public override Task DiscardAsync() => Task.CompletedTask;
+
+        protected override IReadOnlyList<int> RunningHere()
+        {
+            if (!Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
+            {
+                looking = true;
+                let.Wait(TimeSpan.FromMinutes(2).Scaled());
+            }
+            return [];
+        }
+    }
 
     /// <summary>A Passenger installed in a test folder as this system's disk image or installer puts it, at the running
     /// version, and the files a newer release carries for its update.</summary>

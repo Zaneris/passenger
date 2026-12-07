@@ -56,6 +56,10 @@ public partial class MainWindow
     private LatestRelease? readyRelease;
     private bool restartToUpdate;
 
+    /// <summary>Restart to Update's work from its click until Passenger has closed or a window kept open gave it up, its
+    /// stages said in the window it was asked in; null while none is under way.</summary>
+    private Working? restarting;
+
     /// <summary>What the status bar's notice offers, which its click does.</summary>
     private UpdateNotice notice;
 
@@ -117,6 +121,7 @@ public partial class MainWindow
         actions.Add(new IdeAction(AppActions.RestartToUpdate, ActionTitles.RestartToUpdate, ActionGroups.Help, _ => RestartToUpdate())
         {
             WhyNot = context => AskedByAgent(context) ? Refusals.RestartIsThePersons
+                : UpdatesOwner.restarting is { } under ? ActionWork.Busy(under)
                 : UpdatesOwner.readyRelease is null ? Refusals.NoUpdateReady
                 : null,
         });
@@ -466,26 +471,42 @@ public partial class MainWindow
     }
 
     /// <summary>Restart to Update asked in this window, wherever it was asked (its notice, the status bar, Find Action):
-    /// refused to an agent's input (<see cref="RefusedToAgentsInput"/>), else the window watching for updates restarts.</summary>
+    /// refused to an agent's input (<see cref="RefusedToAgentsInput"/>), else the window watching for updates restarts,
+    /// its stages said here.</summary>
     private void RestartToUpdate()
     {
         if (!RefusedToAgentsInput(Refusals.RestartIsThePersons))
         {
-            IdeErrors.Observe(UpdatesOwner.RestartToUpdateAsync());
+            IdeErrors.Observe(UpdatesOwner.RestartToUpdateAsync(this));
         }
     }
 
-    /// <summary>Quits Passenger, every window closing, to install the update and start it, as the person chose; a window
-    /// that does not close (a file it could not save) installs nothing yet, and one that asks first restarts once answered.
-    /// Another program running from the install (but an agent's relay, which follows the update) holds it back, named in
-    /// the notice.</summary>
-    private async Task RestartToUpdateAsync()
+    /// <summary>Quits Passenger, every window closing, to install the update and start it, as the person chose, answered at
+    /// once: the notice greyed and turning in every window, and the stages said in <paramref name="asking"/>, drawn before
+    /// any of the close's work. A window that does not close (a file it could not save) installs nothing yet and puts the
+    /// notice back, saying why; one that asks first restarts once answered. Another program running from the install (but
+    /// an agent's relay, which follows the update) holds it back, named in the notice.</summary>
+    private async Task RestartToUpdateAsync(MainWindow asking)
     {
-        if (readyRelease is not { } ready || SelfUpdate is not { } updater)
+        if (readyRelease is not { } ready || SelfUpdate is not { } updater || restarting is not null
+            || asking.work.Begin(AppActions.RestartToUpdate, UpdatesWords.RestartClosing(ready.Version), stoppable: false) is not { } under)
         {
             return;
         }
-        OtherCopy[] blocking = [.. updater.Others().Where(other => !other.Relay)];
+        restarting = under;
+        ShowRestarting(ready);
+        OtherCopy[] blocking;
+        using (BackgroundWork.Scope())
+        {
+            await FrameApart.TakenAsync(asking);
+            blocking = await BackgroundWork.Run(() => updater.Others().Where(other => !other.Relay).ToArray());
+        }
+        if (readyRelease != ready)
+        {
+            // Dropped meanwhile (Check for updates turned off), which put the notice back.
+            Restarted(under);
+            return;
+        }
         if (blocking.Length > 0)
         {
             Words[] named = await BackgroundWork.Run(() => Task.WhenAll(blocking.Select(other => Updater.NamedAsync(other.ProcessId))));
@@ -493,16 +514,50 @@ public partial class MainWindow
             {
                 ShowBlocked(ready, updater.Installed, named);
             }
+            under.Tell(false, UpdatesWords.WaitsForPrograms(ready.Version, named.Length));
+            Restarted(under);
             return;
         }
         // A window kept open keeps the update for the next end, which starts nothing.
         restartToUpdate = true;
         updater.HoldRelays();
+        EventHandler closed = (_, _) => under.Dispose();
+        asking.Closed += closed;
         PassengerApp.Quit(givenUp: () =>
         {
             restartToUpdate = false;
             updater.LetRelaysGo();
+            asking.Closed -= closed;
+            if (readyRelease == ready)
+            {
+                ShowReady(ready);
+            }
+            if (PassengerApp.Windows.LastOrDefault(w => w.IsVisible) is { } kept)
+            {
+                Words why = UpdatesWords.RestartKeptOpen(ready.Version, kept.SolutionTitle);
+                if (under.HasEnded)
+                {
+                    kept.status.Text = why;
+                }
+                else
+                {
+                    under.Tell(false, why);
+                }
+            }
+            Restarted(under);
         });
+        // The windows closing in turn, the last first: the one still open holds the rest.
+        if (restarting == under && !under.HasEnded && PassengerApp.Windows.LastOrDefault(w => w.IsVisible) is { } holding)
+        {
+            under.Say(UpdatesWords.RestartWaitsFor(holding.SolutionTitle, ready.Version));
+        }
+    }
+
+    /// <summary>Restart to Update over, given up or held back: asked again, it starts anew.</summary>
+    private void Restarted(Working under)
+    {
+        restarting = null;
+        under.Dispose();
     }
 
     /// <summary>Stops a download and drops what was downloaded, the notice going back to a link to the release.</summary>
@@ -515,7 +570,7 @@ public partial class MainWindow
         {
             return;
         }
-        if (notice is UpdateNotice.Downloading or UpdateNotice.Ready or UpdateNotice.Blocked or UpdateNotice.ByHand && shownRelease is { } shown)
+        if (notice is UpdateNotice.Downloading or UpdateNotice.Ready or UpdateNotice.Restarting or UpdateNotice.Blocked or UpdateNotice.ByHand && shownRelease is { } shown)
         {
             ShowUpdate(shown, shown.Link);
         }
@@ -629,6 +684,14 @@ public partial class MainWindow
             Lines([.. SecurityTip(release, UpdatesWords.RestartNowRatherThanLater), ready, .. RelaysEnded() is { } relays ? new[] { relays } : []]));
     }
 
+    /// <summary>Restart to Update under way: the notice greyed and turning in every window, saying so.</summary>
+    private void ShowRestarting(LatestRelease release)
+    {
+        shownRelease = release;
+        Notice(UpdateNotice.Restarting, IconKeys.Rerun, TokenKeys.TextMuted, UpdatesWords.RestartingTo(release.Version), UpdatesWords.RestartingTip(release.Version),
+            busy: true);
+    }
+
     /// <summary>A release downloaded and checked that this copy cannot install itself: the command that does, which a
     /// click copies.</summary>
     private void ShowByHand(LatestRelease release, string command)
@@ -677,11 +740,12 @@ public partial class MainWindow
             Lines([why, UpdatesWords.OpenReleasePageOf(Words.Verbatim(release.Tag)), Words.Verbatim(release.Page.ToString())]));
     }
 
-    /// <summary>The notice as it now stands, said in every window.</summary>
-    private void Notice(UpdateNotice now, string icon, string brush, Words text, Words tip)
+    /// <summary>The notice as it now stands, said in every window; <paramref name="busy"/>, greyed and turning, its tip
+    /// saying why.</summary>
+    private void Notice(UpdateNotice now, string icon, string brush, Words text, Words tip, bool busy = false)
     {
         notice = now;
-        said = new NoticeSaid(icon, brush, text, tip);
+        said = new NoticeSaid(icon, brush, text, tip, busy);
         foreach (MainWindow window in PassengerApp.Windows.Where(w => w != this).Append(this))
         {
             window.ShowNotice(said);
@@ -691,7 +755,9 @@ public partial class MainWindow
     private void ShowNotice(NoticeSaid shown)
     {
         Passenger.Editor.ShownWords.Set(UpdateText, TextBlock.TextProperty, shown.Text);
-        Passenger.Editor.ShownWords.Set(UpdateButton, ToolTip.TipProperty, shown.Tip);
+        ToolButtons.Grey(UpdateButton, shown.Busy ? shown.Tip : null, shown.Tip);
+        UpdateIcon.IsVisible = !shown.Busy;
+        UpdateWorking.IsVisible = shown.Busy;
         UpdateIcon.Bind(PathIcon.DataProperty, UpdateIcon.GetResourceObservable(shown.Icon));
         UpdateIcon.Bind(PathIcon.ForegroundProperty, UpdateIcon.GetResourceObservable(shown.Brush));
         UpdateText.Bind(TextBlock.ForegroundProperty, UpdateText.GetResourceObservable(shown.Brush));
@@ -700,11 +766,11 @@ public partial class MainWindow
 
     /// <summary>The notice's click, in whichever window shows it: the download (or the release's page) in the person's
     /// browser, through the system's own launcher as a link anywhere opens; Restart to Update once the update is
-    /// ready.</summary>
+    /// ready, refused while it is under way.</summary>
     private void OnUpdateClicked(object? sender, RoutedEventArgs e)
     {
         MainWindow owner = UpdatesOwner;
-        if (owner.notice is UpdateNotice.Ready or UpdateNotice.Blocked)
+        if (owner.notice is UpdateNotice.Ready or UpdateNotice.Blocked or UpdateNotice.Restarting)
         {
             Request(AppActions.RestartToUpdate);
         }
@@ -725,14 +791,16 @@ public partial class MainWindow
         status.Text = UpdatesWords.CopiedCommand(version);
     }
 
-    /// <summary>What a notice shows: its icon and colour by their keys, its words and its tip.</summary>
-    private sealed record NoticeSaid(string Icon, string Brush, Words Text, Words Tip);
+    /// <summary>What a notice shows: its icon and colour by their keys, its words and its tip, and whether it is greyed and
+    /// turning, its work under way.</summary>
+    private sealed record NoticeSaid(string Icon, string Brush, Words Text, Words Tip, bool Busy);
 
     private enum UpdateNotice
     {
         Available,
         Downloading,
         Ready,
+        Restarting,
         Blocked,
         Refused,
         ByHand,

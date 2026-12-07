@@ -189,11 +189,13 @@
                             <TextBlock Name="GitChangesText" Classes="status" />
                         </StackPanel>
                     </Button>
-                    <!-- A newer release: its download under way, Restart to Update once it is ready, or (for a copy that
-                         cannot update itself) a link to this system's download or the release page, once per version. -->
+                    <!-- A newer release: its download under way, Restart to Update once it is ready (greyed and turning from
+                         its click until Passenger closes), or (for a copy that cannot update itself) a link to this system's
+                         download or the release page, once per version. -->
                     <Button Name="UpdateButton" Classes="statusItem" IsVisible="False" Click="OnUpdateClicked">
                         <StackPanel Orientation="Horizontal" Spacing="{x:Static app:Gaps.Tight}">
                             <PathIcon Name="UpdateIcon" Data="{DynamicResource Icon.ArrowDown}" Foreground="{DynamicResource Passenger.Link}" Width="12" Height="12" />
+                            <app:WorkingRing Name="UpdateWorking" Width="12" Height="12" IsVisible="False" VerticalAlignment="Center" />
                             <TextBlock Name="UpdateText" Classes="status" Foreground="{DynamicResource Passenger.Link}" />
                         </StackPanel>
                     </Button>

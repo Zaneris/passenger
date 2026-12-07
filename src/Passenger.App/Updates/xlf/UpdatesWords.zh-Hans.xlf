@@ -512,6 +512,31 @@
         <target state="translated" state-qualifier="leveraged-mt">请立即重新启动，不要等到以后。</target>
         <note>A line of a security update's tip once it is ready.</note>
       </trans-unit>
+      <trans-unit id="RestartingTo">
+        <source>Restarting to update to Passenger {version}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在重新启动以更新到 Passenger {version}…</target>
+        <note>The update notice, greyed, from a click on Restart to Update until Passenger has closed to install the release; {version} is its version.</note>
+      </trans-unit>
+      <trans-unit id="RestartingTip">
+        <source>Passenger is closing to install {version}, then starts again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 正在关闭以安装 {version}，然后会再次启动。</target>
+        <note>The tip of the update notice, greyed while Passenger restarts to update; {version} is the release's version.</note>
+      </trans-unit>
+      <trans-unit id="RestartClosing">
+        <source>Saving and closing to install Passenger {version}…</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在保存并关闭以安装 Passenger {version}…</target>
+        <note>The status bar's stage of Restart to Update from its click, as every window saves its files and closes; {version} is the release's version.</note>
+      </trans-unit>
+      <trans-unit id="RestartWaitsFor">
+        <source>Waiting for the window on {solution} to close, to install Passenger {version}</source>
+        <target state="translated" state-qualifier="leveraged-mt">正在等待 {solution} 的窗口关闭，以安装 Passenger {version}</target>
+        <note>The status bar's stage of Restart to Update while a window's close waits (a question it asks, its files being saved); {solution} is the solution or folder the window has open, {version} the release's version.</note>
+      </trans-unit>
+      <trans-unit id="RestartKeptOpen">
+        <source>Did not restart to update to Passenger {version}: the window on {solution} stayed open</source>
+        <target state="translated" state-qualifier="leveraged-mt">未重新启动以更新到 Passenger {version}：{solution} 的窗口仍处于打开状态</target>
+        <note>What Restart to Update came to once a window was kept open (the person answered its question so); {version} is the release's version, {solution} the solution or folder the window has open.</note>
+      </trans-unit>
       <trans-unit id="ReadyInstallsAsItCloses">
         <source>Passenger {version} is downloaded and checked. Click to restart into it;
 otherwise it installs when Passenger closes.</source>
