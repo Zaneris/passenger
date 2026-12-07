@@ -25,13 +25,51 @@ public static class UnityEditors
         OperatingSystem.IsMacOS() ? Path.Combine(version, "Unity.app", "Contents", "MacOS", "Unity")
             : Path.Combine(version, "Editor", OperatingSystem.IsWindows() ? "Unity.exe" : "Unity");
 
-    /// <summary>Each editor installed, newest version name first; it reads the disk, so off the window's thread.</summary>
+    /// <summary>Each editor installed, newest version first (<see cref="Newer"/>); it reads the disk, so off the window's thread.</summary>
     public static IReadOnlyList<UnityEditor> Installed() =>
         [.. Folders.Where(Directory.Exists)
             .SelectMany(Directory.EnumerateDirectories)
             .Select(version => new UnityEditor(Path.GetFileName(version), version, ExecutableIn(version)))
             .Where(editor => File.Exists(editor.Executable))
-            .OrderByDescending(editor => editor.Version, StringComparer.Ordinal)];
+            .OrderByDescending(editor => editor.Version, Newer)
+            .ThenBy(editor => editor.Version, StringComparer.Ordinal)];
+
+    /// <summary>Unity's versions in the order Unity releases them: by their three numbers, then an alpha (a) before a beta
+    /// (b) before the release (f) and its patches (p), each by its number (7000.0.0a9, 7000.0.0a23, 7000.0.0b1, 7000.0.0f1;
+    /// 6000.0.9f1 before 6000.0.23f1), what follows by name; a name of no such form before every version.</summary>
+    public static IComparer<string> Newer { get; } = Comparer<string>.Create((x, y) =>
+    {
+        (long[] Numbers, string After)? a = Parse(x), b = Parse(y);
+        if (a is null || b is null)
+        {
+            return (a is not null).CompareTo(b is not null);
+        }
+        int order = a.Value.Numbers.AsSpan().SequenceCompareTo(b.Value.Numbers);
+        return order != 0 ? order : string.CompareOrdinal(a.Value.After, b.Value.After);
+    });
+
+    /// <summary>A Unity version's numbers, its kind's place among a, b, f and p (another letter between b and f) after the
+    /// three and its own number last, and what follows; null for a name of no such form.</summary>
+    private static (long[] Numbers, string After)? Parse(string version)
+    {
+        string[] parts = version.Split('.', 3);
+        if (parts.Length != 3 || !Whole(parts[0], out long major) || !Whole(parts[1], out long minor))
+        {
+            return null;
+        }
+        string last = parts[2];
+        int letter = last.TakeWhile(char.IsAsciiDigit).Count();
+        int end = letter + 1 + last.Skip(letter + 1).TakeWhile(char.IsAsciiDigit).Count();
+        if (letter == last.Length || !char.IsAsciiLetterLower(last[letter]) || !Whole(last[..letter], out long patch) || !Whole(last[(letter + 1)..end], out long number))
+        {
+            return null;
+        }
+        int kind = last[letter] switch { 'a' => 0, 'b' => 1, 'f' => 3, 'p' => 4, _ => 2 };
+        return ([major, minor, patch, kind, number], last[end..]);
+    }
+
+    private static bool Whole(string text, out long value) =>
+        long.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out value);
 
     /// <summary>The flag naming the file an editor writes its log to, "-" for its standard output.</summary>
     public const string LogFlag = "-logFile";

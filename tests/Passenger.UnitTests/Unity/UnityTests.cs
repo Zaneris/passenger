@@ -23,6 +23,7 @@ public sealed class UnityTests : IDisposable
     public Task Unity_is_read_from_its_files_alone() => Cases.AllApartAsync<UnityTests>(
         ("A program is told as Unitys editor on its project or a player by its executables layout", test => test.A_program_is_told_as_Unitys_editor_on_its_project_or_a_player_by_its_executables_layout()),
         ("A project is found by its version file from any folder in it and its editor version read", test => test.A_project_is_found_by_its_version_file_from_any_folder_in_it_and_its_editor_version_read()),
+        ("Unitys versions are ordered as Unity releases them", test => test.Unitys_versions_are_ordered_as_Unity_releases_them()),
         ("The projects Unity compiles are told in both its ways of writing them", test => test.The_projects_Unity_compiles_are_told_in_both_its_ways_of_writing_them()),
         ("Unitys messages are kept from findings of unused members and parameters and nothing else is", test => test.Unitys_messages_are_kept_from_findings_of_unused_members_and_parameters_and_nothing_else_is()),
         ("Unitys messages are offered where a scripts member begins and written with their types as the file names them",
@@ -241,6 +242,16 @@ public sealed class UnityTests : IDisposable
             Assert.True(told == row.Told, $"{row.Path} {string.Join(' ', row.Words)} was told as {told?.ToString() ?? "no Unity program"}, not "
                 + $"{row.Told?.ToString() ?? "none"}, so Attach to Process names it wrongly and its user code is misjudged");
         }, row => $"{PathNames.Relative(root, row.Path)} {string.Join(' ', row.Words)}");
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The editors installed are listed newest first, so the newest of a major version is the first of it: by
+    /// numbers, an alpha before a beta before a release before its patch, each by its number, never by name.</summary>
+    private Task Unitys_versions_are_ordered_as_Unity_releases_them()
+    {
+        string[] newest = ["7000.0.0f1", "7000.0.0b1", "7000.0.0a23", "7000.0.0a9", "6000.0.23p2", "6000.0.23f1", "6000.0.9f1", "Hub"];
+        string[] ordered = [.. newest.Reverse().OrderByDescending(v => v, UnityEditors.Newer)];
+        Assert.True(ordered.SequenceEqual(newest), $"Unity's versions were ordered {string.Join(", ", ordered)}, so a test taking the newest Unity 7 takes another");
         return Task.CompletedTask;
     }
 
