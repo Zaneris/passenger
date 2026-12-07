@@ -45,6 +45,13 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         int listed = tools.Sum(t => JsonSerializer.Serialize(t.ProtocolTool, ModelContextProtocol.McpJsonUtilities.DefaultOptions).Length);
         Assert.True(listed < 62_000, $"The tools an agent reads as each session starts take {listed} bytes");
 
+        // A tool's refusal reads alike whichever tool refuses: Passenger's words alone.
+        CallToolResult unread = await Result(client, McpTools.Outline, new() { ["path"] = "Nowhere.cs" });
+        CallToolResult unbuilt = await Result(client, McpTools.Build, new() { ["publish"] = "Nowhere" });
+        Assert.True(unread.IsError == true && Text(unread).StartsWith("No file is at Nowhere.cs", StringComparison.Ordinal)
+            && unbuilt.IsError == true && Text(unbuilt).StartsWith("No project Nowhere", StringComparison.Ordinal),
+            $"Two tools' refusals read otherwise than in Passenger's words alone: outline's \"{Text(unread)}\", build's \"{Text(unbuilt)}\"");
+
         // The symbol named as asked comes first, so a limit of one finds it rather than one with the name inside its own.
         JsonElement symbol = Assert.Single((await Call(client, McpTools.FindSymbol, new() { ["query"] = "Twice", ["limit"] = 1 })).EnumerateArray());
         Assert.Equal(("Twice", "Helper.cs", 3), (symbol.GetProperty("name").GetString(), symbol.GetProperty("path").GetString(), symbol.GetProperty("line").GetInt32()));

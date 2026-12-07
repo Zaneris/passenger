@@ -1107,7 +1107,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
         string folder = McpNavigationTests.MauiPage("mcp-maui-unheard-");
         DeleteAtEnd(folder);
         (CallToolResult answer, string said) = DefinitionWhileTheBuildsOutputsAreUntold(folder, found: true);
-        Assert.True(answer.IsError == true && said.Contains(": Passenger waited ", StringComparison.Ordinal)
+        Assert.True(answer.IsError == true && said.StartsWith("Passenger waited ", StringComparison.Ordinal)
             && said.Contains(" for the C# language server to read MauiApp1.", StringComparison.Ordinal)
             && said.Contains(", which a design-time build wrote again, which has not come, so the answer would be of the code before it", StringComparison.Ordinal),
             $"definition of a MAUI page's InitializeComponent, asked while the server never read what the build after the restore wrote again, answered: {said}");
