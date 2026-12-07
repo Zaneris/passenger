@@ -4,294 +4,294 @@
     <body>
       <trans-unit id="DesignerMissing">
         <source>Windows Forms' designer is missing from Passenger's folder (winformsdesigner/)</source>
-        <target state="new">Windows Forms' designer is missing from Passenger's folder (winformsdesigner/)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Windows Forms’un tasarımcısı Passenger’ın klasöründe eksik (winformsdesigner/)</target>
         <note>A form's design where Passenger's copy lacks the designer.</note>
       </trans-unit>
       <trans-unit id="CouldNotStart">
         <source>The designer could not start: {why}</source>
-        <target state="new">The designer could not start: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Tasarımcı başlatılamadı: {why}</target>
         <note>A form's design whose designer could not start; {why} is the system's words or why not.</note>
       </trans-unit>
       <trans-unit id="StartingWithoutBuild">
         <source>Starting the designer without the project's build…</source>
-        <target state="new">Starting the designer without the project's build…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Tasarımcı projenin derlemesi olmadan başlatılıyor…</target>
         <note>A form's design while its designer starts with no build of the project.</note>
       </trans-unit>
       <trans-unit id="StartingOn">
         <source>Starting the designer on {assembly}…</source>
-        <target state="new">Starting the designer on {assembly}…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Tasarımcı {assembly} üzerinde başlatılıyor…</target>
         <note>A form's design while its designer starts on the project's build; {assembly} is its file.</note>
       </trans-unit>
       <trans-unit id="Starting">
         <source>Starting the designer…</source>
-        <target state="new">Starting the designer…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Tasarımcı başlatılıyor…</target>
         <note>A form's design while its designer starts.</note>
       </trans-unit>
       <trans-unit id="DesignerEnded">
         <source>The designer ended with {how}: {last}</source>
-        <target state="new">The designer ended with {how}: {last}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Tasarımcı {how} ile sona erdi: {last}</target>
         <note>A form's design whose designer ended; {how} is its exit code in words, {last} the last it said.</note>
       </trans-unit>
       <trans-unit id="CannotRead">
         <source>{designer} or {code} can no longer be read</source>
-        <target state="new">{designer} or {code} can no longer be read</target>
+        <target state="translated" state-qualifier="leveraged-mt">{designer} veya {code} artık okunamıyor</target>
         <note>A form's design whose files can no longer be read; both are file names.</note>
       </trans-unit>
       <trans-unit id="NoInitialize">
         <source>{designer} no longer gives {type} an InitializeComponent</source>
-        <target state="new">{designer} no longer gives {type} an InitializeComponent</target>
+        <target state="translated" state-qualifier="leveraged-mt">{designer} artık {type} türüne bir InitializeComponent vermiyor</target>
         <note>A form's design whose designer file has lost its InitializeComponent; {type} is the form's class.</note>
       </trans-unit>
       <trans-unit id="DesignSaysWhy">
         <source>No design is drawn: the design says why</source>
-        <target state="new">No design is drawn: the design says why</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hiçbir tasarım çizilmedi: nedenini tasarım söylüyor</target>
         <note>The Toolbox's and the Properties window's empty state while the form's design beside them draws nothing (its designer does not run here, or not yet), which says why in its own place.</note>
       </trans-unit>
       <trans-unit id="Rests">
         <source>The designer rests while the design is hidden</source>
-        <target state="new">The designer rests while the design is hidden</target>
+        <target state="translated" state-qualifier="leveraged-mt">Tasarım gizliyken tasarımcı dinleniyor</target>
         <note>A form's design while it is hidden.</note>
       </trans-unit>
       <trans-unit id="LiveNotDrawn">
         <source>Live. {count, plural, one {# statement} other {# statements}} not drawn</source>
-        <target state="new">Live. {count, plural, one {# statement} other {# statements}} not drawn</target>
+        <target state="translated" state-qualifier="leveraged-mt">Canlı. {count, plural, one {# deyim} other {# deyim}} çizilmedi</target>
         <note>A form's design while its designer draws it but for some of its statements.</note>
       </trans-unit>
       <trans-unit id="DidNotLoad">
         <source>The form did not load</source>
-        <target state="new">The form did not load</target>
+        <target state="translated" state-qualifier="leveraged-mt">Form yüklenmedi</target>
         <note>A form's design whose designer could not load it.</note>
       </trans-unit>
       <trans-unit id="AtLine">
         <source>Line {line}: {note}</source>
-        <target state="new">Line {line}: {note}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{line}. satır: {note}</target>
         <note>A statement of a form's code its designer did not draw, at its line; {note} is the designer's words.</note>
       </trans-unit>
       <trans-unit id="NotesMore">
         <source>{notes}
 {count, plural, other {… and # more}}</source>
-        <target state="new">{notes}
-{count, plural, other {… and # more}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{notes}
+{count, plural, other {… ve # tane daha}}</target>
         <note>Under a form's design: the first statements its designer did not draw, a line each, then how many more.</note>
       </trans-unit>
       <trans-unit id="DesignOf">
         <source>Design of {form}</source>
-        <target state="new">Design of {form}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{form} tasarımı</target>
         <note>What a screen reader is told of a form's design; {form} is the form's class.</note>
       </trans-unit>
       <trans-unit id="Design">
         <source>Design</source>
-        <target state="new">Design</target>
+        <target state="translated" state-qualifier="leveraged-mt">Tasarım</target>
         <note>The title over a form's design.</note>
       </trans-unit>
       <trans-unit id="TrayTip">
         <source>{field}: {type}</source>
-        <target state="new">{field}: {type}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{field}: {type}</target>
         <note>The tip of a component's button in a form's tray: its field and its type.</note>
       </trans-unit>
       <trans-unit id="InTray">
         <source>{field}, {type}, in the component tray</source>
-        <target state="new">{field}, {type}, in the component tray</target>
+        <target state="translated" state-qualifier="leveraged-mt">{field}, {type}, bileşen tepsisinde</target>
         <note>What a screen reader is told of a component in a form's tray: its field and its type.</note>
       </trans-unit>
       <trans-unit id="Properties">
         <source>Properties</source>
-        <target state="new">Properties</target>
+        <target state="translated" state-qualifier="leveraged-mt">Özellikler</target>
         <note>A form's Properties window's choice of the chosen component's properties.</note>
       </trans-unit>
       <trans-unit id="Events">
         <source>Events</source>
-        <target state="new">Events</target>
+        <target state="translated" state-qualifier="leveraged-mt">Olaylar</target>
         <note>A form's Properties window's choice of the chosen component's events.</note>
       </trans-unit>
       <trans-unit id="Reset">
         <source>Reset</source>
-        <target state="new">Reset</target>
+        <target state="translated" state-qualifier="leveraged-mt">Sıfırla</target>
         <note>A property's menu item setting it back to its default.</note>
       </trans-unit>
       <trans-unit id="CopyValue">
         <source>Copy Value</source>
-        <target state="new">Copy Value</target>
+        <target state="translated" state-qualifier="leveraged-mt">Değeri Kopyala</target>
         <note>A property's menu item copying its value.</note>
       </trans-unit>
       <trans-unit id="GoToHandler">
         <source>Go to Handler</source>
-        <target state="new">Go to Handler</target>
+        <target state="translated" state-qualifier="leveraged-mt">İşleyiciye Git</target>
         <note>An event's menu item going to its handler, made where it has none.</note>
       </trans-unit>
       <trans-unit id="RemoveHandler">
         <source>Remove Handler</source>
-        <target state="new">Remove Handler</target>
+        <target state="translated" state-qualifier="leveraged-mt">İşleyiciyi Kaldır</target>
         <note>An event's menu item taking its handler off.</note>
       </trans-unit>
       <trans-unit id="ReadingProperties">
         <source>Reading its properties…</source>
-        <target state="new">Reading its properties…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Özellikleri okunuyor…</target>
         <note>A form's Properties window while the designer reads the chosen component's.</note>
       </trans-unit>
       <trans-unit id="PickColour">
         <source>Pick a color: the form's code is written once one is chosen</source>
-        <target state="new">Pick a color: the form's code is written once one is chosen</target>
+        <target state="translated" state-qualifier="leveraged-mt">Bir renk seçin: biri seçildiğinde formun kodu yazılır</target>
         <note>The tip of a colour property's swatch.</note>
       </trans-unit>
       <trans-unit id="EditItems">
         <source>Edit Items…</source>
-        <target state="new">Edit Items…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Öğeleri Düzenle…</target>
         <note>A list property's button opening its items.</note>
       </trans-unit>
       <trans-unit id="AddItem">
         <source>Add an item</source>
-        <target state="new">Add an item</target>
+        <target state="translated" state-qualifier="leveraged-mt">Bir öğe ekle</target>
         <note>A collection property's drop-down adding an item.</note>
       </trans-unit>
       <trans-unit id="ChoosePicture">
         <source>Choose a Picture…</source>
-        <target state="new">Choose a Picture…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Bir Resim Seçin…</target>
         <note>An image property's button choosing a picture file.</note>
       </trans-unit>
       <trans-unit id="PictureTip">
         <source>A picture from a file, kept in the form's .resx</source>
-        <target state="new">A picture from a file, kept in the form's .resx</target>
+        <target state="translated" state-qualifier="leveraged-mt">Bir dosyadan, formun .resx dosyasında tutulan bir resim</target>
         <note>The tip of an image property's button.</note>
       </trans-unit>
       <trans-unit id="ItemsCaption">
         <source>{property}: a line an item</source>
-        <target state="new">{property}: a line an item</target>
+        <target state="translated" state-qualifier="leveraged-mt">{property}: her satıra bir öğe</target>
         <note>Over a list property's items box; {property} is the property's name.</note>
       </trans-unit>
       <trans-unit id="NothingFits">
         <source>No item fits the filter</source>
-        <target state="new">No item fits the filter</target>
+        <target state="translated" state-qualifier="leveraged-mt">Filtreye uyan öğe yok</target>
         <note>The Toolbox where its filter's words name none of the design's items.</note>
       </trans-unit>
       <trans-unit id="FilterToolbox">
         <source>Filter the Toolbox</source>
-        <target state="new">Filter the Toolbox</target>
+        <target state="translated" state-qualifier="leveraged-mt">Araç Kutusu’nu filtrele</target>
         <note>The Toolbox's search field.</note>
       </trans-unit>
       <trans-unit id="NothingNamedLike">
         <source>Nothing in the Toolbox is named like ''{filter}''</source>
-        <target state="new">Nothing in the Toolbox is named like ''{filter}''</target>
+        <target state="translated" state-qualifier="leveraged-mt">Araç Kutusu’nda hiçbir şey “{filter}” gibi adlandırılmamış</target>
         <note>The Toolbox where its filter matches nothing; {filter} is what was typed.</note>
       </trans-unit>
       <trans-unit id="ItemsName">
         <source>{property}, a line an item</source>
-        <target state="new">{property}, a line an item</target>
+        <target state="translated" state-qualifier="leveraged-mt">{property}, her satıra bir öğe</target>
         <note>What a screen reader is told of a list property's items box; {property} is the property's name.</note>
       </trans-unit>
       <trans-unit id="ChoosePictureFor">
         <source>Choose a Picture for {property}</source>
-        <target state="new">Choose a Picture for {property}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{property} İçin Bir Resim Seçin</target>
         <note>The title of the file picker choosing an image property's picture; {property} is the property's name.</note>
       </trans-unit>
       <trans-unit id="Pictures">
         <source>Pictures</source>
-        <target state="new">Pictures</target>
+        <target state="translated" state-qualifier="leveraged-mt">Resimler</target>
         <note>The file picker's kind of file for an image property: pictures.</note>
       </trans-unit>
       <trans-unit id="DeclaresNoMethod">
         <source>{file} declares no {method}</source>
-        <target state="new">{file} declares no {method}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} hiçbir {method} bildirmiyor</target>
         <note>Go to Handler where the form's code has no method of the handler's name.</note>
       </trans-unit>
       <trans-unit id="DeclaresNoField">
         <source>{file} declares no field {field}</source>
-        <target state="new">{file} declares no field {field}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} hiçbir {field} alanı bildirmiyor</target>
         <note>A component's rename where the designer file has no field of its name.</note>
       </trans-unit>
       <trans-unit id="TheForm">
         <source>the Form</source>
-        <target state="new">the Form</target>
+        <target state="translated" state-qualifier="leveraged-mt">Form</target>
         <note>The form itself as an edit of its design names it (Move button1 into the Form).</note>
       </trans-unit>
       <trans-unit id="EditAdd">
         <source>Add {type}</source>
-        <target state="new">Add {type}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{type} Ekle</target>
         <note>The Undo name of a component added to a form's design; {type} is its type's short name.</note>
       </trans-unit>
       <trans-unit id="EditMoveInto">
         <source>Move {components} into {container}</source>
-        <target state="new">Move {components} into {container}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{components} Öğelerini {container} İçine Taşı</target>
         <note>The Undo name of components moved into another container of a form's design.</note>
       </trans-unit>
       <trans-unit id="EditMove">
         <source>Move {components}</source>
-        <target state="new">Move {components}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{components} Taşı</target>
         <note>The Undo name of components moved on a form's design.</note>
       </trans-unit>
       <trans-unit id="EditResize">
         <source>Resize {components}</source>
-        <target state="new">Resize {components}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{components} Yeniden Boyutlandır</target>
         <note>The Undo name of components resized on a form's design.</note>
       </trans-unit>
       <trans-unit id="EditDelete">
         <source>Delete {components}</source>
-        <target state="new">Delete {components}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{components} Sil</target>
         <note>The Undo name of components deleted from a form's design.</note>
       </trans-unit>
       <trans-unit id="EditFront">
         <source>Bring {components} to Front</source>
-        <target state="new">Bring {components} to Front</target>
+        <target state="translated" state-qualifier="leveraged-mt">{components} Öne Getir</target>
         <note>The Undo name of components brought in front of the others on a form's design.</note>
       </trans-unit>
       <trans-unit id="EditBack">
         <source>Send {components} to Back</source>
-        <target state="new">Send {components} to Back</target>
+        <target state="translated" state-qualifier="leveraged-mt">{components} Arkaya Gönder</target>
         <note>The Undo name of components sent behind the others on a form's design.</note>
       </trans-unit>
       <trans-unit id="EditSet">
         <source>Set {components}'s {property}</source>
-        <target state="new">Set {components}'s {property}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{components} Öğesinin {property} Özelliğini Ayarla</target>
         <note>The Undo name of a property set on a form's design.</note>
       </trans-unit>
       <trans-unit id="EditReset">
         <source>Reset {components}'s {property}</source>
-        <target state="new">Reset {components}'s {property}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{components} Öğesinin {property} Özelliğini Sıfırla</target>
         <note>The Undo name of a property set back to its default on a form's design.</note>
       </trans-unit>
       <trans-unit id="EditHook">
         <source>Handle {components}'s {event}</source>
-        <target state="new">Handle {components}'s {event}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{components} Öğesinin {event} Olayını İşle</target>
         <note>The Undo name of a handler hooked to a component's event on a form's design.</note>
       </trans-unit>
       <trans-unit id="EditAddItem">
         <source>Add {type} to {components}'s {property}</source>
-        <target state="new">Add {type} to {components}'s {property}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{components} Öğesinin {property} Özelliğine {type} Ekle</target>
         <note>The Undo name of an item added to a component's collection on a form's design.</note>
       </trans-unit>
       <trans-unit id="EditUp">
         <source>Move {components} Up</source>
-        <target state="new">Move {components} Up</target>
+        <target state="translated" state-qualifier="leveraged-mt">{components} Yukarı Taşı</target>
         <note>The Undo name of a component moved up its container's order on a form's design.</note>
       </trans-unit>
       <trans-unit id="EditDown">
         <source>Move {components} Down</source>
-        <target state="new">Move {components} Down</target>
+        <target state="translated" state-qualifier="leveraged-mt">{components} Aşağı Taşı</target>
         <note>The Undo name of a component moved down its container's order on a form's design.</note>
       </trans-unit>
       <trans-unit id="EditUnhook">
         <source>Remove {components}'s {event} Handler</source>
-        <target state="new">Remove {components}'s {event} Handler</target>
+        <target state="translated" state-qualifier="leveraged-mt">{components} Öğesinin {event} İşleyicisini Kaldır</target>
         <note>The Undo name of a handler taken off a component's event on a form's design.</note>
       </trans-unit>
       <trans-unit id="EditDone">
         <source>{edit}: {component}</source>
-        <target state="new">{edit}: {component}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{edit}: {component}</target>
         <note>What a screen reader is told once an edit of a form's design is made: the edit, then the component chosen after it.</note>
       </trans-unit>
       <trans-unit id="FormItself">
         <source>The form</source>
-        <target state="new">The form</target>
+        <target state="translated" state-qualifier="leveraged-mt">Form</target>
         <note>The form itself as a screen reader is told of it, chosen on its design.</note>
       </trans-unit>
       <trans-unit id="ComponentAt">
         <source>{component}, {type}, at {x}, {y}, {width} by {height}</source>
-        <target state="new">{component}, {type}, at {x}, {y}, {width} by {height}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{component}, {type}, {x}, {y} konumunda, {width} × {height}</target>
         <note>A component chosen on a form's design as a screen reader is told of it: its field, its type and its box in units.</note>
       </trans-unit>
       <trans-unit id="ToolboxTip">
         <source>{name}: {description}</source>
-        <target state="new">{name}: {description}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: {description}</target>
         <note>A Toolbox item's tip: its name, then what its control says it is for ({description}, the control's own words).</note>
       </trans-unit>
     </body>
