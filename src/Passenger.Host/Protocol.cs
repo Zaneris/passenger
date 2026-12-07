@@ -427,9 +427,11 @@ public sealed record BuiltProject(string Path, RawJson Infos, IReadOnlyList<Stam
 
 /// <summary>An error or warning a design-time build logged, with the project file it was logged for, and whether it is one
 /// the project's last restore logged, which the build read again from its assets (<see cref="MSBuildNames.ResolvePackageAssets"/>):
-/// one a restore of the project as it stands may clear. Its code (NU1101, MSB4025) and its line and column in the project's
-/// own file, counted from 1, where MSBuild gave them; 0 for none.</summary>
-public sealed record BuildDiagnostic(bool Error, string Message, string Project, bool Restored = false, string? Code = null, int Line = 0, int Column = 0);
+/// one a restore of the project as it stands may clear. Its code (NU1101, MSB4025) and its line and column, counted from 1,
+/// where MSBuild gave them (0 for none), in the project's own file, or in <paramref name="File"/>, another its words name
+/// (a .feature a generator read, a referenced project's file), canonical.</summary>
+public sealed record BuildDiagnostic(bool Error, string Message, string Project, bool Restored = false, string? Code = null, int Line = 0, int Column = 0,
+    string? File = null);
 
 /// <summary>What a hold is asked with: nothing.</summary>
 public sealed record HoldParams;

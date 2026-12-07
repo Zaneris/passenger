@@ -35,11 +35,15 @@ public sealed record ProjectLoadProblem(string Project, ProblemSeverity Severity
     /// <summary>The code MSBuild or NuGet gives it (NU1101, MSB4025), else null.</summary>
     public string? Code { get; init; }
 
-    /// <summary>Where MSBuild placed it in the file of the project it is listed under, its line and column counted from 1;
-    /// 0 where it named none.</summary>
+    /// <summary>Where MSBuild placed it in the file of the project it is listed under, or in <see cref="File"/>, its line and
+    /// column counted from 1; 0 where it named none.</summary>
     public int Line { get; init; }
 
     public int Column { get; init; }
+
+    /// <summary>Another file its words name, where MSBuild placed it (a .feature a generator read, a referenced project's
+    /// file), canonical; null where it is in the project's own file.</summary>
+    public string? File { get; init; }
 
     /// <summary>What MSBuild or NuGet said of it, in their words, without Passenger's own about it ("Last restore failed: "),
     /// a line apiece for each error a restore said with the same code: by which one restore's failure said twice is listed once.</summary>
@@ -126,20 +130,20 @@ internal sealed partial record LoadReport(LoadReportKind Kind, ProjectLoadProble
             }
             message = Spaces().Replace(message, " ");
             bool lastRestore = message.StartsWith(ProjectDiagnostic.LastRestoreFailed, StringComparison.Ordinal);
-            (string? code, int line, int column, string said) = ProjectDiagnostic.Read(lastRestore ? message[ProjectDiagnostic.LastRestoreFailed.Length..] : message);
+            (string? code, int line, int column, string? file, string said) = ProjectDiagnostic.Read(lastRestore ? message[ProjectDiagnostic.LastRestoreFailed.Length..] : message);
             if (lastRestore)
             {
                 // An error of the project's last restore, which the server was given as a warning so it loads and restores it.
                 Words failed = AssistWords.LastRestoreFailed(Words.Verbatim(said));
                 return new LoadReport(LoadReportKind.Problem, new ProjectLoadProblem(PathNames.Canonical(given), ProblemSeverity.Error, failed.English)
                 {
-                    Restoring = true, Worded = failed, Code = code, Line = line, Column = column, Told = said,
+                    Restoring = true, Worded = failed, Code = code, Line = line, Column = column, File = file, Told = said,
                 }, null);
             }
             ProblemSeverity severity = problem.Groups["kind"].Value == "Error" ? ProblemSeverity.Error : ProblemSeverity.Warning;
             return new LoadReport(LoadReportKind.Problem, new ProjectLoadProblem(PathNames.Canonical(given), severity, said)
             {
-                Code = code, Line = line, Column = column, Told = said,
+                Code = code, Line = line, Column = column, File = file, Told = said,
             }, null);
         }
         if (LoadedLine().Match(logged) is { Success: true } loaded)

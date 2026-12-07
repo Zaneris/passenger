@@ -1277,13 +1277,17 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
 
     /// <summary>A C# file of a project whose load failed, of which the language server took in nothing, has the File tab
     /// and the status bar say that nothing checked it, naming the project and the tab listing its load's problem, where
-    /// they would say the file has none; once the project is put right and loads, the file's problems are listed and
-    /// counted as they are found (#2776, #2789).</summary>
+    /// they would say the file has none, that problem going to the file of the project's own it names; once the project is
+    /// put right and loads, the file's problems are listed and counted as they are found (#2776, #2789).</summary>
     private void The_file_tab_says_nothing_checked_a_file_of_a_project_that_failed_to_load_and_lists_it_once_the_project_loads()
     {
         string folder = PathNames.Canonical(TestFolders.Create("unloaded-"));
         string loads = TestProjects.Console();
-        string refuses = loads.With("  <Target Name=\"Refuse\" BeforeTargets=\"CoreCompile\">\n    <Error Text=\"Demo refuses to compile\" />\n  </Target>\n");
+        // Refused at a file of its own other than its project file, as a generator reading a .feature refuses one.
+        string refuses = loads.With("  <UsingTask TaskName=\"Refuse\" TaskFactory=\"RoslynCodeTaskFactory\" AssemblyFile=\"$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll\">\n"
+            + "    <Task>\n      <Code Type=\"Fragment\" Language=\"cs\">Log.LogError(null, \"PLN1\", null, \"Notes/Plan.txt\", 2, 5, 0, 0, \"Demo refuses to compile\");</Code>\n    </Task>\n  </UsingTask>\n"
+            + "  <Target Name=\"Refusing\" BeforeTargets=\"CoreCompile\">\n    <Refuse />\n  </Target>\n");
+        string plan = PathNames.Canonical(TestFolders.Write(folder, "Notes/Plan.txt", "Plan\nthe second step\n"));
         string demo = TestFolders.Write(folder, "Demo.csproj", refuses);
         TestFolders.Write(folder, "Program.cs", "class Program\n{\n    static void Main()\n    {\n        int unused;\n    }\n\n    int Twice(int value) => value * 2;\n}\n");
         Restore.Run(folder);
@@ -1297,8 +1301,17 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         Ui.WaitFor(() => EmptySaid(window) == notChecked && problems.FileProblems.Any(p => p.Code == "CA1822")
             && problems.ToolsetProblems.Any(p => p.Project == "Demo" && p.Message.Contains("Demo refuses to compile", StringComparison.Ordinal)),
             () => $"the File tab to say nothing checked Program.cs, whose project failed to load, where it says \"{EmptySaid(window)}\" of [{string.Join(" | ", problems.FileProblems.Select(p => p.Code))}] (Toolset lists [{string.Join(" | ", problems.ToolsetProblems.Select(p => p.Message))}])");
-        // The status bar says it too, in its tick's place (#2789).
+        // The status bar says it too, in its tick's place, and Toolset's row goes to the file its error names (#2789).
         Assert.True(window.FileUncheckedShown == notChecked, $"The status bar's mark of Program.cs says \"{window.FileUncheckedShown}\" with {window.FileProblemsShown}, not that nothing checked it");
+        problems.Shown = ProblemsTab.Toolset;
+        Problem refused = problems.ToolsetProblems.First(p => p.Project == "Demo");
+        Assert.True(refused.Path == plan && refused.Position == new TextPosition(1, 4) && problems.Rows.First(r => r.Problem == refused).Detail == "Plan.txt:2:5",
+            $"Demo's Toolset row goes to {refused.Where}, not Notes/Plan.txt at 2:5, where its error is");
+        Choose(window, problems, plan);
+        Ui.WaitFor(() => window.EditorArea.Active?.Path == plan && window.EditorArea.CodeEditor.CaretPosition == new TextPosition(1, 4),
+            () => $"Go to Source on Demo's Toolset row to open Notes/Plan.txt at 2:5, not {window.EditorArea.Active?.Name} at {window.EditorArea.CodeEditor.CaretPosition}");
+        window.OpenFile("Program.cs");
+        problems.Shown = ProblemsTab.File;
 
         File.WriteAllText(demo, loads);
         Ui.WaitFor(() => problems.FileProblems.Any(p => p.Code == "CS0168") && EmptySaid(window) is null,

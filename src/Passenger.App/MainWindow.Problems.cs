@@ -66,14 +66,15 @@ public partial class MainWindow
     /// <summary>Whether the status bar says an error, a warning or neither, as its icon shows it.</summary>
     public ProblemSeverity? StatusSeverity => status.Severity;
 
-    /// <summary>Problems' Toolset, Environment: each project's load warnings and errors, under the project, its file the
-    /// place to go to and the advisory or page its message names the link; and what a project's build lacks to reach its Godot
-    /// folder, which nothing else says.</summary>
+    /// <summary>Problems' Toolset, Environment: each project's load warnings and errors, under the project, the file its
+    /// words name (else its project file) the place to go to and the advisory or page its message names the link; and what a
+    /// project's build lacks to reach its Godot folder, which nothing else says.</summary>
     private void ShowProjectProblems()
     {
         ShowUncheckedProblems();
         // Each where MSBuild placed it in its project's file, with its code, as every tab lays a row out.
-        Bottom.Problems.ShowToolset([.. (session.CSharp?.ProjectProblems ?? []).Select(p => new Problem(p.Severity, p.Message, p.Code, p.Listed,
+        Bottom.Problems.ShowToolset([.. (session.CSharp?.ProjectProblems ?? []).Select(p => new Problem(p.Severity, p.Message, p.Code,
+            p.File is { } named && FoundPaths.Askable(named) ? named : p.Listed,
             new TextPosition(Math.Max(p.Line - 1, 0), Math.Max(p.Column - 1, 0)), Path.GetFileNameWithoutExtension(p.Listed))
             {
                 Link = Problem.LinkIn(p.Message), Worded = p.Worded, Unplaced = p.Line <= 0,

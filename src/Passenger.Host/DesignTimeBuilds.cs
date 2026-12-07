@@ -640,8 +640,9 @@ internal static class DesignTimeBuilds
         /// <summary>A message about a file of the project's own other than its project file (a .feature a generator read)
         /// begun with that file from the project's folder and its place, as MSBuild writes one: "Features/A.feature(2,1): ";
         /// one logged in another project's build begun with that project's file, or its own file named, from the built
-        /// project's folder ("../Helper/Helper.csproj: ").</summary>
-        private static string Placed(string? message, string? file, int line, int column, string? logger, string built)
+        /// project's folder ("../Helper/Helper.csproj: "); and the file it names, canonical, with the place in it (none for
+        /// a project's file it names alone), or none where it names no file but the built project's.</summary>
+        private static (string Message, (string Path, int Line, int Column)? File) Placed(string? message, string? file, int line, int column, string? logger, string built)
         {
             string folder = Path.GetDirectoryName(built)!;
             string place = line <= 0 ? string.Empty : column <= 0 ? $"({line})" : $"({line},{column})";
@@ -649,19 +650,19 @@ internal static class DesignTimeBuilds
             {
                 string? named = string.IsNullOrEmpty(file) ? null : Path.GetFullPath(file, other);
                 return named is not null && !PathNames.Same(named, logger) && PathNames.IsUnder(named, other)
-                    ? $"{PathNames.Route(named, folder)}{place}: {message}"
-                    : $"{PathNames.Route(logger, folder)}: {message}";
+                    ? ($"{PathNames.Route(named, folder)}{place}: {message}", (PathNames.Canonical(named), line, column))
+                    : ($"{PathNames.Route(logger, folder)}: {message}", (PathNames.Canonical(logger), 0, 0));
             }
             if (string.IsNullOrEmpty(file))
             {
-                return message ?? string.Empty;
+                return (message ?? string.Empty, null);
             }
             string full = Path.GetFullPath(file, folder);
             if (PathNames.Same(full, built) || !PathNames.IsUnder(full, folder))
             {
-                return message ?? string.Empty;
+                return (message ?? string.Empty, null);
             }
-            return $"{PathNames.Shown(full, folder)}{place}: {message}";
+            return ($"{PathNames.Shown(full, folder)}{place}: {message}", (PathNames.Canonical(full), line, column));
         }
 
         private void Add(int? submission, bool error, Logged logged)
@@ -671,8 +672,10 @@ internal static class DesignTimeBuilds
                 // A place in the built project's own file is kept apart from the words, which name only another's.
                 bool own = !string.IsNullOrEmpty(logged.File) && (string.IsNullOrEmpty(logged.Logger) || PathNames.Same(logged.Logger, built.Project))
                     && PathNames.Same(Path.GetFullPath(logged.File, Path.GetDirectoryName(built.Project)!), built.Project);
-                BuildDiagnostic diagnostic = new(error, Placed(logged.Message, logged.File, logged.Line, logged.Column, logged.Logger, built.Project), built.Project, logged.Restored,
-                    string.IsNullOrEmpty(logged.Code) ? null : logged.Code, own ? Math.Max(logged.Line, 0) : 0, own ? Math.Max(logged.Column, 0) : 0);
+                (string said, (string Path, int Line, int Column)? other) = Placed(logged.Message, logged.File, logged.Line, logged.Column, logged.Logger, built.Project);
+                (int line, int column) = own ? (logged.Line, logged.Column) : other is { } named ? (named.Line, named.Column) : (0, 0);
+                BuildDiagnostic diagnostic = new(error, said, built.Project, logged.Restored, string.IsNullOrEmpty(logged.Code) ? null : logged.Code,
+                    Math.Max(line, 0), Math.Max(column, 0), other?.Path);
                 lock (built.Logged)
                 {
                     built.Logged.Add(diagnostic);
