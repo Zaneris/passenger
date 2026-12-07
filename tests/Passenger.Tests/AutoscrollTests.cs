@@ -128,8 +128,11 @@ public sealed class AutoscrollTests : IDisposable
     {
         Place(editor, 0, 2);
         int heard = 0;
+        int tapped = 0;
         EventHandler<PointerReleasedEventArgs> released = (_, _) => heard++;
+        EventHandler<TappedEventArgs> tap = (_, _) => tapped++;
         editor.AddHandler(InputElement.PointerReleasedEvent, released);
+        editor.AddHandler(InputElement.TappedEvent, tap, handledEventsToo: true);
         try
         {
             EndsBy(window, editor, "a click", () => Ui.Click(editor, new Point(editor.Bounds.Width / 3, editor.Bounds.Height / 3)));
@@ -137,9 +140,11 @@ public sealed class AutoscrollTests : IDisposable
         finally
         {
             editor.RemoveHandler(InputElement.PointerReleasedEvent, released);
+            editor.RemoveHandler(InputElement.TappedEvent, tap);
         }
         Assert.True(Selected(editor) == "0:2", $"The click that ended autoscroll moved the caret to {Selected(editor)}, where autoscroll takes it");
         Assert.True(heard == 0, "The release of the click that ended autoscroll reached the editor, where autoscroll takes it with its press");
+        Assert.True(tapped == 0, "The click that ended autoscroll tapped the editor under it, where autoscroll takes it: a list that acts on a tap (the Structure window's, going to its chosen member) would act on the click that only ended autoscroll");
     }
 
     private static void HeldAndDragged(MainWindow window, CodeEditor editor)

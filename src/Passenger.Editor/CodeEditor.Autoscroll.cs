@@ -118,7 +118,7 @@ public sealed partial class CodeEditor
     }
 
     /// <summary>A press ending it, taken with its release, so nothing under the pointer acts on either (a menu on a right
-    /// button's release).</summary>
+    /// button's release), nor on the tap they make, which the window holds.</summary>
     private void AutoscrollPressed(object? sender, PointerPressedEventArgs e)
     {
         e.Handled = true;
@@ -127,6 +127,8 @@ public sealed partial class CodeEditor
             return;
         }
         EndAutoscroll();
+        // Taps follow the pointer's capture, whatever handled the press and release.
+        e.Pointer.Capture(on.Top);
         endingPress = (on.Top, MouseShortcut.Of(e).Button);
         on.Top.AddHandler(PointerReleasedEvent, EndingPressReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
     }
