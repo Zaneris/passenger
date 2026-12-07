@@ -220,7 +220,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     /// <summary>A widget's menu opens beside the widget that opened it and never over it, wherever the widget stands, by
     /// the window's edges too, where the menu opens the other way: every tool window's Options, and the toolbar's and the
     /// status bar's widgets. Nor does a tip by the window's foot cover what it names, so a click on a widget as its tip
-    /// shows reaches it: what the status bar holds opens its tip above the bar, a stripe's buttons beside the stripe.</summary>
+    /// shows reaches it: what the status bar holds opens its tip above the bar, a stripe's buttons beside the stripe, and
+    /// any other at the pointer above what it names where no room is left below (a bottom tool window's foot).</summary>
     [AvaloniaFact]
     public void A_widgets_menu_or_tip_never_covers_the_widget()
     {
@@ -284,6 +285,28 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                     covered.Add($"{what}'s tip at {drawn} over it at {at}");
                 }
             }
+
+            // A tip at the pointer by a bottom tool window's foot, as More's in a short Debug window, opens above it (#2803).
+            dock.Apply(dock.Capture() with { BottomHeight = 140 });
+            dock.Show(ToolWindowIds.Debug);
+            Ui.Settle();
+            Button more = dock[ToolWindowIds.Debug].Content.GetVisualDescendants().OfType<Passenger.App.ToolWindows.ToolColumn>().First().More;
+            Ui.WaitFor(() => more.IsEffectivelyVisible && Placed(window, more) is { Height: > 0 } shown && new Rect(window.Bounds.Size).Contains(shown),
+                () => $"the Debug window's toolbar to put its last buttons behind More in a short bottom area, More at {Placed(window, more)}");
+            Ui.Hover(more);
+            Ui.WaitFor(() => ToolTip.GetIsOpen(more) && TipOf(more) is { Bounds.Height: > 0 }, "the tip of More at the foot of the Debug window's toolbar");
+            Rect tip = Placed(window, TipOf(more)!);
+            Rect under = Placed(window, more);
+            if (tip.Bottom > under.Top + 0.5)
+            {
+                covered.Add($"The tip of More at the foot of the Debug window's toolbar at {tip}, where it stands above More at {under}");
+            }
+            bool reached = false;
+            more.Click += (_, _) => reached = true;
+            Ui.Click(more);
+            Assert.True(reached, "A click on More at the foot of the Debug window's toolbar, as its tip showed, did not reach it");
+            window.GetVisualDescendants().OfType<ContextMenu>().FirstOrDefault(menu => menu.IsOpen)?.Close();
+            Ui.Settle();
             Assert.True(covered.Count == 0, $"A tip covers what it names, so a click meant for it as the tip shows lands on the tip: {string.Join("; ", covered)}");
         }
         finally
