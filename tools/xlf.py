@@ -35,11 +35,12 @@ KEPT = ["Passenger", ".NET", "C#", "F#", "NuGet", "MSBuild", "Roslyn", "Git", "G
         "Chrome", "Chromium", "MCP", "SDK", "Dockerfile", "dotnet", "Mac Catalyst", "Windows Forms", "Open VSX"]
 # The owner's names: DB Deck in each language, and words step back debugging is never called.
 DB_DECK = {"de": "DB-Deck", "fr": "Pont BDD", "es": "Cubierta BD", "it": "Ponte DB", "pt": "Convés BD",
-           "zh-Hans": "数据库甲板", "hi": "DB डेक", "pa": "DB ਡੈੱਕ", "ja": "DB デッキ"}
+           "zh-Hans": "数据库甲板", "hi": "DB डेक", "pa": "DB ਡੈੱਕ", "ja": "DB デッキ", "tr": "DB Güvertesi"}
 NEVER = {"de": ["verlaufsbezogenes Debuggen", "Verlaufsdebugging", "historisches Debugging"], "fr": ["débogage historique"],
          "es": ["depuración histórica", "depuración del historial"], "it": ["debug cronologico", "debug storico"],
          "pt": ["depuração histórica", "depuração de histórico"], "zh-Hans": ["历史调试", "历史记录调试"],
-         "hi": ["ऐतिहासिक डीबगिंग"], "pa": ["ਇਤਿਹਾਸਕ ਡੀਬੱਗਿੰਗ"], "ja": ["履歴デバッグ", "ヒストリカル デバッグ"]}
+         "hi": ["ऐतिहासिक डीबगिंग"], "pa": ["ਇਤਿਹਾਸਕ ਡੀਬੱਗਿੰਗ"], "ja": ["履歴デバッグ", "ヒストリカル デバッグ"],
+         "tr": ["geçmiş hata ayıklama", "geçmişe dönük hata ayıklama", "tarihsel hata ayıklama"]}
 CJK = re.compile(r"[㐀-鿿豈-﫿]")
 # Japanese words: kana (the long vowel mark among them) and the Han characters CJK reads.
 JAPANESE = re.compile(r"[\u3041-\u309f\u30a0-\u30ff㐀-鿿豈-﫿]")
@@ -364,6 +365,10 @@ def problems(lang, resx_name, key, source, target, note=""):
         found.append(("note", "reads as its English: right for a name, else translate it"))
     if lang == "de" and re.search(r"\b(?:Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres|Ihnen)\b", text_of(translated.parts)):
         found.append(("warn", "a capital Sie or Ihr reads as the formal you, where German says du: name what it stands for, or rephrase so it is lower case"))
+    if lang == "tr" and re.search(r"(?:\}|#)['’][a-zçğıöşü]", target):
+        found.append(("warn", "a Turkish ending joins an argument or a count, whose last sound Passenger cannot see: let a noun after it take the ending"))
+    if lang == "tr" and re.search(r"[A-Za-zÇĞİÖŞÜçğıöşü]'[a-zçğıöşü]", text_of(translated.parts)):
+        found.append(("note", "Turkish writes the typographic apostrophe ’ before an ending (Passenger’ın), as the glossary says"))
     if lang == "fr" and re.search(r"( |[^\s\u00a0\u202f\d/])[:;?!](\s|$)", text_of(translated.parts)):
         found.append(("note", "French puts a no-break space (U+00A0) before : ; ? and !"))
     if lang in WIDE:
