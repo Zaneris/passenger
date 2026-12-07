@@ -1284,7 +1284,7 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         string loads = TestProjects.Console();
         string refuses = loads.With("  <Target Name=\"Refuse\" BeforeTargets=\"CoreCompile\">\n    <Error Text=\"Demo refuses to compile\" />\n  </Target>\n");
         string demo = TestFolders.Write(folder, "Demo.csproj", refuses);
-        TestFolders.Write(folder, "Program.cs", "class Program\n{\n    static void Main()\n    {\n        int unused;\n    }\n}\n");
+        TestFolders.Write(folder, "Program.cs", "class Program\n{\n    static void Main()\n    {\n        int unused;\n    }\n\n    int Twice(int value) => value * 2;\n}\n");
         Restore.Run(folder);
         MainWindow window = Ui.OpenFolder(folder);
         window.OpenFile("Program.cs");
@@ -1292,8 +1292,10 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         ProblemsModel problems = window.BottomPanel.Problems;
         problems.Shown = ProblemsTab.File;
         string notChecked = ToolWindowWords.FileProjectNotLoaded("Demo", ProblemsModel.TitleOf(ProblemsTab.Toolset)).Shown;
-        Ui.WaitFor(() => EmptySaid(window) == notChecked && problems.ToolsetProblems.Any(p => p.Project == "Demo" && p.Message.Contains("Demo refuses to compile", StringComparison.Ordinal)),
-            () => $"the File tab to say nothing checked Program.cs, whose project failed to load, where it says \"{EmptySaid(window)}\" (Toolset lists [{string.Join(" | ", problems.ToolsetProblems.Select(p => p.Message))}])");
+        // Said over the filter hiding the message the server's syntax alone finds, as of a file in no project.
+        Ui.WaitFor(() => EmptySaid(window) == notChecked && problems.FileProblems.Any(p => p.Code == "CA1822")
+            && problems.ToolsetProblems.Any(p => p.Project == "Demo" && p.Message.Contains("Demo refuses to compile", StringComparison.Ordinal)),
+            () => $"the File tab to say nothing checked Program.cs, whose project failed to load, where it says \"{EmptySaid(window)}\" of [{string.Join(" | ", problems.FileProblems.Select(p => p.Code))}] (Toolset lists [{string.Join(" | ", problems.ToolsetProblems.Select(p => p.Message))}])");
 
         File.WriteAllText(demo, loads);
         Ui.WaitFor(() => problems.FileProblems.Any(p => p.Code == "CS0168") && EmptySaid(window) is null,

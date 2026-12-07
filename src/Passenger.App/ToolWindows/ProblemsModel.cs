@@ -969,7 +969,8 @@ public sealed class ProblemsModel
                 EmptyText = ToolWindowWords.NoBuildProblems;
                 break;
         }
-        if (!Filter.IsNone && ProblemsOf(Shown).Any())
+        // Why nothing checked what the tab would list is said over a filter hiding what something else found (a file's syntax).
+        if (!Filter.IsNone && ProblemsOf(Shown).Any() && (Shown switch { ProblemsTab.File => fileUnchecked, ProblemsTab.Toolset => toolsetUnchecked, _ => null }) is null)
         {
             EmptyText = ToolWindowWords.NoProblemsMatch;
         }
