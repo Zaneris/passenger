@@ -9,11 +9,8 @@ namespace Passenger.App;
 /// the process starts with its input left as it was (vstest.console and the test hosts it starts) would read in its place.
 /// So what was given is read through a descriptor (on Windows a handle) of the process's own, which nothing started
 /// inherits, and the standard input becomes the null device, whose end a program started reads at once.</summary>
-internal static partial class StandardInput
+internal static class StandardInput
 {
-    /// <summary>DUPLICATE_SAME_ACCESS.</summary>
-    private const uint SameAccess = 2;
-
     /// <summary>On Windows, the null device made the standard input, held as long as the process runs.</summary>
     private static SafeFileHandle? nothing;
 
@@ -51,7 +48,7 @@ internal static partial class StandardInput
         {
             // The handle given stays open, but no program started inherits it.
             Kernel32.SetHandleInformation(handle, Kernel32.Inherited, 0);
-            if (DuplicateHandle(GetCurrentProcess(), handle, GetCurrentProcess(), out nint copy, 0, false, SameAccess))
+            if (Kernel32.Duplicate(handle, inherited: false) is { } copy)
             {
                 given = new SafeFileHandle(copy, ownsHandle: true);
             }
@@ -66,12 +63,4 @@ internal static partial class StandardInput
 
     private static void Unmade() =>
         IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"The standard input could not be made the null device (error {Marshal.GetLastPInvokeError()}): a program started may read what was given there"));
-
-    [LibraryImport("kernel32.dll")]
-    private static partial nint GetCurrentProcess();
-
-    [LibraryImport("kernel32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool DuplicateHandle(nint sourceProcess, nint source, nint targetProcess, out nint target, uint access,
-        [MarshalAs(UnmanagedType.Bool)] bool inherit, uint options);
 }

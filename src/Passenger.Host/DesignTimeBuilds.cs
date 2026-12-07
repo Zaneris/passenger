@@ -82,6 +82,7 @@ internal static class DesignTimeBuilds
             EvaluationContext context = EvaluationContext.Create(EvaluationContext.SharingPolicy.Shared);
             HashSet<(int Id, long Began)> before = SessionProcesses.Running();
             BuildManager.DefaultBuildManager.BeginBuild(parameters);
+            HostLog.Building(diagnostics.Writing);
             try
             {
                 using CancellationTokenRegistration stopping = cancel.Register(BuildManager.DefaultBuildManager.CancelAllSubmissions);
@@ -90,6 +91,7 @@ internal static class DesignTimeBuilds
             }
             finally
             {
+                HostLog.Building(null);
                 BuildManager.DefaultBuildManager.EndBuild();
                 // A referenced project's output or a file changed before the next request: nothing of this one is reused.
                 BuildManager.DefaultBuildManager.ResetCaches();
@@ -436,13 +438,18 @@ internal static class DesignTimeBuilds
         private readonly Dictionary<(int Node, int Project), (List<Logged> Errors, List<int> Takers)> builds = [];
 
         /// <summary>The name of each target running and the place of each task running, by its build's node, project context
-        /// and target (and task) id, which name a task that fails.</summary>
+        /// and target (and task) id, which name a task that fails; with each task's submission and its place in the order the
+        /// tasks began, which say whose task writes to the host's console (<see cref="Writing"/>).</summary>
         private readonly Dictionary<(int Node, int Project, int Target), string> targets = [];
-        private readonly Dictionary<(int Node, int Project, int Target, int Task), (string? File, int Line, int Column)> tasks = [];
+        private readonly Dictionary<(int Node, int Project, int Target, int Task), (string? File, int Line, int Column, int Submission, long Began)> tasks = [];
+        private long began;
 
         /// <summary>Where each submission's build first ended without an error of its own: a task that failed saying nothing,
         /// or the compiler's target skipped.</summary>
         private readonly ConcurrentDictionary<int, string> ended = new();
+
+        /// <summary>MSBuild's node in the host's own process, where a task's writes to the console are the host's.</summary>
+        private const int OwnNode = 1;
 
         public LoggerVerbosity Verbosity { get; set; } = LoggerVerbosity.Quiet;
 
@@ -510,7 +517,7 @@ internal static class DesignTimeBuilds
                 {
                     lock (targets)
                     {
-                        tasks[(at.NodeId, at.ProjectContextId, at.TargetId, at.TaskId)] = (e.TaskFile, e.LineNumber, e.ColumnNumber);
+                        tasks[(at.NodeId, at.ProjectContextId, at.TargetId, at.TaskId)] = (e.TaskFile, e.LineNumber, e.ColumnNumber, at.SubmissionId, ++began);
                     }
                 }
             };
@@ -521,7 +528,7 @@ internal static class DesignTimeBuilds
                     return;
                 }
                 string? target;
-                (string? File, int Line, int Column) place;
+                (string? File, int Line, int Column, int, long) place;
                 lock (targets)
                 {
                     tasks.Remove((at.NodeId, at.ProjectContextId, at.TargetId, at.TaskId), out place);
@@ -529,9 +536,32 @@ internal static class DesignTimeBuilds
                 }
                 if (!e.Succeeded)
                 {
-                    End(at.SubmissionId, $"the task {e.TaskName} of the target {target ?? "?"} failed{Where(at.SubmissionId, place)} without logging an error");
+                    End(at.SubmissionId, $"the task {e.TaskName} of the target {target ?? "?"} failed{Where(at.SubmissionId, (place.File, place.Line, place.Column))} without logging an error");
                 }
             };
+        }
+
+        /// <summary>The project whose build runs in the host now: the one build of the session, else, as far as the log has
+        /// said, the one of the last task begun on MSBuild's node in the host and not ended, the others waiting on builds it
+        /// runs (an MSBuild task's) or yielded; null where none runs.</summary>
+        public string? Writing()
+        {
+            int submission = (int[])[.. bySubmission.Keys] is [int only] ? only : -1;
+            if (submission < 0)
+            {
+                lock (targets)
+                {
+                    long last = 0;
+                    foreach (((int Node, int, int, int) at, (string?, int, int, int Submission, long Began) task) in tasks)
+                    {
+                        if (at.Node == OwnNode && task.Began > last)
+                        {
+                            (last, submission) = (task.Began, task.Submission);
+                        }
+                    }
+                }
+            }
+            return bySubmission.TryGetValue(submission, out (string Project, List<BuildDiagnostic>) built) ? built.Project : null;
         }
 
         /// <summary>Where a submission's build ended, its first end kept: a failing task's callers fail after it.</summary>

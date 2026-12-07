@@ -17,7 +17,7 @@ public sealed class Server(Replies replies, HostReady ready)
     {
         replies.Result(0, ready);
         List<Task> running = [];
-        while (JsonLines.Read(input, HostJson.Request, static (_, error) => Console.Error.WriteLine($"Passenger.Host: a request that does not read: {error.Message}"))
+        while (JsonLines.Read(input, HostJson.Request, static (_, error) => HostLog.Write($"Passenger.Host: a request that does not read: {error.Message}"))
             is { } request)
         {
             running.RemoveAll(t => t.IsCompleted);
@@ -54,8 +54,8 @@ public sealed class Server(Replies replies, HostReady ready)
         }
         catch (Exception error)
         {
-            // Whole on the host's error stream, which Passenger logs; its message is the answer.
-            Console.Error.WriteLine($"Passenger.Host: {request.Method} failed: {error}");
+            // Whole in the host's log, which Passenger logs; its message is the answer.
+            HostLog.Write($"Passenger.Host: {request.Method} failed: {error}");
             replies.Error(request.Id, error.Message);
         }
         finally
