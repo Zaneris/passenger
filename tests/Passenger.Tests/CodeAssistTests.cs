@@ -4128,8 +4128,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
     /// <summary>Call Hierarchy at a use of a method declared in another file shows it and its callers as at its declaration,
     /// and at a record's positional property, from a use in another file or at its declaration, shows the property with the
-    /// members that read or set it, each at its first use, as for any property; what the property calls is nothing, as an
-    /// auto-property's.</summary>
+    /// members that read or set it, as for any property, by file then line on every ask; what the property calls is nothing,
+    /// as an auto-property's.</summary>
     private void Call_hierarchy_at_a_use_in_another_file_and_at_a_records_positional_property_shows_its_callers()
     {
         MainWindow window = project.Open("Program.cs");
@@ -4144,8 +4144,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             Ui.PlaceAfter(window.EditorArea.CodeEditor, at);
             Assert.Null(Ui.Await(window.ShowCallHierarchyAsync(), $"the call hierarchy after {at}"));
             Assert.Equal("Calls of Release.Version", window.Hierarchy.Title);
-            Assert.Equal(["Release.Version Releases.cs:1", "  ReleaseReaders.Of(Release) ReleaseReaders.cs:3", "  ReleaseReaders.Next(Release) ReleaseReaders.cs:5"], Listed());
+            // Each ask lists its callers by file, then line (#2800).
+            Assert.Equal(["Release.Version Releases.cs:1", "  ReleaseReaders.Of(Release) ReleaseReaders.cs:3", "  ReleaseReaders.Next(Release) ReleaseReaders.cs:5",
+                "  Release.Headline Releases.cs:4", "  Release.Headline Releases.cs:5"], Listed());
         }
+
         Task callees = window.Hierarchy.ChooseAsync(first: false);
         Ui.WaitFor(() => callees.IsCompleted, "what Release.Version calls");
         Assert.Equal(["Release.Version Releases.cs:1"], Listed());
@@ -4955,7 +4958,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 + "    public static int Sum(Pair pair) => pair.Left + new Counter(pair.Right).Start;\n}\n");
             File.WriteAllText(PathOf("Greeters.cs"), "class Greeter(string name, int times)\n{\n    public string Name => name;\n\n    public int Times => times;\n\n"
                 + "    public static Greeter Of(string name)\n    {\n        Greeter made = new(name, 2);\n        return made;\n    }\n}\n");
-            File.WriteAllText(PathOf("Releases.cs"), "record Release(string Version, int Downloads);\n");
+            File.WriteAllText(PathOf("Releases.cs"), "record Release(string Version, int Downloads)\n{\n    public string Headline =>\n        Version\n        + \" \" + Version;\n}\n");
             File.WriteAllText(PathOf("Queried.cs"), "using System.Linq;\n\nnamespace Queries\n{\n    public static class QueryFirsts\n    {\n"
                 + "        public static T FirstOrDefaultAsync<T>(this IQueryable<T> source) => source.FirstOrDefault();\n    }\n}\n\n"
                 + "static class Queried\n{\n    public static int First(IQueryable<int> numbers) => numbers.Where(n => n > 1).FirstOrDefault();\n}\n");

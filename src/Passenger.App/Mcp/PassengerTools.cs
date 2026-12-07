@@ -890,10 +890,13 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             "supertypes" => [.. (await server.SupertypesAsync(item)).Select(t => (t, t.SelectionRange))],
             _ => [.. (await server.SubtypesAsync(item)).Select(t => (t, t.SelectionRange))],
         };
-        IReadOnlyList<Place> places = await Places(await csharp.WrittenAsync([.. found.Select(f => new LspLocation(f.Item.Uri, f.At))], cancel), cancel);
-        IEnumerable<HierarchyEntry> entries = found.Select((f, i) => new HierarchyEntry(ToolWindows.HierarchyNames.Of(f.Item).English, f.Item.Detail, places[i].Path, places[i].Line, places[i].Column, places[i].Text));
-        // The server's callers come in no set order: listed by place, as usages are, a list held short starts where it did.
-        return direction == "callers" ? [.. entries.OrderBy(e => e.Path, StringComparer.Ordinal).ThenBy(e => e.Line).ThenBy(e => e.Column)] : [.. entries];
+        IReadOnlyList<LspLocation> written = await csharp.WrittenAsync([.. found.Select(f => new LspLocation(f.Item.Uri, f.At))], cancel);
+        IReadOnlyList<LspLocation> copied = Session.CSharp is { } service ? await service.Generated.CopiedAsync(written, cancel) : written;
+        IReadOnlyList<Place> places = await Lines([.. copied.Select(l => (l.Uri, l.Range.Start, true))], cancel);
+        IReadOnlyList<(HierarchyEntry Entry, string Path)> entries = [.. found.Select((f, i) => (new HierarchyEntry(ToolWindows.HierarchyNames.Of(f.Item).English, f.Item.Detail,
+            places[i].Path, places[i].Line, places[i].Column, places[i].Text), DocumentUris.ToPath(copied[i].Uri)))];
+        // The server's callers come in no set order: listed in the Hierarchy window's, so a list held short starts where it did.
+        return direction == "callers" ? [.. ToolWindows.CallerOrder.Of(entries, e => e.Path, e => e.Entry.Line, e => e.Entry.Column).Select(e => e.Entry)] : [.. entries.Select(e => e.Entry)];
     }
 
     /// <summary>Why the symbol at an offset, of the name there, has no hierarchy of the kind asked, naming the directions

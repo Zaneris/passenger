@@ -32,6 +32,16 @@ public static class HierarchyNames
         : Words.Verbatim(item.Name);
 }
 
+/// <summary>The one order a symbol's callers are listed in, the Hierarchy window's and an agent's alike: by file, then line,
+/// then column, as usages lists its places, where the language server gives them in an order of its own, another at each
+/// ask.</summary>
+public static class CallerOrder
+{
+    /// <summary>The callers in order, each by the file its call is in (its path whole) and the call's line and column.</summary>
+    public static IReadOnlyList<T> Of<T>(IEnumerable<T> callers, Func<T, string> path, Func<T, int> line, Func<T, int> column) =>
+        [.. callers.OrderBy(path, StringComparer.Ordinal).ThenBy(line).ThenBy(column)];
+}
+
 /// <summary>One of a hierarchy's two directions: its toggle's label and how a node's next level is found.</summary>
 public sealed record HierarchyDirection(Words Label, Func<HierarchyItem, Task<IReadOnlyList<HierarchyNode>>> Load);
 
