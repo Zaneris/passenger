@@ -8,6 +8,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shell;
+using Passenger.Core;
 
 namespace Passenger.WpfPreview;
 
@@ -164,7 +165,7 @@ internal sealed partial class Surface
         MethodInfo? apply = ChromeWorker?.GetMethod("SetWindowChrome", BindingFlags.Public | BindingFlags.Instance, [typeof(WindowChrome)]);
         if (ChromeWorker is null || attached is null || attach is null || apply is null)
         {
-            Console.Error.WriteLine("This WPF does not let the previewer put a window's WindowChrome to work in design mode: it is drawn in the system's frame");
+            StandardOutput.Log.WriteLine("This WPF does not let the previewer put a window's WindowChrome to work in design mode: it is drawn in the system's frame");
             return;
         }
         if (attached.Invoke(null, [window]) is not null)
@@ -256,7 +257,7 @@ internal sealed partial class Surface
             }
             catch (InvalidOperationException error)
             {
-                Console.Error.WriteLine($"A preview's window did not close: {error.Message}");
+                StandardOutput.Log.WriteLine($"A preview's window did not close: {error.Message}");
             }
         }
     }
@@ -321,7 +322,7 @@ internal sealed partial class Surface
         }
         catch (Win32Exception error)
         {
-            Console.Error.WriteLine($"No window to lay the preview out in: {error.Message}");
+            StandardOutput.Log.WriteLine($"No window to lay the preview out in: {error.Message}");
             return null;
         }
     }

@@ -24,7 +24,7 @@ internal sealed class ProjectDependencies(string folder, IReadOnlyDictionary<str
             }
             catch (Exception error) when (error is JsonException or IOException or UnauthorizedAccessException)
             {
-                Console.Error.WriteLine($"The project's dependencies ({deps}) did not read: {error.Message}");
+                StandardOutput.Log.WriteLine($"The project's dependencies ({deps}) did not read: {error.Message}");
             }
         }
         return new ProjectDependencies(folder, packaged);

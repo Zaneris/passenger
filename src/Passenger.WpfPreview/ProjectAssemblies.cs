@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Runtime.Loader;
+using Passenger.Core;
 
 namespace Passenger.WpfPreview;
 
@@ -43,7 +44,7 @@ internal static class ProjectAssemblies
             }
             catch (Exception error) when (error is IOException or BadImageFormatException)
             {
-                Console.Error.WriteLine($"{file}, which declares XAML namespaces, did not load: {error.Message}");
+                StandardOutput.Log.WriteLine($"{file}, which declares XAML namespaces, did not load: {error.Message}");
             }
         }
     }

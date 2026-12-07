@@ -24,6 +24,9 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
     /// <summary>The window's waits held while the previewer draws what it was sent.</summary>
     private readonly AnswerHold drawing = new();
     private IPreviewHost? host;
+
+    /// <summary>The log of the previewer of the file started last.</summary>
+    private PreviewerLog? lastLog;
     private bool disposed;
 
     /// <summary>Counts starts, so one overtaken by another (a build finishing while it copied) lets its previewer go.</summary>
@@ -600,8 +603,12 @@ public sealed class XamlPreview : Editors.IRestingView, IDisposable
         }
     }
 
-    /// <summary>The log of a previewer of the file, its framework's (<paramref name="framework"/>) as the log names it.</summary>
-    internal PreviewerLog LogOf(string framework) => new($"{framework} previewer of {Path.GetFileName(document.Document.Path)}");
+    /// <summary>The log of a previewer of the file, its framework's (<paramref name="framework"/>) as the log names it, kept
+    /// as the last previewer's (<see cref="PreviewerSaid"/>).</summary>
+    internal PreviewerLog LogOf(string framework) => lastLog = new($"{framework} previewer of {Path.GetFileName(document.Document.Path)}");
+
+    /// <summary>The last lines the previewer of the file started last wrote to its log, kept for when it ends.</summary>
+    public IReadOnlyList<string> PreviewerSaid => lastLog?.Kept ?? [];
 }
 
 /// <summary>A previewer of one framework's XAML, run for one file: told when the file's text changes and when the

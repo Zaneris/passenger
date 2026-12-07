@@ -28,7 +28,7 @@ public static class Program
         }
         else if (args.Length > 0)
         {
-            Console.Error.WriteLine("Usage: Passenger.WinFormsDesigner [--assembly PROJECT.dll]");
+            StandardOutput.Log.WriteLine("Usage: Passenger.WinFormsDesigner [--assembly PROJECT.dll]");
             return 2;
         }
         Application.SetHighDpiMode(HighDpiMode.DpiUnaware);

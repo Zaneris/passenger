@@ -92,6 +92,17 @@ public static partial class IdeLog
         }
     }
 
+    /// <summary>The process's standard output kept for an agent's protocol alone
+    /// (<see cref="StandardOutput.Take(Action{string}, Action{string})"/>) and its console taken (<see cref="TakeConsole"/>):
+    /// what else writes there, a program started or native code, is in passenger.log as written to the standard output.
+    /// The protocol's stream.</summary>
+    public static Stream TakeForProtocol()
+    {
+        Stream protocol = StandardOutput.Take(line => Write(Ide, StandardOutput.Unnamed + line), line => Write(Ide, line));
+        TakeConsole();
+        return protocol;
+    }
+
     /// <summary>The process's standard error made a pipe of its own, which a thread of the log's reads into passenger.log
     /// for as long as the process runs, so a write there never waits on whoever started it.</summary>
     private static unsafe void TakeStandardError()

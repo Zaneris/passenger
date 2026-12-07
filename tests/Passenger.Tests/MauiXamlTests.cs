@@ -74,7 +74,8 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
 
     /// <summary>A MAUI page's preview, drawn from the project's last build: the caret's element outlined and a click
     /// choosing one, a misspelt property said over the frame, OnPlatform and AppThemeBinding as chosen, what an element
-    /// sets itself in the XAML workspace, and a dictionary's unsaved colour drawn.</summary>
+    /// sets itself in the XAML workspace, a dictionary's unsaved colour drawn, and a page whose code writes to the
+    /// previewer's standard output drawn all the same.</summary>
     [AvaloniaFact]
     public void A_maui_page_previews_from_its_build_and_follows_the_caret_the_platform_theme_and_unsaved_resources()
     {
@@ -86,6 +87,8 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
             t => t.In_the_xaml_workspace_a_maui_page_shows_what_the_carets_element_sets_itself_in_the_Properties_window());
         Flow.StepApart("an open dictionary's unsaved colour is drawn in the page that takes it through App.xaml", () => new MauiPreviewTests(app),
             t => t.An_open_dictionarys_unsaved_colour_is_drawn_in_the_page_that_takes_it_through_app_xaml());
+        Flow.StepApart("a page whose code writes to the previewer's standard output is drawn and what it wrote is said as the previewed code's", () => new MauiPreviewTests(app),
+            t => t.A_page_whose_code_writes_to_the_previewers_standard_output_is_drawn_and_what_it_wrote_is_said_as_the_previewed_codes());
     }
 
     /// <summary>A MAUI project built for Android alone: its views complete and check, iOS's namespace passed over, and its

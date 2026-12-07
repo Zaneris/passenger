@@ -123,7 +123,7 @@ internal static class Toolbox
         }
         catch (Exception unread) when (unread is ArgumentException or ExternalException or IOException or InvalidOperationException)
         {
-            Console.Error.WriteLine($"{type.Name}'s Toolbox picture did not read: {unread.Message}");
+            StandardOutput.Log.WriteLine($"{type.Name}'s Toolbox picture did not read: {unread.Message}");
             return null;
         }
     }
@@ -141,7 +141,7 @@ internal static class Toolbox
             }
             catch (Exception missing) when (missing is TypeLoadException or FileNotFoundException or ArgumentException)
             {
-                Console.Error.WriteLine($"{type.Name}'s Toolbox item {named} is not found: {missing.Message}");
+                StandardOutput.Log.WriteLine($"{type.Name}'s Toolbox item {named} is not found: {missing.Message}");
             }
             if (itemType is not null && itemType != typeof(ToolboxItem) && Activator.CreateInstance(itemType, type) is ToolboxItem own)
             {

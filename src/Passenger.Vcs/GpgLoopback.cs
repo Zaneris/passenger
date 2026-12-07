@@ -51,7 +51,7 @@ public static class GpgLoopback
     private static async Task<int> SignAsync(string gpg, string[] args, string file, string socket)
     {
         using Process signing = await StartAsync(gpg, ["--pinentry-mode", "loopback", "--command-fd", "0", "--output", "-", .. args, "--", file]);
-        await using Stream output = Console.OpenStandardOutput();
+        await using Stream output = StandardOutput.Take(StandardOutput.Unnamed);
         Task signature = ChildProcesses.OutputStream(signing).CopyToAsync(output);
         await using Stream errors = Console.OpenStandardError();
         Task said = StatusAsync(signing, errors, socket);
@@ -117,7 +117,7 @@ public static class GpgLoopback
                 (code, signature, said) = await RunX509Async(gpgsm, ["--batch", "--pinentry-mode", "loopback", "--passphrase-fd", "0", "--output", "-", .. args, "--", file], passphrase + "\n");
             }
         }
-        await using (Stream output = Console.OpenStandardOutput())
+        await using (Stream output = StandardOutput.Take(StandardOutput.Unnamed))
         {
             await output.WriteAsync(signature);
         }
@@ -177,7 +177,7 @@ public static class GpgLoopback
     {
         using Process through = await StartAsync(gpg, args);
         await using Stream input = Console.OpenStandardInput();
-        await using Stream output = Console.OpenStandardOutput();
+        await using Stream output = StandardOutput.Take(StandardOutput.Unnamed);
         await using Stream errors = Console.OpenStandardError();
         // Unheld: this program is git's gpg, with no window to wait for it.
         Task given = BackgroundWork.Unheld(async () =>

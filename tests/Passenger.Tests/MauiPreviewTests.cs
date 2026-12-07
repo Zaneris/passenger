@@ -243,6 +243,67 @@ public sealed class MauiPreviewTests
         window.Close();
     }
 
+    /// <summary>A page whose control writes to the previewer's standard output as it is made, by each way there is
+    /// (<see cref="LoudCode"/>): the previewer's answers go on unharmed, the page drawn, and what it wrote is in the
+    /// previewer's log as the previewed code's.</summary>
+    internal void A_page_whose_code_writes_to_the_previewers_standard_output_is_drawn_and_what_it_wrote_is_said_as_the_previewed_codes()
+    {
+        app.Write([("LoudLabel.cs", LoudLabel), ("LoudPage.xaml", LoudPage), ("LoudPage.xaml.cs", LoudPageCode)]);
+        MainWindow window = app.Open(app.PathOf("LoudPage.xaml"), languageServer: false);
+        OpenDocument document = window.EditorArea.Active!;
+        Ui.Run(window, AppActions.Build);
+        Ui.Settle();
+        XamlPreview preview = Previewing(window, document);
+        Assert.Contains(preview.Elements, e => document.Text.Snapshot.ToString()[e.Tag.Start..].StartsWith("<local:LoudLabel", StringComparison.Ordinal));
+        string[] Kept() => [.. preview.PreviewerSaid];
+        Ui.WaitFor(() => Kept().Any(l => l.StartsWith($"{PreviewWire.PreviewedCodeWrote}Loud wrote ", StringComparison.Ordinal)),
+            () => $"the previewer's log to say what the page's code wrote as the previewed code's, where it kept [{string.Join(" | ", Kept())}]", Drawing);
+        Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(document) is null, "XAML Preview stayed on");
+        window.Close();
+    }
+
+    /// <summary>A label that, as it is made, writes to the standard output by each way there is (<see cref="LoudCode"/>).</summary>
+    private const string LoudLabel = LoudCode.Usings + """
+
+        namespace MauiApp1;
+
+        public class LoudLabel : Label
+        {
+
+        """ + LoudCode.Declared + """
+            public LoudLabel()
+            {
+                Text = "Loud";
+
+        """ + LoudCode.Writes + """
+            }
+        }
+
+        """;
+
+    private const string LoudPage = """
+        <ContentPage x:Class="MauiApp1.LoudPage"
+                     xmlns:local="clr-namespace:MauiApp1">
+            <VerticalStackLayout Padding="30">
+                <local:LoudLabel />
+            </VerticalStackLayout>
+        </ContentPage>
+
+        """;
+
+    private const string LoudPageCode = """
+        namespace MauiApp1;
+
+        public partial class LoudPage : ContentPage
+        {
+            public LoudPage()
+            {
+                InitializeComponent();
+            }
+        }
+
+        """;
+
     /// <summary>How long a project's restore or its build for the preview may take.</summary>
     private static readonly TimeSpan Restoring = TimeSpan.FromMinutes(4);
 

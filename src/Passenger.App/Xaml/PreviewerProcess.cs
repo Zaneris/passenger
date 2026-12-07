@@ -127,6 +127,18 @@ internal sealed class PreviewerLog(string previewer)
         }
     }
 
+    /// <summary>The last lines the previewer wrote, heard on any thread.</summary>
+    public IReadOnlyList<string> Kept
+    {
+        get
+        {
+            lock (said)
+            {
+                return said.Kept;
+            }
+        }
+    }
+
     /// <summary>The previewer ended by itself: its exit code and last lines written to passenger.log, and how it ended.</summary>
     public PreviewerEnd Ended(int exitCode)
     {

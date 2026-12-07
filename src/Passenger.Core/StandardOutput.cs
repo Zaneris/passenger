@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
@@ -18,6 +19,22 @@ public static partial class StandardOutput
     /// <summary>The C library's _O_TEXT, as its standard output is opened.</summary>
     private const int TextMode = 0x4000;
 
+    /// <summary>The standard output given, once taken, which <see cref="GiveBack"/> makes the standard output again.</summary>
+    private static SafeFileHandle? kept;
+
+    /// <summary>The process's log once its standard output is taken: the standard error it was given, a line written whole
+    /// at a time, where the process says its own words and what it heard. The console's error is no longer it, but the
+    /// pipe, whose lines a write just before the process ends would never reach.</summary>
+    public static TextWriter Log { get; } = TextWriter.Synchronized(new StreamWriter(Console.OpenStandardError(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)) { AutoFlush = true });
+
+    /// <summary>How a log begins a line heard where the process cannot tell what wrote it (a program it started, native
+    /// code), saying only where it was written.</summary>
+    public const string Unnamed = "Standard output: ";
+
+    /// <summary><see cref="Take(Action{string}, Action{string})"/> in a process whose log is its standard error: each line
+    /// heard said in <see cref="Log"/> after <paramref name="wrote"/>, what wrote it as far as the process can tell.</summary>
+    public static Stream Take(string wrote) => Take(line => Log.WriteLine(wrote + line), Log.WriteLine);
+
     /// <summary>The standard output given, as a stream only the caller writes to; the standard output, and the console's
     /// writers, a pipe whose lines go to <paramref name="heard"/>. A step that failed is said to <paramref name="unmade"/>:
     /// where the pipe could not take the standard output's place, the console's writers go to the standard error.</summary>
@@ -25,6 +42,7 @@ public static partial class StandardOutput
     {
         AnonymousPipeServerStream pipe = new(PipeDirection.In, OperatingSystem.IsWindows() ? HandleInheritability.Inheritable : HandleInheritability.None);
         (SafeFileHandle? given, bool piped, string? said) = OperatingSystem.IsWindows() ? TakeOnWindows(pipe) : TakeOnUnix(pipe);
+        kept = piped ? given : null;
         if (said is not null)
         {
             unmade(said);
@@ -57,6 +75,19 @@ public static partial class StandardOutput
         { IsBackground = true, Name = "Passenger standard output" };
         reader.Start();
         return given is null ? Stream.Null : new FileStream(given, FileAccess.Write, 1);
+    }
+
+    /// <summary>The standard output given made the standard output again, as the process becomes another program that speaks
+    /// the protocol there (an agent's relay following an update): false where it was never taken, or the system refused.</summary>
+    public static bool GiveBack()
+    {
+        if (kept is null || kept.IsClosed)
+        {
+            return false;
+        }
+        const int Output = 1;
+        return OperatingSystem.IsWindows() ? Kernel32.SetStdHandle(Kernel32.StdOutputHandle, kept.DangerousGetHandle())
+            : Libc.DuplicateTo((int)kept.DangerousGetHandle(), Output) >= 0;
     }
 
     private static (SafeFileHandle? Given, bool Piped, string? Said) TakeOnUnix(AnonymousPipeServerStream pipe)

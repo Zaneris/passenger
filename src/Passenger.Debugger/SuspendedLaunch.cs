@@ -66,24 +66,22 @@ public sealed partial class SuspendedLaunch : IDisposable
     /// learn; null otherwise.</summary>
     public string? CodeLost { get; private set; }
 
-    /// <summary>Moves the adapter's protocol off its standard input and output onto descriptors of its own,
-    /// closed on exec so no program ever inherits them, and points 0 at /dev/null and 1 at standard error,
-    /// so a stray write to the console can never corrupt the protocol either. On Windows the protocol stays on
-    /// the standard handles, made ones a program started does not inherit: held by the program, they would keep
-    /// the client from seeing the adapter's end until the program's. The protocol is read on a thread of its own.</summary>
+    /// <summary>Moves the adapter's protocol off its standard input onto a descriptor no program inherits, 0 pointed at
+    /// /dev/null (on Windows the standard handles made ones no program started inherits, which would keep the client from
+    /// seeing the adapter's end until the program's), and keeps its standard output the protocol's alone
+    /// (<see cref="StandardOutput.Take(string)"/>), what else writes there said in its log. The protocol is read on a
+    /// thread of its own.</summary>
     public static (Stream Input, Stream Output) DetachProtocol()
     {
         if (OperatingSystem.IsWindows())
         {
             StandardHandles.NotInherited();
-            return (new ApartStream(Console.OpenStandardInput(), "Passenger protocol"), Console.OpenStandardOutput());
+            return (new ApartStream(Console.OpenStandardInput(), "Passenger protocol"), StandardOutput.Take(StandardOutput.Unnamed));
         }
         SafeFileHandle input = new(Check(Dup(0), "dup"), ownsHandle: true);
-        SafeFileHandle output = new(Check(Dup(1), "dup"), ownsHandle: true);
         using SafeFileHandle nothing = File.OpenHandle("/dev/null", FileMode.Open, FileAccess.Read);
         Check(Libc.DuplicateTo((int)nothing.DangerousGetHandle(), 0), "dup2");
-        Check(Libc.DuplicateTo(2, 1), "dup2");
-        return (new ApartStream(new FileStream(input, FileAccess.Read, 1), "Passenger protocol"), new FileStream(output, FileAccess.Write, 1));
+        return (new ApartStream(new FileStream(input, FileAccess.Read, 1), "Passenger protocol"), StandardOutput.Take(StandardOutput.Unnamed));
     }
 
     /// <summary>Starts a program suspended, in a folder, with an environment (the adapter's, with these

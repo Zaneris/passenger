@@ -8,6 +8,7 @@ using Passenger.App;
 using Passenger.App.LiveTree;
 using Passenger.App.Workspace;
 using Passenger.App.Xaml;
+using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Inspector;
 using Passenger.Text;
@@ -41,8 +42,8 @@ public sealed class WpfPreviewTests : IClassFixture<WpfPreviewTests.Gallery>
     /// <summary>WPF's preview: a window with App.xaml's resources following an edit and saying why broken XAML did not
     /// load, at its line; a user control at its design size with its design-time data context, and one naming a referenced
     /// library's XML namespace; the caret outlining its
-    /// element and a click selecting its start tag; and a window's controls in design mode, the app's run showing them
-    /// running. On Windows only.</summary>
+    /// element and a click selecting its start tag; a window's controls in design mode, the app's run showing them
+    /// running; and a control writing to the previewer's standard output drawn all the same. On Windows only.</summary>
     [AvaloniaFact]
     public void A_wpf_preview_draws_a_window_or_user_control_as_the_app_does_follows_edits_and_the_caret()
     {
@@ -51,6 +52,7 @@ public sealed class WpfPreviewTests : IClassFixture<WpfPreviewTests.Gallery>
         Flow.StepApart("a user control naming a referenced librarys XML namespace previews what the library declares", () => new WpfPreviewTests(app), t => t.A_user_control_naming_a_referenced_librarys_xml_namespace_previews_what_the_library_declares());
         Flow.StepApart("the caret outlines its element from the first frame, and clicking an element in the preview selects its start tag", () => new WpfPreviewTests(app), t => t.The_caret_outlines_its_element_from_the_first_frame_and_clicking_an_element_in_the_preview_selects_its_start_tag());
         Flow.StepApart("a window previews its controls in design mode, its chrome kept, and the app's run shows them running", () => new WpfPreviewTests(app), t => t.A_window_previews_its_controls_in_design_mode_its_window_chrome_kept_and_the_app_run_shows_them_running());
+        Flow.StepApart("a control writing to the previewer's standard output is drawn and what it wrote is said as the previewed code's", () => new WpfPreviewTests(app), t => t.A_control_writing_to_the_previewers_standard_output_is_drawn_and_what_it_wrote_is_said_as_the_previewed_codes());
     }
 
     private void A_window_previews_with_app_xamls_resources_follows_an_edit_and_shows_why_broken_xaml_did_not_load_with_its_line()
@@ -278,6 +280,74 @@ public sealed class WpfPreviewTests : IClassFixture<WpfPreviewTests.Gallery>
         Ui.WaitFor(() => !window.Runner.IsRunning, "the app to stop");
         window.Close();
     }
+
+    /// <summary>A user control whose control writes to the previewer's standard output as it is made, by each way there is
+    /// (<see cref="LoudCode"/>): the previewer's answers go on unharmed, the control drawn, and what it wrote is in the
+    /// previewer's log as the previewed code's.</summary>
+    private void A_control_writing_to_the_previewers_standard_output_is_drawn_and_what_it_wrote_is_said_as_the_previewed_codes()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), OnlyOnWindows);
+        app.Write("Loud.cs", Loud);
+        app.Write("Shout.xaml.cs", ShoutCodeBehind);
+        string shout = app.Write("Shout.xaml", Shout);
+        MainWindow window = app.Open(shout);
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        OpenDocument document = window.EditorArea.Active!;
+        XamlPreview preview = Previewed(window, document);
+        Assert.Null(preview.Error);
+        Assert.True(ElementOf(preview, editor, "<local:Loud").Box.Width > 10, "The control that wrote to the standard output is not drawn");
+        string[] Kept() => [.. preview.PreviewerSaid];
+        Ui.WaitFor(() => Kept().Any(l => l.StartsWith($"{PreviewWire.PreviewedCodeWrote}Loud wrote ", StringComparison.Ordinal)),
+            () => $"the previewer's log to say what the control wrote as the previewed code's, where it kept [{string.Join(" | ", Kept())}]", TimeSpan.FromSeconds(30));
+        window.Close();
+    }
+
+    /// <summary>A text block that, as it is made, writes to the standard output by each way there is (<see cref="LoudCode"/>).</summary>
+    private const string Loud = LoudCode.Usings + """
+        using System.Windows.Controls;
+
+        namespace Gallery;
+
+        public class Loud : TextBlock
+        {
+
+        """ + LoudCode.Declared + """
+            public Loud()
+            {
+                Text = "Loud";
+
+        """ + LoudCode.Writes + """
+            }
+        }
+
+        """;
+
+    private const string Shout = """
+        <UserControl x:Class="Gallery.Shout"
+                     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                     xmlns:local="clr-namespace:Gallery">
+            <StackPanel Margin="12">
+                <local:Loud />
+            </StackPanel>
+        </UserControl>
+
+        """;
+
+    private const string ShoutCodeBehind = """
+        using System.Windows.Controls;
+
+        namespace Gallery;
+
+        public partial class Shout : UserControl
+        {
+            public Shout()
+            {
+                InitializeComponent();
+            }
+        }
+
+        """;
 
     /// <summary>What an element of the running app's, by its name, shows as text, once its window has it.</summary>
     private static string TextOf(LiveApp running, string name)

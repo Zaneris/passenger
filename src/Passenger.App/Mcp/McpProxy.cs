@@ -134,9 +134,8 @@ public sealed partial class McpProxy
     public static int Run(int? processId, string? folder)
     {
         Stream input = Console.OpenStandardInput();
-        Stream output = Console.OpenStandardOutput();
-        // Standard output is the protocol's alone, and standard error the agent may never read: the console goes to the log.
-        IdeLog.TakeConsole();
+        // Standard output is the protocol's alone, standard error the agent may never read: the rest goes to the log.
+        Stream output = IdeLog.TakeForProtocol();
         McpProxy proxy = new(processId, PathNames.Canonical(folder ?? Environment.CurrentDirectory));
         ToolList tools = [];
         foreach (McpServerTool tool in McpHost.ToolsOf(attached: true))
@@ -431,10 +430,11 @@ public sealed partial class McpProxy
     }
 
     /// <summary>The process becomes the program <paramref name="command"/> names, keeping standard input, output and error
-    /// (given back as the process was started with it, <see cref="IdeLog.GiveBackStandardError"/>) and nothing else open;
-    /// comes back only where it could not, with why.</summary>
+    /// (given back as the process was started with them, <see cref="StandardOutput.GiveBack"/>,
+    /// <see cref="IdeLog.GiveBackStandardError"/>) and nothing else open; comes back only where it could not, with why.</summary>
     private static unsafe string Become(string[] command)
     {
+        StandardOutput.GiveBack();
         IdeLog.GiveBackStandardError();
         Descriptors.CloseAllOnExec();
         nint[] arguments = new nint[command.Length + 1];

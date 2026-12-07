@@ -1,5 +1,6 @@
 using System.Reflection;
 using Microsoft.Maui.Devices;
+using Passenger.Core;
 
 namespace Passenger.MauiPreview;
 
@@ -36,7 +37,7 @@ internal sealed class PreviewDevice(DevicePlatform platform, DeviceIdiom idiom) 
         MethodInfo? set = typeof(DeviceInfo).GetMethod("SetCurrent", BindingFlags.NonPublic | BindingFlags.Static, [typeof(IDeviceInfo)]);
         if (set is null)
         {
-            Console.Error.WriteLine("This MAUI lets no device be set: OnPlatform and OnIdiom read its own");
+            StandardOutput.Log.WriteLine("This MAUI lets no device be set: OnPlatform and OnIdiom read its own");
             return;
         }
         set.Invoke(null, [new PreviewDevice(DevicePlatform.Create(platform), DeviceIdiom.Create(idiom))]);

@@ -26,5 +26,9 @@
     <Compile Include="../Passenger.Core/JsonLines.cs" Link="JsonLines.cs" />
     <Compile Include="../Passenger.Core/PreviewWire.cs" Link="PreviewWire.cs" />
     <Compile Include="../Passenger.Core/PreviewRequests.cs" Link="PreviewRequests.cs" />
+    <!-- Standard output kept for the protocol alone, the console's writers and the programs started heard in its place. -->
+    <Compile Include="../Passenger.Core/StandardOutput.cs" Link="StandardOutput.cs" />
+    <Compile Include="../Passenger.Core/Libc.cs" Link="Libc.cs" />
+    <Compile Include="../Passenger.Core/Kernel32.cs" Link="Kernel32.cs" />
   </ItemGroup>
 </Project>

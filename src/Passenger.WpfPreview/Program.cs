@@ -13,8 +13,8 @@ namespace Passenger.WpfPreview;
 /// ones the previewer runs with) with what it references (<see cref="ProjectAssemblies"/>), an application of its own that
 /// never shows a window, and requests read from standard
 /// input on a thread of their own until it closes, which is Passenger letting go, all of it in design mode. Standard
-/// output is the protocol's alone: whatever else writes to the console (the project's own code included) goes to
-/// standard error.</summary>
+/// output is the protocol's alone: whatever else writes there (the project's own code included) goes to the previewer's
+/// log (<see cref="PreviewWire.Start"/>).</summary>
 public static class Program
 {
     [STAThread]
@@ -26,7 +26,7 @@ public static class Program
         (TextWriter protocol, TextReader input) = PreviewWire.Start();
         if (args is not ["--assembly", { } path])
         {
-            Console.Error.WriteLine("Usage: Passenger.WpfPreview --assembly PROJECT.dll");
+            StandardOutput.Log.WriteLine("Usage: Passenger.WpfPreview --assembly PROJECT.dll");
             return 2;
         }
         if (PreviewWire.Project(path, PreviewWire.ByName) is not { } project)
@@ -74,7 +74,7 @@ public static class Program
         PropertyInfo? uris = typeof(BaseUriHelper).GetProperty("ResourceAssembly", Hidden);
         if (application is null || uris?.SetMethod is null)
         {
-            Console.Error.WriteLine("This WPF does not let the previewer name the project's resources as the application's");
+            StandardOutput.Log.WriteLine("This WPF does not let the previewer name the project's resources as the application's");
             return;
         }
         application.SetValue(null, project);

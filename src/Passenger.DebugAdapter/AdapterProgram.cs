@@ -41,7 +41,7 @@ public static class AdapterProgram
             {
                 if (arg.Length == AdapterFlags.SymbolCache.Length)
                 {
-                    Console.Error.WriteLine("--symbolCache needs a folder");
+                    StandardOutput.Log.WriteLine("--symbolCache needs a folder");
                     return 2;
                 }
                 symbolCache = arg[AdapterFlags.SymbolCache.Length..];
@@ -50,7 +50,7 @@ public static class AdapterProgram
             {
                 if (arg != AdapterFlags.Interpreter)
                 {
-                    Console.Error.WriteLine($"Only --interpreter=vscode (the Debug Adapter Protocol) is supported, not '{arg}'");
+                    StandardOutput.Log.WriteLine($"Only --interpreter=vscode (the Debug Adapter Protocol) is supported, not '{arg}'");
                     return 2;
                 }
             }
@@ -60,7 +60,7 @@ public static class AdapterProgram
             }
             else
             {
-                Console.Error.WriteLine($"Unknown flag '{arg}'; --help lists them");
+                StandardOutput.Log.WriteLine($"Unknown flag '{arg}'; --help lists them");
                 return 2;
             }
         }
@@ -86,7 +86,7 @@ public static class AdapterProgram
         }
         catch (Exception error) when (error is FormatException or ArgumentException)
         {
-            Console.Error.WriteLine(error.Message);
+            StandardOutput.Log.WriteLine(error.Message);
             return 2;
         }
 
@@ -112,7 +112,7 @@ public static class AdapterProgram
         Passenger.Core.UnawaitedWork.Install((error, observedAt) =>
         {
             string details = Passenger.Core.UnawaitedWork.Details(error, observedAt);
-            Console.Error.WriteLine($"Error: {details}");
+            StandardOutput.Log.WriteLine($"Error: {details}");
             Log($"Error: {details}");
         });
         Log("Starting");
@@ -131,7 +131,7 @@ public static class AdapterProgram
         TimeSpan limit = Passenger.Core.Waits.Of(AbortLimit + Passenger.Debugger.Extensions.EvaluationTimeout);
         if (await Task.WhenAny(aborted, Task.Delay(limit)) != aborted)
         {
-            Console.Error.WriteLine($"The program was not let go within {Durations.Said(limit)} of the client's end: the adapter exits without it");
+            StandardOutput.Log.WriteLine($"The program was not let go within {Durations.Said(limit)} of the client's end: the adapter exits without it");
             Log("Abort: not done in time; exiting without it");
         }
         Log("Exiting");

@@ -53,7 +53,7 @@ internal sealed partial class Previewer(Assembly project, Type? appType, IMauiCo
         catch (Exception error)
         {
             // The project's code failing as its page is made or drawn is the preview's error, never the previewer's end.
-            Console.Error.WriteLine(error);
+            StandardOutput.Log.WriteLine(error);
             reply = Error(request.Sequence, error);
         }
         PreviewWire.Answer(protocol, reply);

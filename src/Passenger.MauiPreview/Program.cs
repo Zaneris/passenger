@@ -15,8 +15,8 @@ namespace Passenger.MauiPreview;
 /// <summary>The previewer's start: the project's assembly loaded (its other dependencies from its build's folder and the
 /// package folders its restore names), Avalonia headless with Skia, MAUI's app built on Avalonia's backend with the
 /// project's App, fonts and images, and requests read from standard input on a thread of their own until it closes, which
-/// is Passenger letting go, each drawn on this one. Standard output is the protocol's alone: whatever else writes to the
-/// console (the project's own code included) goes to standard error.</summary>
+/// is Passenger letting go, each drawn on this one. Standard output is the protocol's alone: whatever else writes there
+/// (the project's own code included) goes to the previewer's log (<see cref="PreviewWire.Start"/>).</summary>
 public static class Program
 {
     public static int Main(string[] args)
@@ -24,7 +24,7 @@ public static class Program
         (TextWriter protocol, TextReader input) = PreviewWire.Start();
         if (Options.Read(args) is not { } options)
         {
-            Console.Error.WriteLine("Usage: Passenger.MauiPreview --assembly PROJECT.dll [--fonts FOLDER]... [--images FOLDER]... [--packages FOLDER]...");
+            StandardOutput.Log.WriteLine("Usage: Passenger.MauiPreview --assembly PROJECT.dll [--fonts FOLDER]... [--images FOLDER]... [--packages FOLDER]...");
             return 2;
         }
         OwnNatives.Use(typeof(SkiaSharp.SKImageInfo).Assembly, typeof(HarfBuzzSharp.Blob).Assembly);

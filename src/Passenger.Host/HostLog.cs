@@ -1,4 +1,4 @@
-using System.Text;
+using Passenger.Core;
 
 namespace Passenger.Host;
 
@@ -8,13 +8,11 @@ namespace Passenger.Host;
 /// was running in the host as it came.</summary>
 internal static class HostLog
 {
-    private static readonly TextWriter Error = TextWriter.Synchronized(new StreamWriter(Console.OpenStandardError(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)) { AutoFlush = true });
-
     /// <summary>The project whose design-time build runs a task in the host now, while a build session is open; it names
     /// no MSBuild type, so a line heard before the host has loaded MSBuild loads none.</summary>
     private static volatile Func<string?>? building;
 
-    public static void Write(string line) => Error.WriteLine(line);
+    public static void Write(string line) => StandardOutput.Log.WriteLine(line);
 
     /// <summary>A line written to the host's console, said as the output of the design-time build running a task in the
     /// host as it came, if one was.</summary>

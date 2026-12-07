@@ -268,7 +268,7 @@ public static class GitAskPass
                 }
                 return 1;
             }
-            using Stream output = Console.OpenStandardOutput();
+            using Stream output = StandardOutput.Take(StandardOutput.Unnamed);
             output.Write(Encoding.UTF8.GetBytes(answer));
             output.Write("\n"u8);
             return 0;

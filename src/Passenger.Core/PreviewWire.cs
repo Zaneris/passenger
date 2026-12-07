@@ -89,7 +89,7 @@ public static class PreviewWire
     public const int ProjectUnloaded = 3;
 
     /// <summary>The project's assembly a previewer draws, loaded by <paramref name="load"/>; null where it does not load, why
-    /// said on standard error, the previewer then ending with <see cref="ProjectUnloaded"/>.</summary>
+    /// said in its log, the previewer then ending with <see cref="ProjectUnloaded"/>.</summary>
     public static System.Reflection.Assembly? Project(string path, Func<string, System.Reflection.Assembly> load)
     {
         try
@@ -98,7 +98,7 @@ public static class PreviewWire
         }
         catch (Exception error) when (error is IOException or BadImageFormatException or ArgumentException)
         {
-            Console.Error.WriteLine($"The project's assembly {path} did not load: {error.Message}");
+            StandardOutput.Log.WriteLine($"The project's assembly {path} did not load: {error.Message}");
             return null;
         }
     }
@@ -117,22 +117,27 @@ public static class PreviewWire
         }
     }
 
-    /// <summary>The previewer's start: an exception that ends it said whole on standard error, then in the one line Passenger
-    /// shows of a previewer that ended; standard output the protocol's alone, in UTF-8, whatever else writes to the console
-    /// (the project's own code included) going to standard error. The protocol's writer and the requests' reader.</summary>
+    /// <summary>The previewer's start: an exception that ends it said whole in its log, then in the one line Passenger
+    /// shows of a previewer that ended; standard output the protocol's alone, in UTF-8 (<see cref="StandardOutput.Take(string)"/>),
+    /// whatever else writes there (the project's own code, a program it starts, the C library) said in the log as the
+    /// previewed code's. The protocol's writer and the requests' reader; the previewer's own words go to
+    /// <see cref="StandardOutput.Log"/>.</summary>
     public static (TextWriter Protocol, TextReader Requests) Start()
     {
+        TextWriter log = StandardOutput.Log;
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
         {
-            Console.Error.WriteLine(e.ExceptionObject);
-            Console.Error.WriteLine(e.ExceptionObject is Exception error ? $"The previewer failed: {error.GetType().Name}: {error.Message}" : "The previewer failed");
+            log.WriteLine(e.ExceptionObject);
+            log.WriteLine(e.ExceptionObject is Exception error ? $"The previewer failed: {error.GetType().Name}: {error.Message}" : "The previewer failed");
         };
         UTF8Encoding utf8 = new(encoderShouldEmitUTF8Identifier: false);
-        TextWriter protocol = new StreamWriter(Console.OpenStandardOutput(), utf8) { AutoFlush = true };
+        TextWriter protocol = new StreamWriter(StandardOutput.Take(PreviewedCodeWrote), utf8) { AutoFlush = true };
         TextReader requests = new StreamReader(Console.OpenStandardInput(), utf8);
-        Console.SetOut(Console.Error);
         return (protocol, requests);
     }
+
+    /// <summary>How the log begins a line the previewed code wrote to the console or the standard output.</summary>
+    public const string PreviewedCodeWrote = "the previewed code wrote: ";
 
     /// <summary>An answer written as its line, whole, whichever thread answers.</summary>
     public static void Answer(TextWriter protocol, PreviewReply reply)

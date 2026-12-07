@@ -2760,14 +2760,21 @@ public static class TestProjects
                     });
             }
             """;
-        IEnumerable<Microsoft.CodeAnalysis.MetadataReference> references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+        CompileLibrary(path, code, "the project's generator", typeof(Microsoft.CodeAnalysis.IIncrementalGenerator).Assembly.Location);
+    }
+
+    /// <summary>C# compiled into a library at <paramref name="path"/>, against the runtime's own assemblies and the
+    /// <paramref name="references"/> given; <paramref name="what"/> names it where it does not compile.</summary>
+    public static void CompileLibrary(string path, string code, string what, params string[] references)
+    {
+        IEnumerable<Microsoft.CodeAnalysis.MetadataReference> referenced = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
             .Where(p => Path.GetFileName(p) is { } name && (name.StartsWith("System.", StringComparison.Ordinal) || name is "netstandard.dll" or "mscorlib.dll"))
-            .Append(typeof(Microsoft.CodeAnalysis.IIncrementalGenerator).Assembly.Location)
+            .Concat(references)
             .Select(p => Microsoft.CodeAnalysis.MetadataReference.CreateFromFile(p));
         Microsoft.CodeAnalysis.CSharp.CSharpCompilation compilation = Microsoft.CodeAnalysis.CSharp.CSharpCompilation.Create(Path.GetFileNameWithoutExtension(path),
-            [Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(code)], references, new Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions(Microsoft.CodeAnalysis.OutputKind.DynamicallyLinkedLibrary));
+            [Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(code)], referenced, new Microsoft.CodeAnalysis.CSharp.CSharpCompilationOptions(Microsoft.CodeAnalysis.OutputKind.DynamicallyLinkedLibrary));
         Microsoft.CodeAnalysis.Emit.EmitResult emitted = Microsoft.CodeAnalysis.FileSystemExtensions.Emit(compilation, path);
-        Assert.True(emitted.Success, $"the project's generator does not compile: {string.Join("; ", emitted.Diagnostics)}");
+        Assert.True(emitted.Success, $"{what} does not compile: {string.Join("; ", emitted.Diagnostics)}");
     }
 
     private static string Project(string sdk, bool exe, string[] properties) =>

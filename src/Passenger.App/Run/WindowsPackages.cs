@@ -194,7 +194,7 @@ public static partial class WindowsPackages
             int id = Activate(package, application, Text(asked.RootElement, "arguments") ?? string.Empty, variables, Text(asked.RootElement, "started"));
             using Process app = Process.GetProcessById(id);
             ChildProcesses.HoldFamily(app);
-            Console.Out.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{application} started as process {id}"));
+            Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{application} started as process {id}"));
             app.WaitForExit();
             return app.ExitCode;
         }

@@ -294,9 +294,8 @@ public static partial class McpHost
         // Before the head start, so nothing it starts finds a display.
         PassengerApp.RunsHeadless();
         PassengerApp.RunsForAgent();
-        Stream output = Console.OpenStandardOutput();
-        // Standard output is the protocol's alone, and standard error the agent may never read: the console goes to the log.
-        IdeLog.TakeConsole();
+        // Standard output is the protocol's alone, standard error the agent may never read: the rest goes to the log.
+        Stream output = IdeLog.TakeForProtocol();
         // The settings read first, so a trace they ask for has the language server begun ahead and the agent's first calls.
         AppSettings? named = SettingsStore.KeptWhereNamed();
         if (named is not null)

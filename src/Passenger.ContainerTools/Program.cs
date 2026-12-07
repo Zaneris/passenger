@@ -1,10 +1,13 @@
 using System.Globalization;
+using System.Text;
 using Passenger.ContainerTools;
+using Passenger.Core;
 using Passenger.Profiler;
 using Words = Passenger.Profiler.ContainerToolsWords;
 
 // Passenger's container tools, run by the IDE through docker exec. The first word is the mode; a mode or flag it does not
-// know is fatal (exit code 2), so a typo never runs something other than what was asked.
+// know is fatal (exit code 2), so a typo never runs something other than what was asked. A mode's standard output is its
+// answer's alone (StandardOutput.Take), what else writes there said in its log, its standard error, as do its own words.
 const string Usage = $$"""
     passenger-tools MODE [FLAGS]
       {{Words.Dap}}        Passenger's debug adapter on standard input and output ({{Words.Dap}} --help lists its flags)
@@ -35,7 +38,10 @@ switch (args[0])
         {
             return 2;
         }
-        Processes.Write(Console.Out);
+        using (TextWriter answer = Answer())
+        {
+            Processes.Write(answer);
+        }
         return 0;
     case Words.Trace:
     {
@@ -44,8 +50,8 @@ switch (args[0])
             return 2;
         }
         await using Stream input = Console.OpenStandardInput();
-        await using Stream output = Console.OpenStandardOutput();
-        return await InContainer.TraceAsync(process, switches.Contains(Words.Resume), input, output, Console.Error, switches.Contains(Words.Requests),
+        await using Stream output = StandardOutput.Take(StandardOutput.Unnamed);
+        return await InContainer.TraceAsync(process, switches.Contains(Words.Resume), input, output, StandardOutput.Log, switches.Contains(Words.Requests),
             switches.Contains(Words.Metrics));
     }
     case Words.Heap:
@@ -55,32 +61,45 @@ switch (args[0])
             return 2;
         }
         await using Stream input = Console.OpenStandardInput();
-        await using Stream output = Console.OpenStandardOutput();
-        return await InContainer.HeapAsync(process, input, output, Console.Error);
+        await using Stream output = StandardOutput.Take(StandardOutput.Unnamed);
+        return await InContainer.HeapAsync(process, input, output, StandardOutput.Log);
     }
     case Words.Sources:
-        return NoFlags(Words.Sources, rest) ? InContainer.Sources(Console.In, Console.Out, Console.Error) : 2;
+    {
+        if (!NoFlags(Words.Sources, rest))
+        {
+            return 2;
+        }
+        using TextWriter answers = Answer();
+        return InContainer.Sources(Console.In, answers, StandardOutput.Log);
+    }
     case Words.Version:
         if (!NoFlags(Words.Version, rest))
         {
             return 2;
         }
-        // The informational version, less the commit after its '+'.
-        Console.WriteLine((System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(Processes).Assembly)
-            ?.InformationalVersion ?? "0.0.0").Split('+')[0]);
+        using (TextWriter answer = Answer())
+        {
+            // The informational version, less the commit after its '+'.
+            answer.WriteLine((System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(Processes).Assembly)
+                ?.InformationalVersion ?? "0.0.0").Split('+')[0]);
+        }
         return 0;
     default:
-        Console.Error.WriteLine($"Unknown mode '{args[0]}'");
-        Console.Error.WriteLine(Usage);
+        StandardOutput.Log.WriteLine($"Unknown mode '{args[0]}'");
+        StandardOutput.Log.WriteLine(Usage);
         return 2;
 }
+
+// A mode's answer in lines, each written as it comes, on its standard output taken.
+static TextWriter Answer() => new StreamWriter(StandardOutput.Take(StandardOutput.Unnamed), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)) { AutoFlush = true };
 
 // Whether a mode that takes no flags was given none; said why when it was.
 static bool NoFlags(string mode, string[] flags)
 {
     if (flags.Length > 0)
     {
-        Console.Error.WriteLine($"{mode} takes no flags, not '{string.Join(' ', flags)}'");
+        StandardOutput.Log.WriteLine($"{mode} takes no flags, not '{string.Join(' ', flags)}'");
         return false;
     }
     return true;
@@ -103,7 +122,7 @@ static (int Process, IReadOnlySet<string> Switches)? Target(string mode, string[
         }
         else if (!allowed.Contains(flag) || !switches.Add(flag))
         {
-            Console.Error.WriteLine(flag == Words.Pid
+            StandardOutput.Log.WriteLine(flag == Words.Pid
                 ? $"{mode} takes {Words.Pid} once, with a process id of this container"
                 : $"{mode} takes {Words.Pid} PID{string.Concat(allowed.Select(a => $" [{a}]"))}, not '{flag}'");
             return null;
@@ -111,7 +130,7 @@ static (int Process, IReadOnlySet<string> Switches)? Target(string mode, string[
     }
     if (process is not int found)
     {
-        Console.Error.WriteLine($"{mode} needs {Words.Pid} PID, the process id of the program in this container");
+        StandardOutput.Log.WriteLine($"{mode} needs {Words.Pid} PID, the process id of the program in this container");
         return null;
     }
     return (found, switches);

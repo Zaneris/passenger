@@ -13,6 +13,8 @@
          Skia's and HarfBuzz's for every system the packages know, about 550 MB. -->
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
+    <!-- The C library's calls StandardOutput makes, declared with pointers. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
@@ -44,6 +46,10 @@
     <Compile Include="../Passenger.Core/JsonLines.cs" Link="JsonLines.cs" />
     <Compile Include="../Passenger.Core/PreviewWire.cs" Link="PreviewWire.cs" />
     <Compile Include="../Passenger.Core/PreviewRequests.cs" Link="PreviewRequests.cs" />
+    <!-- Standard output kept for the protocol alone, the console's writers and the programs started heard in its place. -->
+    <Compile Include="../Passenger.Core/StandardOutput.cs" Link="StandardOutput.cs" />
+    <Compile Include="../Passenger.Core/Libc.cs" Link="Libc.cs" />
+    <Compile Include="../Passenger.Core/Kernel32.cs" Link="Kernel32.cs" />
     <!-- The project's .deps.json read as every other program's JSON is. -->
     <Compile Include="../Passenger.Core/JsonMembers.cs" Link="JsonMembers.cs" />
     <Compile Include="../Passenger.Core/LenientJson.cs" Link="LenientJson.cs" />

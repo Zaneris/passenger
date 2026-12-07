@@ -177,7 +177,7 @@ internal static class Components
         catch (Exception unread) when (unread is InvalidOperationException or NullReferenceException or ArgumentException)
         {
             // A designer that cannot say its lines leaves the control to be placed freely.
-            Console.Error.WriteLine($"{control.Site?.Name}'s snap lines did not read: {unread.Message}");
+            StandardOutput.Log.WriteLine($"{control.Site?.Name}'s snap lines did not read: {unread.Message}");
             return null;
         }
     }
