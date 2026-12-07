@@ -253,6 +253,10 @@ public static class MSBuildNames
     /// <summary>"true" has a question's evaluation pass over the restore's assets, which it reads nothing of.</summary>
     public const string SkipResolvePackageAssets = "SkipResolvePackageAssets";
 
+    /// <summary>The SDK's task that reads a restore's assets for a build, logging again the errors and warnings NuGet wrote
+    /// into them (each by NuGet's code, NU…).</summary>
+    public const string ResolvePackageAssets = "ResolvePackageAssets";
+
     /// <summary>The version of the platform a project builds for (37.0 of net11.0-android, its own where the framework names none).</summary>
     public const string TargetPlatformVersion = "TargetPlatformVersion";
 

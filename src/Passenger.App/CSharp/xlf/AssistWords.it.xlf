@@ -3671,6 +3671,11 @@ Fai clic per mostrare o nascondere gli incrementi alla fine delle righe</target>
         <target state="translated" state-qualifier="leveraged-mt">Ripristino non riuscito: {said}</target>
         <note>A project load problem: the C# language server's restore of the project failed; {said} what NuGet or MSBuild said of it, in their words, or why nothing was said.</note>
       </trans-unit>
+      <trans-unit id="LastRestoreFailed">
+        <source>Last restore failed: {said}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ultimo ripristino non riuscito: {said}</target>
+        <note>A project load problem: the project's last restore failed, and its load read the error again from what the restore wrote; {said} what NuGet said of it, in its words. A restore of the project as it stands may clear it.</note>
+      </trans-unit>
       <trans-unit id="RestoreEndedUnsaid">
         <source>dotnet restore ended with an error; the C# language server's log has what it said</source>
         <target state="translated" state-qualifier="leveraged-mt">dotnet restore è terminato con un errore; il log del server di linguaggio C# contiene ciò che ha detto</target>

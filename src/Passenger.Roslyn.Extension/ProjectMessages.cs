@@ -53,11 +53,19 @@ public sealed record ProjectInfoResult(
     [property: JsonPropertyName("problem")] string? Problem,
     [property: JsonPropertyName("diagnostics")] IReadOnlyList<ProjectDiagnostic>? Diagnostics = null);
 
-/// <summary>An error or warning a project's design-time build logged: an error leaves the project unloaded.</summary>
+/// <summary>An error or warning a project's design-time build logged: an error leaves the project unloaded, but one the
+/// project's last restore logged (<see cref="Restored"/>), which the server takes as a warning, its message begun with
+/// <see cref="LastRestoreFailed"/>, so it loads the project and restores it as it does any other.</summary>
 public sealed record ProjectDiagnostic(
     [property: JsonPropertyName("error")] bool Error,
     [property: JsonPropertyName("message")] string Message,
-    [property: JsonPropertyName("project")] string Project);
+    [property: JsonPropertyName("project")] string Project,
+    [property: JsonPropertyName("restored")] bool Restored = false)
+{
+    /// <summary>What begins the warning the server logs for an error of the project's last restore, by which the client
+    /// reads it as that error.</summary>
+    public const string LastRestoreFailed = "The project's last restore failed: ";
+}
 
 /// <summary>A server's answer that it has Passenger's loader: the words its log says a project's load ended in when the load
 /// met no problem, in its own language, with <c>{0}</c> where the project's path goes.</summary>

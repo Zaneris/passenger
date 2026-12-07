@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Passenger.App.Run;
 using Passenger.Core;
+using Passenger.Roslyn.Extension;
 using Passenger.Workspace;
 
 namespace Passenger.App.CSharp;
@@ -15,7 +16,8 @@ public sealed record ServerSaid(Words Text, ProblemSeverity? Severity, ProjectLo
 /// file.</summary>
 public sealed record ProjectLoadProblem(string Project, ProblemSeverity Severity, string Message)
 {
-    /// <summary>Whether it was met restoring the project's packages, once a load had taken the project in; else met loading it.</summary>
+    /// <summary>Whether it was met restoring the project's packages, once a load had taken the project in, or is an error of
+    /// the project's last restore its load read again; else met loading it.</summary>
     public bool Restoring { get; init; }
 
     /// <summary>Whether the load it was met in took in nothing of the project, as the server takes nothing of a load that
@@ -99,6 +101,12 @@ internal sealed partial record LoadReport(LoadReportKind Kind, ProjectLoadProble
                 message = message[..^given.Length].TrimEnd();
             }
             message = Spaces().Replace(message, " ");
+            if (message.StartsWith(ProjectDiagnostic.LastRestoreFailed, StringComparison.Ordinal))
+            {
+                // An error of the project's last restore, which the server was given as a warning so it loads and restores it.
+                Words failed = AssistWords.LastRestoreFailed(Words.Verbatim(message[ProjectDiagnostic.LastRestoreFailed.Length..]));
+                return new LoadReport(LoadReportKind.Problem, new ProjectLoadProblem(PathNames.Canonical(given), ProblemSeverity.Error, failed.English) { Restoring = true, Worded = failed }, null);
+            }
             ProblemSeverity severity = problem.Groups["kind"].Value == "Error" ? ProblemSeverity.Error : ProblemSeverity.Warning;
             return new LoadReport(LoadReportKind.Problem, new ProjectLoadProblem(PathNames.Canonical(given), severity, message), null);
         }
@@ -205,8 +213,10 @@ internal sealed partial class RestoreReports
     [GeneratedRegex(@"^Failed to run restore on (?<path>.+)$", RegexOptions.Singleline)]
     private static partial Regex FailedLine();
 
-    /// <summary>MSBuild's error line: "ORIGIN: error CODE: MESSAGE [PROJECT]", its code and project each left out at times.</summary>
-    [GeneratedRegex(@"^.*?:\s*error\s*[A-Za-z]*\d*\s*:\s*(?<message>.*?)(?:\s*\[(?<project>[^\[\]]+)\])?\s*$", RegexOptions.Singleline)]
+    /// <summary>MSBuild's error line: "ORIGIN: error CODE: MESSAGE [PROJECT]", its code and project each left out at times; the
+    /// project a project's or solution's file (and the framework built), never brackets of NuGet's own message ("[ Nearest
+    /// version: 1.1.0 ]").</summary>
+    [GeneratedRegex(@"^.*?:\s*error\s*[A-Za-z]*\d*\s*:\s*(?<message>.*?)(?:\s*\[(?<project>[^\[\]]+?\.(?:[A-Za-z]+proj|slnx?|slnf|cs))(?:::[^\[\]]*)?\])?\s*$", RegexOptions.Singleline)]
     private static partial Regex ErrorLine();
 
     [GeneratedRegex(@"\s+")]

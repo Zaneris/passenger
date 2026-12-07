@@ -258,7 +258,7 @@ public sealed class ProjectBuilds
 
     /// <summary>The errors and warnings a project's builds logged, as the server is given them.</summary>
     internal static List<ProjectDiagnostic> Said(IReadOnlyList<BuildDiagnostic>? logged) =>
-        [.. (logged ?? []).Select(d => new ProjectDiagnostic(d.Error, d.Message, d.Project))];
+        [.. (logged ?? []).Select(d => new ProjectDiagnostic(d.Error, d.Message, d.Project, d.Restored))];
 
     /// <summary>The SDK the folder's host loads, which the builds kept were made with or not; null when it will not start.</summary>
     private async Task<string?> HostSdkAsync()

@@ -167,9 +167,12 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
         return Result(projectPath, Read(answer.Infos), Logged(answer.Diagnostics));
     }
 
-    /// <summary>What the builds logged, as the server's log items.</summary>
+    /// <summary>What the builds logged, as the server's log items: an error of the project's last restore a warning, as the
+    /// server loads nothing of a project whose load met an error, so would never restore it again.</summary>
     private static DiagnosticLogItem[] Logged(IReadOnlyList<ProjectDiagnostic>? logged) =>
-        [.. (logged ?? []).Select(d => new DiagnosticLogItem(d.Error ? DiagnosticLogItemKind.Error : DiagnosticLogItemKind.Warning, d.Message, d.Project))];
+        [.. (logged ?? []).Select(d => d is { Error: true, Restored: true }
+            ? new DiagnosticLogItem(DiagnosticLogItemKind.Warning, ProjectDiagnostic.LastRestoreFailed + d.Message, d.Project)
+            : new DiagnosticLogItem(d.Error ? DiagnosticLogItemKind.Error : DiagnosticLogItemKind.Warning, d.Message, d.Project))];
 
     private RemoteProjectLoadResult Result(string projectPath, ProjectFileInfo[] infos, DiagnosticLogItem[] problems)
     {
