@@ -502,3 +502,4 @@ Microsoft's Turkish would not write.
 | Submit (a table's changes); production (a connection's mark) | Gönder; üretim |  | DatabaseWords |
 | Don't start (a service); Prune | Başlatma; Temizle |  | LaunchWords, ContainerWords |
 | Vim mode's own errors | E-numbers kept, words Passenger's own |  | never Vim's own Turkish catalog |
+| Applications folder (macOS); Finder | Uygulamalar klasörü; Finder |  | macOS's own Turkish name for the folder; UpdatesWords, Translocated |
