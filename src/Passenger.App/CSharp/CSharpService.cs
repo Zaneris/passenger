@@ -723,7 +723,7 @@ public sealed partial class CSharpService : IAsyncDisposable
         {
             ProjectLoadProblem[] all = [.. loadProblems.Values.SelectMany(p => p)];
             HashSet<(string, string)> listed = [.. all.Where(p => !p.RestoreSaid && p.Told is not null).Select(p => (p.Listed, p.Told!))];
-            return [.. all.Where(p => !p.RestoreSaid || p.Told is null || listed.Add((p.Listed, p.Told)))];
+            return [.. all.Where(p => !p.RestoreSaid || p.Told is not { } told || !told.Split('\n').All(line => listed.Contains((p.Listed, line))) && listed.Add((p.Listed, told)))];
         }
     }
 
