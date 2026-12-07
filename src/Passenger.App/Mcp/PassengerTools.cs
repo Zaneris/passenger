@@ -803,8 +803,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     [McpServerTool(Name = McpTools.Hierarchy, Title = "Call or type hierarchy", ReadOnly = true), Description(
-        "One level of the hierarchy of the symbol at a position, as the Hierarchy window: direction callers (each at its " +
-        "call), callees, supertypes, subtypes (a member's: what it overrides or implements, or what overrides or implements " +
+        "One level of the hierarchy of the symbol at a position, as the Hierarchy window: direction callers (one at each of its " +
+        "calls), callees, supertypes, subtypes (a member's: what it overrides or implements, or what overrides or implements " +
         "it, every level), or implementations (Go to Implementation's).")]
     public Task<CallToolResult> Hierarchy(string? path = null, int? line = null, int? column = null, string direction = "callers", string? symbol = null,
         string? within = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
@@ -885,7 +885,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         IReadOnlyList<(HierarchyItem Item, LspRange At)> found = direction switch
         {
-            "callers" => [.. (await csharp.IncomingCallsAsync(item)).Select(c => (c.From, c.FromRanges.FirstOrDefault() ?? c.From.SelectionRange))],
+            "callers" => [.. (await csharp.IncomingCallsAsync(item)).SelectMany(c => c.Sites())],
             "callees" => [.. (await csharp.OutgoingCallsAsync(item)).Select(c => (c.To, c.To.SelectionRange))],
             "supertypes" => [.. (await server.SupertypesAsync(item)).Select(t => (t, t.SelectionRange))],
             _ => [.. (await server.SubtypesAsync(item)).Select(t => (t, t.SelectionRange))],

@@ -894,8 +894,9 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>A partial member's two halves are one member to hierarchy: asked at the half that declares it or the half with
-    /// its body, it answers the callers, bound to the one, and the callees, written in the other; a program's top-level
-    /// statements among callers are named as the debugger names them, never by the compiler's method.</summary>
+    /// its body, it answers the callers, bound to the one, a caller at each of its calls, and the callees, written in the
+    /// other; a program's top-level statements among callers are named as the debugger names them, never by the compiler's
+    /// method.</summary>
     private async Task Either_half_of_a_partial_method_answers_its_callers_and_what_its_body_calls()
     {
         await TakeFolderAsync();
@@ -904,8 +905,9 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         await using McpClient client = await Start(["--mcp", Folder]);
         foreach (int line in new[] { 3, 10 })
         {
-            Assert.Equal(["Halves.Quad(int)"], (await Call(client, McpTools.Hierarchy, new() { ["path"] = "Halves.cs", ["line"] = line, ["column"] = 31 }))
-                .EnumerateArray().Select(c => c.GetProperty("name").GetString()));
+            // Quad calls Twice twice, each call its own entry.
+            Assert.Equal(["Halves.Quad(int) Halves.cs:5:42", "Halves.Quad(int) Halves.cs:5:48"], (await Call(client, McpTools.Hierarchy, new() { ["path"] = "Halves.cs", ["line"] = line, ["column"] = 31 }))
+                .EnumerateArray().Select(c => $"{c.GetProperty("name").GetString()} {c.GetProperty("path").GetString()}:{c.GetProperty("line").GetInt32()}:{c.GetProperty("column").GetInt32()}"));
             Assert.Equal(["Halves.Helper(int)"], (await Call(client, McpTools.Hierarchy, new() { ["path"] = "Halves.cs", ["line"] = line, ["column"] = 31, ["direction"] = "callees" }))
                 .EnumerateArray().Select(c => c.GetProperty("name").GetString()));
         }
@@ -1002,7 +1004,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>hierarchy of a record's positional property answers its callers, the members that read or set it, each at
-    /// its first use, from a use of it in another file, by name and at its declaration, as for any property, where it
+    /// each of its uses, from a use of it in another file, by name and at its declaration, as for any property, where it
     /// answered that the record was a type with no callers; its callees none, as an auto-property's. A method asked about at
     /// a use in another file answers as at its declaration, its callees the positional properties it reads; the record's
     /// parameter read in its own body is no member, and said to be none.</summary>
@@ -1027,7 +1029,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         Assert.Equal(["Readers.Of(ReleaseFeed, Spot) Readers.cs:3:93"], await CallsAsync(new() { ["symbol"] = "Spot.Down" }));
 
         Dictionary<string, object?> ofUsed = new() { ["path"] = "Both.cs", ["line"] = 3, ["column"] = 69 };
-        Assert.Equal(["Both.Of(ReleaseFeed, Spot) Both.cs:3:69"], await CallsAsync(ofUsed));
+        Assert.Equal(["Both.Of(ReleaseFeed, Spot) Both.cs:3:69", "Both.Of(ReleaseFeed, Spot) Both.cs:3:94"], await CallsAsync(ofUsed));
         Assert.Equal(["ReleaseFeed.Latest Feeds.cs:1:41", "ReleaseFeed.Count Feeds.cs:1:53", "Spot.Down Feeds.cs:6:52"],
             await CallsAsync(new(ofUsed) { ["direction"] = "callees" }));
 

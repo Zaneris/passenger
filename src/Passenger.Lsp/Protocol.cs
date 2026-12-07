@@ -25,7 +25,12 @@ public sealed class HierarchyItem
 public sealed record HierarchyItemParams(HierarchyItem Item);
 
 /// <summary>A caller and where in it the calls are.</summary>
-public sealed record IncomingCall(HierarchyItem From, IReadOnlyList<LspRange> FromRanges);
+public sealed record IncomingCall(HierarchyItem From, IReadOnlyList<LspRange> FromRanges)
+{
+    /// <summary>The caller at each of its calls, in the order they are written; at its name where the server gave none.</summary>
+    public IEnumerable<(HierarchyItem From, LspRange At)> Sites() => FromRanges.Count == 0 ? [(From, From.SelectionRange)]
+        : FromRanges.OrderBy(r => r.Start.Line).ThenBy(r => r.Start.Character).Select(r => (From, r));
+}
 
 /// <summary>A callee and where in the caller the calls to it are.</summary>
 public sealed record OutgoingCall(HierarchyItem To, IReadOnlyList<LspRange> FromRanges);

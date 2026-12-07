@@ -173,7 +173,7 @@ public partial class MainWindow
         }
         ShowToolWindow(ToolWindowIds.Hierarchy);
         await Hierarchy.ShowAsync(ToolWindowWords.CallsOf(top.Name), top, new HierarchyDirection(ToolWindowWords.Callers, async of =>
-            await NodesAsync([.. (await Running().IncomingCallsAsync(of)).Select(call => (call.From, call.FromRanges.FirstOrDefault() ?? call.From.SelectionRange))])),
+            await NodesAsync([.. (await Running().IncomingCallsAsync(of)).SelectMany(call => call.Sites())])),
             new HierarchyDirection(ToolWindowWords.Callees, async of => await NodesAsync([.. (await Running().OutgoingCallsAsync(of)).Select(call => (call.To, call.To.SelectionRange))])), first: !callees);
         return null;
     }
