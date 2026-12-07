@@ -22,6 +22,10 @@ public static class UnityPrograms
     /// <summary>The editor's flag naming the project it opens, which it reads in any letter case.</summary>
     public const string ProjectFlag = "-projectPath";
 
+    /// <summary>The flags every start of Unity's editor or a player that shows nothing is given: batch mode, and no graphics
+    /// device, so no window opens whatever the project's layout or scenes would show.</summary>
+    public static readonly IReadOnlyList<string> Windowless = ["-batchmode", "-nographics"];
+
     /// <summary>The Unity program a process runs, or null for any other (or one whose executable the system did not give).</summary>
     public static UnityProgram? Of(DotnetProcess process) => process.ExecutablePath is { } path ? Of(path, process.CommandWords) : null;
 

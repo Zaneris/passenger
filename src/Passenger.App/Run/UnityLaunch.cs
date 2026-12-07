@@ -12,15 +12,12 @@ public static class UnityLaunch
     /// <summary>A player's flags writing its log to its standard output.</summary>
     private static readonly IReadOnlyList<string> LogToOutput = ["-logFile", "-"];
 
-    /// <summary>A player's flags running it with no window and nothing drawn.</summary>
-    private static readonly IReadOnlyList<string> Windowless = ["-batchmode", "-nographics"];
-
     /// <summary>The plan of a Unity project's player configuration: the program where the project's editor builds it, its
     /// own arguments after Passenger's, in the environment given; headless where <paramref name="unseen"/>.</summary>
     public static LaunchPlan Plan(RunConfiguration configuration, IReadOnlyDictionary<string, string> environment, bool unseen)
     {
         string project = configuration.Project;
-        List<string> arguments = [.. LogToOutput, .. unseen ? Windowless : []];
+        List<string> arguments = [.. LogToOutput, .. unseen ? UnityPrograms.Windowless : []];
         int leading = arguments.Count;
         arguments.AddRange(CommandLine.Split(System.Environment.ExpandEnvironmentVariables(configuration.Arguments)));
         return new LaunchPlan

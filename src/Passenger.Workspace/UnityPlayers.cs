@@ -36,10 +36,10 @@ public static class UnityPlayers
     public static string ProgramIn(string output) =>
         output.EndsWith(".app", StringComparison.OrdinalIgnoreCase) ? Path.Combine(output, "Contents", "MacOS", Path.GetFileNameWithoutExtension(output)) : output;
 
-    /// <summary>The arguments of a batch-mode editor building the project's player into <paramref name="output"/>, its log
-    /// on its standard output.</summary>
+    /// <summary>The arguments of a batch-mode editor building the project's player into <paramref name="output"/>, showing
+    /// nothing, its log on its standard output.</summary>
     public static IReadOnlyList<string> BatchArguments(string project, string output) =>
-        ["-batchmode", UnityPrograms.ProjectFlag, project, "-executeMethod", BatchMethod, OutputFlag, output, "-logFile", "-"];
+        [.. UnityPrograms.Windowless, UnityPrograms.ProjectFlag, project, "-executeMethod", BatchMethod, OutputFlag, output, "-logFile", "-"];
 
     /// <summary>A player as the package answers once it is built (an answer's object, or a batch-mode line's after
     /// <see cref="BuiltLine"/>): its program and its scripting backend; null where it names no program.</summary>
