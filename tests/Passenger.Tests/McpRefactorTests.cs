@@ -143,14 +143,69 @@ public sealed class McpRefactorTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>Solution-wide refactorings an attached agent makes as one flow, each step one test's check in an
     /// instance of its own: a signature changed for every caller, types moved and an interface extracted, each undone
     /// whole by the person, safe delete only of what nothing uses unless told, members moved up and down with the
-    /// server's own refactorings, and imports optimized and cleanup over a file, a project and the solution, saying
-    /// what other files have.</summary>
+    /// server's own refactorings, imports optimized and cleanup over a file, a project and the solution, saying what
+    /// other files have, and the server's words in the person's German and the agent's English.</summary>
     [AvaloniaFact]
     public void An_agents_solution_wide_refactorings_in_the_persons_window_are_each_undone_whole_by_the_person()
     {
         Flow.StepApart("an agent changes a signature for every caller moves types and extracts an interface each undone whole by the person", () => new McpRefactorTests(restored), t => t.An_agent_changes_a_signature_for_every_caller_moves_types_and_extracts_an_interface_each_undone_whole_by_the_person());
         Flow.StepApart("an agent safe deletes only what nothing uses unless told moves members up and down and makes the servers refactorings", () => new McpRefactorTests(restored), t => t.An_agent_safe_deletes_only_what_nothing_uses_unless_told_moves_members_up_and_down_and_makes_the_servers_refactorings());
         Flow.StepApart("an agent optimizes imports and cleans up a file a project and the solution and hears what other files have", () => new McpRefactorTests(restored), t => t.An_agent_optimizes_imports_and_cleans_up_a_file_a_project_and_the_solution_and_hears_what_other_files_have());
+        Flow.StepApart("a person reading German has the servers actions in German its own still found and an attached agent reads them in English", () => new McpRefactorTests(restored), t => t.A_person_reading_German_has_the_servers_actions_in_German_its_own_still_found_and_an_attached_agent_reads_them_in_English());
+    }
+
+    /// <summary>The person's language put in force starts the C# server again in it, as it carries German: the window offers
+    /// the server's actions in German, Introduce Parameter finding its own among them, and Optimize Imports and Code Cleanup
+    /// find the server's Remove Unnecessary Usings and Sort Usings by its German titles; an agent attached to that window
+    /// reads the server's actions and messages in English, as every word reaches it, and names them so.</summary>
+    private void A_person_reading_German_has_the_servers_actions_in_German_its_own_still_found_and_an_attached_agent_reads_them_in_English()
+    {
+        const string Messy = "using System.Text;\nusing System.Collections.Generic;\n\nnamespace Shop;\n\npublic static class Messy\n{\n    public static int Count( )\n    {\n"
+            + "        List<string> names = [];\n        return   names.Count;\n    }\n}\n";
+        const string Tidy = "using System.Text;\nusing System;\n\nnamespace Shop;\n\npublic static class Tidy\n{\n    public static int Length() => Console.Title.Length;\n}\n";
+        const string Broken = "namespace Shop;\n\npublic static class Broken\n{\n    public static int Count() => \"none\";\n}\n";
+        Shop(("Kilo.cs", ScaleText), ("Messy.cs", Messy), ("Tidy.cs", Tidy), ("Broken.cs", Broken));
+        MainWindow window = AgentsWindow(Folder);
+        McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId])), "the agent attaching");
+        try
+        {
+            UiLanguage.Put(UiLanguage.Of("de", Passenger.App.Settings.LanguageSetting.Carried)!);
+            Ui.WaitFor(() => window.CSharpService?.Session?.Server.Locale == "de" && window.CSharpService.IsReady,
+                () => $"the C# language server to start again in German, where it speaks {window.CSharpService?.Session?.Server.Locale}: {window.Status}");
+            window.OpenFile(PathOf("Kilo.cs"));
+            Ui.Settle();
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            editor.Focus();
+            CodeEditsTests.Choose(editor, "1024");
+            Ui.Run(window, AppActions.IntroduceParameter);
+            Ui.WaitFor(() => window.Assist.Offered.Count > 0, () => $"Introduce Parameter's actions, found among the server's German ones: {window.Status}");
+            Assert.Contains("Parameter für \"1024\" einführen", window.Assist.Offered);
+            Ui.Press(window, "ESCAPE");
+
+            (int line, int column) = LineColumn(ScaleText, "1024", ScaleText.IndexOf("1024", StringComparison.Ordinal));
+            List<string> listed = [.. Await(Waiting.Apart(() => Call(client, McpTools.CodeActions, new() { ["path"] = "Kilo.cs", ["line"] = line, ["column"] = column, ["endLine"] = line,
+                ["endColumn"] = column + 4 })), "the agent's code actions").EnumerateArray().Select(a => a.GetString()!)];
+            Assert.True(listed.Any(a => a.StartsWith("Introduce parameter for '1024'", StringComparison.Ordinal)) && !listed.Any(a => a.Contains("einführen", StringComparison.Ordinal)),
+                $"The agent's code actions over 1024 are not the server's in English: {string.Join(" | ", listed)}");
+            JsonElement broken = Await(Waiting.Apart(() => Call(client, McpTools.Diagnostics, new() { ["path"] = "Broken.cs" })), "the agent's diagnostics of Broken.cs");
+            Assert.Contains(broken.EnumerateArray(), d => d.GetProperty("code").GetString() == "CS0029"
+                && d.GetProperty("message").GetString() == "Cannot implicitly convert type 'string' to 'int'");
+
+            Task<JsonElement> optimizing = Waiting.Apart(() => Call(client, McpTools.Refactor, new() { ["kind"] = "optimize_imports", ["path"] = "Tidy.cs" }));
+            Press(Question(window, "the question for the agent's refactoring"), McpWords.AllowForSession.Shown);
+            Assert.Equal(["Tidy.cs changed"], Files(Await(optimizing, "Optimize Imports on a file, the server speaking German")));
+            string tidied = File.ReadAllText(PathOf("Tidy.cs"));
+            Assert.True(!tidied.Contains("using", StringComparison.Ordinal), $"Optimize Imports, the server speaking German, left Tidy.cs so:\n{tidied}");
+            Assert.Contains("Messy.cs changed", Files(Refactor(client, new() { ["kind"] = "code_cleanup", ["path"] = "Messy.cs" })));
+            string cleanedUp = File.ReadAllText(PathOf("Messy.cs"));
+            Assert.True(!cleanedUp.Contains("using", StringComparison.Ordinal) && cleanedUp.Contains("        return names.Count;\n", StringComparison.Ordinal),
+                $"Code Cleanup, the server speaking German, left Messy.cs so:\n{cleanedUp}");
+        }
+        finally
+        {
+            UiLanguage.Put(UiLanguage.English);
+            Leave(client, window);
+        }
     }
 
     private void An_agent_changes_a_signature_for_every_caller_moves_types_and_extracts_an_interface_each_undone_whole_by_the_person()

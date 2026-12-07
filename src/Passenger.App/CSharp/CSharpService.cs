@@ -100,7 +100,19 @@ public sealed partial class CSharpService : IAsyncDisposable
         this.headStart = headStart;
         Generated = new GeneratedCode(() => session);
         othersPause = new Debounce(Editors.TypingPauses.Diagnostics, PullOthers);
+        UiLanguage.Changed += FollowLanguage;
     }
+
+    /// <summary>The server speaks the language it was started in: one speaking another than the language in force now is
+    /// started again in it (<see cref="ServerLocales"/>), its titles and messages read in the person's words.</summary>
+    private void FollowLanguage(object? sender, EventArgs e) => UiThread.Post(() =>
+    {
+        if (!disposed && session is { } running && running.Server.Locale != ServerLocales.InForce)
+        {
+            IdeErrors.Write($"The C# language server, speaking {running.Server.Locale}, is started again in {ServerLocales.InForce}, the language now in force");
+            Restart();
+        }
+    });
 
     /// <summary>The code source generators made, copied where places lead into it and shown read-only.</summary>
     public GeneratedCode Generated { get; }
@@ -1598,6 +1610,7 @@ public sealed partial class CSharpService : IAsyncDisposable
     {
         UiThread.Check();
         disposed = true;
+        UiLanguage.Changed -= FollowLanguage;
         othersPause.Stop();
         typedIn = null;
         Generated.Stop();
@@ -1740,6 +1753,8 @@ public sealed partial class CSharpService : IAsyncDisposable
                 IdeErrors.Observe(TimeFirstColoursAsync(started, began, cancel));
                 IdeErrors.Observe(TimeActiveFileAsync(started, began));
             }
+            // Its own titles of the actions Passenger runs, in the language it speaks, asked as it begins to load.
+            IdeErrors.Observe(ServerTitles.LearnAsync(started, CancellationToken.None));
             TaskCompletionSource loaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
             TaskCompletionSource gone = new(TaskCreationOptions.RunContinuationsAsynchronously);
             EventHandler onLoaded = (_, _) => loaded.TrySetResult();

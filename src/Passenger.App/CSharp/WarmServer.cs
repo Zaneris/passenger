@@ -27,8 +27,8 @@ public sealed class WarmServer : IAsyncDisposable
     /// change, loaded again), held for the window that takes it up.</summary>
     private HeldQuestions? asking;
 
-    /// <summary>The server kept, with the problems its projects loaded with, if it loaded what a window opens and is still
-    /// running, and whether the window must have it load its projects again (files came since); it is the window's from
+    /// <summary>The server kept, with the problems its projects loaded with, if it loaded what a window opens, speaks the
+    /// language in force and is still running, and whether the window must have it load its projects again (files came since); it is the window's from
     /// then on, its options made the window's and its projects' builds, those it asked for meanwhile too, given by the
     /// window's <paramref name="feed"/>. One that does not match stays until another is kept or it is dropped.</summary>
     internal (RoslynSession Session, IReadOnlyList<ProjectLoadProblem> Problems, bool LoadAgain, ServerWatches? Watches)? Take(string folder, string? solution,
@@ -40,7 +40,7 @@ public sealed class WarmServer : IAsyncDisposable
         {
             // Not one whose solution's projects changed since it loaded them, nor one loading its own projects once files came.
             if (kept is not { IsLoaded: true } session || session.Server.HasExited || session.Folder != folder || session.Solution != solution
-                || !session.Projects.SequenceEqual(projects, StringComparer.Ordinal) || (unloaded && !session.Fed))
+                || !session.Projects.SequenceEqual(projects, StringComparer.Ordinal) || (unloaded && !session.Fed) || session.Server.Locale != ServerLocales.InForce)
             {
                 return null;
             }

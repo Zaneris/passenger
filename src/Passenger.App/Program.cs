@@ -155,6 +155,8 @@ internal static class Program
             case McpMode.Attach:
                 return Mcp.McpHost.Attach(options.AttachTo, options.Folder);
             case McpMode.Stdio:
+                // Agents alone read its servers: they speak English, as Passenger's own words reach agents.
+                Lsp.ServerLocales.AgentsAlone = true;
                 return Mcp.McpHost.RunStdio(options, input!);
         }
         if (options.Headless)

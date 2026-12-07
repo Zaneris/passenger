@@ -182,6 +182,9 @@ public sealed class LanguageServer : IAsyncDisposable
     /// where it runs from the app's own roslyn/, and for every other server.</summary>
     public string? ServerCopy { get; private set; }
 
+    /// <summary>The language the server words its titles and messages in, as it was started (<see cref="ServerLocales"/>).</summary>
+    public string Locale { get; private set; } = ServerLocales.English;
+
     /// <summary>The server's process id, kept once the process is gone; 0 for a server another program runs.</summary>
     public int ProcessId { get; }
 
@@ -521,7 +524,7 @@ public sealed class LanguageServer : IAsyncDisposable
         {
             start.Environment[RuntimeVariables.GcServer] = "0";
         }
-        LanguageServer server2 = await StartCoreAsync(start, folder, logFolder, ClientCapabilities.Value, null, options, null, null, cancel).ConfigureAwait(false);
+        LanguageServer server2 = await StartCoreAsync(start, folder, logFolder, ClientCapabilities.Value, null, options, null, null, cancel, ServerLocales.InForce).ConfigureAwait(false);
         if (copy is not null)
         {
             server2.ServerCopy = copy;
@@ -675,7 +678,7 @@ public sealed class LanguageServer : IAsyncDisposable
 
     private static async Task<LanguageServer> StartCoreAsync(ProcessStartInfo start, string folder, string logFolder, JsonElement capabilities,
         object? initializationOptions, IReadOnlyDictionary<string, object>? options, Func<string?, object?>? configure,
-        Func<string, CancellationToken, Task<string>>? content, CancellationToken cancel)
+        Func<string, CancellationToken, Task<string>>? content, CancellationToken cancel, string locale = ServerLocales.English)
     {
         start.RedirectStandardInput = true;
         start.RedirectStandardOutput = true;
@@ -699,14 +702,14 @@ public sealed class LanguageServer : IAsyncDisposable
         Task errorsHeard = HearErrorsAsync(process, log);
         UnawaitedWork.Observe(errorsHeard);
         return await ConnectedAsync(process, null, string.Create(CultureInfo.InvariantCulture, $"{Named(process.StartInfo)}, process {process.Id}"), input, output, log, errorsHeard, folder, logFolder, capabilities,
-            initializationOptions, options, configure, content, false, cancel).ConfigureAwait(false);
+            initializationOptions, options, configure, content, false, cancel, locale).ConfigureAwait(false);
     }
 
     /// <summary>The JSON-RPC connection made over a server's streams, initialized for a folder; a start given up or failed
     /// leaves no server behind.</summary>
     private static async Task<LanguageServer> ConnectedAsync(Process? process, TcpClient? socket, string who, TracedStream input, TracedStream output, ServerLog log,
         Task errorsHeard, string folder, string logFolder, JsonElement capabilities, object? initializationOptions, IReadOnlyDictionary<string, object>? options,
-        Func<string?, object?>? configure, Func<string, CancellationToken, Task<string>>? content, bool rootPath, CancellationToken cancel)
+        Func<string?, object?>? configure, Func<string, CancellationToken, Task<string>>? content, bool rootPath, CancellationToken cancel, string locale = ServerLocales.English)
     {
         EnvelopeFormatter formatter = new(Json.Options);
         CountedMessages handler = new(input, output, formatter);
@@ -722,8 +725,9 @@ public sealed class LanguageServer : IAsyncDisposable
         try
         {
             string root = DocumentUris.FromPath(folder);
-            InitializeParams initialize = new(Environment.ProcessId, root, [new WorkspaceFolder(root, Path.GetFileName(folder))], capabilities,
+            InitializeParams initialize = new(Environment.ProcessId, root, [new WorkspaceFolder(root, Path.GetFileName(folder))], capabilities, locale,
                 InitializationOptions: initializationOptions, RootPath: rootPath ? folder : null);
+            server2.Locale = locale;
             // Given up at once, not cancelled: a start given up ends the server, so it fails with the connection, unseen.
             Task<JsonElement> answer = rpc.InvokeWithParameterObjectAsync<JsonElement>(LspMethods.Initialize, initialize, CancellationToken.None);
             UnawaitedWork.Dismiss(answer);

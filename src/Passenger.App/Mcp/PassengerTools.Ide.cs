@@ -644,6 +644,12 @@ public sealed partial class PassengerTools
                 .Select(p => new Finding(p.Diagnostic.Severity == Lsp.DiagnosticSeverity.Error ? "error" : "warning", p.Diagnostic.Code,
                 p.Diagnostic.Message, Relative(p.Path), p.At.Line + 1, p.At.Column + 1)))
             : null;
+        if (solution is not null && Session.CSharp?.Session is { } server)
+        {
+            // The server's messages in English, as every word reaches an agent.
+            IReadOnlyList<string> english = await Lsp.RoslynExtension.EnglishAsync(server.Server, [.. solution.Select(f => f.Message)], cancel);
+            solution = [.. solution.Select((f, i) => f with { Message = english[i] })];
+        }
         (IReadOnlyList<Finding>[] kept, int[] left) = AgentAnswers.Severest<Finding>([toolset, build, .. solution is null ? [] : (IReadOnlyList<Finding>[])[solution]],
             f => Rank(f.Severity) ?? 2, 4, AgentAnswers.MostFindings, Size, Room(new ProblemsInfo([], [], solution is null ? null : [])));
         int leftOut = left.Sum();

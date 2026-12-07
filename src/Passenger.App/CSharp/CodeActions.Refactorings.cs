@@ -24,26 +24,26 @@ internal sealed partial class CodeActions
     /// <summary>The server makes a field only of a constant (its Introduce constant, whose nested choices include a
     /// local constant) or of a field initializer's value; of anything else, a local.</summary>
     public static readonly ServerRefactoring IntroduceField = new(ActionTitles.IntroduceField.TrimmedEnd('…'),
-        a => a.Title.StartsWith(RoslynNames.IntroduceField, StringComparison.Ordinal) || a.Title.StartsWith(RoslynNames.IntroduceConstant, StringComparison.Ordinal),
+        a => ServerTitles.Begins(a.Title, RoslynNames.IntroduceField) || ServerTitles.Begins(a.Title, RoslynNames.IntroduceConstant),
         AssistWords.FieldOnlyOfConstant,
-        c => !c.Text.Contains(RoslynNames.Local, StringComparison.OrdinalIgnoreCase));
+        c => !ServerTitles.Begins(c.Text, RoslynNames.IntroduceLocal));
 
     public static readonly ServerRefactoring IntroduceParameter = new(ActionTitles.IntroduceParameter.TrimmedEnd('…'),
-        a => a.Title.StartsWith(RoslynNames.IntroduceParameter, StringComparison.Ordinal),
+        a => ServerTitles.Begins(a.Title, RoslynNames.IntroduceParameter),
         AssistWords.ChooseExpressionUsingNoLocals);
 
     public static readonly ServerRefactoring EncapsulateField = new(ActionTitles.EncapsulateField.TrimmedEnd('…'),
-        a => a.Title.StartsWith(RoslynNames.EncapsulateField, StringComparison.Ordinal),
+        a => ServerTitles.Begins(a.Title, RoslynNames.EncapsulateField),
         AssistWords.CaretOnFieldDeclaration);
 
     /// <summary>Extract Method's own action of the server's, which it makes and then names.</summary>
-    public static readonly Func<CodeAction, bool> ExtractsMethod = a => a.Title == RoslynNames.ExtractMethod;
+    public static readonly Func<CodeAction, bool> ExtractsMethod = a => ServerTitles.Is(a.Title, RoslynNames.ExtractMethod);
 
     /// <summary>Introduce Variable's actions of the server's.</summary>
-    public static readonly Func<CodeAction, bool> IntroducesLocal = a => a.Title.StartsWith(RoslynNames.IntroduceLocal, StringComparison.Ordinal);
+    public static readonly Func<CodeAction, bool> IntroducesLocal = a => ServerTitles.Begins(a.Title, RoslynNames.IntroduceLocal);
 
     /// <summary>Inline's actions of the server's.</summary>
-    public static readonly Func<CodeAction, bool> Inlines = a => a.Kind == RoslynNames.InlineKind || a.Title.StartsWith(RoslynNames.Inline, StringComparison.Ordinal);
+    public static readonly Func<CodeAction, bool> Inlines = a => a.Kind == RoslynNames.InlineKind || ServerTitles.Begins(a.Title, RoslynNames.Inline);
 
     /// <summary>The server's actions one of Passenger's refactorings stands for, by its action's id, and whether it is them
     /// under Passenger's name, so that it applies only where the server offers one; null for a refactoring the server has
@@ -57,7 +57,7 @@ internal sealed partial class CodeActions
         AppActions.IntroduceParameter => (IntroduceParameter.Pick, true),
         AppActions.EncapsulateField => (EncapsulateField.Pick, true),
         // Its dialog asks what the server's own takes as it chooses.
-        AppActions.ExtractInterface => (a => a.Title.StartsWith(RoslynNames.ExtractInterface, StringComparison.Ordinal), false),
+        AppActions.ExtractInterface => (a => ServerTitles.Begins(a.Title, RoslynNames.ExtractInterface), false),
         _ => null,
     };
 
