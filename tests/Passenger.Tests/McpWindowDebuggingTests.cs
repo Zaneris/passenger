@@ -212,7 +212,8 @@ public sealed class McpWindowDebuggingTests : McpRig, IClassFixture<RestoredFold
 
     /// <summary>While an attached agent's ten thousand usages are found, each with its line read from its closed file, the
     /// window takes every key typed; the files the answer only counted are read through within, and from where one file's
-    /// places run past the limit, to every place.</summary>
+    /// places run past the limit, to every place. Its ten thousand callers, past the limit too, are listed by file then line,
+    /// from the first file's first call, or within a file from that file's.</summary>
     private void The_window_takes_keys_while_an_attached_agent_finds_ten_thousand_usages_each_with_its_line()
     {
         // Every call under a long comment, so a usage's line read from its file's start reads each file 2,500 times over.
@@ -278,10 +279,23 @@ public sealed class McpWindowDebuggingTests : McpRig, IClassFixture<RestoredFold
             Assert.All(found, place => Assert.Contains("Twice(", place.Text, StringComparison.Ordinal));
             Assert.Contains(found, place => place.Path == "Uses3.cs" && place.Line == 5005 && place.Text == "total += Helper.Twice(2499);");
 
-            JsonElement callers = Await(Waiting.Apart(() => Call(client, McpTools.Hierarchy, new() { ["path"] = "Helper.cs", ["line"] = 3, ["column"] = 23 })), "the callers");
-            Assert.Equal(["Uses0.cs:7 total += Helper.Twice(0);", "Uses1.cs:7 total += Helper.Twice(0);", "Uses2.cs:7 total += Helper.Twice(0);", "Uses3.cs:7 total += Helper.Twice(0);"],
-                callers.EnumerateArray().Select(c => $"{c.GetProperty("path").GetString()}:{c.GetProperty("line").GetInt32()} {c.GetProperty("text").GetString()}")
-                    .Where(c => c.StartsWith("Uses", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
+            // Ten thousand calls run past the answer's limit: the callers listed are the first by file then line, however the server found them.
+            string[] Calls(string file, int count) => [.. Enumerable.Range(0, count).Select(call => $"{file}:{7 + (2 * call)} total += Helper.Twice({call});")];
+            foreach ((string? within, string[] first) in new (string?, string[])[] { (null, ["Program.cs:4 total += Helper.Twice(i);", .. Calls("Uses0.cs", 2)]), ("Uses3.cs", Calls("Uses3.cs", 3)) })
+            {
+                Dictionary<string, object?> asked = new() { ["path"] = "Helper.cs", ["line"] = 3, ["column"] = 23 };
+                if (within is not null)
+                {
+                    asked["within"] = within;
+                }
+                CallToolResult callers = Await(Waiting.Apart(() => Result(client, McpTools.Hierarchy, asked)), $"the callers within {within ?? "the folder"}");
+                using JsonDocument json = JsonDocument.Parse(callers.Content.OfType<TextContentBlock>().First().Text);
+                string[] listed = [.. json.RootElement.EnumerateArray().Select(c => $"{c.GetProperty("path").GetString()}:{c.GetProperty("line").GetInt32()} {c.GetProperty("text").GetString()}")];
+                string more = string.Join(' ', callers.Content.OfType<TextContentBlock>().Skip(1).Select(t => t.Text));
+                Assert.True(listed.Length > first.Length && listed[..first.Length].SequenceEqual(first) && more.Contains(" more callers left out: within", StringComparison.Ordinal),
+                    $"hierarchy's callers within {within ?? "the folder"} listed [{string.Join(", ", listed.Take(5))}, …] of {listed.Length}, then said \"{more}\": "
+                    + $"not [{string.Join(", ", first)}] first, the rest said left out, so an agent cannot tell where the list it was given stops");
+            }
         }
         finally
         {

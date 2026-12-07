@@ -65,6 +65,9 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
     [AvaloniaFact]
     public void Stylesheets_and_json_are_served_by_their_language_servers()
     {
+        Flow.Step(nameof(The_web_servers_unpack_once_into_a_fresh_cache_saying_so_and_a_second_window_starts_its_server_from_that_copy),
+            The_web_servers_unpack_once_into_a_fresh_cache_saying_so_and_a_second_window_starts_its_server_from_that_copy);
+        OpenWindows.CloseAll();
         Flow.Step(nameof(A_stylesheet_completes_a_property_warns_of_an_unknown_one_shows_its_colours_goes_to_a_custom_propertys_declaration_and_renames_it),
             A_stylesheet_completes_a_property_warns_of_an_unknown_one_shows_its_colours_goes_to_a_custom_propertys_declaration_and_renames_it);
         OpenWindows.CloseAll();
@@ -425,6 +428,44 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
         window.Close();
     }
 
+    /// <summary>The web language servers, carried as one archive, are unpacked into a fresh cache the first time one is
+    /// wanted, the status bar saying so, and the CSS server answers from that copy, which no edit may change; a second
+    /// window, the copy found on disk rather than known to the process (as a second Passenger finds it), starts its server
+    /// from it without unpacking again.</summary>
+    private void The_web_servers_unpack_once_into_a_fresh_cache_saying_so_and_a_second_window_starts_its_server_from_that_copy()
+    {
+        SkipWithoutNode();
+        string cache = PathNames.Canonical(TestFolders.Create("web-servers-"));
+        string folder = TestFolders.Create("css-unpacked-");
+        File.WriteAllText(Path.Combine(folder, "site.css"), Unknown);
+        int Unpacks() => Ui.IdeLog().Split('\n').Count(line => line.Contains($" unpacked into {cache}", StringComparison.Ordinal));
+        foreach (string open in (string[])["first", "second"])
+        {
+            // Each window's servers ask anew, as another Passenger's would.
+            using IDisposable given = Passenger.App.Web.WebServerPackages.Give(cache);
+            MainWindow window = Ui.OpenFolder(folder, languageServer: false, autosaves: false);
+            List<string?> shown = [];
+            window.Session.Web!.StateChanged += (_, _) => shown.Add(window.LanguageShown);
+            try
+            {
+                window.OpenFile(Path.Combine(PathNames.Canonical(folder), "site.css"));
+                OpenDocument document = window.EditorArea.Active!;
+                Ui.WaitFor(() => document.Markers.Any(Warned),
+                    () => $"the {open} window's CSS server's warning, its servers in {cache} ({window.LanguageShown}; the status bar says {window.Status})");
+                string lib = Path.Combine(Passenger.App.Web.WebLanguages.Modules, "typescript", "lib", "lib.dom.d.ts");
+                Assert.True(PathNames.IsUnder(lib, cache) && File.Exists(lib), $"The servers run from {Passenger.App.Web.WebLanguages.Modules}, not from their copy in {cache}");
+                Assert.True(Passenger.App.Workspace.ReadOnlyFiles.Holds(lib), $"{lib}, a file of the copy the servers run from, may be edited, which would change them");
+                Assert.True(open == "first" ? shown.Contains("CSS · unpacking the servers…") : !shown.Contains("CSS · unpacking the servers…"),
+                    $"As the {open} window's server started the status bar said {string.Join(" | ", shown)}");
+            }
+            finally
+            {
+                window.Close();
+            }
+            Assert.True(Unpacks() == 1, $"After the {open} window the IDE's log names {Unpacks()} unpacks of the servers into {cache}, where the first was to unpack them and the second to find them there");
+        }
+    }
+
     /// <summary>A web language server still being configured as its folder closes is never installed for it: the JSON
     /// server's configuring held while package.json opens, the window closed, then let go, its process ends.</summary>
     private void A_web_server_still_being_configured_as_its_folder_closes_ends()
@@ -477,11 +518,10 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
     }
 
     /// <summary>A minified JSON file, its two hundred objects on one line: the navigation bar names the object and key the
-    /// caret is in, found by the caret's column, and follows it to another along the line (#2691), from the JSON server's
-    /// symbols.</summary>
+    /// caret is in, found by the caret's column, and follows it to another along the line (#2691), read from the file's own
+    /// tokens with no server (#2692); an object's part lists its fellow items, read as the list opens, on its own.</summary>
     private static void In_a_JSON_file_of_one_line_the_navigation_bar_names_the_element_the_caret_is_in_by_its_column_following_it_along_the_line()
     {
-        SkipWithoutNode();
         string folder = PathNames.Canonical(TestFolders.Create("json-one-line-"));
         string json = "[" + string.Join(",", Enumerable.Range(0, 200).Select(i => $"{{\"k\":{i},\"v\":\"w{i}\"}}")) + "]\n";
         string path = Path.Combine(folder, "items.json");
@@ -498,6 +538,11 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
                 () => $"the bar naming the 121st object's v, where the caret is on its one line, not {string.Join(" › ", bar.Shown)}: the bar names what holds the caret's line, not the caret");
             editor.Selections = SelectionSet.Single(json.IndexOf("\"k\":7,", StringComparison.Ordinal) + 5);
             Ui.WaitFor(() => bar.Shown.SequenceEqual(["7", "k"]), () => $"the bar following the caret along the line to the 8th object's k, not {string.Join(" › ", bar.Shown)}");
+            Ui.Click(bar.Buttons[0]);
+            SymbolPopup items = Assert.IsType<SymbolPopup>(window.Popup);
+            Ui.WaitFor(() => items.IsSettled, "the file's items");
+            Assert.True(items.Selected?.Name == "7" && items.Rows.Count == 200, $"The items' list opened on {items.Selected?.Name} of {items.Rows.Count}, not on the 8th of 200");
+            Ui.Press(window, "Escape");
         }
         finally
         {
@@ -862,10 +907,12 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
     /// <summary><see cref="TooOldAsync"/> from the UI thread, the window's loop running meanwhile.</summary>
     private static string? TooOld() => Ui.Await(Waiting.Apart(() => TooOldAsync()), "the PATH's Node.js to say its version");
 
-    /// <summary>Why the PATH's Node.js cannot run the TypeScript server, or null when it can.</summary>
+    /// <summary>Why the PATH's Node.js cannot run the TypeScript server, or null when it can, by the server's package as it
+    /// is unpacked.</summary>
     private static async Task<string?> TooOldAsync()
     {
         Passenger.App.Web.NodeRuntime node = await Passenger.App.Web.NodeRuntime.FindAsync(null);
+        await Passenger.App.Web.WebServerPackages.ReadyAsync(TestContext.Current.CancellationToken);
         return (node.Problem ?? node.TooOldFor(Path.Combine(Passenger.App.Web.WebLanguages.Modules, "typescript-language-server", "package.json"), "the TypeScript language server"))?.English;
     }
 }

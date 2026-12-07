@@ -2342,6 +2342,11 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">エージェントが確認なしで参加するフォルダーを変更するのはユーザーのみで、ウィンドウの確認と設定で行い、エージェントは変更しません</target>
         <note>An agent's settings_set of the folders agents join without asking the person.</note>
       </trans-unit>
+      <trans-unit id="UpdateChecksAreThePersons">
+        <source>Check for updates is the person's to change in Settings, never an agent's: turned off, Passenger hears of no newer release, a security release included</source>
+        <target state="translated" state-qualifier="leveraged-mt">[更新を確認する] を設定で変更するのはユーザーのみで、エージェントは変更しません: オフにすると、Passenger は新しいリリースを知ることができず、セキュリティ リリースも同様です</target>
+        <note>An agent's settings_set of Check for Updates, which decides whether Passenger asks for its newer releases and downloads them.</note>
+      </trans-unit>
       <trans-unit id="SettingNamesProgram">
         <source>{setting} names a program Passenger runs, or code it loads: the person sets it in Settings, never an agent</source>
         <target state="translated" state-qualifier="leveraged-mt">{setting} は Passenger が実行するプログラム、または読み込むコードを指定します: 設定するのはユーザーのみで、エージェントは設定しません</target>

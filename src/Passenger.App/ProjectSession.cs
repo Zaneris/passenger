@@ -174,10 +174,11 @@ public sealed class ProjectSession : IAsyncDisposable
             Root = folder is null ? null : Passenger.App.State.StateStore.CacheIn(setup.StateFolder, "continuous", FileNames.Hash(folder, 12)),
         };
         ContinuousTests.PruneOnce(Passenger.App.State.StateStore.CacheIn(setup.StateFolder, "continuous"));
-        // What earlier versions downloaded from their releases, once no Passenger of theirs runs.
+        // What earlier versions downloaded from their releases or unpacked of what they carried, once no Passenger of theirs runs.
         Updates.ReleaseAssets.PruneOnce(setup.ContainerTools().Cache);
         Updates.ReleaseAssets.PruneOnce(setup.X86Debugger().Cache);
         Updates.ReleaseAssets.PruneOnce(Database.DuckDbNative.Current.Cache);
+        Updates.ReleaseAssets.PruneOnce(Passenger.App.Web.WebServerPackages.Cache);
         Containers = new Containers.FolderContainers(folder, setup.Engine());
         Vcs.Work = setup.Work;
         Vcs.Watching = setup.Watching;

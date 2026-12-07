@@ -50,7 +50,7 @@
       "passenger.text": {
         "type": "Project",
         "dependencies": {
-          "Passenger.Core": "[0.5.0, )"
+          "Passenger.Core": "[0.5.1, )"
         }
       },
       "passenger.workspace": {
@@ -58,8 +58,8 @@
         "dependencies": {
           "Cucumber.CucumberExpressions": "[17.1.0, )",
           "Gherkin": "[35.0.0, )",
-          "Passenger.Core": "[0.5.0, )",
-          "Passenger.Text": "[0.5.0, )"
+          "Passenger.Core": "[0.5.1, )",
+          "Passenger.Text": "[0.5.1, )"
         }
       },
       "Cucumber.CucumberExpressions": {

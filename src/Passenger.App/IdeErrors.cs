@@ -97,12 +97,8 @@ public static class IdeErrors
             }
             e.SetObserved();
         };
-        // Past saving: an exception off the UI thread still ends the process, but leaves its reason in the log.
-        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
-        {
-            Write($"Fatal: {Masked(e.ExceptionObject.ToString() ?? string.Empty)}");
-            Flush();
-        };
+        // Past saving: an exception off the UI thread still ends the process, but leaves its reason in the log, once.
+        CrashFile.Watch();
         Logger.Sink = new Sink();
         // What a program said that a line quotes is masked by the one rule, however early the line was written.
         Core.PassengerLog.Install(Write, Report, said => Containers.ContainerSecrets.InSaid(said));
@@ -149,16 +145,17 @@ public static class IdeErrors
     /// <summary>Where a fault no one observed was found: as its task was collected, its place unknown.</summary>
     private const string Unobserved = "the collection of a task whose fault nothing observed";
 
-    /// <summary>Logs and shows, from any thread, an error a run before this one ended on (<see cref="CrashFile"/>), at the
-    /// time it came, as one caught now is.</summary>
-    public static void Recall(IdeError past) => List(past);
+    /// <summary>Shows, from any thread, an error a run before this one ended on (<see cref="CrashFile"/>), at the time it
+    /// came, as one caught now is; the log has it already, from the run it ended.</summary>
+    public static void Recall(IdeError past) => List(past, logged: false);
 
     /// <summary>What an error says, as the log, IDE Internal Errors and the status bar show it: a secret in it masked by the one
     /// rule (<see cref="Containers.ContainerSecrets.InSaid(string, string?, IEnumerable{string}?)"/>), as a report masks it.</summary>
     public static string Masked(string said) => Containers.ContainerSecrets.InSaid(said);
 
-    /// <summary>Lists an error, its words masked (<see cref="Masked"/>) the first time it comes, a repeat counting against it.</summary>
-    private static void List(IdeError error)
+    /// <summary>Lists an error, its words masked (<see cref="Masked"/>) the first time it comes, a repeat counting against it,
+    /// and logs it unless <paramref name="logged"/> says the log has it.</summary>
+    private static void List(IdeError error, bool logged = true)
     {
         IdeError reported;
         lock (Gate)
@@ -182,7 +179,10 @@ public static class IdeErrors
                 }
             }
         }
-        Write(reported.Count == 1 ? $"Error: {reported.Details}" : $"Error, occurred {Core.Numbers.Said(reported.Count)} times: {reported.Kind}: {reported.Message}");
+        if (logged)
+        {
+            Write(reported.Count == 1 ? $"Error: {reported.Details}" : $"Error, occurred {Core.Numbers.Said(reported.Count)} times: {reported.Kind}: {reported.Message}");
+        }
         Dispatcher.UIThread.Post(() => Raised?.Invoke(null, reported));
     }
 

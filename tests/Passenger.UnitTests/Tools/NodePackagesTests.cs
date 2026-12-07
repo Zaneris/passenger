@@ -8,6 +8,7 @@ using System.Text.Json;
 using Passenger.Core;
 using Inputs = NodePackages::Passenger.NodePackages.Inputs;
 using NodeInstall = NodePackages::Passenger.NodePackages.Packages;
+using NodeArchive = NodePackages::Passenger.NodePackages.NodeArchive;
 using PackageException = NodePackages::Passenger.NodePackages.PackageException;
 
 namespace Passenger.UnitTests.Tools;
@@ -15,7 +16,7 @@ namespace Passenger.UnitTests.Tools;
 /// <summary>The build's install of npm packages from a lock file (tools/Passenger.NodePackages) beside another into the same
 /// download cache, as two worktrees' builds, or a restore beside a publish, fill it: each download lands in the cache whole,
 /// whichever install wrote it, and both installs succeed with every package in place; and the file of what to do read as
-/// the build tools read theirs.</summary>
+/// the build tools read theirs; and the archive the app carries the packages in, the same bytes each time it is made.</summary>
 public sealed class NodePackagesTests : IDisposable
 {
     private const int Count = 12;
@@ -62,6 +63,40 @@ public sealed class NodePackagesTests : IDisposable
             }
             Assert.True(Directory.EnumerateFiles(cache, "*.partial").ToArray() is [], $"In round {round}, downloads left half-written files in the cache");
         }
+    }
+
+    [Fact]
+    public async Task The_packages_archive_is_the_same_bytes_whenever_it_is_made_and_unpacks_to_the_files_under_their_folders_name()
+    {
+        string modules = Path.Join(root, "node_modules");
+        string[] files = ["b/index.js", "a/package.json", $"a/{new string('n', 120)}/deep.js"];
+        foreach (string file in files)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Join(modules, file))!);
+            File.WriteAllText(Path.Join(modules, file), $"// {file}\n");
+        }
+        string first = Path.Join(root, "first", "node_modules.tar.gz");
+        string hash = await NodeArchive.WriteAsync(modules, first);
+        // Written again later, its files touched since, as the next build writes it.
+        foreach (string file in files)
+        {
+            File.SetLastWriteTimeUtc(Path.Join(modules, file), DateTime.UtcNow.AddHours(1));
+        }
+        string second = Path.Join(root, "second", "node_modules.tar.gz");
+        Assert.True(await NodeArchive.WriteAsync(modules, second) == hash && File.ReadAllBytes(first).SequenceEqual(File.ReadAllBytes(second)),
+            "The archive made again of the same packages differs, so every build carries another, and an update of unchanged servers carries them whole");
+        Assert.True(File.ReadAllText(NodeArchive.HashFile(first)) == $"{hash}  node_modules.tar.gz\n" && Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(first))) == hash,
+            $"Beside the archive is '{File.ReadAllText(NodeArchive.HashFile(first))}', not its SHA-256 as sha256sum writes one, which the app checks it against");
+
+        string unpacked = Path.Join(root, "unpacked");
+        Directory.CreateDirectory(unpacked);
+        await using (FileStream archive = File.OpenRead(first))
+        await using (GZipStream unzipped = new(archive, CompressionMode.Decompress))
+        {
+            await TarFile.ExtractToDirectoryAsync(unzipped, unpacked, overwriteFiles: false, TestContext.Current.CancellationToken);
+        }
+        Assert.True(files.All(file => File.ReadAllText(Path.Join(unpacked, "node_modules", file)) == $"// {file}\n"),
+            "The archive did not unpack to each package's file under node_modules, so the servers would not be where the app runs them from");
     }
 
     [Fact]

@@ -283,7 +283,7 @@ public sealed class MouseSelectionTests : IDisposable
 
     /// <summary>Fails unless every character of a stretch is drawn on a token's colour and the characters either side of it
     /// are not, each read at the top of its cell, between where its caret places stand, so wherever right-to-left text is
-    /// drawn reversed.</summary>
+    /// drawn reversed, and clear of a caret, which stands over the text (a narrow letter's cell at a drag's end).</summary>
     private static void AssertDrawnOver(MainWindow window, CodeEditor editor, int start, int end, string token, string what)
     {
         Color colour = Application.Current!.TryFindResource(token, window.ActualThemeVariant, out object? brush) && brush is ISolidColorBrush solid
@@ -293,7 +293,18 @@ public sealed class MouseSelectionTests : IDisposable
         Color[] drawn = Ui.Pixels(window, [.. offsets.Select(at =>
         {
             (double left, double right) = Cell(editor, at);
-            return editor.TranslatePoint(new Point((left + right) / 2, editor.PointOf(at).Y + 2), window)!.Value;
+            double y = editor.PointOf(at).Y;
+            // A caret on the row covers its width rightward from its place, as the editor draws it.
+            foreach (Selection selection in editor.Selections.Items)
+            {
+                Point caret = editor.PointOf(selection.Caret);
+                (double from, double to) = (Math.Round(caret.X), Math.Round(caret.X) + editor.CaretWidth);
+                if (caret.Y == y && from < right && to > left)
+                {
+                    (left, right) = from - left >= right - to ? (left, from) : (to, right);
+                }
+            }
+            return editor.TranslatePoint(new Point((left + right) / 2, y + 2), window)!.Value;
         })]);
         int[] bare = [.. Enumerable.Range(1, drawn.Length - 2).Where(i => drawn[i] != colour)];
         Assert.True(bare.Length == 0,

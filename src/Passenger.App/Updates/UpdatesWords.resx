@@ -288,6 +288,14 @@
     <value>{what} could not be unpacked: {why}</value>
     <comment>Why a file Passenger's release carries ({what}) could not be had: it did not unpack; {why} is the system's words.</comment>
   </data>
+  <data name="CarriedMissing" xml:space="preserve">
+    <value>{what} is missing from the app's folder ({path})</value>
+    <comment>Why an archive Passenger carries ({what} names what it holds: the web language servers) could not be unpacked: it, or the SHA-256 its build wrote beside it, is not in the app's folder; {path} is the archive's.</comment>
+  </data>
+  <data name="CarriedNoMatch" xml:space="preserve">
+    <value>{what} did not match the SHA-256 written beside it in the app's folder ({path}), and nothing of it was used</value>
+    <comment>Why an archive Passenger carries ({what} names what it holds: the web language servers) was refused: its checksum is not the one its build wrote; {path} is the archive's.</comment>
+  </data>
   <data name="UpToDate" xml:space="preserve">
     <value>Passenger is up to date</value>
     <comment>Check for Updates found nothing newer than the version running.</comment>

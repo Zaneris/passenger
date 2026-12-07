@@ -10,7 +10,7 @@ namespace Passenger.UnitTests.Debugger;
 /// <summary>A frame's method named as its code names it: a lambda by the method it is written in, then "lambda", and a local
 /// function by that method, then its own name, whichever type the compiler keeps its closure in, with the type arguments
 /// the frame runs with given to the type, the method and the local function each declaring them; a program's top-level
-/// statements named as such, as is what is written in them.</summary>
+/// statements named as such, as is what is written in them; and the profiler naming them alike from a trace's names.</summary>
 public class FrameNamesTests
 {
     [Fact]
@@ -54,7 +54,48 @@ public class FrameNamesTests
             string[] given = arguments.Length == 0 ? [] : arguments.Split(',');
             Assert.Equal(expected, Named(reader, handle, given));
             Assert.Equal(inSentence, FrameNames.Short(reader, handle, given, []).English);
-        }, row => row.Item4)));
+        }, row => row.Item4)),
+        ("the profiler names what the compiler made as the frames do, from the name a trace gives it", () => Cases.Each(
+        [
+            "var app = new Router();\napp.MapGet(\"/add/{a}/{b}\", (int a, int b) => a + b);\nclass Router { public void MapGet(string route, System.Func<int, int, int> handler) { } }",
+            "System.Console.WriteLine(Beat(1));\nint Beat(int beat) => beat * 2;",
+            "namespace Shop;\nclass Basket { int Total(int[] prices) { int tax = 2; return prices.Sum(p => p + tax); } }",
+            "namespace Shop;\nclass Outer { class Basket { System.Func<System.Func<int>> Nested() => () => () => 1; } }",
+            "class Basket { Basket() { System.Func<int> made = () => 1; } int Sum(int x) { int k = 1; return Add(x); int Add(int y) => y + k; } static int Twice(int x) => Double(x); static int Double(int y) => y * 2; }",
+        ], code =>
+        {
+            using PEReader image = Built(code);
+            MetadataReader reader = image.GetMetadataReader();
+            List<string> differing = [];
+            foreach (MethodDefinitionHandle handle in reader.MethodDefinitions)
+            {
+                // As a trace names it: the namespace, the types nested by '+', the method, its parameters.
+                MethodDefinition method = reader.GetMethodDefinition(handle);
+                string traced = $"{Traced(reader, method.GetDeclaringType())}.{reader.GetString(method.Name)}(Int32)";
+                string framed = Unparametered(FrameNames.Of(reader, handle, [], []).English);
+                // The profiler joins nested types by '+', as a trace does, throughout.
+                string profiled = Unparametered(Passenger.Profiler.ProfiledNames.Written(traced)?.English ?? traced).Replace('+', '.');
+                if (profiled != framed)
+                {
+                    differing.Add($"{traced}: the frames' {framed}, the profiler's {profiled}");
+                }
+            }
+            Assert.True(differing.Count == 0, $"The profiler names the compiler's methods of\n{code}\notherwise than the frames do:\n{string.Join('\n', differing)}");
+        })),
+        ("the profiler leaves out the closure a local function takes", () => Assert.Equal("Basket.Sum.Add(Int32)",
+            Passenger.Profiler.ProfiledNames.Written("Basket.<Sum>g__Add|0_0(Int32, <>c__DisplayClass0_0&)")?.English)));
+
+    /// <summary>A type as a trace names it: its namespace, then each type it is nested in by '+'.</summary>
+    private static string Traced(MetadataReader reader, TypeDefinitionHandle handle)
+    {
+        TypeDefinition type = reader.GetTypeDefinition(handle);
+        string name = reader.GetString(type.Name);
+        return type.GetDeclaringType() is { IsNil: false } outer ? $"{Traced(reader, outer)}+{name}"
+            : reader.GetString(type.Namespace) is { Length: > 0 } space ? $"{space}.{name}" : name;
+    }
+
+    /// <summary>A name with each list of parameters emptied, as a trace's types and the frames' declarations differ.</summary>
+    private static string Unparametered(string name) => System.Text.RegularExpressions.Regex.Replace(name, @"\([^()]*\)", "()");
 
     /// <summary>A method named with the type arguments given, the first its type's and the rest its own.</summary>
     private static string Named(MetadataReader reader, MethodDefinitionHandle handle, string[] arguments)

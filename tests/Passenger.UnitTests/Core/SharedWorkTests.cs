@@ -14,7 +14,8 @@ public class SharedWorkTests
         ("Without stands a task that ended is never taken again", Without_stands_a_task_that_ended_is_never_taken_again),
         ("A task that stands is begun anew once forgotten", A_task_that_stands_is_begun_anew_once_forgotten),
         ("An ask anew begins the work again though a task stands, and the asks after take that one", An_ask_anew_begins_the_work_again_though_a_task_stands_and_the_asks_after_take_that_one),
-        ("Unheld work ends for every asker though the first ones thread never runs again", Unheld_work_ends_for_every_asker_though_the_first_ones_thread_never_runs_again));
+        ("Unheld work ends for every asker though the first ones thread never runs again", Unheld_work_ends_for_every_asker_though_the_first_ones_thread_never_runs_again),
+        ("A fault no ask waits for any more is left for no finalizer to report", A_fault_no_ask_waits_for_any_more_is_left_for_no_finalizer_to_report));
 
     private async Task Asks_at_once_take_one_task_and_one_that_stops_waiting_leaves_it_to_the_rest()
     {
@@ -88,6 +89,43 @@ public class SharedWorkTests
 
         Assert.True(ReferenceEquals(anew, shared.Take("net11.0-ios", Work)) && begun == 2,
             $"An ask anew and one after it began the work {begun} times in all, so what was asked again is not what the next asker gets");
+    }
+
+    /// <summary>The SDK asked of a folder whose only asker gave up (a Run stopped as it starts), the folder then deleted: the
+    /// work's fault, heard by no ask, never reaches the process's unobserved faults, which the IDE reports as its own error.</summary>
+    private async Task A_fault_no_ask_waits_for_any_more_is_left_for_no_finalizer_to_report()
+    {
+        InvalidOperationException gone = new("dotnet --version was not run in /src/Hello, which is not there");
+        bool reported = false;
+        EventHandler<UnobservedTaskExceptionEventArgs> finalized = (_, e) => reported |= e.Exception.InnerExceptions.Contains(gone);
+        TaskScheduler.UnobservedTaskException += finalized;
+        try
+        {
+            await AskedThenLeft(gone);
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+        }
+        finally
+        {
+            TaskScheduler.UnobservedTaskException -= finalized;
+        }
+
+        Assert.False(reported, "The shared work's fault, which its one asker had stopped waiting for, was left for the finalizer: the IDE reports it as an error of its own");
+    }
+
+    /// <summary>Asks for work, waits, stops waiting, then fails the work: what ends once it has, holding nothing of it.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static Task AskedThenLeft(Exception fault)
+    {
+        SharedWork<string, string> shared = new(task => task.IsCompletedSuccessfully, StringComparer.Ordinal, unheld: true);
+        TaskCompletionSource<string> answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task<string> asked = shared.Take("/src/Hello", () => answer.Task);
+        using CancellationTokenSource leaving = new();
+        Task waited = asked.WaitAsync(leaving.Token);
+        leaving.Cancel();
+        answer.SetException(fault);
+        return Task.WhenAll(asked.Ended(), waited.Ended());
     }
 
     /// <summary>The first asker's thread runs nothing posted to it, as a headless test's thread once its test is over.</summary>

@@ -217,6 +217,7 @@ public sealed partial class FolderTools : IAsyncDisposable
         made = new NodeServer(place.Tool.Name, root, node, RestartsOf(place))
         {
             Package = eslint ? Path.Combine(WebLanguages.Modules, "vscode-langservers-extracted", "package.json") : Path.Combine(place.Package, "package.json"),
+            Unpacked = eslint,
             Missing = () => eslint ? (File.Exists(EslintScript) ? null : WebWords.EslintServerMissing(EslintScript))
                 : script is null ? WebWords.NoToolCommand(place.Tool.Package ?? string.Empty, PathNames.Shown(place.Package, folder), place.Tool.Command ?? string.Empty) : null,
             Command = runtime =>

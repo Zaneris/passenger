@@ -172,8 +172,8 @@ public sealed class UnityTests : IDisposable
             && UnityPlayers.ProgramIn(Path.Combine(root, "Probe.exe")) == Path.Combine(root, "Probe.exe"), "A player's program is not where its build puts it");
         IReadOnlyList<string> batch = UnityPlayers.BatchArguments(project, output);
         Assert.True(batch.SkipWhile(w => w != "-executeMethod").Skip(1).FirstOrDefault() == UnityPlayers.BatchMethod
-            && batch.SkipWhile(w => w != UnityPlayers.OutputFlag).Skip(1).FirstOrDefault() == output && batch.Contains("-batchmode")
-            && UnityPrograms.ProjectIn(["Unity", .. batch]) == project, $"A batch build is asked as {string.Join(' ', batch)}");
+            && batch.SkipWhile(w => w != UnityPlayers.OutputFlag).Skip(1).FirstOrDefault() == output && batch.Contains("-batchmode") && batch.Contains("-nographics")
+            && UnityPrograms.ProjectIn(["Unity", .. batch]) == project, $"A batch build, which opens no window, is asked as {string.Join(' ', batch)}");
         Cases.Each<(string Line, UnityPlayerBuilt? Read)>(
         [
             ("""Passenger's player: {"output":"/p/Probe.app","program":"/p/Probe.app/Contents/MacOS/Probe","backend":"CoreCLR"}""", new UnityPlayerBuilt("/p/Probe.app/Contents/MacOS/Probe", "CoreCLR")),

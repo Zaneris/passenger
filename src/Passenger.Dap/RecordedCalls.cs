@@ -308,7 +308,7 @@ public sealed class RecordedCalls
     private int BinOf(int at, int bins) => (int)((long)at * bins / Math.Max(1, moments.Count));
 
     /// <summary>What a frame calls a lambda the compiler made a method of, after the method it is written in.</summary>
-    public const string Lambda = "lambda";
+    public const string Lambda = CompilerNames.Lambda;
 
     /// <summary>A lambda's short name: by the method it is written in (<c>Close.lambda</c>), alone for one written in a program's
     /// top-level statements, whose words say so (<see cref="Said"/>).</summary>
@@ -329,7 +329,7 @@ public sealed class RecordedCalls
     private static readonly string[] AccessorPrefixes = ["get_", "set_", "add_", "remove_"];
 
     /// <summary>A method's short name in the person's language: a lambda written in top-level statements as the frames say one.</summary>
-    public static Words Said(string name) => name == Lambda ? DebuggerWords.InTopLevelStatements(Lambda) : Words.Verbatim(name);
+    public static Words Said(string name) => name == Lambda ? CompilerNames.InTopLevelStatements(Lambda) : Words.Verbatim(name);
 
     /// <summary>A method's short name, as a frame names it (<c>Shop.Pricing.PriceAsync(Shop.Catalog catalog, …)</c>, a module first);
     /// a program's top-level statements, named by their class and words after it, its Main; a lambda by the method it is

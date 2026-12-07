@@ -227,7 +227,7 @@ public sealed class GameFramesView : DockPanel
         List<GameRow> scripts = [.. spots.Where(s => !s.Function.IsEngineCall).Select(s => new GameRow(Words.Verbatim(s.Function.Name), Words.Verbatim(PlaceOf(s.Function)),
             s.SelfMs, s.TotalMs, s.Calls, s.EngineMs, [], 1) { Function = s.Function })];
         kinds.Add(new GameRow(Words.Verbatim(Script), null, scripts.Sum(s => s.Own), null, null, scripts.Sum(s => s.Engine), scripts) { OpensAtFirst = true });
-        List<GameRow> sharp = [.. within.CSharp.Take(200).Select(m => new GameRow(Words.Verbatim(m.Name), m.Name.StartsWith('[') ? ProfilingWords.GodotNativeCode : null,
+        List<GameRow> sharp = [.. within.CSharp.Take(200).Select(m => new GameRow(m.Written ?? Words.Verbatim(m.Name), m.Name.StartsWith('[') ? ProfilingWords.GodotNativeCode : null,
             m.Self * within.SampleMs, m.Total * within.SampleMs, null, null, [], 1) { Method = m })];
         kinds.Add(new GameRow(ProfilingWords.EngineCalledCSharp, null, within.FrameMs.Sum(), null, null, null, sharp) { OpensAtFirst = true });
         List<GameRow> engine = [.. spots.Where(s => s.Function.IsEngineCall).Select(s => new GameRow(Words.Verbatim(s.Function.Name), ProfilingWords.CalledFrom(Path.GetFileName(s.Function.File)),

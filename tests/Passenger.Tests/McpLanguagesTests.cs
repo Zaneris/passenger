@@ -948,7 +948,7 @@ public sealed class McpLanguagesTests(McpLanguagesTests.Restored restored) : Mcp
         string written = Compose.Replace("api", "backend", StringComparison.Ordinal);
         Assert.Equal(written, File.ReadAllText(Path.Combine(compose, "compose.yaml")));
         CallToolResult taken = await Result(client, McpTools.Rename, new(At(written, "compose.yaml", "  back")) { ["newName"] = "web" });
-        Assert.True(taken.IsError == true && Text(taken).EndsWith(": compose.yaml has a service named web already", StringComparison.Ordinal), $"A rename to a name taken answered: {Text(taken)}");
+        Assert.True(taken.IsError == true && Text(taken) == "compose.yaml has a service named web already", $"A rename to a name taken answered: {Text(taken)}");
 
         Assert.StartsWith("Reformatted", (await Call(client, McpTools.Format, new() { ["path"] = "compose.yaml" })).GetString(), StringComparison.Ordinal);
         Assert.Equal("services:\n  web:\n    image: nginx:1.27\n    ports: [\"8080:80\"]\n    depends_on: [backend]\n  backend:\n    build: .\n", File.ReadAllText(Path.Combine(compose, "compose.yaml")));

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="TopLevelStatements" xml:space="preserve">
+    <value>{type} (top-level statements)</value>
+    <comment>A method that is a program's top-level statements, as the Debug window's frames, a stack copied from them and the profiler's call tree and hot spots name it; {type} the class the compiler puts them in, as written (Program).</comment>
+  </data>
+  <data name="InTopLevelStatements" xml:space="preserve">
+    <value>{method} in top-level statements</value>
+    <comment>A lambda or local function written in a program's top-level statements, as the Debug window's frames and the profiler's call tree and hot spots name it; {method} its name and parameters, as written (Beat(int beat), lambda(int i)).</comment>
+  </data>
+</root>

@@ -253,6 +253,8 @@ public sealed class TestRun : IAsyncDisposable
         Environment.SetEnvironmentVariable(Passenger.App.ThemeSource.Variable, Path.Combine(AppContext.BaseDirectory, "Themes"));
         // Nor Docker Hub for an image's tags: a Dockerfile server without a stand-in asks where nothing listens.
         Environment.SetEnvironmentVariable(Passenger.App.Web.DockerHubTags.Variable, "http://127.0.0.1:9/");
+        // The web language servers unpacked once for the run, every Passenger it starts with a state of its own sharing them.
+        Environment.SetEnvironmentVariable(Passenger.App.Web.WebServerPackages.CacheVariable, Path.Combine(Root, "web-servers"));
         // Nor a registry for a Dockerfile's base images: BuildKit's checks are off but in the one test that turns them on.
         Environment.SetEnvironmentVariable(Passenger.App.Containers.BuildKitChecks.Variable, "off");
         // Solution-wide analysis is off at first, so a window that never looks at the solution's problems analyses nothing.

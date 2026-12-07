@@ -17,6 +17,25 @@ public abstract class FileOutline
     /// chosen component); null where the caret's member is.</summary>
     public virtual Func<SymbolRow, bool>? Chosen => null;
 
+    /// <summary>Whether the outline is read at the caret alone, the rows holding it (a JSON file's members), a row's own
+    /// rows read as its list opens: read again each time the caret rests (<see cref="ReadAtAsync"/>, <see cref="HeldAsync"/>).</summary>
+    public virtual bool AtCaret => false;
+
+    /// <summary>The outline as the navigation bar needs it with the caret at <paramref name="caret"/>: the whole outline,
+    /// but where it is read at the caret alone (<see cref="AtCaret"/>).</summary>
+    public virtual Task<Outline<SymbolRow>> ReadAtAsync(string path, TextPosition caret, Outline<SymbolRow>? before, CancellationToken cancel) =>
+        ReadAsync(path, before, cancel);
+
+    /// <summary>The rows directly under a row of an outline it read (-1, the file's top), as a list of them offers them.</summary>
+    public virtual Task<IReadOnlyList<SymbolRow>> HeldAsync(Outline<SymbolRow> read, int parent, string path, CancellationToken cancel) =>
+        Task.FromResult<IReadOnlyList<SymbolRow>>([.. read.ChildrenOf(parent).Select(i => read.Rows[i] with { Depth = 0 })]);
+
+    /// <summary>Whether a row of an outline it read holds rows of its own (the file's top for -1).</summary>
+    public virtual bool Holds(Outline<SymbolRow> read, int row) => row + 1 < read.Rows.Count && read.ParentOf(row + 1) == row;
+
+    /// <summary>Whether the file holds anything to go to, as an outline it read says.</summary>
+    public virtual bool HoldsAnything(Outline<SymbolRow> read) => read.Rows.Count > 0;
+
     /// <summary>A language server's document's outline: its types and members, a member's type after its name.</summary>
     public static FileOutline Served(LspDocument lsp) => new ServerOutline(lsp);
 

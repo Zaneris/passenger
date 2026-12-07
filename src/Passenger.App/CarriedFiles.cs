@@ -1,8 +1,8 @@
 namespace Passenger.App;
 
 /// <summary>Files Passenger carries that are no code of the Mac app's own: beside the app, or in a macOS bundle its
-/// Resources, which Gatekeeper reads as sealed data. The web servers go there because codesign takes a folder under
-/// Contents/MacOS named with a dot (a package's .github) for a nested bundle; the debug relays because Gatekeeper refuses
+/// Resources, which Gatekeeper reads as sealed data. The web servers go there as data the app reads (their packages'
+/// archive, schemas and Passenger's scripts for them); the debug relays because Gatekeeper refuses
 /// a notarized app carrying another platform's Mach-O (an iOS simulator's) among its code; the recorder as what another
 /// program loads.</summary>
 public static class CarriedFiles

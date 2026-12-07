@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger with a screen reader: accessibility in a free C# IDE";
     export const description = "What Passenger, a free C# and .NET IDE, gives you with VoiceOver, Narrator, NVDA, JAWS or Orca, from the keyboard, and at readable contrast: system by system.";
-    export const modified = "2026-12-03";
+    export const modified = "2026-12-07";
     export const nav = {
         label: "Pages",
         links: [
@@ -182,7 +182,7 @@
 
         <section id="limits">
             <h2>Not there yet</h2>
-            <p class="intro">What a screen reader user still meets in 0.5.0. If something else stands in your way, please
+            <p class="intro">What a screen reader user still meets in 0.5.1. If something else stands in your way, please
                 <a href="https://github.com/Zaneris/passenger/issues">open an issue</a> naming your system and screen
                 reader.</p>
             <ul class="limits">

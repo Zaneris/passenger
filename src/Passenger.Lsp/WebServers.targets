@@ -1,17 +1,21 @@
 <Project>
   <!-- The language servers for JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles and YAML, carried under web/ beside
-       the app: npm packages, pure JavaScript, so one copy serves every system, run on the machine's Node.js.
-       WebServers/package.json pins them and WebServers/package-lock.json every package they bring, each with its
-       tarball's sha512; tools/Passenger.NodePackages puts them in place at build with no Node.js, each tarball checked
-       against that hash, so a build is the same anywhere and nothing is fetched as the app runs. To move a pin, change
-       package.json, have npm write the lock file again in WebServers/ (npm install with its package-lock-only and
-       ignore-scripts options), and bring THIRD_PARTY_NOTICES.md's "Inside web/" table along. -->
+       the app as one archive of their node_modules (its thousands of files slow every download that unpacks them), which
+       the app unpacks into its cache: npm packages, pure JavaScript, so one copy serves every system, run on the
+       machine's Node.js. WebServers/package.json pins them and WebServers/package-lock.json every package they bring,
+       each with its tarball's sha512; tools/Passenger.NodePackages puts them in place at build with no Node.js, each
+       tarball checked against that hash, and writes the archive the same anywhere, its SHA-256 beside it, so nothing is
+       fetched as the app runs. To move a pin, change package.json, have npm write the lock file again in WebServers/
+       (npm install with its package-lock-only and ignore-scripts options), and bring THIRD_PARTY_NOTICES.md's "Inside
+       web/" table along. -->
   <PropertyGroup>
     <WebServersLock>$(MSBuildThisFileDirectory)WebServers/package-lock.json</WebServersLock>
     <WebServersRoot>$([MSBuild]::EnsureTrailingSlash('$(ArtifactsPath)'))node/</WebServersRoot>
     <WebServersFolder>$(WebServersRoot)web/</WebServersFolder>
     <WebServersStamp>$(WebServersRoot)web.stamp</WebServersStamp>
     <WebServersArguments>$(WebServersRoot)web.arguments</WebServersArguments>
+    <!-- Its name is the app's WebServerPackages.Archive. -->
+    <WebServersArchive>$(WebServersRoot)node_modules.tar.gz</WebServersArchive>
   </PropertyGroup>
 
   <ItemGroup>
@@ -30,7 +34,7 @@
   </ItemGroup>
 
   <Target Name="FetchWebServers" DependsOnTargets="WriteWebServersArguments"
-          Inputs="$(WebServersLock);$(WebServersArguments);@(NodePackagesTool)" Outputs="$(WebServersStamp)">
+          Inputs="$(WebServersLock);$(WebServersArguments);@(NodePackagesTool)" Outputs="$(WebServersStamp);$(WebServersArchive)">
     <PropertyGroup>
       <NodePackagesHost>$(DOTNET_HOST_PATH)</NodePackagesHost>
       <NodePackagesHost Condition="'$(NodePackagesHost)' == ''">dotnet</NodePackagesHost>
@@ -49,6 +53,7 @@
       <WebServersLine Include="cache=$(WebServersRoot)cache" />
       <WebServersLine Include="out=$(WebServersFolder)" />
       <WebServersLine Include="stamp=$(WebServersStamp)" />
+      <WebServersLine Include="archive=$(WebServersArchive)" />
       <WebServersLine Include="@(WebServersLeftOut->'leaveOut=%(Identity)')" />
       <WebServersLine Include="@(WebServersMoved->'move=%(Identity)')" />
     </ItemGroup>
@@ -64,14 +69,13 @@
     </ItemGroup>
   </Target>
 
-  <!-- The servers become this project's output under web/, so every project that references this one carries them
-       beside its own binaries. Not in a design-time build, which copies nothing and would run Passenger.NodePackages
-       before anything has built it. -->
+  <!-- The servers' archive and its SHA-256 become this project's output under web/, so every project that references
+       this one carries them beside its own binaries. Not in a design-time build, which copies nothing and would run
+       Passenger.NodePackages before anything has built it. -->
   <Target Name="IncludeWebServers" BeforeTargets="AssignTargetPaths" DependsOnTargets="FetchWebServers" Condition="'$(DesignTimeBuild)' != 'true'">
     <ItemGroup>
-      <WebServersFile Include="$(WebServersFolder)node_modules/**/*" />
-      <None Include="@(WebServersFile)" Link="web/node_modules/%(WebServersFile.RecursiveDir)%(WebServersFile.Filename)%(WebServersFile.Extension)"
-            CopyToOutputDirectory="PreserveNewest" Visible="false" />
+      <None Include="$(WebServersArchive)" Link="web/node_modules.tar.gz" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+      <None Include="$(WebServersArchive).sha256" Link="web/node_modules.tar.gz.sha256" CopyToOutputDirectory="PreserveNewest" Visible="false" />
       <None Include="@(WebServersSchema)" Link="web/schemas/%(WebServersSchema.Filename)%(WebServersSchema.Extension)"
             CopyToOutputDirectory="PreserveNewest" Visible="false" />
     </ItemGroup>

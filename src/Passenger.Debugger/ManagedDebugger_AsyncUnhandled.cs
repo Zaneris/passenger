@@ -412,10 +412,12 @@ public partial class ManagedDebugger
 
     /// <summary>The await a state machine is suspended at, its state from zero up; null for one running, done, or (an
     /// iterator's) left at a yield.</summary>
-    internal static int? AwaitsAt(ICorDebugValue stateMachine) =>
+    internal static int? AwaitsAt(ICorDebugValue stateMachine) => StateOf(stateMachine) is int state and >= 0 ? state : null;
+
+    /// <summary>The state a state machine is in, as its compiler numbers them; null where it could not be read.</summary>
+    internal static int? StateOf(ICorDebugValue stateMachine) =>
         stateMachine.UnwrapDebugValueToObjectOrNull() is { } machine
-            && (ReadInt32Field(machine, ModuleMetadataReader.StateField) ?? ReadInt32Field(machine, "$State")) is int state and >= 0
-            ? state
+            ? ReadInt32Field(machine, ModuleMetadataReader.StateField) ?? ReadInt32Field(machine, "$State")
             : null;
 
     /// <summary>The full names of the thread's exception's type and each type it derives from, as a catch names one;

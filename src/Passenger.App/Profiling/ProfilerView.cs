@@ -788,11 +788,12 @@ public sealed class ProfilerView : DockPanel
             double sampleMs = Snapshot?.SampleMs ?? 1;
             ShownWords.Set(own, TextBlock.TextProperty, ProfilingWords.SpotOwn(Share(spot.Self), Numbers.Column(spot.Self * sampleMs, 0).PaddedLeft(7)));
             ShownWords.Set(total, TextBlock.TextProperty, ProfilingWords.SpotTotal(Numbers.Column(spot.Total * sampleMs, 0).PaddedLeft(7)));
-            method.Show(spot.Name, false);
+            method.Show(spot.Name, spot.Written, false);
         });
     }
 
-    /// <summary>A method's name: its own strong, its type's and namespace's muted before it; a thread's, strong, alone.</summary>
+    /// <summary>A method's name: its own strong, its type's and namespace's muted before it, one the compiler made as its code
+    /// names it; a thread's, strong, alone.</summary>
     private sealed class MethodName
     {
         private readonly TextBlock before = Muted(string.Empty, double.NaN);
@@ -812,11 +813,20 @@ public sealed class ProfilerView : DockPanel
                 own.Classes.Set(StyleClasses.Strong, thread);
                 return;
             }
-            Show(node.Name, thread);
+            Show(node.Name, node.Written, thread);
         }
 
-        public void Show(string name, bool thread)
+        public void Show(string traced, Words? written, bool thread)
         {
+            if (written is { IsVerbatim: false })
+            {
+                // Top-level statements, or what is written in them: words of the person's language, whole.
+                before.IsVisible = false;
+                ShownWords.Set(own, TextBlock.TextProperty, written);
+                own.Classes.Set(StyleClasses.Strong, true);
+                return;
+            }
+            string name = written?.English ?? traced;
             if (thread || name.StartsWith('['))
             {
                 before.IsVisible = false;

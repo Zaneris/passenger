@@ -246,8 +246,8 @@ struct ArgumentRange {
     length: u32,
 }
 
-/// COR_PRF_FUNCTION_ARGUMENT_INFO with room for the ranges a record keeps: their count, their total size, then the ranges.
-/// The most frame records `returned_into` reads up from a call to the open call it runs inside.
+/// The most frame records `returned_into` reads up from a call to the open call it runs inside, on arm64 alone.
+#[cfg(target_arch = "aarch64")]
 const MOST_FRAMES_UP: usize = 64;
 
 /// Where a call returns to in the code of the open call it runs inside (whose frame is `open`): its own return address
@@ -280,6 +280,7 @@ fn returned_into(frame: u64, return_address: u64, open: u64) -> u64 {
     }
 }
 
+/// COR_PRF_FUNCTION_ARGUMENT_INFO with room for the ranges a record keeps: their count, their total size, then the ranges.
 #[repr(C)]
 struct ArgumentInfo {
     count: u32,

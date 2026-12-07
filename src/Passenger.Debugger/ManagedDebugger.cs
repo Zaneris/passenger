@@ -559,6 +559,7 @@ public partial class ManagedDebugger
                 e = new DebuggerErrorCorDebugManagedCallbackEventArgs(held, HeldFailure, 0);
             }
             stepping = StepsOn(e);
+            EndSteppingAlone(e);
             _logger?.Invoke($"Event: {e.GetType().Name}{(DispatchThread(e) is int thread ? string.Create(CultureInfo.InvariantCulture, $" on thread {thread}") : "")}"
                 + (e is DebuggerErrorCorDebugManagedCallbackEventArgs error ? $": 0x{error.ErrorHR:X8}, code {error.ErrorCode}" : ""));
             if (Failure is not null && e is not (ExitProcessCorDebugManagedCallbackEventArgs or DebuggerErrorCorDebugManagedCallbackEventArgs))
@@ -611,6 +612,21 @@ public partial class ManagedDebugger
                 TakeFailure(e, stepping, ex);
             }
         }
+    }
+
+    /// <summary>Lets the threads <see cref="StepsAlone"/> held go on with the program as the step lands, a breakpoint is met
+    /// or a pause comes, the program held for that event.</summary>
+    private void EndSteppingAlone(CorDebugManagedCallbackEventArgs e)
+    {
+        if (_steppingAlone is not int alone || WaitingThread(e) is not { } thread)
+        {
+            return;
+        }
+        _steppingAlone = null;
+        int let = thread.Process.TrySetAllThreadsDebugState(CorDebugThreadState.THREAD_RUN, thread);
+        _logger?.Invoke(let is Cor.S_OK
+            ? string.Create(CultureInfo.InvariantCulture, $"Let go: the threads held while thread {alone} stepped")
+            : string.Create(CultureInfo.InvariantCulture, $"The threads held while thread {alone} stepped could not all be let go: 0x{let:X8}"));
     }
 
     /// <summary>The thread of a step under way that an event belongs to: the step's end, a breakpoint its thread met as the
@@ -886,6 +902,7 @@ public partial class ManagedDebugger
         _asyncStepper?.EndConsumerWait();
         _heldYield = null;
         _linelessFrom = null;
+        _endTakenIn = null;
         _steppedInFrom = reason == StopReasons.Step ? SteppedInFrom(threadId) : null;
         _stepFrom = null;
         if (reason != StopReasons.Step)
@@ -963,6 +980,14 @@ public partial class ManagedDebugger
     /// load.</summary>
     public static bool LateYield { get; set; }
 
+    /// <summary>A test's hold: every thread but a step's own is held from the step's start until it lands, meets a
+    /// breakpoint or is paused, a thread made meanwhile too, so the stepping thread goes on ahead of every other, as on a
+    /// machine where it always ran ahead.</summary>
+    public static bool StepsAlone { get; set; }
+
+    /// <summary>The thread <see cref="StepsAlone"/> lets step alone now, every other held.</summary>
+    private int? _steppingAlone;
+
     /// <summary>A test's hold: the load of the module of this file name is taken as the runtime's word that its debugging
     /// of the program failed for good (<see cref="HandleDebuggerError"/>), as it once said under load.</summary>
     public static string? FailAtModule { get; set; }
@@ -1020,8 +1045,9 @@ public partial class ManagedDebugger
 
     /// <summary>The step goes on from where an async iterator hands its consumer what it gave, on this thread: through the
     /// rest of the method handing it over to the next of the user's code the thread runs, the consumer going on, with no
-    /// guard over that method's return, as the consumer may go on only after it returns.</summary>
-    internal void StepOnToConsumer(ICorDebugThread thread)
+    /// guard over that method's return, as the consumer may go on only after it returns. The iterator's end stops the step
+    /// as it comes back to the consumer awaiting it, at that await (<see cref="_endTakenIn"/>).</summary>
+    internal void StepOnToConsumer(ICorDebugThread thread, bool ended)
     {
         EndStepper();
         if (thread.ActiveFrame is not ICorDebugILFrame handing)
@@ -1029,6 +1055,9 @@ public partial class ManagedDebugger
             _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"The hand-over on thread {thread.Id} is in no frame of IL: the step ends there, the program running on"));
             return;
         }
+        _endTakenIn = ended && EnumerateFramesForThread(thread).Skip(1).FirstOrDefault(IsAsyncFrame) is ICorDebugILFrame consumer && RangeOf(consumer) is { } awaiting
+            ? (thread.Id, awaiting, consumer.Function.Token)
+            : null;
         uint end = checked((uint)handing.Function.ILCode.Size);
         _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Stepper set on thread {thread.Id}: StepIn through {FrameTold(handing)} to the user's next code"));
         BeginStep(Intercepting(handing.CreateStepper()), thread, from: null, JustMyCodeNow, stepper => stepper.StepRange(true, [new COR_DEBUG_STEP_RANGE { startOffset = 0, endOffset = end }], 1));
@@ -1130,6 +1159,10 @@ public partial class ManagedDebugger
     /// until it stops: back there from that method, the step goes on through the rest of the frame's statement.</summary>
     private (int ThreadId, StackRange Frame)? _linelessFrom;
 
+    /// <summary>The thread, frame and method of the consumer an async iterator handed its end to, until the step stops:
+    /// back in that frame, at the await that took the end, the step stops there, the loop the end leaves still to come.</summary>
+    private (int ThreadId, StackRange Frame, mdMethodDef Method)? _endTakenIn;
+
     /// <summary>On the thread of the step's stop shown, the user's frame below the stop that a step went into it from (Main,
     /// stepped into a getter a library of Main's calls), while it stands there: a step off the stop's frame comes back to it
     /// as a step out does, never lost to the library's later calls of the user's code (<see cref="LaterTurn"/>).</summary>
@@ -1190,6 +1223,12 @@ public partial class ManagedDebugger
         step(stepper);
         _stepper = stepper;
         _stepping = (thread.Id, from is null ? null : RangeOf(from));
+        if (StepsAlone && _steppingAlone is null)
+        {
+            thread.Process.SetAllThreadsDebugState(CorDebugThreadState.THREAD_SUSPEND, thread);
+            _steppingAlone = thread.Id;
+            _logger?.Invoke(string.Create(CultureInfo.InvariantCulture, $"Held: every thread but {thread.Id} while it steps, a test's hold"));
+        }
         if (justMyCode && from is not null && !GoesBackToUsersCode(thread, from))
         {
             _returnGuard = (GuardOver(from), stepper, RunsOn: true);

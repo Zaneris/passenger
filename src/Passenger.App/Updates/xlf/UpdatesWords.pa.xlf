@@ -347,6 +347,16 @@
         <target state="translated" state-qualifier="leveraged-mt">{what} ਖੋਲ੍ਹਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ: {why}</target>
         <note>Why a file Passenger's release carries ({what}) could not be had: it did not unpack; {why} is the system's words.</note>
       </trans-unit>
+      <trans-unit id="CarriedMissing">
+        <source>{what} is missing from the app's folder ({path})</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਐਪ ਦੇ ਫੋਲਡਰ ਵਿੱਚ {what} ਨਹੀਂ ਹੈ ({path})</target>
+        <note>Why an archive Passenger carries ({what} names what it holds: the web language servers) could not be unpacked: it, or the SHA-256 its build wrote beside it, is not in the app's folder; {path} is the archive's.</note>
+      </trans-unit>
+      <trans-unit id="CarriedNoMatch">
+        <source>{what} did not match the SHA-256 written beside it in the app's folder ({path}), and nothing of it was used</source>
+        <target state="translated" state-qualifier="leveraged-mt">{what} ਐਪ ਦੇ ਫੋਲਡਰ ਵਿੱਚ ਉਸ ਦੇ ਨਾਲ ਲਿਖੀ SHA-256 ਨਾਲ ਮੇਲ ਨਹੀਂ ਖਾਧਾ ({path}), ਅਤੇ ਇਸ ਦਾ ਕੁਝ ਵੀ ਵਰਤਿਆ ਨਹੀਂ ਗਿਆ</target>
+        <note>Why an archive Passenger carries ({what} names what it holds: the web language servers) was refused: its checksum is not the one its build wrote; {path} is the archive's.</note>
+      </trans-unit>
       <trans-unit id="UpToDate">
         <source>Passenger is up to date</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger ਅੱਪ-ਟੂ-ਡੇਟ ਹੈ</target>

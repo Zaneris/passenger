@@ -167,14 +167,14 @@
         <target state="translated" state-qualifier="leveraged-mt">Baixar</target>
         <note>index: a 11 (and 9 more pages)</note>
       </trans-unit>
-      <trans-unit id="eea1beafa0d6">
-        <source>New in 0.5.0</source>
-        <target state="translated" state-qualifier="leveraged-mt">Novo na 0.5.0</target>
+      <trans-unit id="d4fcb5aa96c1">
+        <source>New in 0.5.1</source>
+        <target state="translated" state-qualifier="leveraged-mt">Novo na 0.5.1</target>
         <note>index: span 1</note>
       </trans-unit>
-      <trans-unit id="6288ced87b7e">
-        <source>Step back debugging, DB Deck, a Windows Forms designer, and Passenger in ten languages</source>
-        <target state="translated" state-qualifier="leveraged-mt">Depuração com passo atrás, Convés BD, um designer de Windows Forms e o Passenger em dez idiomas</target>
+      <trans-unit id="a3c9e41826ec">
+        <source>Passenger in Japanese, the C# server in your language, and step back through main loops</source>
+        <target state="translated" state-qualifier="leveraged-mt">O Passenger em japonês, o servidor de C# no seu idioma e passo atrás pelos loops principais</target>
         <note>index: span 2</note>
       </trans-unit>
       <trans-unit id="135e912e8905">
@@ -211,6 +211,11 @@
         <source>Passenger stopped at a breakpoint at the start of a C# method: the early return and the clamp to 30 minutes, which the stop's values say won't run, grayed, and the values the locals will take shown after the lines ahead, missing 0.4 and minutes 1</source>
         <target state="translated" state-qualifier="leveraged-mt">O Passenger parado em um ponto de interrupção no início de um método C#: o retorno antecipado e o limite de 30 minutos, que os valores da parada dizem que não vão rodar, aparecem esmaecidos, e os valores que as variáveis locais vão assumir aparecem depois das próximas linhas, missing em 0.4 e minutes em 1</target>
         <note>index: img alt 1 (and 1 more page)</note>
+      </trans-unit>
+      <trans-unit id="eea1beafa0d6">
+        <source>New in 0.5.0</source>
+        <target state="translated" state-qualifier="leveraged-mt">Novo na 0.5.0</target>
+        <note>index: p 4</note>
       </trans-unit>
       <trans-unit id="acde9be8ffca">
         <source>The largest release yet</source>
@@ -1557,9 +1562,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Ele está pronto para o trabalho do dia a dia?</target>
         <note>index: summary 2</note>
       </trans-unit>
-      <trans-unit id="f1df80503edb">
-        <source>Passenger is young (0.5.0), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
-        <target state="translated" state-qualifier="leveraged-mt">O Passenger é jovem (0.5.0), e o próprio desenvolvimento dele passa por ele todos os dias: os agentes de programação que escrevem boa parte do código trabalham pelo seu servidor MCP. Seus testes comandam o IDE inteiro, uma janela com teclas e cliques de verdade, no macOS, Windows e Linux, e uma versão só sai depois que os testes principais passam nos três. As notas de cada versão dizem o que ela faz e seus limites conhecidos, para você avaliar para os seus próprios projetos.</target>
+      <trans-unit id="9cd0fe63675a">
+        <source>Passenger is young (0.5.1), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
+        <target state="translated" state-qualifier="leveraged-mt">O Passenger é jovem (0.5.1), e o próprio desenvolvimento dele passa por ele todos os dias: os agentes de programação que escrevem boa parte do código trabalham pelo seu servidor MCP. Seus testes comandam o IDE inteiro, uma janela com teclas e cliques de verdade, no macOS, Windows e Linux, e uma versão só sai depois que os testes principais passam nos três. As notas de cada versão dizem o que ela faz e seus limites conhecidos, para você avaliar para os seus próprios projetos.</target>
         <note>index: p 114</note>
       </trans-unit>
       <trans-unit id="6707ed22cdf8">
@@ -2082,9 +2087,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Ainda não</target>
         <note>accessibility: h2 5</note>
       </trans-unit>
-      <trans-unit id="553bb5d9c1cb">
-        <source>What a screen reader user still meets in 0.5.0. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
-        <target state="translated" state-qualifier="leveraged-mt">O que um usuário de leitor de tela ainda encontra na 0.5.0. Se outra coisa atrapalhar você, &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;abra um issue&lt;/a&gt; informando seu sistema e seu leitor de tela.</target>
+      <trans-unit id="5a005c42de4c">
+        <source>What a screen reader user still meets in 0.5.1. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
+        <target state="translated" state-qualifier="leveraged-mt">O que um usuário de leitor de tela ainda encontra na 0.5.1. Se outra coisa atrapalhar você, &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;abra um issue&lt;/a&gt; informando seu sistema e seu leitor de tela.</target>
         <note>accessibility: p 13</note>
       </trans-unit>
       <trans-unit id="89ef1e8ad1a8">
@@ -2387,9 +2392,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Um contêiner é só mais um lugar onde um serviço .NET roda. O Passenger executa os serviços de um arquivo do Compose, de um Dockerfile ou de um aplicativo Aspire como um só, cada serviço .NET sob o depurador, a Recarga Dinâmica e o criador de perfil dele, sem nada para configurar além dos arquivos que você já tem, e Nova Solução escreve esses arquivos para um serviço novo. Gratuito e de código aberto, no Windows, macOS e Linux.</target>
         <note>containers: p 2</note>
       </trans-unit>
-      <trans-unit id="0a5ec6858db1">
-        <source>What's new in 0.5.0</source>
-        <target state="translated" state-qualifier="leveraged-mt">Novidades da 0.5.0</target>
+      <trans-unit id="6cf2e0c5ec67">
+        <source>What's new in 0.5.1</source>
+        <target state="translated" state-qualifier="leveraged-mt">Novidades da 0.5.1</target>
         <note>containers: a 7 (and 4 more pages)</note>
       </trans-unit>
       <trans-unit id="1856076a1717">

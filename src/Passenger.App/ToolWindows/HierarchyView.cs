@@ -28,7 +28,7 @@ public static class HierarchyNames
     private const string TopLevel = "<top-level-statements-entry-point>";
 
     public static Words Of(HierarchyItem item) => item.Name.IndexOf("." + TopLevel, StringComparison.Ordinal) is int at and > 0
-        ? Passenger.Dap.DebuggerWords.TopLevelStatements(item.Name[..at])
+        ? CompilerNames.TopLevelStatements(item.Name[..at])
         : Words.Verbatim(item.Name);
 }
 

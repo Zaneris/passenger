@@ -804,8 +804,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     [McpServerTool(Name = McpTools.Hierarchy, Title = "Call or type hierarchy", ReadOnly = true), Description(
         "One level of the hierarchy of the symbol at a position, as the Hierarchy window: direction callers (one at each of its " +
-        "calls), callees, supertypes, subtypes (a member's: what it overrides or implements, or what overrides or implements " +
-        "it, every level), or implementations (Go to Implementation's).")]
+        "calls, by file then line), callees, supertypes, subtypes (a member's: what it overrides or implements, or what " +
+        "overrides or implements it, every level), or implementations (Go to Implementation's).")]
     public Task<CallToolResult> Hierarchy(string? path = null, int? line = null, int? column = null, string direction = "callers", string? symbol = null,
         string? within = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
@@ -891,7 +891,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             _ => [.. (await server.SubtypesAsync(item)).Select(t => (t, t.SelectionRange))],
         };
         IReadOnlyList<Place> places = await Places(await csharp.WrittenAsync([.. found.Select(f => new LspLocation(f.Item.Uri, f.At))], cancel), cancel);
-        return [.. found.Select((f, i) => new HierarchyEntry(ToolWindows.HierarchyNames.Of(f.Item).English, f.Item.Detail, places[i].Path, places[i].Line, places[i].Column, places[i].Text))];
+        IEnumerable<HierarchyEntry> entries = found.Select((f, i) => new HierarchyEntry(ToolWindows.HierarchyNames.Of(f.Item).English, f.Item.Detail, places[i].Path, places[i].Line, places[i].Column, places[i].Text));
+        // The server's callers come in no set order: listed by place, as usages are, a list held short starts where it did.
+        return direction == "callers" ? [.. entries.OrderBy(e => e.Path, StringComparer.Ordinal).ThenBy(e => e.Line).ThenBy(e => e.Column)] : [.. entries];
     }
 
     /// <summary>Why the symbol at an offset, of the name there, has no hierarchy of the kind asked, naming the directions
@@ -3654,7 +3656,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             or HttpRequestException or DapException or LanguageServerFailed or LiveTree.LiveAppException or global::Passenger.App.Containers.ContainerCommandException
             or global::Passenger.App.Containers.ContainerToolsException)
         {
-            throw new ModelContextProtocol.McpException(error is DapException dap ? $"The debugger refused: {dap.Reason}" : error.Message, error);
+            throw new ModelContextProtocol.McpException(error is DapException dap ? $"The debugger refused: {dap.Reason}" : RefusalWords(error), error);
         }
         catch (OperationCanceledException error) when (!cancel.IsCancellationRequested)
         {
@@ -3671,6 +3673,14 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     /// <summary>How an answer begins when a tool met a fault of the IDE's own, never one of the refusals an agent can act on.</summary>
     public const string Faulted = "Passenger failed: ";
+
+    /// <summary>A tool's refusal in Passenger's words alone: an argument's without the parameter .NET names after them,
+    /// which the words name already.</summary>
+    public static string RefusalWords(Exception refused) =>
+        refused is ArgumentException { ParamName: { Length: > 0 } named } argument && new ArgumentException(string.Empty, named).Message is { } after
+        && argument.Message.EndsWith(after, StringComparison.Ordinal)
+            ? argument.Message[..^after.Length]
+            : refused.Message;
 
     /// <summary>Sets the paused program going as the window's keys do, its tab chosen and the edits made while it was paused
     /// applied first.</summary>

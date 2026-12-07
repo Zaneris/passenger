@@ -31,9 +31,14 @@ public static partial class Dotnet
         Taken.Clear();
     }
 
-    /// <summary>The version dotnet names, taken as its line comes: whatever dotnet does after naming it is never waited for.</summary>
+    /// <summary>The version dotnet names, taken as its line comes: whatever dotnet does after naming it is never waited for.
+    /// A folder not there (deleted since it was asked of) starts no dotnet, which could only fail there, and is said gone.</summary>
     private static async Task<string> AskSdkAsync(string folder)
     {
+        if (!Directory.Exists(folder))
+        {
+            throw new RefusedOperationException(VersionNotRunInGone(Words.Verbatim(folder)));
+        }
         ChildAnswer version;
         try
         {
@@ -42,8 +47,7 @@ public static partial class Dotnet
         }
         catch (System.ComponentModel.Win32Exception unstarted)
         {
-            // Not started (its folder deleted since, say): it names no SDK.
-            throw new RefusedOperationException(VersionNotStarted(SystemFailures.Of(unstarted)), unstarted);
+            throw new RefusedOperationException(Directory.Exists(folder) ? VersionNotStarted(SystemFailures.Of(unstarted)) : VersionNotRunInGone(Words.Verbatim(folder)), unstarted);
         }
         return version.Answer?.Trim() ?? throw new RefusedOperationException(VersionFailed(Words.Verbatim(version.Said)));
     }

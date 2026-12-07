@@ -2342,6 +2342,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">代理无需询问即可加入的文件夹只能由用户通过窗口的提问和“设置”更改，代理不能更改</target>
         <note>An agent's settings_set of the folders agents join without asking the person.</note>
       </trans-unit>
+      <trans-unit id="UpdateChecksAreThePersons">
+        <source>Check for updates is the person's to change in Settings, never an agent's: turned off, Passenger hears of no newer release, a security release included</source>
+        <target state="translated" state-qualifier="leveraged-mt">“检查更新”只能由用户在“设置”中更改，代理不能更改：关闭后，Passenger 将得不到任何新版本的消息，包括安全版本</target>
+        <note>An agent's settings_set of Check for Updates, which decides whether Passenger asks for its newer releases and downloads them.</note>
+      </trans-unit>
       <trans-unit id="SettingNamesProgram">
         <source>{setting} names a program Passenger runs, or code it loads: the person sets it in Settings, never an agent</source>
         <target state="translated" state-qualifier="leveraged-mt">{setting} 指定了 Passenger 运行的程序或加载的代码：由用户在“设置”中设置，代理不能设置</target>

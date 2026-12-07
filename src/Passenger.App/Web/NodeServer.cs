@@ -6,8 +6,9 @@ using Passenger.Lsp;
 namespace Passenger.App.Web;
 
 /// <summary>One language server on the web servers' runtime for the folder open (Node.js, Bun or Deno; or, <see cref="Elsewhere"/>,
-/// one that runs on none: GDScript's, in Godot's editor), from its start to its end: started on the runtime found unless it
-/// cannot run there (none, one too old for its package or lacking what it needs, the server missing from the app's folder),
+/// one that runs on none: GDScript's, in Godot's editor), from its start to its end: started on the runtime found, a carried
+/// one once its packages are unpacked (<see cref="Unpacked"/>), unless it cannot run there (none, one too old for its
+/// package or lacking what it needs, the server missing from the app's folder or not unpacked),
 /// which <see cref="Unavailable"/> hears; its log heard; its end (during its start too) or hang told to <see cref="Lost"/> while it is the one kept. A UI-thread object: what the server says from its threads crosses through
 /// <see cref="UiThread"/>.</summary>
 internal sealed class NodeServer
@@ -34,6 +35,14 @@ internal sealed class NodeServer
 
     /// <summary>The package.json whose <c>engines.node</c> says which Node.js the server needs.</summary>
     public required string Package { get; init; }
+
+    /// <summary>Whether its package is among those the app carries as one archive, unpacked before it starts
+    /// (<see cref="WebServerPackages"/>), the status bar saying so meanwhile.</summary>
+    public bool Unpacked { get; init; }
+
+    /// <summary>Its <see cref="State"/> changed during its start other than by its end or a failure (its packages being
+    /// unpacked), for the status bar.</summary>
+    public Action? Changed { get; init; }
 
     /// <summary>The Node.js Passenger's preload for the server needs beside what its package says, as npm writes a range;
     /// null for a server run with none that needs more.</summary>
@@ -171,6 +180,10 @@ internal sealed class NodeServer
                 Fail(none, runtime.Path is null || !File.Exists(runtime.Path) ? WebWords.NoRuntime(runtime.Name) : WebWords.RuntimeCouldNotRun(runtime.Name));
                 return null;
             }
+            if (Unpacked && !await UnpackedAsync(cancelled))
+            {
+                return null;
+            }
             if (runtime.TooOldFor(Package, WebWords.TheLanguageServer(Name), PreloadNeeds) is { } old)
             {
                 Fail(old, WebWords.NodeTooOld);
@@ -242,6 +255,44 @@ internal sealed class NodeServer
             Starting = null;
             UiThread.Post(() => BackgroundWork.End());
         }
+    }
+
+    /// <summary>Its packages unpacked from the archive the app carries, the status bar saying so while they are; false where
+    /// they could not be, said as why it cannot run.</summary>
+    private async Task<bool> UnpackedAsync(CancellationToken cancelled)
+    {
+        Task unpacking = WebServerPackages.ReadyAsync(cancelled);
+        if (unpacking.IsCompletedSuccessfully)
+        {
+            return true;
+        }
+        // Said only where they are not there yet: a copy another Passenger unpacked is ready in a moment.
+        bool saying = !WebServerPackages.Unpacked;
+        if (saying)
+        {
+            State = WebWords.UnpackingServers;
+            Changed?.Invoke();
+        }
+        try
+        {
+            await unpacking;
+        }
+        catch (Updates.ReleaseAssetException refused)
+        {
+            IdeErrors.Write($"The {Name} language server cannot start for {folder}: {refused.Why.English}");
+            Fail(refused.Why, WebWords.ServerCouldNotStart);
+            return false;
+        }
+        if (cancelled.IsCancellationRequested || ended)
+        {
+            return false;
+        }
+        if (saying)
+        {
+            State = WebWords.Starting;
+            Changed?.Invoke();
+        }
+        return true;
     }
 
     private void Fail(Words problem, Words label)

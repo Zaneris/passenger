@@ -2342,6 +2342,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">ਜਿਨ੍ਹਾਂ ਫੋਲਡਰਾਂ ਵਿੱਚ ਏਜੰਟ ਬਿਨਾਂ ਪੁੱਛੇ ਜੁੜਦੇ ਹਨ, ਉਨ੍ਹਾਂ ਨੂੰ ਬਦਲਣਾ ਵਿਅਕਤੀ ਦਾ ਕੰਮ ਹੈ, ਵਿੰਡੋ ਦੇ ਸਵਾਲ ਨਾਲ ਅਤੇ ਸੈਟਿੰਗਾਂ ਵਿੱਚ, ਕਿਸੇ ਏਜੰਟ ਦਾ ਕਦੇ ਨਹੀਂ</target>
         <note>An agent's settings_set of the folders agents join without asking the person.</note>
       </trans-unit>
+      <trans-unit id="UpdateChecksAreThePersons">
+        <source>Check for updates is the person's to change in Settings, never an agent's: turned off, Passenger hears of no newer release, a security release included</source>
+        <target state="translated" state-qualifier="leveraged-mt">“ਅੱਪਡੇਟਾਂ ਦੀ ਜਾਂਚ ਕਰੋ” ਨੂੰ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਬਦਲਣਾ ਵਿਅਕਤੀ ਦਾ ਕੰਮ ਹੈ, ਕਿਸੇ ਏਜੰਟ ਦਾ ਕਦੇ ਨਹੀਂ: ਬੰਦ ਹੋਣ 'ਤੇ Passenger ਨੂੰ ਕਿਸੇ ਨਵੀਂ ਰਿਲੀਜ਼ ਦਾ ਪਤਾ ਨਹੀਂ ਲੱਗਦਾ, ਸੁਰੱਖਿਆ ਰਿਲੀਜ਼ ਦਾ ਵੀ ਨਹੀਂ</target>
+        <note>An agent's settings_set of Check for Updates, which decides whether Passenger asks for its newer releases and downloads them.</note>
+      </trans-unit>
       <trans-unit id="SettingNamesProgram">
         <source>{setting} names a program Passenger runs, or code it loads: the person sets it in Settings, never an agent</source>
         <target state="translated" state-qualifier="leveraged-mt">{setting} ਅਜਿਹੇ ਪ੍ਰੋਗਰਾਮ ਦਾ ਨਾਂ ਦਿੰਦੀ ਹੈ ਜਿਸ ਨੂੰ Passenger ਚਲਾਉਂਦਾ ਹੈ, ਜਾਂ ਅਜਿਹਾ ਕੋਡ ਜਿਸ ਨੂੰ ਇਹ ਲੋਡ ਕਰਦਾ ਹੈ: ਇਸ ਨੂੰ ਵਿਅਕਤੀ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਸੈੱਟ ਕਰਦਾ ਹੈ, ਕੋਈ ਏਜੰਟ ਕਦੇ ਨਹੀਂ</target>

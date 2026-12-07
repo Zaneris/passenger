@@ -78,8 +78,9 @@ internal sealed partial class AsyncStepper
     public bool Steps => _currentAsyncStep is not null || _runtimeStep is not null || _notifyDebuggerBreakpoint is not null || _consumerWait is not null;
 
     /// <summary>A step from an async iterator waiting for its consumer to take what the iterator gives next (an item at
-    /// its yield, or its end): the iterator's run, by a strong handle, and the breakpoints where that is handed over.</summary>
-    private sealed record ConsumerWait(ICorDebugHandleValue Iterator, CORDB_ADDRESS Module, int MoveNext, IReadOnlyList<AsyncBreakpoint> HandOvers);
+    /// its yield, or its end): the iterator's run, by a strong handle, its MoveNextAsync, and the breakpoints where that is
+    /// handed over.</summary>
+    private sealed record ConsumerWait(ICorDebugHandleValue Iterator, CORDB_ADDRESS Module, int MoveNext, int? MoveNextAsync, IReadOnlyList<AsyncBreakpoint> HandOvers);
 
     private ConsumerWait? _consumerWait;
 
@@ -354,16 +355,20 @@ internal sealed partial class AsyncStepper
             {
                 return (true, false);
             }
+            // Its end the consumer takes at its await and then leaves its loop: the step stops on that await.
+            bool ended = HasEnded(waiting);
             EndConsumerWait();
             // The iterator's next await, which its run reaches only after its consumer goes on, is the step's no longer.
             ClearActiveAsyncStep();
-            _debugger.Log(string.Create(CultureInfo.InvariantCulture, $"The async iterator hands what it gave to its consumer on thread {thread.Id}: the step goes on to the consumer's next line"));
-            if (WaitForRuntimeConsumer(thread))
+            _debugger.Log(ended
+                ? string.Create(CultureInfo.InvariantCulture, $"The async iterator hands its end to its consumer on thread {thread.Id}: the step stops at the consumer's await that takes it")
+                : string.Create(CultureInfo.InvariantCulture, $"The async iterator hands what it gave to its consumer on thread {thread.Id}: the step goes on to the consumer's next line"));
+            if (WaitForRuntimeConsumer(thread, ended))
             {
                 _debugger.EndStepper();
                 return (true, false);
             }
-            _debugger.StepOnToConsumer(thread);
+            _debugger.StepOnToConsumer(thread, ended);
             return (true, false);
         }
 
@@ -699,9 +704,45 @@ internal sealed partial class AsyncStepper
             return false;
         }
         ICorDebugModule code = function.Module;
-        _consumerWait = new ConsumerWait(run.Handle, code.BaseAddress, function.Token, [Arm(code.GetFunctionFromToken(getResult).ILCode, code.BaseAddress, getResult, 0)]);
+        _consumerWait = new ConsumerWait(run.Handle, code.BaseAddress, function.Token, module.MetadataReader.IteratorMoveNextAsync(function.Token),
+            [Arm(code.GetFunctionFromToken(getResult).ILCode, code.BaseAddress, getResult, 0)]);
         _debugger.Log("The step is in an async iterator: it goes on where the iterator's consumer takes what it gives next, if the step leaves it");
         return true;
+    }
+
+    /// <summary>A consumer of the async iterator the step waits for, on its way back through the iterator's MoveNextAsync
+    /// on a thread not the step's: one that had not yet looked when the iterator gave what it gives on another thread, which
+    /// it takes at once, with no hand-over to wait for. Its thread and that frame; null for none.</summary>
+    public (ICorDebugThread Thread, ICorDebugILFrame Frame)? ConsumerOnItsWay(ICorDebugProcess process, int stepping)
+    {
+        if (_consumerWait is not { MoveNextAsync: int moveNextAsync } waiting)
+        {
+            return null;
+        }
+        try
+        {
+            CORDB_ADDRESS iterator = waiting.Iterator.Dereference().Address;
+            foreach (ICorDebugThread thread in process.EnumerateThreads())
+            {
+                if (thread.Id == stepping)
+                {
+                    continue;
+                }
+                foreach (ICorDebugFrame frame in _debugger.EnumerateFramesForThread(thread))
+                {
+                    if (frame is ICorDebugILFrame through && through.Function.Token == moveNextAsync && through.Function.Module.BaseAddress == waiting.Module
+                        && through.Arguments is [ICorDebugReferenceValue { IsNull: false } self, ..] && self.Dereference().Address == iterator)
+                    {
+                        return (thread, through);
+                    }
+                }
+            }
+        }
+        catch (Exception error) when (Failures.OfRuntime(error))
+        {
+            _debugger.Log($"Whether the async iterator's consumer is on its way back on another thread could not be read: {error.Message}");
+        }
+        return null;
     }
 
     /// <summary>Whether the step, ended in a frame not the async iterator's it waits for, left it at an await, its state
@@ -714,11 +755,35 @@ internal sealed partial class AsyncStepper
         }
         try
         {
-            return (landed?.Function is not { } function || function.Token != waiting.MoveNext || function.Module.BaseAddress != waiting.Module)
-                && ManagedDebugger.AwaitsAt(waiting.Iterator) is not null;
+            if (landed?.Function is { } function && function.Token == waiting.MoveNext && function.Module.BaseAddress == waiting.Module)
+            {
+                return false;
+            }
+            int? state = ManagedDebugger.StateOf(waiting.Iterator);
+            if (state is >= 0)
+            {
+                return true;
+            }
+            _debugger.Log(string.Create(CultureInfo.InvariantCulture, $"The step left the async iterator awaiting nothing, its state {(state is int read ? read.ToString(CultureInfo.InvariantCulture) : "unread")}: it stops where it came back to"));
+            return false;
         }
         catch (Exception error) when (Failures.OfRuntime(error))
         {
+            return false;
+        }
+    }
+
+    /// <summary>Whether the async iterator a step waits for has run to its end, which is then what it hands its consumer, no
+    /// item; false where its state could not be read.</summary>
+    private bool HasEnded(ConsumerWait waiting)
+    {
+        try
+        {
+            return ManagedDebugger.StateOf(waiting.Iterator) == ModuleMetadataReader.AsyncDone;
+        }
+        catch (Exception error) when (Failures.OfRuntime(error))
+        {
+            _debugger.Log($"Whether the async iterator has ended could not be read: {error.Message}");
             return false;
         }
     }

@@ -296,19 +296,20 @@ public partial class MainWindow
     }
 
     /// <summary>The open files a change names, or names a folder over (a folder moved, renamed or trashed is seen as that
-    /// folder alone): each still there takes the disk's text; one gone follows its folder where a folder just come holds
-    /// it as it was (a move, whose halves may be seen apart), else is awaited as a file deleted. With <paramref name="every"/>
-    /// (changes lost) every open file is looked at so.</summary>
+    /// folder alone): each still there takes the disk's text, and its spelling where it was renamed in letter case alone;
+    /// one gone follows its folder where a folder just come holds it as it was (a move, whose halves may be seen apart),
+    /// else is awaited as a file deleted. With <paramref name="every"/> (changes lost) every open file is looked at so.</summary>
     private void FollowOpenFiles(IReadOnlySet<string> paths, bool every)
     {
         List<string>? come = null;
         foreach (OpenDocument document in Editors.Documents.ToList())
         {
-            // A folder still there is named too as a file in it changes (Windows'), which leaves its other files as they are.
-            bool named = every || paths.Contains(document.Path) || paths.Any(p => PathNames.IsUnder(document.Path, p) && !Directory.Exists(p));
+            // A file by any spelling its names take; a folder still there is named too as a file in it changes (Windows').
+            bool named = every || paths.Contains(document.Path)
+                || paths.Any(p => PathNames.Same(p, document.Path) || (PathNames.IsUnder(document.Path, p) && !Directory.Exists(p)));
             if (File.Exists(document.Path))
             {
-                if (named)
+                if (FollowSpelling(document, paths, every) || named)
                 {
                     FollowDisk(document);
                 }
@@ -320,6 +321,20 @@ public partial class MainWindow
                 AwaitReturn(document);
             }
         }
+    }
+
+    /// <summary>An open file renamed in letter case alone, or under a folder so renamed, where names ignore case (mv C1.cs
+    /// c1.cs on macOS or Windows): still there by its old spelling, the change naming its new one, it follows the disk's;
+    /// whether it did.</summary>
+    private bool FollowSpelling(OpenDocument document, IReadOnlySet<string> paths, bool every)
+    {
+        if (!(every || paths.Any(p => PathNames.Within(document.Path, p))) || PathNames.Canonical(document.Path) is not { } spelled
+            || string.Equals(spelled, document.Path, StringComparison.Ordinal) || !PathNames.Same(spelled, document.Path))
+        {
+            return false;
+        }
+        Editors.FollowSpelling(document, spelled);
+        return true;
     }
 
     /// <summary>Whether an open file gone with a folder followed it to a folder just come, with the other open files in it:

@@ -1181,6 +1181,10 @@ public sealed partial class EditorArea : UserControl
         }
     }
 
+    /// <summary>An open file another program renamed in letter case alone where names ignore case: the same file, which
+    /// takes its new spelling whatever its text, its tab, carets, edits and undo staying.</summary>
+    public void FollowSpelling(OpenDocument document, string spelled) => Relocate(new FileMove(document.Path, spelled, [document]), Followed);
+
     private void Relocate(FileMove move, EventHandler<FileMove>? told)
     {
         foreach (OpenDocument document in move.Documents)

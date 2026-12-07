@@ -152,7 +152,8 @@ public sealed class FlameGraph : Control
         bars.Add((bar, node));
         if (!looks.TryGetValue(node, out BarLook? look))
         {
-            looks[node] = look = new BarLook(Colour(node.Name), node.NameWords is { } words ? words.Shown : Short(node.Name));
+            looks[node] = look = new BarLook(Colour(node.Name), node.NameWords is { } thread ? thread.Shown
+                : node.Written is { IsVerbatim: false } topLevel ? topLevel.Shown : Short(node.Written?.English ?? node.Name));
         }
         Rect fill = bar.Deflate(new Thickness(0, 0, 1, 0));
         if (colours.Fill(look.Colour, dim) is { } faded)
@@ -208,7 +209,7 @@ public sealed class FlameGraph : Control
             return;
         }
         tipped = node;
-        ShownWords.Set(this, ToolTip.TipProperty, node is null ? null : ProfilingWords.FlameTip(node.NameWords ?? node.Name, Numbers.Column(node.Total * SampleMs, 0), Percent(node), Numbers.Column(node.Self * SampleMs, 0)));
+        ShownWords.Set(this, ToolTip.TipProperty, node is null ? null : ProfilingWords.FlameTip(node.NameWords ?? node.Written ?? node.Name, Numbers.Column(node.Total * SampleMs, 0), Percent(node), Numbers.Column(node.Self * SampleMs, 0)));
     }
 
     protected override void OnKeyDown(KeyEventArgs e)

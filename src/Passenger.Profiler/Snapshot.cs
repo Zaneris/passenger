@@ -21,15 +21,22 @@ public sealed class CallNode(string name, string module, CallNode? parent, Metho
     /// <summary>The callees as <see cref="Ordered"/> lists them, once asked for.</summary>
     private CallNode[]? ordered;
 
-    /// <summary>Its method's name, or a thread's in English, as an agent reads it.</summary>
+    /// <summary>Its method's name as the trace gives it, or a thread's in English.</summary>
     public string Name { get; internal set; } = name;
 
     /// <summary>A thread's name in words, said in the person's language (<see cref="ThreadWords.Main"/>); null for a
     /// method, whose name is its code's.</summary>
     public Words? NameWords { get; internal set; }
 
+    /// <summary>A method the compiler made of a lambda, a local function or top-level statements, as its code names it
+    /// (<see cref="ProfiledNames"/>); null for a thread or any other method.</summary>
+    public Words? Written => NameWords is null ? ProfiledNames.Written(Name) : null;
+
     /// <summary>Its name as a person reads it: a thread's in their language, a method's as its code names it.</summary>
-    public string NameShown => NameWords?.Shown ?? Name;
+    public string NameShown => NameWords?.Shown ?? Written?.Shown ?? Name;
+
+    /// <summary>Its name as an agent reads it: a thread's or a method's as its code names it, in English.</summary>
+    public string NameSaid => Written?.English ?? Name;
 
     /// <summary>Whether it is the thread that runs the program's entry point.</summary>
     public bool RunsMain { get; internal set; }
@@ -84,6 +91,13 @@ public sealed class CallNode(string name, string module, CallNode? parent, Metho
 /// anywhere on the stack, counted once however deep it recurses (Total).</summary>
 public sealed record HotSpot(string Name, string Module, int Self, int Total)
 {
+    /// <summary>A method the compiler made of a lambda, a local function or top-level statements, as its code names it
+    /// (<see cref="ProfiledNames"/>); null for any other.</summary>
+    public Words? Written => ProfiledNames.Written(Name);
+
+    /// <summary>Its name as an agent reads it: as its code names it, in English.</summary>
+    public string NameSaid => Written?.English ?? Name;
+
     /// <summary>Where the method is: its module's file and its metadata token, which <see cref="MethodSources"/> finds
     /// its source by; none for a native frame.</summary>
     public MethodCode? Code { get; init; }
