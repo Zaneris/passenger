@@ -333,7 +333,8 @@ public sealed class TemplateFamiliesTests : IDisposable
 
     /// <summary>A template whose ide.host.json shows two of its options still offers the parameters it leaves out, under
     /// More options, as dotnet new's command line does, but one its command line hides and one a computed symbol makes the
-    /// same switch as one shown; an option only an IDE's host reads goes to the command line through the parameter that does.</summary>
+    /// same switch as one shown; an option only an IDE's host reads goes to the command line through the parameter that does;
+    /// and German put in force as New Solution stands open shows its words in German at once.</summary>
     private void A_template_with_an_ide_host_json_offers_the_parameters_it_leaves_out_each_switch_once()
     {
         using IDisposable theme = TestsTheme();
@@ -365,20 +366,16 @@ public sealed class TemplateFamiliesTests : IDisposable
             Ui.Click(dialog.OptionEditor("--farewell")!);
             Type(dialog, "Bye");
             Assert.Contains("--farewell Bye", dialog.Command, StringComparison.Ordinal);
-            dialog.Cancel();
 
-            // In German, its name, description and options are its own German words, where it carries them.
+            // German put in force as it stands open: its words become the German it carries, as every window follows (#2756, #2789).
             UiLanguage.Put(UiLanguage.Of("de", LanguageSetting.Carried)!);
             try
             {
-                Ui.Click(window.Welcome.NewSolutionButton);
-                dialog = Opened(window);
-                Ui.WaitFor(() => dialog.TemplatesRead.IsCompleted, "the templates to be read in German");
-                Search(dialog, "probehost");
-                string[] read = [.. dialog.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && (t.Classes.Contains(StyleClasses.PageTitle) || t.Text == "Eine Sonde der Tests."))
+                string[] Read() => [.. dialog.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && (t.Classes.Contains(StyleClasses.PageTitle) || t.Text == "Eine Sonde der Tests."))
                     .Select(t => t.Text ?? string.Empty)];
-                Assert.True(read.Contains("Sonden-Host-App") && read.Contains("Eine Sonde der Tests.") && dialog.OptionLabels.SequenceEqual(["Use the full kind", "Extras einschließen", "Gruß", "--farewell"]),
-                    $"New Solution in German shows probehost as [{string.Join(", ", read)}] with the options [{string.Join(", ", dialog.OptionLabels)}], not in the German its template carries");
+                Ui.WaitFor(() => Read().Contains("Sonden-Host-App") && Read().Contains("Eine Sonde der Tests.") && dialog.OptionLabels.SequenceEqual(["Use the full kind", "Extras einschließen", "Gruß", "--farewell"]),
+                    () => $"New Solution, open as German was put in force, shows probehost as [{string.Join(", ", Read())}] with the options [{string.Join(", ", dialog.OptionLabels)}], not in the German its template carries");
+                Assert.Equal("probehost", dialog.Chosen?.ShortName);
                 dialog.Cancel();
             }
             finally

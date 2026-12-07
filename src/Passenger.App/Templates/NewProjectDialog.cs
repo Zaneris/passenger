@@ -368,14 +368,17 @@ public sealed class NewProjectDialog : IdeWindow
             creating?.Cancel();
             installing?.Cancel();
         };
-        // What a read brings while the dialog is open (an install, another SDK) fills it in.
+        // What a read brings while it is open (an install, another SDK, a language put in force) fills it in.
         Action changed = () => IdeErrors.Observe(RefreshAsync());
+        EventHandler languagePut = (_, _) => changed();
         ProjectTemplates.Changed += changed;
+        UiLanguage.Changed += languagePut;
         // A person back from a terminal's install comes to the dialog, not the window under it.
         Activated += (_, _) => ProjectTemplates.LookAgain();
         Closed += (_, _) =>
         {
             ProjectTemplates.Changed -= changed;
+            UiLanguage.Changed -= languagePut;
             followFolder.Stop();
         };
         DockPanel.SetDock(left, Dock.Left);
