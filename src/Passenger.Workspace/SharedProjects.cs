@@ -133,35 +133,45 @@ public static class SharedProjects
     }
 
     /// <summary>An items file's text with files written in as Visual Studio writes one (from <c>$(MSBuildThisFileDirectory)</c>,
-    /// the separators its items have), of the type its kind takes (<see cref="TypeOf"/>), after the last item of that type
-    /// every build sees, else the last of any, else in a group of its own. A file an item of its type takes (a wildcard's
-    /// too), or one of any type names, is left out; one a lone Remove of its type names (<see cref="WithExcluded"/>) comes
-    /// back by that Remove going, written in only where nothing takes it then.</summary>
+    /// the separators its items have), of the type its kind takes (<see cref="TypeOf"/>), as <see cref="AddTo"/> writes
+    /// them; a file outside its folder is left out.</summary>
     public static string WithAdded(string text, string projitems, IEnumerable<string> files)
     {
         XmlText xml = new(text);
         string folder = Path.GetDirectoryName(projitems)!;
+        AddTo(xml, projitems, [.. files.Distinct(PathNames.Comparer).Where(f => PathNames.IsUnder(f, folder)).Select(f => new AddedItem(TypeOf(f), f))]);
+        return xml.Text;
+    }
+
+    /// <summary>Items written into an items file's or a project's text (<paramref name="file"/>), each of its type, named from
+    /// the file's folder with the separators its items have, its Link where it has one: after the last item of that type
+    /// every build sees, else, in an items file, the last of any, else in a group of its own. A file an item of its type
+    /// takes (a wildcard's too), or one of any type names, is left out; one a lone Remove of its type names (<see
+    /// cref="WithExcluded"/>) comes back by that Remove going, written in only where nothing takes it then (a wildcarded
+    /// one's taken by the project's wildcards).</summary>
+    internal static void AddTo(XmlText xml, string file, IReadOnlyList<AddedItem> items)
+    {
+        string folder = Path.GetDirectoryName(file)!;
+        bool imported = IsItemsFile(file);
         bool forward = Forward(xml);
-        foreach (string file in files.Distinct(PathNames.Comparer))
+        foreach ((string type, string path, string? link, bool wildcarded) in items)
         {
-            if (!PathNames.IsUnder(file, folder))
-            {
-                continue;
-            }
-            string type = TypeOf(file);
+            bool unremoved = false;
             while (ItemsIn(xml.Root).FirstOrDefault(e => Is(e, type) && ProjectItems.Unconditioned(e) && e.Attribute("Include") is null
                 && ProjectItems.Value(e, "Remove") is { } removed && ItemPaths.Parts(removed) is [{ } one]
-                && ProjectItems.PathOf(folder, one) is { Glob: false } named && PathNames.Same(named.Whole, file)) is { } removing)
+                && ProjectItems.PathOf(folder, one) is { Glob: false } named && PathNames.Same(named.Whole, path)) is { } removing)
             {
                 RemoveItem(xml, removing);
+                unremoved = true;
             }
-            if (Takes(xml.Text, projitems, file, type))
+            if (unremoved && wildcarded || Takes(xml.Text, file, path, type))
             {
                 continue;
             }
-            string element = $"<{type} Include=\"{XmlEntities.Encode(Written(folder, file, forward), '"')}\" />";
+            string linked = link is null ? string.Empty : $" {MSBuildNames.Link}=\"{XmlEntities.Encode(ItemPaths.Named(Separated(link, forward)), '"')}\"";
+            string element = $"<{type} Include=\"{XmlEntities.Encode(Written(folder, path, forward, imported), '"')}\"{linked} />";
             List<XElement> seen = [.. ItemsIn(xml.Root).Where(e => (e.Attribute("Include") ?? e.Attribute("Remove")) is not null && ProjectItems.Unconditioned(e))];
-            if ((seen.LastOrDefault(e => Is(e, type)) ?? seen.LastOrDefault()) is { } after)
+            if ((seen.LastOrDefault(e => Is(e, type)) ?? (imported ? seen.LastOrDefault() : null)) is { } after)
             {
                 xml.After(after, element);
             }
@@ -170,7 +180,6 @@ public static class SharedProjects
                 ProjectEdits.InGroupOfItsOwn(xml, element);
             }
         }
-        return xml.Text;
     }
 
     /// <summary>An items file's text without the names of these files or folders, or of a file under one: an item naming
@@ -260,11 +269,11 @@ public static class SharedProjects
 
     /// <summary>A file named from <c>$(MSBuildThisFileDirectory)</c>, as Visual Studio writes it in an items file
     /// (<paramref name="imported"/>), else from the project's own folder.</summary>
-    private static string Written(string folder, string file, bool forward, bool imported = true)
-    {
-        string relative = System.IO.Path.GetRelativePath(folder, file);
-        return (imported ? ProjectItems.ThisFolder : string.Empty) + ItemPaths.Named(forward ? relative.Replace('\\', '/') : relative.Replace('/', '\\'));
-    }
+    private static string Written(string folder, string file, bool forward, bool imported = true) =>
+        (imported ? ProjectItems.ThisFolder : string.Empty) + ItemPaths.Named(Separated(System.IO.Path.GetRelativePath(folder, file), forward));
+
+    /// <summary>A path with the separators a file's items have.</summary>
+    private static string Separated(string path, bool forward) => forward ? path.Replace('\\', '/') : path.Replace('/', '\\');
 
     /// <summary>An item taken out, its item group with it where it was the last.</summary>
     internal static void RemoveItem(XmlText xml, XElement item)

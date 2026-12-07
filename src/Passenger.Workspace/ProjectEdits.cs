@@ -8,7 +8,7 @@ using Passenger.Text;
 namespace Passenger.Workspace;
 
 /// <summary>Add Reference and Remove on a project or assembly reference, a package reference added (or its central version set), its
-/// paths following a file moved, an empty folder kept by a Folder item, and a property set (Add &gt; Docker Support's container properties), made to the project file's text through
+/// paths following a file moved, an existing file added or linked, an empty folder kept by a Folder item, and a property set (Add &gt; Docker Support's container properties), made to the project file's text through
 /// <see cref="XmlText"/>: a reference goes beside the project's others, or in an item group of its own before
 /// &lt;/Project&gt;, written relative with backslashes; taking it out takes the group it leaves empty, so the file is as
 /// it was. What a comment holds is never read or changed, and the rest of the file keeps its bytes, its byte order mark,
@@ -391,6 +391,15 @@ public static class ProjectEdits
         {
             xml.Remove(import);
         }
+        return null;
+    });
+
+    /// <summary>Files written into a project as Add Existing Item adds them (<see cref="SharedProjects.AddTo"/>): one in its
+    /// folder named from there, one from elsewhere with its Link, where it shows in the project. Null once done, else why
+    /// not.</summary>
+    public static Words? AddItems(string project, IReadOnlyList<AddedItem> items) => Change(project, xml =>
+    {
+        SharedProjects.AddTo(xml, project, items);
         return null;
     });
 

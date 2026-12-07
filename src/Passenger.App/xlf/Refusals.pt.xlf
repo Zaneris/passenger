@@ -817,6 +817,16 @@ Os bancos de dados que os arquivos dela indicam</target>
         <target state="translated" state-qualifier="leveraged-mt">{name} é um projeto compartilhado: os arquivos dele são compilados nos projetos que o importam</target>
         <note>A shared project (named as it is shown), which an action on a project that builds was asked of.</note>
       </trans-unit>
+      <trans-unit id="ExistingItemsNotShared">
+        <source>{name} is a shared project: put the file in its folder, then choose {include}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} é um projeto compartilhado: coloque o arquivo na pasta dele e escolha {include}</target>
+        <note>Why Add Existing Item is greyed on a shared project (named as it is shown) or a folder of one; {include} the title of the action that writes a file in its folder into its items (Include in Project).</note>
+      </trans-unit>
+      <trans-unit id="LinkedOnShare">
+        <source>{name} is on a share, where Passenger never follows a project's paths: copy it here instead</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} está em um compartilhamento de rede, onde o Passenger nunca segue os caminhos de um projeto: copie-o para cá em vez disso</target>
+        <note>Why Add Existing Item's Add as Link left out a file picked (its name): it lies on another computer's share outside the open folder, which Passenger never asks of for a path a project names.</note>
+      </trans-unit>
       <trans-unit id="NoAspireCli">
         <source>{appHost} runs through the aspire CLI, which is not on the PATH: install Aspire 17 or later</source>
         <target state="translated" state-qualifier="leveraged-mt">{appHost} é executado pela CLI aspire, que não está no PATH: instale o Aspire 17 ou posterior</target>

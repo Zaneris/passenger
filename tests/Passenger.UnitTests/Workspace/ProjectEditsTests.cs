@@ -1,4 +1,5 @@
 using Passenger.Core;
+using Passenger.Host;
 using Passenger.Workspace;
 
 namespace Passenger.UnitTests.Workspace;
@@ -23,7 +24,8 @@ public sealed class ProjectEditsTests : IDisposable
         ("a folder with a quote in its name is written escaped only inside a condition", test => test.A_folder_with_a_quote_in_its_name_is_written_escaped_only_inside_a_condition()),
         ("a file named beside an item follows it through a folder of msbuilds own characters", test => test.A_file_named_beside_an_item_follows_it_through_a_folder_of_msbuilds_own_characters()),
         ("an empty folder of msbuilds own characters is kept by a folder item msbuild reads and let go with its group", test => test.An_empty_folder_of_msbuilds_own_characters_is_kept_by_a_folder_item_msbuild_reads_and_let_go_with_its_group()),
-        ("an assembly reference goes beside the others separated as they are and its removal leaves the project as it was", test => test.An_assembly_reference_goes_beside_the_others_separated_as_they_are_and_its_removal_leaves_the_project_as_it_was()));
+        ("an assembly reference goes beside the others separated as they are and its removal leaves the project as it was", test => test.An_assembly_reference_goes_beside_the_others_separated_as_they_are_and_its_removal_leaves_the_project_as_it_was()),
+        ("an existing file comes in as the type its kind is in the project and by an item only where the project lists its files one by one", test => test.An_existing_file_comes_in_as_the_type_its_kind_is_in_the_project_and_by_an_item_only_where_the_project_lists_its_files_one_by_one()));
 
     private void A_project_moved_deeper_follows_its_imports_and_hint_paths_and_another_projects_import_into_it_follows_it()
     {
@@ -408,6 +410,56 @@ public sealed class ProjectEditsTests : IDisposable
             StringComparison.Ordinal), File.ReadAllText(lib));
         Assert.Null(ProjectEdits.RemoveAssemblyReference(lib, "Vendor"));
         Assert.Equal(Plain, File.ReadAllText(lib));
+    }
+
+    private void An_existing_file_comes_in_as_the_type_its_kind_is_in_the_project_and_by_an_item_only_where_the_project_lists_its_files_one_by_one()
+    {
+        const string Listing = """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+              </PropertyGroup>
+              <ItemGroup>
+                <Compile Include="Program.cs" />
+                <PackageReference Include="Avalonia" Version="12.0.0" />
+              </ItemGroup>
+            </Project>
+
+            """;
+        Write("App/App.csproj", Listing);
+        string app = Path.Combine(root, "App", "App.csproj");
+        string At(string relative) => Path.Combine(root, "App", relative);
+        ProjectModel listing = ProjectModel.Unevaluated(app) with
+        {
+            Evaluated = new EvaluatedProject
+            {
+                Path = app,
+                Items = [new(MSBuildNames.Compile, At("Program.cs")), new(MSBuildNames.None, At("readme.md")), new("AvaloniaXaml", At("App.axaml")),
+                    new(MSBuildNames.Compile, Path.Combine(root, "Shared", "Linked.cs"), "Linked.cs")],
+            },
+        };
+
+        Assert.True(ExistingItems.ListsOneByOne(listing, Listing, MSBuildNames.Compile), "A copy into a project naming each of its C# files would build without it");
+        Assert.False(ExistingItems.ListsOneByOne(listing, Listing, MSBuildNames.None), "A copy the project's wildcard takes is given an item too, so it is in the project twice");
+        Assert.False(ExistingItems.ListsOneByOne(ProjectModel.Unevaluated(app), Listing, MSBuildNames.Compile), "An SDK's project not yet evaluated is taken to list its files one by one");
+        Assert.True(ExistingItems.ListsOneByOne(ProjectModel.Unevaluated(app), "<Project ToolsVersion=\"15.0\">\n</Project>\n", MSBuildNames.Compile),
+            "A project of no SDK, whose files are only those it names, is taken to have wildcards");
+        Assert.Equal(["AvaloniaXaml", MSBuildNames.Compile, MSBuildNames.None, MSBuildNames.EmbeddedResource],
+            [ExistingItems.TypeOf(listing, At("Views/Main.axaml")), ExistingItems.TypeOf(listing, At("Util.cs")), ExistingItems.TypeOf(listing, At("notes.txt")),
+                ExistingItems.TypeOf(listing, At("Strings.resx"))]);
+        Assert.True(ExistingItems.Holds(listing, Listing, Path.Combine(root, "Shared", "Linked.cs")), "A file the project links already is linked again");
+
+        Assert.Null(ProjectEdits.AddItems(app, [new(MSBuildNames.Compile, At("Util.cs")), new(MSBuildNames.Compile, Path.Combine(root, "Shared", "Odd;100%.cs"), Path.Combine("Models", "Odd;100%.cs")),
+            new(MSBuildNames.Compile, At("Program.cs"))]));
+        Assert.Equal(Listing.Replace("<Compile Include=\"Program.cs\" />", "<Compile Include=\"Program.cs\" />\n    <Compile Include=\"Util.cs\" />\n"
+            + "    <Compile Include=\"..\\Shared\\Odd%3B100%25.cs\" Link=\"Models\\Odd%3B100%25.cs\" />", StringComparison.Ordinal), File.ReadAllText(app));
+
+        const string Leaving = "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <ItemGroup>\n    <Compile Remove=\"Draft.cs\" />\n  </ItemGroup>\n</Project>\n";
+        Write("Lib/Lib.csproj", Leaving);
+        string lib = Path.Combine(root, "Lib", "Lib.csproj");
+        Assert.Null(ProjectEdits.AddItems(lib, [new(MSBuildNames.Compile, Path.Combine(root, "Lib", "Draft.cs"), Wildcarded: true)]));
+        Assert.True(File.ReadAllText(lib) == "<Project Sdk=\"Microsoft.NET.Sdk\">\n</Project>\n",
+            $"A file the SDK's wildcard takes back once its Remove goes was named again, so the SDK finds it twice:\n{File.ReadAllText(lib)}");
     }
 
     /// <summary>The paths a project's items name, as XML reads them: each Include, then each DependentUpon.</summary>

@@ -89,7 +89,7 @@
       <trans-unit id="AddExistingItemTo">
         <source>Add Existing Item to ''{folder}''</source>
         <target state="translated" state-qualifier="leveraged-mt">Mevcut Öğeyi “{folder}” Klasörüne Ekle</target>
-        <note>The title of the system's dialog that picks files to add to a solution folder; {folder} is its name.</note>
+        <note>The title of the system's dialog that picks files to add to a solution folder, a project or a folder of one; {folder} is its name (a project's own folder by the project's).</note>
       </trans-unit>
       <trans-unit id="Projects">
         <source>Projects</source>
@@ -1492,15 +1492,50 @@ Yazılabilir yapılsınlar mı?</target>
         <target state="translated" state-qualifier="leveraged-mt">Mevcut Proje…</target>
         <note>Add Existing Project's name in the Explorer row's Add menu.</note>
       </trans-unit>
-      <trans-unit id="ItemGoesInSolutionFolder">
-        <source>An existing item is added to a solution folder</source>
-        <target state="translated" state-qualifier="leveraged-mt">Mevcut öğe bir çözüm klasörüne eklenir</target>
+      <trans-unit id="ItemGoesInProjectOrSolutionFolder">
+        <source>An existing item is added to a project, a folder of one or a solution folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mevcut bir öğe bir projeye, onun bir klasörüne ya da bir çözüm klasörüne eklenir</target>
         <note>Why Add Existing Item is greyed on another row.</note>
       </trans-unit>
       <trans-unit id="ExistingItemInMenu">
         <source>Existing Item…</source>
         <target state="translated" state-qualifier="leveraged-mt">Mevcut Öğe…</target>
         <note>Add Existing Item's name in the Explorer row's Add menu.</note>
+      </trans-unit>
+      <trans-unit id="AddExistingItemTitle">
+        <source>Add Existing Item</source>
+        <target state="translated" state-qualifier="leveraged-mt">Mevcut Öğeyi Ekle</target>
+        <note>The title of the question Add Existing Item asks of the files picked from outside the folder they are added to.</note>
+      </trans-unit>
+      <trans-unit id="CopyOrLinkAsked">
+        <source>{count, plural, one {{names} is outside ''{folder}''. Copy it here, or add it to {project} as a link to where it is?} other {{names} are outside ''{folder}''. Copy them here, or add them to {project} as links to where they are?}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{names}, “{folder}” klasörünün dışında. Buraya kopyalansın mı, yoksa bulunduğu yere bir bağlantı olarak {project} projesine mi eklensin?} other {{names}, “{folder}” klasörünün dışında. Buraya kopyalansınlar mı, yoksa bulundukları yere bağlantılar olarak {project} projesine mi eklensinler?}}</target>
+        <note>Add Existing Item's one question for the files picked from outside the folder of a project they are added to; {count} how many, {names} their names, {folder} the folder's name (the project's for its own), {project} the project's name. Copy Here copies them into the folder; Add as Link leaves each where it is and has the project show it in the folder.</note>
+      </trans-unit>
+      <trans-unit id="CopyHereAnswer">
+        <source>Copy Here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Buraya Kopyala</target>
+        <note>The button of Add Existing Item's question that copies the files picked into the folder they are added to.</note>
+      </trans-unit>
+      <trans-unit id="AddAsLinkAnswer">
+        <source>Add as Link</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bağlantı Olarak Ekle</target>
+        <note>The button of Add Existing Item's question that leaves the files picked where they are, the project showing each in the folder they are added to.</note>
+      </trans-unit>
+      <trans-unit id="OnlyLinksShowThere">
+        <source>''{folder}'' is only where linked files show, no folder on disk</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{folder}” yalnızca bağlantılı dosyaların gösterildiği yer, diskte bir klasör değil</target>
+        <note>Why Add Existing Item's Copy Here is greyed: the folder (its name) is made by the Links of files from elsewhere alone, so nothing can be copied into it.</note>
+      </trans-unit>
+      <trans-unit id="AddedToProject">
+        <source>Added {names} to {project}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{names}, {project} projesine eklendi</target>
+        <note>The status bar once Add Existing Item took files into a project; {names} the files' names, {project} the project's name.</note>
+      </trans-unit>
+      <trans-unit id="AlreadyInProject">
+        <source>{name} is in {project} already</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} zaten {project} projesinde</target>
+        <note>Why Add Existing Item left a file picked as it was: the project holds it already; {name} the file's name, {project} the project's name.</note>
       </trans-unit>
       <trans-unit id="TakesNoReference">
         <source>{name} takes no reference</source>

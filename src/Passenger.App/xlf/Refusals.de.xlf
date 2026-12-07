@@ -817,6 +817,16 @@ Die Datenbanken, die seine Dateien nennen</target>
         <target state="translated" state-qualifier="leveraged-mt">{name} ist ein freigegebenes Projekt: Seine Dateien werden in den Projekten erstellt, die es importieren</target>
         <note>A shared project (named as it is shown), which an action on a project that builds was asked of.</note>
       </trans-unit>
+      <trans-unit id="ExistingItemsNotShared">
+        <source>{name} is a shared project: put the file in its folder, then choose {include}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ist ein freigegebenes Projekt: Lege die Datei in seinen Ordner und wähle dann {include}</target>
+        <note>Why Add Existing Item is greyed on a shared project (named as it is shown) or a folder of one; {include} the title of the action that writes a file in its folder into its items (Include in Project).</note>
+      </trans-unit>
+      <trans-unit id="LinkedOnShare">
+        <source>{name} is on a share, where Passenger never follows a project's paths: copy it here instead</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} liegt auf einer Netzwerkfreigabe, wo Passenger den Pfaden eines Projekts nie folgt: Kopiere die Datei stattdessen hierher</target>
+        <note>Why Add Existing Item's Add as Link left out a file picked (its name): it lies on another computer's share outside the open folder, which Passenger never asks of for a path a project names.</note>
+      </trans-unit>
       <trans-unit id="NoAspireCli">
         <source>{appHost} runs through the aspire CLI, which is not on the PATH: install Aspire 17 or later</source>
         <target state="translated" state-qualifier="leveraged-mt">{appHost} läuft über die aspire-CLI, die nicht im PATH ist: Installiere Aspire 17 oder höher</target>
