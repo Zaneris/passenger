@@ -438,8 +438,7 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
         Assert.Equal("Abort rebase succeeded", (await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.AbortRebase })).GetString());
         Assert.False(Directory.Exists(Path.Combine(repository, ".git", "rebase-merge")), "Abort Rebase answered while the rebase was still in progress");
         Assert.Equal(("feature", feature), ((await TestGit.RunAsync(repository, "rev-parse", "--abbrev-ref", "HEAD")).Trim(), (await TestGit.RunAsync(repository, "rev-parse", "HEAD")).Trim()));
-        JsonElement windows = await Call(client, McpTools.AppWindows, new() { ["app"] = "ide" });
-        Assert.DoesNotContain("Abort Rebase", windows.GetRawText(), StringComparison.Ordinal);
+        Assert.DoesNotContain(AppTreeWindows.Of(await WindowsAsync(client, "ide")), w => w.Title?.Contains("Abort Rebase", StringComparison.Ordinal) == true);
 
         ProcessStartInfo editing = ChildProcesses.Command("git", ["rebase", "-i", "HEAD~1"], repository);
         // The list's one step, the commit's pick, made an edit, as a person's editor would.
@@ -452,8 +451,8 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
         CallToolResult configurations = await Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.EditConfigurations });
         Assert.True(configurations.IsError == true && Text(configurations).Contains("which nobody is at this IDE to answer: it was closed unanswered", StringComparison.Ordinal),
             $"Edit Configurations… in an agent's own IDE answered: {Text(configurations)}");
-        Assert.True(await Waiting.UntilAsync(async () => (await Call(client, McpTools.AppWindows, new() { ["app"] = "ide" })).GetProperty("windows").GetArrayLength() == 1, TimeSpan.FromSeconds(10), Cancel),
-            $"Edit Configurations' dialog was left open: {(await Call(client, McpTools.AppWindows, new() { ["app"] = "ide" })).GetRawText()}");
+        Assert.True(await Waiting.UntilAsync(async () => AppTreeWindows.Of(await WindowsAsync(client, "ide")).Count == 1, TimeSpan.FromSeconds(10), Cancel),
+            $"Edit Configurations' dialog was left open: {await WindowsAsync(client, "ide")}");
     }
 
     /// <summary>An agent's picture of Passenger's own window at 2 pixels a unit shows the code and the active tab's name as

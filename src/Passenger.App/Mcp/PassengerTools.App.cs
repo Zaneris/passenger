@@ -19,7 +19,7 @@ namespace Passenger.App.Mcp;
 /// windows.</summary>
 public sealed partial class PassengerTools
 {
-    // app_windows' description says once what every app_ tool's app and window take; app_tree's, the query's syntax.
+    // McpHost's instructions say once what every app_ tool's app and window take; app_tree's description, the query's syntax.
 
     /// <summary>An app_ tool's work, on the UI thread as every tool's is, with no wait for the folder's projects: looking at
     /// an app that runs, or using it, asks nothing of them.</summary>
@@ -30,21 +30,6 @@ public sealed partial class PassengerTools
 
     /// <summary>How long a tool waits for an app launched a moment ago to show its UI.</summary>
     private static readonly TimeSpan AppUiLimit = TimeSpan.FromSeconds(60);
-
-    [McpServerTool(Name = McpTools.AppWindows, Title = "The app's windows", ReadOnly = true), Description(
-        "The windows of the app (one starting is waited for): " +
-        "each one's @N, type, title, size in units, pixels a unit, whether active and shown, and a popup's owner.")]
-    public Task<AppWindows> AppWindowsList(string? app = null, CancellationToken cancel = default) => OnApp(cancel, async () =>
-    {
-        if (await GameAsync(app, cancel) is { } game)
-        {
-            return await GameWindowsAsync(game);
-        }
-        LiveApp live = await InspectedAsync(app, cancel);
-        IReadOnlyList<AppWindow> windows = await live.WindowsAsync();
-        return new AppWindows(live.Name, live.Framework, live.Avalonia, live.ProcessId, [.. windows.Select(w => new AppWindowInfo(
-            Id(w.Id), w.Type, w.Name, w.Title, Math.Round(w.Width, 2), Math.Round(w.Height, 2), w.Scaling, w.Active, w.Visible, w.Owner is long owner ? Id(owner) : null))]);
-    });
 
     [McpServerTool(Name = McpTools.AppScreenshot, Title = "A picture of the app", ReadOnly = true), Description(
         "A PNG of an app window (its popups drawn over it) as the app draws it, hidden, off-screen or headless alike (a Godot game's " +
@@ -81,7 +66,9 @@ public sealed partial class PassengerTools
     });
 
     [McpServerTool(Name = McpTools.AppTree, Title = "The app's visual tree", ReadOnly = true), Description(
-        "The app's visual tree (the Live Visual Tree's), a level a line: each element's type, #name, .classes, \"text\" it " +
+        "The app (one starting is waited for), its framework and process, then its visual tree (the Live Visual Tree's), a " +
+        "level a line, a window's line with its [scaling] in pixels a unit, [active] and a popup's [owner]; depth 0 lists the " +
+        "windows alone. Each element's type, #name, .classes, \"text\" it " +
         "shows, @id, box in its window's units (x,y widthxheight), and [hidden], [out of view], [disabled], [focused]; with " +
         "properties (IsEnabled, Grid.Row), their values ({Name=value}). A template's parts are left out (what they hold comes " +
         "up a level) unless templates is true, and what a hidden element holds is counted unless hidden is true. control " +
@@ -103,9 +90,11 @@ public sealed partial class PassengerTools
         LiveApp? live = game is null && play is null ? await InspectedAsync(app, cancel) : null;
         AppTree tree;
         string? unplaced = null;
+        IReadOnlyList<AppWindow> windows = [];
         if (game is not null)
         {
             (tree, unplaced, _) = await GameTreeAsync(game, properties ?? []);
+            windows = await GameWindowsAsync(game);
         }
         else if (play is not null)
         {
@@ -114,12 +103,16 @@ public sealed partial class PassengerTools
         else
         {
             tree = await live!.AgentTreeAsync(properties ?? []);
+            windows = await live.WindowsAsync();
         }
         string name = game?.Name ?? play?.Name ?? live!.Name;
+        string framework = game?.Framework ?? play?.Framework ?? live!.Framework;
+        int? process = game?.ProcessId ?? play?.ProcessId ?? live!.ProcessId;
+        string heading = process is int id ? string.Create(CultureInfo.InvariantCulture, $"{name} ({framework}, process {id})") : $"{name} ({framework})";
         List<AppNode> nodes = AppQuery.Flatten(tree);
         if (nodes.Count == 0)
         {
-            return $"{name} has no window open";
+            return $"{heading} has no window open";
         }
         AppNode? named = window is not { Length: > 0 } ? null
             : game is not null ? await GameWindowAsync(game, nodes, window) : Window(nodes, window, name, own: live is { Plan: null });
@@ -137,7 +130,7 @@ public sealed partial class PassengerTools
                 + (found.Count > AppQuery.MostLines ? string.Create(CultureInfo.InvariantCulture, $"\n... and {found.Count - AppQuery.MostLines} more") : string.Empty);
         }
         // A game's nodes without where they are drawn say why.
-        return AppQuery.Write(roots, depth, templates, hidden) + (unplaced is null ? string.Empty : $"\n(Where its nodes are drawn is unknown: {unplaced})");
+        return $"{heading}\n" + AppQuery.Write(roots, depth, templates, hidden, windows) + (unplaced is null ? string.Empty : $"\n(Where its nodes are drawn is unknown: {unplaced})");
     });
 
     [McpServerTool(Name = McpTools.AppDetails, Title = "An element's properties and styles", ReadOnly = true), Description(
@@ -743,12 +736,6 @@ public sealed partial class PassengerTools
     private static string Said(InputDone done) =>
         (done.Shows is { } shows ? $"; it shows \"{shows}\"" : string.Empty) + (done.Focused is { } focused ? $"; {focused} has the focus" : "; nothing has the focus");
 }
-
-/// <summary>An app's windows, with what the app is: its run configuration's name, its framework ("Avalonia 12.2.0", "WPF
-/// 10.0.1"), its Avalonia's version (null for WPF) and its process.</summary>
-public sealed record AppWindows(string App, string Framework, string? Avalonia, int? ProcessId, IReadOnlyList<AppWindowInfo> Windows);
-
-public sealed record AppWindowInfo(string Id, string Type, string? Name, string? Title, double Width, double Height, double Scaling, bool Active, bool Visible, string? Owner);
 
 /// <summary>A failed binding as an agent reads it: the app (run, debug or, with several debugged, its Debug tab's name, an
 /// AppHost service's name, or ide), Avalonia's level, the control, its property and the binding's path, the message, its place in the XAML

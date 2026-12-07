@@ -2041,8 +2041,8 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         CallToolResult signing = await Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.CommitSigning });
         Assert.True(signing.IsError == true && Text(signing).Contains("which nobody is at this IDE to answer: it was closed unanswered", StringComparison.Ordinal),
             $"Commit Signing… in an agent's own IDE answered before its dialog asked: {Text(signing)}");
-        Assert.True(await Waiting.UntilAsync(async () => (await Call(client, McpTools.AppWindows, new() { ["app"] = "ide" })).GetProperty("windows").GetArrayLength() == 1, TimeSpan.FromSeconds(10), Cancel),
-            $"Commit Signing's dialog was left open: {(await Call(client, McpTools.AppWindows, new() { ["app"] = "ide" })).GetRawText()}");
+        Assert.True(await Waiting.UntilAsync(async () => AppTreeWindows.Of(await WindowsAsync(client, "ide")).Count == 1, TimeSpan.FromSeconds(10), Cancel),
+            $"Commit Signing's dialog was left open: {await WindowsAsync(client, "ide")}");
 
         await Call(client, McpTools.Open, new() { ["path"] = "Indented.cs" });
         string converted = Text(await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.ConvertIndentationToTabs }));

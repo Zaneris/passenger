@@ -656,10 +656,46 @@ public abstract class McpRig : IDisposable
                 int.Parse(at[1], System.Globalization.CultureInfo.InvariantCulture), space < 0 ? string.Empty : said[(space + 1)..]);
         }))];
 
+    /// <summary>The windows of an app as app_tree lists them at depth 0 (Passenger's own with <c>ide</c>).</summary>
+    protected async Task<string> WindowsAsync(McpClient client, string? app = null) =>
+        Text(await Call(client, McpTools.AppTree, app is null ? new() { ["depth"] = 0 } : new() { ["app"] = app, ["depth"] = 0 }));
+
     /// <summary>A PNG's width and height, from its header.</summary>
     protected static (int Width, int Height) PngSize(byte[] png)
     {
         Assert.Equal([0x89, (byte)'P', (byte)'N', (byte)'G'], png[..4]);
         return (BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16, 4)), BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(20, 4)));
     }
+}
+
+/// <summary>An app's windows as app_tree's lines give them: each one's @id, type, title (its shown text or its title's
+/// words), size in units, pixels a unit, whether active, a popup's owner's @id and whether hidden; and the app its first
+/// line names.</summary>
+internal static partial class AppTreeWindows
+{
+    public sealed record Window(string Id, string Type, string? Title, double Width, double Height, double Scaling, bool Active, string? Owner, bool Hidden);
+
+    /// <summary>The windows of an answer of app_tree, every line saying its scaling, at whatever depth.</summary>
+    public static IReadOnlyList<Window> Of(string tree) =>
+        [.. tree.Split('\n').Select(line => WindowLine().Match(line)).Where(m => m.Success).Select(m => new Window(
+            "@" + m.Groups["id"].Value, m.Groups["type"].Value, m.Groups["title"].Success ? m.Groups["title"].Value : m.Groups["text"].Success ? m.Groups["text"].Value : null,
+            Number(m.Groups["width"].Value), Number(m.Groups["height"].Value), Number(m.Groups["scaling"].Value), m.Groups["active"].Success,
+            m.Groups["owner"].Success ? "@" + m.Groups["owner"].Value : null, m.Value.Contains(" [hidden]", StringComparison.Ordinal)))];
+
+    /// <summary>The app app_tree's first line names, its framework and its process (null where it names none).</summary>
+    public static (string App, string Framework, int? Process) App(string tree)
+    {
+        System.Text.RegularExpressions.Match named = Named().Match(tree.Split('\n')[0]);
+        Assert.True(named.Success, $"app_tree's answer does not begin by naming its app: {tree}");
+        return (named.Groups["app"].Value, named.Groups["framework"].Value,
+            named.Groups["process"].Success ? int.Parse(named.Groups["process"].Value, System.Globalization.CultureInfo.InvariantCulture) : null);
+    }
+
+    private static double Number(string text) => double.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^\s*(?<type>[^\s#.""@]+)\S*(?: ""(?<text>[^""]*)"")? @(?<id>\d+)(?: -?[\d.]+,-?[\d.]+ (?<width>[\d.]+)x(?<height>[\d.]+))?.*?(?: title ""(?<title>[^""]*)"")?(?: (?<width>[\d.]+)x(?<height>[\d.]+))? \[scaling (?<scaling>[\d.]+)\](?<active> \[active\])?(?: \[owner @(?<owner>\d+)\])?")]
+    private static partial System.Text.RegularExpressions.Regex WindowLine();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^(?<app>.+) \((?<framework>[^,()]+(?:\([^)]*\))?[^,()]*)(?:, process (?<process>\d+))?\)$")]
+    private static partial System.Text.RegularExpressions.Regex Named();
 }

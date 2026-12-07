@@ -208,11 +208,11 @@ public sealed class McpUnseenAppTests : McpRig, IClassFixture<DesktopAgentAppFol
             $"The desktop app did not come up on the headless platform: {ran}");
         Assert.DoesNotContain(DesktopAgentAppFolder.MainRan, Text(await Call(client, McpTools.Output)), StringComparison.Ordinal);
 
-        JsonElement main = Assert.Single((await Call(client, McpTools.AppWindows)).GetProperty("windows").EnumerateArray());
-        Assert.Equal(("Agent App", 480d, 360d), (main.GetProperty("title").GetString(), main.GetProperty("width").GetDouble(), main.GetProperty("height").GetDouble()));
+        AppTreeWindows.Window main = Assert.Single(AppTreeWindows.Of(Text(await Call(client, McpTools.AppTree, new() { ["depth"] = 0 }))));
+        Assert.Equal(("Agent App", 480d, 360d), (main.Title, main.Width, main.Height));
         CallToolResult picture = await Result(client, McpTools.AppScreenshot);
         ImageContentBlock image = Assert.Single(picture.Content.OfType<ImageContentBlock>());
-        double scaling = main.GetProperty("scaling").GetDouble();
+        double scaling = main.Scaling;
         Assert.Equal(((int)(480 * scaling), (int)(360 * scaling)), PngSize(image.DecodedData.ToArray()));
         // A window drawn blank (nothing rendered) is a few hundred bytes of PNG; this one has text and controls.
         Assert.True(image.DecodedData.Length > 4000, $"The app's picture is {image.DecodedData.Length} bytes, as a blank one would be");
@@ -234,7 +234,7 @@ public sealed class McpUnseenAppTests : McpRig, IClassFixture<DesktopAgentAppFol
         JsonElement started = await Call(client, McpTools.DebugStart, new() { ["waitSeconds"] = 3600 });
         Assert.True(started.GetProperty("status").GetString()!.Contains("its BuildAvaloniaApp() started in place of its Main", StringComparison.Ordinal),
             $"The debugged desktop app did not come up on the headless platform: {started}");
-        Assert.Single((await Call(client, McpTools.AppWindows)).GetProperty("windows").EnumerateArray());
+        Assert.Single(AppTreeWindows.Of(Text(await Call(client, McpTools.AppTree, new() { ["depth"] = 0 }))));
         await Call(client, McpTools.Stop);
 
         // Its Main's arguments reach the app it ends by itself once drawn, as its Main's would.
@@ -258,10 +258,10 @@ public sealed class McpUnseenAppTests : McpRig, IClassFixture<DesktopAgentAppFol
         Assert.True(ran.GetProperty("stillRunning").GetBoolean() && ran.GetProperty("status").GetString()!.Contains("its BuildAvaloniaApp() started in place of its Main", StringComparison.Ordinal),
             $"The app on Avalonia {AvaloniaApp.Metadata("Avalonia120Version")} did not come up on the headless platform: {ran}\n{Text(await Call(client, McpTools.Output))}");
         Assert.DoesNotContain(DesktopAgentAppFolder.MainRan, Text(await Call(client, McpTools.Output)), StringComparison.Ordinal);
-        JsonElement main = Assert.Single((await Call(client, McpTools.AppWindows)).GetProperty("windows").EnumerateArray());
+        AppTreeWindows.Window main = Assert.Single(AppTreeWindows.Of(Text(await Call(client, McpTools.AppTree, new() { ["depth"] = 0 }))));
         CallToolResult picture = await Result(client, McpTools.AppScreenshot);
         ImageContentBlock image = Assert.Single(picture.Content.OfType<ImageContentBlock>());
-        double scaling = main.GetProperty("scaling").GetDouble();
+        double scaling = main.Scaling;
         Assert.Equal(((int)(480 * scaling), (int)(360 * scaling)), PngSize(image.DecodedData.ToArray()));
         Assert.True(image.DecodedData.Length > 4000, $"The app's picture is {image.DecodedData.Length} bytes, as a blank one would be");
         Assert.StartsWith("Clicked Button#Count @", Text(await Call(client, McpTools.AppClick, new() { ["control"] = "#Count" })), StringComparison.Ordinal);

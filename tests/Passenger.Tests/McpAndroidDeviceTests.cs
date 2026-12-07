@@ -13,7 +13,7 @@ namespace Passenger.Tests;
 /// (<c>--mcp</c>): ide_action app.chooseRunTarget chooses the emulator, and run, or debug_start once the session runs
 /// there, answers once the app has started, naming the emulator and the app's process; stop answers once the app has
 /// ended there. An agent that goes as stop answers a debugged app's leaves nothing of Passenger's on the emulator. An
-/// Avalonia app's Android head shows its view root as its one window to app_windows asked as run answers; the MAUI
+/// Avalonia app's Android head shows its view root as its one window to app_tree asked as run answers; the MAUI
 /// template's Android head lists its main page's label and button to app_tree, its picture to app_screenshot, and
 /// app_click taps the button. An agent's Passenger killed as its app runs with Hot Reload leaves no adb forward or reverse
 /// of its own, nor the app running, its watchdog ending them. Every adb call names the emulator, ANDROID_SERIAL's where several run. Skips, saying why,
@@ -144,7 +144,7 @@ public sealed class McpAndroidDeviceTests : McpRig
     }
 
     [Fact]
-    public async Task An_agents_app_windows_on_an_avalonia_app_it_ran_on_an_emulator_names_the_apps_view_root_as_its_window()
+    public async Task An_agents_app_tree_on_an_avalonia_app_it_ran_on_an_emulator_names_the_apps_view_root_as_its_window()
     {
         string folder = PathNames.Canonical(TestFolders.Create("mcp-avalonia-android-"));
         DeleteAtEnd(folder);
@@ -160,14 +160,13 @@ public sealed class McpAndroidDeviceTests : McpRig
         Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"run said the app ended on the emulator: {ran}");
 
         // Asked the moment run answers, as the app has started on the device and before its activity has made its view.
-        JsonElement windows = await Call(client, McpTools.AppWindows);
-        List<JsonElement> listed = [.. windows.GetProperty("windows").EnumerateArray()];
-        Assert.True(listed is [{ } only] && only.GetProperty("type").GetString() == "EmbeddableControlRoot" && only.GetProperty("visible").GetBoolean(),
-            $"app_windows did not name the app's view root as its one window, so an agent finds nothing to look at or click: {windows}");
-        string id = listed[0].GetProperty("id").GetString()!;
+        string windows = await WindowsAsync(client);
+        Assert.True(AppTreeWindows.Of(windows) is [{ Type: "EmbeddableControlRoot", Hidden: false }],
+            $"app_tree did not name the app's view root as its one window, so an agent finds nothing to look at or click: {windows}");
+        string id = AppTreeWindows.Of(windows)[0].Id;
         string tree = Text(await Call(client, McpTools.AppTree, new() { ["window"] = id, ["depth"] = 2 }));
-        Assert.True(tree.StartsWith($"EmbeddableControlRoot {id} ", StringComparison.Ordinal) && tree.Contains("MainView", StringComparison.Ordinal),
-            $"The window app_windows named is not the one app_tree shows the app's view in: {tree}");
+        Assert.True(tree.Split('\n')[1].StartsWith($"EmbeddableControlRoot {id} ", StringComparison.Ordinal) && tree.Contains("MainView", StringComparison.Ordinal),
+            $"The window app_tree named at depth 0 is not the one it shows the app's view in: {tree}");
 
         string serial = await SerialAsync(target, project);
         await Call(client, McpTools.Stop);
@@ -190,10 +189,9 @@ public sealed class McpAndroidDeviceTests : McpRig
         JsonElement ran = await Call(client, McpTools.Run, new() { ["configuration"] = MauiApp.Name, ["waitSeconds"] = 3600 });
         Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"run said the app ended on the emulator: {ran}");
 
-        JsonElement windows = await Call(client, McpTools.AppWindows);
-        Assert.True(windows.GetProperty("framework").GetString()?.StartsWith("MAUI 11.", StringComparison.Ordinal) == true
-            && windows.GetProperty("windows").EnumerateArray().SingleOrDefault() is { ValueKind: JsonValueKind.Object } only && only.GetProperty("type").GetString() == "Window",
-            $"app_windows did not name the MAUI app's one window: {windows}");
+        string windows = await WindowsAsync(client);
+        Assert.True(AppTreeWindows.App(windows).Framework.StartsWith("MAUI 11.", StringComparison.Ordinal) && AppTreeWindows.Of(windows) is [{ Type: "Window" }],
+            $"app_tree did not name the MAUI app's one window: {windows}");
         string tree = Text(await Call(client, McpTools.AppTree));
         string[] lines = tree.Split('\n');
         Assert.True(lines.Any(l => l.TrimStart().StartsWith("MainPage @", StringComparison.Ordinal))

@@ -233,8 +233,7 @@ public sealed class McpGodotTests : McpRig, IClassFixture<GodotGameFolder>
         Assert.True(tree.Contains("Main#Main @", StringComparison.Ordinal) && tree.Contains("Button#Toggle \"Toggle\" @", StringComparison.Ordinal)
             && tree.Contains("LineEdit#Field \"\" @", StringComparison.Ordinal) && !tree.Contains("PassengerAgent", StringComparison.Ordinal),
             $"The game's tree as an agent reads it lacks its nodes, where they are and what they show, or holds Passenger's helper:\n{tree}");
-        JsonElement window = Assert.Single((await Call(client, McpTools.AppWindows)).GetProperty("windows").EnumerateArray());
-        Assert.Equal("Window", window.GetProperty("type").GetString());
+        Assert.Equal("Window", Assert.Single(AppTreeWindows.Of(tree)).Type);
 
         // A node is found by a class its own derives from, its script's by the engine class the script extends.
         JsonElement main = await Call(client, McpTools.AppDetails, new() { ["control"] = "Node#Main", ["properties"] = "Greeting" });
@@ -319,9 +318,10 @@ public sealed class McpGodotTests : McpRig, IClassFixture<GodotGameFolder>
         List<int> processes = [];
         foreach (string copy in new[] { Headless, copied })
         {
-            JsonElement windows = await Call(client, McpTools.AppWindows, new() { ["app"] = copy });
-            Assert.True(windows.GetProperty("app").GetString() == copy, $"Asked for {copy}, the agent reached {windows} ({another})");
-            processes.Add(windows.GetProperty("processId").GetInt32());
+            string windows = await Game(client, McpTools.AppTree, new() { ["app"] = copy, ["depth"] = 0 });
+            (string app, _, int? process) = AppTreeWindows.App(windows);
+            Assert.True(app == copy && process is not null, $"Asked for {copy}, the agent reached {windows} ({another})");
+            processes.Add(process!.Value);
             Assert.Contains("Main#Main @", await Game(client, McpTools.AppTree, new() { ["app"] = copy }), StringComparison.Ordinal);
         }
         Assert.True(processes.Distinct().Count() == 2, $"Both names reached one game, process {processes[0]}");

@@ -256,10 +256,16 @@ public static class AppQuery
 
     /// <summary>The tree under some elements, indented two spaces a level: a template's parts left out unless asked for (what
     /// they hold coming up a level), and what is inside a hidden element counted rather than written unless asked for, as
-    /// are Avalonia's empty layers over a window; where an element holds more than was read, it says so. At most
-    /// <see cref="MostLines"/> lines, then how many more.</summary>
-    public static string Write(IEnumerable<AppNode> roots, int? depth, bool templates, bool hidden)
+    /// are Avalonia's empty layers over a window; where an element holds more than was read, it says so; a window of
+    /// <paramref name="windows"/> says what it is as one (<see cref="AsWindow"/>). At most <see cref="MostLines"/> lines, then
+    /// how many more.</summary>
+    public static string Write(IEnumerable<AppNode> roots, int? depth, bool templates, bool hidden, IReadOnlyList<AppWindow>? windows = null)
     {
+        Dictionary<long, AppWindow> byId = [];
+        foreach (AppWindow window in windows ?? [])
+        {
+            byId[window.Id] = window;
+        }
         StringBuilder text = new();
         int lines = 0;
         (int Count, bool Deeper) more = (0, false);
@@ -291,6 +297,10 @@ public static class AppQuery
                     continue;
                 }
                 text.Append(' ', level * 2).Append(Label(element));
+                if (byId.TryGetValue(element.Id, out AppWindow? window))
+                {
+                    text.Append(AsWindow(element, window));
+                }
                 lines++;
                 if (!element.Visible && !hidden && holds)
                 {
@@ -324,6 +334,31 @@ public static class AppQuery
             text.Append(CultureInfo.InvariantCulture, $"... and {Counted(more)} more elements: narrow it with control, filter or depth\n");
         }
         return text.ToString().TrimEnd();
+    }
+
+    /// <summary>What a window's line says of it past its element's label: its title where the label shows none, its size where
+    /// it has no box, the pixels a unit it is drawn at, whether it is the active window, and the window that owns a popup.</summary>
+    private static string AsWindow(Element element, AppWindow window)
+    {
+        StringBuilder said = new();
+        if (window.Title is { Length: > 0 } title && element.Text != title)
+        {
+            said.Append(" title \"").Append(title.Replace("\n", "\\n", StringComparison.Ordinal)).Append('"');
+        }
+        if (element.Bounds is null)
+        {
+            said.Append(' ').Append(Number(window.Width)).Append('x').Append(Number(window.Height));
+        }
+        said.Append(" [scaling ").Append(window.Scaling.ToString("0.##", CultureInfo.InvariantCulture)).Append(']');
+        if (window.Active)
+        {
+            said.Append(" [active]");
+        }
+        if (window.Owner is long owner)
+        {
+            said.Append(" [owner @").Append(owner.ToString(CultureInfo.InvariantCulture)).Append(']');
+        }
+        return said.ToString();
     }
 
     /// <summary>How many elements are inside one, and whether it or any of them holds more than was read.</summary>

@@ -97,13 +97,15 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
         Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"The app ended as it started: {ran}");
         Assert.True(ran.GetProperty("status").GetString()!.Contains("its UI up", StringComparison.Ordinal), $"run came back from an app that never ends saying: {ran}");
 
-        JsonElement windows = await Call(client, McpTools.AppWindows);
-        JsonElement main = Assert.Single(windows.GetProperty("windows").EnumerateArray());
-        Assert.Equal(("Agent App", 480d, 360d), (main.GetProperty("title").GetString(), main.GetProperty("width").GetDouble(), main.GetProperty("height").GetDouble()));
+        // The app's windows are app_tree's at depth 0, each saying what it is as one.
+        string windows = Text(await Call(client, McpTools.AppTree, new() { ["depth"] = 0 }));
+        AppTreeWindows.Window main = Assert.Single(AppTreeWindows.Of(windows));
+        Assert.True((main.Title, main.Width, main.Height, main.Active) == ("Agent App", 480d, 360d, true), $"app_tree at depth 0 lists the app's window as {main}: {windows}");
+        Assert.StartsWith("Avalonia ", AppTreeWindows.App(windows).Framework, StringComparison.Ordinal);
 
         CallToolResult picture = await Result(client, McpTools.AppScreenshot);
         ImageContentBlock image = Assert.Single(picture.Content.OfType<ImageContentBlock>());
-        double scaling = main.GetProperty("scaling").GetDouble();
+        double scaling = main.Scaling;
         Assert.Equal(((int)(480 * scaling), (int)(360 * scaling)), PngSize(image.DecodedData.ToArray()));
         // A window drawn blank (nothing rendered) is a few hundred bytes of PNG; this one has text and controls.
         Assert.True(image.DecodedData.Length > 4000, $"The app's picture is {image.DecodedData.Length} bytes, as a blank one would be");
@@ -132,8 +134,8 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
         Assert.DoesNotContain("hunter2", Text(await Call(client, McpTools.AppTree, new() { ["control"] = "#Pin", ["properties"] = new[] { "Text", "SelectedText" } })), StringComparison.Ordinal);
 
         await Call(client, McpTools.AppClick, new() { ["control"] = "#Colour" });
-        JsonElement popup = Assert.Single((await Call(client, McpTools.AppWindows)).GetProperty("windows").EnumerateArray(), w => w.TryGetProperty("owner", out _));
-        Assert.Equal(("PopupRoot", main.GetProperty("id").GetString()), (popup.GetProperty("type").GetString(), popup.GetProperty("owner").GetString()));
+        AppTreeWindows.Window popup = Assert.Single(AppTreeWindows.Of(Text(await Call(client, McpTools.AppTree, new() { ["depth"] = 0 }))), w => w.Owner is not null);
+        Assert.Equal(("PopupRoot", main.Id), (popup.Type, popup.Owner));
         string picked = Text(await Call(client, McpTools.AppClick, new() { ["control"] = "ComboBoxItem \"Blue\"" }));
         string colour = Text(await Call(client, McpTools.AppTree, new() { ["filter"] = "#Colour" }));
         Assert.True(colour.Contains("ComboBox#Colour \"Blue\"", StringComparison.Ordinal), $"Blue, clicked in the drop-down ({picked}), is not chosen: {colour}");
@@ -225,7 +227,7 @@ public sealed class McpAvaloniaAppTests : McpRig, IClassFixture<AgentAppFolder>
         // The app never stops by itself, so debug_start must come back once its UI is up: an hour's wait would outlast the call's limit.
         JsonElement started = await Call(client, McpTools.DebugStart, new() { ["waitSeconds"] = 3600 });
         Assert.True(started.GetProperty("status").GetString()!.Contains("its UI up", StringComparison.Ordinal), $"debug_start came back from an app that never stops saying: {started}");
-        Assert.Single((await Call(client, McpTools.AppWindows)).GetProperty("windows").EnumerateArray());
+        Assert.Single(AppTreeWindows.Of(Text(await Call(client, McpTools.AppTree, new() { ["depth"] = 0 }))));
 
         // Set while the app runs; the click must say where it stopped, as the paused app cannot say what the click did.
         int counted = Debuggees.Line("AgentApp", "MainWindow.axaml.cs", "clicks++;");

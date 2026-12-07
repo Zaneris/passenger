@@ -2864,7 +2864,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     private static string UiUp(LiveTree.LiveApp app) =>
         (app.MainLeftOut ? "its UI up on Avalonia's headless platform, where nobody sees it, its BuildAvaloniaApp() started in place of its Main"
             : app.Headless ? "its UI up on Avalonia's headless platform, where nobody sees it"
-            : "its UI up") + ": app_windows, app_screenshot and app_click look at it and use it";
+            : "its UI up") + ": app_tree, app_screenshot and app_click look at it and use it";
 
     /// <summary>What an answer says of a Godot game once it has connected to Passenger, its remote debugger.</summary>
     private const string GameUp = "Passenger its remote debugger: app_tree, app_details and app_click look at its nodes and use them";

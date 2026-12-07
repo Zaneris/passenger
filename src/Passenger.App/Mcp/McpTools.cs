@@ -13,7 +13,6 @@ public static class McpTools
     public const string AppScroll = "app_scroll";
     public const string AppTree = "app_tree";
     public const string AppType = "app_type";
-    public const string AppWindows = "app_windows";
     public const string ApplyCodeAction = "apply_code_action";
     public const string BreakpointSet = "breakpoint_set";
     public const string Build = "build";

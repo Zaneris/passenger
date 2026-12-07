@@ -155,7 +155,7 @@ public sealed class WinUITests : IClassFixture<WinUITests.Gallery>
             Assert.StartsWith("Clicked Button#Go", clicked, StringComparison.Ordinal);
             Ui.WaitFor(() => Ui.Await(agent.AppTree(control: "#Go"), "an agent's look at Go", Slow).Contains("\"Going\"", StringComparison.Ordinal),
                 "Go to say Going once the agent clicked it", Slow);
-            AppWindowInfo shown = Assert.Single(Ui.Await(agent.AppWindowsList(), "an agent's list of the app's windows", Slow).Windows);
+            AppTreeWindows.Window shown = Assert.Single(AppTreeWindows.Of(Ui.Await(agent.AppTree(depth: 0), "an agent's list of the app's windows", Slow)));
             Assert.Equal("Gallery", shown.Title);
             CallToolResult picture = Ui.Await(agent.AppScreenshot(), "an agent's picture of the app", Slow);
             ImageContentBlock image = Assert.Single(picture.Content.OfType<ImageContentBlock>());

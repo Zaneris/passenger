@@ -43,20 +43,20 @@ public sealed class McpWpfAppTests : McpRig
         JsonElement ran = await Call(client, McpTools.Run, new() { ["waitSeconds"] = 0 });
         Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"The app ended as it started: {ran}");
 
-        JsonElement windows = await Call(client, McpTools.AppWindows);
-        Assert.StartsWith("WPF ", windows.GetProperty("framework").GetString(), StringComparison.Ordinal);
-        Assert.True(windows.GetProperty("windows").GetArrayLength() == 1,
+        string windows = Text(await Call(client, McpTools.AppTree, new() { ["depth"] = 0 }));
+        Assert.StartsWith("WPF ", AppTreeWindows.App(windows).Framework, StringComparison.Ordinal);
+        Assert.True(AppTreeWindows.Of(windows).Count == 1,
             $"The app's windows are {windows}; the inspector traced:\n{(File.Exists(trace) ? Ui.Shared(trace) : "(nothing)")}");
-        JsonElement main = windows.GetProperty("windows")[0];
-        Assert.Equal("WPF Tree App", main.GetProperty("title").GetString());
+        AppTreeWindows.Window main = AppTreeWindows.Of(windows)[0];
+        Assert.Equal("WPF Tree App", main.Title);
 
         CallToolResult picture = await Result(client, McpTools.AppScreenshot);
         Assert.True(picture.IsError != true && picture.Content.OfType<ImageContentBlock>().Count() == 1,
             $"The app drew no picture: {Text(picture)}; the inspector traced:\n{(File.Exists(trace) ? Ui.Shared(trace) : "(nothing)")}");
         ImageContentBlock image = picture.Content.OfType<ImageContentBlock>().Single();
-        double scaling = main.GetProperty("scaling").GetDouble();
+        double scaling = main.Scaling;
         (int width, int height) = PngSize(image.DecodedData.ToArray());
-        Assert.True(Math.Abs(width - (main.GetProperty("width").GetDouble() * scaling)) <= 1 && Math.Abs(height - (main.GetProperty("height").GetDouble() * scaling)) <= 1,
+        Assert.True(Math.Abs(width - (main.Width * scaling)) <= 1 && Math.Abs(height - (main.Height * scaling)) <= 1,
             $"The picture is {width}x{height} pixels for a window of {main}");
         Assert.True(image.DecodedData.Length > 4000, $"The app's picture is {image.DecodedData.Length} bytes, as a blank one would be");
 
@@ -118,17 +118,17 @@ public sealed class McpWpfAppTests : McpRig
         JsonElement ran = await Call(client, McpTools.Run, new() { ["waitSeconds"] = 0 });
         Assert.True(ran.GetProperty("stillRunning").GetBoolean(), $"The app ended as it started: {ran}");
 
-        JsonElement windows = await Call(client, McpTools.AppWindows);
-        Assert.StartsWith("Windows Forms ", windows.GetProperty("framework").GetString(), StringComparison.Ordinal);
-        Assert.True(windows.GetProperty("windows").GetArrayLength() == 1, $"The app's windows are {windows}; the inspector traced:\n{Traced()}");
-        JsonElement main = windows.GetProperty("windows")[0];
-        Assert.Equal("Forms Tree App", main.GetProperty("title").GetString());
+        string windows = Text(await Call(client, McpTools.AppTree, new() { ["depth"] = 0 }));
+        Assert.StartsWith("Windows Forms ", AppTreeWindows.App(windows).Framework, StringComparison.Ordinal);
+        Assert.True(AppTreeWindows.Of(windows).Count == 1, $"The app's windows are {windows}; the inspector traced:\n{Traced()}");
+        AppTreeWindows.Window main = AppTreeWindows.Of(windows)[0];
+        Assert.Equal("Forms Tree App", main.Title);
 
         CallToolResult picture = await Result(client, McpTools.AppScreenshot);
         Assert.True(picture.IsError != true && picture.Content.OfType<ImageContentBlock>().Count() == 1, $"The app drew no picture: {Text(picture)}; the inspector traced:\n{Traced()}");
         ImageContentBlock image = picture.Content.OfType<ImageContentBlock>().Single();
         (int width, int height) = PngSize(image.DecodedData.ToArray());
-        Assert.True(width == (int)main.GetProperty("width").GetDouble() && height == (int)main.GetProperty("height").GetDouble(), $"The picture is {width}x{height} pixels for a window of {main}");
+        Assert.True(width == (int)main.Width && height == (int)main.Height, $"The picture is {width}x{height} pixels for a window of {main}");
         Assert.True(image.DecodedData.Length > 4000, $"The app's picture is {image.DecodedData.Length} bytes, as a blank one would be");
 
         Assert.Contains("Button#Count \"Count\"", Text(await Call(client, McpTools.AppTree, new() { ["filter"] = "Button" })), StringComparison.Ordinal);

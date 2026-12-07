@@ -131,26 +131,26 @@ public sealed partial class PassengerTools
         return (nodes, await GameWindowAsync(game, nodes, window));
     }
 
-    /// <summary>A window of a game's tree by what names it, a window below its root among them, as app_windows lists them;
-    /// its root for none.</summary>
+    /// <summary>A window of a game's tree by what names it, a window below its root among them, as app_tree marks them; its
+    /// root for none.</summary>
     private async Task<AppNode> GameWindowAsync(GodotGame game, List<AppNode> nodes, string? named)
     {
         if (named is not { Length: > 0 })
         {
             return nodes[0];
         }
-        HashSet<string> windows = [.. (await GameWindowsAsync(game)).Windows.Select(w => w.Id)];
-        return WindowNamed([.. nodes.Where(n => windows.Contains(Id(n.Element.Id)))], named, game.Name);
+        HashSet<long> windows = [.. (await GameWindowsAsync(game)).Select(w => w.Id)];
+        return WindowNamed([.. nodes.Where(n => windows.Contains(n.Element.Id))], named, game.Name);
     }
 
-    private async Task<AppWindows> GameWindowsAsync(GodotGame game)
+    /// <summary>A game's windows as its helper tells them: its root's and each one below it.</summary>
+    private async Task<IReadOnlyList<AppWindow>> GameWindowsAsync(GodotGame game)
     {
         using IDisposable asking = GodotGame.Within(GameLimit);
         List<object?> said = await game.AskAsync("windows");
         IEnumerable<List<object?>> found = said is [List<object?> windows] ? windows.OfType<List<object?>>().Where(w => w.Count >= 10) : [];
-        return new AppWindows(game.Name, game.Framework, null, game.ProcessId, [.. found.Select(w => new AppWindowInfo(Id(Whole(w[0])), w[1] as string ?? "Window",
-            w[2] as string, w[3] as string, Math.Round(GodotVariant.Number(w[4]) ?? 0, 2), Math.Round(GodotVariant.Number(w[5]) ?? 0, 2), Math.Round(GodotVariant.Number(w[6]) ?? 0, 2), w[7] is true, w[8] is true,
-            Whole(w[9]) is not 0 and long owner ? Id(owner) : null))]);
+        return [.. found.Select(w => new AppWindow(Whole(w[0]), w[1] as string ?? "Window", w[2] as string, w[3] as string, GodotVariant.Number(w[4]) ?? 0,
+            GodotVariant.Number(w[5]) ?? 0, GodotVariant.Number(w[6]) ?? 0, w[7] is true, w[8] is true, Whole(w[9]) is not 0 and long owner ? owner : null))];
     }
 
     private async Task<CallToolResult> GamePictureAsync(GodotGame game, string? control, bool area)
