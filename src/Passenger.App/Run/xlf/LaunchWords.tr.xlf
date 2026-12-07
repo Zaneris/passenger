@@ -1384,7 +1384,7 @@
       </trans-unit>
       <trans-unit id="NoConfigurations">
         <source>No configurations</source>
-        <target state="new">No configurations</target>
+        <target state="translated" state-qualifier="leveraged-mt">Yapılandırma yok</target>
         <note>The toolbar's run configuration widget with none to choose.</note>
       </trans-unit>
       <trans-unit id="RunConfigurationTip">

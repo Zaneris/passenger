@@ -4,12 +4,12 @@
     <body>
       <trans-unit id="NewFile">
         <source>{file} (new)</source>
-        <target state="new">{file} (new)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} (yeni)</target>
         <note>A file an install of a plugin of Passenger's in an engine's project (Godot's addon, Unity's package) writes that the project lacks, listed under the question: {file} its path.</note>
       </trans-unit>
       <trans-unit id="UpdatedFile">
         <source>{file} (updated)</source>
-        <target state="new">{file} (updated)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} (güncelleştirildi)</target>
         <note>A file an install of a plugin of Passenger's in an engine's project (Godot's addon, Unity's package) writes over, listed under the question: {file} its path.</note>
       </trans-unit>
     </body>

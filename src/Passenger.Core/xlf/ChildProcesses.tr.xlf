@@ -4,47 +4,47 @@
     <body>
       <trans-unit id="HelperHostMissing">
         <source>Passenger's helper host is missing from {folder}</source>
-        <target state="new">Passenger's helper host is missing from {folder}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger’ın yardımcı ana bilgisayarı {folder} içinde yok</target>
         <note>Why one of Passenger's own helper programs (its language server, its project host) could not start; {folder} the app's folder, where the helper host should be.</note>
       </trans-unit>
       <trans-unit id="WroteMore">
         <source>{command} wrote more than the {most, number} characters read of it</source>
-        <target state="new">{command} wrote more than the {most, number} characters read of it</target>
+        <target state="translated" state-qualifier="leveraged-mt">{command}, okunan {most, number} karakterden fazlasını yazdı</target>
         <note>Why a program's run failed: it wrote more than Passenger reads of it; {command} its command line, {most} how many characters are read.</note>
       </trans-unit>
       <trans-unit id="WroteMoreEnded">
         <source>{command} wrote more than the {most, number} characters read of it, and was ended</source>
-        <target state="new">{command} wrote more than the {most, number} characters read of it, and was ended</target>
+        <target state="translated" state-qualifier="leveraged-mt">{command}, okunan {most, number} karakterden fazlasını yazdı ve sonlandırıldı</target>
         <note>Why a program's run failed: it wrote more than Passenger reads of it, and Passenger ended it; {command} its command line, {most} how many characters are read.</note>
       </trans-unit>
       <trans-unit id="NotEnded">
         <source>{command} had not ended after {limit}</source>
-        <target state="new">{command} had not ended after {limit}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{command}, {limit} sonra hâlâ bitmemişti</target>
         <note>Why a program's run failed: it ran past its time limit and was ended; {command} its command line, {limit} the time it was given ("30 s").</note>
       </trans-unit>
       <trans-unit id="NotAnswered">
         <source>{command} had not answered after {limit}</source>
-        <target state="new">{command} had not answered after {limit}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{command}, {limit} sonra hâlâ yanıt vermemişti</target>
         <note>Why a program asked a question failed: no answer came within its time limit; {command} its command line, {limit} the time it was given ("30 s").</note>
       </trans-unit>
       <trans-unit id="HeldOutput">
         <source>{command} exited, but what it left running held its output open</source>
-        <target state="new">{command} exited, but what it left running held its output open</target>
+        <target state="translated" state-qualifier="leveraged-mt">{command} çıktı, ancak çalışır bıraktığı şey çıkışını açık tuttu</target>
         <note>Why a program's run failed: it exited, but a program it started kept its output open; {command} its command line.</note>
       </trans-unit>
       <trans-unit id="DidNotStart">
         <source>{program} did not start</source>
-        <target state="new">{program} did not start</target>
+        <target state="translated" state-qualifier="leveraged-mt">{program} başlamadı</target>
         <note>Why a program Passenger starts on its own (an update's installer) could not be had; {program} the program's path.</note>
       </trans-unit>
       <trans-unit id="SaidAndMore">
         <source>{said} … and {more, plural, one {# more line} other {# more lines}}</source>
-        <target state="new">{said} … and {more, plural, one {# more line} other {# more lines}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{said} … ve {more, plural, one {# satır daha} other {# satır daha}}</target>
         <note>What a failed program said, cut to its first lines: {said} those lines as it wrote them, joined; {more} how many lines more it wrote.</note>
       </trans-unit>
       <trans-unit id="EndedSaying">
         <source>{code}: {said}</source>
-        <target state="new">{code}: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{code}: {said}</target>
         <note>How a failed program ended, for a sentence that names it: {code} its exit code (exit code 139 (SIGSEGV)), {said} the first line it wrote, as written.</note>
       </trans-unit>
     </body>

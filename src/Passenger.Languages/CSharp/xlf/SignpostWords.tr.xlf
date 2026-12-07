@@ -4,22 +4,22 @@
     <body>
       <trans-unit id="Usages">
         <source>{count, plural, =0 {no usages} one {# usage} other {# usages}}</source>
-        <target state="new">{count, plural, =0 {no usages} one {# usage} other {# usages}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =0 {kullanım yok} one {# kullanım} other {# kullanım}}</target>
         <note>A C# declaration's signpost, the small words above a type or member in the editor: how many places use it; a press shows them. Short, in lower case as a label beside others ("1 usage / 2 implementations").</note>
       </trans-unit>
       <trans-unit id="Implementations">
         <source>{count, plural, =0 {no implementations} one {# implementation} other {# implementations}}</source>
-        <target state="new">{count, plural, =0 {no implementations} one {# implementation} other {# implementations}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =0 {uygulama yok} one {# uygulama} other {# uygulama}}</target>
         <note>A C# interface's or abstract member's signpost, beside its usages above it in the editor: how many types or members implement it; a press goes to them. Short, in lower case as a label.</note>
       </trans-unit>
       <trans-unit id="Overrides">
         <source>{count, plural, =0 {no overrides} one {# override} other {# overrides}}</source>
-        <target state="new">{count, plural, =0 {no overrides} one {# override} other {# overrides}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =0 {geçersiz kılma yok} one {# geçersiz kılma} other {# geçersiz kılma}}</target>
         <note>A C# virtual member's signpost, beside its usages above it in the editor: how many members override it; a press goes to them. Short, in lower case as a label.</note>
       </trans-unit>
       <trans-unit id="Inheritors">
         <source>{count, plural, =0 {no inheritors} one {# inheritor} other {# inheritors}}</source>
-        <target state="new">{count, plural, =0 {no inheritors} one {# inheritor} other {# inheritors}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, =0 {türetilen yok} one {# türetilen} other {# türetilen}}</target>
         <note>A C# abstract class's signpost, beside its usages above it in the editor: how many classes derive from it; a press goes to them. Short, in lower case as a label.</note>
       </trans-unit>
     </body>

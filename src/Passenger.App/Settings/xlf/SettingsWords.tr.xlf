@@ -2969,7 +2969,7 @@
       </trans-unit>
       <trans-unit id="BuildRunDebugPage">
         <source>Build, Run and Debug</source>
-        <target state="translated" state-qualifier="leveraged-mt">Derleme, Çalıştırma ve Hata Ayıklama</target>
+        <target state="translated" state-qualifier="leveraged-mt">Derle, Çalıştır, Hata Ayıkla</target>
         <note>Settings: the name of the page Build, Run and Debug in its tree, its heading and wherever a message names it.</note>
       </trans-unit>
       <trans-unit id="BuildPage">

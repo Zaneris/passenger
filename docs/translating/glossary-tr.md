@@ -466,3 +466,33 @@ Microsoft's Turkish would not write.
 | Vim's modes INSERT / VISUAL / VISUAL LINE / VISUAL BLOCK / REPLACE | EKLE / GÖRSEL / GÖRSEL SATIR / GÖRSEL BLOK / DEĞİŞTİR |  | WindowWords, Vim*: capitals with the dotted İ |
 | moment (step back debugging) | an |  | DebuggingWords, MomentOf |
 | live stop | canlı durma noktası |  | DebuggerWords |
+| Folding (menu), outlining | Ana Hat |  | MenuTitles, Folding |
+| Toggle (a mark on or off) | … Aç/Kapat |  | ActionTitles, ToggleBreakpoint |
+| region (of the window, Next Region); region (#region) | bölge |  | ActionTitles, NextRegion |
+| Switcher | Geçiş Listesi |  | ActionTitles, Switcher |
+| Search Everywhere; Go to Everything | Her Yerde Ara; Her Şeye Git |  | ActionTitles, GoToEverything |
+| occurrence | geçiş yeri |  | ActionTitles, NextOccurrence |
+| test double; fake | test çifti; sahte nesne |  | ActionTitles, FillArgumentsWithDoubles |
+| Unwrap | Sarmalamayı Kaldır |  | ActionTitles, Unwrap |
+| mute breakpoints | Kesme Noktalarını Sessize Al |  | ActionTitles, MuteBreakpoints |
+| Callers / Callees; Supertypes / Subtypes | Çağıranlar / Çağrılanlar; Üst Türler / Alt Türler |  | ToolWindowWords, Callers |
+| Staged / Unstaged; Unversioned Files | Hazırlananlar / Hazırlanmayanlar; Sürümü Denetlenmeyen Dosyalar |  | ToolWindowWords, StagedGroup |
+| stash pop; Soft / Mixed / Hard (reset), Sign-off | Pop; kept |  | ToolWindowWords, PopStash |
+| advisory; severity (Low / Moderate / High / Critical) | danışma belgesi; önem derecesi (Düşük / Orta / Yüksek / Kritik) |  | ToolWindowWords, Advisory |
+| package source mapping; credentials | paket kaynağı eşlemesi; kimlik bilgileri |  | ToolWindowWords, SourceMapping |
+| health (container, resource) | Sistem Durumu |  | ToolWindowWords, DetailsHealth |
+| container engine | kapsayıcı altyapısı |  | ToolWindowWords, EngineWell |
+| design-time build; code-behind | tasarım zamanı derlemesi; arka plan kodu |  | WindowWords, WaitingToRename |
+| diagnostic port | tanılama portu |  | WindowWords, WaitingForDiagnosticPort |
+| Match case / Words / Regex / In selection | Büyük/küçük harf eşleştir / Sözcükler / Regex / Seçimde |  | WindowWords, Option* |
+| signposts; cognitive complexity | yol işaretleri; bilişsel karmaşıklık |  | SettingsWords, SignpostsLabel |
+| inlay hints; live template; postfix completion | satır içi ipuçları; canlı şablon; sonek tamamlama |  | SettingsWords, ParameterHintsLabel |
+| sound cue; screen reader | ses ipucu; ekran okuyucu |  | SettingsWords, SoundCuesLabel |
+| chord (keys); mouse shortcut; modifier keys | tuş dizisi; fare kısayolu; değiştirici tuşlar |  | SettingsWords, KeymapChordsItBegins |
+| Edit and Continue; symbol server | Düzenle ve Devam Et; sembol sunucusu |  | SettingsWords, HotReloadWhileDebuggingLabel |
+| lockfile; registry (container) | kilit dosyası; kayıt defteri |  | SettingsWords, WebRuntimeNote |
+| Settings pages: Build, Run and Debug / Languages and Frameworks / Agents | Derle, Çalıştır, Hata Ayıkla / Diller ve Çerçeveler / Ajanlar |  | SettingsWords, *Page: the shorter form, as the Settings tree has room for it |
+| hit (n.), hit count; snapshot point | isabet, isabet sayısı; anlık görüntü noktası |  | DebuggingWords, HitCount |
+| user code / external code / unhandled | kullanıcı kodu / dış kod / işlenmemiş |  | DebuggingWords, UserCode |
+| implicit evaluation; debug adapter | örtük değerlendirme; hata ayıklama bağdaştırıcısı |  | DebuggingWords, AdapterMissing |
+| key names (Ctrl, Shift, Enter, Escape, Tab, Space) | kept, as Turkish keyboards print them; mouse gestures translated (Tıklama, Çift Tıklama, Sağ Tıklama) |  | KeyNames |
