@@ -158,7 +158,7 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
             {
                 return;
             }
-            Contexts = CSharpService.Offered([.. found.ProjectContexts.Where(c => !c.IsMiscellaneous)]);
+            Contexts = service.InProjectsOrder(document.Path, CSharpService.Offered([.. found.ProjectContexts.Where(c => !c.IsMiscellaneous)]));
             ProjectContext? kept = lsp.Context is { } chosen ? Contexts.FirstOrDefault(c => c.Label == chosen.Label) : null;
             // Its project's framework chosen, else the one chosen for it alone, else the server's own unless that is one not offered.
             ProjectContext? now = service.ChosenContext(document.Path, Contexts) ?? kept

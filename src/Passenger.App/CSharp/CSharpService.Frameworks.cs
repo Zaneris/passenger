@@ -21,6 +21,18 @@ public sealed partial class CSharpService
         return runs.Count > 0 ? runs : contexts;
     }
 
+    /// <summary>A file's contexts in the order its project lists its frameworks, where they are that project's, as the
+    /// Explorer and a XAML file's switcher list them (the server gives its own order); as given otherwise.</summary>
+    internal IReadOnlyList<ProjectContext> InProjectsOrder(string path, IReadOnlyList<ProjectContext> contexts)
+    {
+        if (FrameworksOf(path, contexts) is not { } project)
+        {
+            return contexts;
+        }
+        List<string> frameworks = [.. project.TargetFrameworks];
+        return [.. contexts.OrderBy(c => frameworks.FindIndex(f => string.Equals(f, ProjectContext.FrameworkOf(c.Label), StringComparison.OrdinalIgnoreCase)) is int at and >= 0 ? at : int.MaxValue)];
+    }
+
     /// <summary>The project whose frameworks a file's contexts are, all of them one project's; null for a file in several
     /// projects, or in none of the folder's.</summary>
     private ProjectModel? FrameworksOf(string path, IReadOnlyList<ProjectContext> contexts)
