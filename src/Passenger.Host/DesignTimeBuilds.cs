@@ -243,7 +243,9 @@ internal static class DesignTimeBuilds
         }
         catch (Exception error) when (error is InvalidProjectFileException or IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {
-            return new BuiltProject(path, RawJson.EmptyArray, [file], error.Message);
+            // A project file that does not read is said with MSBuild's code and the place in it MSBuild names.
+            return new BuiltProject(path, RawJson.EmptyArray, [file], error.Message, error is InvalidProjectFileException { ProjectFile: { Length: > 0 } broken } invalid
+                && PathNames.Same(broken, path) ? [new BuildDiagnostic(true, invalid.BaseMessage, path, Code: invalid.ErrorCode, Line: Math.Max(invalid.LineNumber, 0), Column: Math.Max(invalid.ColumnNumber, 0))] : null);
         }
         finally
         {
@@ -466,10 +468,10 @@ internal static class DesignTimeBuilds
 
         public void Initialize(IEventSource eventSource)
         {
-            eventSource.ErrorRaised += (_, e) => Error(e.BuildEventContext, new Logged(e.Message, e.File, e.LineNumber, e.ColumnNumber, e.ProjectFile,
+            eventSource.ErrorRaised += (_, e) => Error(e.BuildEventContext, new Logged(e.Message, e.File, e.LineNumber, e.ColumnNumber, e.ProjectFile, e.Code,
                 e.SenderName == MSBuildNames.ResolvePackageAssets && e.Code?.StartsWith("NU", StringComparison.Ordinal) == true));
             eventSource.WarningRaised += (_, e) =>
-                Add(e.BuildEventContext?.SubmissionId, false, new Logged(e.Message, e.File, e.LineNumber, e.ColumnNumber, e.ProjectFile));
+                Add(e.BuildEventContext?.SubmissionId, false, new Logged(e.Message, e.File, e.LineNumber, e.ColumnNumber, e.ProjectFile, e.Code));
             eventSource.MessageRaised += (_, e) =>
             {
                 if (e is TargetSkippedEventArgs { SkipReason: TargetSkipReason.PreviouslyBuiltUnsuccessfully, BuildEventContext: { } at, OriginalBuildEventContext: { } original }
@@ -636,7 +638,11 @@ internal static class DesignTimeBuilds
         {
             if (submission is { } id && bySubmission.TryGetValue(id, out (string Project, List<BuildDiagnostic> Logged) built))
             {
-                BuildDiagnostic diagnostic = new(error, Placed(logged.Message, logged.File, logged.Line, logged.Column, logged.Logger, built.Project), built.Project, logged.Restored);
+                // A place in the built project's own file is kept apart from the words, which name only another's.
+                bool own = !string.IsNullOrEmpty(logged.File) && (string.IsNullOrEmpty(logged.Logger) || PathNames.Same(logged.Logger, built.Project))
+                    && PathNames.Same(Path.GetFullPath(logged.File, Path.GetDirectoryName(built.Project)!), built.Project);
+                BuildDiagnostic diagnostic = new(error, Placed(logged.Message, logged.File, logged.Line, logged.Column, logged.Logger, built.Project), built.Project, logged.Restored,
+                    string.IsNullOrEmpty(logged.Code) ? null : logged.Code, own ? Math.Max(logged.Line, 0) : 0, own ? Math.Max(logged.Column, 0) : 0);
                 lock (built.Logged)
                 {
                     built.Logged.Add(diagnostic);
@@ -646,7 +652,7 @@ internal static class DesignTimeBuilds
 
         /// <summary>An error or warning as MSBuild logged it, by the project file whose build logged it, and whether it is NuGet's
         /// from the restore's assets (<see cref="BuildDiagnostic.Restored"/>).</summary>
-        private readonly record struct Logged(string? Message, string? File, int Line, int Column, string? Logger, bool Restored = false);
+        private readonly record struct Logged(string? Message, string? File, int Line, int Column, string? Logger, string? Code, bool Restored = false);
 
         public void Shutdown()
         {

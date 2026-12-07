@@ -714,8 +714,18 @@ public sealed partial class CSharpService : IAsyncDisposable
     /// <summary>The problems the server met loading the projects changed; raised on the UI thread.</summary>
     public event EventHandler? ProjectProblemsChanged;
 
-    /// <summary>The warnings and errors each project last loaded with, as the server logged them, by project.</summary>
-    public IReadOnlyList<ProjectLoadProblem> ProjectProblems => [.. loadProblems.Values.SelectMany(p => p)];
+    /// <summary>The warnings and errors each project last loaded with, as the server logged them, by project: what its own
+    /// restore said as it failed once, left out where the project it names lists those words already (its load read
+    /// them again from what the restore wrote, or the solution's restore said them as the project's did).</summary>
+    public IReadOnlyList<ProjectLoadProblem> ProjectProblems
+    {
+        get
+        {
+            ProjectLoadProblem[] all = [.. loadProblems.Values.SelectMany(p => p)];
+            HashSet<(string, string)> listed = [.. all.Where(p => !p.RestoreSaid && p.Told is not null).Select(p => (p.Listed, p.Told!))];
+            return [.. all.Where(p => !p.RestoreSaid || p.Told is null || listed.Add((p.Listed, p.Told)))];
+        }
+    }
 
     /// <summary>What each project's last load reported, by its project file; a project that loads again without any
     /// problem leaves.</summary>
@@ -2351,7 +2361,7 @@ public sealed partial class CSharpService : IAsyncDisposable
         saidProject = first.Project;
         int more = batch.Distinct().Count() - 1;
         string kind = first.Severity == ProblemSeverity.Error ? "error" : "warning";
-        Words project = Words.Verbatim(Shown(first.Project));
+        Words project = Words.Verbatim(Shown(first.Listed));
         Words message = first.Said;
         Said?.Invoke(this, new ServerSaid(more == 0 ? AssistWords.MetLoading(kind, project, message)
             : AssistWords.MetLoadingAndMore(kind, project, message, first.Message.EndsWith('.') ? "sentence" : "clause", more), first.Severity, first));

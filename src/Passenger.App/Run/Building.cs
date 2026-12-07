@@ -10,7 +10,15 @@ namespace Passenger.App.Run;
 /// <summary>A problem a build or the language server reported: where it is and what it says.</summary>
 public sealed partial record Problem(ProblemSeverity Severity, string Message, string? Code, string? Path, TextPosition Position, string? Project)
 {
-    public string Where => Path is null ? Project ?? string.Empty : string.Create(CultureInfo.InvariantCulture, $"{System.IO.Path.GetFileName(Path)}:{Position.Line + 1}:{Position.Column + 1}");
+    /// <summary>Where it is as its row says it: its file's name and its line and column counted from 1, its file's name alone
+    /// where nothing named a line of it (<see cref="Unplaced"/>), or its project's name where it names no file.</summary>
+    public string Where => Path is null ? Project ?? string.Empty
+        : Unplaced ? System.IO.Path.GetFileName(Path)
+        : string.Create(CultureInfo.InvariantCulture, $"{System.IO.Path.GetFileName(Path)}:{Position.Line + 1}:{Position.Column + 1}");
+
+    /// <summary>Whether what found it named its file alone, no line of it (a project's load problem MSBuild placed nowhere in
+    /// its file): it is gone to at the file's start.</summary>
+    public bool Unplaced { get; init; }
 
     /// <summary>The page the message points to for more (a vulnerable package's advisory), which Problems links.</summary>
     public Uri? Link { get; init; }
@@ -33,7 +41,7 @@ public sealed partial record Problem(ProblemSeverity Severity, string Message, s
     /// <summary>Whether another problem is this one, wherever in its file each is.</summary>
     public bool SaysWhat(Problem other) => ReferenceEquals(this, other)
         || (Severity == other.Severity && Message == other.Message && Code == other.Code && Path == other.Path && Project == other.Project
-            && Link == other.Link && LinkText == other.LinkText && Framework == other.Framework);
+            && Link == other.Link && LinkText == other.LinkText && Framework == other.Framework && Unplaced == other.Unplaced);
 
     /// <summary>The first web address in a message, less the punctuation ending its sentence; null without one.</summary>
     public static Uri? LinkIn(string message) =>

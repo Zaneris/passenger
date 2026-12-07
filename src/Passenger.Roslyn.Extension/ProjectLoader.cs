@@ -162,17 +162,18 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
         ProjectInfoResult answer = await client.SendRequestAsync<ProjectInfoParams, ProjectInfoResult>(ProjectMethods.Info, new ProjectInfoParams(projectPath), cancellationToken).ConfigureAwait(false);
         if (answer.Infos is null)
         {
-            return Result(projectPath, [], [new DiagnosticLogItem(DiagnosticLogItemKind.Error, answer.Problem ?? "Passenger's project host gave no design-time build", projectPath)]);
+            // What MSBuild said of a project file that does not read, with its code and place, else why there is no build.
+            return Result(projectPath, [], answer.Diagnostics is { Count: > 0 } said ? Logged(said)
+                : [new DiagnosticLogItem(DiagnosticLogItemKind.Error, answer.Problem ?? "Passenger's project host gave no design-time build", projectPath)]);
         }
         return Result(projectPath, Read(answer.Infos), Logged(answer.Diagnostics));
     }
 
-    /// <summary>What the builds logged, as the server's log items: an error of the project's last restore a warning, as the
-    /// server loads nothing of a project whose load met an error, so would never restore it again.</summary>
+    /// <summary>What the builds logged, as the server's log items, each with its code and place (<see cref="ProjectDiagnostic.Logged"/>):
+    /// an error of the project's last restore a warning, as the server loads nothing of a project whose load met an error,
+    /// so would never restore it again.</summary>
     private static DiagnosticLogItem[] Logged(IReadOnlyList<ProjectDiagnostic>? logged) =>
-        [.. (logged ?? []).Select(d => d is { Error: true, Restored: true }
-            ? new DiagnosticLogItem(DiagnosticLogItemKind.Warning, ProjectDiagnostic.LastRestoreFailed + d.Message, d.Project)
-            : new DiagnosticLogItem(d.Error ? DiagnosticLogItemKind.Error : DiagnosticLogItemKind.Warning, d.Message, d.Project))];
+        [.. (logged ?? []).Select(d => new DiagnosticLogItem(d is { Error: true, Restored: false } ? DiagnosticLogItemKind.Error : DiagnosticLogItemKind.Warning, d.Logged, d.Project))];
 
     private RemoteProjectLoadResult Result(string projectPath, ProjectFileInfo[] infos, DiagnosticLogItem[] problems)
     {

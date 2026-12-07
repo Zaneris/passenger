@@ -338,7 +338,7 @@ public sealed class ProjectFileHelpTests : IClassFixture<ProjectFileHelpTests.Sh
         Assert.StartsWith("MSB4019: The imported project \"", missing.Message);
         Assert.EndsWith("Missing.targets\" was not found. Confirm that the expression in the Import declaration \"Missing.targets\" is correct, and that the file exists on disk.",
             missing.Message);
-        Ui.WaitFor(() => window.BottomPanel.Problems.FileProblems.Any(p => p.Severity == ProblemSeverity.Error && p.Message.StartsWith("MSB4019", StringComparison.Ordinal)),
+        Ui.WaitFor(() => window.BottomPanel.Problems.FileProblems.Any(p => p.Severity == ProblemSeverity.Error && p.Code == "MSB4019"),
             "Problems listing the import not found");
 
         Replace(editor, "'$(ShopLogs)' == 'true'", "'$(ShopLogs)' ==");

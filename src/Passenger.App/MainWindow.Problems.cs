@@ -72,10 +72,14 @@ public partial class MainWindow
     private void ShowProjectProblems()
     {
         ShowUncheckedProblems();
-        Bottom.Problems.ShowToolset([.. (session.CSharp?.ProjectProblems ?? []).Select(p => new Problem(p.Severity, p.Message, null, p.Project, new TextPosition(0, 0),
-            Path.GetFileNameWithoutExtension(p.Project)) { Link = Problem.LinkIn(p.Message), Worded = p.Worded }),
+        // Each where MSBuild placed it in its project's file, with its code, as every tab lays a row out.
+        Bottom.Problems.ShowToolset([.. (session.CSharp?.ProjectProblems ?? []).Select(p => new Problem(p.Severity, p.Message, p.Code, p.Listed,
+            new TextPosition(Math.Max(p.Line - 1, 0), Math.Max(p.Column - 1, 0)), Path.GetFileNameWithoutExtension(p.Listed))
+            {
+                Link = Problem.LinkIn(p.Message), Worded = p.Worded, Unplaced = p.Line <= 0,
+            }),
             .. Projects.Select(p => (p.Path, Message: p.GodotLayoutProblem)).Where(p => p.Message is not null)
-                .Select(p => new Problem(ProblemSeverity.Warning, p.Message!, null, p.Path, new TextPosition(0, 0), Path.GetFileNameWithoutExtension(p.Path)))]);
+                .Select(p => new Problem(ProblemSeverity.Warning, p.Message!, null, p.Path, new TextPosition(0, 0), Path.GetFileNameWithoutExtension(p.Path)) { Unplaced = true })]);
     }
 
     /// <summary>Turns solution-wide analysis on or off, as the status bar's glyph's menu does, and keeps the choice.</summary>
@@ -233,19 +237,20 @@ public partial class MainWindow
             for (int k = next; k < before.Length && before[k].Position == at; k++)
             {
                 Problem listed = before[k];
-                if (listed.Severity == severity && listed.Message == marker.Message && listed.Link == marker.Link && listed.LinkText == marker.LinkText
-                    && listed.Path == file.Path && listed.Project == project)
+                if (listed.Severity == severity && listed.Message == marker.Said && listed.Code == marker.Code && listed.Link == marker.Link
+                    && listed.LinkText == marker.LinkText && listed.Path == file.Path && listed.Project == project)
                 {
                     kept = listed;
                     break;
                 }
             }
             same &= kept is not null && problems.Count < before.Length && ReferenceEquals(before[problems.Count], kept);
-            problems.Add(kept ?? new Problem(severity.Value, marker.Message, null, file.Path, at, project)
+            // Its code in a column of its own beside its place, as every tab lays a row out.
+            problems.Add(kept ?? new Problem(severity.Value, marker.Said, marker.Code, file.Path, at, project)
             {
                 Link = marker.Link,
                 LinkText = marker.LinkText,
-                Worded = marker.Worded is null ? null : marker.Told,
+                Worded = marker.Worded,
             });
         }
         if (same && problems.Count == before.Length)

@@ -31,6 +31,30 @@ public sealed record ProjectLoadProblem(string Project, ProblemSeverity Severity
 
     /// <summary>What it says, in each reader's language where Passenger said it.</summary>
     public Words Said => Worded ?? Words.Verbatim(Message);
+
+    /// <summary>The code MSBuild or NuGet gives it (NU1101, MSB4025), else null.</summary>
+    public string? Code { get; init; }
+
+    /// <summary>Where MSBuild placed it in the file of the project it is listed under, its line and column counted from 1;
+    /// 0 where it named none.</summary>
+    public int Line { get; init; }
+
+    public int Column { get; init; }
+
+    /// <summary>What MSBuild or NuGet said of it, in their words, without Passenger's own about it ("Last restore failed: "):
+    /// by which one restore's failure said twice is listed once.</summary>
+    public string? Told { get; init; }
+
+    /// <summary>The project file its words name, where that is another than <see cref="Project"/> (a restore of the solution
+    /// failing for one of its projects), canonical; null where it is that one.</summary>
+    public string? Under { get; init; }
+
+    /// <summary>The project it is listed under: the one its words name, else the one whose load or restore met it.</summary>
+    public string Listed => Under ?? Project;
+
+    /// <summary>Whether the language server's own restore said it as that failed (<see cref="RestoreReports"/>), where a
+    /// load met the rest.</summary>
+    public bool RestoreSaid { get; init; }
 }
 
 /// <summary>The project Roslyn's server makes for the C# files no project of the folder holds (one opened before its project
@@ -101,14 +125,22 @@ internal sealed partial record LoadReport(LoadReportKind Kind, ProjectLoadProble
                 message = message[..^given.Length].TrimEnd();
             }
             message = Spaces().Replace(message, " ");
-            if (message.StartsWith(ProjectDiagnostic.LastRestoreFailed, StringComparison.Ordinal))
+            bool lastRestore = message.StartsWith(ProjectDiagnostic.LastRestoreFailed, StringComparison.Ordinal);
+            (string? code, int line, int column, string said) = ProjectDiagnostic.Read(lastRestore ? message[ProjectDiagnostic.LastRestoreFailed.Length..] : message);
+            if (lastRestore)
             {
                 // An error of the project's last restore, which the server was given as a warning so it loads and restores it.
-                Words failed = AssistWords.LastRestoreFailed(Words.Verbatim(message[ProjectDiagnostic.LastRestoreFailed.Length..]));
-                return new LoadReport(LoadReportKind.Problem, new ProjectLoadProblem(PathNames.Canonical(given), ProblemSeverity.Error, failed.English) { Restoring = true, Worded = failed }, null);
+                Words failed = AssistWords.LastRestoreFailed(Words.Verbatim(said));
+                return new LoadReport(LoadReportKind.Problem, new ProjectLoadProblem(PathNames.Canonical(given), ProblemSeverity.Error, failed.English)
+                {
+                    Restoring = true, Worded = failed, Code = code, Line = line, Column = column, Told = said,
+                }, null);
             }
             ProblemSeverity severity = problem.Groups["kind"].Value == "Error" ? ProblemSeverity.Error : ProblemSeverity.Warning;
-            return new LoadReport(LoadReportKind.Problem, new ProjectLoadProblem(PathNames.Canonical(given), severity, message), null);
+            return new LoadReport(LoadReportKind.Problem, new ProjectLoadProblem(PathNames.Canonical(given), severity, said)
+            {
+                Code = code, Line = line, Column = column, Told = said,
+            }, null);
         }
         if (LoadedLine().Match(logged) is { Success: true } loaded)
         {
@@ -147,19 +179,24 @@ internal sealed partial record LoadReport(LoadReportKind Kind, ProjectLoadProble
 /// <summary>What Roslyn's server logs of a restore it runs as it loads, each line said under "Restoring App.csproj: ": the
 /// start ("Running dotnet restore on PATH"), dotnet restore's output, and "Failed to run restore on PATH" when it failed. A
 /// restore that fails before it writes a project's assets (a nuget.config that does not read) leaves no load to report
-/// its errors, so they are read here: MSBuild's and NuGet's errors, each project's joined, by the project each names, else
-/// the path restored, each a report naming that path. The server's English resources, as <see cref="LoadReport"/>'s; heard
+/// its errors, so they are read here: MSBuild's and NuGet's errors, each once with its code, by the project each names, else
+/// the path restored, each a report naming that path, listed under the project file its line begins with where that is
+/// another (<see cref="ProjectLoadProblem.Under"/>). The server's English resources, as <see cref="LoadReport"/>'s; heard
 /// on the server's thread.</summary>
 internal sealed partial class RestoreReports
 {
     private readonly Lock gate = new();
 
     /// <summary>The errors each restore under way has said, by the name its lines are said under, under <see cref="gate"/>.</summary>
-    private readonly Dictionary<string, List<(string? Project, string Message)>> errors = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, List<RestoreError>> errors = new(StringComparer.Ordinal);
 
-    /// <summary>The reports a logged line ends a failed restore with, one per project with its errors joined, each naming
-    /// the path restored, the errors' words as <paramref name="shown"/> shows them in what the person reads; none for any
-    /// other line, and none of the server's own project (<see cref="CanonicalProject"/>).</summary>
+    /// <summary>An error line of a restore: the project or solution its bracket names, the project file it begins with and its
+    /// place there, its code and its words.</summary>
+    private sealed record RestoreError(string? Project, string? Origin, int Line, int Column, string? Code, string Message);
+
+    /// <summary>The reports a logged line ends a failed restore with, one per error, each naming the path restored, the
+    /// errors' words as <paramref name="shown"/> shows them in what the person reads; none for any other line, and none of the
+    /// server's own project (<see cref="CanonicalProject"/>).</summary>
     public IReadOnlyList<LoadReport> Hear(string logged, Func<string, string> shown)
     {
         if (StageLine().Match(logged) is not { Success: true } line)
@@ -177,12 +214,20 @@ internal sealed partial class RestoreReports
             }
             if (ErrorLine().Match(output) is { Success: true } error)
             {
-                if (!errors.TryGetValue(stage, out List<(string? Project, string Message)>? said))
+                if (!errors.TryGetValue(stage, out List<RestoreError>? said))
                 {
                     errors[stage] = said = [];
                 }
                 string? project = error.Groups["project"].Success ? error.Groups["project"].Value.Trim() : null;
-                said.Add((project, Spaces().Replace(error.Groups["message"].Value, " ").Trim()));
+                Match origin = Origin().Match(error.Groups["origin"].Value.Trim());
+                string? named = origin.Success && Path.IsPathRooted(origin.Groups["file"].Value) ? origin.Groups["file"].Value : null;
+                RestoreError read = new(project, named, origin.Groups["line"].Success ? int.Parse(origin.Groups["line"].Value, System.Globalization.CultureInfo.InvariantCulture) : 0,
+                    origin.Groups["column"].Success ? int.Parse(origin.Groups["column"].Value, System.Globalization.CultureInfo.InvariantCulture) : 0,
+                    error.Groups["code"].Value is { Length: > 0 } code ? code : null, Spaces().Replace(error.Groups["message"].Value, " ").Trim());
+                if (!said.Contains(read))
+                {
+                    said.Add(read);
+                }
                 return [];
             }
             if (FailedLine().Match(output) is not { Success: true } failed)
@@ -190,14 +235,19 @@ internal sealed partial class RestoreReports
                 return [];
             }
             string restored = failed.Groups["path"].Value.Trim();
-            errors.Remove(stage, out List<(string? Project, string Message)>? gone);
-            List<(string Project, string Message)> each = [.. (gone ?? []).Select(e => (e.Project ?? restored, e.Message))];
-            IEnumerable<(string Project, string? Said)> failures = each.Count == 0 ? [(restored, null)]
-                : each.GroupBy(e => e.Project, StringComparer.Ordinal)
-                    .Select(g => (g.Key, (string?)string.Join(" ", g.Select(e => e.Message).Where(m => m.Length > 0).Distinct(StringComparer.Ordinal))));
-            return [.. failures.Where(f => !CanonicalProject.IsAbout(f.Project)).Select(f => new LoadReport(LoadReportKind.RestoreFailed,
-                new ProjectLoadProblem(PathNames.Canonical(f.Project), ProblemSeverity.Error, Failed(f.Said).English) { Restoring = true, Worded = Failed(f.Said is { } said ? shown(said) : null) },
-                PathNames.Canonical(restored)))];
+            errors.Remove(stage, out List<RestoreError>? gone);
+            List<RestoreError> each = gone is { Count: > 0 } ? gone : [new RestoreError(restored, null, 0, 0, null, string.Empty)];
+            return [.. each.Where(e => !CanonicalProject.IsAbout(e.Project ?? restored)).Select(e =>
+            {
+                string blamed = PathNames.Canonical(e.Project ?? restored);
+                string? under = e.Origin is { } origin && !PathNames.Same(origin, blamed) && !CanonicalProject.IsAbout(origin) ? PathNames.Canonical(origin) : null;
+                Words worded = Failed(e.Message.Length > 0 ? shown(e.Message) : null);
+                return new LoadReport(LoadReportKind.RestoreFailed, new ProjectLoadProblem(blamed, ProblemSeverity.Error, Failed(e.Message.Length > 0 ? e.Message : null).English)
+                {
+                    Restoring = true, RestoreSaid = true, Worded = worded, Code = e.Code, Told = e.Message.Length > 0 ? e.Message : null, Under = under,
+                    Line = e.Origin is not null ? e.Line : 0, Column = e.Origin is not null ? e.Column : 0,
+                }, PathNames.Canonical(restored));
+            })];
 
             // What NuGet or MSBuild said of it, else that nothing was.
             static Words Failed(string? said) => AssistWords.RestoreFailed(said is null ? AssistWords.RestoreEndedUnsaid : Words.Verbatim(said));
@@ -216,8 +266,12 @@ internal sealed partial class RestoreReports
     /// <summary>MSBuild's error line: "ORIGIN: error CODE: MESSAGE [PROJECT]", its code and project each left out at times; the
     /// project a project's or solution's file (and the framework built), never brackets of NuGet's own message ("[ Nearest
     /// version: 1.1.0 ]").</summary>
-    [GeneratedRegex(@"^.*?:\s*error\s*[A-Za-z]*\d*\s*:\s*(?<message>.*?)(?:\s*\[(?<project>[^\[\]]+?\.(?:[A-Za-z]+proj|slnx?|slnf|cs))(?:::[^\[\]]*)?\])?\s*$", RegexOptions.Singleline)]
+    [GeneratedRegex(@"^(?<origin>.*?):\s*error\s*(?<code>[A-Za-z]*\d*)\s*:\s*(?<message>.*?)(?:\s*\[(?<project>[^\[\]]+?\.(?:[A-Za-z]+proj|slnx?|slnf|cs))(?:::[^\[\]]*)?\])?\s*$", RegexOptions.Singleline)]
     private static partial Regex ErrorLine();
+
+    /// <summary>An error line's origin where it is a project's file, with the place in it MSBuild names ("Web.csproj(12,5)").</summary>
+    [GeneratedRegex(@"^(?<file>.+?\.[A-Za-z]+proj)(?:\((?<line>\d+)(?:,(?<column>\d+))?(?:,\d+,\d+)?\))?$")]
+    private static partial Regex Origin();
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Spaces();

@@ -131,7 +131,8 @@ public sealed class GDScriptTests
         Ui.WaitFor(() => problems.FileProblems.Any(p => p.Severity == ProblemSeverity.Warning),
             () => $"the warning of _process's unused parameter; Problems has {string.Join("; ", problems.FileProblems.Select(p => p.Message))}");
         Problem unused = problems.FileProblems.First(p => p.Severity == ProblemSeverity.Warning);
-        Assert.StartsWith("UNUSED_PARAMETER: The parameter \"delta\" is never used", unused.Message, StringComparison.Ordinal);
+        Assert.True(unused.Code == "UNUSED_PARAMETER" && unused.Message.StartsWith("The parameter \"delta\" is never used", StringComparison.Ordinal),
+            $"Problems lists _process's unused parameter as {unused.Code} \"{unused.Message}\", not UNUSED_PARAMETER beside its words");
 
         Ui.PlaceAfter(editor, "\treturn value * 2");
         editor.Focus();

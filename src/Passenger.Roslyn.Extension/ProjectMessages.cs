@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
 
 namespace Passenger.Roslyn.Extension;
@@ -55,16 +56,61 @@ public sealed record ProjectInfoResult(
 
 /// <summary>An error or warning a project's design-time build logged: an error leaves the project unloaded, but one the
 /// project's last restore logged (<see cref="Restored"/>), which the server takes as a warning, its message begun with
-/// <see cref="LastRestoreFailed"/>, so it loads the project and restores it as it does any other.</summary>
+/// <see cref="LastRestoreFailed"/>, so it loads the project and restores it as it does any other. Its code (NU1101,
+/// MSB4025) and its line and column in the project's file, counted from 1, where MSBuild gave them; 0 for none.</summary>
 public sealed record ProjectDiagnostic(
     [property: JsonPropertyName("error")] bool Error,
     [property: JsonPropertyName("message")] string Message,
     [property: JsonPropertyName("project")] string Project,
-    [property: JsonPropertyName("restored")] bool Restored = false)
+    [property: JsonPropertyName("restored")] bool Restored = false,
+    [property: JsonPropertyName("code")] string? Code = null,
+    [property: JsonPropertyName("line")] int Line = 0,
+    [property: JsonPropertyName("column")] int Column = 0)
 {
     /// <summary>What begins the warning the server logs for an error of the project's last restore, by which the client
     /// reads it as that error.</summary>
     public const string LastRestoreFailed = "The project's last restore failed: ";
+
+    /// <summary>What the server logs of it: its message after its code and place in brackets where it has either
+    /// ("[NU1101 12,5] "), which <see cref="Read"/> takes back, an error of the last restore begun with <see cref="LastRestoreFailed"/>.</summary>
+    public string Logged
+    {
+        get
+        {
+            string[] parts = [.. (Code is { Length: > 0 } code ? [code] : Array.Empty<string>()),
+                .. (Line > 0 ? [string.Create(CultureInfo.InvariantCulture, $"{Line},{Math.Max(Column, 1)}")] : Array.Empty<string>())];
+            return (Error && Restored ? LastRestoreFailed : string.Empty) + (parts.Length == 0 ? string.Empty : $"[{string.Join(' ', parts)}] ") + Message;
+        }
+    }
+
+    /// <summary>The code and place a logged message begins with (<see cref="Logged"/>, less its <see cref="LastRestoreFailed"/>)
+    /// and its words after them; none for a message that begins with neither.</summary>
+    public static (string? Code, int Line, int Column, string Message) Read(string logged)
+    {
+        int end = logged.StartsWith('[') ? logged.IndexOf("] ", StringComparison.Ordinal) : -1;
+        string[] parts = end < 0 ? [] : logged[1..end].Split(' ');
+        string? code = null;
+        int line = 0;
+        int column = 0;
+        foreach (string part in parts)
+        {
+            int comma = part.IndexOf(',');
+            if (line == 0 && comma > 0 && int.TryParse(part.AsSpan(0, comma), NumberStyles.None, CultureInfo.InvariantCulture, out int at) && at > 0
+                && int.TryParse(part.AsSpan(comma + 1), NumberStyles.None, CultureInfo.InvariantCulture, out int on) && on > 0)
+            {
+                (line, column) = (at, on);
+            }
+            else if (code is null && line == 0 && part.Length > 1 && char.IsAsciiLetter(part[0]) && char.IsAsciiDigit(part[^1]) && part.All(char.IsAsciiLetterOrDigit))
+            {
+                code = part;
+            }
+            else
+            {
+                return (null, 0, 0, logged);
+            }
+        }
+        return parts.Length == 0 ? (null, 0, 0, logged) : (code, line, column, logged[(end + 2)..]);
+    }
 }
 
 /// <summary>A server's answer that it has Passenger's loader: the words its log says a project's load ended in when the load

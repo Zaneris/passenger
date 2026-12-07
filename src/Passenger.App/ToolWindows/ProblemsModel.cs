@@ -910,7 +910,7 @@ public sealed class ProblemsModel
                     made.Add(new ProblemRow(0, Words.Verbatim(project.Key), Count(project.Count()), null));
                     foreach (Problem problem in project)
                     {
-                        made.Add(new ProblemRow(1, Told(problem), null, problem));
+                        made.Add(new ProblemRow(1, Told(problem), Words.Verbatim(problem.Where), problem));
                     }
                 }
                 EmptyText = toolsetUnchecked ?? ToolWindowWords.ProjectsLoadedWell;

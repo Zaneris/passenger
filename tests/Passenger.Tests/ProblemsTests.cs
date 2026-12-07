@@ -64,6 +64,7 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         Flow.StepApart("a typing pause lists again only the open file's problems, however many the solution has", () => new ProblemsTests(project), t => t.A_typing_pause_lists_again_only_the_open_files_problems_however_many_the_solution_has());
         Flow.StepApart("a key in a large solution lists the open file's problems without waiting for the whole project's analysis", () => new ProblemsTests(project), t => t.A_key_in_a_large_solution_lists_the_open_files_problems_without_waiting_for_the_whole_projects_analysis());
         Flow.StepApart("the File tab says nothing checked a file of a project that failed to load, and lists it once the project loads", () => new ProblemsTests(project), t => t.The_file_tab_says_nothing_checked_a_file_of_a_project_that_failed_to_load_and_lists_it_once_the_project_loads());
+        Flow.StepApart("a toolset row goes where msbuild placed it and shows its code, and a failed restore is listed once under its project", () => new ProblemsTests(project), t => t.A_toolset_row_goes_where_msbuild_placed_it_and_shows_its_code_and_a_failed_restore_is_listed_once_under_its_project());
     }
 
     /// <summary>A thousand files changed on disk at once, as a branch switch or a generator changes them: each reaches
@@ -106,6 +107,15 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         string helper = window.EditorArea.Active!.Path;
         Ui.WaitFor(() => problems.Rows.Any(r => r.Problem?.Path == helper), "the open file's error in the Solution tab");
         ListedAsAfresh(problems, "once the open file had an error");
+
+        // The File tab lays its row out as the Solution tab does: the words alone, then the place, then the code.
+        problems.Shown = ProblemsTab.File;
+        ProblemRow inFile = problems.Rows.First(r => r.Problem is { Severity: ProblemSeverity.Error });
+        problems.Shown = ProblemsTab.Solution;
+        ProblemRow? inSolution = problems.Rows.FirstOrDefault(r => r.Problem is { } p && p.Path == helper && p.Position == inFile.Problem!.Position && p.Code == inFile.Problem.Code);
+        Assert.True(inSolution is not null && inFile.Problem!.Code is { Length: > 0 } code && !inFile.Label.Contains(code, StringComparison.Ordinal)
+            && (inFile.Label, inFile.Detail) == (inSolution.Label, inSolution.Detail),
+            $"The File tab lists the open file's error as \"{inFile.Label}\" at \"{inFile.Detail}\" coded {inFile.Problem?.Code}, the Solution tab as \"{inSolution?.Label}\" at \"{inSolution?.Detail}\" coded {inSolution?.Problem?.Code}");
 
         window.ShowToolWindow(ToolWindowIds.Problems);
         problems.Shown = ProblemsTab.File;
@@ -1164,10 +1174,10 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         window.OpenFile("Class1.cs");
         window.Perform(AppActions.ShowProblems);
         ProblemsModel problems = window.BottomPanel.Problems;
-        // The unused local's warning says the server has answered for the file; the File tab's problems begin with their codes.
-        Ui.WaitFor(() => problems.FileProblems.Any(p => p.Message.StartsWith("CS0168: ", StringComparison.Ordinal)),
+        // The unused local's warning says the server has answered for the file.
+        Ui.WaitFor(() => problems.FileProblems.Any(p => p.Code == "CS0168"),
             () => $"the unused local's warning from the language server (Problems lists [{string.Join("; ", problems.FileProblems.Select(p => p.Message))}], C# {window.CSharpService?.State})");
-        Problem[] errors = [.. problems.FileProblems.Where(p => p.Severity == ProblemSeverity.Error || p.Message.StartsWith("CS8652: ", StringComparison.Ordinal))];
+        Problem[] errors = [.. problems.FileProblems.Where(p => p.Severity == ProblemSeverity.Error || p.Code == "CS8652")];
         Assert.True(errors.Length == 0,
             $"Problems lists C# 15 that the .NET 11 SDK builds as an error: {string.Join("; ", errors.Select(p => p.Message))}");
         window.Close();
@@ -1199,7 +1209,7 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         Assert.True(declared < counted * 0.75,
             $"The local never used is drawn at {declared:0} of ink against its ground, the local used at {counted:0}: its name is not faded as the window draws it");
         ProblemsModel problems = window.BottomPanel.Problems;
-        Ui.WaitFor(() => problems.FileProblems.Count(p => p.Severity == ProblemSeverity.Warning && (p.Message.StartsWith("CS0168: ", StringComparison.Ordinal) || p.Message.StartsWith("CS8321: ", StringComparison.Ordinal))) == 2,
+        Ui.WaitFor(() => problems.FileProblems.Count(p => p.Severity == ProblemSeverity.Warning && p.Code is "CS0168" or "CS8321") == 2,
             () => $"Problems listing both as warnings: [{string.Join("; ", problems.FileProblems.Select(p => $"{p.Severity} {p.Message}"))}]");
         window.Close();
 
@@ -1286,8 +1296,47 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
             () => $"the File tab to say nothing checked Program.cs, whose project failed to load, where it says \"{EmptySaid(window)}\" (Toolset lists [{string.Join(" | ", problems.ToolsetProblems.Select(p => p.Message))}])");
 
         File.WriteAllText(demo, loads);
-        Ui.WaitFor(() => problems.FileProblems.Any(p => p.Message.StartsWith("CS0168: ", StringComparison.Ordinal)) && EmptySaid(window) is null,
+        Ui.WaitFor(() => problems.FileProblems.Any(p => p.Code == "CS0168") && EmptySaid(window) is null,
             () => $"Program.cs's unused local listed once Demo loads, where the File tab says \"{EmptySaid(window)}\" and lists [{string.Join(" | ", problems.FileProblems.Select(p => p.Message))}]", TimeSpan.FromMinutes(2));
+        window.Close();
+    }
+
+    /// <summary>Problems' Toolset tab lays a row out as every tab does, its place and code beside its words: a project file
+    /// that does not read goes to the line MSBuild names with MSBuild's code, and a solution's project whose restore failed
+    /// for a package no source has is listed once, under that project with NuGet's code, never again under the solution,
+    /// whether its last restore's error or the language server's own restore's is listed (#2777).</summary>
+    private void A_toolset_row_goes_where_msbuild_placed_it_and_shows_its_code_and_a_failed_restore_is_listed_once_under_its_project()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("toolset-"));
+        TestFolders.Write(folder, "Shop.slnx", "<Solution><Project Path=\"Web/Web.csproj\" /><Project Path=\"Broken/Broken.csproj\" /></Solution>");
+        TestFolders.Write(folder, "Web/Web.csproj", TestProjects.Console().With("  <ItemGroup>\n    <PackageReference Include=\"Passenger.Nowhere\" Version=\"1.0.0\" />\n  </ItemGroup>\n"));
+        TestFolders.Write(folder, "Web/Program.cs", "class Program\n{\n    static void Main()\n    {\n    }\n}\n");
+        // Its PropertyGroup never ends, which MSBuild finds at the Project's end tag.
+        string brokenPath = TestFolders.Write(folder, "Broken/Broken.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>net11.0</TargetFramework>\n</Project>\n");
+        ChildResult restored = Ui.Await(ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["restore", Path.Combine(folder, "Web", "Web.csproj")]), limit: Restore.Limit.Scaled()),
+            "Web's restore of a package no source has", Restore.Limit.Scaled());
+        Assert.False(restored.Succeeded, $"Web's restore of a package no source has succeeded: {restored.Output}");
+        MainWindow window = Ui.OpenFolder(folder);
+        window.Perform(AppActions.ShowProblems);
+        ProblemsModel problems = window.BottomPanel.Problems;
+        problems.Shown = ProblemsTab.Toolset;
+        string Listed() => string.Join(" | ", problems.Rows.Select(r => r.Problem is { } p ? $"  {p.Severity} {p.Code} {r.Detail}: {r.Label}" : $"{r.Label} ({r.Detail})"));
+        Ui.WaitFor(() => problems.ToolsetProblems.Any(p => p.Project == "Broken") && problems.ToolsetProblems.Any(p => p.Project == "Web" && p.Message.Contains("Passenger.Nowhere", StringComparison.Ordinal)),
+            () => $"Toolset to list Broken's project file and Web's restore (it lists [{Listed()}])", TimeSpan.FromMinutes(2));
+        Problem malformed = problems.ToolsetProblems.First(p => p.Project == "Broken");
+        Assert.True(malformed is { Code: "MSB4025", Position.Line: 3 } && PathNames.Same(malformed.Path!, PathNames.Canonical(brokenPath)) && !malformed.Message.Contains(brokenPath, StringComparison.Ordinal),
+            $"Broken's row is {malformed.Code} at {malformed.Where} saying \"{malformed.Message}\", not MSB4025 at the Project's end tag on line 4 (Toolset lists [{Listed()}])");
+        ProblemRow malformedRow = problems.Rows.First(r => r.Problem == malformed);
+        Assert.Equal($"Broken.csproj:4:{malformed.Position.Column + 1}", malformedRow.Detail);
+        // The language server's restore of the solution fails at Broken's file too, said under Broken, the project it names.
+        string broken = Path.Combine("Broken", "Broken.csproj");
+        Ui.WaitFor(() => window.Status?.StartsWith($"Error while loading {broken}: Restore failed: ", StringComparison.Ordinal) == true,
+            () => $"the status bar to say the solution's restore failed at {broken} (it says \"{window.Status}\", Toolset lists [{Listed()}])", TimeSpan.FromMinutes(2));
+        Ui.Settle();
+        Problem[] web = [.. problems.ToolsetProblems.Where(p => p.Message.Contains("Passenger.Nowhere", StringComparison.Ordinal))];
+        // NuGet's NU1101, or NU1100 where the system's .NET has no packs folder for a source.
+        Assert.True(web is [{ Project: "Web", Code: "NU1101" or "NU1100" }] && problems.ToolsetProblems.Count(p => p.Project == "Broken") == 1 && problems.ToolsetProblems.All(p => p.Project != "Shop"),
+            $"A failed restore is listed other than once under the project it names, with NuGet's or MSBuild's code (Toolset lists [{Listed()}])");
         window.Close();
     }
 

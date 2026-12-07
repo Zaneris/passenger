@@ -331,7 +331,7 @@ public sealed class HeadStart
             }
             return built switch
             {
-                { Problem: { } problem } => new FedProject(new ProjectInfoResult(null, problem), []),
+                { Problem: { } problem, Diagnostics: var said } => new FedProject(new ProjectInfoResult(null, problem, ProjectBuilds.Said(said)), []),
                 { } done => new FedProject(new ProjectInfoResult(done.Infos.ToString(), null, ProjectBuilds.Said(done.Diagnostics)), ProjectBuilds.Changed(done.Inputs), ProjectBuilds.AsRead(done.Inputs)),
                 null => new FedProject(new ProjectInfoResult(null, "the project host built nothing of it"), []),
             };

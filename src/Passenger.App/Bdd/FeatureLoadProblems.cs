@@ -20,7 +20,8 @@ internal static partial class FeatureLoadProblems
             return problem;
         }
         string file = named.Groups["file"].Value;
-        ProjectLoadProblem said = problem with { Message = $"{file}{named.Groups["place"].Value}: {GherkinPlace().Replace(named.Groups["message"].Value, "")}" };
+        string shown = $"{file}{named.Groups["place"].Value}: {GherkinPlace().Replace(named.Groups["message"].Value, "")}";
+        ProjectLoadProblem said = problem with { Message = shown, Told = shown };
         if (problem.Severity != ProblemSeverity.Error)
         {
             return said;
@@ -36,9 +37,13 @@ internal static partial class FeatureLoadProblems
         }
         ReqnrollConfig config = ReqnrollConfig.In(folder);
         FeatureReading reading = FeatureReading.Read(text, GherkinDialects.Default(config.FeatureLanguage));
-        return reading.Errors.FirstOrDefault(e => e.NoFeature) is { } none
-            ? problem with { Message = string.Create(CultureInfo.InvariantCulture, $"{file}({none.Line + 1},{none.Column + 1}): {config.NoFeatureWhy(reading)}") }
-            : said;
+        if (reading.Errors.FirstOrDefault(e => e.NoFeature) is not { } none)
+        {
+            return said;
+        }
+        // Every line the generator refused said as one, its words those it is listed by.
+        string whole = string.Create(CultureInfo.InvariantCulture, $"{file}({none.Line + 1},{none.Column + 1}): {config.NoFeatureWhy(reading)}");
+        return problem with { Message = whole, Told = whole };
     }
 
     [GeneratedRegex(@"^(?<file>[^\r\n]+?\.feature)(?<place>\(\d+(?:,\d+)?\))?: (?<message>[\s\S]*)$", RegexOptions.IgnoreCase)]

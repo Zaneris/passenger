@@ -258,7 +258,7 @@ public sealed class ProjectBuilds
 
     /// <summary>The errors and warnings a project's builds logged, as the server is given them.</summary>
     internal static List<ProjectDiagnostic> Said(IReadOnlyList<BuildDiagnostic>? logged) =>
-        [.. (logged ?? []).Select(d => new ProjectDiagnostic(d.Error, d.Message, d.Project, d.Restored))];
+        [.. (logged ?? []).Select(d => new ProjectDiagnostic(d.Error, d.Message, d.Project, d.Restored, d.Code, d.Line, d.Column))];
 
     /// <summary>The SDK the folder's host loads, which the builds kept were made with or not; null when it will not start.</summary>
     private async Task<string?> HostSdkAsync()
@@ -320,7 +320,7 @@ public sealed class ProjectBuilds
         }
         if (built.Problem is { } problem)
         {
-            return new FedProject(new ProjectInfoResult(null, problem), []);
+            return new FedProject(new ProjectInfoResult(null, problem, Said(built.Diagnostics)), []);
         }
         await LetGoneAsync(path, built.Inputs);
         return new FedProject(new ProjectInfoResult(built.Infos.ToString(), null, Said(built.Diagnostics)), await LookAsync(path, built.Inputs, () => Changed(built.Inputs)), AsRead(built.Inputs));
