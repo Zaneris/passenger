@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger in your language: a free C# IDE in ten languages";
     export const description = "Passenger, the free C# and .NET IDE, in English, German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese, Japanese, Hindi and Punjabi.";
-    export const modified = "2026-12-05";
+    export const modified = "2026-12-07";
     export const nav = {
         label: "Pages",
         links: [
@@ -28,7 +28,7 @@
                 with no restart. Free and open source, on Windows, macOS and Linux.</p>
             <div class="actions">
                 <a class="button primary" href="/#download">Download Passenger</a>
-                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">What's new in 0.5.0</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.1">What's new in 0.5.1</a>
             </div>
         </div>
     </div>

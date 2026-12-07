@@ -167,14 +167,14 @@
         <target state="translated" state-qualifier="leveraged-mt">डाउनलोड</target>
         <note>index: a 11 (and 9 more pages)</note>
       </trans-unit>
-      <trans-unit id="eea1beafa0d6">
-        <source>New in 0.5.0</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.0 में नया</target>
+      <trans-unit id="d4fcb5aa96c1">
+        <source>New in 0.5.1</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.1 में नया</target>
         <note>index: span 1</note>
       </trans-unit>
-      <trans-unit id="6288ced87b7e">
-        <source>Step back debugging, DB Deck, a Windows Forms designer, and Passenger in ten languages</source>
-        <target state="translated" state-qualifier="leveraged-mt">स्टेप बैक डीबगिंग, DB डेक, Windows Forms डिज़ाइनर, और दस भाषाओं में Passenger</target>
+      <trans-unit id="a3c9e41826ec">
+        <source>Passenger in Japanese, the C# server in your language, and step back through main loops</source>
+        <target state="translated" state-qualifier="leveraged-mt">जापानी में Passenger, आपकी भाषा में C# सर्वर, और मेन लूप में स्टेप बैक</target>
         <note>index: span 2</note>
       </trans-unit>
       <trans-unit id="135e912e8905">
@@ -211,6 +211,11 @@
         <source>Passenger stopped at a breakpoint at the start of a C# method: the early return and the clamp to 30 minutes, which the stop's values say won't run, grayed, and the values the locals will take shown after the lines ahead, missing 0.4 and minutes 1</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger एक C# मेथड की शुरुआत में ब्रेकपॉइंट पर रुका हुआ: जल्दी रिटर्न और 30 मिनट की सीमा, जो रुकने की वैल्यू के हिसाब से नहीं चलेंगी, धूसर हैं, और लोकल वेरिएबल जो वैल्यू लेंगे वे आगे की पंक्तियों के बाद दिख रही हैं, missing 0.4 और minutes 1</target>
         <note>index: img alt 1 (and 1 more page)</note>
+      </trans-unit>
+      <trans-unit id="eea1beafa0d6">
+        <source>New in 0.5.0</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.0 में नया</target>
+        <note>index: p 4</note>
       </trans-unit>
       <trans-unit id="acde9be8ffca">
         <source>The largest release yet</source>
@@ -1557,9 +1562,9 @@
         <target state="translated" state-qualifier="leveraged-mt">क्या यह रोज़ के काम के लिए तैयार है?</target>
         <note>index: summary 2</note>
       </trans-unit>
-      <trans-unit id="f1df80503edb">
-        <source>Passenger is young (0.5.0), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger अभी नया है (0.5.0), और उसका अपना विकास हर दिन उसी में होता है: उसका ज़्यादातर कोड लिखने वाले कोडिंग एजेंट उसके MCP सर्वर से काम करते हैं। उसके टेस्ट पूरे IDE को चलाते हैं, असली कुंजियों और क्लिक वाली विंडो के साथ, macOS, Windows और Linux पर, और कोई रिलीज़ तभी आता है जब उसके मुख्य टेस्ट तीनों पर पास हों। हर रिलीज़ के नोट्स बताते हैं कि वह क्या करता है और उसकी ज्ञात सीमाएँ क्या हैं, ताकि आप अपने प्रोजेक्ट के लिए ख़ुद फ़ैसला कर सकें।</target>
+      <trans-unit id="9cd0fe63675a">
+        <source>Passenger is young (0.5.1), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger अभी नया है (0.5.1), और उसका अपना विकास हर दिन उसी में होता है: उसका ज़्यादातर कोड लिखने वाले कोडिंग एजेंट उसके MCP सर्वर से काम करते हैं। उसके टेस्ट पूरे IDE को चलाते हैं, असली कुंजियों और क्लिक वाली विंडो के साथ, macOS, Windows और Linux पर, और कोई रिलीज़ तभी आता है जब उसके मुख्य टेस्ट तीनों पर पास हों। हर रिलीज़ के नोट्स बताते हैं कि वह क्या करता है और उसकी ज्ञात सीमाएँ क्या हैं, ताकि आप अपने प्रोजेक्ट के लिए ख़ुद फ़ैसला कर सकें।</target>
         <note>index: p 114</note>
       </trans-unit>
       <trans-unit id="6707ed22cdf8">
@@ -2387,9 +2392,9 @@
         <target state="translated" state-qualifier="leveraged-mt">कंटेनर बस एक और जगह है जहाँ .NET सर्विस चलती है। Passenger किसी Compose फ़ाइल, Dockerfile या Aspire ऐप की सर्विस को एक की तरह चलाता है, हर .NET सर्विस उसके डीबगर, Hot Reload और प्रोफ़ाइलर के तहत, आपकी मौजूदा फ़ाइलों के अलावा कुछ सेट किए बिना, और नया सॉल्यूशन नई सर्विस के लिए ये फ़ाइलें लिख देता है। मुफ़्त और ओपन सोर्स, Windows, macOS और Linux पर।</target>
         <note>containers: p 2</note>
       </trans-unit>
-      <trans-unit id="0a5ec6858db1">
-        <source>What's new in 0.5.0</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.0 में नया क्या है</target>
+      <trans-unit id="6cf2e0c5ec67">
+        <source>What's new in 0.5.1</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.1 में नया क्या है</target>
         <note>containers: a 7 (and 4 more pages)</note>
       </trans-unit>
       <trans-unit id="1856076a1717">
