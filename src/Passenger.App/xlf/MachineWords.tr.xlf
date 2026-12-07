@@ -4,252 +4,252 @@
     <body>
       <trans-unit id="DownloadPage">
         <source>Download Page</source>
-        <target state="new">Download Page</target>
+        <target state="translated" state-qualifier="leveraged-mt">İndirme Sayfası</target>
         <note>A link of the banner over the window saying what .NET the machine or folder lacks: the download page of the .NET SDK it wants.</note>
       </trans-unit>
       <trans-unit id="DownloadForAppleSilicon">
         <source>Download Passenger for Apple Silicon</source>
-        <target state="new">Download Passenger for Apple Silicon</target>
+        <target state="translated" state-qualifier="leveraged-mt">Apple Silicon için Passenger’ı İndir</target>
         <note>A link of the banner over the window on a Mac whose system translates Passenger, which loads none of the machine's own SDKs: the Passenger built for Apple Silicon.</note>
       </trans-unit>
       <trans-unit id="DownloadForArm64">
         <source>Download Passenger for Arm64</source>
-        <target state="new">Download Passenger for Arm64</target>
+        <target state="translated" state-qualifier="leveraged-mt">Arm64 için Passenger’ı İndir</target>
         <note>A link of the banner over the window on a Windows on Arm machine whose system translates Passenger, which loads none of the machine's own SDKs: the Passenger built for Arm64.</note>
       </trans-unit>
       <trans-unit id="OpenGlobalJson">
         <source>Open global.json</source>
-        <target state="new">Open global.json</target>
+        <target state="translated" state-qualifier="leveraged-mt">global.json’ı Aç</target>
         <note>A link of the banner over the window where the folder's global.json chose the SDK it lacks: opens global.json at its version.</note>
       </trans-unit>
       <trans-unit id="AskingWhichSdk">
         <source>Asking Microsoft which .NET SDK to install</source>
-        <target state="new">Asking Microsoft which .NET SDK to install</target>
+        <target state="translated" state-qualifier="leveraged-mt">Microsoft’a hangi .NET SDK’nın yükleneceği soruluyor</target>
         <note>Install .NET SDK's work while it reads Microsoft's metadata for the SDK that mends what the folder or machine lacks.</note>
       </trans-unit>
       <trans-unit id="NoSdkInstalledWhy">
         <source>No .NET SDK was installed: {why}</source>
-        <target state="new">No .NET SDK was installed: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hiçbir .NET SDK yüklenmedi: {why}</target>
         <note>What Install .NET SDK came to where Microsoft's metadata named no SDK to install: why.</note>
       </trans-unit>
       <trans-unit id="NoSdkInstalledStopped">
         <source>No .NET SDK was installed: stopped</source>
-        <target state="new">No .NET SDK was installed: stopped</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hiçbir .NET SDK yüklenmedi: durduruldu</target>
         <note>What Install .NET SDK came to where it was stopped before it chose an SDK.</note>
       </trans-unit>
       <trans-unit id="NoSdkInstalled">
         <source>No .NET SDK was installed</source>
-        <target state="new">No .NET SDK was installed</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hiçbir .NET SDK yüklenmedi</target>
         <note>What Install .NET SDK came to where the person said no to its question.</note>
       </trans-unit>
       <trans-unit id="AlsoAddToPath">
         <source>Also add it to your shell's PATH: Passenger {change}</source>
-        <target state="new">Also add it to your shell's PATH: Passenger {change}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ayrıca kabuğunuzun PATH’ine ekle: Passenger {change}</target>
         <note>The check box under Install .NET SDK's question that also puts the SDK on the shell's PATH; {change} says the change (adds a line to the end of ~/.zprofile).</note>
       </trans-unit>
       <trans-unit id="AskingToInstallSdk">
         <source>Asking to install the .NET SDK {version}</source>
-        <target state="new">Asking to install the .NET SDK {version}</target>
+        <target state="translated" state-qualifier="leveraged-mt">.NET SDK {version} sürümünü yüklemek için soruluyor</target>
         <note>Install .NET SDK's work while its question waits for the person.</note>
       </trans-unit>
       <trans-unit id="InstallSdkAsked">
         <source>Install the .NET SDK {version}?</source>
-        <target state="new">Install the .NET SDK {version}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">.NET SDK {version} Yüklensin mi?</target>
         <note>The title of Install .NET SDK's question.</note>
       </trans-unit>
       <trans-unit id="InstallSdkSays">
         <source>Passenger downloads the .NET SDK {version}{withRuntime, select, true { (with the .NET runtime {runtime})} other {}}{sized, select, true {, {size},} other {}} from Microsoft ({host}), checks it against the SHA-512 Microsoft publishes, and installs it into {folder}, for you alone: no administrator rights are needed. Passenger, its terminal and the programs it starts use it at once{replacing, select, true { in place of the one in {found}} other {}}.</source>
-        <target state="new">Passenger downloads the .NET SDK {version}{withRuntime, select, true { (with the .NET runtime {runtime})} other {}}{sized, select, true {, {size},} other {}} from Microsoft ({host}), checks it against the SHA-512 Microsoft publishes, and installs it into {folder}, for you alone: no administrator rights are needed. Passenger, its terminal and the programs it starts use it at once{replacing, select, true { in place of the one in {found}} other {}}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger, .NET SDK {version} sürümünü{withRuntime, select, true { (.NET çalışma zamanı {runtime} ile birlikte)} other {}}{sized, select, true { ({size})} other {}} Microsoft’tan ({host}) indirir, Microsoft’un yayımladığı SHA-512 ile denetler ve yalnızca sizin için {folder} içine yükler: yönetici hakları gerekmez. Passenger, terminali ve başlattığı programlar onu hemen{replacing, select, true {, {found} içindekinin yerine,} other {}} kullanır.</target>
         <note>Install .NET SDK's question: the SDK, the runtime it carries (withRuntime true) and its download's size (sized true), the host it comes from, the folder it goes into, and the installation it takes the place of (replacing true, {found} its folder).</note>
       </trans-unit>
       <trans-unit id="Install">
         <source>Install</source>
-        <target state="new">Install</target>
+        <target state="translated" state-qualifier="leveraged-mt">Yükle</target>
         <note>The answer of Install .NET SDK's question that installs the SDK.</note>
       </trans-unit>
       <trans-unit id="DontInstall">
         <source>Don't Install</source>
-        <target state="new">Don't Install</target>
+        <target state="translated" state-qualifier="leveraged-mt">Yükleme</target>
         <note>The answer of an agent's question to install a .NET SDK that installs nothing.</note>
       </trans-unit>
       <trans-unit id="SdkNotInstalledStopped">
         <source>The .NET SDK {version} was not installed: stopped, nothing of it left</source>
-        <target state="new">The .NET SDK {version} was not installed: stopped, nothing of it left</target>
+        <target state="translated" state-qualifier="leveraged-mt">.NET SDK {version} yüklenmedi: durduruldu, hiçbir parçası bırakılmadı</target>
         <note>What Install .NET SDK came to where it was stopped while it downloaded or installed the SDK.</note>
       </trans-unit>
       <trans-unit id="SdkInstalled">
         <source>The .NET SDK {version} is installed in {folder}: Passenger uses it now</source>
-        <target state="new">The .NET SDK {version} is installed in {folder}: Passenger uses it now</target>
+        <target state="translated" state-qualifier="leveraged-mt">.NET SDK {version}, {folder} içine yüklendi: Passenger artık onu kullanıyor</target>
         <note>What Install .NET SDK came to.</note>
       </trans-unit>
       <trans-unit id="SdkInstalledOnPath">
         <source>The .NET SDK {version} is installed in {folder}: Passenger uses it now; {path}</source>
-        <target state="new">The .NET SDK {version} is installed in {folder}: Passenger uses it now; {path}</target>
+        <target state="translated" state-qualifier="leveraged-mt">.NET SDK {version}, {folder} içine yüklendi: Passenger artık onu kullanıyor; {path}</target>
         <note>What Install .NET SDK came to where it also put the SDK on the shell's PATH: {path} says how (~/.zprofile puts it on the PATH of shells started from now on).</note>
       </trans-unit>
       <trans-unit id="AnAgent">
         <source>an agent</source>
-        <target state="new">an agent</target>
+        <target state="translated" state-qualifier="leveraged-mt">bir ajan</target>
         <note>An agent connected through Passenger's MCP server whose name is not known, as a question names it.</note>
       </trans-unit>
       <trans-unit id="AgentInstallAsked">
         <source>Let {agent} install the .NET SDK {version}?</source>
-        <target state="new">Let {agent} install the .NET SDK {version}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} .NET SDK {version} Sürümünü Yüklesin mi?</target>
         <note>The title of an agent's question to install a .NET SDK, put to the person at the window.</note>
       </trans-unit>
       <trans-unit id="AgentInstallSays">
         <source>{agent}, connected through Passenger's MCP server, asks to install it. {text}</source>
-        <target state="new">{agent}, connected through Passenger's MCP server, asks to install it. {text}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger’ın MCP sunucusu aracılığıyla bağlanan {agent} onu yüklemek istiyor. {text}</target>
         <note>An agent's question to install a .NET SDK: who asks, then Install .NET SDK's question's words.</note>
       </trans-unit>
       <trans-unit id="WaitingToAllowInstall">
         <source>Waiting for the person to allow installing the .NET SDK {version}</source>
-        <target state="new">Waiting for the person to allow installing the .NET SDK {version}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kişinin .NET SDK {version} yüklemesine izin vermesi bekleniyor</target>
         <note>Install .NET SDK's work while an agent's question waits for the person.</note>
       </trans-unit>
       <trans-unit id="WaitsToInstall">
         <source>{agent} waits for you: install the .NET SDK {version}?</source>
-        <target state="new">{agent} waits for you: install the .NET SDK {version}?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} sizi bekliyor: .NET SDK {version} yüklensin mi?</target>
         <note>The status bar while an agent's question to install a .NET SDK waits for the person; {agent} is the agent's name, or An agent, at the sentence's start.</note>
       </trans-unit>
       <trans-unit id="InstallNotAllowed">
         <source>The person did not allow installing the .NET SDK {version}, so nothing was installed</source>
-        <target state="new">The person did not allow installing the .NET SDK {version}, so nothing was installed</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kişi .NET SDK {version} yüklemesine izin vermedi, bu nedenle hiçbir şey yüklenmedi</target>
         <note>What an agent's Install .NET SDK came to where the person said no.</note>
       </trans-unit>
       <trans-unit id="InstallUnanswered">
         <source>Nobody at the window answered within {limit} whether to install the .NET SDK {version}, so nothing was installed</source>
-        <target state="new">Nobody at the window answered within {limit} whether to install the .NET SDK {version}, so nothing was installed</target>
+        <target state="translated" state-qualifier="leveraged-mt">Penceredeki hiç kimse {limit} içinde .NET SDK {version} yüklenip yüklenmeyeceğini yanıtlamadı, bu nedenle hiçbir şey yüklenmedi</target>
         <note>What an agent's Install .NET SDK came to where nobody answered its question in time.</note>
       </trans-unit>
       <trans-unit id="AskingToAddToPath">
         <source>Asking to add .NET to your shell's PATH</source>
-        <target state="new">Asking to add .NET to your shell's PATH</target>
+        <target state="translated" state-qualifier="leveraged-mt">.NET’i kabuğunuzun PATH’ine eklemek için soruluyor</target>
         <note>Add .NET to the Shell's PATH's work while its question waits.</note>
       </trans-unit>
       <trans-unit id="AddToPathAsked">
         <source>Add .NET to your shell's PATH?</source>
-        <target state="new">Add .NET to your shell's PATH?</target>
+        <target state="translated" state-qualifier="leveraged-mt">.NET Kabuğunuzun PATH’ine Eklensin mi?</target>
         <note>The title of Add .NET to the Shell's PATH's question.</note>
       </trans-unit>
       <trans-unit id="AddToPathSays">
         <source>Passenger {change}.</source>
-        <target state="new">Passenger {change}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger {change}.</target>
         <note>Add .NET to the Shell's PATH's question: the change it makes (adds a line to the end of ~/.zprofile).</note>
       </trans-unit>
       <trans-unit id="AddToPath">
         <source>Add to PATH</source>
-        <target state="new">Add to PATH</target>
+        <target state="translated" state-qualifier="leveraged-mt">PATH’e Ekle</target>
         <note>The answer of Add .NET to the Shell's PATH's question that makes the change.</note>
       </trans-unit>
       <trans-unit id="PathLeft">
         <source>Your shell's PATH was left as it was</source>
-        <target state="new">Your shell's PATH was left as it was</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kabuğunuzun PATH’i olduğu gibi bırakıldı</target>
         <note>What Add .NET to the Shell's PATH came to where the person said no, or the change failed.</note>
       </trans-unit>
       <trans-unit id="OnPath">
         <source>{folder} is on your shell's PATH; {path}</source>
-        <target state="new">{folder} is on your shell's PATH; {path}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{folder}, kabuğunuzun PATH’inde; {path}</target>
         <note>What Add .NET to the Shell's PATH came to: the installation's folder, and how it is on the PATH.</note>
       </trans-unit>
       <trans-unit id="PathUnchanged">
         <source>Your shell's PATH could not be changed: {why}</source>
-        <target state="new">Your shell's PATH could not be changed: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kabuğunuzun PATH’i değiştirilemedi: {why}</target>
         <note>The status bar where the change putting .NET on the shell's PATH failed: why, as the system words it.</note>
       </trans-unit>
       <trans-unit id="PathByFile">
         <source>{file} puts it on the PATH of shells started from now on</source>
-        <target state="new">{file} puts it on the PATH of shells started from now on</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file}, bundan sonra başlatılan kabukların PATH’ine onu koyar</target>
         <note>How .NET is on the shell's PATH: the startup file that puts it there.</note>
       </trans-unit>
       <trans-unit id="PathByUser">
         <source>programs started from now on find it on your Path</source>
-        <target state="new">programs started from now on find it on your Path</target>
+        <target state="translated" state-qualifier="leveraged-mt">bundan sonra başlatılan programlar onu Path’inizde bulur</target>
         <note>How .NET is on the PATH on Windows: the user's own Path.</note>
       </trans-unit>
       <trans-unit id="AskingToAddCommand">
         <source>Asking to add the {command} command</source>
-        <target state="new">Asking to add the {command} command</target>
+        <target state="translated" state-qualifier="leveraged-mt">{command} komutunu eklemek için soruluyor</target>
         <note>Add the passenger-ide Command's work while its question waits.</note>
       </trans-unit>
       <trans-unit id="AddCommandAsked">
         <source>Add the {command} command?</source>
-        <target state="new">Add the {command} command?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{command} Komutu Eklensin mi?</target>
         <note>The title of Add the passenger-ide Command's question.</note>
       </trans-unit>
       <trans-unit id="AddCommandSays">
         <source>Passenger links {link} to the {command} script it carries{replacing, select, true {, in place of the link there to another Passenger's} other {}}, so in a terminal {command} opens a folder, a solution or a file in Passenger, the Passenger running taking it where one is. {path} No administrator is asked; {remove} takes it away.</source>
-        <target state="new">Passenger links {link} to the {command} script it carries{replacing, select, true {, in place of the link there to another Passenger's} other {}}, so in a terminal {command} opens a folder, a solution or a file in Passenger, the Passenger running taking it where one is. {path} No administrator is asked; {remove} takes it away.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger, {link} bağlantısını taşıdığı {command} betiğine bağlar{replacing, select, true {, oradaki başka bir Passenger’a giden bağlantının yerine} other {}}; böylece bir terminalde {command} bir klasörü, çözümü veya dosyayı Passenger’da açar, çalışan Passenger varsa onu o alır. {path} Yöneticiye sorulmaz; {remove} onu kaldırır.</target>
         <note>Add the passenger-ide Command's question: the link it makes, whether it replaces another Passenger's (replacing true), how its folder is on the shell's PATH ({path}), and where Remove the Command is ({remove}: Tools | Remove the passenger-ide Command on macOS).</note>
       </trans-unit>
       <trans-unit id="CommandPathThen">
         <source>It then {change}: a terminal open now finds the command once it reads that file again.</source>
-        <target state="new">It then {change}: a terminal open now finds the command once it reads that file again.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ardından {change}: şu anda açık bir terminal, o dosyayı yeniden okuduğunda komutu bulur.</target>
         <note>In Add the passenger-ide Command's question, how its folder comes on the shell's PATH: the change it makes (adds a line to the end of ~/.zprofile).</note>
       </trans-unit>
       <trans-unit id="CommandPathAlready">
         <source>{folder} is on your shell's PATH already.</source>
-        <target state="new">{folder} is on your shell's PATH already.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{folder} zaten kabuğunuzun PATH’inde.</target>
         <note>In Add the passenger-ide Command's question: its folder is on the shell's PATH already.</note>
       </trans-unit>
       <trans-unit id="AddCommand">
         <source>Add Command</source>
-        <target state="new">Add Command</target>
+        <target state="translated" state-qualifier="leveraged-mt">Komutu Ekle</target>
         <note>The answer of Add the passenger-ide Command's question that makes the link.</note>
       </trans-unit>
       <trans-unit id="CommandNotAdded">
         <source>The {command} command was not added</source>
-        <target state="new">The {command} command was not added</target>
+        <target state="translated" state-qualifier="leveraged-mt">{command} komutu eklenmedi</target>
         <note>What Add the passenger-ide Command came to where the person said no.</note>
       </trans-unit>
       <trans-unit id="CommandNotAddedWhy">
         <source>The {command} command was not added: {why}</source>
-        <target state="new">The {command} command was not added: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{command} komutu eklenmedi: {why}</target>
         <note>What Add the passenger-ide Command came to where the link could not be made: why, as the system words it.</note>
       </trans-unit>
       <trans-unit id="CommandAdded">
         <source>{link} leads to this Passenger</source>
-        <target state="new">{link} leads to this Passenger</target>
+        <target state="translated" state-qualifier="leveraged-mt">{link} bu Passenger’a gidiyor</target>
         <note>What Add the passenger-ide Command came to.</note>
       </trans-unit>
       <trans-unit id="CommandAddedOnPath">
         <source>{link} leads to this Passenger; {file} puts {folder} on the PATH of shells started from now on</source>
-        <target state="new">{link} leads to this Passenger; {file} puts {folder} on the PATH of shells started from now on</target>
+        <target state="translated" state-qualifier="leveraged-mt">{link} bu Passenger’a gidiyor; {file}, bundan sonra başlatılan kabukların PATH’ine {folder} klasörünü koyar</target>
         <note>What Add the passenger-ide Command came to where it also put its folder on the shell's PATH through a startup file.</note>
       </trans-unit>
       <trans-unit id="AskingToRemoveCommand">
         <source>Asking to remove the {command} command</source>
-        <target state="new">Asking to remove the {command} command</target>
+        <target state="translated" state-qualifier="leveraged-mt">{command} komutunu kaldırmak için soruluyor</target>
         <note>Remove the passenger-ide Command's work while its question waits.</note>
       </trans-unit>
       <trans-unit id="RemoveCommandAsked">
         <source>Remove the {command} command?</source>
-        <target state="new">Remove the {command} command?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{command} Komutu Kaldırılsın mı?</target>
         <note>The title of Remove the passenger-ide Command's question.</note>
       </trans-unit>
       <trans-unit id="RemoveCommandSays">
         <source>Passenger removes {link}, which leads to {leads, select, this {this Passenger} other {another Passenger}}. {folder} stays on your shell's PATH, where other programs' commands may be.</source>
-        <target state="new">Passenger removes {link}, which leads to {leads, select, this {this Passenger} other {another Passenger}}. {folder} stays on your shell's PATH, where other programs' commands may be.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger, {leads, select, this {bu Passenger’a} other {başka bir Passenger’a}} giden {link} bağlantısını kaldırır. {folder}, diğer programların komutlarının bulunabileceği kabuğunuzun PATH’inde kalır.</target>
         <note>Remove the passenger-ide Command's question: the link it removes, whether it leads to this Passenger (this) or another, and the folder it leaves on the PATH.</note>
       </trans-unit>
       <trans-unit id="RemoveCommand">
         <source>Remove Command</source>
-        <target state="new">Remove Command</target>
+        <target state="translated" state-qualifier="leveraged-mt">Komutu Kaldır</target>
         <note>The answer of Remove the passenger-ide Command's question that removes the link.</note>
       </trans-unit>
       <trans-unit id="CommandLeft">
         <source>The {command} command was left as it was</source>
-        <target state="new">The {command} command was left as it was</target>
+        <target state="translated" state-qualifier="leveraged-mt">{command} komutu olduğu gibi bırakıldı</target>
         <note>What Remove the passenger-ide Command came to where the person said no.</note>
       </trans-unit>
       <trans-unit id="CommandNotRemoved">
         <source>The {command} command was not removed: {why}</source>
-        <target state="new">The {command} command was not removed: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{command} komutu kaldırılmadı: {why}</target>
         <note>What Remove the passenger-ide Command came to where the link could not be removed: why, as the system words it.</note>
       </trans-unit>
       <trans-unit id="CommandRemoved">
         <source>{link} is removed</source>
-        <target state="new">{link} is removed</target>
+        <target state="translated" state-qualifier="leveraged-mt">{link} kaldırıldı</target>
         <note>What Remove the passenger-ide Command came to.</note>
       </trans-unit>
     </body>
