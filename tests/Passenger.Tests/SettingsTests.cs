@@ -1270,7 +1270,8 @@ public sealed class SettingsTests : IDisposable
 
     /// <summary>A shell path naming no program ("" alone) is refused where it is set: Settings says why under its box and
     /// greys OK and Apply, putting nothing in force. Met in settings.json, a new terminal tab says why no shell started
-    /// (where its start threw, unsaid), Settings shows why under the box, and a shell named there starts.</summary>
+    /// (where its start threw, unsaid), Settings shows why under the box, and a shell named there starts. A path to a
+    /// program not there is taken, and the tab of the shell it could not start stays, saying so, where it closed unsaid.</summary>
     private void A_shell_path_naming_no_program_is_refused_in_settings_and_a_terminal_tab_met_with_it_says_why()
     {
         string plain = OperatingSystem.IsWindows() ? "cmd.exe" : "/bin/sh";
@@ -1322,6 +1323,23 @@ public sealed class SettingsTests : IDisposable
             Assert.Equal(plain, again.Settings.TerminalShell);
             again.Perform(AppActions.NewTerminalSession);
             Ui.WaitFor(() => again.TerminalPanel.Active is { IsRunning: true }, () => $"{plain} to start in a new terminal tab");
+
+            // A path to a program not there is taken, as it may come later; the tab of the shell it could not start stays, saying so.
+            string missing = OperatingSystem.IsWindows() ? @"C:\no-such-folder\no-such-shell.exe" : "/no-such-folder/no-such-shell";
+            dialog = TerminalPage(again);
+            path = ShellPath(dialog);
+            Ui.Click(path);
+            path.SelectAll();
+            dialog.KeyTextInput(missing);
+            Ui.Settle();
+            dialog.Ok();
+            Ui.Settle();
+            again.Perform(AppActions.NewTerminalSession);
+            Ui.WaitFor(() => again.TerminalPanel.Active is { IsRunning: false } shell && TerminalTests.Screen(shell).Contains("Passenger could not start a shell", StringComparison.Ordinal),
+                () => $"the tab of {missing}, which is not there, to say no shell started; the tabs: {string.Join(", ", again.TerminalPanel.Tabs.Select(t => t.Name))}");
+            Ui.Settle();
+            Assert.True(again.TerminalPanel.Tabs.Count == 3 && again.TerminalPanel.ActiveTab is { HasEnded: true },
+                $"The tab of a shell that could not start did not stay, muted: {string.Join(", ", again.TerminalPanel.Tabs.Select(t => $"{t.Name} {t.HasEnded}"))}");
         }
         finally
         {

@@ -192,7 +192,17 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
         TerminalTab tab = new(session, name, title: opened == 1 ? ToolWindowWords.LocalShell : ToolWindowWords.LocalShellCounted(opened));
         tabs.Add(tab);
         Show(tab, focus);
-        session.Exited += (_, _) => Close(tab);
+        session.Exited += (_, code) =>
+        {
+            // A shell failing before anything reached it (a program not there, an option refused) ended as it started.
+            if (code != 0 && !session.TookInput && tabs.Contains(tab))
+            {
+                tab.HasEnded = true;
+                session.Screen.Feed($"{ToolWindowWords.ShellUnstarted(ExitCodes.Words(code)).Shown}\r\n");
+                return;
+            }
+            Close(tab);
+        };
         session.CommandEnded += (_, status) =>
         {
             if (status != 0)
@@ -206,6 +216,7 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
         }
         catch (Exception failed) when (failed is IOException or InvalidOperationException or ArgumentException or System.ComponentModel.Win32Exception)
         {
+            tab.HasEnded = true;
             session.Screen.Feed($"{ToolWindowWords.ShellUnstarted(RefusedException.Of(failed)).Shown}\r\n");
         }
         return session;

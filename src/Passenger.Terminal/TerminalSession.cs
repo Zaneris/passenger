@@ -87,7 +87,7 @@ public sealed partial class TerminalSession : IAsyncDisposable
     public TerminalSession(int columns = 80, int rows = 24)
     {
         Screen = new TerminalScreen(columns, rows);
-        Screen.Reply += Write;
+        Screen.Reply += text => Send(Encoding.UTF8.GetBytes(text));
         Screen.CommandEnded += command => CommandEnded?.Invoke(this, command.Status.GetValueOrDefault());
         take = TakeOutput;
     }
@@ -148,6 +148,10 @@ public sealed partial class TerminalSession : IAsyncDisposable
     public event EventHandler<int>? Exited;
 
     public bool IsRunning { get; private set; }
+
+    /// <summary>Whether anything was written to the program since it started (typed, pasted, run), the screen's answers to
+    /// its questions aside: a shell ending in failure before anything was ended as it started.</summary>
+    public bool TookInput { get; private set; }
 
     /// <summary>The shell's process id, once it runs.</summary>
     public int? ProcessId => pty?.Pid;
@@ -239,6 +243,12 @@ public sealed partial class TerminalSession : IAsyncDisposable
     /// <summary>Bytes for the shell, in order with everything written before. They go from another thread: a program
     /// that reads nothing (a paste during sleep 30) leaves that write waiting in the kernel, never the window.</summary>
     public void Write(byte[] bytes)
+    {
+        TookInput |= IsRunning && bytes.Length > 0;
+        Send(bytes);
+    }
+
+    private void Send(byte[] bytes)
     {
         if (pty is null || !IsRunning || bytes.Length == 0 || outgoing.IsAddingCompleted)
         {
