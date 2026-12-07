@@ -60,7 +60,7 @@ public sealed class DockingTests
         Flow.StepApart<DockingTests>("a place with every window off the stripe is on its stripes checklist through a restart until Restore Default Layout", t => t.A_place_with_every_window_off_the_stripe_is_on_its_stripes_checklist_through_a_restart_until_Restore_Default_Layout());
         Flow.StepApart<DockingTests>("Restore Default Layout puts every tool window back where it first was docked at its first size", t => t.Restore_Default_Layout_puts_every_tool_window_back_where_it_first_was_docked_at_its_first_size());
         Flow.StepApart<DockingTests>("a hidden tool windows view is built only as it is first shown and a console shows what was written before", t => t.A_hidden_tool_windows_view_is_built_only_as_it_is_first_shown_and_a_console_shows_what_was_written_before());
-        Flow.StepApart<DockingTests>("Find in the Run console finds in its output", t => t.Find_in_the_Run_console_finds_in_its_output());
+        Flow.StepApart<DockingTests>("Find in the Run console finds in its output and Replace greys there", t => t.Find_in_the_Run_console_finds_in_its_output_and_Replace_greys_there());
     }
 
     /// <summary>A stripe button is told from the others by its icon alone: no two tool windows wear one shape, whatever
@@ -792,8 +792,9 @@ public sealed class DockingTests
         return weak;
     }
 
-    /// <summary>Find's keys in the Run window's console find in its output, not in the file the editor shows.</summary>
-    private void Find_in_the_Run_console_finds_in_its_output()
+    /// <summary>Find's keys in the Run window's console find in its output, not in the file the editor shows, and Replace,
+    /// with nothing there to change, greys.</summary>
+    private void Find_in_the_Run_console_finds_in_its_output_and_Replace_greys_there()
     {
         string folder = TestFolders.Create("dock-find-");
         string one = TestFolders.Write(folder, "One.cs", "class One { }\n");
@@ -815,6 +816,13 @@ public sealed class DockingTests
             Assert.Equal("1/2", console.Find.CountText);
             Ui.Press(window, Ui.Shortcut(AppActions.FindNext));
             Assert.Equal("2/2", console.Find.CountText);
+
+            // #2806: Replace greys in the console, whose text its program writes, opening nothing.
+            Ui.Press(window, "ESCAPE");
+            Ui.WaitFor(() => !console.Find.IsVisible && console.Editor.IsFocused, "the console's Find to close, the keys back in its output");
+            Ui.AskRefused(window, AppActions.Replace, Refusals.OutputReadOnly, console.Editor, "Edit", "Find");
+            Assert.False(console.Find.IsVisible || window.EditorArea.FindBar.IsVisible, "Replace asked in the Run window's console opened a find bar");
+            Assert.Equal(Refusals.OutputReadOnly.Shown, window.Status);
         }
         finally
         {

@@ -2622,6 +2622,21 @@ public static class Ui
     public static string Shortcut(string action) => Passenger.App.AppActions.Keymap().ShortcutsFor(action)[0] is { IsDoubleTap: true } tap
         ? tap.Notation() : Passenger.App.AppActions.Keymap().ShortcutsFor(action)[0].First.Notation();
 
+    /// <summary>Asks an IDE action that greys where the keys are as a person and an agent ask it: its item in the menu bar
+    /// under <paramref name="menu"/>, greyed as it opens, its keys, and ide_action, each refused with <paramref name="why"/>
+    /// and the keys left in <paramref name="keys"/>.</summary>
+    public static void AskRefused(Passenger.App.MainWindow window, string action, Words why, Control keys, params string[] menu)
+    {
+        Assert.Equal(why.English, window.Actions.WhyNot(action, window.Actions.Context())?.English);
+        NativeMenu place = menu.Aggregate(window.MenuBar, Submenu);
+        NativeMenuItem item = place.Items.OfType<NativeMenuItem>().Single(i => Equals(i.CommandParameter, action));
+        Assert.False(item.IsEnabled, $"{item.Header} in {string.Join(" › ", menu)} is not greyed where it cannot run");
+        Press(window, Shortcut(action));
+        Assert.Equal(why.English, window.Actions.RunForAgent(action)?.English);
+        Settle();
+        Assert.True(keys.IsKeyboardFocusWithin, $"{item.Header} asked through its keys and by an agent took the keys away to {window.FocusManager?.GetFocusedElement()}");
+    }
+
     public static RawInputModifiers Raw(KeyModifiers modifiers)
     {
         RawInputModifiers raw = RawInputModifiers.None;

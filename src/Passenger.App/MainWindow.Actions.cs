@@ -141,6 +141,11 @@ public partial class MainWindow
     private Words? WhyFindGoesNowhere(ActionContext context) =>
         ConsoleFind(context) is not null || DiffWindowOf(context) is not null ? null : NeedsFindBar(context);
 
+    /// <summary>Why Replace greys: the keys are in a console or the Terminal, whose text only its program writes, or the
+    /// editors' find bar finds in nothing shown.</summary>
+    private Words? WhyNotReplace(ActionContext context) =>
+        ConsoleFind(context) is not null ? Refusals.OutputReadOnly : DiffWindowOf(context) is not null ? null : NeedsFindBar(context);
+
     /// <summary>Why the editors' find bar finds in nothing shown: no file is shown, nor a diff's tab, whose sides it finds in
     /// (<see cref="Editors.EditorArea.FindBar"/>).</summary>
     private static Words? NeedsFindBar(ActionContext context) => context.Shown?.Diff is not null ? null : Refusals.NeedsFile(context);
@@ -282,7 +287,7 @@ public partial class MainWindow
         }, c => c.ToolWindow?.Id is ToolWindowIds.Tests or ToolWindowIds.Problems or ToolWindowIds.StepLibrary or ToolWindowIds.Coverage or ToolWindowIds.Modules || c.ToolWindow?.Id == ToolWindowIds.Explorer && Explorer.Tree.Root is not null || ConsoleFind(c) is not null
             || DiffWindowOf(c) is not null ? null : NeedsFindBar(c), ("Edit/Find", 0, 0));
         Add(A.Replace, ActionTitles.Replace, ActionGroups.Ide, c => (DiffWindowOf(c) is { } window ? (Action<bool>)window.ShowFind : Editors.ShowFind)(true),
-            c => DiffWindowOf(c) is not null ? null : NeedsFindBar(c), ("Edit/Find", 0, 1));
+            WhyNotReplace, ("Edit/Find", 0, 1));
         Add(A.FindNext, ActionTitles.FindNext, ActionGroups.Ide, c => FindGoesOn(c).Next(), WhyFindGoesNowhere, ("Edit/Find", 0, 2));
         Add(A.FindPrevious, ActionTitles.FindPrevious, ActionGroups.Ide, c => FindGoesOn(c).Previous(), WhyFindGoesNowhere, ("Edit/Find", 0, 3));
         Add(A.FindWordAtCaret, ActionTitles.FindWordAtCaret, ActionGroups.Ide, _ => Editors.FindBar.FindAtCaret(forward: true), NeedsFindBar, ("Edit/Find", 0, 4));
