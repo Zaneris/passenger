@@ -215,7 +215,7 @@ public sealed class ProfilerTests : IClassFixture<ProfilerTests.Waits>, IDisposa
             calls.ScrollIntoView(view.Rows[0]);
             Ui.Settle();
             string[] shown = [.. view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text ?? string.Empty)];
-            Assert.True(shown.Any(t => t.StartsWith("[Ṁåîñ ţĥŕéåđ ([Ţĥŕéåđ ", StringComparison.Ordinal)) && shown.Any(t => t.Contains('%') && t.Contains("] ɱš", StringComparison.Ordinal))
+            Assert.True(shown.Any(t => t.StartsWith("[[Ṁåîñ Ţĥŕéåđ", StringComparison.Ordinal) && t.Contains("([Ţĥŕéåđ ", StringComparison.Ordinal)) && shown.Any(t => t.Contains('%') && t.Contains("] ɱš", StringComparison.Ordinal))
                 && !shown.Any(t => t.Contains("Main Thread", StringComparison.Ordinal) || t.EndsWith(" ms", StringComparison.Ordinal)),
                 $"The call tree did not say its main thread and its times in the person's language: {string.Join(" | ", shown.Where(t => t.Length > 0))}");
             Assert.StartsWith("Main Thread", snapshot.Threads[0].Name, StringComparison.Ordinal);

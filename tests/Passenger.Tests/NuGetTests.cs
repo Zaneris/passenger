@@ -1368,7 +1368,7 @@ public sealed class NuGetTests : IDisposable
         Ui.WaitFor(() => Said(nuget).Count == 1, () => $"{Id}'s chosen 1.0.0, which no project has, to be said vulnerable: [{string.Join(" | ", Said(nuget))}]");
         Assert.Equal([$"{Known} 1.0.0. {Details}"], Said(nuget));
         Assert.Equal("Fixed in 1.0.1", Fix(nuget, "Vulnerability"));
-        Assert.Contains(Line(nuget, "Lib")!.Children.OfType<Button>(), b => b.Content as string == "Install");
+        Assert.True(Action(nuget, "Lib", "Install") is not null, "Lib's line offers no Install of the package it lacks");
         Choose(nuget, "1.1.0");
         Assert.Empty(Said(nuget));
 
@@ -1393,7 +1393,7 @@ public sealed class NuGetTests : IDisposable
         Assert.Equal(["(Severity: Critical)", "(Severity: Low)"],
             chosen.GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text).Where(t => t?.StartsWith("(Severity", StringComparison.Ordinal) == true));
         Assert.Equal("No version without a known vulnerability is offered", Fix(nuget, "ChosenVulnerability"));
-        Assert.Contains(Line(nuget, "App")!.Children.OfType<Button>(), b => b.Content as string == "Install");
+        Assert.True(Action(nuget, "App", "Install") is not null, "App's line offers no Install of the package it lacks");
         Ui.Click(chosen.GetLogicalDescendants().OfType<Button>().First(), settle: false);
         Assert.True(window.Browsed.Contains(new Uri(Critical)), $"The chosen version's gravest advisory's link opened [{string.Join(", ", window.Browsed)}]");
 

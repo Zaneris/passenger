@@ -3418,7 +3418,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         // Toggle Snapshot Point in the lambda sets the lambda's own, as Toggle Breakpoint there does, the line's breakpoint kept.
         editor.GoTo(new TextPosition(2, body + 2));
         Ui.Run(window, AppActions.ToggleBreakpoint);
-        Ui.Run(window, AppActions.ToggleSnapshotPoint);
+        Assert.True(window.Perform(AppActions.ToggleSnapshotPoint), $"Toggle Snapshot Point did not run in the lambda: {Ui.Said(window)}");
+        Ui.Settle();
         string[] set = [.. window.Debugger.Breakpoints.In(Program).Select(b => $"{b.Location}{(b.Snapshot is null ? string.Empty : " snapshot")}")];
         Assert.True(set.SequenceEqual(["Program.cs:3", $"Program.cs:3:{body + 1} snapshot"]),
             $"Toggle Snapshot Point in the lambda left [{string.Join(", ", set)}], where it sets the lambda's own snapshot point beside the line's breakpoint");

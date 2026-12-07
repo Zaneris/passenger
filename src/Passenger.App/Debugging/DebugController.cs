@@ -3981,7 +3981,8 @@ public sealed partial class DebugController : IDisposable
                 {
                     try
                     {
-                        pinsRead[pin] = ((await paused!.EvaluateAsync(pin.Expression, at.Id, EvaluateContexts.Watch)).Result, false);
+                        EvaluateResponse read = await paused!.EvaluateAsync(pin.Expression, at.Id, EvaluateContexts.Watch);
+                        pinsRead[pin] = (read.Result, read.PresentationHint?.Has(DapAttributes.FailedEvaluation) == true);
                     }
                     catch (DapException error)
                     {
