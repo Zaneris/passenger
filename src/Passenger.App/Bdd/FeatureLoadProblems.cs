@@ -41,9 +41,9 @@ internal static partial class FeatureLoadProblems
         {
             return said;
         }
-        // Every line the generator refused said as one, its words those it is listed by.
+        // Every line the generator refused said as one, at the mark's place, its words those it is listed by.
         string whole = string.Create(CultureInfo.InvariantCulture, $"{file}({none.Line + 1},{none.Column + 1}): {config.NoFeatureWhy(reading)}");
-        return problem with { Message = whole, Told = whole };
+        return problem with { Message = whole, Told = whole, Line = none.Line + 1, Column = none.Column + 1 };
     }
 
     [GeneratedRegex(@"^(?<file>[^\r\n]+?\.feature)(?<place>\(\d+(?:,\d+)?\))?: (?<message>[\s\S]*)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]

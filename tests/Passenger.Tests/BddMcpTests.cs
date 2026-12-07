@@ -109,8 +109,11 @@ public sealed class BddMcpTests(RestoredFolders folders) : McpRig, IClassFixture
             && said.Contains(why, StringComparison.Ordinal),
             $"diagnostics of the German feature is to say its steps are matched to no definitions as its project's load failed, and why: {unmatched}");
 
+        // #2812: each line the generator refused is the one error, listed once where its words place it.
         JsonElement toolset = Assert.Single((await Call(client, McpTools.Diagnostics, new())).GetProperty("toolset").EnumerateArray());
         Assert.Equal($"{Path.Combine("Features", "Calculator.feature")}(2,1): {why}", toolset.GetProperty("message").GetString());
+        Assert.True((toolset.GetProperty("path").GetString(), toolset.GetProperty("line").GetInt32(), toolset.GetProperty("column").GetInt32()) == (Feature, 2, 1),
+            $"The toolset's error of the feature read in German is to go to where its words place it: {toolset}");
     }
 
     private async Task An_agents_run_of_a_scenario_answers_its_failing_step_with_its_definition_and_arguments_and_runs_green_once_the_definition_is_fixed()
