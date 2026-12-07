@@ -56,6 +56,12 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(unread.IsError == true && Text(unread).StartsWith("No file is at Nowhere.cs", StringComparison.Ordinal)
             && unbuilt.IsError == true && Text(unbuilt).StartsWith("No project Nowhere", StringComparison.Ordinal),
             $"Two tools' refusals read otherwise than in Passenger's words alone: outline's \"{Text(unread)}\", build's \"{Text(unbuilt)}\"");
+        // An argument's refusal too, whether the tool's work began or not: never .NET's name of the parameter after the words, nor the SDK's words alone.
+        CallToolResult unacted = await Result(client, McpTools.IdeAction, new() { ["action"] = "nowhere.action" });
+        CallToolResult unfiled = await Result(client, McpTools.Diagnostics, new() { ["from"] = 3 });
+        Assert.True(unacted.IsError == true && Text(unacted).StartsWith("No action is called nowhere.action: ", StringComparison.Ordinal) && Text(unacted).EndsWith(" holds it", StringComparison.Ordinal)
+            && unfiled.IsError == true && Text(unfiled).StartsWith("from reads on a file's findings: ", StringComparison.Ordinal) && Text(unfiled).EndsWith(" a path within", StringComparison.Ordinal),
+            $"Two tools' refusals of an argument read otherwise than in Passenger's words alone: ide_action's \"{Text(unacted)}\", diagnostics' \"{Text(unfiled)}\"");
 
         // The symbol named as asked comes first, so a limit of one finds it rather than one with the name inside its own.
         JsonElement symbol = Assert.Single((await Call(client, McpTools.FindSymbol, new() { ["query"] = "Twice", ["limit"] = 1 })).EnumerateArray());

@@ -588,12 +588,12 @@ internal sealed class ConnectedTool(McpServerTool tool, MainWindow? window, Agen
             told.Ended(cancellationToken.IsCancellationRequested ? "given up by the agent" : "ended as the agent went");
             throw;
         }
-        catch (McpException refused) when (refused is not McpProtocolException)
+        catch (Exception refused) when (refused is McpException and not McpProtocolException or ArgumentException)
         {
-            // Every tool's refusal in Passenger's words alone, where the SDK would begin them with its own; the log has it whole.
+            // Every tool's refusal in Passenger's words alone, where the SDK would wrap them, or hide an argument's; the log has it whole.
             told.Ended("answered an error");
             IdeErrors.Write($"An agent's {shown.Name} failed: {refused}");
-            return Refused(refused.Message);
+            return Refused(PassengerTools.RefusalWords(refused));
         }
         catch (Exception error)
         {

@@ -3654,7 +3654,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             or HttpRequestException or DapException or LanguageServerFailed or LiveTree.LiveAppException or global::Passenger.App.Containers.ContainerCommandException
             or global::Passenger.App.Containers.ContainerToolsException)
         {
-            throw new ModelContextProtocol.McpException(error is DapException dap ? $"The debugger refused: {dap.Reason}" : error.Message, error);
+            throw new ModelContextProtocol.McpException(error is DapException dap ? $"The debugger refused: {dap.Reason}" : RefusalWords(error), error);
         }
         catch (OperationCanceledException error) when (!cancel.IsCancellationRequested)
         {
@@ -3671,6 +3671,14 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     /// <summary>How an answer begins when a tool met a fault of the IDE's own, never one of the refusals an agent can act on.</summary>
     public const string Faulted = "Passenger failed: ";
+
+    /// <summary>A tool's refusal in Passenger's words alone: an argument's without the parameter .NET names after them,
+    /// which the words name already.</summary>
+    public static string RefusalWords(Exception refused) =>
+        refused is ArgumentException { ParamName: { Length: > 0 } named } argument && new ArgumentException(string.Empty, named).Message is { } after
+        && argument.Message.EndsWith(after, StringComparison.Ordinal)
+            ? argument.Message[..^after.Length]
+            : refused.Message;
 
     /// <summary>Sets the paused program going as the window's keys do, its tab chosen and the edits made while it was paused
     /// applied first.</summary>
