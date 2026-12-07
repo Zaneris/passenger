@@ -66,13 +66,7 @@ public sealed class WorktreesPopup : SearchPopup<WorktreeRow>, IOwnKeys
         RowIcon mark = new() { DataKey = IconKeys.Explorer, Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center };
         TextBlock beside = ListRow.DetailText();
         TextBlock named = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        DockPanel row = new() { Height = ListRow.Height, Margin = ListRow.Inset };
-        DockPanel.SetDock(here, Dock.Left);
-        DockPanel.SetDock(mark, Dock.Left);
-        row.Children.Add(here);
-        row.Children.Add(mark);
-        row.Children.Add(beside);
-        row.Children.Add(named);
+        ShrinkingRow row = new() { Height = ListRow.Height, Margin = ListRow.Inset, Children = { here, mark, named, beside } };
         return row.Showing<WorktreeRow>(worktree =>
         {
             here.DataKey = worktree.Here ? IconKeys.Check : null;

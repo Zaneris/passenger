@@ -2751,6 +2751,7 @@ public sealed partial class VcsTests : IDisposable
         Git("add", "-A");
         Git("commit", "-q", "-m", "Solution");
         string worktrees = TestFolders.Create("git-worktree-");
+        string twins = TestFolders.Create("git-twin-");
         try
         {
             string tree = PathNames.Canonical(Path.Combine(worktrees, "feature"));
@@ -2768,9 +2769,9 @@ public sealed partial class VcsTests : IDisposable
                 Ui.WaitFor(() => window.Popup is WorktreesPopup, () => $"Open Worktree's list: the status bar says \"{window.Status}\"");
                 WorktreesPopup listed = (WorktreesPopup)window.Popup!;
                 Assert.Equal([$"main {Path.GetFileName(PathNames.Canonical(folder))} here", "feature feature"], listed.Rows.Select(r => $"{r.Label} {r.Detail}{(r.Here ? " here" : "")}"));
-                Assert.Equal(["main, this window"], Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(listed).OfType<DockPanel>()
+                Assert.Equal(["main, this window"], Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(listed).OfType<ShrinkingRow>()
                     .Select(Avalonia.Automation.AutomationProperties.GetName).Where(name => name is not null));
-                Assert.Equal([IconKeys.Check, null], Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(listed).OfType<DockPanel>()
+                Assert.Equal([IconKeys.Check, null], Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(listed).OfType<ShrinkingRow>()
                     .Where(row => row.Children is [RowIcon, RowIcon, ..]).Select(row => ((RowIcon)row.Children[0]).DataKey));
                 Assert.True(listed.Selected is { Here: false, Label.Shown: "feature" }, $"The list opens with {listed.Selected?.Label.Shown} chosen, so Enter would not open the next worktree");
                 return listed;
@@ -2836,11 +2837,24 @@ public sealed partial class VcsTests : IDisposable
             Ui.WaitFor(() => window.WorkspaceModel is { } open && PathNames.Same(open.OpenedAs, expected),
                 () => $"this window on {expected}, as Open project in says: it has {window.WorkspaceModel?.OpenedAs ?? window.Folder ?? "nothing"} open");
             Assert.Same(window, Assert.Single(PassengerApp.Windows));
+
+            // Another worktree whose folder has this one's name is told apart by its folder's path, in the list and the panel.
+            Git("worktree", "add", "-q", "-b", "twin", Path.Combine(twins, "feature"));
+            string[] apart = [.. ((string[])[$"feature ({Path.GetFileName(worktrees)})", $"feature ({Path.GetFileName(twins)})"]).Order(StringComparer.Ordinal)];
+            Assert.True(window.Perform(AppActions.Worktrees), window.Status);
+            Ui.WaitFor(() => window.Popup is WorktreesPopup, () => $"Open Worktree's list: the status bar says \"{window.Status}\"");
+            Assert.Equal(apart, ((WorktreesPopup)window.Popup!).Rows.Where(r => r.Label.Shown is "feature" or "twin").Select(r => r.Detail.Shown).Order(StringComparer.Ordinal));
+            Ui.Press(window, "ESCAPE");
+            window.Perform(AppActions.ShowGit);
+            BranchesPanel twinned = window.GitBranches;
+            Ui.Landed(() => twinned.Rows.Count(r => r.Worktree is { IsMain: false }) == 2, "the second worktree named feature in the branches panel");
+            Assert.Equal(apart, twinned.Rows.Where(r => r.Worktree is { IsMain: false }).Select(r => r.Said.Shown).Order(StringComparer.Ordinal));
             window.Close();
         }
         finally
         {
             TestFolders.Delete(worktrees);
+            TestFolders.Delete(twins);
         }
     }
 

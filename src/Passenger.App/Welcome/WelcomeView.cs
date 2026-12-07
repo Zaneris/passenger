@@ -275,18 +275,17 @@ public sealed class WelcomeView : UserControl
         Border badge = Tags.Initials(out TextBlock letters);
         TextBlock name = new() { Classes = { StyleClasses.WelcomeRowName }, TextTrimming = TextTrimming.CharacterEllipsis };
         TextBlock where = new() { Classes = { StyleClasses.Muted, StyleClasses.WelcomeRowPath }, TextTrimming = TextTrimming.PathSegmentEllipsis };
-        DockPanel line = new() { Classes = { StyleClasses.WelcomeRow } };
-        DockPanel.SetDock(badge, Dock.Left);
-        line.Children.Add(badge);
+        // Its kind and Missing stay whole at its end, as tags do, its name and where it is giving way.
+        Border kind = Tags.Of(null, TokenKeys.Text, TokenKeys.Hover);
+        kind.Margin = new Thickness(Gaps.Wide, 0, Gaps.Tight, 0);
         TextBlock gone = ListRow.DetailText();
         ShownWords.Set(gone, TextBlock.TextProperty, WelcomeWords.Missing);
         gone.Bind(TextBlock.ForegroundProperty, gone.GetResourceObservable(TokenKeys.Warning));
-        line.Children.Add(gone);
-        Border kind = Tags.Of(null, TokenKeys.Text, TokenKeys.Hover);
-        kind.Margin = new Thickness(Gaps.Wide, 0, Gaps.Tight, 0);
-        DockPanel.SetDock(kind, Dock.Right);
-        line.Children.Add(kind);
-        line.Children.Add(new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = Gaps.Hair, Children = { name, where } });
+        ShrinkingRow.SetAtEnd(kind, true);
+        ShrinkingRow.SetKeepsWidth(kind, true);
+        ShrinkingRow.SetKeepsWidth(gone, true);
+        StackPanel named = new() { VerticalAlignment = VerticalAlignment.Center, Spacing = Gaps.Hair, Children = { name, where } };
+        ShrinkingRow line = new() { Classes = { StyleClasses.WelcomeRow }, Children = { badge, named, kind, gone } };
         return line.Showing<RecentRow>(row =>
         {
             letters.Text = MainWindow.Initials(row.Name);

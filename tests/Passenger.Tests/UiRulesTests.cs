@@ -931,7 +931,71 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     public void Every_popup_made_apart_takes_its_room_and_width_from_PopupFrame_and_a_width_of_the_scale() => Cases.All(
         ("Every popup made apart from the searches takes a width of the scale and the frames room", Every_popup_made_apart_from_the_searches_takes_a_width_of_the_scale_and_the_frames_room),
         ("Every popups frame takes its room and width from PopupFrame", Every_popups_frame_takes_its_room_and_width_from_PopupFrame),
-        ("Every card that gives way in height scrolls through PopupFrame", Every_card_that_gives_way_in_height_scrolls_through_PopupFrame));
+        ("Every card that gives way in height scrolls through PopupFrame", Every_card_that_gives_way_in_height_scrolls_through_PopupFrame),
+        ("Every list rows detail gives way before its name", Every_list_rows_detail_gives_way_before_its_name));
+
+    /// <summary>A list row's name stays whole while its row has room for it, its detail standing at the row's end and giving
+    /// way first (#2802): Open Worktree…'s branch beside its folder, a choice popup's words beside what it says, and Go to
+    /// File's file beside its folder, cut among its middle folders, each in its popup at the narrowest window.</summary>
+    private static void Every_list_rows_detail_gives_way_before_its_name()
+    {
+        string folder = TestFolders.Create("detail-gives-way-");
+        string file = "CheckoutRedesignOrderSummaryViewModelTests.cs";
+        string deep = string.Join('/', "src", "Greenhouse.Orders.Checkout", "Redesign", "Presentation", "ViewModels", "OrderSummary");
+        TestFolders.Write(folder, Path.Combine(deep, file), "class Tests;\n");
+        TestFolders.Write(folder, "Notes.txt", "notes\n");
+        MainWindow window = Ui.OpenFolder(folder, width: MainWindow.SmallestWidth, height: 768, languageServer: false, autosaves: false);
+        try
+        {
+            string branch = "feature/checkout-redesign-order-summary";
+            string worktree = "greenhouse-orders-checkout-redesign-worktree-folder";
+            Shown("Open Worktree…", new Passenger.App.Vcs.WorktreesPopup(Passenger.Core.Words.Verbatim("Open Worktree"),
+            [
+                new(Passenger.Core.Words.Verbatim("main"), Passenger.Core.Words.Verbatim("greenhouse"), new Passenger.Vcs.WorktreeInfo(folder, null, "refs/heads/main", IsMain: true), Here: true),
+                new(Passenger.Core.Words.Verbatim(branch), Passenger.Core.Words.Verbatim(worktree), new Passenger.Vcs.WorktreeInfo(Path.Combine(folder, worktree), null, $"refs/heads/{branch}", IsMain: false), Here: false),
+            ]), branch, worktree);
+            string choice = "Check out feature/checkout-redesign as a new branch";
+            string beside = "tracking origin/feature/checkout-redesign-order-summary";
+            Shown("A choice popup", new Passenger.App.Vcs.ChoicePopup(Passenger.Core.Words.Verbatim("Check Out"), Passenger.Core.Words.Verbatim("A branch"),
+                [new Passenger.App.Vcs.Choice(Passenger.Core.Words.Verbatim(choice), Passenger.Core.Words.Verbatim(beside), 1)], Passenger.Core.Words.Verbatim("No branch")), choice, beside);
+
+            // Go to File lists the file opened before the one shown.
+            window.OpenFile(Path.Combine(folder, deep, file));
+            window.OpenFile(Path.Combine(folder, "Notes.txt"));
+            Ui.Settle();
+            window.Perform(AppActions.GoToFile);
+            Ui.WaitFor(() => window.IsPopupOpen, "Go to File");
+            Holds("Go to File", window.Popup!, file, deep.Replace('/', Path.DirectorySeparatorChar));
+            Ui.Press(window, "ESCAPE");
+        }
+        finally
+        {
+            window.Close();
+            TestFolders.Delete(folder);
+        }
+
+        void Shown(string what, Control popup, string name, string detail)
+        {
+            window.Popups.Show(popup);
+            Ui.Settle();
+            Holds(what, popup, name, detail);
+            window.Popups.Close();
+            Ui.Settle();
+        }
+
+        static void Holds(string what, Control popup, string name, string detail)
+        {
+            TextBlock[] words = [.. popup.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible)];
+            TextBlock named = words.FirstOrDefault(t => t.Text == name) ?? throw new Xunit.Sdk.XunitException($"{what} shows no row named {name}");
+            TextBlock said = words.FirstOrDefault(t => t.Text == detail) ?? throw new Xunit.Sdk.XunitException($"{what} shows {name} with no detail {detail}");
+            Assert.True(!TrimmedTip.IsCutShort(named) && TrimmedTip.IsCutShort(said),
+                $"In {what} at the narrowest window, the row's name {(TrimmedTip.IsCutShort(named) ? "is cut" : "is whole")} and its detail {(TrimmedTip.IsCutShort(said) ? "cut" : "whole")}, "
+                + "where the name a person picks by stays whole and its detail gives way first");
+            Visual row = said.GetVisualParent()!;
+            double end = said.Bounds.Right + said.Margin.Right;
+            Assert.True(Math.Abs(row.Bounds.Width - end) < 1, $"In {what}, the row's detail ends at {end:0.#} of its row's {row.Bounds.Width:0.#}, where it stands at the row's end");
+        }
+    }
 
     /// <summary>The popups made apart from the searches hold to the popups' rules as the searches do (HoldsToPopupRules):
     /// Rename's box, a list of fixes, a change's lines, the colour picker, and Godot's resource picker, items form and keep
@@ -5479,6 +5543,47 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         }
         Assert.True(untrimmed.Count == 0, $"{untrimmed.Count} horizontal StackPanels hold words set to trim, which a StackPanel lays at their whole width, so they never "
             + $"end in an ellipsis and run on past their room: lay each out in a ShrinkingRow, what must stay whole kept so (KeepsWidth):\n{string.Join("\n", untrimmed)}");
+
+        // A row's detail (ListRow.DetailText) laid anywhere but last in its ShrinkingRow, as a DockPanel measures it before the name (#2802).
+        SortedSet<string> before = new(StringComparer.Ordinal);
+        int details = 0;
+        foreach ((string path, Microsoft.CodeAnalysis.SyntaxNode root) in files)
+        {
+            foreach (Syntax.TypeDeclarationSyntax type in root.DescendantNodes().OfType<Syntax.TypeDeclarationSyntax>().Where(t => t.Parent is not Syntax.TypeDeclarationSyntax))
+            {
+                HashSet<string> named = [.. type.DescendantNodes().OfType<Syntax.VariableDeclaratorSyntax>().Where(v => IsDetail(v.Initializer?.Value)).Select(v => v.Identifier.ValueText)
+                    .Concat(type.DescendantNodes().OfType<Syntax.AssignmentExpressionSyntax>().Where(a => a.Left is Syntax.IdentifierNameSyntax && IsDetail(a.Right))
+                        .Select(a => ((Syntax.IdentifierNameSyntax)a.Left).Identifier.ValueText))];
+                details += named.Count;
+                bool Detail(Syntax.ExpressionSyntax part) => IsDetail(part) || part is Syntax.IdentifierNameSyntax name && named.Contains(name.Identifier.ValueText);
+                foreach (Syntax.BaseObjectCreationExpressionSyntax made in type.DescendantNodes().OfType<Syntax.BaseObjectCreationExpressionSyntax>())
+                {
+                    if (made.Initializer?.Expressions.OfType<Syntax.AssignmentExpressionSyntax>().FirstOrDefault(a => a.Left is Syntax.IdentifierNameSyntax { Identifier.ValueText: "Children" })?.Right
+                        is Syntax.InitializerExpressionSyntax parts && parts.Expressions.Any(Detail)
+                        && (MadeType(made) != nameof(ShrinkingRow) || !parts.Expressions.SkipWhile(p => !Detail(p)).All(Detail)))
+                    {
+                        before.Add(Place(path, made));
+                    }
+                }
+                foreach (Syntax.InvocationExpressionSyntax call in type.DescendantNodes().OfType<Syntax.InvocationExpressionSyntax>())
+                {
+                    if (call.Expression is Syntax.MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Add" or "Insert" } added
+                        && added.Expression is Syntax.IdentifierNameSyntax { Identifier.ValueText: "Children" } or Syntax.MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Children" }
+                        && call.ArgumentList.Arguments.Any(a => Detail(a.Expression)))
+                    {
+                        before.Add(Place(path, call));
+                    }
+                }
+            }
+        }
+        Assert.True(details > 12, $"Only {details} rows' details were found: the search no longer reads them");
+        Assert.True(before.Count == 0, $"{before.Count} rows' details (ListRow.DetailText) are laid other than last in a ShrinkingRow, so the row cuts its name before "
+            + $"its detail: lay each last in its row's ShrinkingRow, which gives it way first:\n{string.Join("\n", before)}");
+
+        static bool IsDetail(Syntax.ExpressionSyntax? made) => made is Syntax.InvocationExpressionSyntax
+        {
+            Expression: Syntax.MemberAccessExpressionSyntax { Expression: Syntax.IdentifierNameSyntax { Identifier.ValueText: nameof(ListRow) }, Name.Identifier.ValueText: nameof(ListRow.DetailText) },
+        };
 
         static bool Sets(Syntax.BaseObjectCreationExpressionSyntax made, string property, Func<Syntax.ExpressionSyntax, bool> value) =>
             made.Initializer?.Expressions.OfType<Syntax.AssignmentExpressionSyntax>().Any(a => a.Left is Syntax.IdentifierNameSyntax named && named.Identifier.ValueText == property && value(a.Right)) == true;

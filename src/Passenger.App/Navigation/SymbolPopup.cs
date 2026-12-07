@@ -160,8 +160,7 @@ public sealed class SymbolPopup : SearchPopup<SymbolRow>
         RowIcon icon = new() { Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center };
         Border badge = Tags.Kind(out TextBlock letter);
         badge.Margin = new Thickness(0, 0, Gaps.Small, 0);
-        TextBlock where = ListRow.DetailText();
-        where.MaxWidth = 260;
+        TextBlock where = ListRow.DetailText(path: true);
         TextBlock name = new() { [DockPanel.DockProperty] = Dock.Left, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         // A member's type follows its name close, as "Sum(int): decimal"; a container stands apart.
         TextBlock detail = new()
@@ -174,7 +173,7 @@ public sealed class SymbolPopup : SearchPopup<SymbolRow>
         };
         // The detail is cut short where the row is narrower than its words, never drawn under where it is.
         DockPanel named = new() { ClipToBounds = true, Children = { name, detail } };
-        DockPanel row = new() { Height = ListRow.Height, Children = { where, icon, badge, named } };
+        ShrinkingRow row = new() { Height = ListRow.Height, Children = { icon, badge, named, where } };
         return row.Showing<SymbolRow>(symbol =>
         {
             bool file = symbol.Kind == SymbolRow.FileKind;

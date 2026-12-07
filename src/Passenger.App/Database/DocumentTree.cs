@@ -140,9 +140,7 @@ public sealed class DocumentTree : DockPanel
         TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center };
         TextBlock value = ListRow.BesideText();
         TextBlock kind = ListRow.DetailText();
-        DockPanel line = new() { Height = ListRow.Height, Children = { glyphs, kind, name, value } };
-        SetDock(glyphs, Avalonia.Controls.Dock.Left);
-        SetDock(name, Avalonia.Controls.Dock.Left);
+        ShrinkingRow line = new() { Height = ListRow.Height, Children = { glyphs, name, value, kind } };
         glyphs.ChevronPressed += (_, e) =>
         {
             if (line.DataContext is DocumentRow row)

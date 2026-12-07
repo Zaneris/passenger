@@ -57,9 +57,7 @@ public sealed class ChoicePopup : SearchPopup<Choice>
         TextBlock beside = ListRow.DetailText();
         TextBlock named = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         // Transparent so the pointer anywhere along the row meets its tip.
-        DockPanel row = new() { Height = ListRow.Height, Margin = ListRow.Inset, Background = Brushes.Transparent };
-        row.Children.Add(beside);
-        row.Children.Add(named);
+        ShrinkingRow row = new() { Height = ListRow.Height, Margin = ListRow.Inset, Background = Brushes.Transparent, Children = { named, beside } };
         return row.Showing<T>(choice =>
         {
             Words? why = refused?.Invoke(choice);

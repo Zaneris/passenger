@@ -73,14 +73,10 @@ public sealed class UsagesPopup : SearchPopup<Usage>
         RowIcon icon = new() { Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center };
         TextBlock place = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Wide, 0) };
         TextBlock code = new() { Classes = { StyleClasses.Code }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        // What the usage does stays whole, as a tag does, its code giving way.
         TextBlock kind = ListRow.DetailText();
-        DockPanel row = new() { Height = ListRow.Height, Margin = ListRow.Inset };
-        DockPanel.SetDock(icon, Dock.Left);
-        DockPanel.SetDock(place, Dock.Left);
-        row.Children.Add(icon);
-        row.Children.Add(place);
-        row.Children.Add(kind);
-        row.Children.Add(code);
+        ShrinkingRow.SetKeepsWidth(kind, true);
+        ShrinkingRow row = new() { Height = ListRow.Height, Margin = ListRow.Inset, Children = { icon, place, code, kind } };
         return row.Showing<Usage>(usage =>
         {
             icon.DataKey = Explorer.FileIcons.FileKey(usage.Path);

@@ -352,7 +352,7 @@ public sealed class SqlConsoleView : DockPanel
     {
         TextBlock statement = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         TextBlock outcome = ListRow.DetailText();
-        DockPanel line = new() { Height = ListRow.Height, Margin = new Thickness(Gaps.Normal, 0), Children = { outcome, statement } };
+        ShrinkingRow line = new() { Height = ListRow.Height, Margin = new Thickness(Gaps.Normal, 0), Children = { statement, outcome } };
         return line.Showing<SqlRan>(row =>
         {
             statement.Text = SqlConsole.Line(row.Statement);

@@ -1924,7 +1924,7 @@ public sealed class NewProjectDialog : IdeWindow
     /// Windows; or under Recent a template's own name, marked so for itself.</summary>
     private static Control Item()
     {
-        (DockPanel named, TextBlock name, TextBlock mark) = TemplateList.Named();
+        (ShrinkingRow named, TextBlock name, TextBlock mark) = TemplateList.Named();
         Border item = TemplateList.Row(named);
         TextBlock heading = ListRow.Heading();
         Panel shown = new() { Children = { heading, item } };
@@ -1956,7 +1956,7 @@ public sealed class NewProjectDialog : IdeWindow
     /// or "Windows only" for one whose app runs only on Windows.</summary>
     private static Control TypeItem()
     {
-        (DockPanel named, TextBlock name, TextBlock mark) = TemplateList.Named();
+        (ShrinkingRow named, TextBlock name, TextBlock mark) = TemplateList.Named();
         return named.Showing<ProjectTemplate>(type =>
         {
             name.Text = type.TypeName;
@@ -1968,9 +1968,10 @@ public sealed class NewProjectDialog : IdeWindow
 
     private static Words WindowsOnly => TemplateWords.WindowsOnly;
 
-    /// <summary>A row's mark after its name, shown only with words.</summary>
+    /// <summary>A row's mark after its name, shown only with words, and whole, as a tag is.</summary>
     private static void Mark(TextBlock mark, Words? words)
     {
+        ShrinkingRow.SetKeepsWidth(mark, true);
         ShownWords.Set(mark, TextBlock.TextProperty, words);
         mark.IsVisible = words is not null;
     }

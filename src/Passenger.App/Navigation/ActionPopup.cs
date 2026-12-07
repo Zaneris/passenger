@@ -48,11 +48,11 @@ public sealed class ActionPopup : SearchPopup<IdeAction>
         TextBlock title = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         TextBlock group = new() { Classes = { StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Wide, 0, 0, 0) };
         group.Classes.Add(StyleClasses.Muted);
+        // Its keys stay whole, a shortcut cut short naming none.
         TextBlock keys = ListRow.DetailText();
+        ShrinkingRow.SetKeepsWidth(keys, true);
         // Transparent so the pointer anywhere along the row meets its tip.
-        DockPanel row = new() { Height = ListRow.Height, Margin = ListRow.Inset, Background = Brushes.Transparent };
-        row.Children.Add(keys);
-        row.Children.Add(new ShrinkingRow { Children = { title, group } });
+        ShrinkingRow row = new() { Height = ListRow.Height, Margin = ListRow.Inset, Background = Brushes.Transparent, Children = { title, group, keys } };
         return row.Showing<IdeAction>(action =>
         {
             ShownWords.Set(title, TextBlock.TextProperty, action.Title);

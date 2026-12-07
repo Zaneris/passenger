@@ -400,7 +400,7 @@ public sealed class NewItemDialog : IdeWindow
     /// (dotnet new's short name, or Passenger for its own).</summary>
     private static Control Item()
     {
-        (DockPanel both, TextBlock name, TextBlock from) = TemplateList.Named();
+        (ShrinkingRow both, TextBlock name, TextBlock from) = TemplateList.Named();
         Border item = TemplateList.Row(both);
         return item.Showing<ProjectTemplate>(row =>
         {

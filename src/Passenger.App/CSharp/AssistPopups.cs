@@ -741,7 +741,7 @@ internal sealed class CompletionPopup : Border, IHeardPopup
 
 /// <summary>A completion row's controls, made once with a container of the list and kept: the slot it is handed (its data
 /// context) is shown while the row is, its words and badge changed in place as the slot shows another row.</summary>
-internal sealed class CompletionRowView : DockPanel
+internal sealed class CompletionRowView : Decorator
 {
     private readonly CompletionPopup popup;
     private readonly Border badge;
@@ -755,10 +755,8 @@ internal sealed class CompletionRowView : DockPanel
         Height = ListRow.Height;
         badge = Tags.Kind(out letter);
         badge.Margin = new Thickness(0, 0, Gaps.Normal, 0);
-        // The name first, the detail at the row's end in what it leaves: a list narrowed to its room cuts the detail first.
         label = new TextBlock
         {
-            [DockPanel.DockProperty] = Dock.Left,
             FontFeatures = Fonts.NoLigatures,
             Classes = { StyleClasses.Code },
             TextTrimming = TextTrimming.CharacterEllipsis,
@@ -767,10 +765,7 @@ internal sealed class CompletionRowView : DockPanel
         detail = ListRow.DetailText();
         detail.Foreground = InfoCard.Brush(TokenKeys.TextMuted);
         detail.MaxWidth = 200;
-        detail.HorizontalAlignment = HorizontalAlignment.Right;
-        Children.Add(badge);
-        Children.Add(label);
-        Children.Add(detail);
+        Child = new ShrinkingRow { Children = { badge, label, detail } };
         AutomationProperties.SetLabeledBy(this, label);
         this.Showing<CompletionSlot>(slot =>
         {
@@ -869,11 +864,11 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
     /// font for code.</summary>
     private static Control ChoiceRow(bool numbered)
     {
-        TextBlock digit = new() { Classes = { StyleClasses.Code }, Width = 10, IsVisible = numbered, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Normal, 0), [DockPanel.DockProperty] = Dock.Left };
+        TextBlock digit = new() { Classes = { StyleClasses.Code }, Width = 10, IsVisible = numbered, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Normal, 0) };
         TextBlock text = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         TextBlock detail = ListRow.DetailText();
         detail.MaxWidth = 460;
-        DockPanel row = new() { Height = ListRow.Height, Children = { digit, detail, text } };
+        ShrinkingRow row = new() { Height = ListRow.Height, Children = { digit, text, detail } };
         AutomationProperties.SetLabeledBy(row, text);
         return row.Showing<Choice>(choice =>
         {

@@ -379,6 +379,13 @@ public sealed class BranchesPanel : DockPanel
         _ => WhyNotRemoveWorktree?.Invoke(worktree),
     };
 
+    /// <summary>A working tree's folder as its row here and Open Worktree… name it: its name, told apart from another of the
+    /// repository's working trees whose folder has its name by the end of its path, "shop (orders)" (<see cref="Workspace.NamesApart"/>).</summary>
+    public static Words Named(WorktreeInfo worktree, IEnumerable<WorktreeInfo> all) =>
+        Workspace.NamesApart.Of(System.IO.Path.TrimEndingDirectorySeparator(worktree.Folder), all.Select(w => System.IO.Path.TrimEndingDirectorySeparator(w.Folder)), projectOf: null) is { } apart
+            ? Editors.EditorWords.FileToldApart(Words.Verbatim(worktree.Name), Words.Verbatim(apart))
+            : Words.Verbatim(worktree.Name);
+
     /// <summary>What a working tree has checked out, as its row here and Open Worktree… say it: its branch, else the commit
     /// it stands at, else that it has none yet.</summary>
     public static Words CheckedOut(WorktreeInfo worktree) => worktree.BranchName is { } name ? Words.Verbatim(name)
@@ -539,7 +546,7 @@ public sealed class BranchesPanel : DockPanel
         BranchNode worktrees = Group(BranchNodeKind.Group, "Worktrees", "worktrees", 0, Worktrees.Count > 1, ToolWindowWords.WorktreesGroup);
         worktrees.Children.AddRange(Worktrees
             .Where(w => text.Length == 0 || w.Name.Contains(text, StringComparison.OrdinalIgnoreCase) || w.BranchName?.Contains(text, StringComparison.OrdinalIgnoreCase) == true)
-            .Select(w => new BranchNode(BranchNodeKind.Worktree, w.Name, $"worktree/{w.Folder}", 1, worktree: w)));
+            .Select(w => new BranchNode(BranchNodeKind.Worktree, w.Name, $"worktree/{w.Folder}", 1, worktree: w, said: Named(w, Worktrees))));
         foreach (BranchNode group in (BranchNode[])[local, remote, tags, worktrees])
         {
             if (group.Children.Count > 0 || (text.Length == 0 && (group == local || group == remote || group == worktrees)))
@@ -733,7 +740,10 @@ public sealed class BranchesPanel : DockPanel
         }
         if (node.Branch is { Kind: RefKind.Local } branch)
         {
-            Words? elsewhere = branch.CheckedOutElsewhere is { } at ? ToolWindowWords.InWorktree(Words.Verbatim(System.IO.Path.GetFileName(System.IO.Path.TrimEndingDirectorySeparator(at)))) : null;
+            Words? elsewhere = branch.CheckedOutElsewhere is { } at
+                ? ToolWindowWords.InWorktree(Worktrees.FirstOrDefault(w => PathNames.Same(w.Folder, at)) is { } its ? Named(its, Worktrees)
+                    : Words.Verbatim(System.IO.Path.GetFileName(System.IO.Path.TrimEndingDirectorySeparator(at))))
+                : null;
             Words[] said = [.. ((Words?[])[branch.Upstream is { } upstream ? Words.Verbatim(upstream) : null, elsewhere]).OfType<Words>()];
             return said.Length > 0 ? said.Aggregate(Clauses.Beside) : null;
         }

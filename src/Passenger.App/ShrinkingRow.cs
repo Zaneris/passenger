@@ -14,8 +14,8 @@ namespace Passenger.App;
 /// before its title). Its words end in an ellipsis (Shell.axaml), so none is cut mid-letter. A child that goes whole
 /// (<see cref="GoesWholeProperty"/>) goes only where the row cannot hold every child at its least, a tab but the open
 /// one in a row of tabs where it cannot hold each whole (<see cref="HoldsTabs"/>), and <see cref="Lister"/> then shows at
-/// its end. A child that grows
-/// lays the row out again, full or measured with no bound (<see cref="RoomGiven"/>).</summary>
+/// its end. A child that grows lays the row out again, full or measured with no bound (<see cref="RoomGiven"/>); one
+/// marked to stand at the row's end (<see cref="AtEndProperty"/>) does, a row's detail giving way before its name.</summary>
 public sealed class ShrinkingRow : Panel
 {
     private double[] widths = [];
@@ -301,6 +301,15 @@ public sealed class ShrinkingRow : Panel
 
     public static void SetKeepsWidth(Control child, bool value) => child.SetValue(KeepsWidthProperty, value);
 
+    /// <summary>A child that stands at the row's end, it and those after it, the room the row has beyond its children's
+    /// between them and those before: a row's detail (<see cref="ListRow.DetailText"/>), which, after its name, still gives
+    /// way first.</summary>
+    public static readonly AttachedProperty<bool> AtEndProperty = AvaloniaProperty.RegisterAttached<ShrinkingRow, Control, bool>("AtEnd");
+
+    public static bool GetAtEnd(Control child) => child.GetValue(AtEndProperty);
+
+    public static void SetAtEnd(Control child, bool value) => child.SetValue(AtEndProperty, value);
+
     /// <summary>A child that goes whole where the row cannot hold every child at its least, the last first, before any is
     /// cut below its least: unseen, taking no pointer and no Tab, as the main menu's titles go behind its button. One
     /// with no least of its own is never cut.</summary>
@@ -339,6 +348,10 @@ public sealed class ShrinkingRow : Panel
         for (int i = 0; i < Children.Count && i < widths.Length; i++)
         {
             Control child = Children[i];
+            if (GetAtEnd(child) && (i == 0 || !GetAtEnd(Children[i - 1])))
+            {
+                x = Math.Max(x, finalSize.Width - EndWidth(i));
+            }
             // A tab may go whole then open, so stay, in a row of tabs.
             if (holdsTabs || MarkedGoing(child))
             {
@@ -380,6 +393,22 @@ public sealed class ShrinkingRow : Panel
             sight.Saw([.. Children.Where(child => child.IsVisible)], Children.Where((child, i) => child.IsVisible && !Gone(i)));
         }
         return finalSize;
+    }
+
+    /// <summary>The room the children from <paramref name="first"/> on take, laid side by side as the row lays them.</summary>
+    private double EndWidth(int first)
+    {
+        double width = 0;
+        bool any = false;
+        for (int i = first; i < Children.Count && i < widths.Length; i++)
+        {
+            if (!Gone(i) && Children[i].IsVisible)
+            {
+                width += widths[i] + (any ? Spacing : 0);
+                any = true;
+            }
+        }
+        return width;
     }
 
     /// <summary>A child that goes whole shown, or laid out to nothing unseen (a MinWidth keeps its bounds, so it is hidden

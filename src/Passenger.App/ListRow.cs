@@ -45,15 +45,17 @@ public static class ListRow
         TextTrimming = TextTrimming.CharacterEllipsis,
     };
 
-    /// <summary>A row's detail as every row shows it: muted at the caption's size, docked at the row's end
-    /// (<see cref="Detail"/>), cut with an ellipsis where the row has no room for it.</summary>
-    public static TextBlock DetailText() => new()
+    /// <summary>A row's detail as every row shows it, last in its <see cref="ShrinkingRow"/>: muted at the caption's size, at
+    /// the row's end (<see cref="Detail"/>), and the first to give way, so its name stays whole while the row has room for
+    /// it, the detail cut with an ellipsis at its end, or, a <paramref name="path"/>, among its middle folders; one that must
+    /// stay whole (keys, a kind) is kept so (<see cref="ShrinkingRow.KeepsWidthProperty"/>).</summary>
+    public static TextBlock DetailText(bool path = false) => new()
     {
         Classes = { StyleClasses.Muted, StyleClasses.Caption },
         VerticalAlignment = VerticalAlignment.Center,
         Margin = Detail,
-        TextTrimming = TextTrimming.CharacterEllipsis,
-        [DockPanel.DockProperty] = Dock.Right,
+        TextTrimming = path ? TextTrimming.PathSegmentEllipsis : TextTrimming.CharacterEllipsis,
+        [ShrinkingRow.AtEndProperty] = true,
     };
 
     /// <summary>The heading over a group of a list's rows (Recent, Other processes) as every list draws it: muted strong

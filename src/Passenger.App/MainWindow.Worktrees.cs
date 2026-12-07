@@ -75,7 +75,7 @@ public partial class MainWindow
             return null;
         }
         WorktreesPopup popup = new(TitleOf(AppActions.Worktrees), [.. worktrees.Where(w => w.Gone is null)
-            .Select(w => new WorktreeRow(ToolWindows.BranchesPanel.CheckedOut(w), Words.Verbatim(w.Name), w, vcs.Shows(w)))]);
+            .Select(w => new WorktreeRow(ToolWindows.BranchesPanel.CheckedOut(w), ToolWindows.BranchesPanel.Named(w, worktrees), w, vcs.Shows(w)))]);
         popups.Show(popup, chosen =>
         {
             if (chosen is { Here: false })

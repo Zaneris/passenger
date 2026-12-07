@@ -647,10 +647,10 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
             FontFeatures = CSharp.Fonts.Features(ligatures),
             Inlines = [],
         };
+        // Where the line is stays whole, its code giving way.
         TextBlock where = ListRow.DetailText();
-        DockPanel row = new() { Height = ListRow.Height, Margin = ListRow.Inset };
-        row.Children.Add(where);
-        row.Children.Add(text);
+        ShrinkingRow.SetKeepsWidth(where, true);
+        ShrinkingRow row = new() { Height = ListRow.Height, Margin = ListRow.Inset, Children = { text, where } };
         return row.Showing<SearchLine>(line =>
         {
             string whole = line.LineText;

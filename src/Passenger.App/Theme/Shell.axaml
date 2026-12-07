@@ -1540,7 +1540,7 @@
     <Style Selector="ListBox.welcomeList">
         <Setter Property="Padding" Value="0" />
     </Style>
-    <Style Selector="DockPanel.welcomeRow">
+    <Style Selector="app|ShrinkingRow.welcomeRow">
         <Setter Property="Height" Value="44" />
     </Style>
     <Style Selector="TextBlock.welcomeRowName">

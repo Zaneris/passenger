@@ -33,15 +33,12 @@ internal static class TemplateList
     public static Words Unread(Exception error) => TemplateWords.Unread(RefusedException.Of(error));
 
     /// <summary>A row's words: its name, trimmed to its room, and its detail at its right (where it comes from, "Not
-    /// installed").</summary>
-    public static (DockPanel Named, TextBlock Name, TextBlock Mark) Named()
+    /// installed"), which gives way first.</summary>
+    public static (ShrinkingRow Named, TextBlock Name, TextBlock Mark) Named()
     {
         TextBlock name = new() { TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
         TextBlock mark = ListRow.DetailText();
-        DockPanel both = new();
-        both.Children.Add(mark);
-        both.Children.Add(name);
-        return (both, name, mark);
+        return (new ShrinkingRow { Children = { name, mark } }, name, mark);
     }
 
     /// <summary>A row as the list shows it, around its words.</summary>
