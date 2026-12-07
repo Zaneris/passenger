@@ -2741,9 +2741,9 @@ public sealed partial class VcsTests : IDisposable
 
     /// <summary>Open Worktree…, greyed with no other worktree, lists them by what each has checked out, this window's first,
     /// the next chosen; Enter on this window's only closes it, the command key's opens another in a window of its own, and
-    /// Enter where Open project in says: its folder for a window on the repository's, with <paramref name="solution"/> the
-    /// solution at this window's path below its top; the branches panel's Open and Open in New Window open the same, as
-    /// Enter and the command key's Enter do.</summary>
+    /// Enter where Open project in says, a window that has it brought forward: its folder for a window on the repository's,
+    /// with <paramref name="solution"/> the solution at this window's path below its top; the branches panel's Open and Open
+    /// in New Window open the same, as Enter and the command key's Enter do.</summary>
     private void A_worktree_chosen_in_Open_Worktree_or_the_branches_panel_opens_showing_what_this_window_shows_of_the_repository(bool solution)
     {
         const string Below = "src/backend/App.slnx";
@@ -2775,7 +2775,7 @@ public sealed partial class VcsTests : IDisposable
                 Assert.True(listed.Selected is { Here: false, Label.Shown: "feature" }, $"The list opens with {listed.Selected?.Label.Shown} chosen, so Enter would not open the next worktree");
                 return listed;
             }
-            void OpensApart()
+            void OpensApart(bool chosenAgain = false)
             {
                 Ui.WaitFor(() => PassengerApp.Windows.Any(w => w != window && w.WorkspaceModel is { } open && PathNames.Same(open.OpenedAs, expected)),
                     () => $"a window of its own on {expected}: the windows have {string.Join(", ", PassengerApp.Windows.Select(w => w.WorkspaceModel?.OpenedAs ?? w.Folder ?? "nothing"))} open");
@@ -2783,6 +2783,15 @@ public sealed partial class VcsTests : IDisposable
                 Assert.Equal(shown, window.Folder);
                 MainWindow other = PassengerApp.Windows.Single(w => w != window);
                 Assert.Equal(solution ? PathNames.Canonical(Path.Combine(tree, "src", "backend")) : tree, other.Folder);
+                if (chosenAgain)
+                {
+                    PassengerApp.BringForward(window);
+                    Listed();
+                    Ui.Press(window, "ENTER");
+                    Ui.WaitFor(() => PassengerApp.Front == other, () => $"the worktree's own window brought forward: {PassengerApp.Front?.Folder ?? "none"} is in front");
+                    Assert.Equal(2, PassengerApp.Windows.Count);
+                    Assert.Equal(shown, window.Folder);
+                }
                 other.Close();
                 Ui.Settle();
             }
@@ -2799,7 +2808,7 @@ public sealed partial class VcsTests : IDisposable
 
             Listed();
             Ui.Press(window, Ui.Command("ENTER"));
-            OpensApart();
+            OpensApart(chosenAgain: true);
 
             window.ApplySettings(window.Settings with { OpenProjectIn = Passenger.App.Settings.OpenProjectIn.NewWindow });
             WorktreesPopup popup = Listed();
