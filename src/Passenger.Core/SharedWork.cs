@@ -6,8 +6,9 @@ namespace Passenger.Core;
 /// task under way, or one that ended and still stands, and only where there is neither is the work begun anew, on the
 /// thread pool through <see cref="BackgroundWork"/>: held, its end landing on its first asker's thread, or <c>unheld</c>
 /// where that thread may never run again (asks from any window's), the caller saying why. An ask that stops waiting (its
-/// own <c>WaitAsync</c>) never ends the task or lets go of it. Without <c>stands</c> a task is let go once it ended; an ask
-/// <c>anew</c> begins the work again whatever the key holds, the asks after it taking that one.</summary>
+/// own <c>WaitAsync</c>) never ends the task or lets go of it, and a fault no ask waits for any more is no one's to hear:
+/// each ask hears it through its own wait. Without <c>stands</c> a task is let go once it ended; an ask <c>anew</c> begins
+/// the work again whatever the key holds, the asks after it taking that one.</summary>
 public sealed class SharedWork<TKey, T>(Func<Task<T>, bool>? stands = null, IEqualityComparer<TKey>? comparer = null, bool unheld = false)
     where TKey : notnull
 {
@@ -26,6 +27,7 @@ public sealed class SharedWork<TKey, T>(Func<Task<T>, bool>? stands = null, IEqu
             Task<T>? begun = null;
             Func<Task<T>> body = stands is null ? () => LetGoAsync(key, work, () => begun) : work;
             begun = tasks[key] = unheld ? BackgroundWork.Unheld(body) : BackgroundWork.Run(body, file: file, line: line);
+            UnawaitedWork.Dismiss(begun);
             return begun;
         }
     }

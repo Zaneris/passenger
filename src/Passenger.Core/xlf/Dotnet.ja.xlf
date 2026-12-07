@@ -12,6 +12,11 @@
         <target state="translated" state-qualifier="leveraged-mt">dotnet --version を開始できませんでした: {why}</target>
         <note>Why something failed, said as a sentence of its own or after a colon. dotnet --version is a command, as written; {why} why, a sentence.</note>
       </trans-unit>
+      <trans-unit id="VersionNotRunInGone">
+        <source>dotnet --version was not run in {folder}, which is not there</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet --version は存在しない {folder} では実行されませんでした</target>
+        <note>Why no .NET SDK could be named for a folder, said as a sentence of its own or after a colon. dotnet --version is a command, as written; {folder} the folder, deleted.</note>
+      </trans-unit>
       <trans-unit id="VersionFailed">
         <source>dotnet --version failed: {said}</source>
         <target state="translated" state-qualifier="leveraged-mt">dotnet --version が失敗しました: {said}</target>

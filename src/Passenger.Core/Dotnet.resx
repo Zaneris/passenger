@@ -20,6 +20,10 @@
     <value>dotnet --version could not start: {why}</value>
     <comment>Why something failed, said as a sentence of its own or after a colon. dotnet --version is a command, as written; {why} why, a sentence.</comment>
   </data>
+  <data name="VersionNotRunInGone" xml:space="preserve">
+    <value>dotnet --version was not run in {folder}, which is not there</value>
+    <comment>Why no .NET SDK could be named for a folder, said as a sentence of its own or after a colon. dotnet --version is a command, as written; {folder} the folder, deleted.</comment>
+  </data>
   <data name="VersionFailed" xml:space="preserve">
     <value>dotnet --version failed: {said}</value>
     <comment>Why something failed, said as a sentence of its own or after a colon. dotnet --version is a command, as written; {said} what it said.</comment>
