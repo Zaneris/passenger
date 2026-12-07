@@ -83,7 +83,8 @@ public sealed class ProjectLoadTests : IDisposable
 
     /// <summary>A solution that does not read, a nuget.config that does not, a load failing as it builds, a read-only
     /// folder and a local source not there each say why where the person looks, the folder's projects still open, and a
-    /// self-contained program loads, as one flow, each step the check one test made in an instance of its own.</summary>
+    /// self-contained program and a project whose build writes to the console load, as one flow, each step the check one
+    /// test made in an instance of its own.</summary>
     [AvaloniaFact]
     public void A_load_that_fails_says_why_and_leaves_the_folder_open()
     {
@@ -92,6 +93,7 @@ public sealed class ProjectLoadTests : IDisposable
         Flow.StepApart<ProjectLoadTests>("a project whose restore failed loads and restores once its version is put right on disk or in the editor", t => t.A_project_whose_restore_failed_loads_and_restores_once_its_version_is_put_right_on_disk_or_in_the_editor());
         Flow.StepApart<ProjectLoadTests>("a project whose load fails as it builds or in a build it runs says why under it and no question of its code waits for its restore", t => t.A_project_whose_load_fails_as_it_builds_or_in_a_build_it_runs_says_why_under_it_and_no_question_of_its_code_waits_for_its_restore());
         Flow.StepApart<ProjectLoadTests>("a self contained program and one its design time build builds self contained load with their code", t => t.A_self_contained_program_and_one_its_design_time_build_builds_self_contained_load_with_their_code());
+        Flow.StepApart<ProjectLoadTests>("a project whose design time build writes to the console loads with its code and the log keeps each line as its builds output", t => t.A_project_whose_design_time_build_writes_to_the_console_loads_with_its_code_and_the_log_keeps_each_line_as_its_builds_output());
         Flow.StepApart<ProjectLoadTests>("a link in problems pressed as the load is reported again opens its advisory once let go", t => t.A_link_in_problems_pressed_as_the_load_is_reported_again_opens_its_advisory_once_let_go());
         Flow.Step("a read-only folder and a missing local source are each said as they are", () => Cases.All(
             ("a project in a read only folder is said to be read only where msbuild cannot write", () => Flow.StepApart("a project in a read only folder is said to be read only where msbuild cannot write", () => new ProjectLoadTests(), t => t.A_project_in_a_read_only_folder_is_said_to_be_read_only_where_msbuild_cannot_write())),
@@ -473,6 +475,96 @@ public sealed class ProjectLoadTests : IDisposable
             $"A self-contained program, or the one its design-time build builds self-contained, failed to load: Problems lists [{string.Join(" | ", problems.ToolsetProblems.Select(p => $"{p.Project}: {p.Message}"))}]");
         Assert.True(found.Any(s => PathNames.Same(Passenger.Lsp.DocumentUris.ToPath(s.Location.Uri), launcher)),
             $"The language server holds no Launcher in the self-contained program's code, found [{string.Join(", ", found.Select(s => $"{s.Name} in {s.Location.Uri}"))}]");
+        window.Close();
+    }
+
+    /// <summary>A project whose design-time build writes to the console, as a task does that says what it did or starts a
+    /// program that does (WebCompiler's), by each way there is: the console's writers, the standard output itself, a program
+    /// started that inherits it, the C library's standard output and the console's error. It loads with its code, the
+    /// project host's answers untouched by what it wrote, and Passenger's log keeps each line as its build's output.</summary>
+    private void A_project_whose_design_time_build_writes_to_the_console_loads_with_its_code_and_the_log_keeps_each_line_as_its_builds_output()
+    {
+        // Built alone, so in the project host's own process, where what it writes is heard: MSBuild's other nodes write nowhere.
+        Directory.Delete(Path.GetDirectoryName(project)!, recursive: true);
+        string loud = PathNames.Canonical(TestFolders.Write(folder, "Loud/Loud.csproj", """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <TargetFramework>net11.0</TargetFramework>
+              </PropertyGroup>
+              <UsingTask TaskName="SayAloud" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+                <Task>
+                  <Code Type="Class" Language="cs"><![CDATA[
+            using System;
+            using System.Diagnostics;
+            using System.IO;
+            using System.Runtime.InteropServices;
+
+            public class SayAloud : Microsoft.Build.Utilities.Task
+            {
+                [DllImport("ucrtbase.dll", EntryPoint = "puts")]
+                private static extern int PutOnWindows(string line);
+
+                [DllImport("ucrtbase.dll", EntryPoint = "fflush")]
+                private static extern int FlushOnWindows(IntPtr stream);
+
+                [DllImport("libc", EntryPoint = "puts")]
+                private static extern int Put(string line);
+
+                [DllImport("libc", EntryPoint = "fflush")]
+                private static extern int Flush(IntPtr stream);
+
+                public override bool Execute()
+                {
+                    bool windows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
+                    Console.WriteLine("Loud wrote through the console");
+                    Console.Out.Flush();
+                    using (StreamWriter output = new StreamWriter(Console.OpenStandardOutput()))
+                    {
+                        output.WriteLine("Loud wrote to the standard output");
+                    }
+                    ProcessStartInfo start = windows ? new ProcessStartInfo("cmd.exe", "/d /c echo Loud wrote through a program it started")
+                        : new ProcessStartInfo("/bin/sh", "-c \"echo Loud wrote through a program it started\"");
+                    start.UseShellExecute = false;
+                    start.CreateNoWindow = true;
+                    using (Process started = Process.Start(start))
+                    {
+                        started.WaitForExit();
+                    }
+                    if (windows)
+                    {
+                        PutOnWindows("Loud wrote through the C library");
+                        FlushOnWindows(IntPtr.Zero);
+                    }
+                    else
+                    {
+                        Put("Loud wrote through the C library");
+                        Flush(IntPtr.Zero);
+                    }
+                    Console.Error.WriteLine("Loud wrote to the console's error");
+                    return true;
+                }
+            }
+            ]]></Code>
+                </Task>
+              </UsingTask>
+              <Target Name="SayWhatItDid" BeforeTargets="CoreCompile">
+                <SayAloud />
+              </Target>
+            </Project>
+
+            """));
+        string said = PathNames.Canonical(TestFolders.Write(folder, "Loud/Said.cs", "namespace Loud;\n\npublic static class Said\n{\n}\n"));
+        MainWindow window = Open();
+        ProblemsModel problems = window.BottomPanel.Problems;
+        IReadOnlyList<Passenger.Lsp.SymbolInformation> found = Ui.Await(window.CSharpService!.Session!.SymbolsAsync("Said"), "the language server's symbols named Said");
+        Assert.True(window.CSharpService.FailedLoadOf(loud) is null && !problems.ToolsetProblems.Any(p => p.Severity == ProblemSeverity.Error && p.Project == "Loud"),
+            $"A project whose design-time build writes to the console failed to load: Problems lists [{string.Join(" | ", problems.ToolsetProblems.Select(p => $"{p.Project}: {p.Message}"))}]");
+        Assert.True(found.Any(s => PathNames.Same(Passenger.Lsp.DocumentUris.ToPath(s.Location.Uri), said)),
+            $"The language server holds no Said in the code of the project whose build writes to the console, found [{string.Join(", ", found.Select(s => $"{s.Name} in {s.Location.Uri}"))}]");
+        string[] wrote = ["through the console", "to the standard output", "through a program it started", "through the C library", "to the console's error"];
+        string[] Unsaid() => [.. wrote.Where(way => !Ui.Shared(IdeErrors.LogPath).Contains($"the design-time build of {loud} wrote: Loud wrote {way}", StringComparison.Ordinal))];
+        Ui.WaitFor(() => Unsaid().Length == 0, () => $"Passenger's log to keep what Loud's design-time build wrote {string.Join(", ", Unsaid())} as its build's output, where a person could not tell "
+            + $"what wrote it (the log's lines naming Loud: [{string.Join(" | ", Ui.Shared(IdeErrors.LogPath).Split('\n').Where(l => l.Contains("Loud wrote", StringComparison.Ordinal)))}])");
         window.Close();
     }
 

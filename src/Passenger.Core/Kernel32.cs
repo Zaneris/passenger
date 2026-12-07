@@ -27,6 +27,9 @@ public static partial class Kernel32
     /// <summary>SetHandleInformation's HANDLE_FLAG_INHERIT: a handle a program started inherits.</summary>
     public const uint Inherited = 1;
 
+    /// <summary>DuplicateHandle's DUPLICATE_SAME_ACCESS.</summary>
+    public const uint SameAccess = 2;
+
     /// <summary>NtQueryInformationProcess's ProcessBasicInformation.</summary>
     private const int ProcessBasicInformation = 0;
 
@@ -162,6 +165,19 @@ public static partial class Kernel32
     [LibraryImport("kernel32.dll", EntryPoint = "SetHandleInformation", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool SetHandleInformation(nint handle, uint mask, uint flags);
+
+    /// <summary>A handle of this process's copied as another of its own, one a program started inherits or not; null where
+    /// the system refused.</summary>
+    public static nint? Duplicate(nint handle, bool inherited) =>
+        DuplicateHandle(GetCurrentProcess(), handle, GetCurrentProcess(), out nint copy, 0, inherited, SameAccess) ? copy : null;
+
+    [LibraryImport("kernel32.dll", EntryPoint = "GetCurrentProcess")]
+    private static partial nint GetCurrentProcess();
+
+    [LibraryImport("kernel32.dll", EntryPoint = "DuplicateHandle", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool DuplicateHandle(nint sourceProcess, nint source, nint targetProcess, out nint target, uint access,
+        [MarshalAs(UnmanagedType.Bool)] bool inherit, uint options);
 
     [LibraryImport("kernel32.dll", EntryPoint = "CreateFileW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
     public static partial SafeFileHandle CreateFile(string name, uint access, FileShare share, IntPtr security, FileMode mode, uint flags, IntPtr template);

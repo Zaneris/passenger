@@ -1,19 +1,20 @@
 using System.Runtime.CompilerServices;
 using System.Text;
 using Microsoft.Build.Locator;
+using Passenger.Core;
 
 namespace Passenger.Host;
 
 /// <summary>The host's start: the SDK the folder it is given picks (its global.json, else the newest), whose MSBuild it
 /// loads before anything touches MSBuild's types, then requests read from standard input until it closes, which is the
-/// app letting go. Standard output is the protocol's alone: whatever else writes to the console goes to standard error.</summary>
+/// app letting go. Standard output is the protocol's alone: whatever else in the process writes to the console, or a
+/// program it starts, goes to the host's log (<see cref="HostLog"/>).</summary>
 public static class Program
 {
     public static int Main(string[] args)
     {
         Console.InputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
-        Replies replies = new(Console.OpenStandardOutput());
-        Console.SetOut(Console.Error);
+        Replies replies = new(StandardOutput.Take(HostLog.Heard, HostLog.Write));
         string folder = args is ["--folder", { } given] ? given : Environment.CurrentDirectory;
         VisualStudioInstance? sdk = Sdks.For(folder, out string? problem);
         if (sdk is null)
