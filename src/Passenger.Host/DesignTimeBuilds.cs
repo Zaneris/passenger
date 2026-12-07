@@ -466,7 +466,8 @@ internal static class DesignTimeBuilds
 
         public void Initialize(IEventSource eventSource)
         {
-            eventSource.ErrorRaised += (_, e) => Error(e.BuildEventContext, new Logged(e.Message, e.File, e.LineNumber, e.ColumnNumber, e.ProjectFile));
+            eventSource.ErrorRaised += (_, e) => Error(e.BuildEventContext, new Logged(e.Message, e.File, e.LineNumber, e.ColumnNumber, e.ProjectFile,
+                e.SenderName == MSBuildNames.ResolvePackageAssets && e.Code?.StartsWith("NU", StringComparison.Ordinal) == true));
             eventSource.WarningRaised += (_, e) =>
                 Add(e.BuildEventContext?.SubmissionId, false, new Logged(e.Message, e.File, e.LineNumber, e.ColumnNumber, e.ProjectFile));
             eventSource.MessageRaised += (_, e) =>
@@ -635,7 +636,7 @@ internal static class DesignTimeBuilds
         {
             if (submission is { } id && bySubmission.TryGetValue(id, out (string Project, List<BuildDiagnostic> Logged) built))
             {
-                BuildDiagnostic diagnostic = new(error, Placed(logged.Message, logged.File, logged.Line, logged.Column, logged.Logger, built.Project), built.Project);
+                BuildDiagnostic diagnostic = new(error, Placed(logged.Message, logged.File, logged.Line, logged.Column, logged.Logger, built.Project), built.Project, logged.Restored);
                 lock (built.Logged)
                 {
                     built.Logged.Add(diagnostic);
@@ -643,8 +644,9 @@ internal static class DesignTimeBuilds
             }
         }
 
-        /// <summary>An error or warning as MSBuild logged it, by the project file whose build logged it.</summary>
-        private readonly record struct Logged(string? Message, string? File, int Line, int Column, string? Logger);
+        /// <summary>An error or warning as MSBuild logged it, by the project file whose build logged it, and whether it is NuGet's
+        /// from the restore's assets (<see cref="BuildDiagnostic.Restored"/>).</summary>
+        private readonly record struct Logged(string? Message, string? File, int Line, int Column, string? Logger, bool Restored = false);
 
         public void Shutdown()
         {

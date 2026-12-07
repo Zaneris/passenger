@@ -573,7 +573,8 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
 }
 
 /// <summary>Debug Tests on Microsoft.Testing.Platform: a breakpoint inside a test stops it, and Stop as the test host
-/// starts under the debugger ends the run saying why. Debugged through the window, so the class runs alone.</summary>
+/// starts under the debugger ends the run saying why; and xUnit v3's newest line run and debugged on either runner.
+/// Debugged through the window, so the class runs alone.</summary>
 [Collection(Alone.Name)]
 public sealed class TestingPlatformDebuggingTests : TestingPlatformFolders, IClassFixture<RestoredFolders>
 {
@@ -584,8 +585,8 @@ public sealed class TestingPlatformDebuggingTests : TestingPlatformFolders, ICla
         : base(restored) => this.restored = restored;
 
     /// <summary>Debug Tests at the caret stops at a breakpoint inside a test on the Testing Platform, a debugged run stops at a
-    /// test's breakpoint and its own exception but never at a skip, and Stop as a debugged run's test host starts leaves no
-    /// test running and says why.</summary>
+    /// test's breakpoint and its own exception but never at a skip, Stop as a debugged run's test host starts leaves no test
+    /// running and says why, and xUnit v3 4's projects are run, rerun and debugged on the platform and on VSTest.</summary>
     [AvaloniaFact]
     public void Debug_Tests_on_the_Testing_Platform_stops_inside_a_test_and_Stop_as_its_host_starts_leaves_none_running()
     {
@@ -604,6 +605,82 @@ public sealed class TestingPlatformDebuggingTests : TestingPlatformFolders, ICla
             t.Stop_as_a_debugged_runs_test_host_starts_leaves_no_test_running_and_says_why();
             OpenWindows.CloseAll();
         });
+        Flow.StepApart<TestingPlatformDebuggingTests>("xunit v3 4 projects as its template writes them on the platform and on vstest run rerun their failures run an explicit test chosen and stop at a breakpoint", () => new TestingPlatformDebuggingTests(restored), t =>
+        {
+            t.Xunit_v3_four_projects_on_the_platform_and_on_vstest_run_rerun_their_failures_run_an_explicit_test_chosen_and_stop_at_a_breakpoint();
+            OpenWindows.CloseAll();
+        });
+    }
+
+    /// <summary>xUnit v3's newest line as its template writes a project today, on the platform (xunit.v3.mtp-v2) and on VSTest
+    /// (xunit.v3.mtp-off, VSTest's SDK and xUnit's adapter), in one solution: Run All runs each project's tests and leaves its
+    /// explicit test out, saying why; Rerun Failed runs the failures alone; the explicit tests chosen by name run; and Debug
+    /// Tests at a test's line stops at its breakpoint on either runner.</summary>
+    private void Xunit_v3_four_projects_on_the_platform_and_on_vstest_run_rerun_their_failures_run_an_explicit_test_chosen_and_stop_at_a_breakpoint()
+    {
+        string solution = NewFolder();
+        (string Name, string Packages)[] projects =
+        [
+            ("Platform", $"    <PackageReference Include=\"xunit.v3.mtp-v2\" Version=\"{TestPackages.XunitApp}\" />\n"),
+            ("Vstest", $"    <PackageReference Include=\"Microsoft.NET.Test.Sdk\" Version=\"{TestPackages.TestSdk}\" />\n"
+                + $"    <PackageReference Include=\"xunit.runner.visualstudio\" Version=\"{TestPackages.XunitRunner}\" />\n"
+                + $"    <PackageReference Include=\"xunit.v3.mtp-off\" Version=\"{TestPackages.XunitApp}\" />\n"),
+        ];
+        foreach ((string name, string packages) in projects)
+        {
+            Write(solution, $"{name}.Tests/{name}.Tests.csproj",
+                $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n    <OutputType>Exe</OutputType>\n"
+                + $"    <ImplicitUsings>enable</ImplicitUsings>\n  </PropertyGroup>\n  <ItemGroup>\n{packages}  </ItemGroup>\n</Project>\n");
+            Write(solution, $"{name}.Tests/{name}Tests.cs",
+                $"using Xunit;\n\nnamespace {name}.Tests;\n\npublic class {name}Tests\n{{\n    [Fact]\n    public void {name}_adds()\n    {{\n        int sum = 2 + 2;\n        Assert.Equal(4, sum);\n    }}\n\n"
+                + $"    [Fact]\n    public void {name}_fails() => Assert.Equal(5, 2 + 2);\n\n    [Fact(Explicit = true)]\n    public void {name}_only_when_asked() => Assert.Equal(1, 1);\n}}\n");
+        }
+        Write(solution, "Suite.slnx", "<Solution>\n  <Project Path=\"Platform.Tests/Platform.Tests.csproj\" />\n  <Project Path=\"Vstest.Tests/Vstest.Tests.csproj\" />\n</Solution>\n");
+        Restore.Run(Path.Combine(solution, "Suite.slnx"));
+        MainWindow window = Ui.OpenFolder(solution, languageServer: false);
+        Tree(window);
+        Ui.WaitFor(() => projects.All(p => Method(window, $"{p.Name}_only_when_asked") is not null), "both projects' tests read from the code");
+        string States() => string.Join(", ", projects.SelectMany(p => (string[])[$"{p.Name}_adds", $"{p.Name}_fails", $"{p.Name}_only_when_asked"])
+            .Select(test => $"{test} {Method(window, test)?.State}"));
+
+        Assert.True(window.Perform(AppActions.RunAllTests));
+        Ui.WaitFor(() => !window.Tests.IsBusy && projects.All(p => Method(window, $"{p.Name}_fails")?.State is TestState.Passed or TestState.Failed), "the run of every test", TimeSpan.FromSeconds(240));
+        foreach ((string name, _) in projects)
+        {
+            Assert.True(Method(window, $"{name}_adds")!.State == TestState.Passed && Method(window, $"{name}_fails")!.State == TestState.Failed,
+                $"Run All did not run {name}.Tests' tests on xUnit v3 4 ({States()}): {window.BottomPanel.Tests.Status}\n{Method(window, $"{name}_adds")!.Details}");
+            TestNode explicitly = Method(window, $"{name}_only_when_asked")!;
+            Assert.True(explicitly.State == TestState.NotRun && explicitly.Details == "Not run\nThe test is explicit: it runs only when chosen by name",
+                $"Run All did not leave {name}.Tests' explicit test out saying why ({explicitly.State}):\n{explicitly.Details}");
+        }
+
+        Assert.True(window.Perform(AppActions.RerunFailedTests));
+        Ui.WaitFor(() => !window.Tests.IsBusy, "the rerun of the failures", TimeSpan.FromSeconds(240));
+        string rerun = System.Text.RegularExpressions.Regex.Replace(window.BottomPanel.Tests.Status, $" in {SaidWhile.Pattern}$", string.Empty);
+        Assert.True(rerun == "Tests passed: 0, failed: 2 of 2", $"Rerun Failed did not run the two failures alone ({States()}): {window.BottomPanel.Tests.Status}");
+
+        Ui.Launched(window, window.Tests.RunAsync(window.Folder!, [.. projects.Select(p => Method(window, $"{p.Name}_only_when_asked")!)]),
+            "the run of the explicit tests chosen by name", TimeSpan.FromSeconds(240));
+        Assert.True(projects.All(p => Method(window, $"{p.Name}_only_when_asked")!.State == TestState.Passed),
+            $"The explicit tests chosen by name did not run ({States()}): {window.BottomPanel.Tests.Status}");
+
+        foreach ((string name, _) in projects)
+        {
+            window.OpenFile(Path.Combine(solution, $"{name}.Tests", $"{name}Tests.cs"));
+            Ui.Settle();
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            editor.GoTo(new TextPosition(9, 8));
+            Ui.Run(window, AppActions.ToggleBreakpoint);
+            Ui.Run(window, AppActions.DebugTests);
+            Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && window.BottomPanel.Debug.Frames.Count > 0, $"the stop in {name}_adds", TimeSpan.FromSeconds(180));
+            Assert.Contains(new LineMark(9, LineMarkKind.ExecutionPoint), editor.LineMarks);
+            Assert.Contains($"{name}_adds", window.BottomPanel.Debug.Frames[0].Name, StringComparison.Ordinal);
+            Ui.Run(window, AppActions.Resume);
+            Ui.WaitFor(() => !window.Tests.IsBusy, $"the debugged run of {name}_adds to end", TimeSpan.FromSeconds(60));
+            Assert.Equal(TestState.Passed, Method(window, $"{name}_adds")!.State);
+            Ui.WaitFor(() => window.Debugger.Session is null || window.Debugger.Session.State == DebugState.Ended, $"{name}.Tests' test host to end once its run was done");
+        }
+        window.Close();
     }
 
     private void Debug_tests_at_the_caret_stops_at_a_breakpoint_inside_a_test_on_the_platform()

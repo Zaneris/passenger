@@ -2940,6 +2940,10 @@ Click to toggle the increments at the ends of lines</value>
     <value>Restore failed: {said}</value>
     <comment>A project load problem: the C# language server's restore of the project failed; {said} what NuGet or MSBuild said of it, in their words, or why nothing was said.</comment>
   </data>
+  <data name="LastRestoreFailed" xml:space="preserve">
+    <value>Last restore failed: {said}</value>
+    <comment>A project load problem: the project's last restore failed, and its load read the error again from what the restore wrote; {said} what NuGet said of it, in its words. A restore of the project as it stands may clear it.</comment>
+  </data>
   <data name="RestoreEndedUnsaid" xml:space="preserve">
     <value>dotnet restore ended with an error; the C# language server's log has what it said</value>
     <comment>Why a restore failed, where the C# language server named no error of it: said after Restore failed.</comment>

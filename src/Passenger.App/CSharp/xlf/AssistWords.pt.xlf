@@ -3671,6 +3671,11 @@ Clique para mostrar ou ocultar os incrementos no fim das linhas</target>
         <target state="translated" state-qualifier="leveraged-mt">A restauração falhou: {said}</target>
         <note>A project load problem: the C# language server's restore of the project failed; {said} what NuGet or MSBuild said of it, in their words, or why nothing was said.</note>
       </trans-unit>
+      <trans-unit id="LastRestoreFailed">
+        <source>Last restore failed: {said}</source>
+        <target state="translated" state-qualifier="leveraged-mt">A última restauração falhou: {said}</target>
+        <note>A project load problem: the project's last restore failed, and its load read the error again from what the restore wrote; {said} what NuGet said of it, in its words. A restore of the project as it stands may clear it.</note>
+      </trans-unit>
       <trans-unit id="RestoreEndedUnsaid">
         <source>dotnet restore ended with an error; the C# language server's log has what it said</source>
         <target state="translated" state-qualifier="leveraged-mt">O dotnet restore terminou com um erro; o log do servidor de linguagem C# tem o que ele disse</target>
