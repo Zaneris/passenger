@@ -1652,9 +1652,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Arm64 &lt;span class="kind"&gt;Installer&lt;/span&gt;</target>
         <note>index: a 25</note>
       </trans-unit>
-      <trans-unit id="ef312fdb9f62">
-        <source>Arm64 for a PC with an Arm processor, such as a Snapdragon, x64 for one with Intel or AMD (Settings | System | About says which). Installs for you alone, with no administrator, and puts the &lt;code&gt;passenger-ide&lt;/code&gt; command on your Path. Each new release downloads in the background and installs as Passenger closes.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Arm64 für einen PC mit Arm-Prozessor, etwa einem Snapdragon, x64 für einen mit Intel oder AMD (Einstellungen | System | Info sagt es dir). Die Installation gilt nur für dich, braucht keine Administratorrechte und legt den Befehl &lt;code&gt;passenger-ide&lt;/code&gt; in deinen Path. Jedes neue Release wird im Hintergrund heruntergeladen und beim Schließen von Passenger installiert.</target>
+      <trans-unit id="9f9ed61ac3c1">
+        <source>Arm64 for a PC with an Arm processor, such as a Snapdragon, x64 for one with Intel or AMD (Settings | System | About says which). Installs for you alone, with no administrator, and puts the &lt;code&gt;passenger-ide&lt;/code&gt; command on your Path. Or install it with WinGet, &lt;code&gt;winget install PassengerIDE.Passenger&lt;/code&gt;, which puts the command on your Path too. Each new release downloads in the background and installs as Passenger closes.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Arm64 für einen PC mit Arm-Prozessor, etwa einem Snapdragon, x64 für einen mit Intel oder AMD (Einstellungen | System | Info sagt es dir). Die Installation gilt nur für dich, braucht keine Administratorrechte und legt den Befehl &lt;code&gt;passenger-ide&lt;/code&gt; in deinen Path. Oder installiere es mit WinGet, &lt;code&gt;winget install PassengerIDE.Passenger&lt;/code&gt;; das legt den Befehl auch in deinen Path. Jedes neue Release wird im Hintergrund heruntergeladen und beim Schließen von Passenger installiert.</target>
         <note>index: p 122</note>
       </trans-unit>
       <trans-unit id="43c5f3a4f4e0">

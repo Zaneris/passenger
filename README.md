@@ -316,7 +316,8 @@ a native speaker can improve one.
   `brew install passenger-ide`, which puts the `passenger-ide` command on your PATH too.
 - **Windows:** an installer for x64 or Arm64, which installs for you alone, with no administrator, and puts the
   `passenger-ide` command on your Path; uninstalling takes it off. A terminal opened after the install finds it; one
-  already open keeps the Path it started with, so open a new one.
+  already open keeps the Path it started with, so open a new one. Or install it with WinGet,
+  `winget install PassengerIDE.Passenger`, which runs the same installer.
 - **Linux:** an archive for x64 or Arm64. Unpack it and run its `install.sh`, for you alone or with `--system` for
   everyone, which links `passenger-ide` in `~/.local/bin` (`/usr/local/bin` for everyone). Its
   [Linux page](https://passenger-ide.net/linux) names the libraries it needs; `install.sh` names your distribution's

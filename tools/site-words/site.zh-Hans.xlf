@@ -1652,9 +1652,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Arm64 &lt;span class="kind"&gt;安装程序&lt;/span&gt;</target>
         <note>index: a 25</note>
       </trans-unit>
-      <trans-unit id="ef312fdb9f62">
-        <source>Arm64 for a PC with an Arm processor, such as a Snapdragon, x64 for one with Intel or AMD (Settings | System | About says which). Installs for you alone, with no administrator, and puts the &lt;code&gt;passenger-ide&lt;/code&gt; command on your Path. Each new release downloads in the background and installs as Passenger closes.</source>
-        <target state="translated" state-qualifier="leveraged-mt">搭载 Arm 处理器（例如骁龙）的电脑选 Arm64，搭载 Intel 或 AMD 处理器的选 x64（“设置” | “系统” | “系统信息”会告诉你是哪种）。仅为你个人安装，无需管理员权限，并把 &lt;code&gt;passenger-ide&lt;/code&gt; 命令加入你的 Path。每个新版本都会在后台下载，在 Passenger 关闭时安装。</target>
+      <trans-unit id="9f9ed61ac3c1">
+        <source>Arm64 for a PC with an Arm processor, such as a Snapdragon, x64 for one with Intel or AMD (Settings | System | About says which). Installs for you alone, with no administrator, and puts the &lt;code&gt;passenger-ide&lt;/code&gt; command on your Path. Or install it with WinGet, &lt;code&gt;winget install PassengerIDE.Passenger&lt;/code&gt;, which puts the command on your Path too. Each new release downloads in the background and installs as Passenger closes.</source>
+        <target state="translated" state-qualifier="leveraged-mt">搭载 Arm 处理器（例如骁龙）的电脑选 Arm64，搭载 Intel 或 AMD 处理器的选 x64（“设置” | “系统” | “系统信息”会告诉你是哪种）。仅为你个人安装，无需管理员权限，并把 &lt;code&gt;passenger-ide&lt;/code&gt; 命令加入你的 Path。也可以用 WinGet 安装：&lt;code&gt;winget install PassengerIDE.Passenger&lt;/code&gt;，它同样会把命令加入 Path。每个新版本都会在后台下载，在 Passenger 关闭时安装。</target>
         <note>index: p 122</note>
       </trans-unit>
       <trans-unit id="43c5f3a4f4e0">

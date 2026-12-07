@@ -1652,9 +1652,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Arm64 &lt;span class="kind"&gt;ਇੰਸਟਾਲਰ&lt;/span&gt;</target>
         <note>index: a 25</note>
       </trans-unit>
-      <trans-unit id="ef312fdb9f62">
-        <source>Arm64 for a PC with an Arm processor, such as a Snapdragon, x64 for one with Intel or AMD (Settings | System | About says which). Installs for you alone, with no administrator, and puts the &lt;code&gt;passenger-ide&lt;/code&gt; command on your Path. Each new release downloads in the background and installs as Passenger closes.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Snapdragon ਵਰਗੇ Arm ਪ੍ਰੋਸੈਸਰ ਵਾਲੇ PC ਲਈ Arm64, Intel ਜਾਂ AMD ਵਾਲੇ ਲਈ x64 (ਸੈਟਿੰਗਾਂ | ਸਿਸਟਮ | ਇਸ ਬਾਰੇ ਦੱਸਦਾ ਹੈ ਕਿ ਕਿਹੜਾ)। ਸਿਰਫ਼ ਤੁਹਾਡੇ ਲਈ ਇੰਸਟਾਲ ਹੁੰਦਾ ਹੈ, ਬਿਨਾਂ ਐਡਮਿਨਿਸਟ੍ਰੇਟਰ ਦੇ, ਅਤੇ &lt;code&gt;passenger-ide&lt;/code&gt; ਕਮਾਂਡ ਨੂੰ ਤੁਹਾਡੇ Path ਵਿੱਚ ਪਾ ਦਿੰਦਾ ਹੈ। ਹਰ ਨਵੀਂ ਰਿਲੀਜ਼ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਡਾਊਨਲੋਡ ਹੁੰਦੀ ਹੈ ਅਤੇ Passenger ਬੰਦ ਹੋਣ 'ਤੇ ਇੰਸਟਾਲ ਹੁੰਦੀ ਹੈ।</target>
+      <trans-unit id="9f9ed61ac3c1">
+        <source>Arm64 for a PC with an Arm processor, such as a Snapdragon, x64 for one with Intel or AMD (Settings | System | About says which). Installs for you alone, with no administrator, and puts the &lt;code&gt;passenger-ide&lt;/code&gt; command on your Path. Or install it with WinGet, &lt;code&gt;winget install PassengerIDE.Passenger&lt;/code&gt;, which puts the command on your Path too. Each new release downloads in the background and installs as Passenger closes.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Snapdragon ਵਰਗੇ Arm ਪ੍ਰੋਸੈਸਰ ਵਾਲੇ PC ਲਈ Arm64, Intel ਜਾਂ AMD ਵਾਲੇ ਲਈ x64 (ਸੈਟਿੰਗਾਂ | ਸਿਸਟਮ | ਇਸ ਬਾਰੇ ਦੱਸਦਾ ਹੈ ਕਿ ਕਿਹੜਾ)। ਸਿਰਫ਼ ਤੁਹਾਡੇ ਲਈ ਇੰਸਟਾਲ ਹੁੰਦਾ ਹੈ, ਬਿਨਾਂ ਐਡਮਿਨਿਸਟ੍ਰੇਟਰ ਦੇ, ਅਤੇ &lt;code&gt;passenger-ide&lt;/code&gt; ਕਮਾਂਡ ਨੂੰ ਤੁਹਾਡੇ Path ਵਿੱਚ ਪਾ ਦਿੰਦਾ ਹੈ। ਜਾਂ ਇਸਨੂੰ WinGet ਨਾਲ ਇੰਸਟਾਲ ਕਰੋ, &lt;code&gt;winget install PassengerIDE.Passenger&lt;/code&gt;, ਜੋ ਕਮਾਂਡ ਨੂੰ ਤੁਹਾਡੇ Path ਵਿੱਚ ਵੀ ਪਾ ਦਿੰਦਾ ਹੈ। ਹਰ ਨਵੀਂ ਰਿਲੀਜ਼ ਬੈਕਗ੍ਰਾਊਂਡ ਵਿੱਚ ਡਾਊਨਲੋਡ ਹੁੰਦੀ ਹੈ ਅਤੇ Passenger ਬੰਦ ਹੋਣ 'ਤੇ ਇੰਸਟਾਲ ਹੁੰਦੀ ਹੈ।</target>
         <note>index: p 122</note>
       </trans-unit>
       <trans-unit id="43c5f3a4f4e0">

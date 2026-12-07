@@ -1652,9 +1652,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Arm64 &lt;span class="kind"&gt;installateur&lt;/span&gt;</target>
         <note>index: a 25</note>
       </trans-unit>
-      <trans-unit id="ef312fdb9f62">
-        <source>Arm64 for a PC with an Arm processor, such as a Snapdragon, x64 for one with Intel or AMD (Settings | System | About says which). Installs for you alone, with no administrator, and puts the &lt;code&gt;passenger-ide&lt;/code&gt; command on your Path. Each new release downloads in the background and installs as Passenger closes.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Arm64 pour un PC à processeur Arm, comme un Snapdragon, x64 pour un PC Intel ou AMD (Paramètres | Système | Informations système vous l’indique). S’installe pour vous seul, sans administrateur, et place la commande &lt;code&gt;passenger-ide&lt;/code&gt; dans votre Path. Chaque nouvelle version se télécharge en arrière-plan et s’installe à la fermeture de Passenger.</target>
+      <trans-unit id="9f9ed61ac3c1">
+        <source>Arm64 for a PC with an Arm processor, such as a Snapdragon, x64 for one with Intel or AMD (Settings | System | About says which). Installs for you alone, with no administrator, and puts the &lt;code&gt;passenger-ide&lt;/code&gt; command on your Path. Or install it with WinGet, &lt;code&gt;winget install PassengerIDE.Passenger&lt;/code&gt;, which puts the command on your Path too. Each new release downloads in the background and installs as Passenger closes.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Arm64 pour un PC à processeur Arm, comme un Snapdragon, x64 pour un PC Intel ou AMD (Paramètres | Système | Informations système vous l’indique). S’installe pour vous seul, sans administrateur, et place la commande &lt;code&gt;passenger-ide&lt;/code&gt; dans votre Path. Ou installez-le avec WinGet, &lt;code&gt;winget install PassengerIDE.Passenger&lt;/code&gt;, qui place aussi la commande dans votre Path. Chaque nouvelle version se télécharge en arrière-plan et s’installe à la fermeture de Passenger.</target>
         <note>index: p 122</note>
       </trans-unit>
       <trans-unit id="43c5f3a4f4e0">

@@ -1652,9 +1652,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Arm64 &lt;span class="kind"&gt;instalador&lt;/span&gt;</target>
         <note>index: a 25</note>
       </trans-unit>
-      <trans-unit id="ef312fdb9f62">
-        <source>Arm64 for a PC with an Arm processor, such as a Snapdragon, x64 for one with Intel or AMD (Settings | System | About says which). Installs for you alone, with no administrator, and puts the &lt;code&gt;passenger-ide&lt;/code&gt; command on your Path. Each new release downloads in the background and installs as Passenger closes.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Arm64 para um PC com processador Arm, como um Snapdragon, x64 para um com Intel ou AMD (Configurações | Sistema | Sobre diz qual). Instala só para você, sem administrador, e coloca o comando &lt;code&gt;passenger-ide&lt;/code&gt; no seu Path. Cada nova versão é baixada em segundo plano e instalada quando o Passenger fecha.</target>
+      <trans-unit id="9f9ed61ac3c1">
+        <source>Arm64 for a PC with an Arm processor, such as a Snapdragon, x64 for one with Intel or AMD (Settings | System | About says which). Installs for you alone, with no administrator, and puts the &lt;code&gt;passenger-ide&lt;/code&gt; command on your Path. Or install it with WinGet, &lt;code&gt;winget install PassengerIDE.Passenger&lt;/code&gt;, which puts the command on your Path too. Each new release downloads in the background and installs as Passenger closes.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Arm64 para um PC com processador Arm, como um Snapdragon, x64 para um com Intel ou AMD (Configurações | Sistema | Sobre diz qual). Instala só para você, sem administrador, e coloca o comando &lt;code&gt;passenger-ide&lt;/code&gt; no seu Path. Ou instale com o WinGet, &lt;code&gt;winget install PassengerIDE.Passenger&lt;/code&gt;, que também coloca o comando no seu Path. Cada nova versão é baixada em segundo plano e instalada quando o Passenger fecha.</target>
         <note>index: p 122</note>
       </trans-unit>
       <trans-unit id="43c5f3a4f4e0">
