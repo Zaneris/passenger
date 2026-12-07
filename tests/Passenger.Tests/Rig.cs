@@ -2803,8 +2803,12 @@ public static class TestPackages
     /// <summary>MSTest's framework and adapter on its own runner.</summary>
     public static string MSTestRunner { get; } = AvaloniaApp.Metadata("MSTestRunnerVersion");
 
-    /// <summary>xunit v3 on the Testing Platform alone, its second line (the tests' own xunit v3 is on its first).</summary>
+    /// <summary>xunit v3's newest line, on the Testing Platform's second line alone (xunit.v3, xunit.v3.mtp-v2) or on VSTest
+    /// (xunit.v3.mtp-off beside <see cref="TestSdk"/> and <see cref="XunitRunner"/>); the tests' own xunit v3 is on 3.</summary>
     public static string XunitApp { get; } = AvaloniaApp.Metadata("XunitAppVersion");
+
+    /// <summary>xunit.runner.visualstudio at the tests' own version, which runs xunit v3 on VSTest, 3 and 4 alike.</summary>
+    public static string XunitRunner { get; } = AvaloniaApp.Metadata("XunitRunnerVersion");
 
     /// <summary>Reqnroll on xunit v3 (Reqnroll.xunit.v3), beside the tests' own xunit v3, adapter and test SDK.</summary>
     public static string Reqnroll { get; } = AvaloniaApp.Metadata("ReqnrollVersion");
