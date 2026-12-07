@@ -28,6 +28,14 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   - Outside the code: 7 (the runner, GitHub, xunit, Rosetta).
   - Unlabelled: 7.
 
+## 2026-12-07
+
+- `DebuggerTests`' `A_breakpoint_stops_at_its_statement_as_lines_come_and_go_above_it_and_in_a_lambda_where_it_is_set`,
+  step 1, the Mac at a load above 20 (another agent's builds beside it): "The first stop's line said \"ran 231.6 ms since
+  debugging began, held 244.1 ms by the debugger\" at line 4". **The test** took only a line ending at the run, where the
+  IDE names the debugger's hold after it wherever the hold outlasted the run, as a loaded machine's may; it takes either
+  form now (c3178ee16).
+
 ## 2026-12-05
 
 - `AspireStandInTests`' `The_Aspire_window_shows_each_resources_row_console_telemetry_and_graph_its_secrets_as_dots`,
