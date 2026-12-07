@@ -210,7 +210,18 @@ public partial class ModuleMetadataReader
     /// <summary>Where an async iterator's consumer takes what it gave, by the MoveNext its state machine runs: the
     /// promise's GetResult, which the consumer's await calls as it goes on with what it waited for. Null for any other
     /// method.</summary>
-    internal int? IteratorGetResult(int moveNextMethodToken)
+    internal int? IteratorGetResult(int moveNextMethodToken) =>
+        StateMachineMethod(moveNextMethodToken, name => name is "System.Threading.Tasks.Sources.IValueTaskSource<System.Boolean>.GetResult");
+
+    /// <summary>An async iterator's MoveNextAsync, by the MoveNext its state machine runs: what its consumer calls for what
+    /// it gives next, and gets back at once where it was given before MoveNextAsync looked. Null for any other method.</summary>
+    internal int? IteratorMoveNextAsync(int moveNextMethodToken) =>
+        StateMachineMethod(moveNextMethodToken, name => name.StartsWith("System.Collections.Generic.IAsyncEnumerator<", StringComparison.Ordinal)
+            && name.EndsWith(">.MoveNextAsync", StringComparison.Ordinal));
+
+    /// <summary>A method of the state machine whose MoveNext is given, by its name; null where there is none, or the method
+    /// given is no MoveNext.</summary>
+    private int? StateMachineMethod(int moveNextMethodToken, Func<string, bool> named)
     {
         MethodDefinition moveNext = _peMetadataReader.GetMethodDefinition(MetadataTokens.MethodDefinitionHandle(moveNextMethodToken));
         if (_peMetadataReader.GetString(moveNext.Name) is not "MoveNext")
@@ -219,7 +230,7 @@ public partial class ModuleMetadataReader
         }
         foreach (MethodDefinitionHandle handle in _peMetadataReader.GetTypeDefinition(moveNext.GetDeclaringType()).GetMethods())
         {
-            if (_peMetadataReader.GetString(_peMetadataReader.GetMethodDefinition(handle).Name) is "System.Threading.Tasks.Sources.IValueTaskSource<System.Boolean>.GetResult")
+            if (named(_peMetadataReader.GetString(_peMetadataReader.GetMethodDefinition(handle).Name)))
             {
                 return MetadataTokens.GetToken(handle);
             }

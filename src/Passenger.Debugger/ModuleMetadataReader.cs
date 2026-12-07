@@ -113,8 +113,11 @@ public partial class ModuleMetadataReader : IDisposable
     {
         /// <summary>The state its state machine is left in once its code has run to its end: an async method's or an async
         /// iterator's -2, a plain iterator's -1.</summary>
-        public int Done => PlainIterator ? -1 : -2;
+        public int Done => PlainIterator ? -1 : AsyncDone;
     }
+
+    /// <summary>The state an async method's or an async iterator's state machine is left in once its code has run to its end.</summary>
+    internal const int AsyncDone = -2;
 
     /// <summary>The field an iterator's state machine holds the item it yields in.</summary>
     internal const string YieldedField = "<>2__current";

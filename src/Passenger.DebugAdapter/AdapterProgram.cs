@@ -70,6 +70,7 @@ public static class AdapterProgram
         {
             Passenger.Debugger.Extensions.EvaluationTimeout = AdapterEnvironment.EvaluationTimeout;
             Passenger.Debugger.ManagedDebugger.LateYield = AdapterEnvironment.LateYield;
+            Passenger.Debugger.ManagedDebugger.StepsAlone = AdapterEnvironment.StepAlone;
             Passenger.Debugger.ManagedDebugger.FailAtModule = AdapterEnvironment.FailAtModule;
             Passenger.Debugger.ManagedDebugger.HoldsNoneAtEvaluations = AdapterEnvironment.HoldNone;
             Passenger.Debugger.ManagedDebugger.HoldsBoxes = AdapterEnvironment.HoldBox;
