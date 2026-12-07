@@ -2815,7 +2815,8 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             () => $"the stop's line to show total now and the 1 it is about to take, where it shows {string.Join(", ", editor.LineAnnotations.Where(a => a.Line == 3).Select(a => a.Text.English))}");
         Assert.DoesNotContain(editor.LineAnnotations, a => a.Line > 3);
         LineAnnotation began = Assert.Single(editor.LineAnnotations, a => a.Look == LineAnnotationLook.Chip);
-        Assert.True(began.Line == 3 && began.Text.English.EndsWith(" since debugging began", StringComparison.Ordinal),
+        // The debugger's hold is named after the run where it outlasted it, as a loaded machine may.
+        Assert.True(began.Line == 3 && System.Text.RegularExpressions.Regex.IsMatch(began.Text.English, @"^ran [\d.,]+ (ms|s) since debugging began(, held [\d.,]+ (ms|s) by the debugger)?$"),
             $"The first stop's line said \"{began.Text}\" at line {began.Line + 1}, where it says how long the program ran since debugging began at line 4");
 
         long resumed = Stopwatch.GetTimestamp();
