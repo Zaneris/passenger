@@ -29,8 +29,8 @@ public sealed partial class CodeEditor
     private bool middleClickScrolls;
     private Autoscrolling? autoscroll;
 
-    /// <summary>The window and button of the press that ended autoscroll, until its release is taken.</summary>
-    private (TopLevel Top, MouseButton Button)? endingPress;
+    /// <summary>The press that ended autoscroll, until its release is taken.</summary>
+    private TakenPress? endingPress;
 
     private static Cursor AllWaysCursor => allWays ??= new Cursor(StandardCursorType.SizeAll);
 
@@ -127,25 +127,13 @@ public sealed partial class CodeEditor
             return;
         }
         EndAutoscroll();
-        // Taps follow the pointer's capture, whatever handled the press and release.
-        e.Pointer.Capture(on.Top);
-        endingPress = (on.Top, MouseShortcut.Of(e).Button);
-        on.Top.AddHandler(PointerReleasedEvent, EndingPressReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
-    }
-
-    /// <summary>The release of the press that ended it, taken; the next release lets go of the hold either way.</summary>
-    private void EndingPressReleased(object? sender, PointerReleasedEventArgs e)
-    {
-        if (endingPress is { } pressed)
-        {
-            e.Handled |= e.InitialPressMouseButton == pressed.Button;
-        }
         ForgetEndingPress();
+        endingPress = TakenPress.Take(on.Top, e);
     }
 
     private void ForgetEndingPress()
     {
-        endingPress?.Top.RemoveHandler(PointerReleasedEvent, EndingPressReleased);
+        endingPress?.Dispose();
         endingPress = null;
     }
 

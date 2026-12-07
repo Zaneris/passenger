@@ -6,6 +6,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.VisualTree;
+using Passenger.Editor;
 
 namespace Passenger.Inspector;
 
@@ -20,6 +21,9 @@ internal sealed class Picker(Inspector inspector, Connection connection) : Picki
 
     private readonly List<(TopLevel Top, IDisposable Moved, IDisposable Pressed, IDisposable Released, IDisposable Keys)> hooked = [];
     private Border? outline;
+
+    /// <summary>The press that picked, until its release is taken.</summary>
+    private TakenPress? picking;
 
     public bool IsOwn(Visual visual) => visual == outline;
 
@@ -72,9 +76,12 @@ internal sealed class Picker(Inspector inspector, Connection connection) : Picki
         Outline(At(top, e));
     }
 
+    /// <summary>A press picks what is under it, taken whole with its release, so the app's control there acts on neither,
+    /// nor on the tap they make.</summary>
     private void Pick(TopLevel top, PointerPressedEventArgs e)
     {
-        e.Handled = true;
+        picking?.Dispose();
+        picking = TakenPress.Take(top, e);
         Picked(At(top, e));
     }
 

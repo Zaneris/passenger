@@ -126,6 +126,7 @@ public sealed class LiveTreeTests : IClassFixture<RestoredFolders>, IDisposable
         Ui.WaitFor(() => tree.BannerText is null, "the tree to be live again once the app runs");
 
         Box saved = Choose(window, "Save").Layout.InWindow!;
+        Box deleting = Choose(window, "Delete").Layout.InWindow!;
         Choose(window, "Greeting");
         Ui.Click(tree.SelectElement);
         Assert.True(tree.SelectElement.IsChecked, "Select Element did not stay on");
@@ -135,6 +136,11 @@ public sealed class LiveTreeTests : IClassFixture<RestoredFolders>, IDisposable
             "the control clicked in the app to be chosen in the tree", TimeSpan.FromSeconds(30));
         Assert.Equal("ContentPresenter", window.LiveDetails.Details!.Type);
         Assert.Contains(window.LiveDetails.Details.Styles, s => s.Kind.Key == StyleKinds.TemplatedParentTheme && s.Selector.StartsWith("Button:pointerover", StringComparison.Ordinal));
+        // The click that picked reached nothing in the app: one after it, on Delete, the app says it tapped, and never Save.
+        Ui.TypeToDebugged(window, $"click {deleting.X + 3},{deleting.Y + 3}");
+        Ui.WaitFor(() => Console(window).Contains("Tapped Delete", StringComparison.Ordinal), () => $"the app to say the click after the pick tapped Delete ({Console(window)})",
+            TimeSpan.FromSeconds(30));
+        Assert.False(Console(window).Contains("Tapped Save", StringComparison.Ordinal), $"The click that picked Save tapped it in the app too: {Console(window)}");
 
         Stop(window);
         Assert.Empty(tree.Rows);
@@ -272,6 +278,13 @@ public sealed class LiveTreeTests : IClassFixture<RestoredFolders>, IDisposable
         tree.Tree.SelectedItem = tree.Rows.First(r => r.Element.Name == name);
         Ui.WaitFor(() => window.LiveDetails.Details?.Name == name, $"{name}'s details");
         return window.LiveDetails.Details!;
+    }
+
+    /// <summary>What the Debug window's console holds of the app's output, all it has heard written in.</summary>
+    private static string Console(MainWindow window)
+    {
+        window.BottomPanel.Debug.Console.Flush();
+        return window.BottomPanel.Debug.Console.Document.Snapshot.ToString();
     }
 
     private static void Stop(MainWindow window)
