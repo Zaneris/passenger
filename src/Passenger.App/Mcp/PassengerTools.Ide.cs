@@ -633,8 +633,8 @@ public sealed partial class PassengerTools
         }
         if (Session.CSharp is { SolutionWide: true })
         {
-            // Looked at every 50 ms: the server's solution-wide pulls raise nothing as the last is answered.
-            await Until(() => Session.CSharp is not { IsAnalysing: true }, ServerLimit, cancel);
+            // Looked at every 50 ms: the analysis's pulls and the open files' own, whose problems it lists, raise nothing as they land.
+            await Until(() => Session.CSharp is not ({ IsAnalysing: true } or { PullsFiles: true }), ServerLimit, cancel);
         }
         ToolWindows.ProblemsModel view = window.BottomPanel.Problems;
         List<Finding> toolset = Asked(view.ToolsetProblems.Where(p => Within(p.Path, p.Project)).Select(Found));

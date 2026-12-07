@@ -841,6 +841,9 @@ public sealed partial class CSharpService : IAsyncDisposable
         }
     }
 
+    /// <summary>Whether an open file's pull is under way, whose problems solution-wide analysis lists once it lands.</summary>
+    public bool PullsFiles => filesPulling > 0;
+
     /// <summary>Done once no open file's pull is under way.</summary>
     private Task FilesPulled() => filesPulling == 0 ? Task.CompletedTask
         : (filesPulled ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously)).Task;
@@ -911,6 +914,11 @@ public sealed partial class CSharpService : IAsyncDisposable
             analysing?.Cancel();
             session?.Server.SetOptions(ScopeSettings(value));
             StartAnalysis();
+            // The open files no tab shows, whose problems the analysis lists from now on, as they stand.
+            foreach (CSharpDocument features in value ? documents.Values.Where(d => d.Stale) : [])
+            {
+                features.RefreshDiagnostics();
+            }
             SolutionProblemsChanged?.Invoke(this, null);
         }
     }
@@ -2029,7 +2037,8 @@ public sealed partial class CSharpService : IAsyncDisposable
     }
 
     /// <summary>The server said its diagnostics moved: the solution's analysis and each shown file's are pulled again, a file
-    /// no tab shows once shown or asked; held while a test holds it (<see cref="HoldRefreshesPastRestore"/>).</summary>
+    /// no tab shows once shown or asked (<see cref="PullsWhenShown"/>); held while a test holds it (<see
+    /// cref="HoldRefreshesPastRestore"/>).</summary>
     private void Refreshed(RoslynSession from)
     {
         if (refreshesHeld is { } held)
@@ -2054,7 +2063,7 @@ public sealed partial class CSharpService : IAsyncDisposable
         foreach ((OpenDocument open, CSharpDocument features) in documents)
         {
             // A file no tab shows (one an agent's calls keep open) is pulled once shown or asked, not at each refresh.
-            if (Unseen(open))
+            if (PullsWhenShown(open))
             {
                 features.Stale = true;
             }
@@ -2625,6 +2634,11 @@ public sealed partial class CSharpService : IAsyncDisposable
     /// <summary>Whether no tab shows an open file, which the server's refresh leaves to be pulled once shown or asked.</summary>
     public Func<OpenDocument, bool> Unseen { get; init; } = _ => false;
 
+    /// <summary>Whether an open file's pull waits until a tab shows it or a tool asks (<see cref="Unseen"/>): never while
+    /// solution-wide analysis is on, which lists every open file's problems from its own pull alone, as the server's
+    /// workspace pull leaves open files out.</summary>
+    internal bool PullsWhenShown(OpenDocument open) => !solutionWide && Unseen(open);
+
     /// <summary>A file's text changed: the server's diagnostics of another file may depend on it (a global using it
     /// declares, a type or member it holds), of which the server says nothing, so the others are pulled again once typing
     /// pauses (<see cref="PullOthers"/>).</summary>
@@ -2640,7 +2654,8 @@ public sealed partial class CSharpService : IAsyncDisposable
     /// <summary>The file typed in last, which pulls its own diagnostics after the same pause.</summary>
     private OpenDocument? typedIn;
 
-    /// <summary>Each file shown but the one typed in last pulled again, one no tab shows once shown.</summary>
+    /// <summary>Each file shown but the one typed in last pulled again, one no tab shows once shown (<see
+    /// cref="PullsWhenShown"/>).</summary>
     private Task PullOthers()
     {
         if (disposed)
@@ -2653,7 +2668,7 @@ public sealed partial class CSharpService : IAsyncDisposable
             {
                 continue;
             }
-            if (Unseen(open))
+            if (PullsWhenShown(open))
             {
                 features.Stale = true;
             }

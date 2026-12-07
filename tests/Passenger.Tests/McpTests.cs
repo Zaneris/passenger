@@ -1130,6 +1130,11 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         string[] solution = [.. (await Call(client, McpTools.Diagnostics)).GetProperty("solution").EnumerateArray()
             .Select(p => $"{p.GetProperty("code").GetString()} {p.GetProperty("path").GetString()}:{p.GetProperty("line").GetInt32()}")];
         Assert.True(solution.Contains("CS0219 Helper.cs:5"), $"Solution-wide analysis turned on as C# started did not reach its server: {string.Join("; ", solution)}");
+        // A file read by an agent's call is held open after it, which the server's workspace pull then leaves out.
+        await Call(client, McpTools.Outline, new() { ["path"] = "Helper.cs" });
+        solution = [.. (await Call(client, McpTools.Diagnostics)).GetProperty("solution").EnumerateArray()
+            .Select(p => $"{p.GetProperty("code").GetString()} {p.GetProperty("path").GetString()}:{p.GetProperty("line").GetInt32()}")];
+        Assert.True(solution.Contains("CS0219 Helper.cs:5"), $"Solution-wide analysis lost Helper.cs's warning once an agent's outline of it held it open: {string.Join("; ", solution)}");
     }
 
     /// <summary>A load past its limit holds the IDE's background work only until its warning is said: a screenshot of the
