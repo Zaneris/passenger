@@ -300,15 +300,18 @@ public sealed class HierarchyView : DockPanel
     /// <summary>A row opened or closed is the one chosen.</summary>
     private void Choose(HierarchyRow row) => list.SelectedItem = row;
 
-    /// <summary>A row for whichever symbol the list hands its container: its chevron, name, and what and where it is, which
-    /// narrowed ends in an ellipsis first, then the name, each whole in its tip.</summary>
+    /// <summary>A row for whichever symbol the list hands its container: its chevron, name, where it is (its file and line,
+    /// which tell two calls from one caller apart) and what it is in; narrowed, what it is in gives way first, then the name,
+    /// its place kept whole.</summary>
     private Control Row()
     {
         RowExpander chevron = RowExpander.Of<HierarchyRow>(Toggle);
         TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center };
+        TextBlock place = ListRow.BesideText();
+        ShrinkingRow.SetKeepsWidth(place, true);
         TextBlock detail = ListRow.BesideText();
         SymbolBadge badge = SymbolBadge.Of();
-        ShrinkingRow line = new() { Height = ListRow.Height, Children = { chevron, badge.Badge, name, detail } };
+        ShrinkingRow line = new() { Height = ListRow.Height, Children = { chevron, badge.Badge, name, place, detail } };
         return line.Showing<HierarchyRow>(row =>
         {
             line.Margin = ListRow.Indent(row.Depth);
@@ -317,7 +320,9 @@ public sealed class HierarchyView : DockPanel
             badge.Show(KindBadges.Of(row.Node.Item.Kind));
             ShownWords.Set(name, TextBlock.TextProperty, row.Node.Name);
             name.Classes.Set(StyleClasses.Strong, row.Depth == 0);
-            detail.Text = string.Create(CultureInfo.InvariantCulture, $"{row.Node.Item.Detail}  {System.IO.Path.GetFileName(row.Node.Path)}:{row.Node.Where.Line + 1}");
+            place.Text = string.Create(CultureInfo.InvariantCulture, $"{System.IO.Path.GetFileName(row.Node.Path)}:{row.Node.Where.Line + 1}");
+            detail.Text = row.Node.Item.Detail;
+            detail.IsVisible = !string.IsNullOrEmpty(row.Node.Item.Detail);
         });
     }
 }

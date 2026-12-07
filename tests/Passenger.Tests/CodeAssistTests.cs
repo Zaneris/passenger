@@ -4128,8 +4128,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
     /// <summary>Call Hierarchy at a use of a method declared in another file shows it and its callers as at its declaration,
     /// and at a record's positional property, from a use in another file or at its declaration, shows the property with the
-    /// members that read or set it, as for any property, by file then line on every ask; what the property calls is nothing,
-    /// as an auto-property's.</summary>
+    /// members that read or set it, as for any property, by file then line on every ask, two calls of one caller told apart by
+    /// their lines in a narrow pane; what the property calls is nothing, as an auto-property's.</summary>
     private void Call_hierarchy_at_a_use_in_another_file_and_at_a_records_positional_property_shows_its_callers()
     {
         MainWindow window = project.Open("Program.cs");
@@ -4149,6 +4149,14 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 "  Release.Headline Releases.cs:4", "  Release.Headline Releases.cs:5"], Listed());
         }
 
+        // #2788: in the smallest window's narrowed side, Headline's two calls each read their own line, what they are in giving way first.
+        window.Width = MainWindow.SmallestWidth;
+        window.DockHost.Apply(window.DockHost.Capture() with { RightWidth = 200, Wide = null });
+        Ui.Settle();
+        string[] places = [.. window.Hierarchy.GetVisualDescendants().OfType<ListBoxItem>().Where(row => row.DataContext is HierarchyRow { Node.Item.Name: "Release.Headline" })
+            .SelectMany(row => row.GetVisualDescendants().OfType<TextBlock>().Where(text => text.Text?.StartsWith("Releases.cs:", StringComparison.Ordinal) == true
+                && !text.TextLayout.TextLines.Any(line => line.HasCollapsed))).Select(text => text.Text!)];
+        Assert.True(places.SequenceEqual(["Releases.cs:4", "Releases.cs:5"]), $"Headline's two calls read [{string.Join("; ", places)}] whole in a narrow Hierarchy window, not each its line");
         Task callees = window.Hierarchy.ChooseAsync(first: false);
         Ui.WaitFor(() => callees.IsCompleted, "what Release.Version calls");
         Assert.Equal(["Release.Version Releases.cs:1"], Listed());
