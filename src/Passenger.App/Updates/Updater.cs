@@ -221,7 +221,7 @@ public abstract class Updater
         try
         {
             using Process running = Process.GetProcessById(processId);
-            string? executable = OperatingSystem.IsWindows() ? Kernel32.ExecutableOf(processId) : running.MainModule?.FileName;
+            string? executable = OperatingSystem.IsWindows() ? Kernel32.ExecutableOf(processId) : Libc.ExecutableOf(processId);
             return UpdatesWords.ProcessRuns(Words.Verbatim(processId.ToString(CultureInfo.InvariantCulture)), Words.Verbatim(executable ?? running.ProcessName));
         }
         catch (Exception error) when (error is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
