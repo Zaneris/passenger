@@ -40,7 +40,7 @@
             "DB Deck: database tools for SQL Server, PostgreSQL, MySQL, SQLite, Azure, AWS, MongoDB, Redis, DynamoDB and more",
             "Windows Forms designer, and WinUI apps run, debugged and inspected",
             "Code coverage and continuous testing",
-            "The interface in English, German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese, Japanese, Hindi and Punjabi",
+            "The interface in English, German, French, Spanish, Italian, Brazilian Portuguese, Turkish, Simplified Chinese, Japanese, Hindi and Punjabi",
             ".NET MAUI, Android and iOS apps run, debugged and Hot Reloaded on a device, emulator or simulator",
             "CPU and memory profiler",
             "XAML tooling for Avalonia and WPF, with previews, the Live Visual Tree and XAML Hot Reload",
@@ -102,7 +102,7 @@
             <p class="kicker">New in 0.5.0</p>
             <h2>The largest release yet</h2>
             <p class="intro">A debugger that goes back as well as forward, database tools, a Windows Forms designer, tests that
-                rerun as you edit, and Passenger in nine more languages. All of it free, as everything in Passenger is.
+                rerun as you edit, and Passenger in ten more languages. All of it free, as everything in Passenger is.
                 <a href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">Read the release notes</a>.</p>
 
             <div class="feature">
@@ -131,8 +131,8 @@
                         change written to its <code>.Designer.cs</code> as Windows Forms' own designer writes it.</p>
                 </Card>
                 <Card title="Passenger in your language" more={["/languages", "The languages"]}>
-                    <p>German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese, Japanese, Hindi and Punjabi,
-                        following your system's, switched at once.</p>
+                    <p>German, French, Spanish, Italian, Brazilian Portuguese, Turkish, Simplified Chinese, Japanese, Hindi and
+                        Punjabi, following your system's, switched at once.</p>
                 </Card>
                 <Card title="Coverage, as you edit">
                     <p>Run with Coverage marks the lines and branches a run reached, and continuous testing reruns only the
@@ -857,8 +857,8 @@
                 </details>
                 <details>
                     <summary>Is it in my language?</summary>
-                    <p>Passenger speaks English, German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese,
-                        Japanese, Hindi and Punjabi, following your system's language by default. <a href="/languages">The
+                    <p>Passenger speaks English, German, French, Spanish, Italian, Brazilian Portuguese, Turkish, Simplified
+                        Chinese, Japanese, Hindi and Punjabi, following your system's language by default. <a href="/languages">The
                         languages</a>, and how to help make a translation better.</p>
                 </details>
                 <details>

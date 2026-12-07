@@ -1,6 +1,6 @@
 <script module>
-    export const title = "Passenger in your language: a free C# IDE in ten languages";
-    export const description = "Passenger, the free C# and .NET IDE, in English, German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese, Japanese, Hindi and Punjabi.";
+    export const title = "Passenger in your language: a free C# IDE in eleven languages";
+    export const description = "Passenger, the free C# and .NET IDE, in English, German, French, Spanish, Italian, Brazilian Portuguese, Turkish, Simplified Chinese, Japanese, Hindi and Punjabi.";
     export const modified = "2026-12-07";
     export const nav = {
         label: "Pages",
@@ -23,7 +23,7 @@
         <div class="wrap">
             <p class="kicker">Languages</p>
             <h1>Passenger, in your language</h1>
-            <p class="lede">Every word of Passenger's window, from its menus and dialogs to its refusals and Settings, in ten
+            <p class="lede">Every word of Passenger's window, from its menus and dialogs to its refusals and Settings, in eleven
                 languages. It follows your system's language, falls back to the nearest one it carries, and switches at once,
                 with no restart. Free and open source, on Windows, macOS and Linux.</p>
             <div class="actions">
@@ -37,7 +37,7 @@
         <Shot name="languages" first alt="Passenger's window in German, stopped at a breakpoint in C#: the Explorer's Abhängigkeiten, the Debug window's tabs Konsole, Arbeitsspeicher and Momentaufnahmen and its Timeline's Diese Methode, the time since debugging began said in German at the stop's line, and the status bar's angehalten" />
 
         <section id="carried">
-            <h2>Ten languages, whole</h2>
+            <h2>Eleven languages, whole</h2>
             <p class="intro">Each carries all of Passenger's words, nearly 12,000 of them, and a release never ships with one
                 left untranslated.</p>
             <dl class="facts">
@@ -64,6 +64,10 @@
                 <div>
                     <dt lang="pt-BR">Português</dt>
                     <dd>Brazilian Portuguese.</dd>
+                </div>
+                <div>
+                    <dt lang="tr">Türkçe</dt>
+                    <dd>Turkish.</dd>
                 </div>
                 <div>
                     <dt lang="zh-Hans">简体中文</dt>

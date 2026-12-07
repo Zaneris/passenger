@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Passenger: Windows, macOS ve Linux için ücretsiz C# ve .NET IDE’si</title>
+    <meta name="description" content="Windows, macOS ve Linux için ücretsiz, açık kaynaklı bir C# ve .NET IDE’si: geri adımlı hata ayıklama, Çalışırken Yeniden Yükleme, profil oluşturucu, veritabanı araçları, Windows Forms tasarımcısı ve ajanlar için bir MCP sunucusu."/>
+    <link rel="canonical" href="https://passenger-ide.net/tr/"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/"/>
+    <link rel="alternate" hreflang="tr" href="https://passenger-ide.net/tr/"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/"/>
+    <link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="tr_TR"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="ja_JP"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/tr/"/>
+    <meta property="og:title" content="Passenger: Windows, macOS ve Linux için ücretsiz C# ve .NET IDE’si"/>
+    <meta property="og:description" content="Windows, macOS ve Linux için ücretsiz, açık kaynaklı bir C# ve .NET IDE’si: geri adımlı hata ayıklama, Çalışırken Yeniden Yükleme, profil oluşturucu, veritabanı araçları, Windows Forms tasarımcısı ve ajanlar için bir MCP sunucusu."/>
+    <meta property="og:image" content="https://passenger-ide.net/images/tr/social-62543a1f.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger’ın hata ayıklayıcısında bir kesme noktasında durmuş C# kodu; değerlerinin çalışmayacağını söylediği kod gri, ilerideki değerler yanında, şu sözcüklerin yanında: Geri adımlı hata ayıklama. C# ve .NET için ücretsiz IDE."/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger: Windows, macOS ve Linux için ücretsiz C# ve .NET IDE’si"/>
+    <meta name="twitter:description" content="Windows, macOS ve Linux için ücretsiz, açık kaynaklı bir C# ve .NET IDE’si: geri adımlı hata ayıklama, Çalışırken Yeniden Yükleme, profil oluşturucu, veritabanı araçları, Windows Forms tasarımcısı ve ajanlar için bir MCP sunucusu."/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/tr/social-62543a1f.png"/>
+    <meta name="twitter:image:alt" content="Passenger’ın hata ayıklayıcısında bir kesme noktasında durmuş C# kodu; değerlerinin çalışmayacağını söylediği kod gri, ilerideki değerler yanında, şu sözcüklerin yanında: Geri adımlı hata ayıklama. C# ve .NET için ücretsiz IDE."/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Passenger",
+    "description": "Windows, macOS ve Linux için ücretsiz, açık kaynaklı bir C# ve .NET IDE’si: geri adımlı hata ayıklama, Çalışırken Yeniden Yükleme, profil oluşturucu, veritabanı araçları, Windows Forms tasarımcısı ve ajanlar için bir MCP sunucusu.",
+    "url": "https://passenger-ide.net/tr/",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Windows, macOS, Linux",
+    "softwareVersion": "0.5.1",
+    "downloadUrl": "https://github.com/Zaneris/passenger/releases",
+    "releaseNotes": "https://github.com/Zaneris/passenger/releases/tag/v0.5.1",
+    "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+    },
+    "license": "https://opensource.org/licenses/MIT",
+    "featureList": [
+        "Çalışırken Yeniden Yükleme, geri adımlı hata ayıklama ve anlık görüntü noktalarıyla hata ayıklayıcı",
+        "DB Güvertesi: SQL Server, PostgreSQL, MySQL, SQLite, Azure, AWS, MongoDB, Redis, DynamoDB ve daha fazlası için veritabanı araçları",
+        "Windows Forms tasarımcısı ve çalıştırılan, hata ayıklanan, denetlenen WinUI uygulamaları",
+        "Kod kapsamı ve sürekli test",
+        "Arabirim: İngilizce, Almanca, Fransızca, İspanyolca, İtalyanca, Brezilya Portekizcesi, Türkçe, Basitleştirilmiş Çince, Japonca, Hintçe ve Pencapça",
+        "Bir cihazda, öykünücüde veya simülatörde çalıştırılan, hata ayıklanan ve Çalışırken Yeniden Yüklenen .NET MAUI, Android ve iOS uygulamaları",
+        "CPU ve bellek profil oluşturucu",
+        "Önizlemeler, Canlı Görsel Ağaç ve XAML Çalışırken Yeniden Yükleme ile Avalonia ve WPF için XAML araçları",
+        "Kodlama ajanları için MCP sunucusu",
+        "SQL’leri ve N+1 sorguları işaretlenmiş canlı HTTP istekleri",
+        "EF Core geçişleri penceresi",
+        "Docker Compose ve Dockerfile kapsayıcılarındaki .NET hizmetlerinde hata ayıklama ve profil oluşturma",
+        "Çalıştırılan, hata ayıklanan, profili oluşturulan ve ölçümleri grafiğe dökülen Aspire AppHost’ları",
+        "Tarayıcıda hata ayıklanan Blazor WebAssembly bileşenleri",
+        "Çalıştırılan, hata ayıklanan, profili oluşturulan ve Çalışırken Yeniden Yüklenen C# ve GDScript ile Godot 4 oyunları",
+        "Adımlarıyla eşleştirilen, çalıştırılan ve hata ayıklanan Reqnroll ve SpecFlow özellik dosyaları",
+        "Vim modu",
+        "VoiceOver, Narrator, NVDA ve JAWS’ın okuduğu kod düzenleyicisi ve terminal"
+    ],
+    "image": "https://passenger-ide.net/images/tr/social-62543a1f.png",
+    "screenshot": "https://passenger-ide.net/images/debugger-dark.webp",
+    "author": {
+        "@type": "Person",
+        "name": "Zaneris",
+        "url": "https://github.com/Zaneris",
+        "sameAs": [
+            "https://x.com/Zaneris",
+            "https://github.com/Zaneris"
+        ]
+    },
+    "sameAs": [
+        "https://github.com/Zaneris/passenger"
+    ],
+    "inLanguage": "tr"
+}
+    </script>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">Henüz bir sürüm yok: Passenger erken geliştirme aşamasında. İlk sürüme kadar kaynaktan derlenebilir.</span>
+        <span data-word="howToBuild">Nasıl derlenir</span>
+        <span data-word="linuxNoRelease">Henüz bir sürüm yok, bu nedenle bu adımlar ilk Linux derlemesi çıktığı zaman için.</span>
+        <span data-word="notReleased">Henüz yayımlanmadı</span>
+        <span data-word="primaryNoRelease">Henüz sürüm yok. Passenger bugün kaynaktan derlenebilir.</span>
+        <span data-word="released">Passenger {tag}, {date} tarihinde yayımlandı.</span>
+        <span data-word="releaseNotes">Sürüm notları</span>
+        <span data-word="notIn">{tag} sürümünde yok</span>
+        <span data-word="linuxNotIn">{tag} sürümünün Linux derlemesi yok, bu nedenle bu adımlar bir tane çıktığı zaman için.</span>
+        <span data-word="downloadFor">İndir <small>{label} için</small></span>
+        <span data-word="linuxNext">Ardından <a href="/tr/linux">Linux’a nasıl yükleneceğine</a> bakın. <a href="#download">Diğer sistemler</a>.</span>
+        <span data-word="otherSystems"><a href="#download">Diğer sistemler ve mimariler</a></span>
+        <span data-word="armOrX64">Snapdragon gibi Arm işlemcili bir PC için Arm64; Intel veya AMD işlemcili biri için x64. Ayarlar | Sistem | Hakkında hangisi olduğunu söyler. <a href="#download">Diğer sistemler</a></span>
+        <span data-word="copy">Kopyala</span>
+        <span data-word="copied">Kopyalandı</span>
+        <span data-word="selectAndCopy">Seç ve kopyala</span>
+        <span data-word="copyCommand">Komutu kopyala</span>
+        <span data-word="copyPath">{label} yolunu kopyala</span>
+    </template>
+
+
+</head>
+<body>
+<a class="skip" href="#main">İçeriğe atla</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/tr/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
+        <nav aria-label="Bölümler">
+            <a class="wide" href="#new">Yeni</a>
+            <a class="wide" href="/tr/debugging">Hata Ayıklayıcı</a>
+            <a class="wide" href="/tr/databases">DB Güvertesi</a>
+            <a class="wide" href="/tr/designers">Tasarımcılar</a>
+            <a class="wide" href="#mobile">Mobil</a>
+            <a class="wide" href="#agents">Ajanlar</a>
+            <a class="wide" href="/tr/containers">Kapsayıcılar</a>
+            <a class="wide" href="/tr/languages">Diller</a>
+            <a class="wide" href="/tr/accessibility">Erişilebilirlik</a>
+            <a href="#download">İndir</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">Dil: </span><span class="name">Türkçe</span></summary>
+            <ul>
+                <li><a href="/" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/tr/" hreflang="tr" lang="tr" aria-current="true">Türkçe</a></li>
+                <li><a href="/zh-Hans/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/ja/" hreflang="ja" lang="ja">日本語</a></li>
+                <li><a href="/hi/" hreflang="hi" lang="hi">हिन्दी</a></li>
+                <li><a href="/pa/" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
+            </ul>
+        </details>
+
+    </div>
+</header>
+
+
+
+
+
+<main id="main">
+    <div class="hero">
+        <div class="wrap">
+            <a class="news" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.1"><span class="tag">0.5.1’deki yenilikler</span>
+                <span class="what">Japonca Passenger, kendi dilinizde C# sunucusu ve ana döngülerde geri adım</span><span class="short">Yenilikler</span><span class="arrow" aria-hidden="true">→</span></a>
+            <h1><span class="lead">Hata ayıklayıcı, profil oluşturucu ve Çalışırken&nbsp;Yeniden&nbsp;Yükleme, yerleşik.</span> C# ve .NET için ücretsiz IDE.</h1>
+            <p class="lede">Bir hata ayıklama oturumunda hataya yol açan ana geri adım atın, bir durmanın hangi kodu çalıştırmayacağını görün, kodu çalışırken kendi makinenizde veya bir telefonda değiştirin, zamanın ve belleğin nereye gittiğini görün, veritabanlarınızı sorgulayıp düzenleyin ve pencerelerinizi yazarken tasarlayın. Kodlama ajanınız da bunların hepsini kullanabilir.</p>
+            <div class="actions">
+                <a class="button primary" id="primary-download" href="#download">İndir</a>
+                <a class="button" href="https://github.com/Zaneris/passenger">GitHub’daki kaynak kod</a>
+            </div>
+            <p class="under" id="primary-note">Windows, macOS ve Linux için.</p>
+            <p class="under">MIT lisansıyla ücretsiz ve açık kaynak: hesap yok, lisans anahtarı yok, telemetri yok.</p>
+            <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/tr/debug-ahead-light.webp" width="2400" height="1500"/>
+        <img src="/images/tr/debug-ahead-dark.webp" width="2400" height="1500" fetchpriority="high" alt="Passenger, bir C# yönteminin başındaki bir kesme noktasında durmuş: durmanın değerlerinin çalışmayacağını söylediği erken dönüş ve 30 dakikaya sınırlama gri, yerellerin alacağı değerler ilerideki satırlardan sonra gösteriliyor: missing 0.4 ve minutes 1"/>
+    </picture>
+</figure>
+
+        </div>
+    </div>
+
+    <section id="new">
+        <div class="wrap">
+            <p class="kicker">0.5.0’daki yenilikler</p>
+            <h2>Bugüne kadarki en büyük sürüm</h2>
+            <p class="intro">İleri gittiği kadar geri de giden bir hata ayıklayıcı, veritabanı araçları, bir Windows Forms tasarımcısı, siz düzenledikçe yeniden çalışan testler ve on dil daha konuşan Passenger. Passenger’daki her şey gibi, hepsi ücretsiz. <a href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0">Sürüm notlarını okuyun</a>.</p>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>Geri adımlı hata ayıklama</h3>
+                    <p>Kurulacak bir şey yok, açmayı hatırlamanız gereken bir şey yok: hata ayıkladığınız her program çalışırken kaydedilir, bu nedenle ne zaman durursa dursun Geri Adımla ve İleri Adımla oraya götüren anlarda gezinir: kodunuzun yaptığı her çağrı bağımsız değişkenleri ve dönüş değeriyle, iş parçacıkları arasında izlenen zaman uyumsuz yöntemler, kodun yanındaki değerler o anki hâlleriyle. İşlenmemiş bir özel durumda durduğunda, kartındaki Oluşturan Çağrıya Geri Adımla doğrudan özel durumun oluşturulduğu çağrıya, verilen bağımsız değişkenlerle gider.</p>
+                    <h3>İlerideki kod, çalışmadan önce</h3>
+                    <p>Her durmada düzenleyici, mevcut değerlerin çalışmayacağını söylediği kodu griye boyar ve yerellerinin alacağı değerleri gösterir; zaman uyumsuz yöntemlerde de, sizin kodunuzun hiçbirini çalıştırmadan hesaplanır.</p>
+                    <a class="more" href="/tr/debugging">Ayrıntılı hata ayıklama</a>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/tr/step-back-light.webp" width="2400" height="1500"/>
+        <img src="/images/tr/step-back-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger, bir C# yönteminde işlenmemiş bir özel durumda durmuş: özel durumu oluşturan satırın altında iletisi, Oluşturan Çağrıya Geri Adımla ve yığın izlemesiyle özel durumun kartı; altında Hata Ayıklama penceresinin Zaman Çizelgesi, yöntemin kaydedilmiş üç çağrısını bağımsız değişkenleri ve sonuçlarıyla, çerçevelerin ve değerlerin yanında listeliyor"/>
+    </picture>
+</figure>
+
+            </div>
+
+            <div class="grid">
+                <div class="card">
+    <h3>DB Güvertesi</h3>
+                    <p>SQLite, PostgreSQL, SQL Server, MySQL, DuckDB, Snowflake, Azure’un ve AWS’nin veritabanları, MongoDB, Redis, DynamoDB ve daha fazlası: göz atın, kod tamamlamayla sorgulayın ve satırları tek bir işlemde düzenleyin.</p>
+                
+    <a class="more" href="/tr/databases">DB Güvertesi</a>
+</div>
+
+                <div class="card">
+    <h3>Bir Windows Forms tasarımcısı</h3>
+                    <p>Windows’ta, siz yazarken Windows Forms’un çizdiği bir form; Araç Kutusu’ndan sürüklenen denetimler; her değişiklik, Windows Forms’un kendi tasarımcısının yazdığı gibi <code>.Designer.cs</code> dosyasına yazılır.</p>
+                
+    <a class="more" href="/tr/designers">Tasarımcılar</a>
+</div>
+
+                <div class="card">
+    <h3>Kendi dilinizde Passenger</h3>
+                    <p>Almanca, Fransızca, İspanyolca, İtalyanca, Brezilya Portekizcesi, Türkçe, Basitleştirilmiş Çince, Japonca, Hintçe ve Pencapça; sisteminizinkini izler, anında değişir.</p>
+                
+    <a class="more" href="/tr/languages">Diller</a>
+</div>
+
+                <div class="card">
+    <h3>Siz düzenledikçe kapsam</h3>
+                    <p>Kapsamla Çalıştır bir çalıştırmanın ulaştığı satırları ve dalları işaretler; sürekli test ise kaydettiğinizde yalnızca değişikliğinizin ulaştığı testleri yeniden çalıştırır.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Anlık görüntü noktaları</h3>
+                    <p>Çalışan bir programın yığını ve değerleri onu durdurmadan bir satırda yakalanır; her yakalama daha sonra bir durma gibi okunur.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>WinUI uygulamaları</h3>
+                    <p>WinUI’nin XAML’i tamamlanır ve denetlenir, <code>{x:Bind}</code> de; paketlenmiş uygulamalar çalıştırılır ve hata ayıklanır, çalışan uygulama da Canlı Görsel Ağaç’ta.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Anlaşılan kod</h3>
+                    <p>Her üyenin üzerinde yol işaretleri, katman kurallarıyla bir bağımlılık haritası, bulunup ayıklanan yinelenen kod ve derlemenizin oluşturduğu IL.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Derinlemesine Git</h3>
+                    <p>Oluşturacağı geçmiş olarak önizlenen etkileşimli rebase, worktree’ler, etiketler, uzak depolar ve tek bir Commit penceresinde birkaç depo.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Birkaç bölümlü çalıştırmalar</h3>
+                    <p>Tek bir yapılandırma .NET projelerinizi, <code>package.json</code> betiklerini ve Compose hizmetlerini sırayla, her birini kendi sekmesinde başlatır; Hata Ayıkla her .NET bölümünde hata ayıklar.</p>
+                
+</div>
+
+            </div>
+        </div>
+    </section>
+
+    <section id="included" class="included">
+        <div class="wrap">
+            <p class="kicker">Dâhil</p>
+            <h2>Her şey dâhil, ödenecek bir şey yok</h2>
+            <p class="intro">Bunlar gibi araçlar genellikle ücretli IDE’lerde veya eklentilerde bulunur. Passenger’da bunlar IDE’nin parçasıdır; iş ve kişisel projeler için aynı şekilde, MIT lisansıyla ücretsiz ve açık kaynak.</p>
+            <ul class="checks">
+                <li><a href="/tr/debugging"><strong>Geri adımlı hata ayıklama</strong>
+                    <span>Açılacak bir şey olmadan her durmadan geri adım atın ve bir durmanın çalıştırmayacağı kodu görün.</span></a></li>
+                <li><a href="/tr/databases"><strong>Veritabanı araçları</strong>
+                    <span>SQL Server, PostgreSQL, MongoDB, Redis ve daha fazlası için DB Güvertesi; Azure’unkiler ve AWS’ninkiler de.</span></a></li>
+                <li><a href="/tr/designers"><strong>Bir Windows Forms tasarımcısı</strong>
+                    <span>Windows Forms’un kendisi tarafından çizilir, kendi tasarımcısının yazdığı gibi yazılır.</span></a></li>
+                <li><a href="#tests"><strong>Kapsam ve sürekli test</strong>
+                    <span>Her çalıştırmanın kapsadığı satırlar ve düzenlemenizin ulaştığı testler, kaydettikçe yeniden çalıştırılır.</span></a></li>
+                <li><a href="#understanding"><strong>Bağımlılık haritaları ve kopyalar</strong>
+                    <span>Yazarken denetlenen katman kuralları ve bir çözümün tekrarladığı kod, bulunmuş.</span></a></li>
+                <li><a href="#debugging"><strong>Çalışırken Yeniden Yükleme ile bir hata ayıklayıcı</strong>
+                    <span>Çalışan programa konan düzenlemeler, yöntemlerin döndürdüğü değerler, Akıllı İçine Adımla.</span></a></li>
+                <li><a href="#mobile"><strong>Cihazlarda mobil uygulamalar</strong>
+                    <span>Bir cihazda, öykünücüde veya simülatörde çalıştırılan, hata ayıklanan ve Çalışırken Yeniden Yüklenen .NET MAUI, Android ve iOS uygulamaları.</span></a></li>
+                <li><a href="#profiling"><strong>CPU ve bellek profili oluşturma</strong>
+                    <span>Çağrı ağaçları, alev grafikleri ve karşılaştırılan yığın anlık görüntüleri.</span></a></li>
+                <li><a href="#xaml"><strong>XAML önizlemeleri ve canlı ağaçlar</strong>
+                    <span>Yazarken çizilen Avalonia, WPF ve MAUI, çalışan uygulamanın ağacı, XAML Çalışırken Yeniden Yükleme.</span></a></li>
+                <li><a href="#agents"><strong>IDE’yi yöneten bir ajan</strong>
+                    <span>Claude Code, Codex veya OpenCode onun üzerinden derler, hata ayıklar ve çalışan uygulamayı dener.</span></a></li>
+                <li><a href="#web"><strong>SQL’leriyle canlı istekler</strong>
+                    <span>Çalışan bir uygulamanın sunduğu her istek, çalıştırdığı sorgular, N+1’ler işaretli.</span></a></li>
+                <li><a href="#migrations"><strong>EF Core geçişleri</strong>
+                    <span>Listelenir, eklenir ve uygulanır; <code>dotnet&nbsp;ef</code> komutunu durduracak şeyler önce düzeltilir.</span></a></li>
+                <li><a href="/tr/containers"><strong>Kapsayıcılarda hata ayıklama</strong>
+                    <span>Bir compose dosyasının veya Dockerfile’ın her .NET hizmeti, kendi kapsayıcısının içinde.</span></a></li>
+                <li><a href="/tr/containers#aspire"><strong>AppHost’un IDE’si olarak Aspire</strong>
+                    <span>Her kaynakta hata ayıklanır, yeniden yüklenir, profili oluşturulur ve ölçümleri grafiğe dökülür.</span></a></li>
+                <li><a href="#blazor"><strong>Hata ayıklanan Blazor WebAssembly</strong>
+                    <span>Sunucunun kodunun yanında, tarayıcıda durdurulan bileşenler.</span></a></li>
+                <li><a href="#tests"><strong>Başarısız testler, resimli</strong>
+                    <span>Başarısız bir Avalonia görüntüsüz testi pencerelerinin her birini o anki hâliyle gösterir.</span></a></li>
+                <li><a href="#history"><strong>Yerel Geçmiş ve üç yollu birleştirme</strong>
+                    <span>Passenger’ın gördüğü dosyalarınızın her sürümü ve birleştirilen Git çakışmaları.</span></a></li>
+                <li><a href="/tr/godot"><strong>Godot 4 oyunları</strong>
+                    <span>C# ve GDScript çalıştırılır, hata ayıklanır, profili oluşturulur ve Çalışırken Yeniden Yüklenir; sahnelerine göre denetlenir.</span></a></li>
+                <li><a href="#bdd"><strong>Reqnroll ve SpecFlow</strong>
+                    <span>Her adım derleme olmadan tanımıyla eşleştirilir, her senaryo çalıştırılır veya hata ayıklanır.</span></a></li>
+            </ul>
+        </div>
+    </section>
+
+    <section id="mobile">
+        <div class="wrap">
+            <p class="kicker">Mobil</p>
+            <h2>Bir cihazda, öykünücüde veya simülatörde .NET MAUI ve mobil uygulamalar</h2>
+            <p class="intro">.NET 11’den itibaren .NET MAUI, Android ve iOS uygulamaları, Passenger’ın kendi hata ayıklayıcısının yapıldığı çalışma zamanı olan CoreCLR üzerinde çalışır. Uygulamanın nerede çalışacağını çalıştırma yapılandırmasının yanında seçin; Çalıştır, Hata Ayıkla ve Çalışırken Yeniden Yükleme orada masaüstündeki gibi çalışır.</p>
+            <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/maui-light.webp" width="2400" height="1500"/>
+        <img src="/images/maui-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger’da bir .NET MAUI sayfasının XAML’i ve yanında sayfayı bir iOS telefonunun ekranında çizen XAML Önizlemesi: seranın bitkileri kartlar hâlinde, her birinde saksısının ne kadar nemli olduğu, susamış olanlar işaretli, imleçteki kart çerçeveli"/>
+    </picture>
+</figure>
+
+            <div class="grid">
+                <div class="card" id="devices">
+    <h3>Android, iOS ve Mac Catalyst</h3>
+                    <p>Bir Android cihazı veya öykünücüsü, bir Mac’te iOS simülatörü ya da Mac Catalyst için Mac’in kendisi: Çalıştır uygulamayı oraya yükler ve başlatır, günlüğü Çalıştır penceresindedir; bir .NET 11 cihaz test projesinin testleri de orada çalışır ve hata ayıklanır, her sonuç Testler penceresindedir. Windows’ta açılan bir MAUI uygulaması Windows ana projesini aynı seçiciden çalıştırır.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Aynı hata ayıklayıcı, cihazda</h3>
+                    <p>Kesme noktaları, adımlar ve değerler; her düzenlemeden sonra uygulamanızın kendi güncelleştirme işleyicilerini çağıran C# Çalışırken Yeniden Yükleme; MAUI, Avalonia ve Android için .NET uygulamalarında aynı şekilde.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>MAUI’nin XAML’i, siz yazarken</h3>
+                    <p>Kod tamamlama, Bildirime Git, Kullanımları Bul ve canlı denetimler; derlenmiş bağlamalar ve .NET 11’in C# ifadeleri dâhil; MAUI’nin kendi kaynak oluşturucusunun uyarıları satırlarında.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Çalışmadan önce önizlenir</h3>
+                    <p>Bir MAUI 11 sayfası, görünümü veya kabuğu Windows, macOS ve Linux’ta XAML’inin yanında telefon, tablet veya masaüstü olarak, açık veya koyu önizlenir; bir öğeye tıklamak etiketini bulur. Avalonia da telefon veya tablet boyutunda önizlenir.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Çalışan uygulama, XAML’inden</h3>
+                    <p>Çalışan bir MAUI veya Avalonia uygulamasının denetimleri Canlı Görsel Ağaç’ta, her biri özellikleriyle; kodlama ajanınız da uygulamayı çalıştığı yerde görür ve ona dokunur.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>İhtiyaç duyduğu şey, söylenir</h3>
+                    <p>Eksik bir iş yükü, Android SDK, JDK veya simülatör çalışma zamanı söylenir ve yüklenir; Yeni Proje mobil şablonları listeler ve bir .NET 10 uygulamasına .NET 11 için ihtiyaç duyduğu her düzenleme söylenir, geri alabileceğiniz tek bir adımda yapılır.</p>
+                
+</div>
+
+            </div>
+        </div>
+    </section>
+
+    <section id="dotnet11">
+        <div class="wrap">
+            <p class="kicker">.NET 11</p>
+            <h2>.NET 11 üzerine kurulu, .NET 11 kodunuza hazır</h2>
+            <p class="intro">Passenger, içinde taşıdığı kendi .NET 11 kopyasında çalışır ve .NET 11 ile C# 15’in kodunuza getirdiklerini düzenleyicide, hata ayıklayıcıda ve profil oluşturucuda okur. Projeleriniz .NET 8 veya sonrasını hedefleyebilir.</p>
+            <div class="grid">
+                <div class="card">
+    <h3>Çalışma zamanı async, yazıldığı gibi adım adım</h3>
+                    <p>.NET 11’in çalışma zamanı async özelliğiyle derlenen kodda yazdığınız gibi hata ayıklanır: bir <code>await</code> üzerinden adımlamak, yöntem devam ettiğinde hangi iş parçacığında devam ederse etsin yöntemin sonraki satırında durur; dışına adımlamak ise onu bekleyen çağıranda durur ve yöntemin döndürdüğü değeri gösterir.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>C# 15, C# 15 olarak okunur</h3>
+                    <p>Bir birleşim bildirdiğiniz gibi renklendirilir ve bir koleksiyon ifadesinin <code>with(…)</code> bağımsız değişkenleri önizleme hatası olmadan derlenir. Hata ayıklayıcıda bir birleşim, tuttuğu değeri o değerin kendi türü olarak gösterir.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>İlk anından itibaren ölçülür</h3>
+                    <p>Canlı ölçümler, İstekler penceresi ve ajanınızın telemetrisi bir .NET 11 programını başlangıcından itibaren okur, daha eski bir program ise önce birkaç saniye bırakılır; bir bellek anlık görüntüsü de bir .NET 11 programının yığınını okur.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Yeni SDK’da web uygulamaları</h3>
+                    <p>Çalışırken Yeniden Yükleme altında hata ayıklanan bir web uygulamasının açık sayfaları, eski SDK’larda olduğu gibi .NET 11 SDK’sının tarayıcı yenilemesiyle düzenlemelerinizi izler; Geçişler penceresi de EF Core 11’in <code>dotnet&nbsp;ef</code> komutunu <code>.config/dotnet-ef.json</code> dosyanızın adlandırdığı varsayılanlarla çalıştırır.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Birkaç çerçeve, tek proje</h3>
+                    <p>.NET 10 ve .NET 11 için derlenen bir proje testlerini her birinde çalıştırır, her çerçevenin sonuçları ayrı gösterilir; proje dosyaları <code>net11.0</code> ve C# 15’in <code>LangVersion</code> değerini tamamlar.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>İhtiyaç duyduğunuzda SDK</h3>
+                    <p>SDK’sı olmayan bir makinede bir .NET 11 projesi açın; Passenger bunu söyler ve onu kendi klasörünüze yüklemeyi önerir; SDK hemen Passenger, terminali ve başlattığı şeyler tarafından kullanılır.</p>
+                
+</div>
+
+            </div>
+        </div>
+    </section>
+
+    <section id="debugging">
+        <div class="wrap">
+            <p class="kicker">Hata Ayıklayıcı</p>
+            <h2>Program çalışırken hataları düzeltin</h2>
+            <p class="intro">ICorDebug ve .NET’in tarayıcı hata ayıklama ara sunucusu üzerine kurulu Passenger’ın kendi hata ayıklayıcısı; makinenizde, bir kapsayıcının içinde, bir telefonda ve tarayıcıda aynı şekilde çalışır. <a href="/tr/debugging">Ayrıntılı hata ayıklama</a>.</p>
+
+            <div class="grid two">
+                <div class="card">
+    <h3>Geri adım atın ve ileriye bakın</h3>
+                    <p>Hata ayıkladığınız her program çalışırken kaydedilen, bir durmaya yol açan anlarda geri adım atın; bir durmanın çalıştırmayacağı kodu, yerellerinin alacağı değerlerle görün.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Değerler, onları okuduğunuz yerde</h3>
+                    <p>Her satırın kullandığı değerler satırdan sonra çizilir; yöntemlerin döndürdüğü değerler, zaman uyumsuz bir yönteminki de; kurulacak bir gözcü olmadan.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Hata ayıklarken Çalışırken Yeniden Yükleme</h3>
+                    <p>Kodu duraklatılmışken veya çalışırken düzenleyin; Çalışırken Yeniden Yükleme onu programa koyar. Uygulayamadığı bir düzenleme nedeniyle listelenir ve varsayılan olarak program onu almak için yeniden başlar.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Uyan kesme noktaları ve adımlar</h3>
+                    <p>Koşullar, isabet sayıları ve günlük iletileri; başka birini bekleyen kesme noktaları, geçici ve yöntem kesme noktaları; durdurmayan anlık görüntü noktaları; Akıllı İçine Adımla, İmlece Kadar Çalıştır ve Sonraki Deyimi Ayarla.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Çalışan her şeye iliştirin</h3>
+                    <p>Zaten çalışan bir .NET programına, bir kapsayıcıdakine de, ve bir Mac’te kurulacak bir şey olmadan. Birkaç programda aynı anda, her biri bir sekmede hata ayıklanır; Windows’ta 32 bit olanlarda da; Yalnızca Kendi Kodum kapalıyken bir kitaplığın koduna, Source Link’ten veya kaynak koda dönüştürülerek, adımlarsınız.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Baytlara kadar</h3>
+                    <p>Nesneyi İşaretle, düzenleyicide sabitlenen değerler, her durmanın öncekinden bu yana geçen süresi, bir Modüller penceresi ve bir değişkenin işaret ettiği yerdeki baytları gösteren bir Bellek sekmesi.</p>
+                
+</div>
+
+            </div>
+
+            <div class="feature flip" id="blazor">
+                <div class="text">
+                    <h3>Blazor, tarayıcıda da</h3>
+                    <p>Bir Blazor Web App’te hata ayıklayın: sunucusu bir sekmede dururken WebAssembly bileşenleri yanındaki sekmede tarayıcıda durur: kesme noktaları, adımlama, Değişkenler, gözcüler ve üzerine gelme kartı; Aspire altında ve kapsayıcılarda da.</p>
+                    <p>Çalışırken Yeniden Yükleme ile bir bileşenin düzenlemesi hemen görünür ve kaydedilen bir stil sayfası sayfa açık kalırken yerinde uygulanır. Sayfa Chrome, Edge, Chromium veya Brave’de, Passenger’ın kendi profilinde açılır.</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/blazor-wasm-light.webp" width="2400" height="1500"/>
+        <img src="/images/blazor-wasm-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger’da hata ayıklanan bir Blazor Web App: WebAssembly bileşeni tarayıcıda bir kesme noktasında, sunucununkinin yanındaki bir WebAssembly sekmesinde durmuş; bileşenin alanları Değişkenler’de"/>
+    </picture>
+</figure>
+
+            </div>
+        </div>
+    </section>
+
+    <section id="profiling">
+        <div class="wrap">
+            <p class="kicker">Profil Oluşturucu</p>
+            <h2>Zamanın ve belleğin nereye gittiğini görün</h2>
+            <p class="intro">Çalışma zamanının EventPipe’ı üzerine kurulu, Passenger’ın kendi profil oluşturucusu; çalıştırdığınız bir program, zaten çalışan bir program ya da kapsayıcısındaki bir hizmet için.</p>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>Zaman nereye gidiyor</h3>
+                    <p>Bir programın ilk yönergesinden itibaren örnekleme ya da zaten çalışan birine iliştirme: çağrı ağacı, sıcak noktaları, alev grafiği, ayırmaları ve çöp toplamaları; zaman çizelgesinin herhangi bir aralığına daraltılmış.</p>
+                    <h3>Belleği ne tutuyor</h3>
+                    <p>Bir bellek anlık görüntüsü yığını türe göre sayar, her nesnenin tutulan boyutuyla, ve onu canlı tutan en kısa yolları gösterir. Karşılaştırılan iki anlık görüntü hangi nesnelerin yeni olduğunu, hangilerinin öldüğünü ve hangilerinin hayatta kaldığını söyler.</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/profiler-light.webp" width="2400" height="1500"/>
+        <img src="/images/profiler-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger’ın .NET performans profil oluşturucusu: bir çalıştırmanın zaman çizelgesi çağrı ağacının üzerinde, sıcak yol açık"/>
+    </picture>
+</figure>
+
+            </div>
+        </div>
+    </section>
+
+    <section id="xaml">
+        <div class="wrap" id="avalonia">
+            <p class="kicker">XAML</p>
+            <h2>XAML’inizi yazarken ve çalışırken görün</h2>
+            <p class="intro">Passenger Avalonia ile yapıldı ve XAML’e C#’ın aldığı yardımı, projenin kendi derlemelerinden ve çerçevenin kendi derleyicisi ile önizleyicisinden, Avalonia, WPF, WinUI ve .NET MAUI için aynı şekilde verir; Windows Forms da kendine ait bir tasarımcı alır. <a href="/tr/designers">Ayrıntılı tasarımcılar</a>.</p>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>Siz yazarken XAML</h3>
+                    <p>Denetimlerin, özelliklerin, değerlerin, kaynakların, seçicilerin ve bağlama yollarının tamamlanması; <code>x:DataType</code> değerine veya WPF’nin tasarım zamanı veri bağlamına göre denetlenir; XAML derleyicisinin hataları satırlarında; eksik bir özellik, komut veya dönüştürücü kullanıldığı yerden oluşturulur. Bir yeniden adlandırma C# ve XAML arasında her iki yönde ulaşır.</p>
+                    <p>XAML Önizlemesi dosyayı siz yazarken yanında çizer (WPF’ninkini Windows’ta); XAML çalışma alanı dosyayı, önizlemesini ve çalışan uygulamanın ağacını yan yana koyar, üçünde tek bir seçimle.</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/tr/xaml-light.webp" width="2400" height="1500"/>
+        <img src="/images/tr/xaml-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="XAML’de bir bağlama yolunun tamamlandığı bir Avalonia .axaml dosyası ve onu düzenleyicinin yanında çizen XAML Önizlemesi"/>
+    </picture>
+</figure>
+
+            </div>
+
+            <div class="feature flip">
+                <div class="text">
+                    <h3>Çalışan uygulama, XAML’inden</h3>
+                    <p>Bir Avalonia uygulamasında ya da Windows’ta bir WPF uygulamasında hata ayıklayın; Canlı Görsel Ağaç denetimlerini oldukları gibi gösterir: her özellik değerinin nereden geldiğiyle, her stil neden uygulandığı veya uygulanmadığıyla. Avalonia’da XAML her bağlamanın değerini satırından sonra gösterir ve bir öğeye kesme noktası konur.</p>
+                    <p>Bir XAML dosyasını kaydedin; XAML Çalışırken Yeniden Yükleme onu çalışan Avalonia, WPF veya MAUI uygulamasına koyar. Başarısız olan bir bağlama Sorunlar’da düzeltmesiyle bir satırdır ve hata ayıklayıcıyı bir özel durum gibi durdurabilir; bir MAUI veya WPF sayfasının XAML’indeki bir kesme noktası da öğesinin oluşturulduğu yerde durur.</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/live-tree-light.webp" width="2400" height="1500"/>
+        <img src="/images/live-tree-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Bir Avalonia uygulamasında hata ayıklama: Canlı Görsel Ağaç’ta seçilmiş bir öğe, altındaki Özellikler penceresinde ayrıntıları ve XAML’in satırlarından sonra bağlama değerleri"/>
+    </picture>
+</figure>
+
+            </div>
+        </div>
+    </section>
+
+    <section id="agents">
+        <div class="wrap">
+            <p class="kicker">Ajanlar</p>
+            <h2>IDE’yi kullanan ve uygulamayı deneyen bir kodlama ajanı</h2>
+            <p class="intro">Passenger bir MCP sunucusudur. Bir ajan onun üzerinden yalnızca dosyalarınızda değil, IDE’de çalışır: metinden tahmin etmek yerine dil sunucusuna sorar ve değiştirdiğini derleyerek, test ederek ve çalıştırarak denetler. Claude Code, Codex, OpenCode ve her MCP ajanıyla çalışır.</p>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>Derlediğini dener</h3>
+                    <p>Program bir Avalonia uygulaması, bir Godot oyunu ya da Windows’ta bir WPF uygulaması olduğunda ajan onu test eden bir kişinin göreceği gibi görür: her pencerenin veya karenin bir resmi, denetimlerinin veya düğümlerinin ağacı; ve odağınızı asla almayan, işaretçinizi asla hareket ettirmeyen tıklamalar, yazma ve tuşlar.</p>
+                    <h3>Sizin gibi çalışır</h3>
+                    <p>Şeylerin nerede bildirildiğini ve kullanıldığını bulur; IDE’nin yaptığı gibi yeniden adlandırır, düzeltir ve biçimlendirir; derler, çalıştırır ve test eder; hata ayıklar ve profil oluşturur; bir compose hizmetini veya bir Aspire kaynağını başlatır ve Godot düzenleyicinizde sahneleri değiştirir, her değişiklik Godot’nun Geri Al’ının tek bir adımıdır. Sizin pencerenizde önce size sorar.</p>
+                    <a class="more" href="/tr/agents">Ajanınızı kurun</a>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/tr/agent-light.webp" width="2400" height="1500"/>
+        <img src="/images/tr/agent-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger’ın terminalindeki bir kodlama ajanı, derlediği Avalonia uygulamasını MCP üzerinden yönetiyor: uygulamayı hata ayıklayıcı altında başlatır, Water düğmesini bulur, tıklar ve bitkilerin nemini geri okur; bu sırada Canlı Görsel Ağaç tıkladığı düğmeyi, Özellikler penceresi de ayrıntılarını gösterir"/>
+    </picture>
+</figure>
+
+            </div>
+        </div>
+    </section>
+
+    <section id="web">
+        <div class="wrap">
+            <p class="kicker">Web uygulamaları ve verileri</p>
+            <h2>Uygulamanızın sunduğu her isteği SQL’iyle görün</h2>
+            <p class="intro">ASP.NET Core ve EF Core için: uygulamanızın sunduğu ve veritabanından istediği şeyler, çalışırken, uygulamada hiçbir değişiklik olmadan.</p>
+            <div class="feature">
+                <div class="text">
+                    <h3>Canlı istekler ve sorguları</h3>
+                    <p>İstekler penceresi, çalışan bir uygulamanın sunduğu her isteği ve çalıştırdığı veritabanı komutlarını süreleri ve satırlarıyla listeler. Her satır için yeniden çalıştırılan bir komut (bir N+1) ya da yavaş bir komut işaretlenir; bir istek işleyicisinde ya da onu sonlandıran özel durumda açılır.</p>
+                    <p>Çalıştır, Hata Ayıkla ve Profil Oluştur için ve bir compose çalıştırmasının veya bir AppHost’un hizmetleri için çalışır.</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/requests-light.webp" width="2400" height="1500"/>
+        <img src="/images/requests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger’ın İstekler penceresi bir ASP.NET Core API’sini çalışırken izliyor: her GET /plants/thirsty isteği N+1 olarak işaretli, tekrarlanan SQL sorgusu okumaları ve süreleriyle işaretli"/>
+    </picture>
+</figure>
+
+            </div>
+            <div class="grid">
+                <div class="card" id="databases">
+    <h3>Veritabanlarınız, DB Güvertesi’nde</h3>
+                    <p>Uygulamanızın kullandığı, ayarlarında ve Compose veya Aspire çalıştırmasında bulunan veritabanları: şemalarına göz atın, canlı veritabanından kod tamamlamayla SQL çalıştırın ve tek bir işlemde gönderdiğiniz satırları düzenleyin.</p>
+                
+    <a class="more" href="/tr/databases">DB Güvertesi</a>
+</div>
+
+                <div class="card" id="migrations">
+    <h3>Çalışan EF Core geçişleri</h3>
+                    <p>Geçişler penceresi her bağlamın geçişlerini ve veritabanının onlara sahip olup olmadığını listeler: ekleyin, kaldırın, güncelleştirin, betiğini yazın ve paketleyin. <code>dotnet&nbsp;ef</code> çalışmadan önce onu durduracak şeyi (eksik ya da başka sürümde araç, Design paketi, geride kalmış bir sağlayıcı) bulur ve düzeltmesini sunar. Her eylem, aralarında Staging ve Production da olan, seçtiğiniz ortamda çalışır; bir compose çalıştırması veya AppHost sırasında o çalıştırmanın kullandığı veritabanında çalışır.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Kodunuzdan uç noktalar</h3>
+                    <p>Minimal API’ler, denetleyiciler, Razor Pages, Blazor, SignalR ve gRPC rotaları derleme olmadan koddan okunur; her biri simgesinden çalışan uygulamaya gönderilir. Bir uygulamanın OpenAPI belgesi isteklere dönüşür, her yanıt ona göre denetlenir.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Günlükler, izlemeler ve ayarlar</h3>
+                    <p>Günlükleri ve izlemeleri topla’yı açın; bir projenin çalıştırması OpenTelemetry günlüklerini ve izlemelerini konsolunun yanında gösterir. <code>appsettings.json</code> ve kullanıcı gizli dizileri kodunuzun okuduğu anahtarları tamamlar, durdurulan bir EF Core sorgusu da hata ayıklayıcıda SQL’ini gösterir.</p>
+                
+</div>
+
+            </div>
+        </div>
+    </section>
+
+    <section id="services">
+        <div class="wrap">
+            <p class="kicker">Kapsayıcılar ve Aspire</p>
+            <h2>Docker Compose ve Aspire hizmetlerinde hata ayıklayın</h2>
+            <p class="intro">Passenger birkaç hizmetten oluşan bir uygulamayı tek bir uygulama gibi çalıştırır. Compose dosyalarınız, Dockerfile’larınız ve Aspire AppHost’larınız çözüm açılırken çalıştırma yapılandırmaları olur ve içlerindeki her .NET hizmeti nerede çalışırsa çalışsın Passenger’ın hata ayıklayıcısı, Çalışırken Yeniden Yükleme’si ve profil oluşturucusu altında çalışır.</p>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>Her hizmet hata ayıklayıcı altında</h3>
+                    <p>Hata Ayıkla her .NET hizmetini başlangıcında tutar, kapsayıcısının içinde iliştirir ve bırakır, böylece <code>Main</code> içindeki bir kesme noktası durur. Her hizmet, konsolu olarak günlüğüyle bir Hata Ayıklama sekmesi alır ve Çalışırken Yeniden Yükleme hepsine ulaşır. Bir kod değişikliği görüntünün yeniden derlenmesini gerektirmez; Yeniden Çalıştır yalnızca derlemesi değişen hizmetleri yeniden başlatır.</p>
+                    <h3>Aspire’ın IDE’si</h3>
+                    <p>Bir AppHost’u çalıştırın veya hata ayıklayın; Aspire, Passenger’dan her projeyi başlatmasını ister. Aspire penceresi kaynaklarını, konsollarını, günlüklerini ve izlemelerini gösterir, her birinin ölçümlerini grafiğe döker ve AppHost’u bir grafik olarak çizer; kod yardımı da her bağlantı dizesini AppHost’a göre denetler.</p>
+                    <a class="more" href="/tr/containers">Ayrıntılı kapsayıcılar ve Aspire</a>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/tr/aspire-light.webp" width="2400" height="1500"/>
+        <img src="/images/tr/aspire-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger’da hata ayıklanan bir Aspire AppHost: API hizmeti bir kesme noktasında, değerleri satırlardan sonra; her hizmet için bir Hata Ayıklama sekmesi ve iki hizmeti de çalışır listeleyen, API’nin ayrıntılarını gösteren Aspire penceresi"/>
+    </picture>
+</figure>
+
+            </div>
+
+            <div class="grid">
+                <div class="card">
+    <h3>Her seferinde bir hizmet</h3>
+                    <p>Bir hizmetin satırından ya da compose dosyasındaki yanındaki çalıştırma simgesinden: diğerleri çalışmaya devam ederken onda hata ayıklayın, ona iliştirin, kapsayıcısında yeniden başlatın veya profilini oluşturun.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Kapsayıcılar penceresi</h3>
+                    <p>Compose projeleri ve hizmetleri, kapsayıcılar, görüntüler, birimler ve ağlar: günlükler, istatistikler, dosyalar, ayrıntılar ve bir kabuk.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Anlaşılan compose dosyaları</h3>
+                    <p>Her <code>${VAR}</code> çıktığı hâliyle gösterilir; adlar tamamlanır, yeniden adlandırılır ve denetlenir; bir hizmetin hiç almadığı bir bağlantı dizesi düzeltmesiyle uyarılır.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Yayımlanan ve denetlenen görüntüler</h3>
+                    <p>Yayımla, SDK’nın kapsayıcı görüntüsünü birkaç etiket ve platformla kayıt defterinize gönderir. Bir görüntünün bilinen güvenlik açıkları, istediğinizde kendi Docker Scout’unuz üzerinden görünür.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Altyapınız, olduğu gibi</h3>
+                    <p>Docker Desktop, Colima, OrbStack, Rancher Desktop, Podman veya uzak bir altyapı; kendi <code>docker</code> komutunuz üzerinden.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Geride hiçbir şey kalmaz</h3>
+                    <p>Durdur, klasörü kapatmak ya da bir çökme bir çalıştırmanın başlattıklarını kaldırır. Kendi kapsayıcılarınıza sormadan asla dokunulmaz.</p>
+                
+</div>
+
+            </div>
+        </div>
+    </section>
+
+    <section id="godot">
+        <div class="wrap">
+            <p class="kicker">Oyunlar</p>
+            <h2>C# ve GDScript ile Godot 4 oyunları</h2>
+            <p class="intro">Passenger C# kodunuzu sahnelerinize göre denetler, GDScript’i ve gölgelendiricileri Godot’nun okuduğu gibi okur; çalışan oyunda Godot’nun düzenleyicisinin yanında ya da betik düzenleyicisi olarak hata ayıklar, profil oluşturur ve Çalışırken Yeniden Yükler. <a href="/tr/godot">Ayrıntılı Godot</a>.</p>
+            <div class="grid">
+                <div class="card">
+    <h3>Sahnelerini bilen C#</h3>
+                    <p>Düğüm yolları, <code>res://</code> yolları, dışa aktarmalar, sinyaller ve girdi eylemleri tamamlanır ve betiği çalıştıran sahnelere göre denetlenir.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>İki dil, tek hata ayıklayıcı</h3>
+                    <p>C# veya GDScript’teki bir kesme noktası oyunu durdurur ve kaydettiğiniz bir betik oyunda yeniden yüklenir.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Ayarlanan çalışan oyun</h3>
+                    <p>Düğümleri ve değerleri Canlı Görsel Ağaç’ta; oynarken değiştirilir ve sahneye kaydedilir.</p>
+                
+</div>
+
+            </div>
+        </div>
+    </section>
+
+    <section id="tour">
+        <div class="wrap">
+            <p class="kicker">Geri kalanı</p>
+            <h2>Tam bir .NET IDE’sinin sahip olduğu diğer her şey</h2>
+            <p class="intro">Passenger pencereden hata ayıklayıcıya kadar .NET’tir ve bir C# IDE’sinin ihtiyaç duyduğu kitaplıklar üzerine kuruludur: Roslyn, MSBuild, ICorDebug, EventPipe, VSTest ve Microsoft.Testing.Platform.</p>
+
+            <div class="switch">
+                <p><strong>Visual Studio’dan mı geliyorsunuz?</strong> Visual Studio’nun tuşları varsayılandır, tuş dizileri dâhil. VS Code, IntelliJ IDEA veya Emacs’ten geliyorsanız ilk başlatmada ya da Ayarlar’da onun tuşlarını seçin; Vim’den geliyorsanız <a href="#vim">Vim modunu</a> açın. Rider’dan geliyorsanız her tuş eşlemesi Rider’ın aynı adı verdiği eşlemedir, bu nedenle eylemleri ellerinizin beklediği yerdedir.</p>
+                <p><strong>Mac’te tam bir .NET IDE’si.</strong> Visual Studio for Mac, Ağustos 2024’te kullanımdan kaldırıldı. Passenger Apple Silicon ve Intel Mac’lerde yerel olarak çalışır ve hata ayıklayıcısı kurulacak bir şey olmadan iliştirilir.</p>
+            </div>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>Düzenleyici ve C#</h3>
+                    <p>Değişmez bir halat yapısı üzerine kurulu kendi metin denetimi: birden çok imleç, katlama, sözcük kaydırma, canlı, sonek ve çevreleme şablonları, satır içi ipuçları ve kendi pencerelerinde bölmeler ve sekmeler. Bir tuş dosyanın boyutuna değil, değiştirdiği şeye mal olur.</p>
+                    <p>C# Roslyn’den gelir: tanılamalar, kod tamamlama, imza yardımı, hızlı düzeltmeler ve İmzayı Değiştir, Arabirimi Ayıkla, Taşı ve Güvenli Sil gibi yeniden düzenlemeler; Bildirime, Uygulamaya ve Temel Sembollere Git; Kullanımları Bul, hiyerarşiler ve kaynak koda dönüştürülmüş kitaplık kaynakları. Sorunlar tüm çözümünkileri derleme olmadan listeler; Razor ve Blazor dosyaları C# ve HTML yardımını birlikte alır. Bir dizedeki normal ifade, JSON veya SQL kendi dili olarak renklendirilir.</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/editor-light.webp" width="2400" height="1500"/>
+        <img src="/images/editor-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger’ın C# düzenleyicisi: bir noktadan sonra açık kod tamamlama, satır içi ipuçları ve commit edilmemiş satırların değişiklik çubukları"/>
+    </picture>
+</figure>
+
+            </div>
+
+            <div class="feature flip" id="git">
+                <div class="text">
+                    <h3>Git</h3>
+                    <p>Değişiklikleriyle Commit penceresi; bir dosyanın farkında değişiklikleri işaretlemek yalnızca onları commit eder. Dal grafiği ve dallarıyla günlük, değişen sözcükleri işaretli yan yana farklar, blame, bir değişikliği geri alan kenar boşluğundaki değişiklik çubukları, bir dosyanın, klasörün veya seçimin geçmişi, stash’ler, çekilecek ve gönderilecek commit’ler durum çubuğundayken gönderme, çekme ve getirme, üç yollu birleştirmede çözülen çakışmalar ve SSH, GPG veya X.509 ile imzalanan commit’ler. Etkileşimli bir rebase çalışmadan önce oluşturacağı geçmişi gösterir; worktree’ler, etiketler, uzak depolar ve alt modüllerin her birinin bir yeri var; tek bir Commit penceresinde birkaç depo.</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/git-light.webp" width="2400" height="1500"/>
+        <img src="/images/git-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Git penceresinin dal grafiği ve bir commit’in ayrıntılarıyla günlüğü, Commit penceresinin değişikliklerinin yanında"/>
+    </picture>
+</figure>
+
+            </div>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>Her şeyi bulun</h3>
+                    <p>Her Yerde Ara, Dosyaya Git, Sembole Git ve Eylem Bul. Çözüm, bir proje, bir klasör veya bir kapsam genelinde dosya maskesi ve önizlemeyle Dosyalarda Bul ve Değiştir. Kendi penceresinde Kullanımları Bul, Son Dosyalar ve Son Konumlar, yer işaretleri ve Dosya Yapısı.</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/find-in-files-light.webp" width="2400" height="1500"/>
+        <img src="/images/find-in-files-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Bir .NET çözümü genelinde Dosyalarda Bul: her eşleşme dosyası ve satırıyla, seçilen aşağıda önizlenir"/>
+    </picture>
+</figure>
+
+            </div>
+
+            <div class="feature flip">
+                <div class="text">
+                    <h3>Kullanımları Göster</h3>
+                    <p>İmleçteki sembolün her kullanımı kodun üzerinde bir açılır pencerede, önce kendi dosyasınınkiler, her biri satırıyla; bir C# üyesinin XAML’deki kullanımları da aralarında. Oraya gitmek için birini seçin ya da hepsini Bul penceresinde tutun. Bir değiştirici tuşla tıklama ya da kendine ait bir fare düğmesi, ona bağladığınız herhangi bir eylemi çalıştırır.</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/usages-light.webp" width="2400" height="1500"/>
+        <img src="/images/usages-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Bir C# özelliğinin Kullanımlarını Göster: çözümün onu kullandığı her yer imleçteki bir açılır pencerede, her biri dosyası ve satırıyla"/>
+    </picture>
+</figure>
+
+            </div>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>Proje dosyaları</h3>
+                    <p>Bir <code>.csproj</code>, <code>.props</code> veya <code>.targets</code> dosyasında: öğelerin, özelliklerin, item’ların ve değerlerinin, akışlarınızdan paket kimliklerinin ve sürümlerinin tamamlanması; merkezi paket yönetimi altında sürüm <code>Directory.Packages.props</code> dosyasına gider. Bir özelliğin üzerine gelmek değerlendirilmiş değerini ve nerede ayarlandığını gösterir.</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/project-files-light.webp" width="2400" height="1500"/>
+        <img src="/images/project-files-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Kod yardımlı bir MSBuild proje dosyası: bir özelliğin değerlendirilmiş değeri ve nerede ayarlandığı"/>
+    </picture>
+</figure>
+
+            </div>
+
+            <div class="feature flip">
+                <div class="text">
+                    <h3>Web dilleri</h3>
+                    <p>Node.js veya Bun üzerinde dil sunucuları aracılığıyla JavaScript, TypeScript, HTML, CSS, SCSS, Less, JSON, Dockerfile’lar ve YAML: kod tamamlama, denetimler, gezinme ve biçimlendirme; TypeScript projenin kendi sürümüyle, JSON şemasına göre. Projenin kendi ESLint, Oxlint ve Biome araçları sorunlarını siz yazarken düzeltmeleriyle gösterir; Prettier, Oxfmt veya Biome, Kodu Yeniden Biçimlendir’de ve kaydederken biçimlendirir; bir class özniteliği sayfanın kullandığı her stil sayfasından tamamlanır.</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/web-light.webp" width="2400" height="1500"/>
+        <img src="/images/web-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Dil sunucusundan kod tamamlamalı bir TypeScript dosyası"/>
+    </picture>
+</figure>
+
+            </div>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>Sayfanız, siz yazarken</h3>
+                    <p>Bir HTML dosyası, sisteminizin kendi web görünümünde işaretlemesinin yanında önizlenir; her düzenlemeyi izler ve siz yazarken yerinizi korur. Markdown ve SVG dosyaları da metinlerinin yanında aynı şekilde önizlenir; bir SVG adlandırdığı resimlerle.</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/html-preview-light.webp" width="2400" height="1500"/>
+        <img src="/images/html-preview-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger’da canlı önizlemesi yanında bir HTML dosyası: işaretlemesinin yanında stillendirilmiş bir açılış sayfası"/>
+    </picture>
+</figure>
+
+            </div>
+
+            <div class="feature flip">
+                <div class="text">
+                    <h3>Kaynaklar ve çeviriler</h3>
+                    <p>Bir <code>.resx</code> anahtarlarının, değerlerinin ve açıklamalarının tablosu olarak açılır, her hücre yerinde yazılır; bir XLIFF dosyası da birimlerinin kaynakları, hedefleri ve durumları olarak. Bir yerelleştiricinin anahtarları C# kodunuzda tamamlanır; bir dilde eksik olan anahtar kodun onu okuduğu yerde uyarılır, düzeltmesi çeviriyi ister.</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/resx-light.webp" width="2400" height="1500"/>
+        <img src="/images/resx-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger’da bir uygulamanın .resx dizeleri anahtarlar, değerler ve açıklamalar tablosu olarak"/>
+    </picture>
+</figure>
+
+            </div>
+
+            <div class="grid">
+                <div class="card" id="understanding">
+    <h3>Anlaşılan kod</h3>
+                    <p>Her türün ve üyenin üzerindeki yol işaretleri kullanımlarını, uygulamalarını ve yazarlarını sayar; bir bağımlılık haritası projelerinizin birbirine nasıl bağımlı olduğunu siz yazarken denetlenen katman kurallarıyla gösterir; Kod Kopyalarını Bul çözümün tekrarladıklarını bulur, Kod Ölçümleri onu ölçer, Derlenmiş Kod ve Söz Dizimi Ağacı pencereleri de derleyicinin ondan ne yaptığını gösterir.</p>
+                
+</div>
+
+                <div class="card" id="vim">
+    <h3>Vim modu</h3>
+                    <p>Ayarlar’da açılır, canlı, her düzenleyicide: normal, ekle, değiştir ve görsel modlar (karakterlere, satırlara veya bloğa göre), sayılar, hareketler, işaretler ve arama, metin nesneleriyle <code>d c y &lt; > = gq gu gU g~</code> işleçleri, pano <code>+</code> ve <code>*</code> olarak yazmaçlar, <code>.</code>, makrolar ve <code>:s</code> ile <code>:g</code> komutlarından <code>:normal</code> komutuna kadar ex komutları. <code>=</code> kodu Kodu Yeniden Biçimlendir gibi düzenler, <code>:action</code> IDE’nin herhangi bir eylemini çalıştırır ve ayarların yanındaki bir <code>vimrc</code> eşlemelerinizi ve leader tuşunuzu tutar. Kod tamamlama, yeniden düzenlemeler ve birden çok imleç çalışmaya devam eder; hem Vim’in hem de tuş eşlemenizin istediği her Ctrl tuşu seçtiğinize gider.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Derleme, çalıştırma ve yayımlama</h3>
+                    <p>MSBuild’in değerlendirdiği gibi bir Çözüm görünümü, paylaşılan projeler ve kaynak oluşturucuların dosyaları dâhil; seçtiğiniz yapılandırma ve platformda, hataları Sorunlar’da olan derlemeler; başlatma profillerinizden ve bir Node paketinin betiklerinden çalıştırma yapılandırmaları; sırayla başlatılan birkaç bölümlü çalıştırmalar; çift Ctrl ile Herhangi Bir Şey Çalıştır; yığın çerçeveleri satırlarına bağlanan konsollar ve bir klasöre, bir kapsayıcı görüntüsüne veya bir AppHost’un kendi dağıtım adımlarına Yayımla.</p>
+                
+</div>
+
+                <div class="card" id="tests">
+    <h3>Birim testleri</h3>
+                    <p>VSTest veya Microsoft.Testing.Platform üzerinden xUnit, NUnit, MSTest ve TUnit: herhangi bir derlemeden önce koddan bulunur, kenar boşluğunda çalıştırma işaretleri, herhangi bir testte hata ayıklanır ve sonuçlar yeniden başlatmalar boyunca tutulur. Kapsam bir çalıştırmanın ulaştığı satırları ve dalları işaretler, sürekli test kaydettikçe düzenlemenizin ulaştıklarını yeniden çalıştırır, oturumlar test kümelerini tutar ve Sahte Nesne Oluştur bir test çifti yazar. Başarısız bir Avalonia görüntüsüz testi (xUnit v3) her pencerenin o anki resmini taşır.</p>
+                
+</div>
+
+                <div class="card" id="bdd">
+    <h3>Reqnroll ve SpecFlow</h3>
+                    <p>Siz yazarken denetlenen bir <code>.feature</code> dosyası; her adım derleme olmadan tanımıyla eşleştirilir, tamamlanır, yeniden adlandırılır ve her yerde bulunur; tanımsız bir adım tek adımda tanımlanır. Bir senaryoyu satırından çalıştırın veya hata ayıklayın, her adım nasıl geçtiğini gösterir; bir Adım Kitaplığı her tanımı listeler.</p>
+                
+</div>
+
+                <div class="card" id="history">
+    <h3>Yerel Geçmiş</h3>
+                    <p>Git ne bilirse bilsin, Passenger’ın gördüğü dosyalarınızın beş günlük çalışma boyunca her sürümü: karşılaştırılır, etiketlenir ve geri konur.</p>
+                
+</div>
+
+                <div class="card" id="nuget">
+    <h3>NuGet</h3>
+                    <p><code>nuget.config</code> dosyanızın adlandırdığı akışlar; her projede ya da tüm projelerde aynı anda yüklenen, güncelleştirilen ve kaldırılan paketler; her başvurunun sürüm aralığına uyan güncelleştirmeler; merkezi paket yönetimi; her paketin getirdikleri ve girmeden önce işaretlenen, yerine kullanılacak sürümüyle birlikte kullanım dışı veya güvenlik açığı olan sürümler.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Terminal</h3>
+                    <p>Her sekmede bir kabukla kendi terminal öykünücüsü; vim, less ve htop orada tam ekran çalışır. Bir konsol programı orada çalıştırılabilir ve hata ayıklanabilir; Spectre.Console veya Terminal.Gui ile çizilen biri de baştan orada çalışır.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Önizlemeler ve tablolar</h3>
+                    <p>Resimler yakınlaştırılır, SVG ve HTML dosyaları önizlenir, yazı tipleri önizleme olarak açılır; CSV, TSV ve Excel çalışma kitapları sıralanan ve Bul’un aradığı tablolar olarak açılır.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Pencereler ve düzen</h3>
+                    <p>Yerleştirilmiş, kayan veya dosyalarınız arasında sekme olarak araç pencereleri; başlıklı sekmeler; bölünen, bir yan boyunca dizilen veya kendi pencerelerinde düzenleyici sekmeleri; dosyalarınızın yanında farklar; ultra geniş ekranlar için bir düzen ve tüm arabirimin daha büyük ölçeklenmesi.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Yeni projeler</h3>
+                    <p>Yeni Çözüm ve Yeni Proje, <code>dotnet&nbsp;new</code> komutunun sahip olduğu her şablonu seçenekleriyle, mobil olanları ihtiyaç duydukları iş yüküyle ve Passenger’ın kendi Godot 4 oyununu sunar.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Güncelleştirmeler</h3>
+                    <p>Her yeni sürüm arka planda indirilir ve Passenger kapanırken yüklenir, ardından Windows, macOS ve Linux’ta yenilikleri gösterir.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Erişilebilirlik</h3>
+                    <p>VoiceOver, Narrator, NVDA ve JAWS kod düzenleyicisini ve terminali okur; Metin Olarak Oku geri kalanı düz metin olarak açar; ses ipuçları hataları ve kesme noktalarını işaretler; sisteminiz istediğinde bir Yüksek Karşıtlık teması açılır.</p>
+                
+    <a class="more" href="/tr/accessibility">Her sistemin aldıkları</a>
+</div>
+
+            </div>
+        </div>
+    </section>
+
+    <section id="looks" class="looks">
+        <div class="wrap">
+            <p class="kicker">Kendinize göre yapın</p>
+            <h2>Karakterli temalar</h2>
+            <p class="intro">Bir tema renklerden fazlasını ayarlar: düzeni, kodun ve pencerenin yazı tiplerini, şekillerini, her dil için renkleri ve kodunuzun arkasında soluk bir resmi. Passenger kendi temasını ve uzun günler için sakin ve yoğun Cubicle’ı taşır; Ayarlar ise Passenger’ın tema deposundan, her birinin kendine ait bir karakteri olan on bir tema daha sunar.</p>
+            <figure class="shot cycle">
+    <picture>
+        <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: light)" srcset="/images/themes-still-light.webp" width="1864" height="1060"/>
+        <source media="(prefers-reduced-motion: reduce)" srcset="/images/themes-still-dark.webp" width="1864" height="1060"/>
+        <source media="(prefers-color-scheme: light)" srcset="/images/themes-light.webp" width="1864" height="1060"/>
+        <img src="/images/themes-dark.webp" width="1864" height="1060" loading="lazy" decoding="async" alt="Passenger’ın penceresi her iki saniyede bir tema değiştiriyor, her biri başlık çubuğunda adlandırılmış: Passenger, Cubicle, Harbour, Sorbet, Nocturne, Saffron, Bonbon, Ledger, Slate, Orbit, Nightjar, Moss ve Phosphor; açık sayfa yalnızca koyu olan Nocturne, Slate ve Nightjar’ı atlıyor"/>
+    </picture>
+</figure>
+
+            <div class="grid">
+                <div class="card">
+    <h3>Resimler, yazı tipleri ve düzenler</h3>
+                    <p>Harbour’un gelgit çizgileri, Nocturne’un hilali, Ledger’ın kareli kâğıdı, Moss’un eğrelti otları ve Phosphor’un tarama çizgileri; her tema ona uyan açık yazı tipleri ve açıldığı düzenle, kendi renkleri karşıtlık için denetlenmiş.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Open VSX’ten VS Code temaları</h3>
+                    <p>VS Code Temalarına Göz At, Open VSX’te arar ve seçtiğiniz temayı hemen çizer; bir Passenger teması da şekillerini, yazı tiplerini ve resimlerini bir VS Code temasının renklerinin üzerine serebilir. Bir tema veri olarak okunur, uzantısının hiçbir şeyi çalıştırılmaz.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Eklemek size kalmış</h3>
+                    <p>Temalar, Ayarlar’da eklediğiniz bir klasörden, bir GitHub deposundan veya bir adresten gelir; seçildikten sonra tutulur, böylece çevrimdışı çizilir. Her dosyanın her temanın renklerinde kendine ait bir simgesi vardır; bir tema onları Catppuccin’inki gibi bir VS Code simge temasından çizebilir; düzenleyicinin ve terminalin yazı tiplerini siz seçersiniz.</p>
+                
+</div>
+
+            </div>
+        </div>
+    </section>
+
+    <section id="teams">
+        <div class="wrap">
+            <p class="kicker">Ekipler için</p>
+            <h2>Şirketinizin koduna hazır</h2>
+            <p class="intro">Passenger, ekibinizin depoda zaten sahip olduklarıyla çalışır ve şirketinizden hiçbir şey istemez.</p>
+            <dl class="facts">
+                <div>
+                    <dt>Özel akışlar</dt>
+                    <dd><code>nuget.config</code> dosyanızın adlandırdığı akışlar, kimlik bilgileriyle ya da Azure Artifacts’inki gibi bir kimlik bilgisi sağlayıcısıyla ve paket kaynağı eşlemesiyle; geri yüklemenin okuduğu gibi.</dd>
+                </div>
+                <div>
+                    <dt>Güvenlik açığı olan ve kullanım dışı paketler</dt>
+                    <dd>Bilinen bir danışma belgesi olan ya da sahibi tarafından kullanım dışı bırakılan sürümler, akışlarınızın verilerinden girmeden önce işaretlenir; yerine kullanılacak sürümle birlikte.</dd>
+                </div>
+                <div>
+                    <dt>Paylaşılan çalıştırma yapılandırmaları</dt>
+                    <dd>Çalıştırma yapılandırmaları depodaki başlatma profillerinden, compose dosyalarından ve AppHost’lardan gelir; Başlatma Profiline Yaz bir değişikliği herkes için oraya geri koyar.</dd>
+                </div>
+                <div>
+                    <dt><code>.editorconfig</code> dosyanız</dt>
+                    <dd>Girinti, satır sonları, karakter kümesi ve Kodu Yeniden Biçimlendir dosya dosya onu izler; durum çubuğu bir dosyanın girintisinin nereden geldiğini söyler ve Ayarlar her seçeneğin üzerinde neyi ayarladığını gösterir.</dd>
+                </div>
+                <div>
+                    <dt>İmzalı commit’ler</dt>
+                    <dd>Git yapılandırmanızın istediği gibi SSH, GPG veya X.509 ile imzalanan commit’ler; parola ifadesi Passenger’da sorulur ve her commit’in imzası günlükte gösterilir.</dd>
+                </div>
+                <div>
+                    <dt>Güvende tutulan veritabanı kimlik bilgileri</dt>
+                    <dd>DB Güvertesi parolaları asla bir dosyada değil, sisteminizin kimlik bilgisi deposunda tutar; bir üretim bağlantısı da veriyi değiştiren her deyimden önce sorar.</dd>
+                </div>
+                <div>
+                    <dt>Tüm ekip için ajanlar</dt>
+                    <dd>Depoya commit edilen bir <code>.mcp.json</code>, oradaki her Claude Code kullanıcısına Passenger’ın araçlarını verir.</dd>
+                </div>
+                <div>
+                    <dt>Güveninizi bekleyen kod</dt>
+                    <dd>İlk kez açılan bir klasör ona güvenip güvenmediğinizi sorar; siz güvenene kadar, derlemeleri ve Git’in kancaları dâhil, kodunun hiçbiri çalışmaz.</dd>
+                </div>
+                <div>
+                    <dt>Kaydolacak bir şey yok</dt>
+                    <dd>Hesap yok, lisans sunucusu yok ve telemetri yok: bildirimlerinin listelediği lisanslardan başka onaylanacak bir şey yok ve kodunuz hakkında hiçbir şey gönderilmez.</dd>
+                </div>
+            </dl>
+        </div>
+    </section>
+
+    <section id="faq">
+        <div class="wrap">
+            <h2>Sorular</h2>
+            <div class="faq">
+                <details>
+                    <summary>Gerçekten ücretsiz mi? İşin aslı ne?</summary>
+                    <p>İş ve kişisel projeler için aynı şekilde, MIT lisansıyla ücretsiz ve açık kaynaktır; ücretli sürümü, deneme süresi ve hesabı yoktur. Kodda bulunacak bir püf noktası yok: hepsi <a href="https://github.com/Zaneris/passenger">GitHub’da</a> ve bildirimler taşıdığı her paketi ve varlığı lisansıyla listeler: Roslyn’in sunucusundaki iki Microsoft derlemesi açık kaynak değildir.</p>
+                </details>
+                <details>
+                    <summary>Günlük işe hazır mı?</summary>
+                    <p>Passenger genç (0.5.1) ve kendi geliştirmesi her gün onun içinden yürür: büyük kısmını yazan kodlama ajanları onun MCP sunucusu üzerinden çalışır. Testleri tüm IDE’yi, gerçek tuşlar ve tıklamalarla bir pencereyi macOS, Windows ve Linux’ta yönetir; bir sürüm ancak temel testleri üçünde de geçtiğinde yayımlanır. Her sürümün notları ne yaptığını ve bilinen sınırlarını söyler, böylece kendi projeleriniz için karar verebilirsiniz.</p>
+                </details>
+                <details>
+                    <summary>Hangi sistemlerde ve projelerde çalışır?</summary>
+                    <p>Projeleriniz için 8’den itibaren bir .NET SDK’sıyla Windows (x64 ve Arm64), macOS (Apple Silicon ve Intel) ve Linux (x64 ve Arm64). Modern .NET (CoreCLR) ile çalışır: konsol, ASP.NET Core, Blazor, Avalonia, WPF ve .NET MAUI projeleri, Windows’ta Windows Forms ve WinUI uygulamaları, .NET 11’den itibaren Android ve iOS uygulamaları, C# ve GDScript ile Godot 4 oyunları ve bir compose dosyasının veya bir Aspire AppHost’un hizmetleri. .NET Framework ve Mono, Passenger’ın kapsamında değildir.</p>
+                </details>
+                <details>
+                    <summary>Hesap gerektirir mi ya da veri gönderir mi?</summary>
+                    <p>Hesap yok, oturum açma yok ve telemetri yok. Passenger ağa yalnızca kullandığınız şeyler için (paket akışlarınız, bir JSON dosyasının şeması, bir Dockerfile’ın temel görüntüsü) ve günde bir kez GitHub’a daha yeni bir sürüm çıkıp çıkmadığını sormak için ulaşır; yalnızca sürümünü gönderir ve Ayarlar bunu kapatabilir.</p>
+                </details>
+                <details>
+                    <summary>Hatalar nasıl bildirilir ve düzeltilir?</summary>
+                    <p><a href="https://github.com/Zaneris/passenger/issues">GitHub’ın sorunlarında</a>: ne yaptığınızı, ne beklediğinizi ve ne olduğunu, günlükle (Yardım, Günlüğü Göster) birlikte söyleyin. Düzeltmeler <code>main</code> dalına girer ve sonraki sürümün notlarında yayımlanır.</p>
+                </details>
+                <details>
+                    <summary>Benim dilimde mi?</summary>
+                    <p>Passenger İngilizce, Almanca, Fransızca, İspanyolca, İtalyanca, Brezilya Portekizcesi, Türkçe, Basitleştirilmiş Çince, Japonca, Hintçe ve Pencapça konuşur; varsayılan olarak sisteminizin dilini izler. <a href="/tr/languages">Diller</a> ve bir çeviriyi iyileştirmeye nasıl yardım edebileceğiniz.</p>
+                </details>
+                <details>
+                    <summary>Ekran okuyucuyla kullanabilir miyim?</summary>
+                    <p>Evet, Windows ve macOS’ta: Narrator, NVDA, JAWS ve VoiceOver kod düzenleyicisini ve terminali karakter, sözcük ve satır olarak okur; kod tamamlamayı, durum iletilerini ve ağaçları duyurur. Linux’ta Orca imlecin bulunduğu satırı okur. <a href="/tr/accessibility">Her sistemin aldıkları</a> ve henüz olmayanlar.</p>
+                </details>
+                <details>
+                    <summary>Kodlama ajanım onu kullanabilir mi?</summary>
+                    <p>Evet: Passenger, Claude Code, Codex, OpenCode ve MCP sunucusu ekleyebilen her ajan için bir MCP sunucusudur. Bir dakikada <a href="/tr/agents">kurun</a>.</p>
+                </details>
+            </div>
+        </div>
+    </section>
+
+    <section id="download">
+        <div class="wrap">
+            <h2>İndir</h2>
+            <p class="status" id="release-status"></p>
+            <div class="downloads">
+                <div class="platform" id="macos">
+                    <h3>macOS</h3>
+                    <ul>
+                        <li><a data-asset="Passenger-macos-arm64.dmg" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-macos-arm64.dmg">Apple Silicon <span class="kind">.dmg</span></a></li>
+                        <li><a data-asset="Passenger-macos-x64.dmg" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-macos-x64.dmg">Intel <span class="kind">.dmg</span></a></li>
+                    </ul>
+                    <p class="note">M çipli bir Mac için Apple Silicon, Intel işlemcili biri için Intel (Bu Mac Hakkında hangisi olduğunu söyler). Passenger’ı Uygulamalar klasörüne sürükleyin, ardından bir terminalde <code>passenger-ide</code> komutu için Araçlar | passenger-ide Komutunu Ekle… seçin. Ya da komutu PATH’inize de koyan Homebrew ile yükleyin: <code>brew install passenger-ide</code>. Her yeni sürüm arka planda indirilir ve Passenger kapanırken yüklenir.</p>
+                </div>
+                <div class="platform">
+                    <h3>Windows</h3>
+                    <ul>
+                        <li><a data-asset="Passenger-windows-x64.exe" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-windows-x64.exe">x64 <span class="kind">yükleyici</span></a></li>
+                        <li><a data-asset="Passenger-windows-arm64.exe" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-windows-arm64.exe">Arm64 <span class="kind">yükleyici</span></a></li>
+                    </ul>
+                    <p class="note">Snapdragon gibi Arm işlemcili bir PC için Arm64, Intel veya AMD işlemcili biri için x64 (Ayarlar | Sistem | Hakkında hangisi olduğunu söyler). Yönetici gerekmeden yalnızca sizin için yüklenir ve <code>passenger-ide</code> komutunu Path’inize koyar. Her yeni sürüm arka planda indirilir ve Passenger kapanırken yüklenir.</p>
+                </div>
+                <div class="platform">
+                    <h3>Linux</h3>
+                    <ul>
+                        <li><a data-asset="Passenger-linux-x64.tar.gz" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-linux-x64.tar.gz">x64 <span class="kind">.tar.gz</span></a></li>
+                        <li><a data-asset="Passenger-linux-arm64.tar.gz" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-linux-arm64.tar.gz">Arm64 <span class="kind">.tar.gz</span></a></li>
+                    </ul>
+                    <p class="note">Arşivi açın ve <code>passenger-ide</code> komutunu bağlayan <code>install.sh</code> betiğini yalnızca kendiniz ya da herkes için çalıştırın. Böyle yüklendiğinde macOS ve Windows’taki gibi kendini güncelleştirir.</p>
+                    <a class="more" href="/tr/linux">Linux’a nasıl yüklenir</a>
+                </div>
+                <div class="platform portable" id="portable">
+                    <h3>Taşınabilir</h3>
+                    <ul>
+                        <li><a data-asset="Passenger-windows-x64-portable.zip" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-windows-x64-portable.zip">Windows x64 <span class="kind">.zip</span></a></li>
+                        <li><a data-asset="Passenger-windows-arm64-portable.zip" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-windows-arm64-portable.zip">Windows Arm64 <span class="kind">.zip</span></a></li>
+                        <li><a data-asset="Passenger-macos-arm64.zip" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-macos-arm64.zip">macOS, Apple Silicon <span class="kind">.zip</span></a></li>
+                        <li><a data-asset="Passenger-macos-x64.zip" href="https://github.com/Zaneris/passenger/releases/latest/download/Passenger-macos-x64.zip">macOS, Intel <span class="kind">.zip</span></a></li>
+                    </ul>
+                    <p class="note">Bir USB bellek dâhil herhangi bir yere açın ve verdiği Passenger klasöründe <code>data</code> adlı bir klasör oluşturun. Bu kopya ayarlarını, düzenini, güvenilen klasörlerini ve geçmişini asla kendi klasörlerinizde değil orada tutar ve bir sürüm çıktığında kendisini değiştirmeden söyler. Linux’un arşivi de aynı şekilde taşınabilirdir.</p>
+                </div>
+            </div>
+            <div class="needs">
+                <p>Passenger’ın ihtiyaç duydukları:</p>
+                <ul>
+                    <li><strong>Açtığınız projeler için bir <a href="https://dotnet.microsoft.com/download">.NET SDK</a>, .NET 8 veya sonrası.</strong> Onları onunla derler ve çalıştırır; yoksa neyin eksik olduğunu söyler ve siz onayladığınızda tek adımda bir tane yükler. Kendi dil sunucusu, proje konağı ve hata ayıklayıcısı, makinede ne olursa olsun taşıdığı .NET üzerinde çalışır.</li>
+                    <li><strong><a href="https://git-scm.com/downloads">Git</a></strong>, sürüm denetimi için.</li>
+                    <li>JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile’lar ve YAML için <strong><a href="https://nodejs.org/">Node.js</a></strong> ya da onu kullanan bir klasör için <a href="https://bun.sh/">Bun</a>: TypeScript için Node.js 22.22.2 veya sonrası, YAML için 22.15 veya sonrası. C#, XAML, GDScript ve gölgelendiriciler onlar olmadan çalışır.</li>
+                    <li>Blazor’ın WebAssembly’sinde hata ayıklamak için <strong>Chrome, Edge veya başka bir Chromium tarayıcısı</strong>.</li>
+                    <li><strong>Mobil uygulamalar için</strong> her platformun .NET iş yükü; Android için siz onayladığınızda Passenger’ın yüklediği Android SDK ve bir JDK ile, iOS ve Mac Catalyst için bir Mac’te Xcode. Android uygulamaları Windows, macOS ve x64 Linux’ta derlenir.</li>
+                    <li>Yalnızca compose dosyaları, Dockerfile’lar ve bir AppHost’un kapsayıcıları için <strong>Linux kapsayıcıları çalıştıran bir kapsayıcı altyapısı</strong> (Docker Desktop, Colima, OrbStack, Rancher Desktop, Podman veya uzak bir altyapı).</li>
+                    <li>Godot oyunları için <strong>Godot 4</strong> (C# için .NET derlemesi); <code>GODOT</code>, PATH veya uygulamalarınızdan bulunur ya da Ayarlar’da adlandırılır.</li>
+                </ul>
+                <p>Her sürüm, notları ve <code>SHA256SUMS</code> dosyasıyla <a href="https://github.com/Zaneris/passenger/releases">GitHub’da</a>.</p>
+            </div>
+        </div>
+    </section>
+</main>
+<footer>
+    <div class="wrap">
+        <p>Passenger, MIT lisansıyla ücretsiz ve açık kaynaktır. JetBrains, Microsoft veya Godot Foundation ile bağlantılı değildir.</p>
+        <p class="machine-made">Bu sayfa makine tarafından çevrildi. <a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">Daha iyi okunmasına yardım edin</a>.</p>
+        <nav aria-label="Diğer">
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/tr/debugging">Hata ayıklama</a>
+            <a href="/tr/databases">DB Güvertesi</a>
+            <a href="/tr/designers">Tasarımcılar</a>
+            <a href="/tr/languages">Diller</a>
+            <a href="/tr/godot">Godot</a>
+            <a href="/tr/containers">Kapsayıcılar ve Aspire</a>
+            <a href="/tr/agents">Ajanlar</a>
+            <a href="/tr/linux">Linux</a>
+            <a href="/tr/accessibility">Erişilebilirlik</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">Lisans</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">Üçüncü taraf bildirimleri</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>

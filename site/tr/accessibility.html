@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Ekran okuyucuyla Passenger: ücretsiz bir C# IDE’sinde erişilebilirlik</title>
+    <meta name="description" content="Ücretsiz bir C# ve .NET IDE’si olan Passenger’ın VoiceOver, Narrator, NVDA, JAWS veya Orca ile, klavyeden ve okunabilir karşıtlıkta size verdikleri: sistem sistem."/>
+    <link rel="canonical" href="https://passenger-ide.net/tr/accessibility"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/accessibility"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/accessibility"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/accessibility"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/accessibility"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/accessibility"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/accessibility"/>
+    <link rel="alternate" hreflang="tr" href="https://passenger-ide.net/tr/accessibility"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/accessibility"/>
+    <link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/accessibility"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/accessibility"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/accessibility"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/accessibility"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="tr_TR"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="ja_JP"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/tr/accessibility"/>
+    <meta property="og:title" content="Ekran okuyucuyla Passenger: ücretsiz bir C# IDE’sinde erişilebilirlik"/>
+    <meta property="og:description" content="Ücretsiz bir C# ve .NET IDE’si olan Passenger’ın VoiceOver, Narrator, NVDA, JAWS veya Orca ile, klavyeden ve okunabilir karşıtlıkta size verdikleri: sistem sistem."/>
+    <meta property="og:image" content="https://passenger-ide.net/images/tr/social-62543a1f.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger’ın hata ayıklayıcısında bir kesme noktasında durmuş C# kodu; değerlerinin çalışmayacağını söylediği kod gri, ilerideki değerler yanında, şu sözcüklerin yanında: Geri adımlı hata ayıklama. C# ve .NET için ücretsiz IDE."/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Ekran okuyucuyla Passenger: ücretsiz bir C# IDE’sinde erişilebilirlik"/>
+    <meta name="twitter:description" content="Ücretsiz bir C# ve .NET IDE’si olan Passenger’ın VoiceOver, Narrator, NVDA, JAWS veya Orca ile, klavyeden ve okunabilir karşıtlıkta size verdikleri: sistem sistem."/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/tr/social-62543a1f.png"/>
+    <meta name="twitter:image:alt" content="Passenger’ın hata ayıklayıcısında bir kesme noktasında durmuş C# kodu; değerlerinin çalışmayacağını söylediği kod gri, ilerideki değerler yanında, şu sözcüklerin yanında: Geri adımlı hata ayıklama. C# ve .NET için ücretsiz IDE."/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">Henüz bir sürüm yok: Passenger erken geliştirme aşamasında. İlk sürüme kadar kaynaktan derlenebilir.</span>
+        <span data-word="howToBuild">Nasıl derlenir</span>
+        <span data-word="linuxNoRelease">Henüz bir sürüm yok, bu nedenle bu adımlar ilk Linux derlemesi çıktığı zaman için.</span>
+        <span data-word="notReleased">Henüz yayımlanmadı</span>
+        <span data-word="primaryNoRelease">Henüz sürüm yok. Passenger bugün kaynaktan derlenebilir.</span>
+        <span data-word="released">Passenger {tag}, {date} tarihinde yayımlandı.</span>
+        <span data-word="releaseNotes">Sürüm notları</span>
+        <span data-word="notIn">{tag} sürümünde yok</span>
+        <span data-word="linuxNotIn">{tag} sürümünün Linux derlemesi yok, bu nedenle bu adımlar bir tane çıktığı zaman için.</span>
+        <span data-word="downloadFor">İndir <small>{label} için</small></span>
+        <span data-word="linuxNext">Ardından <a href="/tr/linux">Linux’a nasıl yükleneceğine</a> bakın. <a href="#download">Diğer sistemler</a>.</span>
+        <span data-word="otherSystems"><a href="#download">Diğer sistemler ve mimariler</a></span>
+        <span data-word="armOrX64">Snapdragon gibi Arm işlemcili bir PC için Arm64; Intel veya AMD işlemcili biri için x64. Ayarlar | Sistem | Hakkında hangisi olduğunu söyler. <a href="#download">Diğer sistemler</a></span>
+        <span data-word="copy">Kopyala</span>
+        <span data-word="copied">Kopyalandı</span>
+        <span data-word="selectAndCopy">Seç ve kopyala</span>
+        <span data-word="copyCommand">Komutu kopyala</span>
+        <span data-word="copyPath">{label} yolunu kopyala</span>
+    </template>
+
+
+</head>
+<body>
+<a class="skip" href="#main">İçeriğe atla</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/tr/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
+        <nav aria-label="Sayfalar">
+            <a class="wide" href="/tr/">Ana Sayfa</a>
+            <a class="wide" href="#systems">Ekran okuyucular</a>
+            <a class="wide" href="#keyboard">Klavye</a>
+            <a class="wide" href="#seeing">Görme</a>
+            <a href="/tr/#download">İndir</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">Dil: </span><span class="name">Türkçe</span></summary>
+            <ul>
+                <li><a href="/accessibility" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/accessibility" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/accessibility" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/accessibility" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/accessibility" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/accessibility" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/tr/accessibility" hreflang="tr" lang="tr" aria-current="true">Türkçe</a></li>
+                <li><a href="/zh-Hans/accessibility" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/ja/accessibility" hreflang="ja" lang="ja">日本語</a></li>
+                <li><a href="/hi/accessibility" hreflang="hi" lang="hi">हिन्दी</a></li>
+                <li><a href="/pa/accessibility" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
+            </ul>
+        </details>
+
+    </div>
+</header>
+
+
+
+
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">Erişilebilirlik</p>
+            <h1>Ekran okuyucunuzun okuyabileceği bir C# IDE’si</h1>
+            <p class="lede">0.4.0’dan itibaren bir ekran okuyucu, Passenger’ın kod düzenleyicisini ve terminalini bir metin alanını okuduğu gibi okur, Passenger’ın size söylediklerini duyar ve klavyeden pencerede yolunu bulur. Bu sayfa her sistemin bugün neler aldığını ve henüz neyin olmadığını söyler.</p>
+            <div class="actions">
+                <a class="button primary" href="/tr/#download">Passenger’ı İndir</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/issues">Önünüze neyin çıktığını bize söyleyin</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <section id="systems">
+            <h2>Ekran okuyucunuz, sistem sistem</h2>
+            <p class="intro">Passenger kendi düzenleyicisini ve terminalini çizer, bu nedenle her sistemin ekran okuyucusuna metinlerini kendisi, sistemin kendi erişilebilirlik arabirimleri üzerinden verir.</p>
+            <div class="grid">
+                <div class="card">
+    <h3>Windows: Narrator, NVDA ve JAWS</h3>
+                    <p>Kod düzenleyicisi ve terminal, bir sistem metin alanı gibi UI Automation’ın metin deseni üzerinden okunur: karakter, sözcük, satır ve tüm metin olarak; imleci ve her seçimi izleyerek, imleçten uzaktaki herhangi bir satırı gözden geçirerek ve metin bularak.</p>
+                    <p>Passenger’ın size söyledikleri, kodun açılır pencereleri ve her ağaç da duyulur.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>macOS: VoiceOver</h3>
+                    <p>Kod düzenleyicisi ve terminal bir sistem metin alanı olarak okunur: karakter, sözcük ve satır olarak; seçimi izleyip duyurarak, herhangi bir satırı gözden geçirerek ve her tuşun neyi yazdığını veya sildiğini ve imlecin nereye gittiğini duyarak.</p>
+                    <p>Passenger’ın size söyledikleri, kodun açılır pencereleri ve her ağaç da duyulur.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Linux: Orca, kısmen</h3>
+                    <p>Orca, kod düzenleyicisinde ve terminalde imlecin bulunduğu satırı okur; imleç başka bir satıra geçtiğinde veya satır değiştiğinde yeniden; ve her ağacı her satırın düzeyi ve yeriyle.</p>
+                    <p>Karakter ve sözcük olarak okuma ve seçimi izleme Linux’ta henüz yok; Passenger’ın size söyledikleri Orca’ya yalnızca değişen metin olarak ulaşır ve Orca onu okumayabilir.</p>
+                
+</div>
+
+            </div>
+        </section>
+
+        <section id="heard">
+            <h2>Siz çalışırken duyulur</h2>
+            <p class="intro">Siz çalışırken ekranda değişenler ekran okuyucunuza söylenir, tuşlar ise sizin olduğunuz yerde kalır.</p>
+            <dl class="facts">
+                <div>
+                    <dt>Passenger’ın size söyledikleri</dt>
+                    <dd>Durum çubuğunun iletileri; bir ret veya başarısızlık hemen; uzun bir işlemin her aşaması ve neyle sonuçlandığı; bir bildirim veya bir ajanın sorusu geldiğinde; her biri bir kez duyulur, tuşlarınız olduğu yerde kalır.</dd>
+                </div>
+                <div>
+                    <dt>Kod tamamlama</dt>
+                    <dd>Liste açılırken, daralırken ve hareket ederken seçilen öğe (“Kod tamamlama, Equals, yöntem, 4 öğeden 1. öğe”) ve kapandığı. Liste açıkken Hızlı Belgeler seçilen öğenin belgelerini okur.</dd>
+                </div>
+                <div>
+                    <dt>Parametre Bilgisi</dt>
+                    <dd>Göründüğünde imza, ardından siz virgül yazarken veya çağrıda ilerlerken imlecin ulaştığı parametre.</dd>
+                </div>
+                <div>
+                    <dt>Kartlar ve düzeltmeler</dt>
+                    <dd>Bir tuşun açtığı bir kart, Hızlı Belgeler veya İfadeyi Hızlı Değerlendir, göründüğünde okunur; düzeltmeler ve yeniden düzenlemeler listesi de siz onda ilerledikçe konuşur.</dd>
+                </div>
+                <div>
+                    <dt>Ağaçlar</dt>
+                    <dd>Gezgin ve Çözüm görünümü, Birim Testleri, Sorunlar, Git’in dalları, Hata Ayıklama’nın değişkenleri ve profil oluşturucunun çağrıları bir ekran okuyucu için ağaçtır: her satırın düzeyi, yanındaki satırlar arasındaki yeri ve açık olup olmadığı.</dd>
+                </div>
+                <div>
+                    <dt>Metin Olarak Oku</dt>
+                    <dd>Ctrl+Alt+R (Mac’te Ctrl+Cmd+R), tuşların bulunduğu bölümün söylediklerini satır satır okunacak düz metin olarak açar: imlecin satırındaki sorunlar ve kartı, terminalin son komutu ve çıktısı, bir farkın değişiklikleri, bir testin sonucu, Sorunlar’da seçilen sorun ya da son ileti. Escape tuşları geri verir.</dd>
+                </div>
+                <div>
+                    <dt>Ses ipuçları</dt>
+                    <dd>İmleç hata, uyarı, kesme noktası, katlama veya değişiklik içeren bir satıra ulaştığında; bir derleme veya test çalıştırması geçtiğinde ya da başarısız olduğunda, hata ayıklayıcı programınızı durdurduğunda, terminalde bir komut başarısız olduğunda veya bir kaydetme reddedildiğinde kısa bir ses. Bir ekran okuyucu çalışırken ya da her zaman çalarlar; Ayarlar | Erişilebilirlik her birini açar veya kapatır.</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section id="keyboard">
+            <h2>Klavyeden pencerede gezinme</h2>
+            <p class="intro">Yukarıdaki işin her bölümüne ve pencerenin her bölümüne klavyeden ulaşılır.</p>
+            <dl class="facts">
+                <div>
+                    <dt>Bölgeler</dt>
+                    <dd>Sonraki Bölge (Windows ve Linux’ta Ctrl+Alt+`, Mac’te Ctrl+Cmd+`) ve Shift ile aynısı olan Önceki Bölge; araç çubuğunu, araç pencerelerini, düzenleyicileri ve durum çubuğunu durdukları sırayla dolaşır, her biri girdiğinizde adlandırılır: “Gezgin, araç penceresi”, “Notes.txt, düzenleyici”.</dd>
+                </div>
+                <div>
+                    <dt>Adıyla her eylem</dt>
+                    <dd>Eylem Bul, IDE’nin eylemlerinden herhangi birini adıyla çalıştırır; Her Yerde Ara, Dosyaya Git ve Sembole Git de gerisini bulur.</dd>
+                </div>
+                <div>
+                    <dt>Listeler</dt>
+                    <dd>Enter her listede çift tıklamanın yaptığını yapar; Boşluk da Commit penceresinde bir satırı işaretler.</dd>
+                </div>
+                <div>
+                    <dt>Kendi hızınızda kısayollar</dt>
+                    <dd>Ayarlar’daki Kısayolun ikinci tuşunu bekle ayarı, iki tuşlu bir kısayola tuşları arasında bir dakikaya kadar süre verir. Tuşlar Visual Studio’nun, VS Code’un veya IntelliJ IDEA’nın tuş eşlemesini izler; Vim modu da bir ayar uzağınızda.</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section id="seeing">
+            <h2>Görmesi daha kolay</h2>
+            <p class="intro">Az gören ve yorulan gözler için: karşıtlık, boyut ve hareket.</p>
+            <dl class="facts">
+                <div>
+                    <dt>Okunabilir karşıtlık</dt>
+                    <dd>Passenger’ın kendi teması, koyu ve açık, çizdiği her yerde WCAG 2.2 AA’yı karşılar: sözcükler için 4.5:1, simgeler, imleç, odak halkaları ve alanların kenarları için 3:1; bir testle korunur.</dd>
+                </div>
+                <div>
+                    <dt>Yüksek Karşıtlık</dt>
+                    <dd>Koyu ve açık bir Yüksek Karşıtlık teması her sözcüğü WCAG AAA’nın 7:1 oranına, her işareti ve kenarı 4.5:1 oranına getirir; Windows’un karşıtlık temaları, macOS’un Karşıtlığı artır ayarı veya GNOME’un Yüksek Karşıtlığı açıkken devreye girer.</dd>
+                </div>
+                <div>
+                    <dt>Yalnızca renkle değil</dt>
+                    <dd>Hatalar, uyarılar ve öneriler kendilerine ait şekillerde altı çizilir; eklenen, değişen ve çakışan satırlar farklı şekillerle işaretlenir; bir fark satırlarını işaretler ve değişen bir dosya harfini gösterir. Ayarlar | Erişilebilirlik | Durumların renkleri herhangi bir temanın üzerine renk körlüğüne uygun bir palet serer.</dd>
+                </div>
+                <div>
+                    <dt>Nerede olduğunuz</dt>
+                    <dd>Seçilen satır, açık sekme ve açık araç penceresi, renklendirilmiş zeminlerinin yanında 3:1 oranında bir vurgu işareti taşır, asla yalnızca rengi değil.</dd>
+                </div>
+                <div>
+                    <dt>Daha büyük</dt>
+                    <dd>Ayarlar | Görünüm’ün görüntü ölçeği tüm arabirimi sisteminizin ölçeklendirmesinin üzerine daha büyük çizer; kodun boyutunu ve yazı tipini siz seçersiniz.</dd>
+                </div>
+                <div>
+                    <dt>Sabit</dt>
+                    <dd>Passenger macOS, Windows ve GNOME’da sisteminizin hareket ve imleç ayarlarını izler: daha az hareket istendiğinde kaydırma atılımları, çalışma halkası ve ilerleme çubukları sabit durur; imleçler sabit kalır ya da sizin hızınızda yanıp söner. İmleç genişliği, terminalin imleci de dâhil, imlecin ne kadar geniş olduğunu ayarlar.</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section id="limits">
+            <h2>Henüz yok</h2>
+            <p class="intro">Bir ekran okuyucu kullanıcısının 0.5.1’de hâlâ karşılaştıkları. Önünüze başka bir şey çıkarsa lütfen sisteminizi ve ekran okuyucunuzu adlandıran <a href="https://github.com/Zaneris/passenger/issues">bir sorun açın</a>.</p>
+            <ul class="limits">
+                <li><strong>Linux’ta</strong> karakter ve sözcük olarak okuma, seçimi izleme ve Passenger’ın size söylediklerini kesin olarak duyma.</li>
+            </ul>
+        </section>
+    </div>
+</main>
+<footer>
+    <div class="wrap">
+        <p>Passenger, MIT lisansıyla ücretsiz ve açık kaynaktır.</p>
+        <p class="machine-made">Bu sayfa makine tarafından çevrildi. <a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">Daha iyi okunmasına yardım edin</a>.</p>
+        <nav aria-label="Diğer">
+            <a href="/tr/">Ana Sayfa</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/tr/debugging">Hata ayıklama</a>
+            <a href="/tr/databases">DB Güvertesi</a>
+            <a href="/tr/designers">Tasarımcılar</a>
+            <a href="/tr/languages">Diller</a>
+            <a href="/tr/godot">Godot</a>
+            <a href="/tr/containers">Kapsayıcılar ve Aspire</a>
+            <a href="/tr/agents">Ajanlar</a>
+            <a href="/tr/linux">Linux</a>
+            <a href="/tr/accessibility">Erişilebilirlik</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">Lisans</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">Üçüncü taraf bildirimleri</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>

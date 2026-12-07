@@ -37,9 +37,9 @@
         <target state="translated" state-qualifier="leveraged-mt">कोड कवरेज और कंटीन्यूअस टेस्टिंग</target>
         <note>index: JSON-LD featureList 4</note>
       </trans-unit>
-      <trans-unit id="d50c64bb0546">
-        <source>The interface in English, German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese, Japanese, Hindi and Punjabi</source>
-        <target state="translated" state-qualifier="leveraged-mt">इंटरफ़ेस अंग्रेज़ी, जर्मन, फ़्रेंच, स्पेनिश, इतालवी, ब्राज़ीलियाई पुर्तगाली, सरलीकृत चीनी, जापानी, हिन्दी और पंजाबी में</target>
+      <trans-unit id="120d285d9539">
+        <source>The interface in English, German, French, Spanish, Italian, Brazilian Portuguese, Turkish, Simplified Chinese, Japanese, Hindi and Punjabi</source>
+        <target state="translated" state-qualifier="leveraged-mt">इंटरफ़ेस अंग्रेज़ी, जर्मन, फ़्रेंच, स्पेनिश, इतालवी, ब्राज़ीलियाई पुर्तगाली, तुर्की, सरलीकृत चीनी, जापानी, हिन्दी और पंजाबी में</target>
         <note>index: JSON-LD featureList 5</note>
       </trans-unit>
       <trans-unit id="1cda8c2a16ee">
@@ -222,9 +222,9 @@
         <target state="translated" state-qualifier="leveraged-mt">अब तक का सबसे बड़ा रिलीज़</target>
         <note>index: h2 1</note>
       </trans-unit>
-      <trans-unit id="23a6c6748487">
-        <source>A debugger that goes back as well as forward, database tools, a Windows Forms designer, tests that rerun as you edit, and Passenger in nine more languages. All of it free, as everything in Passenger is. &lt;a href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0"&gt;Read the release notes&lt;/a&gt;.</source>
-        <target state="translated" state-qualifier="leveraged-mt">ऐसा डीबगर जो आगे के साथ पीछे भी जाता है, डेटाबेस टूल, Windows Forms डिज़ाइनर, एडिट करते समय दोबारा चलने वाले टेस्ट, और नौ और भाषाओं में Passenger। सब कुछ मुफ़्त, जैसे Passenger में सब कुछ है। &lt;a href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0"&gt;रिलीज़ नोट्स पढ़ें&lt;/a&gt;।</target>
+      <trans-unit id="f708ce193f5a">
+        <source>A debugger that goes back as well as forward, database tools, a Windows Forms designer, tests that rerun as you edit, and Passenger in ten more languages. All of it free, as everything in Passenger is. &lt;a href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0"&gt;Read the release notes&lt;/a&gt;.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ऐसा डीबगर जो आगे के साथ पीछे भी जाता है, डेटाबेस टूल, Windows Forms डिज़ाइनर, एडिट करते समय दोबारा चलने वाले टेस्ट, और दस और भाषाओं में Passenger। सब कुछ मुफ़्त, जैसे Passenger में सब कुछ है। &lt;a href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0"&gt;रिलीज़ नोट्स पढ़ें&lt;/a&gt;।</target>
         <note>index: p 5</note>
       </trans-unit>
       <trans-unit id="b1ca6e996d53">
@@ -282,9 +282,9 @@
         <target state="translated" state-qualifier="leveraged-mt">आपकी भाषा में Passenger</target>
         <note>index: h3 5</note>
       </trans-unit>
-      <trans-unit id="48d89aa6a90a">
-        <source>German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese, Japanese, Hindi and Punjabi, following your system's, switched at once.</source>
-        <target state="translated" state-qualifier="leveraged-mt">जर्मन, फ़्रेंच, स्पेनिश, इतालवी, ब्राज़ीलियाई पुर्तगाली, सरलीकृत चीनी, जापानी, हिन्दी और पंजाबी, आपके सिस्टम की भाषा के हिसाब से, तुरंत बदलने वाली।</target>
+      <trans-unit id="aba22a4bc890">
+        <source>German, French, Spanish, Italian, Brazilian Portuguese, Turkish, Simplified Chinese, Japanese, Hindi and Punjabi, following your system's, switched at once.</source>
+        <target state="translated" state-qualifier="leveraged-mt">जर्मन, फ़्रेंच, स्पेनिश, इतालवी, ब्राज़ीलियाई पुर्तगाली, तुर्की, सरलीकृत चीनी, जापानी, हिन्दी और पंजाबी, आपके सिस्टम की भाषा के हिसाब से, तुरंत बदलने वाली।</target>
         <note>index: p 10</note>
       </trans-unit>
       <trans-unit id="af38f27ec9cb">
@@ -1602,9 +1602,9 @@
         <target state="translated" state-qualifier="leveraged-mt">क्या यह मेरी भाषा में है?</target>
         <note>index: summary 6</note>
       </trans-unit>
-      <trans-unit id="b78a12921ecf">
-        <source>Passenger speaks English, German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese, Japanese, Hindi and Punjabi, following your system's language by default. &lt;a href="/languages"&gt;The languages&lt;/a&gt;, and how to help make a translation better.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger अंग्रेज़ी, जर्मन, फ़्रेंच, स्पेनिश, इतालवी, ब्राज़ीलियाई पुर्तगाली, सरलीकृत चीनी, जापानी, हिन्दी और पंजाबी बोलता है, और डिफ़ॉल्ट रूप से आपके सिस्टम की भाषा अपनाता है। &lt;a href="/languages"&gt;भाषाएँ&lt;/a&gt;, और अनुवाद बेहतर बनाने में मदद कैसे करें।</target>
+      <trans-unit id="4a8d22e15eb7">
+        <source>Passenger speaks English, German, French, Spanish, Italian, Brazilian Portuguese, Turkish, Simplified Chinese, Japanese, Hindi and Punjabi, following your system's language by default. &lt;a href="/languages"&gt;The languages&lt;/a&gt;, and how to help make a translation better.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger अंग्रेज़ी, जर्मन, फ़्रेंच, स्पेनिश, इतालवी, ब्राज़ीलियाई पुर्तगाली, तुर्की, सरलीकृत चीनी, जापानी, हिन्दी और पंजाबी बोलता है, और डिफ़ॉल्ट रूप से आपके सिस्टम की भाषा अपनाता है। &lt;a href="/languages"&gt;भाषाएँ&lt;/a&gt;, और अनुवाद बेहतर बनाने में मदद कैसे करें।</target>
         <note>index: p 118</note>
       </trans-unit>
       <trans-unit id="b938cfabc362">
@@ -3732,14 +3732,14 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger, MIT लाइसेंस के तहत मुफ़्त और ओपन सोर्स है। यह Godot Foundation से संबद्ध नहीं है।</target>
         <note>godot: p 23</note>
       </trans-unit>
-      <trans-unit id="140dfdb2bee6">
-        <source>Passenger in your language: a free C# IDE in ten languages</source>
-        <target state="translated" state-qualifier="leveraged-mt">आपकी भाषा में Passenger: दस भाषाओं में एक मुफ़्त C# IDE</target>
+      <trans-unit id="7476b24537f2">
+        <source>Passenger in your language: a free C# IDE in eleven languages</source>
+        <target state="translated" state-qualifier="leveraged-mt">आपकी भाषा में Passenger: ग्यारह भाषाओं में एक मुफ़्त C# IDE</target>
         <note>languages: title 1</note>
       </trans-unit>
-      <trans-unit id="e9697bb186ff">
-        <source>Passenger, the free C# and .NET IDE, in English, German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese, Japanese, Hindi and Punjabi.</source>
-        <target state="translated" state-qualifier="leveraged-mt">मुफ़्त C# और .NET IDE, Passenger, अंग्रेज़ी, जर्मन, फ़्रेंच, स्पेनिश, इतालवी, ब्राज़ीलियाई पुर्तगाली, सरलीकृत चीनी, जापानी, हिन्दी और पंजाबी में।</target>
+      <trans-unit id="072082f43418">
+        <source>Passenger, the free C# and .NET IDE, in English, German, French, Spanish, Italian, Brazilian Portuguese, Turkish, Simplified Chinese, Japanese, Hindi and Punjabi.</source>
+        <target state="translated" state-qualifier="leveraged-mt">मुफ़्त C# और .NET IDE, Passenger, अंग्रेज़ी, जर्मन, फ़्रेंच, स्पेनिश, इतालवी, ब्राज़ीलियाई पुर्तगाली, तुर्की, सरलीकृत चीनी, जापानी, हिन्दी और पंजाबी में।</target>
         <note>languages: meta description 1</note>
       </trans-unit>
       <trans-unit id="90edbd1e8efa">
@@ -3757,9 +3757,9 @@
         <target state="translated" state-qualifier="leveraged-mt">आपकी भाषा में Passenger</target>
         <note>languages: h1 1</note>
       </trans-unit>
-      <trans-unit id="a85d6adc6b9a">
-        <source>Every word of Passenger's window, from its menus and dialogs to its refusals and Settings, in ten languages. It follows your system's language, falls back to the nearest one it carries, and switches at once, with no restart. Free and open source, on Windows, macOS and Linux.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger की विंडो का हर शब्द, उसके मेनू और डायलॉग से लेकर उसके इनकार और सेटिंग्स तक, दस भाषाओं में। यह आपके सिस्टम की भाषा अपनाता है, अपने साथ आने वाली सबसे नज़दीकी भाषा पर लौटता है, और तुरंत बदलता है, बिना रीस्टार्ट के। मुफ़्त और ओपन सोर्स, Windows, macOS और Linux पर।</target>
+      <trans-unit id="14353dcfe224">
+        <source>Every word of Passenger's window, from its menus and dialogs to its refusals and Settings, in eleven languages. It follows your system's language, falls back to the nearest one it carries, and switches at once, with no restart. Free and open source, on Windows, macOS and Linux.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger की विंडो का हर शब्द, उसके मेनू और डायलॉग से लेकर उसके इनकार और सेटिंग्स तक, ग्यारह भाषाओं में। यह आपके सिस्टम की भाषा अपनाता है, अपने साथ आने वाली सबसे नज़दीकी भाषा पर लौटता है, और तुरंत बदलता है, बिना रीस्टार्ट के। मुफ़्त और ओपन सोर्स, Windows, macOS और Linux पर।</target>
         <note>languages: p 2</note>
       </trans-unit>
       <trans-unit id="dba525cff50f">
@@ -3767,9 +3767,9 @@
         <target state="translated" state-qualifier="leveraged-mt">जर्मन में Passenger की विंडो, C# के एक ब्रेकपॉइंट पर रुकी हुई: एक्सप्लोरर का Abhängigkeiten, डीबग विंडो के Konsole, Arbeitsspeicher और Momentaufnahmen टैब और उसकी टाइमलाइन का Diese Methode, स्टॉप वाली पंक्ति पर जर्मन में डीबगिंग शुरू होने के बाद का समय, और स्टेटस बार का angehalten</target>
         <note>languages: img alt 1</note>
       </trans-unit>
-      <trans-unit id="a382152e8a26">
-        <source>Ten languages, whole</source>
-        <target state="translated" state-qualifier="leveraged-mt">दस भाषाएँ, पूरी</target>
+      <trans-unit id="b8434359658e">
+        <source>Eleven languages, whole</source>
+        <target state="translated" state-qualifier="leveraged-mt">ग्यारह भाषाएँ, पूरी</target>
         <note>languages: h2 1</note>
       </trans-unit>
       <trans-unit id="41561d67d345">
@@ -3807,25 +3807,30 @@
         <target state="translated" state-qualifier="leveraged-mt">ब्राज़ीलियाई पुर्तगाली।</target>
         <note>languages: dd 6</note>
       </trans-unit>
+      <trans-unit id="e38e38468123">
+        <source>Turkish.</source>
+        <target state="translated" state-qualifier="leveraged-mt">तुर्की।</target>
+        <note>languages: dd 7</note>
+      </trans-unit>
       <trans-unit id="14532b483cc3">
         <source>Simplified Chinese.</source>
         <target state="translated" state-qualifier="leveraged-mt">सरलीकृत चीनी।</target>
-        <note>languages: dd 7</note>
+        <note>languages: dd 8</note>
       </trans-unit>
       <trans-unit id="b0d839e8debf">
         <source>Japanese.</source>
         <target state="translated" state-qualifier="leveraged-mt">जापानी।</target>
-        <note>languages: dd 8</note>
+        <note>languages: dd 9</note>
       </trans-unit>
       <trans-unit id="5937b8b2fdbc">
         <source>Hindi, in Devanagari.</source>
         <target state="translated" state-qualifier="leveraged-mt">हिन्दी, देवनागरी में।</target>
-        <note>languages: dd 9</note>
+        <note>languages: dd 10</note>
       </trans-unit>
       <trans-unit id="31919fa4af00">
         <source>Punjabi, in Gurmukhi.</source>
         <target state="translated" state-qualifier="leveraged-mt">पंजाबी, गुरमुखी में।</target>
-        <note>languages: dd 10</note>
+        <note>languages: dd 11</note>
       </trans-unit>
       <trans-unit id="a73ddbb6d9e7">
         <source>The language you read in, chosen for you</source>
@@ -4162,9 +4167,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;span&gt;स्टेप बैक डीबगिंग।&lt;/span&gt;C# और .NET के लिए&lt;br&gt;मुफ़्त IDE।</target>
         <note>social-card: h1 1</note>
       </trans-unit>
-      <trans-unit id="18fd75118929">
-        <source>DB Deck for your databases, a Windows Forms designer, tests that rerun as you edit, and ten languages, with your coding agent driving it all.</source>
-        <target state="translated" state-qualifier="leveraged-mt">आपके डेटाबेस के लिए DB डेक, Windows Forms डिज़ाइनर, एडिट करते-करते दोबारा चलने वाले टेस्ट, और दस भाषाएँ, और यह सब आपका कोडिंग एजेंट भी चला सकता है।</target>
+      <trans-unit id="73d19b189a4c">
+        <source>DB Deck for your databases, a Windows Forms designer, tests that rerun as you edit, and eleven languages, with your coding agent driving it all.</source>
+        <target state="translated" state-qualifier="leveraged-mt">आपके डेटाबेस के लिए DB डेक, Windows Forms डिज़ाइनर, एडिट करते-करते दोबारा चलने वाले टेस्ट, और ग्यारह भाषाएँ, और यह सब आपका कोडिंग एजेंट भी चला सकता है।</target>
         <note>social-card: p 1</note>
       </trans-unit>
       <trans-unit id="078be6f76791">

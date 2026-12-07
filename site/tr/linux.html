@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Linux’ta Passenger: ücretsiz C# ve .NET IDE’sini yükleyin</title>
+    <meta name="description" content="C# ve .NET için bir IDE olan Passenger’ı Linux’a nasıl yükleyeceğiniz: neye ihtiyaç duyduğu, ardından indirme, yükleme, güncelleştirme ve kaldırma."/>
+    <link rel="canonical" href="https://passenger-ide.net/tr/linux"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/linux"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/linux"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/linux"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/linux"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/linux"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/linux"/>
+    <link rel="alternate" hreflang="tr" href="https://passenger-ide.net/tr/linux"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/linux"/>
+    <link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/linux"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/linux"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/linux"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/linux"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="tr_TR"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="ja_JP"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/tr/linux"/>
+    <meta property="og:title" content="Linux’ta Passenger: ücretsiz C# ve .NET IDE’sini yükleyin"/>
+    <meta property="og:description" content="C# ve .NET için bir IDE olan Passenger’ı Linux’a nasıl yükleyeceğiniz: neye ihtiyaç duyduğu, ardından indirme, yükleme, güncelleştirme ve kaldırma."/>
+    <meta property="og:image" content="https://passenger-ide.net/images/tr/social-62543a1f.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger’ın hata ayıklayıcısında bir kesme noktasında durmuş C# kodu; değerlerinin çalışmayacağını söylediği kod gri, ilerideki değerler yanında, şu sözcüklerin yanında: Geri adımlı hata ayıklama. C# ve .NET için ücretsiz IDE."/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Linux’ta Passenger: ücretsiz C# ve .NET IDE’sini yükleyin"/>
+    <meta name="twitter:description" content="C# ve .NET için bir IDE olan Passenger’ı Linux’a nasıl yükleyeceğiniz: neye ihtiyaç duyduğu, ardından indirme, yükleme, güncelleştirme ve kaldırma."/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/tr/social-62543a1f.png"/>
+    <meta name="twitter:image:alt" content="Passenger’ın hata ayıklayıcısında bir kesme noktasında durmuş C# kodu; değerlerinin çalışmayacağını söylediği kod gri, ilerideki değerler yanında, şu sözcüklerin yanında: Geri adımlı hata ayıklama. C# ve .NET için ücretsiz IDE."/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">Henüz bir sürüm yok: Passenger erken geliştirme aşamasında. İlk sürüme kadar kaynaktan derlenebilir.</span>
+        <span data-word="howToBuild">Nasıl derlenir</span>
+        <span data-word="linuxNoRelease">Henüz bir sürüm yok, bu nedenle bu adımlar ilk Linux derlemesi çıktığı zaman için.</span>
+        <span data-word="notReleased">Henüz yayımlanmadı</span>
+        <span data-word="primaryNoRelease">Henüz sürüm yok. Passenger bugün kaynaktan derlenebilir.</span>
+        <span data-word="released">Passenger {tag}, {date} tarihinde yayımlandı.</span>
+        <span data-word="releaseNotes">Sürüm notları</span>
+        <span data-word="notIn">{tag} sürümünde yok</span>
+        <span data-word="linuxNotIn">{tag} sürümünün Linux derlemesi yok, bu nedenle bu adımlar bir tane çıktığı zaman için.</span>
+        <span data-word="downloadFor">İndir <small>{label} için</small></span>
+        <span data-word="linuxNext">Ardından <a href="/tr/linux">Linux’a nasıl yükleneceğine</a> bakın. <a href="#download">Diğer sistemler</a>.</span>
+        <span data-word="otherSystems"><a href="#download">Diğer sistemler ve mimariler</a></span>
+        <span data-word="armOrX64">Snapdragon gibi Arm işlemcili bir PC için Arm64; Intel veya AMD işlemcili biri için x64. Ayarlar | Sistem | Hakkında hangisi olduğunu söyler. <a href="#download">Diğer sistemler</a></span>
+        <span data-word="copy">Kopyala</span>
+        <span data-word="copied">Kopyalandı</span>
+        <span data-word="selectAndCopy">Seç ve kopyala</span>
+        <span data-word="copyCommand">Komutu kopyala</span>
+        <span data-word="copyPath">{label} yolunu kopyala</span>
+    </template>
+
+
+</head>
+<body>
+<a class="skip" href="#main">İçeriğe atla</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/tr/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
+        <nav aria-label="Sayfalar">
+            <a class="wide" href="/tr/">Ana Sayfa</a>
+            <a class="wide" href="/tr/containers">Kapsayıcılar</a>
+            <a class="wide" href="/tr/agents">Ajanlar</a>
+            <a href="/tr/#download">İndir</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">Dil: </span><span class="name">Türkçe</span></summary>
+            <ul>
+                <li><a href="/linux" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/linux" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/linux" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/linux" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/linux" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/linux" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/tr/linux" hreflang="tr" lang="tr" aria-current="true">Türkçe</a></li>
+                <li><a href="/zh-Hans/linux" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/ja/linux" hreflang="ja" lang="ja">日本語</a></li>
+                <li><a href="/hi/linux" hreflang="hi" lang="hi">हिन्दी</a></li>
+                <li><a href="/pa/linux" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
+            </ul>
+        </details>
+
+    </div>
+</header>
+
+
+
+<main class="wrap page" id="main">
+    <h1>Linux’ta Passenger</h1>
+    <p>Passenger’ın Linux derlemeleri Windows ve macOS derlemeleriyle aynı koddan gelir ve her CI çalıştırması onları Ubuntu’da test eder, ardından arşivi orada yükler, onunla bir programda hata ayıklar ve kaldırır. Henüz daha az kişi onları kullanıyor, bu nedenle lütfen ters giden her şeyi <a href="https://github.com/Zaneris/passenger/issues">bildirin</a>.</p>
+    <p class="status" id="linux-status"></p>
+
+    <h2>1. Neye ihtiyaç duyar</h2>
+    <p>Masaüstü olan 64 bit bir Intel veya Arm makine ve:</p>
+    <ul>
+        <li><strong>Açtığınız projeler için bir .NET SDK, .NET 8 veya sonrası</strong>; <a href="https://learn.microsoft.com/dotnet/core/install/linux">Microsoft’un Linux paketlerinden veya yükleme betiğinden</a>, PATH’inizde <code>dotnet</code> ile (ya da klasörünü adlandıran <code>DOTNET_ROOT</code> ile). Passenger projelerinizi onunla derler ve çalıştırır; yoksa neyin eksik olduğunu söyler ve siz onayladığınızda tek adımda bir tane yükler. Kendi dil sunucusu, proje konağı ve hata ayıklayıcısı taşıdığı .NET üzerinde çalışır.</li>
+        <li>Çoğu masaüstünde zaten bulunan <strong>Git</strong>, X11 ve fontconfig kitaplıkları ve bir yazı tipi. Passenger kendi yazı yüzlerini taşır, pencere için Inter ve kod için JetBrains Mono; bunlarda eksik olan karakterleri (diğer yazı sistemleri, birçok sembol, emoji) fontconfig’in listelediği yazı tipleriyle çizer. Bir Wayland masaüstünde Passenger XWayland üzerinden çalışır.</li>
+        <li>Yalnızca JavaScript, TypeScript, HTML, CSS, JSON, Dockerfile’lar ve YAML için <strong>Node.js</strong> ya da onu kullanan bir klasör için <a href="https://bun.sh/">Bun</a> (TypeScript için 22.22.2 veya sonrası, YAML için 22.15 veya sonrası). Dağıtımınızın paketi daha eski olabilir; <a href="https://nodejs.org/en/download">nodejs.org</a> güncel olanları sunar ve Ayarlar | Diller ve Çerçeveler | Web kullanılacak olanı adlandırabilir.</li>
+        <li>Yalnızca HTML önizlemesi için <strong>WebKitGTK 4.1</strong>; önizleme, eksik olduğu yerde bunu söyler.</li>
+        <li><strong>Android uygulamaları için bir x64 makine</strong>; .NET onları x64 Linux’ta derler ama Arm64’te derlemez; Passenger siz onayladığınızda Android SDK’yı ve bir JDK’yı yükler.</li>
+    </ul>
+<pre><span class="comment"># Ubuntu, Debian</span>
+sudo apt install git libx11-6 libice6 libsm6 libfontconfig1 fonts-dejavu-core
+
+<span class="comment"># Fedora</span>
+sudo dnf install git libX11 libICE libSM fontconfig dejavu-sans-fonts
+
+<span class="comment"># Arch</span>
+sudo pacman -S git libx11 libice libsm fontconfig ttf-dejavu</pre>
+
+    <h2>2. İndirin ve açın</h2>
+<pre>arch=$(uname -m | sed 's/x86_64/x64/; s/aarch64/arm64/')
+curl -LO \
+    https://github.com/Zaneris/passenger/releases/latest/download/Passenger-linux-$arch.tar.gz
+tar -xzf Passenger-linux-$arch.tar.gz</pre>
+    <p>Bu bir <code>passenger</code> klasörü oluşturur. Passenger kendi kendine yeterlidir: hiçbir şey yüklenmeden oradan olduğu gibi çalışabilir (<code>./passenger/passenger</code>).</p>
+
+    <h2>3. Yükleyin</h2>
+<pre>./passenger/install.sh</pre>
+    <p>Yalnızca sizin için, root gerekmeden. Passenger’ı <code>~/.local/opt/passenger</code> konumuna kopyalar, <code>~/.local/bin/passenger-ide</code> bağlantısını oluşturur ve Passenger’ı simgesiyle, <code>.sln</code>, <code>.slnx</code> ve <code>.csproj</code> dosyalarını açan programlardan biri olarak uygulamalar menünüze ekler; açtığınız çözümler ve klasörler de masaüstünüzün son dosyalarına katılır. <code>~/.local/bin</code> henüz PATH’inizde değilse ekleyin:</p>
+<pre>echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.profile</pre>
+    <p>Makinedeki herkes için onu <code>sudo ./passenger/install.sh --system</code> ile çalıştırın; bu, yerine <code>/opt/passenger</code>, <code>/usr/local/bin</code> ve <code>/usr/share/applications</code> konumlarını kullanır.</p>
+    <p>Ardından menüden ya da bir kabuktan bir klasör veya çözüm açın:</p>
+<pre>passenger-ide ~/src/MySolution</pre>
+    <p>Komut, Windows ve macOS’taki gibi <code>passenger-ide</code> olur, böylece Phusion Passenger’ın <code>passenger</code> komutuyla asla çakışmaz. Böyle adlandırılmadan önceki bir yüklemenin <code>passenger</code> bağlantısı yeni ada taşınır; başka her <code>passenger</code> olduğu gibi bırakılır.</p>
+
+    <p>Araç çubuğu, Windows ve macOS’taki gibi pencerenin başlık çubuğudur; pencerenin düğmeleri sağındadır. Bunun yerine pencere yöneticinizin kendi başlık çubuğunu kullanmak için Ayarlar | Görünüm | Düzen | Ana menüyü pencere başlığıyla birleştir’i kapatın. WSL ve döşemeli pencere yöneticileri altında pencere yöneticisinin başlık çubuğu kalır.</p>
+
+    <p>Orca ile Passenger, kod düzenleyicisinde ve terminalde imlecin bulunduğu satırı okur; <a href="/tr/accessibility">Erişilebilirlik</a> her sistemin ekran okuyucusunun neler aldığını söyler.</p>
+
+    <h2>Güncelleştirme</h2>
+    <p><code>install.sh</code> ile yüklenen Passenger kendini güncelleştirir. Daha yeni bir sürümü arka planda indirir (Yardım | Güncelleştirmeleri Denetle hemen sorar), sürümün SHA-256 toplamlarına göre denetler ve ayarlarınızı koruyarak kapanırken ya da Güncelleştirip Yeniden Başlat ile hemen yerine koyar. Herkes için yüklendiğinde, masaüstünüzün sorabildiği yerde bir yönetici parolası ister ya da size çalıştırılacak komutu verir. Değiştirdiği sürüm, yenisi başlayana kadar tutulur.</p>
+    <p>Arşivinin açıldığı yerden çalıştırılan Passenger yalnızca daha yeni bir sürümün çıktığını söyler ve makineniz için arşivi bağlar: onu yerine açın ya da yükleyin. Paket yöneticinizin yüklediği bir kopya onun tarafından güncelleştirilir.</p>
+    <p>Passenger’ı bir USB bellekte taşımak ya da ayrı tutmak için açılan <code>passenger</code> klasöründe, başlatıcısının yanında <code>data</code> adlı bir klasör oluşturun. O kopya böylece taşınabilir olur: ayarlarını, düzenini, güvenilen klasörlerini ve geçmişini asla giriş klasörünüzde değil <code>data</code> içinde tutar, menünüze veya son dosyalarınıza hiçbir şey eklemez ve bir sürüm çıktığında kendini değiştirmeden söyler.</p>
+
+    <h2>Passenger’ı paketleme</h2>
+    <p>Passenger’ın bir paketi (bir AUR, <code>.deb</code> veya <code>.rpm</code> paketi), <code>install.sh</code> betiğini çalıştırmak yerine arşivin <code>passenger</code> klasörünü masaüstü girdisi, simgeleri ve dosya türleriyle seçtiği yere yükler. Ayrıca uygulamanın yanına tek bir dosya yazar, <code>app/package-manager</code>: paket yöneticisini adlandıran bir satır, örneğin <code>pacman</code>, <code>apt</code> veya <code>dnf</code>, ve isterseniz Passenger’ı güncelleştiren komutla ikinci bir satır. Passenger o zaman güncelleştirmelerini o yöneticiye bırakır ve bunu, o komutu adlandırarak söyler; kopyanın kime ait olduğunu sistemin paket veritabanına sormaz ve paketin dosyalarının üzerine asla yazmaz. Daha fazla satırlı ya da metin olmayan bir dosya, Passenger’ı başlarken nedenini söyleyerek durdurur. Komutu <code>install.sh</code> gibi <code>passenger-ide</code> olarak adlandırın.</p>
+<pre>printf 'AUR\nyay -Syu passenger-ide-bin\n' > "$pkgdir/opt/passenger-ide/app/package-manager"</pre>
+
+    <h2>Kaldırma</h2>
+<pre>~/.local/opt/passenger/install.sh --uninstall
+<span class="comment"># or, if it was installed for everyone</span>
+sudo /opt/passenger/install.sh --uninstall --system</pre>
+    <p>Ayarlarınız ve düzeniniz <code>~/.local/share/Passenger</code> içinde kalır; onları da kaldırmak için o klasörü silin.</p>
+
+    <h2>Bir şeyler ters giderse</h2>
+    <ul>
+        <li><strong>Pencere açılmıyor:</strong> nedenini görmek için <code>passenger-ide</code> komutunu bir kabuktan çalıştırın ve 1. adımdaki kitaplıkları denetleyin; <code>install.sh</code> eksik bulduklarını adlandırır.</li>
+        <li><strong>Hiçbir yazı tipi yüklü değil ya da fontconfig hiçbirini listelemiyor:</strong> <code>install.sh</code> bunu Ubuntu, Debian, Fedora, Arch, openSUSE ve Alpine’da bir yazı tipi yükleyen komutla söyler ve yüklü yazı tiplerinin hiçbirini listelemediği yerde fontconfig’in önbelleğini yeniler (<code>fc-cache -f</code>). Passenger da başlarken bunu söyler ve bu arada taşıdığı yazı tipleriyle çizer.</li>
+        <li><strong>C# renkli ama kod tamamlama veya hata yok:</strong> pencerenin üzerindeki başlık nedenini söyler; çoğu zaman yüklü hiçbir .NET SDK’sı projeyi derlemiyordur; .NET SDK’yı Yükle… bir tane yükler.</li>
+        <li><strong>Bir TypeScript veya başka bir web dosyası renkli ama yardım yok:</strong> üzerindeki başlık nedenini söyler; çoğu zaman Node.js bulunamamıştır ya da dil sunucusu için çok eskidir.</li>
+        <li><strong>Uygulamalar menüsünden başlatılan Passenger <code>dotnet</code> veya <code>git</code> bulamıyor:</strong> bir terminalin yapacağı gibi oturum açma kabuğunuzun ayarladığı PATH’i alır, bu nedenle klasörlerini kabuğunuzun profilinde (<code>~/.profile</code>, <code>~/.bashrc</code> veya <code>~/.zshrc</code>) ona ekleyin ya da <code>DOTNET_ROOT</code> değişkenini orada ayarlayın.</li>
+        <li><strong>Passenger dışında yapılan değişiklikler görülmüyor:</strong> programlarınızın paylaştığı inotify izlemeleri tükenmiştir. Passenger bu olduğunda, sınırı yükselten komutla bunu söyler.</li>
+        <li><strong>İşleme İliştir reddediliyor:</strong> çoğu dağıtım bir hata ayıklayıcının yalnızca kendi alt işlemlerine iliştirilmesine izin verir. Passenger’ın başlattığı bir programda hata ayıklamak olduğu gibi çalışır; başlatmadığı birine iliştirmek için buna bir sonraki yeniden başlatmaya kadar <code>sudo sysctl kernel.yama.ptrace_scope=0</code> ile izin verin.</li>
+        <li><strong>Bir sorun bildirmek için</strong> Yardım | Günlüğü Dosya Yöneticisi İçinde Göster, Passenger’ın <code>~/.local/share/Passenger/logs</code> içindeki günlüklerini açar; oradaki <code>passenger.log</code> neyin ters gittiğini söyler.</li>
+    </ul>
+</main>
+<footer>
+    <div class="wrap">
+        <p>Passenger, MIT lisansıyla ücretsiz ve açık kaynaktır.</p>
+        <p class="machine-made">Bu sayfa makine tarafından çevrildi. <a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">Daha iyi okunmasına yardım edin</a>.</p>
+        <nav aria-label="Diğer">
+            <a href="/tr/">Ana Sayfa</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/tr/debugging">Hata ayıklama</a>
+            <a href="/tr/databases">DB Güvertesi</a>
+            <a href="/tr/designers">Tasarımcılar</a>
+            <a href="/tr/languages">Diller</a>
+            <a href="/tr/godot">Godot</a>
+            <a href="/tr/containers">Kapsayıcılar ve Aspire</a>
+            <a href="/tr/agents">Ajanlar</a>
+            <a href="/tr/linux">Linux</a>
+            <a href="/tr/accessibility">Erişilebilirlik</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">Lisans</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">Üçüncü taraf bildirimleri</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>

@@ -37,9 +37,9 @@
         <target state="translated" state-qualifier="leveraged-mt">代码覆盖率与连续测试</target>
         <note>index: JSON-LD featureList 4</note>
       </trans-unit>
-      <trans-unit id="d50c64bb0546">
-        <source>The interface in English, German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese, Japanese, Hindi and Punjabi</source>
-        <target state="translated" state-qualifier="leveraged-mt">界面支持英语、德语、法语、西班牙语、意大利语、巴西葡萄牙语、简体中文、日语、印地语和旁遮普语</target>
+      <trans-unit id="120d285d9539">
+        <source>The interface in English, German, French, Spanish, Italian, Brazilian Portuguese, Turkish, Simplified Chinese, Japanese, Hindi and Punjabi</source>
+        <target state="translated" state-qualifier="leveraged-mt">界面支持英语、德语、法语、西班牙语、意大利语、巴西葡萄牙语、土耳其语、简体中文、日语、印地语和旁遮普语</target>
         <note>index: JSON-LD featureList 5</note>
       </trans-unit>
       <trans-unit id="1cda8c2a16ee">
@@ -222,9 +222,9 @@
         <target state="translated" state-qualifier="leveraged-mt">迄今最大的版本</target>
         <note>index: h2 1</note>
       </trans-unit>
-      <trans-unit id="23a6c6748487">
-        <source>A debugger that goes back as well as forward, database tools, a Windows Forms designer, tests that rerun as you edit, and Passenger in nine more languages. All of it free, as everything in Passenger is. &lt;a href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0"&gt;Read the release notes&lt;/a&gt;.</source>
-        <target state="translated" state-qualifier="leveraged-mt">一个既能前进也能后退的调试器、数据库工具、Windows 窗体设计器、边编辑边重新运行的测试，以及新增的九种语言。和 Passenger 的一切一样，全部免费。&lt;a href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0"&gt;阅读发行说明&lt;/a&gt;。</target>
+      <trans-unit id="f708ce193f5a">
+        <source>A debugger that goes back as well as forward, database tools, a Windows Forms designer, tests that rerun as you edit, and Passenger in ten more languages. All of it free, as everything in Passenger is. &lt;a href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0"&gt;Read the release notes&lt;/a&gt;.</source>
+        <target state="translated" state-qualifier="leveraged-mt">一个既能前进也能后退的调试器、数据库工具、Windows 窗体设计器、边编辑边重新运行的测试，以及新增的十种语言。和 Passenger 的一切一样，全部免费。&lt;a href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0"&gt;阅读发行说明&lt;/a&gt;。</target>
         <note>index: p 5</note>
       </trans-unit>
       <trans-unit id="b1ca6e996d53">
@@ -282,9 +282,9 @@
         <target state="translated" state-qualifier="leveraged-mt">你的语言里的 Passenger</target>
         <note>index: h3 5</note>
       </trans-unit>
-      <trans-unit id="48d89aa6a90a">
-        <source>German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese, Japanese, Hindi and Punjabi, following your system's, switched at once.</source>
-        <target state="translated" state-qualifier="leveraged-mt">德语、法语、西班牙语、意大利语、巴西葡萄牙语、简体中文、日语、印地语和旁遮普语，跟随系统语言，即时切换。</target>
+      <trans-unit id="aba22a4bc890">
+        <source>German, French, Spanish, Italian, Brazilian Portuguese, Turkish, Simplified Chinese, Japanese, Hindi and Punjabi, following your system's, switched at once.</source>
+        <target state="translated" state-qualifier="leveraged-mt">德语、法语、西班牙语、意大利语、巴西葡萄牙语、土耳其语、简体中文、日语、印地语和旁遮普语，跟随系统语言，即时切换。</target>
         <note>index: p 10</note>
       </trans-unit>
       <trans-unit id="af38f27ec9cb">
@@ -1602,9 +1602,9 @@
         <target state="translated" state-qualifier="leveraged-mt">有我的语言吗？</target>
         <note>index: summary 6</note>
       </trans-unit>
-      <trans-unit id="b78a12921ecf">
-        <source>Passenger speaks English, German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese, Japanese, Hindi and Punjabi, following your system's language by default. &lt;a href="/languages"&gt;The languages&lt;/a&gt;, and how to help make a translation better.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger 支持英语、德语、法语、西班牙语、意大利语、巴西葡萄牙语、简体中文、日语、印地语和旁遮普语，默认跟随系统语言。&lt;a href="/languages"&gt;语言&lt;/a&gt;，以及如何帮助改进翻译。</target>
+      <trans-unit id="4a8d22e15eb7">
+        <source>Passenger speaks English, German, French, Spanish, Italian, Brazilian Portuguese, Turkish, Simplified Chinese, Japanese, Hindi and Punjabi, following your system's language by default. &lt;a href="/languages"&gt;The languages&lt;/a&gt;, and how to help make a translation better.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 支持英语、德语、法语、西班牙语、意大利语、巴西葡萄牙语、土耳其语、简体中文、日语、印地语和旁遮普语，默认跟随系统语言。&lt;a href="/languages"&gt;语言&lt;/a&gt;，以及如何帮助改进翻译。</target>
         <note>index: p 118</note>
       </trans-unit>
       <trans-unit id="b938cfabc362">
@@ -3732,14 +3732,14 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger 基于 MIT 许可证免费开源。它与 Godot 基金会无隶属关系。</target>
         <note>godot: p 23</note>
       </trans-unit>
-      <trans-unit id="140dfdb2bee6">
-        <source>Passenger in your language: a free C# IDE in ten languages</source>
-        <target state="translated" state-qualifier="leveraged-mt">你的语言里的 Passenger：支持十种语言的免费 C# IDE</target>
+      <trans-unit id="7476b24537f2">
+        <source>Passenger in your language: a free C# IDE in eleven languages</source>
+        <target state="translated" state-qualifier="leveraged-mt">你的语言里的 Passenger：支持十一种语言的免费 C# IDE</target>
         <note>languages: title 1</note>
       </trans-unit>
-      <trans-unit id="e9697bb186ff">
-        <source>Passenger, the free C# and .NET IDE, in English, German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese, Japanese, Hindi and Punjabi.</source>
-        <target state="translated" state-qualifier="leveraged-mt">免费的 C# 与 .NET IDE Passenger，支持英语、德语、法语、西班牙语、意大利语、巴西葡萄牙语、简体中文、日语、印地语和旁遮普语。</target>
+      <trans-unit id="072082f43418">
+        <source>Passenger, the free C# and .NET IDE, in English, German, French, Spanish, Italian, Brazilian Portuguese, Turkish, Simplified Chinese, Japanese, Hindi and Punjabi.</source>
+        <target state="translated" state-qualifier="leveraged-mt">免费的 C# 与 .NET IDE Passenger，支持英语、德语、法语、西班牙语、意大利语、巴西葡萄牙语、土耳其语、简体中文、日语、印地语和旁遮普语。</target>
         <note>languages: meta description 1</note>
       </trans-unit>
       <trans-unit id="90edbd1e8efa">
@@ -3757,9 +3757,9 @@
         <target state="translated" state-qualifier="leveraged-mt">你的语言里的 Passenger</target>
         <note>languages: h1 1</note>
       </trans-unit>
-      <trans-unit id="a85d6adc6b9a">
-        <source>Every word of Passenger's window, from its menus and dialogs to its refusals and Settings, in ten languages. It follows your system's language, falls back to the nearest one it carries, and switches at once, with no restart. Free and open source, on Windows, macOS and Linux.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger 窗口中的每一个字，从菜单和对话框到拒绝提示和设置，都提供十种语言。它跟随系统语言，回退到它所带的最接近的语言，并可即时切换，无需重启。免费开源，支持 Windows、macOS 和 Linux。</target>
+      <trans-unit id="14353dcfe224">
+        <source>Every word of Passenger's window, from its menus and dialogs to its refusals and Settings, in eleven languages. It follows your system's language, falls back to the nearest one it carries, and switches at once, with no restart. Free and open source, on Windows, macOS and Linux.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 窗口中的每一个字，从菜单和对话框到拒绝提示和设置，都提供十一种语言。它跟随系统语言，回退到它所带的最接近的语言，并可即时切换，无需重启。免费开源，支持 Windows、macOS 和 Linux。</target>
         <note>languages: p 2</note>
       </trans-unit>
       <trans-unit id="dba525cff50f">
@@ -3767,9 +3767,9 @@
         <target state="translated" state-qualifier="leveraged-mt">德语界面的 Passenger 窗口，停在 C# 中的一个断点处：资源管理器中的 Abhängigkeiten，“调试”窗口的 Konsole、Arbeitsspeicher 和 Momentaufnahmen 选项卡以及其时间线中的 Diese Methode，中断所在行用德语显示的调试开始以来的时间，以及状态栏上的 angehalten</target>
         <note>languages: img alt 1</note>
       </trans-unit>
-      <trans-unit id="a382152e8a26">
-        <source>Ten languages, whole</source>
-        <target state="translated" state-qualifier="leveraged-mt">十种语言，完整覆盖</target>
+      <trans-unit id="b8434359658e">
+        <source>Eleven languages, whole</source>
+        <target state="translated" state-qualifier="leveraged-mt">十一种语言，完整覆盖</target>
         <note>languages: h2 1</note>
       </trans-unit>
       <trans-unit id="41561d67d345">
@@ -3807,25 +3807,30 @@
         <target state="translated" state-qualifier="leveraged-mt">巴西葡萄牙语。</target>
         <note>languages: dd 6</note>
       </trans-unit>
+      <trans-unit id="e38e38468123">
+        <source>Turkish.</source>
+        <target state="translated" state-qualifier="leveraged-mt">土耳其语。</target>
+        <note>languages: dd 7</note>
+      </trans-unit>
       <trans-unit id="14532b483cc3">
         <source>Simplified Chinese.</source>
         <target state="translated" state-qualifier="leveraged-mt">简体中文。</target>
-        <note>languages: dd 7</note>
+        <note>languages: dd 8</note>
       </trans-unit>
       <trans-unit id="b0d839e8debf">
         <source>Japanese.</source>
         <target state="translated" state-qualifier="leveraged-mt">日语。</target>
-        <note>languages: dd 8</note>
+        <note>languages: dd 9</note>
       </trans-unit>
       <trans-unit id="5937b8b2fdbc">
         <source>Hindi, in Devanagari.</source>
         <target state="translated" state-qualifier="leveraged-mt">印地语，使用天城文。</target>
-        <note>languages: dd 9</note>
+        <note>languages: dd 10</note>
       </trans-unit>
       <trans-unit id="31919fa4af00">
         <source>Punjabi, in Gurmukhi.</source>
         <target state="translated" state-qualifier="leveraged-mt">旁遮普语，使用古鲁穆基文。</target>
-        <note>languages: dd 10</note>
+        <note>languages: dd 11</note>
       </trans-unit>
       <trans-unit id="a73ddbb6d9e7">
         <source>The language you read in, chosen for you</source>
@@ -4162,9 +4167,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;span&gt;后退调试。&lt;/span&gt;面向 C# 与 .NET 的&lt;br&gt;免费 IDE。</target>
         <note>social-card: h1 1</note>
       </trans-unit>
-      <trans-unit id="18fd75118929">
-        <source>DB Deck for your databases, a Windows Forms designer, tests that rerun as you edit, and ten languages, with your coding agent driving it all.</source>
-        <target state="translated" state-qualifier="leveraged-mt">用数据库甲板管理数据库，还有 Windows 窗体设计器、边编辑边重跑的测试和十种语言，这一切都可以交给你的编码代理来操作。</target>
+      <trans-unit id="73d19b189a4c">
+        <source>DB Deck for your databases, a Windows Forms designer, tests that rerun as you edit, and eleven languages, with your coding agent driving it all.</source>
+        <target state="translated" state-qualifier="leveraged-mt">用数据库甲板管理数据库，还有 Windows 窗体设计器、边编辑边重跑的测试和十一种语言，这一切都可以交给你的编码代理来操作。</target>
         <note>social-card: p 1</note>
       </trans-unit>
       <trans-unit id="078be6f76791">

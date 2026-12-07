@@ -22,7 +22,7 @@ takes it off by that character); never …… or ...
 
 ## Using this glossary
 
-- A term here is the translation, wherever the English says it, in every file: the ten languages each read one way.
+- A term here is the translation, wherever the English says it, in every file: the eleven languages each read one way.
   The English column is how Passenger says it; the note says what it is in Passenger where the word alone could mislead.
 - **Keep** says `keep` for a word written exactly as in English (Latin letters, its own capitals), `translit` (Hindi,
   Punjabi) for the English word written in the language's script, as the language's developers say it.

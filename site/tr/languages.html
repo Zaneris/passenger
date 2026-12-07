@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Kendi dilinizde Passenger: on bir dilde ücretsiz bir C# IDE’si</title>
+    <meta name="description" content="Ücretsiz C# ve .NET IDE’si Passenger; İngilizce, Almanca, Fransızca, İspanyolca, İtalyanca, Brezilya Portekizcesi, Türkçe, Basitleştirilmiş Çince, Japonca, Hintçe ve Pencapça."/>
+    <link rel="canonical" href="https://passenger-ide.net/tr/languages"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/languages"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/languages"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/languages"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/languages"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/languages"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/languages"/>
+    <link rel="alternate" hreflang="tr" href="https://passenger-ide.net/tr/languages"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/languages"/>
+    <link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/languages"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/languages"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/languages"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/languages"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="tr_TR"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="ja_JP"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/tr/languages"/>
+    <meta property="og:title" content="Kendi dilinizde Passenger: on bir dilde ücretsiz bir C# IDE’si"/>
+    <meta property="og:description" content="Ücretsiz C# ve .NET IDE’si Passenger; İngilizce, Almanca, Fransızca, İspanyolca, İtalyanca, Brezilya Portekizcesi, Türkçe, Basitleştirilmiş Çince, Japonca, Hintçe ve Pencapça."/>
+    <meta property="og:image" content="https://passenger-ide.net/images/tr/social-62543a1f.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger’ın hata ayıklayıcısında bir kesme noktasında durmuş C# kodu; değerlerinin çalışmayacağını söylediği kod gri, ilerideki değerler yanında, şu sözcüklerin yanında: Geri adımlı hata ayıklama. C# ve .NET için ücretsiz IDE."/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Kendi dilinizde Passenger: on bir dilde ücretsiz bir C# IDE’si"/>
+    <meta name="twitter:description" content="Ücretsiz C# ve .NET IDE’si Passenger; İngilizce, Almanca, Fransızca, İspanyolca, İtalyanca, Brezilya Portekizcesi, Türkçe, Basitleştirilmiş Çince, Japonca, Hintçe ve Pencapça."/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/tr/social-62543a1f.png"/>
+    <meta name="twitter:image:alt" content="Passenger’ın hata ayıklayıcısında bir kesme noktasında durmuş C# kodu; değerlerinin çalışmayacağını söylediği kod gri, ilerideki değerler yanında, şu sözcüklerin yanında: Geri adımlı hata ayıklama. C# ve .NET için ücretsiz IDE."/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">Henüz bir sürüm yok: Passenger erken geliştirme aşamasında. İlk sürüme kadar kaynaktan derlenebilir.</span>
+        <span data-word="howToBuild">Nasıl derlenir</span>
+        <span data-word="linuxNoRelease">Henüz bir sürüm yok, bu nedenle bu adımlar ilk Linux derlemesi çıktığı zaman için.</span>
+        <span data-word="notReleased">Henüz yayımlanmadı</span>
+        <span data-word="primaryNoRelease">Henüz sürüm yok. Passenger bugün kaynaktan derlenebilir.</span>
+        <span data-word="released">Passenger {tag}, {date} tarihinde yayımlandı.</span>
+        <span data-word="releaseNotes">Sürüm notları</span>
+        <span data-word="notIn">{tag} sürümünde yok</span>
+        <span data-word="linuxNotIn">{tag} sürümünün Linux derlemesi yok, bu nedenle bu adımlar bir tane çıktığı zaman için.</span>
+        <span data-word="downloadFor">İndir <small>{label} için</small></span>
+        <span data-word="linuxNext">Ardından <a href="/tr/linux">Linux’a nasıl yükleneceğine</a> bakın. <a href="#download">Diğer sistemler</a>.</span>
+        <span data-word="otherSystems"><a href="#download">Diğer sistemler ve mimariler</a></span>
+        <span data-word="armOrX64">Snapdragon gibi Arm işlemcili bir PC için Arm64; Intel veya AMD işlemcili biri için x64. Ayarlar | Sistem | Hakkında hangisi olduğunu söyler. <a href="#download">Diğer sistemler</a></span>
+        <span data-word="copy">Kopyala</span>
+        <span data-word="copied">Kopyalandı</span>
+        <span data-word="selectAndCopy">Seç ve kopyala</span>
+        <span data-word="copyCommand">Komutu kopyala</span>
+        <span data-word="copyPath">{label} yolunu kopyala</span>
+    </template>
+
+
+</head>
+<body>
+<a class="skip" href="#main">İçeriğe atla</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/tr/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
+        <nav aria-label="Sayfalar">
+            <a class="wide" href="/tr/">Ana Sayfa</a>
+            <a class="wide" href="#carried">Diller</a>
+            <a class="wide" href="#choosing">Dil seçmek</a>
+            <a class="wide" href="#translating">Çevirmek</a>
+            <a href="/tr/#download">İndir</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">Dil: </span><span class="name">Türkçe</span></summary>
+            <ul>
+                <li><a href="/languages" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/languages" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/languages" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/languages" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/languages" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/languages" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/tr/languages" hreflang="tr" lang="tr" aria-current="true">Türkçe</a></li>
+                <li><a href="/zh-Hans/languages" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/ja/languages" hreflang="ja" lang="ja">日本語</a></li>
+                <li><a href="/hi/languages" hreflang="hi" lang="hi">हिन्दी</a></li>
+                <li><a href="/pa/languages" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
+            </ul>
+        </details>
+
+    </div>
+</header>
+
+
+
+
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">Diller</p>
+            <h1>Passenger, kendi dilinizde</h1>
+            <p class="lede">Passenger’ın penceresinin menülerinden ve iletişim kutularından retlerine ve Ayarlar’ına kadar her sözcüğü, on bir dilde. Sisteminizin dilini izler, taşıdığı en yakın dile geri döner ve yeniden başlatma olmadan anında değişir. Windows, macOS ve Linux’ta ücretsiz ve açık kaynak.</p>
+            <div class="actions">
+                <a class="button primary" href="/tr/#download">Passenger’ı İndir</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.1">0.5.1’deki yenilikler</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/languages-light.webp" width="2400" height="1500"/>
+        <img src="/images/languages-dark.webp" width="2400" height="1500" fetchpriority="high" alt="Almanca Passenger penceresi, C# kodunda bir kesme noktasında durmuş: Gezgin’in Abhängigkeiten’i, Hata Ayıklama penceresinin Konsole, Arbeitsspeicher ve Momentaufnahmen sekmeleri ve Zaman Çizelgesi’nin Diese Methode’u, hata ayıklamanın başlangıcından bu yana geçen süre durmanın satırında Almanca söyleniyor ve durum çubuğunda angehalten"/>
+    </picture>
+</figure>
+
+
+        <section id="carried">
+            <h2>On bir dil, eksiksiz</h2>
+            <p class="intro">Her biri Passenger’ın sözcüklerinin tamamını, yaklaşık 12.000’ini taşır ve bir sürüm asla çevrilmemiş biri kalmışken yayımlanmaz.</p>
+            <dl class="facts">
+                <div>
+                    <dt lang="en">English</dt>
+                    <dd>Passenger’ın yazıldığı dil olan Amerikan İngilizcesi.</dd>
+                </div>
+                <div>
+                    <dt lang="de">Deutsch</dt>
+                    <dd>Almanca.</dd>
+                </div>
+                <div>
+                    <dt lang="fr">Français</dt>
+                    <dd>Fransızca.</dd>
+                </div>
+                <div>
+                    <dt lang="es">Español</dt>
+                    <dd>İspanyolca.</dd>
+                </div>
+                <div>
+                    <dt lang="it">Italiano</dt>
+                    <dd>İtalyanca.</dd>
+                </div>
+                <div>
+                    <dt lang="pt-BR">Português</dt>
+                    <dd>Brezilya Portekizcesi.</dd>
+                </div>
+                <div>
+                    <dt lang="tr">Türkçe</dt>
+                    <dd>Türkçe.</dd>
+                </div>
+                <div>
+                    <dt lang="zh-Hans">简体中文</dt>
+                    <dd>Basitleştirilmiş Çince.</dd>
+                </div>
+                <div>
+                    <dt lang="ja">日本語</dt>
+                    <dd>Japonca.</dd>
+                </div>
+                <div>
+                    <dt lang="hi">हिन्दी</dt>
+                    <dd>Devanagari alfabesiyle Hintçe.</dd>
+                </div>
+                <div>
+                    <dt lang="pa">ਪੰਜਾਬੀ</dt>
+                    <dd>Gurmukhi alfabesiyle Pencapça.</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section id="choosing">
+            <h2>Okuduğunuz dil, sizin için seçilir</h2>
+            <div class="grid">
+                <div class="card">
+    <h3>Varsayılan olarak sisteminizinki</h3>
+                    <p>Passenger, sisteminizin tercih ettiği dilleri taşıdığı ilk dile kadar izler, böylece Fransızcaya ayarlanmış bir Mac Fransızca açılır. Bölgesel bir dil kendi diline, Kanada Fransızcası Fransızcaya, ardından İngilizceye geri döner.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Ya da seçtiğiniz dil</h3>
+                    <p>Ayarlar | Genel | Dil her dili kendi adıyla listeler ve bir değişiklik yeniden başlatma olmadan her pencerede hemen görünür.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Eksiksiz okunan sözcükler</h3>
+                    <p>Her liste, ağaç, düğme ve Ayarlar sayfası uzun bir sözcüğü “…” ile keser ve bir ipucunda eksiksiz gösterir; kaydırılan metin, dil ne olursa olsun yalnızca sözcükler arasında bölünür.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Çizilen yazı sistemleri</h3>
+                    <p>Çince, Japonca, Hintçe ve Pencapça sisteminizin kendi yazı tipleriyle çizilir; yazı sistemleri için yazı tipi olmayan bir Linux’ta Passenger bunu söyler ve yüklenecek paketi adlandırır.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Ajanlar İngilizceyi korur</h3>
+                    <p>Kodlama ajanınız Passenger’ın yanıtlarını İngilizce okur ve günlükler İngilizce kalır, böylece paylaştığınız bir günlük herkes için aynı okunur. Konsollar Passenger’ın kendi satırlarını sizin dilinizde gösterir.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Kodunuz sizindir</h3>
+                    <p>Yalnızca Passenger’ın kendi sözcükleri değişir: kodunuz ve programlarınızın çıktısı yazıldıkları gibi kalır.</p>
+                
+</div>
+
+            </div>
+        </section>
+
+        <section id="beyond">
+            <h2>Sözcüklerden fazlası</h2>
+            <p class="intro">Bir dil, yalnızca cümlelerine değil, Passenger’ın size gösterdiği her şeye ulaşır.</p>
+            <div class="grid two">
+                <div class="card">
+    <h3>Sayılar ve tarihler, onun yoluyla</h3>
+                    <p>Sayılar, boyutlar, süreler ve yüzdeler dilinizin yazdığı gibi, tarihler ve saatler de kendi kalıplarıyla yazılır; bugünkü ve dünkü adlarıyla.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Onun yoluyla sıralanır ve bulunur</h3>
+                    <p>Eylem Bul’unki ve tuş eşleminkiler gibi listeler dilinizin sırasıyla, Çince pinyin ile sıralanır; aramalar aksan ve büyük/küçük harf gözetmeden eşleşir, böylece aksanları olmadan yazılan bir sözcük onu yine de bulur.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Kendi dilinizde başarısızlıklar</h3>
+                    <p>.NET’in yaygın başarısızlıkları, bulunamayan bir dosya, reddedilen erişim, kullanımda olan bir dosya veya dolu bir disk, adlandırdıkları yolla dilinizde okunur; profil oluşturucununkiler, Aspire’ınkiler ve Vim modununkiler de.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Sistemin kendi sözcükleri</h3>
+                    <p>macOS’ta Aç ve Kaydet panelleri ve macOS’un menülere eklediği öğeler dilinizi alır; Finder ve Windows Passenger’ın dosyalarını o dilde adlandırır, Linux’un masaüstü girdisi de Passenger’ı o dilde tanımlar.</p>
+                
+</div>
+
+            </div>
+        </section>
+        <section id="translating">
+            <h2>Yardımınızla daha iyi</h2>
+            <div class="feature">
+                <div class="text">
+                    <p>Çeviriler makine tarafından yapıldı ve her biri, dilini konuşan biri onu okuyana kadar böyle işaretli kalır. Her biri İngilizcesinin yanında, her çeviri aracının açtığı bir XLIFF dosyasıdır; çevirmen kılavuzu her dilin paylaştığı seçimleri ve her biri için bir sözlük verir. Birini iyileştiren bir çekme isteği memnuniyetle karşılanır.</p>
+                    <a class="more" href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">Passenger nasıl çevrilir</a>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+<footer>
+    <div class="wrap">
+        <p>Passenger, MIT lisansıyla ücretsiz ve açık kaynaktır.</p>
+        <p class="machine-made">Bu sayfa makine tarafından çevrildi. <a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">Daha iyi okunmasına yardım edin</a>.</p>
+        <nav aria-label="Diğer">
+            <a href="/tr/">Ana Sayfa</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/tr/debugging">Hata ayıklama</a>
+            <a href="/tr/databases">DB Güvertesi</a>
+            <a href="/tr/designers">Tasarımcılar</a>
+            <a href="/tr/languages">Diller</a>
+            <a href="/tr/godot">Godot</a>
+            <a href="/tr/containers">Kapsayıcılar ve Aspire</a>
+            <a href="/tr/agents">Ajanlar</a>
+            <a href="/tr/linux">Linux</a>
+            <a href="/tr/accessibility">Erişilebilirlik</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">Lisans</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">Üçüncü taraf bildirimleri</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>

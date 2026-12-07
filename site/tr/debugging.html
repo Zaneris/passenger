@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Passenger: .NET için geri adımlı hata ayıklama, ücretsiz</title>
+    <meta name="description" content="Bir .NET hata ayıklama oturumunda geri adım atın, bir durmanın hangi kodu çalıştırmayacağını görün ve durmadan anlık görüntüler yakalayın; ücretsiz ve açık kaynaklı bir C# IDE’sinde."/>
+    <link rel="canonical" href="https://passenger-ide.net/tr/debugging"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/debugging"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/debugging"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/debugging"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/debugging"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/debugging"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/debugging"/>
+    <link rel="alternate" hreflang="tr" href="https://passenger-ide.net/tr/debugging"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/debugging"/>
+    <link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/debugging"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/debugging"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/debugging"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/debugging"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="tr_TR"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="ja_JP"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/tr/debugging"/>
+    <meta property="og:title" content="Passenger: .NET için geri adımlı hata ayıklama, ücretsiz"/>
+    <meta property="og:description" content="Bir .NET hata ayıklama oturumunda geri adım atın, bir durmanın hangi kodu çalıştırmayacağını görün ve durmadan anlık görüntüler yakalayın; ücretsiz ve açık kaynaklı bir C# IDE’sinde."/>
+    <meta property="og:image" content="https://passenger-ide.net/images/tr/social-62543a1f.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger’ın hata ayıklayıcısında bir kesme noktasında durmuş C# kodu; değerlerinin çalışmayacağını söylediği kod gri, ilerideki değerler yanında, şu sözcüklerin yanında: Geri adımlı hata ayıklama. C# ve .NET için ücretsiz IDE."/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger: .NET için geri adımlı hata ayıklama, ücretsiz"/>
+    <meta name="twitter:description" content="Bir .NET hata ayıklama oturumunda geri adım atın, bir durmanın hangi kodu çalıştırmayacağını görün ve durmadan anlık görüntüler yakalayın; ücretsiz ve açık kaynaklı bir C# IDE’sinde."/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/tr/social-62543a1f.png"/>
+    <meta name="twitter:image:alt" content="Passenger’ın hata ayıklayıcısında bir kesme noktasında durmuş C# kodu; değerlerinin çalışmayacağını söylediği kod gri, ilerideki değerler yanında, şu sözcüklerin yanında: Geri adımlı hata ayıklama. C# ve .NET için ücretsiz IDE."/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">Henüz bir sürüm yok: Passenger erken geliştirme aşamasında. İlk sürüme kadar kaynaktan derlenebilir.</span>
+        <span data-word="howToBuild">Nasıl derlenir</span>
+        <span data-word="linuxNoRelease">Henüz bir sürüm yok, bu nedenle bu adımlar ilk Linux derlemesi çıktığı zaman için.</span>
+        <span data-word="notReleased">Henüz yayımlanmadı</span>
+        <span data-word="primaryNoRelease">Henüz sürüm yok. Passenger bugün kaynaktan derlenebilir.</span>
+        <span data-word="released">Passenger {tag}, {date} tarihinde yayımlandı.</span>
+        <span data-word="releaseNotes">Sürüm notları</span>
+        <span data-word="notIn">{tag} sürümünde yok</span>
+        <span data-word="linuxNotIn">{tag} sürümünün Linux derlemesi yok, bu nedenle bu adımlar bir tane çıktığı zaman için.</span>
+        <span data-word="downloadFor">İndir <small>{label} için</small></span>
+        <span data-word="linuxNext">Ardından <a href="/tr/linux">Linux’a nasıl yükleneceğine</a> bakın. <a href="#download">Diğer sistemler</a>.</span>
+        <span data-word="otherSystems"><a href="#download">Diğer sistemler ve mimariler</a></span>
+        <span data-word="armOrX64">Snapdragon gibi Arm işlemcili bir PC için Arm64; Intel veya AMD işlemcili biri için x64. Ayarlar | Sistem | Hakkında hangisi olduğunu söyler. <a href="#download">Diğer sistemler</a></span>
+        <span data-word="copy">Kopyala</span>
+        <span data-word="copied">Kopyalandı</span>
+        <span data-word="selectAndCopy">Seç ve kopyala</span>
+        <span data-word="copyCommand">Komutu kopyala</span>
+        <span data-word="copyPath">{label} yolunu kopyala</span>
+    </template>
+
+
+</head>
+<body>
+<a class="skip" href="#main">İçeriğe atla</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/tr/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
+        <nav aria-label="Sayfalar">
+            <a class="wide" href="/tr/">Ana Sayfa</a>
+            <a class="wide" href="#step-back">Geri adım</a>
+            <a class="wide" href="#ahead">İlerideki kod</a>
+            <a class="wide" href="#snapshots">Anlık görüntüler</a>
+            <a class="wide" href="#breakpoints">Kesme noktaları</a>
+            <a href="/tr/#download">İndir</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">Dil: </span><span class="name">Türkçe</span></summary>
+            <ul>
+                <li><a href="/debugging" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/debugging" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/debugging" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/debugging" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/debugging" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/debugging" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/tr/debugging" hreflang="tr" lang="tr" aria-current="true">Türkçe</a></li>
+                <li><a href="/zh-Hans/debugging" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/ja/debugging" hreflang="ja" lang="ja">日本語</a></li>
+                <li><a href="/hi/debugging" hreflang="hi" lang="hi">हिन्दी</a></li>
+                <li><a href="/pa/debugging" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
+            </ul>
+        </details>
+
+    </div>
+</header>
+
+
+
+
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">Hata Ayıklayıcı</p>
+            <h1>.NET programınızda geri adım atın ve sonra nereye gideceğini görün</h1>
+            <p class="lede">Passenger’ın kendi hata ayıklayıcısı, açılacak bir şey olmadan hata ayıkladığınız her programı kaydeder, böylece herhangi bir durmadan geri adım atabilirsiniz; bir durmanın çalıştırmayacağı kodu griye boyar ve çalışan bir programın değerlerini onu durdurmadan yakalar. Kodunuzda makinenizde, bir kapsayıcıda, bir telefonda ve tarayıcıda her seferinde aynı şekilde hata ayıklar. Windows, macOS ve Linux’ta ücretsiz ve açık kaynak.</p>
+            <div class="actions">
+                <a class="button primary" href="/tr/#download">Passenger’ı İndir</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.1">0.5.1’deki yenilikler</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/tr/step-back-light.webp" width="2400" height="1500"/>
+        <img src="/images/tr/step-back-dark.webp" width="2400" height="1500" fetchpriority="high" alt="Passenger, bir C# yönteminde işlenmemiş bir özel durumda durmuş: özel durumu oluşturan satırın altında iletisi, Oluşturan Çağrıya Geri Adımla ve yığın izlemesiyle özel durumun kartı; altında Hata Ayıklama penceresinin Zaman Çizelgesi, yöntemin kaydedilmiş üç çağrısını bağımsız değişkenleri ve sonuçlarıyla, çerçevelerin ve değerlerin yanında listeliyor"/>
+    </picture>
+</figure>
+
+
+        <section id="step-back">
+            <h2>Geri adımlı hata ayıklama</h2>
+            <p class="intro">Bir hatanın nedeni çoğu zaman durduğunuz satırdan birkaç çağrı öncedir. Kurulacak bir şey ve açmayı hatırlamanız gereken bir şey yok: hata ayıkladığınız her program çalışırken kaydedilir, böylece programı yeniden başlatmak yerine durduğu her an geri adım atabilirsiniz; işlenmemiş bir özel durumdan doğrudan oluşturulduğu yere.</p>
+            <div class="feature">
+                <div class="text">
+                    <h3>Çalışanlarda geri ve ileri</h3>
+                    <p>Bir durmada Geri Adımla ve İleri Adımla oraya götürenleri bulunduğunuz yöntemin satırlarında, geçmiş durmalar olarak adım adım dolaşır: yaptığı her çağrı, onu yapan satırda, bağımsız değişkenleri ve döndürdüğü değerle; ardından başlangıcı ve onu çağıran satır; programın başladığı yere kadar. İçine Adımla bir çağrının içine, Dışına Adımla da çağırana geri gider; çerçeveler ve kodun yanındaki değerler o anki hâlleriyle. Zaman Çizelgesi bulunduğunuz yöntemin her çağrısını, her bağımsız değişken kendi sütununda, tüm çalıştırmanın bir genel görünümü üzerinde listeler ve herhangi bir sayıyı çağrılar boyunca çizer. Her çağrının süresi programınızın kendisidir; hata ayıklayıcının onu tuttuğu süre dışarıda bırakılır.</p>
+                    <h3>Önemli anlar</h3>
+                    <p>Zaman uyumsuz yöntemler çalıştıkları iş parçacıkları boyunca izlenir, böylece bir <code>await</code> sonrasındaki bir durmadan geri adım atmak ona götüren her şeyden geçer. Oluşturulan ve yakalanan özel durumlar ve durmadan geçilen kesme noktaları da birer andır; zaman uyumsuz bir yineleyicinin öğeleri ve bir lambdanın LINQ’e döndürdüğü de öyle.</p>
+                    <h3>Bir özel durumdan nedenine</h3>
+                    <p>Bir özel durumda durulduğunda, onu oluşturan satırın altındaki bir kart iletisini eksiksiz verir, işlenmemiş mi yoksa onu hangi catch’in aldığını söyler, yığınının her çerçevesini bağlar ve tek tıkla oluşturulduğu yere ya da onu oluşturan çağrıya geri adım atar.</p>
+                </div>
+            </div>
+            <div class="grid">
+                <div class="card">
+    <h3>Kaydetmek için sizin hiçbir şeyiniz çalışmaz</h3>
+                    <p>Değerler, hata ayıklayıcının bir durmanınkileri okuduğu gibi, programınızın hiçbir kodunu çalıştırmadan okunur, böylece kayıt programın yaptığını asla değiştirmez.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Bir oyun için yeterince hızlı</h3>
+                    <p>Kayıt programınızın içinde çalışır ve onu asla durdurmaz; tuttuğu kodunuzun her çağrısına yaklaşık mikrosaniyenin dörtte biri kadar ekler, böylece bir web uygulaması kaydedilirken de kaydedilmezken olduğu kadar hızlı yanıt verir ve kare başına 6.000 çağrı yapan bir Godot oyunu karede yaklaşık milisaniyenin üçte biri kadar daha uzun sürer. Küçük çağrılardan oluşan sıcak bir döngü yaklaşık 13 kat yavaş çalışır, .NET’in kendi kancaları tek başına bunu 7 kat yapar; bir programın başlangıcı da daha uzun sürer, çünkü çağrılar kaydedilirken .NET önceden derlenmiş kodunun hiçbirini çalıştırmaz. Bunun önemli olduğu yerde Ayarlar kaydı kapatır.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Sınırlar içinde</h3>
+                    <p>Bir kayıt 10.000 an ve 64&nbsp;MB çağrı tutar, yönteme göre paylaştırılmış: bunların ötesinde en çoğunu tutan yöntem önce en eskilerini bırakır, böylece yoğun bir döngü daha seyrek çağrılarınızı erişilebilir bırakır. Saniyede 10.000’den fazla çağrılan bir yöntem sonraki saniyeye kadar daha fazla kaydetmez; bir kayıt 262.144 yöntemi izler ve bir programda daha fazlası olduğunda bunu söyler.</p>
+                
+</div>
+
+            </div>
+        </section>
+
+        <section id="ahead">
+            <h2>İlerideki kod, çalışmadan önce</h2>
+            <div class="feature flip">
+                <div class="text">
+                    <p>Her durmada düzenleyici, durmuş yöntemde mevcut değerlerin çalışmayacağını söylediği ilerideki kodu griye boyar: bir <code>if</code> deyiminin öteki dalı, bir <code>switch</code> deyiminin öteki durumları, dönmeyecek bir döngü ve erken bir <code>return</code> deyiminin atladıkları. İlerideki satırlar yerellerinin alacağı değerleri, gerideki satırların aldıkları değerleri gösterdiği gibi gösterir: sayılar, dizeler, numaralandırmalar ve null atanabilirler; zaman uyumsuz yöntemlerde de ve durmanın kendi satırında bir okun ardından.</p>
+                    <p>Hata ayıklayıcı bunu yöntemin derlenmiş kodundan ve çerçevenin değerlerinden, sizin kodunuzun hiçbirini çalıştırmadan çıkarır. Bir koşulun okuyamadığı bir yöntemi çağırdığı yerde tahmin etmek yerine orada durur ve gerisini olduğu gibi bırakır. Varsayılan olarak açıktır, Ayarlar onu kapatır.</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/tr/debug-ahead-light.webp" width="2400" height="1500"/>
+        <img src="/images/tr/debug-ahead-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger, bir C# yönteminin başındaki bir kesme noktasında durmuş: durmanın değerlerinin çalışmayacağını söylediği erken dönüş ve 30 dakikaya sınırlama gri, yerellerin alacağı değerler ilerideki satırlardan sonra gösteriliyor: missing 0.4 ve minutes 1"/>
+    </picture>
+</figure>
+
+            </div>
+        </section>
+
+        <section id="snapshots">
+            <h2>Anlık görüntü noktaları: durdurmayan bir durma</h2>
+            <p class="intro">İstekleri yanıtlayan bir web uygulaması gibi duraklamaması gereken bir program için: bir anlık görüntü noktasında hata ayıklayıcı yığını ve kodunuzun en üstteki çerçevelerinin değerlerini yakalar, ardından programın devam etmesine izin verir.</p>
+            <div class="grid">
+                <div class="card">
+    <h3>Sonra okunur, bir durma gibi</h3>
+                    <p>Anlık Görüntüler sekmesi her yakalamayı en yeni önce listeler, oturum boyunca ve sonrasında tutulur. Birini açın; Çerçeveler ve Değişkenler’de listeler, sözlükler ve kayıtlar dâhil geçmiş bir durma gibi okunur.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Yalnızca kopyalanırken tutulur</h3>
+                    <p>Program yalnızca değerler kopyalanırken tutulur ve her yakalama ne kadar süreyle tutulduğunu söyler: bir web uygulamasının ilk yakalaması onu 168&nbsp;ms tuttu.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Taşmaya karşı korunur</h3>
+                    <p>Bir koşul ve bir isabet sayısı bir kesme noktasındaki gibi çalışır; varsayılan olarak oturum başına 100 olan bir sınır da yoğun bir satırı denetim altında tutar. Yerel bir programda, bir kapsayıcıda veya iliştirdiğiniz bir programda çalışır.</p>
+                
+</div>
+
+            </div>
+        </section>
+
+        <section id="breakpoints">
+            <h2>Önünüzdeki hata için kesme noktaları</h2>
+            <div class="grid two">
+                <div class="card">
+    <h3>Her tür, her hata ayıklayıcıda</h3>
+                    <p>Koşullar, isabet sayıları ve günlük iletileri; önce bir başkasının isabet almasını bekleyen kesme noktaları; isabet alınca kalkan geçici kesme noktaları ve bildiriminde ya da adıyla ayarlanan, herhangi bir aşırı yükleme veya oluşturucu üzerinde yöntem kesme noktaları. Onları bir dosyaya dışa aktarın ve başka bir makinede içe aktarın.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>XAML’inizde</h3>
+                    <p>Bir .NET MAUI veya WPF sayfasının XAML’indeki bir satırda ya da öznitelikte bir kesme noktası, o öğenin oluşturulduğu ya da o özelliğin ayarlandığı yerde durur; yeni öğe Değişkenler’dedir. Avalonia’da da bir öğeye kesme noktası konur.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Kastettiğinizi yapan adımlar</h3>
+                    <p>Akıllı İçine Adımla, İmlece Kadar Çalıştır ve Sonraki Deyimi Ayarla; kesme noktalarını ve Yalnızca Kendi Kodum’u atlamak için İçine Adımlamaya Zorla, Üzerinden Adımlamaya Zorla ve İmlece Kadar Çalıştırmaya Zorla. Bir adım, satırı ekrandayken görünümü kımıldatmaz.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Kitaplık kodunun içine</h3>
+                    <p>Yalnızca Kendi Kodum’u kapatın; adımlar katıştırılmış kaynaklarından, Source Link’ten veya kaynak koda dönüştürülerek gösterilen kitaplıkların içine gider ve kesme noktaları orada bağlanır. Semboller, izin verdiğiniz sembol sunucularından indirilir; varsayılan olarak kapalıdır.</p>
+                
+</div>
+
+            </div>
+        </section>
+
+        <section id="values">
+            <h2>İzleyebileceğiniz değerler</h2>
+            <div class="grid two">
+                <div class="card">
+    <h3>Onları okuduğunuz yerde</h3>
+                    <p>Her satırın kullandığı değerler satırdan sonra çizilir, bir adımın değiştirdikleri kendine ait bir renkte; yöntemlerin döndürdüğü değerler ve her durmanın öncekinden bu yana geçen süresi; kurulacak bir gözcü olmadan.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Nerede durduğunuz</h3>
+                    <p>Kodunuzun dışındaki çerçeveler tek bir satıra katlanır, bir durmanın geldiği iş parçacığı işaretlenir ve her programın sekmesi çalışıp çalışmadığını ya da duraklatılmış olduğunu söyler.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>İşaretli ve sabitlenmiş</h3>
+                    <p>Nesneyi İşaretle bir değere durmalar ve çerçeveler boyunca onu izleyen bir kimlik verir; düzenleyicide sabitlenen bir değer de her durmada güncelleştirilir.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Baytlara kadar</h3>
+                    <p>Bellek sekmesi bir adresteki ya da bir değişkenin işaret ettiği yerdeki baytları, değişiklikler işaretli olarak, bir veri denetçisinin yanında gösterir. Modüller penceresi yüklü olanları sembolleri ve sürümleriyle listeler.</p>
+                
+</div>
+
+            </div>
+        </section>
+
+        <section id="everywhere">
+            <h2>.NET nerede çalışırsa çalışsın tek hata ayıklayıcı</h2>
+            <p class="intro">Passenger’ın hata ayıklayıcısı, çalışma zamanının ICorDebug’ı ve .NET’in tarayıcı hata ayıklama ara sunucusu üzerine kurulu kendine aittir ve bunların her birinde aynı şekilde çalışır.</p>
+            <div class="grid">
+                <div class="card">
+    <h3>Hata ayıklarken Çalışırken Yeniden Yükleme</h3>
+                    <p>Kodu duraklatılmışken veya çalışırken düzenleyin; Çalışırken Yeniden Yükleme onu programa koyar, durmalar ve yereller değişen kodda doğrudur. Uygulayamadığı bir düzenleme nedeniyle listelenir.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Kapsayıcılar ve Aspire</h3>
+                    <p>Bir compose dosyasının, bir Dockerfile’ın veya bir Aspire AppHost’unun her .NET hizmeti, her biri bir sekmede, kendi kapsayıcısının içinde hata ayıklanır. <a href="/tr/containers">Kapsayıcılar ve Aspire</a>.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Telefonlar ve Mac</h3>
+                    <p>.NET 11’den itibaren bir cihazda, öykünücüde, iOS simülatöründe veya Mac’in kendisinde .NET MAUI, Android ve iOS uygulamaları; Çalışırken Yeniden Yükleme orada da.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Tarayıcı</h3>
+                    <p>Blazor WebAssembly bileşenleri tarayıcıda, sunucunun kodunun yanındaki bir sekmede durur.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>32 bit programlar</h3>
+                    <p>Windows x64 ve Arm64’te x86 programlarda, kesme noktaları, adımlar, yereller ve Çalışırken Yeniden Yükleme dâhil, diğerleri gibi hata ayıklanır.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Kodlama ajanınız</h3>
+                    <p>Bir ajan Passenger’ın <a href="/tr/agents">MCP sunucusu</a> üzerinden kesme noktaları ayarlar, geri ve ileri adım atar, bir durmanın çalıştırmayacağı kodu ve alınan anlık görüntüleri okur.</p>
+                
+</div>
+
+            </div>
+        </section>
+
+        <section id="limits">
+            <h2>Bilmekte yarar var</h2>
+            <ul class="limits">
+                <li><strong>Modern .NET.</strong> Passenger, .NET’in CoreCLR çalışma zamanında, .NET 8 veya sonrasında çalışan programlarda ve Blazor’ın WebAssembly’sinde hata ayıklar. .NET Framework ve Mono, Passenger’ın kapsamında değildir.</li>
+                <li><strong>Kayıt</strong>, Passenger’ın bu makinede başlattığı bir programda, Yalnızca Kendi Kodum’un saydığı şekilde kendi kodunuzun çağrılarını tutar, çerçevenin kendi içinde yaptığı her çağrıyı değil. Çalışırken iliştirilen, Çalışırken Yeniden Yükleme ile ya da bir kapsayıcıda, bir cihazda, bir simülatörde veya Mac Catalyst olarak çalıştırılan bir program, bir Azure Functions çalışanı ya da kendine ait bir .NET profil oluşturucusu yükleyen bir program hiçbir şey kaydetmez ve Zaman Çizelgesi, kaydedicinin yüklenmediği yerde olduğu gibi, nedenini söyler.</li>
+                <li><strong>İlerideki kod</strong>, durmuş yöntemde bir deyimin başından itibaren okunur ve sonucunu okuyamadığı ilk çağrıdan öteye gitmez.</li>
+                <li><strong>32 bit hata ayıklayıcı</strong>, bir 32 bit programda ilk kez hata ayıkladığınızda yaklaşık 33&nbsp;MB olarak bir kez indirilir ve sürümün sağlama toplamlarına göre denetlenir.</li>
+            </ul>
+        </section>
+    </div>
+</main>
+<footer>
+    <div class="wrap">
+        <p>Passenger, MIT lisansıyla ücretsiz ve açık kaynaktır.</p>
+        <p class="machine-made">Bu sayfa makine tarafından çevrildi. <a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">Daha iyi okunmasına yardım edin</a>.</p>
+        <nav aria-label="Diğer">
+            <a href="/tr/">Ana Sayfa</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/tr/debugging">Hata ayıklama</a>
+            <a href="/tr/databases">DB Güvertesi</a>
+            <a href="/tr/designers">Tasarımcılar</a>
+            <a href="/tr/languages">Diller</a>
+            <a href="/tr/godot">Godot</a>
+            <a href="/tr/containers">Kapsayıcılar ve Aspire</a>
+            <a href="/tr/agents">Ajanlar</a>
+            <a href="/tr/linux">Linux</a>
+            <a href="/tr/accessibility">Erişilebilirlik</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">Lisans</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">Üçüncü taraf bildirimleri</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>

@@ -37,9 +37,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Codeabdeckung und kontinuierliches Testen</target>
         <note>index: JSON-LD featureList 4</note>
       </trans-unit>
-      <trans-unit id="d50c64bb0546">
-        <source>The interface in English, German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese, Japanese, Hindi and Punjabi</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Oberfläche auf Englisch, Deutsch, Französisch, Spanisch, Italienisch, brasilianischem Portugiesisch, vereinfachtem Chinesisch, Japanisch, Hindi und Punjabi</target>
+      <trans-unit id="120d285d9539">
+        <source>The interface in English, German, French, Spanish, Italian, Brazilian Portuguese, Turkish, Simplified Chinese, Japanese, Hindi and Punjabi</source>
+        <target state="translated" state-qualifier="leveraged-mt">Die Oberfläche auf Englisch, Deutsch, Französisch, Spanisch, Italienisch, brasilianischem Portugiesisch, Türkisch, vereinfachtem Chinesisch, Japanisch, Hindi und Punjabi</target>
         <note>index: JSON-LD featureList 5</note>
       </trans-unit>
       <trans-unit id="1cda8c2a16ee">
@@ -222,9 +222,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Das bisher größte Release</target>
         <note>index: h2 1</note>
       </trans-unit>
-      <trans-unit id="23a6c6748487">
-        <source>A debugger that goes back as well as forward, database tools, a Windows Forms designer, tests that rerun as you edit, and Passenger in nine more languages. All of it free, as everything in Passenger is. &lt;a href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0"&gt;Read the release notes&lt;/a&gt;.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ein Debugger, der vorwärts und rückwärts geht, Datenbanktools, ein Windows Forms-Designer, Tests, die beim Bearbeiten erneut laufen, und Passenger in neun weiteren Sprachen. Alles kostenlos, wie alles an Passenger. &lt;a href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0"&gt;Zu den Versionshinweisen&lt;/a&gt;.</target>
+      <trans-unit id="f708ce193f5a">
+        <source>A debugger that goes back as well as forward, database tools, a Windows Forms designer, tests that rerun as you edit, and Passenger in ten more languages. All of it free, as everything in Passenger is. &lt;a href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0"&gt;Read the release notes&lt;/a&gt;.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ein Debugger, der vorwärts und rückwärts geht, Datenbanktools, ein Windows Forms-Designer, Tests, die beim Bearbeiten erneut laufen, und Passenger in zehn weiteren Sprachen. Alles kostenlos, wie alles an Passenger. &lt;a href="https://github.com/Zaneris/passenger/releases/tag/v0.5.0"&gt;Zu den Versionshinweisen&lt;/a&gt;.</target>
         <note>index: p 5</note>
       </trans-unit>
       <trans-unit id="b1ca6e996d53">
@@ -282,9 +282,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger in deiner Sprache</target>
         <note>index: h3 5</note>
       </trans-unit>
-      <trans-unit id="48d89aa6a90a">
-        <source>German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese, Japanese, Hindi and Punjabi, following your system's, switched at once.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Deutsch, Französisch, Spanisch, Italienisch, brasilianisches Portugiesisch, vereinfachtes Chinesisch, Japanisch, Hindi und Punjabi – passend zu deinem System und sofort umgeschaltet.</target>
+      <trans-unit id="aba22a4bc890">
+        <source>German, French, Spanish, Italian, Brazilian Portuguese, Turkish, Simplified Chinese, Japanese, Hindi and Punjabi, following your system's, switched at once.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Deutsch, Französisch, Spanisch, Italienisch, brasilianisches Portugiesisch, Türkisch, vereinfachtes Chinesisch, Japanisch, Hindi und Punjabi – passend zu deinem System und sofort umgeschaltet.</target>
         <note>index: p 10</note>
       </trans-unit>
       <trans-unit id="af38f27ec9cb">
@@ -1602,9 +1602,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Gibt es das in meiner Sprache?</target>
         <note>index: summary 6</note>
       </trans-unit>
-      <trans-unit id="b78a12921ecf">
-        <source>Passenger speaks English, German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese, Japanese, Hindi and Punjabi, following your system's language by default. &lt;a href="/languages"&gt;The languages&lt;/a&gt;, and how to help make a translation better.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger spricht Englisch, Deutsch, Französisch, Spanisch, Italienisch, brasilianisches Portugiesisch, vereinfachtes Chinesisch, Japanisch, Hindi und Punjabi und folgt standardmäßig der Sprache deines Systems. &lt;a href="/languages"&gt;Die Sprachen&lt;/a&gt;, und wie du helfen kannst, eine Übersetzung zu verbessern.</target>
+      <trans-unit id="4a8d22e15eb7">
+        <source>Passenger speaks English, German, French, Spanish, Italian, Brazilian Portuguese, Turkish, Simplified Chinese, Japanese, Hindi and Punjabi, following your system's language by default. &lt;a href="/languages"&gt;The languages&lt;/a&gt;, and how to help make a translation better.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger spricht Englisch, Deutsch, Französisch, Spanisch, Italienisch, brasilianisches Portugiesisch, Türkisch, vereinfachtes Chinesisch, Japanisch, Hindi und Punjabi und folgt standardmäßig der Sprache deines Systems. &lt;a href="/languages"&gt;Die Sprachen&lt;/a&gt;, und wie du helfen kannst, eine Übersetzung zu verbessern.</target>
         <note>index: p 118</note>
       </trans-unit>
       <trans-unit id="b938cfabc362">
@@ -3732,14 +3732,14 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger ist kostenlos und Open Source unter der MIT-Lizenz. Es steht in keiner Verbindung zur Godot Foundation.</target>
         <note>godot: p 23</note>
       </trans-unit>
-      <trans-unit id="140dfdb2bee6">
-        <source>Passenger in your language: a free C# IDE in ten languages</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger in deiner Sprache: eine kostenlose C#-IDE in zehn Sprachen</target>
+      <trans-unit id="7476b24537f2">
+        <source>Passenger in your language: a free C# IDE in eleven languages</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger in deiner Sprache: eine kostenlose C#-IDE in elf Sprachen</target>
         <note>languages: title 1</note>
       </trans-unit>
-      <trans-unit id="e9697bb186ff">
-        <source>Passenger, the free C# and .NET IDE, in English, German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese, Japanese, Hindi and Punjabi.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger, die kostenlose IDE für C# und .NET, auf Englisch, Deutsch, Französisch, Spanisch, Italienisch, brasilianischem Portugiesisch, vereinfachtem Chinesisch, Japanisch, Hindi und Punjabi.</target>
+      <trans-unit id="072082f43418">
+        <source>Passenger, the free C# and .NET IDE, in English, German, French, Spanish, Italian, Brazilian Portuguese, Turkish, Simplified Chinese, Japanese, Hindi and Punjabi.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger, die kostenlose IDE für C# und .NET, auf Englisch, Deutsch, Französisch, Spanisch, Italienisch, brasilianischem Portugiesisch, Türkisch, vereinfachtem Chinesisch, Japanisch, Hindi und Punjabi.</target>
         <note>languages: meta description 1</note>
       </trans-unit>
       <trans-unit id="90edbd1e8efa">
@@ -3757,9 +3757,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger, in deiner Sprache</target>
         <note>languages: h1 1</note>
       </trans-unit>
-      <trans-unit id="a85d6adc6b9a">
-        <source>Every word of Passenger's window, from its menus and dialogs to its refusals and Settings, in ten languages. It follows your system's language, falls back to the nearest one it carries, and switches at once, with no restart. Free and open source, on Windows, macOS and Linux.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Jedes Wort im Fenster von Passenger, von den Menüs und Dialogfeldern bis zu seinen Ablehnungen und Einstellungen, in zehn Sprachen. Es folgt der Sprache deines Systems, weicht auf die nächstliegende mitgelieferte aus und schaltet sofort um, ohne Neustart. Kostenlos und Open Source, unter Windows, macOS und Linux.</target>
+      <trans-unit id="14353dcfe224">
+        <source>Every word of Passenger's window, from its menus and dialogs to its refusals and Settings, in eleven languages. It follows your system's language, falls back to the nearest one it carries, and switches at once, with no restart. Free and open source, on Windows, macOS and Linux.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Jedes Wort im Fenster von Passenger, von den Menüs und Dialogfeldern bis zu seinen Ablehnungen und Einstellungen, in elf Sprachen. Es folgt der Sprache deines Systems, weicht auf die nächstliegende mitgelieferte aus und schaltet sofort um, ohne Neustart. Kostenlos und Open Source, unter Windows, macOS und Linux.</target>
         <note>languages: p 2</note>
       </trans-unit>
       <trans-unit id="dba525cff50f">
@@ -3767,9 +3767,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Das Fenster von Passenger auf Deutsch, an einem Haltepunkt in C# angehalten: im Explorer die Abhängigkeiten, im Fenster „Debuggen“ die Registerkarten Konsole, Arbeitsspeicher und Momentaufnahmen und in seiner Zeitachse „Diese Methode“, an der Zeile des Halts auf Deutsch die Zeit seit Beginn des Debuggens, und in der Statusleiste „angehalten“</target>
         <note>languages: img alt 1</note>
       </trans-unit>
-      <trans-unit id="a382152e8a26">
-        <source>Ten languages, whole</source>
-        <target state="translated" state-qualifier="leveraged-mt">Zehn Sprachen, vollständig</target>
+      <trans-unit id="b8434359658e">
+        <source>Eleven languages, whole</source>
+        <target state="translated" state-qualifier="leveraged-mt">Elf Sprachen, vollständig</target>
         <note>languages: h2 1</note>
       </trans-unit>
       <trans-unit id="41561d67d345">
@@ -3807,25 +3807,30 @@
         <target state="translated" state-qualifier="leveraged-mt">Brasilianisches Portugiesisch.</target>
         <note>languages: dd 6</note>
       </trans-unit>
+      <trans-unit id="e38e38468123">
+        <source>Turkish.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Türkisch.</target>
+        <note>languages: dd 7</note>
+      </trans-unit>
       <trans-unit id="14532b483cc3">
         <source>Simplified Chinese.</source>
         <target state="translated" state-qualifier="leveraged-mt">Vereinfachtes Chinesisch.</target>
-        <note>languages: dd 7</note>
+        <note>languages: dd 8</note>
       </trans-unit>
       <trans-unit id="b0d839e8debf">
         <source>Japanese.</source>
         <target state="translated" state-qualifier="leveraged-mt">Japanisch.</target>
-        <note>languages: dd 8</note>
+        <note>languages: dd 9</note>
       </trans-unit>
       <trans-unit id="5937b8b2fdbc">
         <source>Hindi, in Devanagari.</source>
         <target state="translated" state-qualifier="leveraged-mt">Hindi, in Devanagari.</target>
-        <note>languages: dd 9</note>
+        <note>languages: dd 10</note>
       </trans-unit>
       <trans-unit id="31919fa4af00">
         <source>Punjabi, in Gurmukhi.</source>
         <target state="translated" state-qualifier="leveraged-mt">Punjabi, in Gurmukhi.</target>
-        <note>languages: dd 10</note>
+        <note>languages: dd 11</note>
       </trans-unit>
       <trans-unit id="a73ddbb6d9e7">
         <source>The language you read in, chosen for you</source>
@@ -4162,9 +4167,9 @@
         <target state="translated" state-qualifier="leveraged-mt">&lt;span&gt;Schritt-zurück-Debugging.&lt;/span&gt;Die kostenlose IDE für&lt;br&gt;C# und .NET.</target>
         <note>social-card: h1 1</note>
       </trans-unit>
-      <trans-unit id="18fd75118929">
-        <source>DB Deck for your databases, a Windows Forms designer, tests that rerun as you edit, and ten languages, with your coding agent driving it all.</source>
-        <target state="translated" state-qualifier="leveraged-mt">DB-Deck für deine Datenbanken, ein Windows Forms-Designer, Tests, die beim Bearbeiten neu laufen, und zehn Sprachen – und dein Coding-Agent steuert alles.</target>
+      <trans-unit id="73d19b189a4c">
+        <source>DB Deck for your databases, a Windows Forms designer, tests that rerun as you edit, and eleven languages, with your coding agent driving it all.</source>
+        <target state="translated" state-qualifier="leveraged-mt">DB-Deck für deine Datenbanken, ein Windows Forms-Designer, Tests, die beim Bearbeiten neu laufen, und elf Sprachen – und dein Coding-Agent steuert alles.</target>
         <note>social-card: p 1</note>
       </trans-unit>
       <trans-unit id="078be6f76791">

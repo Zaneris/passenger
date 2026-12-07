@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>DB Güvertesi: C# IDE’si Passenger’da ücretsiz veritabanı araçları</title>
+    <meta name="description" content="Azure’unkiler ve AWS’ninkiler dâhil SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB ve daha fazlasına ücretsiz ve açık kaynaklı bir .NET IDE’sinde göz atın, sorgulayın ve düzenleyin."/>
+    <link rel="canonical" href="https://passenger-ide.net/tr/databases"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/databases"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/databases"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/databases"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/databases"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/databases"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/databases"/>
+    <link rel="alternate" hreflang="tr" href="https://passenger-ide.net/tr/databases"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/databases"/>
+    <link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/databases"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/databases"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/databases"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/databases"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="tr_TR"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="ja_JP"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/tr/databases"/>
+    <meta property="og:title" content="DB Güvertesi: C# IDE’si Passenger’da ücretsiz veritabanı araçları"/>
+    <meta property="og:description" content="Azure’unkiler ve AWS’ninkiler dâhil SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB ve daha fazlasına ücretsiz ve açık kaynaklı bir .NET IDE’sinde göz atın, sorgulayın ve düzenleyin."/>
+    <meta property="og:image" content="https://passenger-ide.net/images/tr/social-62543a1f.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger’ın hata ayıklayıcısında bir kesme noktasında durmuş C# kodu; değerlerinin çalışmayacağını söylediği kod gri, ilerideki değerler yanında, şu sözcüklerin yanında: Geri adımlı hata ayıklama. C# ve .NET için ücretsiz IDE."/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="DB Güvertesi: C# IDE’si Passenger’da ücretsiz veritabanı araçları"/>
+    <meta name="twitter:description" content="Azure’unkiler ve AWS’ninkiler dâhil SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB ve daha fazlasına ücretsiz ve açık kaynaklı bir .NET IDE’sinde göz atın, sorgulayın ve düzenleyin."/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/tr/social-62543a1f.png"/>
+    <meta name="twitter:image:alt" content="Passenger’ın hata ayıklayıcısında bir kesme noktasında durmuş C# kodu; değerlerinin çalışmayacağını söylediği kod gri, ilerideki değerler yanında, şu sözcüklerin yanında: Geri adımlı hata ayıklama. C# ve .NET için ücretsiz IDE."/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">Henüz bir sürüm yok: Passenger erken geliştirme aşamasında. İlk sürüme kadar kaynaktan derlenebilir.</span>
+        <span data-word="howToBuild">Nasıl derlenir</span>
+        <span data-word="linuxNoRelease">Henüz bir sürüm yok, bu nedenle bu adımlar ilk Linux derlemesi çıktığı zaman için.</span>
+        <span data-word="notReleased">Henüz yayımlanmadı</span>
+        <span data-word="primaryNoRelease">Henüz sürüm yok. Passenger bugün kaynaktan derlenebilir.</span>
+        <span data-word="released">Passenger {tag}, {date} tarihinde yayımlandı.</span>
+        <span data-word="releaseNotes">Sürüm notları</span>
+        <span data-word="notIn">{tag} sürümünde yok</span>
+        <span data-word="linuxNotIn">{tag} sürümünün Linux derlemesi yok, bu nedenle bu adımlar bir tane çıktığı zaman için.</span>
+        <span data-word="downloadFor">İndir <small>{label} için</small></span>
+        <span data-word="linuxNext">Ardından <a href="/tr/linux">Linux’a nasıl yükleneceğine</a> bakın. <a href="#download">Diğer sistemler</a>.</span>
+        <span data-word="otherSystems"><a href="#download">Diğer sistemler ve mimariler</a></span>
+        <span data-word="armOrX64">Snapdragon gibi Arm işlemcili bir PC için Arm64; Intel veya AMD işlemcili biri için x64. Ayarlar | Sistem | Hakkında hangisi olduğunu söyler. <a href="#download">Diğer sistemler</a></span>
+        <span data-word="copy">Kopyala</span>
+        <span data-word="copied">Kopyalandı</span>
+        <span data-word="selectAndCopy">Seç ve kopyala</span>
+        <span data-word="copyCommand">Komutu kopyala</span>
+        <span data-word="copyPath">{label} yolunu kopyala</span>
+    </template>
+
+
+</head>
+<body>
+<a class="skip" href="#main">İçeriğe atla</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/tr/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
+        <nav aria-label="Sayfalar">
+            <a class="wide" href="/tr/">Ana Sayfa</a>
+            <a class="wide" href="#databases">Veritabanları</a>
+            <a class="wide" href="#sql">SQL ve veriler</a>
+            <a class="wide" href="#tied">Uygulamanızınkiler</a>
+            <a href="/tr/#download">İndir</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">Dil: </span><span class="name">Türkçe</span></summary>
+            <ul>
+                <li><a href="/databases" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/databases" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/databases" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/databases" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/databases" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/databases" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/tr/databases" hreflang="tr" lang="tr" aria-current="true">Türkçe</a></li>
+                <li><a href="/zh-Hans/databases" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/ja/databases" hreflang="ja" lang="ja">日本語</a></li>
+                <li><a href="/hi/databases" hreflang="hi" lang="hi">हिन्दी</a></li>
+                <li><a href="/pa/databases" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
+            </ul>
+        </details>
+
+    </div>
+</header>
+
+
+
+
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">DB Güvertesi</p>
+            <h1>Veritabanlarınız, kodunuzun yanında</h1>
+            <p class="lede">DB Güvertesi, Passenger’ın veritabanı araçlarıdır: kullandığınız veritabanlarına, buluttakilere de bağlanın, şemalarına göz atın, canlı veritabanından kod tamamlamayla SQL yazın ve verilerini okuyup düzenleyin; ikinci bir araç veya ikinci bir lisans olmadan. Uygulamanızın zaten kullandığı bağlantıları bulur. Windows, macOS ve Linux’ta ücretsiz ve açık kaynak.</p>
+            <div class="actions">
+                <a class="button primary" href="/tr/#download">Passenger’ı İndir</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.1">0.5.1’deki yenilikler</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/tr/db-deck-light.webp" width="2400" height="1500"/>
+        <img src="/images/tr/db-deck-dark.webp" width="2400" height="1500" fetchpriority="high" alt="Passenger’da DB Güvertesi: appsettings.json dosyasındaki bağlantı dizesinden bulunan API’nin SQLite veritabanı sağdaki ağaçta Plants ve Waterings tablolarıyla açık; Plants tablosunun satırları düzenleyicinin sekmeleri arasında bir ızgarada, ekleme, silme, filtreleme ve gönderme için ızgaranın araçlarıyla"/>
+    </picture>
+</figure>
+
+
+        <section id="databases">
+            <h2>Yaygın her veritabanı</h2>
+            <p class="intro">Her biri Passenger’ın taşıdığı açık kaynaklı bir sürücüyle, yüklenecek bir şey yok. Siz istemeden hiçbir şey bağlanmaz ve parolalar asla bir dosyada değil, sisteminizin kimlik bilgisi deposunda kalır.</p>
+            <div class="grid">
+                <div class="card">
+    <h3>İlişkisel</h3>
+                    <p>SQLite, PostgreSQL, SQL Server, MySQL ve MariaDB; her biri kendi lehçesinin renkleri, kod tamamlaması ve denetimleriyle.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Analitik</h3>
+                    <p>Bir veritabanı dosyasını veya klasörünüzdeki Parquet ve CSV dosyalarını açan DuckDB, ClickHouse, Snowflake ve Amazon Redshift.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Azure</h3>
+                    <p>Oturum açtığınız aboneliklerden bulunan ve Entra ID ile bağlanan Azure SQL Database ve Managed Instance ile PostgreSQL ve MySQL için Azure Database.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>AWS</h3>
+                    <p>IAM kimlik doğrulamasıyla veya AWS profilinizden bir Secrets Manager gizli dizisiyle RDS ve Aurora; PostgreSQL, MySQL veya SQL Server.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Belgeler ve anahtarlar</h3>
+                    <p>Bir ızgaranın yanında JSON ağacı olarak Cosmos DB’nin ve MongoDB’nin belgeleri, yaşam süreleriyle türe göre Redis’in anahtarları, PartiQL üzerinden DynamoDB ve CQL üzerinden Cassandra.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Güvenli yollar</h3>
+                    <p>İstemci sertifikalarıyla SSL ve ssh’nin yaptığı gibi <code>ssh-agent</code> ve <code>~/.ssh/config</code> dosyanızı okuyan, bir atlama sunucusu üzerinden SSH tünelleri.</p>
+                
+</div>
+
+            </div>
+        </section>
+
+        <section id="sql">
+            <h2>SQL ve veriler, gerektiği gibi</h2>
+            <div class="grid two">
+                <div class="card">
+    <h3>Şemayı bilen bir konsol</h3>
+                    <p>Her bağlantı için bir konsol; siz yazarken canlı şemaya göre tamamlanır ve denetlenir, <code>.editorconfig</code> dosyanıza göre biçimlendirilir; parametreler sorulur, birkaç sonuç kümesi ve aranacak bir geçmiş. Bir <code>.sql</code> dosyası Gezgin’den çalışır.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Gönderdiğiniz düzenlemeler</h3>
+                    <p>Bir tablonun satırları dosyalarınız arasında sıralanmış, filtrelenmiş ve sayfalanmış olarak açılır. Düzenlemeler, eklenen ve silinen satırlar siz onları tek bir işlemde gönderene kadar bekler; bir konsol elle ya da kendiliğinden commit eder.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Planlar ve şemalar</h3>
+                    <p>Ağaç olarak çizilen yürütme planları, her nesnenin gösterilen ve yazılan DDL’i, ağaçta tetikleyiciler, bir şemayı diğerine dönüştüren deyimleri yazan bir şema karşılaştırması ve yakınlaştırılacak, kaydırılacak ve düzenlenecek bir varlık-ilişki diyagramı.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Üretim, korunur</h3>
+                    <p>Bir bağlantıyı salt okunur ya da veriyi değiştiren her deyimden önce soran üretim olarak işaretleyin. SQL Server’ın okumaları, yapabildiği yerde sunucu tarafından da salt okunur tutulur.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Veri girişi ve çıkışı</h3>
+                    <p>CSV, JSON veya SQL INSERT olarak dışa aktarılan bir sonuç ya da tablo, sütunları eşlenerek bir tabloya içe aktarılan bir CSV veya JSON dosyası ve bunlardan herhangi birinin kopyalanması.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Ajanınız, salt okunur</h3>
+                    <p>Passenger’ın <a href="/tr/agents">MCP sunucusu</a> üzerinden bir kodlama ajanı bağlantıları listeler, bir şemayı okur ve bir sorgu çalıştırır; veriyi değiştirecek her deyim ve bir ajanın dosyalarınıza yazdığı her bağlantı, siz kendiniz bağlanana kadar ona reddedilir.</p>
+                
+</div>
+
+            </div>
+        </section>
+
+        <section id="tied">
+            <h2>Uygulamanızın veritabanları, bulunmuş</h2>
+            <div class="feature flip">
+                <div class="text">
+                    <p>DB Güvertesi projelerinizin <code>appsettings.json</code>, kullanıcı gizli dizileri ve çalıştırma yapılandırmalarınızdan okuduğu bağlantı dizelerini ve bir Compose veya Aspire çalıştırmasının başlattığı her veritabanını, çalıştığı sürece, verildiği bağlantı noktasında listeler ve bu dosyalar değiştikçe onları yeniden bulur.</p>
+                    <p>Bir geçişin veritabanı Geçişler penceresinden açılır; İstekler penceresindeki bir isteğin SQL’i de bağlantısının bir konsolunda açılır, böylece uygulamanızın çalıştırdığını kendiniz çalıştırmanız bir tık uzaktadır.</p>
+                    <a class="more" href="/tr/#web">İstekler, SQL ve geçişler</a>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/requests-light.webp" width="2400" height="1500"/>
+        <img src="/images/requests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger’ın İstekler penceresi bir ASP.NET Core API’sini çalışırken izliyor: her GET /plants/thirsty isteği N+1 olarak işaretli, tekrarlanan SQL sorgusu okumaları ve süreleriyle işaretli"/>
+    </picture>
+</figure>
+
+            </div>
+        </section>
+
+        <section id="limits">
+            <h2>Bilmekte yarar var</h2>
+            <ul class="limits">
+                <li><strong>DuckDB’nin altyapısı</strong>, bir DuckDB veritabanını ilk açtığınızda Passenger’ın kendi sürümünden bir kez indirilir ve sürümün sağlama toplamlarına göre denetlenir.</li>
+                <li><strong>SQLite ve DuckDB</strong> Passenger’ın içinde çalışır, bu nedenle açık klasörünüzle sınırlıdır: onun dışında hiçbir dosya, siz ona güvenmeden önce hiçbiri, ağ yok ve uzantı yok.</li>
+                <li><strong>Bulutta oturum açma</strong>, Azure’un ve AWS’nin kendi oturum açma akışlarını ve AWS profillerinizi kullanır; Passenger hiçbir bulut komut satırı aracını çalıştırmaz.</li>
+            </ul>
+        </section>
+    </div>
+</main>
+<footer>
+    <div class="wrap">
+        <p>Passenger, MIT lisansıyla ücretsiz ve açık kaynaktır.</p>
+        <p class="machine-made">Bu sayfa makine tarafından çevrildi. <a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">Daha iyi okunmasına yardım edin</a>.</p>
+        <nav aria-label="Diğer">
+            <a href="/tr/">Ana Sayfa</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/tr/debugging">Hata ayıklama</a>
+            <a href="/tr/databases">DB Güvertesi</a>
+            <a href="/tr/designers">Tasarımcılar</a>
+            <a href="/tr/languages">Diller</a>
+            <a href="/tr/godot">Godot</a>
+            <a href="/tr/containers">Kapsayıcılar ve Aspire</a>
+            <a href="/tr/agents">Ajanlar</a>
+            <a href="/tr/linux">Linux</a>
+            <a href="/tr/accessibility">Erişilebilirlik</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">Lisans</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">Üçüncü taraf bildirimleri</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>

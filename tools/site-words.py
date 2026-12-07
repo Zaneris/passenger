@@ -50,6 +50,7 @@ LANGUAGES = [
     Language("es", "es", "es", "es_ES", "Español"),
     Language("it", "it", "it", "it_IT", "Italiano"),
     Language("pt", "pt-BR", "pt", "pt_BR", "Português"),
+    Language("tr", "tr", "tr", "tr_TR", "Türkçe"),
     Language("zh-Hans", "zh-Hans", "zh-Hans", "zh_CN", "简体中文"),
     Language("ja", "ja", "ja", "ja_JP", "日本語"),
     Language("hi", "hi", "hi", "hi_IN", "हिन्दी"),

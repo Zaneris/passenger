@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Godot 4 için Passenger: ücretsiz bir C# ve GDScript IDE’si</title>
+    <meta name="description" content="C# ve GDScript ile Godot 4 oyunları için ücretsiz, açık kaynaklı bir IDE: sahnelerinize göre denetlenen C#, Godot’nun okuduğu gibi okunan GDScript ve kodunuzda çalışan oyun."/>
+    <link rel="canonical" href="https://passenger-ide.net/tr/godot"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/godot"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/godot"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/godot"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/godot"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/godot"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/godot"/>
+    <link rel="alternate" hreflang="tr" href="https://passenger-ide.net/tr/godot"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/godot"/>
+    <link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/godot"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/godot"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/godot"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/godot"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="tr_TR"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="ja_JP"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/tr/godot"/>
+    <meta property="og:title" content="Godot 4 için Passenger: ücretsiz bir C# ve GDScript IDE’si"/>
+    <meta property="og:description" content="C# ve GDScript ile Godot 4 oyunları için ücretsiz, açık kaynaklı bir IDE: sahnelerinize göre denetlenen C#, Godot’nun okuduğu gibi okunan GDScript ve kodunuzda çalışan oyun."/>
+    <meta property="og:image" content="https://passenger-ide.net/images/tr/social-62543a1f.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger’ın hata ayıklayıcısında bir kesme noktasında durmuş C# kodu; değerlerinin çalışmayacağını söylediği kod gri, ilerideki değerler yanında, şu sözcüklerin yanında: Geri adımlı hata ayıklama. C# ve .NET için ücretsiz IDE."/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Godot 4 için Passenger: ücretsiz bir C# ve GDScript IDE’si"/>
+    <meta name="twitter:description" content="C# ve GDScript ile Godot 4 oyunları için ücretsiz, açık kaynaklı bir IDE: sahnelerinize göre denetlenen C#, Godot’nun okuduğu gibi okunan GDScript ve kodunuzda çalışan oyun."/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/tr/social-62543a1f.png"/>
+    <meta name="twitter:image:alt" content="Passenger’ın hata ayıklayıcısında bir kesme noktasında durmuş C# kodu; değerlerinin çalışmayacağını söylediği kod gri, ilerideki değerler yanında, şu sözcüklerin yanında: Geri adımlı hata ayıklama. C# ve .NET için ücretsiz IDE."/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">Henüz bir sürüm yok: Passenger erken geliştirme aşamasında. İlk sürüme kadar kaynaktan derlenebilir.</span>
+        <span data-word="howToBuild">Nasıl derlenir</span>
+        <span data-word="linuxNoRelease">Henüz bir sürüm yok, bu nedenle bu adımlar ilk Linux derlemesi çıktığı zaman için.</span>
+        <span data-word="notReleased">Henüz yayımlanmadı</span>
+        <span data-word="primaryNoRelease">Henüz sürüm yok. Passenger bugün kaynaktan derlenebilir.</span>
+        <span data-word="released">Passenger {tag}, {date} tarihinde yayımlandı.</span>
+        <span data-word="releaseNotes">Sürüm notları</span>
+        <span data-word="notIn">{tag} sürümünde yok</span>
+        <span data-word="linuxNotIn">{tag} sürümünün Linux derlemesi yok, bu nedenle bu adımlar bir tane çıktığı zaman için.</span>
+        <span data-word="downloadFor">İndir <small>{label} için</small></span>
+        <span data-word="linuxNext">Ardından <a href="/tr/linux">Linux’a nasıl yükleneceğine</a> bakın. <a href="#download">Diğer sistemler</a>.</span>
+        <span data-word="otherSystems"><a href="#download">Diğer sistemler ve mimariler</a></span>
+        <span data-word="armOrX64">Snapdragon gibi Arm işlemcili bir PC için Arm64; Intel veya AMD işlemcili biri için x64. Ayarlar | Sistem | Hakkında hangisi olduğunu söyler. <a href="#download">Diğer sistemler</a></span>
+        <span data-word="copy">Kopyala</span>
+        <span data-word="copied">Kopyalandı</span>
+        <span data-word="selectAndCopy">Seç ve kopyala</span>
+        <span data-word="copyCommand">Komutu kopyala</span>
+        <span data-word="copyPath">{label} yolunu kopyala</span>
+    </template>
+
+
+</head>
+<body>
+<a class="skip" href="#main">İçeriğe atla</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/tr/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
+        <nav aria-label="Sayfalar">
+            <a class="wide" href="/tr/">Ana Sayfa</a>
+            <a class="wide" href="#run">Çalıştırma ve hata ayıklama</a>
+            <a class="wide" href="#scenes">Sahneler</a>
+            <a class="wide" href="#gdscript">GDScript</a>
+            <a class="wide" href="#running">Çalışan oyun</a>
+            <a href="/tr/#download">İndir</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">Dil: </span><span class="name">Türkçe</span></summary>
+            <ul>
+                <li><a href="/godot" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/godot" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/godot" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/godot" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/godot" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/godot" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/tr/godot" hreflang="tr" lang="tr" aria-current="true">Türkçe</a></li>
+                <li><a href="/zh-Hans/godot" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/ja/godot" hreflang="ja" lang="ja">日本語</a></li>
+                <li><a href="/hi/godot" hreflang="hi" lang="hi">हिन्दी</a></li>
+                <li><a href="/pa/godot" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
+            </ul>
+        </details>
+
+    </div>
+</header>
+
+
+
+
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">Godot</p>
+            <h1>C# ve GDScript ile Godot 4 oyunları için ücretsiz bir IDE</h1>
+            <p class="lede">Passenger oyununuzu çalıştırır, hata ayıklar, profilini oluşturur ve Çalışırken Yeniden Yükler; C# kodunu sahnelerine göre denetler, GDScript’ini ve gölgelendiricilerini Godot’nun okuduğu gibi okur ve çalışan oyunun ağacını ve değerlerini kodunuzun yanında gösterir. Godot’nun düzenleyicisinin yanında ya da betik düzenleyicisi olarak çalışır. Windows, macOS ve Linux’ta ücretsiz ve açık kaynak.</p>
+            <div class="actions">
+                <a class="button primary" href="/tr/#download">Passenger’ı İndir</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.3.0">0.3.0’daki yenilikler</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/tr/godot-values-light.webp" width="2400" height="1500"/>
+        <img src="/images/tr/godot-values-dark.webp" width="2400" height="1500" fetchpriority="high" alt="Passenger’dan çalışan bir Godot 4 oyunu: C# betiğinin özellikleri ve alanları, her biri satırlarından sonra şimdiki değeriyle; oyun oynandıkça tankın litresi ve gün değişiyor"/>
+    </picture>
+</figure>
+
+
+        <section id="run">
+            <h2>Oyunu çalıştırın, hata ayıklayın ve Çalışırken Yeniden Yükleyin</h2>
+            <p class="intro">Çalıştır ve Hata Ayıkla, oyunu Ayarlar’ın adlandırdığı ya da bulunan Godot’da başlatır, yalnızca GDScript’ten oluşan bir oyunu da. Passenger, Godot’nun düzenleyicisi gibi onun uzak hata ayıklayıcısıdır: C# kodu Passenger’ın hata ayıklayıcısı altında, GDScript’i Passenger’ın GDScript hata ayıklayıcısı altında, ikisi aynı anda.</p>
+            <div class="grid">
+                <div class="card">
+    <h3>İki dil, tek durma</h3>
+                    <p>C# veya GDScript’teki bir kesme noktası oyunu durdurur. Godot’nun türleri, aralarında Vector3, Transform2D ve Color da olmak üzere, Değişkenler’de ve üzerine gelme kartında onları düşündüğünüz gibi okunur.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Çalışırken değiştirilir</h3>
+                    <p>Çalışırken Yeniden Yükleme, Çalıştır altında da, C# düzenlemelerinizi çalışan oyuna koyar; kaydettiğiniz bir GDScript de oyunda yeniden yüklenir.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Bir bölmede oyun</h3>
+                    <p>Windows’ta, macOS’ta ve X11 altında Linux’ta oyun, Passenger’ın Oyun penceresinde kodunun yanında çizilebilir. Ona tıkladığınızda tuşları alır, Ctrl+F11 onları geri alır.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Bir sahne ya da birkaç kopya</h3>
+                    <p>Geçerli Sahneyi Çalıştır, düzenleyicide açık olan sahneyi oynatır. Başka Bir Kopyasını Çalıştır çok oyunculu bir oyun için en fazla 16 kopya oynatır; her biri onu tek başına yeniden başlatan veya durduran kendi Çalıştır sekmesinde, tek bir Durdur’un sonlandırdığı tek bir grup olarak hata ayıklanır.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Yeni bir oyundan dışa aktarmaya</h3>
+                    <p>Yeni Çözüm ve Yeni Proje çalıştırılmaya hazır bir Godot 4 oyunu oluşturur, C# veya GDScript; bir C# oyunu Godot’nuzun derleyip çalıştırdığı .NET üzerinde. Yayımla onu <code>export_presets.cfg</code> dosyanızın ön ayarları üzerinden dışa aktarır.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Bir bakışta proje</h3>
+                    <p><code>project.godot</code> ana sahnesinin, otomatik yüklemelerinin, girdi eşlemesinin, dışa aktarma ön ayarlarının ve eklentilerinin bir sayfası olarak açılır. Bir projenin başlatma profilleri, Chickensoft’un <code>%GODOT%</code> profilleri de, yapılandırmalar olarak çalışır; F1 de Godot’nun belgelerini sınıfta veya üyede açar.</p>
+                
+</div>
+
+            </div>
+            <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/godot-game-light.webp" width="2400" height="1543"/>
+        <img src="/images/godot-game-dark.webp" width="2400" height="1543" loading="lazy" decoding="async" alt="Passenger’ın Oyun penceresinde C# betiğinin yanında oynayan bir Godot oyunu; betiğin üyeleri satırlarında çalışan değerlerini gösteriyor, oyunun altında Canlı Görsel Ağaç."/>
+    </picture>
+    <figcaption>Godot demo projelerinden C# ile Squash the Creeps (3D), © Godot Engine katkıda bulunanları, MIT lisansı.</figcaption>
+</figure>
+
+        </section>
+
+        <section id="scenes">
+            <h2>Sahneleriniz, kodunuzla okunur</h2>
+            <div class="feature">
+                <div class="text">
+                    <h3>C# kodunun yanında sahnenin ağacı</h3>
+                    <p>Bir <code>.tscn</code>, Yapı’nın düğümlerinden oluşan ağacı olarak açılır; her biri türü ve betiğiyle, özellikleri orada düzenlenir. Bir sahne, Godot’nun söylediğini yüklemeyeceği yerde düzeltmeleriyle işaretlenir; bir betik de çalıştığı sahneleri gösterir.</p>
+                    <h3>Sahnelerini bilen C#</h3>
+                    <p>Bir betiğin C# kodu onu çalıştıran her sahneye göre denetlenir. <code>GetNode&lt;T></code> yolları ve türleri, <code>res://</code> ve <code>uid://</code> yolları ve <code>[Export]</code> değerleri tamamlanır ve denetlenir; Godot’nun aldığı her dize (girdi eylemleri, gruplar, animasyonlar, otomatik yüklemeler, gölgelendirici parametreleri, çeviriler, katmanlar ve tema öğeleri) tamamlanır, denetlenir ve yeniden adlandırılır. Sinyaller ve işleyicileri birbirine götürür ve bir yeniden adlandırma sahnelere ulaşır.</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/godot-scene-light.webp" width="2400" height="1500"/>
+        <img src="/images/godot-scene-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Bir Godot oyununun C# betiği, ağacını Yapı’nın gösterdiği sahnesinin yanında: seranın tezgâhları, bitkileri, fıskiyesi ve tankı, her biri türü ve betiğiyle"/>
+    </picture>
+</figure>
+
+            </div>
+
+            <div class="grid two">
+                <div class="card">
+    <h3>C# ve GDScript, birlikte</h3>
+                    <p>Çağrılar, bağlantılar, kullanımlar ve yeniden adlandırmalar iki dil arasında gezinir, böylece bir C# üyesinin GDScript’teki çağıranları bulunur ve onunla birlikte yeniden adlandırılır.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Godot düzenleyicinizin işi korunur</h3>
+                    <p>Godot düzenleyicinizin kaydedilmemiş olarak tuttukları güvendedir: Passenger onun üzerine yazmadan önce sorar ve GDScript’in dil sunucusunun arkasındaki görüntüsüz Godot projenizi asla değiştirmez.</p>
+                
+</div>
+
+            </div>
+        </section>
+
+        <section id="gdscript">
+            <h2>Godot’nun okuduğu gibi okunan GDScript ve gölgelendiriciler</h2>
+            <div class="feature flip">
+                <div class="text">
+                    <h3>Kendine ait GDScript</h3>
+                    <p>Passenger’ın Godot’nun ayrıştırıcısı ve çözümleyicisinden uyarladığı kod, Godot’nun uyarılarını ve hatalarını düzeltmeleriyle verir; kod tamamlama, üzerine gelme kartı, Kullanımları Bul, Yeniden Adlandır ve ana hat için çoğunlukla Godot’yu başlatmadan yanıt verir. Yalnızca Godot’nun işaretleyeceğini, Godot’nun sırasıyla işaretler.</p>
+                    <p>Yeniden Adlandır, İmzayı Değiştir ve Taşı, sahnelerin bağlantıları ve C# dizeleri üzerinden her çağırana ulaşır. Kodu Yeniden Biçimlendir Godot’nun stil kılavuzunu izler; Betiğin Bölümlerini Sırala da bir betiği sırasına koyar.</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/gdscript-light.webp" width="2400" height="1500"/>
+        <img src="/images/gdscript-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger’da kod yardımı açık bir GDScript ve Godot’nun kendi sözcükleriyle işaretlenmiş bir Godot uyarısı; çalışan Godot düzenleyicisi yok"/>
+    </picture>
+</figure>
+
+            </div>
+
+            <div class="feature">
+                <div class="text">
+                    <h3>Godot’nun derleyicisinin denetlediği gibi denetlenen gölgelendiriciler</h3>
+                    <p>Bir <code>.gdshader</code>, çalışan bir Godot olmadan her hatayı ve uyarıyı hemen gösterir; yerleşikleri tamamlanır ve üzerine gelindiğinde açıklanır. Bir sahnenin gölgelendiricisi de denetlenir; bir <code>.tres</code>, uid’ler ve <code>res://</code> yolları okunur ve denetlenir.</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/godot-shader-light.webp" width="2400" height="1500"/>
+        <img src="/images/godot-shader-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger’da bir Godot .gdshader dosyası: işaretleri Godot’nun sözcükleriyle ve açıklanan bir yerleşik"/>
+    </picture>
+</figure>
+
+            </div>
+        </section>
+
+        <section id="running">
+            <h2>Çalışan oyun, kodunuzda</h2>
+            <p class="intro">Oyun çalışırken Passenger onu Godot’nun kendi uzak hata ayıklama protokolü üzerinden izler: ağacı, değerleri ve hataları, onları oluşturan kodun yanında.</p>
+            <div class="feature flip">
+                <div class="text">
+                    <h3>Canlı ağaç</h3>
+                    <p>Canlı Görsel Ağaç oyunun düğümlerini oldukları gibi gösterir, her özellik şimdiki değeriyle. Birini bir renk örneği, bir kaydırıcı veya bir vektörün bileşenleriyle ayarlayın, oyun onu hemen alır; Tut onu sahneye geri yazar. Bir düğüm seçmek için oyunda tıklayın; oyunu duraklatın ya da bir kare ilerletin.</p>
+                    <h3>Satırlarında değerler ve hatalar</h3>
+                    <p>Bir betiğin üyelerinin değerleri, oyun oynandıkça kesme noktası olmadan satırlarından sonra görünür. Oyunun karşılaştığı bir hata çalıştırmadan sonra satırına sabitlenmiş kalır; kare süresi ve kendi izleyicileriniz canlı olarak grafiğe dökülür.</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/godot-live-tree-light.webp" width="2400" height="1500"/>
+        <img src="/images/godot-live-tree-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger’da çalışan bir Godot oyununun Canlı Görsel Ağacı: sahnesinin düğümleri oldukları gibi, seçilmiş bir bitki ve altındaki Özellikler penceresinde özellikleri ve değerleri; yanında her üyenin değeri satırından sonra olan bitkinin GDScript’i"/>
+    </picture>
+</figure>
+
+            </div>
+
+            <div class="grid two">
+                <div class="card">
+    <h3>Godot’nun düzenleyicisiyle</h3>
+                    <p>Araçlar | Passenger’ı Godot’nun Betik Düzenleyicisi Yap…, Godot’nun her betiği Passenger’da satırında açmasını sağlar; Godot Düzenleyicisinde Aç da öteki yöne gider. Passenger’ın eklentisi, Godot’nun Oynat düğmesinin başlattığı bir oyunda Passenger’da hata ayıklanmasını sağlar ve Passenger’ın oyunu düzenleyicinizde oynatıp durdurmasına izin verir.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Kodlama ajanınız için</h3>
+                    <p>Bir ajan, Passenger’ın MCP sunucusu üzerinden oyunu oynar ve hata ayıklar: ağacı, değerleri, tıklamaları ve tuşları, ekranınızda pencere olmadan karesinin bir resmi ve açık Godot düzenleyicinizin değiştirilen sahneleri; her değişiklik Godot’nun Geri Al’ının tek bir adımıdır.</p>
+                
+</div>
+
+            </div>
+        </section>
+
+        <section id="tests">
+            <h2>Oyununuzun testleri, çalıştırılır ve hata ayıklanır</h2>
+            <div class="feature">
+                <div class="text">
+                    <p>GdUnit4, GUT ve GoDotTest testleri Birim Testleri penceresinde bulunur ve orada diğer her test gibi çalıştırılır ve hata ayıklanır.</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/godot-tests-light.webp" width="2400" height="1500"/>
+        <img src="/images/godot-tests-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger’da bir Godot oyununun testleri üzerinde Birim Testleri penceresi; biri satırıyla başarısız, testin kodunun yanında"/>
+    </picture>
+</figure>
+
+            </div>
+        </section>
+
+        <section id="profile">
+            <h2>Tek profil, GDScript ve C#</h2>
+            <div class="feature flip">
+                <div class="text">
+                    <p>Oyunun profilini oluşturun; çağrı ağacı iki dili de tutar: GDScript işlevleri Godot’nun kendi profil oluşturucusunun ölçtüğü gibi, her biri satırında açılarak, örneklediği C# kodunun yanında, tek bir ölçekte. Kareler sayfası her karenin süresini grafiğe döker ve en yavaşını harcadıklarıyla açar, en maliyetli işlevi seçili; GDScript’inki ya da C#’ınki. Oyunun bellek anlık görüntüleri de alınır.</p>
+                    <a class="more" href="/tr/#profiling">Profil oluşturucu</a>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/godot-profile-light.webp" width="2400" height="1500"/>
+        <img src="/images/godot-profile-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger’da profili oluşturulan bir Godot oyunu: C# serasının Forecast yöntemi ve çağrıları GDScript bitkilerinin _process ve grow işlevlerinin üzerinde, her biri süresiyle, tek bir çağrı ağacında; GDScript satırında açık"/>
+    </picture>
+</figure>
+
+            </div>
+        </section>
+
+        <section id="limits">
+            <h2>Bilmekte yarar var</h2>
+            <ul class="limits">
+                <li><strong>Godot 4.</strong> GDScript her Godot 4 ile çalışır; C# için Godot’nun .NET derlemesi gerekir. Passenger onu <code>GODOT</code>, PATH veya uygulamalarınızdan ya da Ayarlar | Diller ve Çerçeveler | Godot’nun adlandırdığı yerden bulur; Godot 4.7 ve 4.8’in sürüm adayında test edilmiştir.</li>
+                <li><strong>Oyun penceresi</strong> Godot 4.4 veya daha yenisini (macOS’ta 4.5 veya daha yenisini) gerektirir; Wayland altında XWayland gerekir; aksi hâlde oyun kendi penceresinde çizilir.</li>
+                <li><strong>Godot 4.8’de GdUnit4:</strong> altyapıya ihtiyaç duyan testleri henüz çalışmaz, çünkü GdUnit4’ün çalıştırıcısı orada derlenmez; her böyle testin ayrıntıları nedenini söyler. Godot 4.7’de çalışırlar.</li>
+                <li><strong>Bir <code>.gdshaderinc</code></strong>, Godot’nun gölgelendirici düzenleyicisinin denetlediği gibi kendi başına denetlenir.</li>
+            </ul>
+        </section>
+    </div>
+</main>
+<footer>
+    <div class="wrap">
+        <p>Passenger, MIT lisansıyla ücretsiz ve açık kaynaktır. Godot Foundation ile bağlantılı değildir.</p>
+        <p class="machine-made">Bu sayfa makine tarafından çevrildi. <a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">Daha iyi okunmasına yardım edin</a>.</p>
+        <nav aria-label="Diğer">
+            <a href="/tr/">Ana Sayfa</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/tr/debugging">Hata ayıklama</a>
+            <a href="/tr/databases">DB Güvertesi</a>
+            <a href="/tr/designers">Tasarımcılar</a>
+            <a href="/tr/languages">Diller</a>
+            <a href="/tr/godot">Godot</a>
+            <a href="/tr/containers">Kapsayıcılar ve Aspire</a>
+            <a href="/tr/agents">Ajanlar</a>
+            <a href="/tr/linux">Linux</a>
+            <a href="/tr/accessibility">Erişilebilirlik</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">Lisans</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">Üçüncü taraf bildirimleri</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>

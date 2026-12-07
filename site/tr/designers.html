@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Passenger: Windows Forms tasarımcısı ve XAML önizlemeleri, ücretsiz</title>
+    <meta name="description" content="Bir Windows Forms tasarımcısı, Avalonia, WPF ve .NET MAUI için XAML önizlemeleri, WinUI uygulamaları ve çalışan uygulamanın canlı ağacı; ücretsiz ve açık kaynaklı bir C# IDE’sinde."/>
+    <link rel="canonical" href="https://passenger-ide.net/tr/designers"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/designers"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/designers"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/designers"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/designers"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/designers"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/designers"/>
+    <link rel="alternate" hreflang="tr" href="https://passenger-ide.net/tr/designers"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/designers"/>
+    <link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/designers"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/designers"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/designers"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/designers"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="tr_TR"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="ja_JP"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/tr/designers"/>
+    <meta property="og:title" content="Passenger: Windows Forms tasarımcısı ve XAML önizlemeleri, ücretsiz"/>
+    <meta property="og:description" content="Bir Windows Forms tasarımcısı, Avalonia, WPF ve .NET MAUI için XAML önizlemeleri, WinUI uygulamaları ve çalışan uygulamanın canlı ağacı; ücretsiz ve açık kaynaklı bir C# IDE’sinde."/>
+    <meta property="og:image" content="https://passenger-ide.net/images/tr/social-62543a1f.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger’ın hata ayıklayıcısında bir kesme noktasında durmuş C# kodu; değerlerinin çalışmayacağını söylediği kod gri, ilerideki değerler yanında, şu sözcüklerin yanında: Geri adımlı hata ayıklama. C# ve .NET için ücretsiz IDE."/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger: Windows Forms tasarımcısı ve XAML önizlemeleri, ücretsiz"/>
+    <meta name="twitter:description" content="Bir Windows Forms tasarımcısı, Avalonia, WPF ve .NET MAUI için XAML önizlemeleri, WinUI uygulamaları ve çalışan uygulamanın canlı ağacı; ücretsiz ve açık kaynaklı bir C# IDE’sinde."/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/tr/social-62543a1f.png"/>
+    <meta name="twitter:image:alt" content="Passenger’ın hata ayıklayıcısında bir kesme noktasında durmuş C# kodu; değerlerinin çalışmayacağını söylediği kod gri, ilerideki değerler yanında, şu sözcüklerin yanında: Geri adımlı hata ayıklama. C# ve .NET için ücretsiz IDE."/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">Henüz bir sürüm yok: Passenger erken geliştirme aşamasında. İlk sürüme kadar kaynaktan derlenebilir.</span>
+        <span data-word="howToBuild">Nasıl derlenir</span>
+        <span data-word="linuxNoRelease">Henüz bir sürüm yok, bu nedenle bu adımlar ilk Linux derlemesi çıktığı zaman için.</span>
+        <span data-word="notReleased">Henüz yayımlanmadı</span>
+        <span data-word="primaryNoRelease">Henüz sürüm yok. Passenger bugün kaynaktan derlenebilir.</span>
+        <span data-word="released">Passenger {tag}, {date} tarihinde yayımlandı.</span>
+        <span data-word="releaseNotes">Sürüm notları</span>
+        <span data-word="notIn">{tag} sürümünde yok</span>
+        <span data-word="linuxNotIn">{tag} sürümünün Linux derlemesi yok, bu nedenle bu adımlar bir tane çıktığı zaman için.</span>
+        <span data-word="downloadFor">İndir <small>{label} için</small></span>
+        <span data-word="linuxNext">Ardından <a href="/tr/linux">Linux’a nasıl yükleneceğine</a> bakın. <a href="#download">Diğer sistemler</a>.</span>
+        <span data-word="otherSystems"><a href="#download">Diğer sistemler ve mimariler</a></span>
+        <span data-word="armOrX64">Snapdragon gibi Arm işlemcili bir PC için Arm64; Intel veya AMD işlemcili biri için x64. Ayarlar | Sistem | Hakkında hangisi olduğunu söyler. <a href="#download">Diğer sistemler</a></span>
+        <span data-word="copy">Kopyala</span>
+        <span data-word="copied">Kopyalandı</span>
+        <span data-word="selectAndCopy">Seç ve kopyala</span>
+        <span data-word="copyCommand">Komutu kopyala</span>
+        <span data-word="copyPath">{label} yolunu kopyala</span>
+    </template>
+
+
+</head>
+<body>
+<a class="skip" href="#main">İçeriğe atla</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/tr/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
+        <nav aria-label="Sayfalar">
+            <a class="wide" href="/tr/">Ana Sayfa</a>
+            <a class="wide" href="#winforms">Windows Forms</a>
+            <a class="wide" href="#xaml">XAML</a>
+            <a class="wide" href="#winui">WinUI</a>
+            <a class="wide" href="#running">Çalışan uygulama</a>
+            <a href="/tr/#download">İndir</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">Dil: </span><span class="name">Türkçe</span></summary>
+            <ul>
+                <li><a href="/designers" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/designers" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/designers" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/designers" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/designers" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/designers" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/tr/designers" hreflang="tr" lang="tr" aria-current="true">Türkçe</a></li>
+                <li><a href="/zh-Hans/designers" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/ja/designers" hreflang="ja" lang="ja">日本語</a></li>
+                <li><a href="/hi/designers" hreflang="hi" lang="hi">हिन्दी</a></li>
+                <li><a href="/pa/designers" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
+            </ul>
+        </details>
+
+    </div>
+</header>
+
+
+
+
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">Tasarımcılar</p>
+            <h1>Uygulamanızın pencerelerini ve sayfalarını tasarlayın ve çalıştıklarını görün</h1>
+            <p class="lede">Windows Forms’un kendisi tarafından çizilen bir Windows Forms tasarımcısı; Avalonia, WPF ve .NET MAUI için siz yazarken önizlenen XAML; koduna göre denetlenen WinUI XAML’i ve çalışan uygulamanın denetimleri canlı bir ağaçta; Çalışırken Yeniden Yükleme her düzenlemeyi alır. Windows, macOS ve Linux’ta ücretsiz ve açık kaynak.</p>
+            <div class="actions">
+                <a class="button primary" href="/tr/#download">Passenger’ı İndir</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.1">0.5.1’deki yenilikler</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/tr/xaml-light.webp" width="2400" height="1500"/>
+        <img src="/images/tr/xaml-dark.webp" width="2400" height="1500" fetchpriority="high" alt="XAML’de bir bağlama yolunun tamamlandığı bir Avalonia .axaml dosyası ve onu düzenleyicinin yanında çizen XAML Önizlemesi"/>
+    </picture>
+</figure>
+
+
+        <section id="winforms">
+            <h2>Windows Forms, çizildiği gibi tasarlanır</h2>
+            <p class="intro">Windows’ta bir formun veya kullanıcı denetiminin tasarımı kodunun yanında, onun yerine veya hiç gösterilmez; siz yazarken tasarımcı kodundan Windows Forms tarafından çizilir, böylece gördüğünüz çalışandır.</p>
+            <div class="grid">
+                <div class="card">
+    <h3>Sürükleyin, yerleştirin ve kenetleyin</h3>
+                    <p>Denetimler Araç Kutusu’ndan gelir: Windows Forms’un kendisininkiler, projenizinkiler ve paketlerininkiler. Onları yerleştirin, boyutlandırın, tutturun ve kenetleyin; taşımalar Windows Forms’un çizgilerine yapışır; onları panellere, bölünmüş kapsayıcılara ve sekme sayfalarına bırakın.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>SDK’nın tasarımcısının yazdığı gibi yazılır</h3>
+                    <p>Her değişiklik, Windows Forms’un kendi seri hâle getiricilerinin yazdığı gibi formun <code>.Designer.cs</code> dosyasına girer, başka hiçbir şeye dokunmaz, Geri Al’ın tek bir adımıdır. Kodun elle düzenlenmesi hemen yeniden çizilir.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Özellikler ve olaylar</h3>
+                    <p>Renklerden ve bayraklardan bir menünün öğelerine ve bir listenin sütunlarına kadar her değere uyan bir düzenleyiciyle bir Özellikler ızgarası; kodun ayarladıkları kalın. Çift tıklama bir olayın işleyicisini yazar ve oraya gider; <code>(Name)</code> de C# üzerinden yeniden adlandırır.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Kaynaklar ve diller</h3>
+                    <p>Resimler ve bir formun yerelleştirilebilir değerleri <code>.resx</code> dosyasında tutulur, olmayan yerde oluşturulur; başka bir dilde tasarlamak yalnızca o dilin dosyasını yazar.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Çalışan uygulamanın içine</h3>
+                    <p>Uygulamayı çalıştırın veya hata ayıklayın; formları Canlı Görsel Ağaç’ta görünür, her değerin tasarımcı kodundaki satırı yanındadır. Çalışırken Yeniden Yükleme bir tasarımın düzenlemelerini formu yeniden oluşturmadan alır.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Klavyeden</h3>
+                    <p>Tasarımcının yaptığı her şey klavyeden yapılabilir: bileşenler arasında Tab, taşımak ve boyutlandırmak için oklar; ve bir ekran okuyucuya söylenir.</p>
+                
+</div>
+
+            </div>
+            <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/winforms-light.webp" width="2400" height="1500"/>
+        <img src="/images/winforms-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Windows’ta Passenger’ın tasarımcısında Windows Forms’un kendisi tarafından çizilen bir Windows Forms formu: tutamaçlarıyla seçilmiş Water now düğmesi, tasarımın yanında Araç Kutusu’nun denetimleri ve Özellikler penceresinde düğmenin özellikleri"/>
+    </picture>
+</figure>
+
+        </section>
+
+        <section id="xaml">
+            <h2>XAML, siz yazarken</h2>
+            <p class="intro">Passenger Avalonia ile yapıldı ve XAML’e C#’ın aldığı yardımı, projenizin kendi derlemelerinden ve her çerçevenin kendi derleyicisi ile önizleyicisinden verir.</p>
+            <div class="grid two">
+                <div class="card">
+    <h3>Siz yazarken önizlenir</h3>
+                    <p>XAML Önizlemesi bir Avalonia veya .NET MAUI dosyasını Windows, macOS ve Linux’ta, bir WPF dosyasını da Windows’ta yanında çizer. Bir MAUI sayfası telefon, tablet veya masaüstü olarak, açık veya koyu gösterilir; paylaşılan bir kitaplıktaki bir Avalonia görünümü de onu çalıştıran uygulamada önizlenir.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Tamamlanır ve denetlenir</h3>
+                    <p>Denetimler, özellikler, kaynaklar, seçiciler ve bağlama yolları tamamlanır ve <code>x:DataType</code> değerine göre denetlenir; bir kaynak oluşturucunun oluşturduğu türler değiştikçe çözümlenir. Bir yeniden adlandırma XAML ve C# arasında her iki yönde ulaşır.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>XAML’inizde C#</h3>
+                    <p>.NET MAUI’nin C# ifadeleri ve bir <code>x:Code</code> bloğundaki C#, XAML’deki yerlerine eşlenerek C#’ın kod tamamlamasını, denetimlerini ve Bildirime Git’ini alır; arka plan kodundan bir yeniden adlandırma da bloğa ulaşır.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Bir dosyada gezinme</h3>
+                    <p>Dosya Yapısı bir XAML dosyasının ana hatlarını öğe ağacı olarak çıkarır, Seçimi Genişlet XAML’in kendi adımlarıyla büyür ve bir özniteliğin boş tırnakları arasında Enter onu bir özellik öğesi yapar.</p>
+                
+</div>
+
+            </div>
+            <div class="feature">
+                <div class="text">
+                    <h3>Bir telefonun ekranında .NET MAUI</h3>
+                    <p>Bir MAUI sayfası telefon, tablet veya masaüstü olarak önizlenir. Onu bir Android cihazında veya öykünücüsünde, bir iOS simülatöründe ya da Mac’te çalıştırın; XAML Çalışırken Yeniden Yükleme kaydedilen veya yazılan her düzenlemeyi, C# ifadeleri dâhil, çalışan uygulamaya koyar; MAUI’nin yerinde düzeltebildiği yerde sayfa durumunu korur.</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/maui-light.webp" width="2400" height="1500"/>
+        <img src="/images/maui-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger’da bir .NET MAUI sayfasının XAML’i ve yanında sayfayı bir iOS telefonunun ekranında çizen XAML Önizlemesi: seranın bitkileri kartlar hâlinde, her birinde saksısının ne kadar nemli olduğu, susamış olanlar işaretli, imleçteki kart çerçeveli"/>
+    </picture>
+</figure>
+
+            </div>
+        </section>
+
+        <section id="winui">
+            <h2>WinUI uygulamaları</h2>
+            <div class="grid">
+                <div class="card">
+    <h3>WinUI’nin XAML’i</h3>
+                    <p>WinUI’nin denetimleri, özellikleri, olayları ve tema kaynakları için kod tamamlama ve denetimler; <code>{x:Bind}</code> de derleyicisinin denetlediği gibi sayfanın koduna göre tamamlanır ve denetlenir.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Paketlenmiş ya da değil</h3>
+                    <p>Paketlenmemiş ve paketlenmiş uygulamalar Çalışırken Yeniden Yükleme ile çalıştırılır ve hata ayıklanır; paketlenmiş bir uygulama Windows’un başlattığı gibi kaydedilir ve başlatılır. Yeni Proje her iki şekilde de bir WinUI App sunar.</p>
+                
+</div>
+
+                <div class="card">
+    <h3>Çalışan uygulama</h3>
+                    <p>Öğeleri, her birinin geldiği XAML satırıyla Canlı Görsel Ağaç’ta ve başarısız bağlamaları Sorunlar’da, WinUI’nin kendi XAML tanılamaları üzerinden.</p>
+                
+</div>
+
+            </div>
+        </section>
+
+        <section id="running">
+            <h2>Çalışan uygulama, XAML’inden</h2>
+            <div class="feature flip">
+                <div class="text">
+                    <p>Bir Avalonia, WPF, WinUI, Windows Forms veya .NET MAUI uygulamasını çalıştırın ya da hata ayıklayın; Canlı Görsel Ağaç denetimlerini oldukları gibi, Özellikler penceresi de bir tasarımınkini gösterdiği gibi seçtiğinizi gösterir.</p>
+                    <p>Bir MAUI veya WPF sayfasının XAML’indeki bir satırda ya da öznitelikte bir kesme noktası, o öğenin oluşturulduğu ya da o özelliğin ayarlandığı yerde durur; başarısız olan bir Avalonia, WPF veya WinUI bağlaması da Sorunlar’da bir satırdır. Kodlama ajanınız, Passenger’ın <a href="/tr/agents">MCP sunucusu</a> üzerinden uygulamayı test eden bir kişinin yapacağı gibi görür ve kullanır.</p>
+                </div>
+                <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/live-tree-light.webp" width="2400" height="1500"/>
+        <img src="/images/live-tree-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Bir Avalonia uygulamasında hata ayıklama: Canlı Görsel Ağaç’ta seçilmiş bir öğe, altındaki Özellikler penceresinde ayrıntıları ve XAML’in satırlarından sonra bağlama değerleri"/>
+    </picture>
+</figure>
+
+            </div>
+        </section>
+
+        <section id="limits">
+            <h2>Bilmekte yarar var</h2>
+            <ul class="limits">
+                <li><strong>Çerçevenin olduğu yerde, yalnızca Windows.</strong> Windows Forms tasarımcısı, WPF’nin önizlemesi ve WinUI, bu çerçevelerin çizdiği Windows’ta çalışır; Avalonia’nın ve MAUI’nin önizlemeleri üç sistemde de çalışır.</li>
+                <li><strong>Güvenilen klasörler.</strong> Bir tasarımcı veya önizleme projenizin kodunu çalıştırır, bu nedenle bir derlemenin yaptığı gibi siz klasöre güvenene kadar bekler.</li>
+                <li><strong>MAUI’nin <code>x:Code</code> bloğu.</strong> MAUI 11.0’ın kendi XAML kaynak oluşturucusu Passenger’ın gösterdiği <code>x:Code</code> bloğunu hâlâ reddeder, bu nedenle MAUI’de blok ancak daha sonraki bir MAUI onu derlediğinde derlenir.</li>
+            </ul>
+        </section>
+    </div>
+</main>
+<footer>
+    <div class="wrap">
+        <p>Passenger, MIT lisansıyla ücretsiz ve açık kaynaktır. Microsoft ile bağlantılı değildir.</p>
+        <p class="machine-made">Bu sayfa makine tarafından çevrildi. <a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">Daha iyi okunmasına yardım edin</a>.</p>
+        <nav aria-label="Diğer">
+            <a href="/tr/">Ana Sayfa</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/tr/debugging">Hata ayıklama</a>
+            <a href="/tr/databases">DB Güvertesi</a>
+            <a href="/tr/designers">Tasarımcılar</a>
+            <a href="/tr/languages">Diller</a>
+            <a href="/tr/godot">Godot</a>
+            <a href="/tr/containers">Kapsayıcılar ve Aspire</a>
+            <a href="/tr/agents">Ajanlar</a>
+            <a href="/tr/linux">Linux</a>
+            <a href="/tr/accessibility">Erişilebilirlik</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">Lisans</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">Üçüncü taraf bildirimleri</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>

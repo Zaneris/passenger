@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Passenger: kodlama ajanları için bir C# ve .NET MCP sunucusu</title>
+    <meta name="description" content="Claude Code, Codex veya OpenCode’a eksiksiz bir C# IDE’si verin: Passenger’ın MCP sunucusu uygulamanızı veya Godot oyununuzu derler, hata ayıklar, profilini oluşturur ve yönetir. Nasıl kurulur."/>
+    <link rel="canonical" href="https://passenger-ide.net/tr/agents"/>
+    <link rel="alternate" hreflang="en" href="https://passenger-ide.net/agents"/>
+    <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/agents"/>
+    <link rel="alternate" hreflang="fr" href="https://passenger-ide.net/fr/agents"/>
+    <link rel="alternate" hreflang="es" href="https://passenger-ide.net/es/agents"/>
+    <link rel="alternate" hreflang="it" href="https://passenger-ide.net/it/agents"/>
+    <link rel="alternate" hreflang="pt" href="https://passenger-ide.net/pt/agents"/>
+    <link rel="alternate" hreflang="tr" href="https://passenger-ide.net/tr/agents"/>
+    <link rel="alternate" hreflang="zh-Hans" href="https://passenger-ide.net/zh-Hans/agents"/>
+    <link rel="alternate" hreflang="ja" href="https://passenger-ide.net/ja/agents"/>
+    <link rel="alternate" hreflang="hi" href="https://passenger-ide.net/hi/agents"/>
+    <link rel="alternate" hreflang="pa" href="https://passenger-ide.net/pa/agents"/>
+    <link rel="alternate" hreflang="x-default" href="https://passenger-ide.net/agents"/>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"/>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Passenger"/>
+    <meta property="og:locale" content="tr_TR"/>
+    <meta property="og:locale:alternate" content="en_US"/>
+    <meta property="og:locale:alternate" content="de_DE"/>
+    <meta property="og:locale:alternate" content="fr_FR"/>
+    <meta property="og:locale:alternate" content="es_ES"/>
+    <meta property="og:locale:alternate" content="it_IT"/>
+    <meta property="og:locale:alternate" content="pt_BR"/>
+    <meta property="og:locale:alternate" content="zh_CN"/>
+    <meta property="og:locale:alternate" content="ja_JP"/>
+    <meta property="og:locale:alternate" content="hi_IN"/>
+    <meta property="og:locale:alternate" content="pa_IN"/>
+    <meta property="og:url" content="https://passenger-ide.net/tr/agents"/>
+    <meta property="og:title" content="Passenger: kodlama ajanları için bir C# ve .NET MCP sunucusu"/>
+    <meta property="og:description" content="Claude Code, Codex veya OpenCode’a eksiksiz bir C# IDE’si verin: Passenger’ın MCP sunucusu uygulamanızı veya Godot oyununuzu derler, hata ayıklar, profilini oluşturur ve yönetir. Nasıl kurulur."/>
+    <meta property="og:image" content="https://passenger-ide.net/images/tr/social-62543a1f.png"/>
+    <meta property="og:image:type" content="image/png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="og:image:alt" content="Passenger’ın hata ayıklayıcısında bir kesme noktasında durmuş C# kodu; değerlerinin çalışmayacağını söylediği kod gri, ilerideki değerler yanında, şu sözcüklerin yanında: Geri adımlı hata ayıklama. C# ve .NET için ücretsiz IDE."/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:site" content="@Zaneris"/>
+    <meta name="twitter:creator" content="@Zaneris"/>
+    <meta name="twitter:title" content="Passenger: kodlama ajanları için bir C# ve .NET MCP sunucusu"/>
+    <meta name="twitter:description" content="Claude Code, Codex veya OpenCode’a eksiksiz bir C# IDE’si verin: Passenger’ın MCP sunucusu uygulamanızı veya Godot oyununuzu derler, hata ayıklar, profilini oluşturur ve yönetir. Nasıl kurulur."/>
+    <meta name="twitter:image" content="https://passenger-ide.net/images/tr/social-62543a1f.png"/>
+    <meta name="twitter:image:alt" content="Passenger’ın hata ayıklayıcısında bir kesme noktasında durmuş C# kodu; değerlerinin çalışmayacağını söylediği kod gri, ilerideki değerler yanında, şu sözcüklerin yanında: Geri adımlı hata ayıklama. C# ve .NET için ücretsiz IDE."/>
+    <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)"/>
+    <meta name="theme-color" content="#2F6BF2"/>
+    <link rel="stylesheet" href="/style.css"/>
+    <template id="site-words">
+        <span data-word="noRelease">Henüz bir sürüm yok: Passenger erken geliştirme aşamasında. İlk sürüme kadar kaynaktan derlenebilir.</span>
+        <span data-word="howToBuild">Nasıl derlenir</span>
+        <span data-word="linuxNoRelease">Henüz bir sürüm yok, bu nedenle bu adımlar ilk Linux derlemesi çıktığı zaman için.</span>
+        <span data-word="notReleased">Henüz yayımlanmadı</span>
+        <span data-word="primaryNoRelease">Henüz sürüm yok. Passenger bugün kaynaktan derlenebilir.</span>
+        <span data-word="released">Passenger {tag}, {date} tarihinde yayımlandı.</span>
+        <span data-word="releaseNotes">Sürüm notları</span>
+        <span data-word="notIn">{tag} sürümünde yok</span>
+        <span data-word="linuxNotIn">{tag} sürümünün Linux derlemesi yok, bu nedenle bu adımlar bir tane çıktığı zaman için.</span>
+        <span data-word="downloadFor">İndir <small>{label} için</small></span>
+        <span data-word="linuxNext">Ardından <a href="/tr/linux">Linux’a nasıl yükleneceğine</a> bakın. <a href="#download">Diğer sistemler</a>.</span>
+        <span data-word="otherSystems"><a href="#download">Diğer sistemler ve mimariler</a></span>
+        <span data-word="armOrX64">Snapdragon gibi Arm işlemcili bir PC için Arm64; Intel veya AMD işlemcili biri için x64. Ayarlar | Sistem | Hakkında hangisi olduğunu söyler. <a href="#download">Diğer sistemler</a></span>
+        <span data-word="copy">Kopyala</span>
+        <span data-word="copied">Kopyalandı</span>
+        <span data-word="selectAndCopy">Seç ve kopyala</span>
+        <span data-word="copyCommand">Komutu kopyala</span>
+        <span data-word="copyPath">{label} yolunu kopyala</span>
+    </template>
+
+
+</head>
+<body>
+<a class="skip" href="#main">İçeriğe atla</a>
+<script src="/_astro/site.DbV4_3eh.js"></script>
+<header class="top">
+    <div class="wrap">
+        <a class="brand" href="/tr/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
+        <nav aria-label="Sayfalar">
+            <a class="wide" href="/tr/">Ana Sayfa</a>
+            <a class="wide" href="/tr/containers">Kapsayıcılar</a>
+            <a class="wide" href="#setup">Kurulum</a>
+            <a href="/tr/#download">İndir</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+        </nav>
+        <details class="languages">
+            <summary><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.3" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-6.5 6.5h13M8 1.5c1.8 1.9 2.7 4.1 2.7 6.5S9.8 12.6 8 14.5M8 1.5C6.2 3.4 5.3 5.6 5.3 8s.9 4.6 2.7 6.5"></path></svg><span class="label">Dil: </span><span class="name">Türkçe</span></summary>
+            <ul>
+                <li><a href="/agents" hreflang="en" lang="en">English</a></li>
+                <li><a href="/de/agents" hreflang="de" lang="de">Deutsch</a></li>
+                <li><a href="/fr/agents" hreflang="fr" lang="fr">Français</a></li>
+                <li><a href="/es/agents" hreflang="es" lang="es">Español</a></li>
+                <li><a href="/it/agents" hreflang="it" lang="it">Italiano</a></li>
+                <li><a href="/pt/agents" hreflang="pt" lang="pt-BR">Português</a></li>
+                <li><a href="/tr/agents" hreflang="tr" lang="tr" aria-current="true">Türkçe</a></li>
+                <li><a href="/zh-Hans/agents" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></li>
+                <li><a href="/ja/agents" hreflang="ja" lang="ja">日本語</a></li>
+                <li><a href="/hi/agents" hreflang="hi" lang="hi">हिन्दी</a></li>
+                <li><a href="/pa/agents" hreflang="pa" lang="pa">ਪੰਜਾਬੀ</a></li>
+            </ul>
+        </details>
+
+    </div>
+</header>
+
+
+
+
+
+<main id="main">
+    <div class="hero page-hero">
+        <div class="wrap">
+            <p class="kicker">Kodlama ajanları için</p>
+            <h1>Ajanınıza eksiksiz bir C# IDE’si veren bir MCP sunucusu</h1>
+            <p class="lede">Claude Code, Codex, OpenCode veya herhangi bir MCP ajanını Passenger’a bağlayın; yalnızca dosyalarınız üzerinden değil, IDE üzerinden çalışır: metinden tahmin etmek yerine dil sunucusuna sorar ve değiştirdiğini sizin yapacağınız gibi derleyerek, test ederek, çalıştırarak ve hata ayıklayarak denetler.</p>
+            <div class="actions">
+                <a class="button primary" href="#setup">Kurun</a>
+                <a class="button" href="/tr/#download">Passenger’ı İndir</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="wrap page-body">
+        <figure class="shot">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="/images/tr/agent-light.webp" width="2400" height="1500"/>
+        <img src="/images/tr/agent-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger’ın terminalindeki bir kodlama ajanı, derlediği Avalonia uygulamasını MCP üzerinden yönetiyor: uygulamayı hata ayıklayıcı altında başlatır, Water düğmesini bulur, tıklar ve bitkilerin nemini geri okur; bu sırada Canlı Görsel Ağaç tıkladığı düğmeyi, Özellikler penceresi de ayrıntılarını gösterir"/>
+    </picture>
+</figure>
+
+
+        <section>
+            <h2>Neler yapabilir</h2>
+            <div class="feature">
+                <div class="text">
+                    <h3>Derlediği uygulamayı dener</h3>
+                    <p>Program bir Avalonia uygulaması ya da Windows’ta bir WPF, WinUI veya Windows Forms uygulaması olduğunda ajan onu test eden bir kişinin göreceği gibi görür: her pencerenin bir resmi, denetimlerinin metinleri ve durumlarıyla ağacı ve pencereye gönderilen tıklamalar, yazma, tuşlar ve kaydırma; bunlar asla odağınızı almaz veya işaretçinizi hareket ettirmez. Uygulamanın bağlama hatalarını okur ve bir özelliğin değişiminde kesme yapabilir.</p>
+                    <p>Bir .NET MAUI uygulamasını çalıştığı yerde, bir Android cihazında veya öykünücüsünde, bir iOS simülatöründe ya da Mac’te görür ve ona dokunur: sayfaları ve denetimleri, penceresinin bir resmi ve bir parmağınkiler gibi çalışan dokunmalar.</p>
+                    <h3>Derlediği oyunu oynar</h3>
+                    <p>Bir Godot oyunu da aynı şekilde denenir: sahne ağacı ve değerleri, karesinin bir resmi, tıklamalar ve tuşlar, C# veya GDScript’te bir kesme noktasının durması ve çalışan her kopya. macOS’ta, Windows’ta ve Xvfb yüklü Linux’ta, kendisi için çalıştırdığı bir oyun veya uygulama ekranınıza hiçbir pencere koymaz. Passenger’ın eklentisi üzerinden Godot düzenleyicinizde sahneleri değiştirir, her değişiklik Godot’nun Geri Al’ının tek bir adımıdır.</p>
+                    <h3>Sizin gibi çalışır</h3>
+                    <p>Şeylerin nerede bildirildiğini ve kullanıldığını bulur, uyarıları okur; C#, Razor, XAML, web dilleri ve proje dosyalarında aynı şekilde, IDE’nin yaptığı gibi kodu yeniden adlandırır, düzeltir ve biçimlendirir. Derler, çalıştırır ve test eder; kesme noktaları ayarlar, adımlar, değişkenleri okur ve değiştirir, Çalışırken Yeniden Yükleme uygular ve bir çalıştırmanın profilini oluşturur. Dosyalar genelinde arar ve değiştirir, commit eder, çakışmaları çözer, paket ekler ve terminale yazar.</p>
+                </div>
+            </div>
+
+            <dl class="tools">
+                <div>
+                    <dt>Kod</dt>
+                    <dd>Tanılamalar, üzerine gelme kartları, bildirimler, kullanımlar, hiyerarşiler, yeniden adlandırma, kod eylemleri, yeniden düzenlemeler ve biçimlendirme, her dosya kendi dili üzerinden; bağımlılık haritası ve bir çözümün tekrarladığı kod.</dd>
+                </div>
+                <div>
+                    <dt>Derleme, çalıştırma ve test</dt>
+                    <dd>Hatalarıyla derlemeler ve yayımlamalar, Sorunlar’ın listeledikleri, çalıştırmalar ve çıktıları, Çalışırken Yeniden Yükleme ve kapsamlarıyla listelenen ve çalıştırılan birim testleri.</dd>
+                </div>
+                <div>
+                    <dt>Hata ayıklama ve profil oluşturma</dt>
+                    <dd>Kesme noktaları ve anlık görüntü noktaları, başlatma veya iliştirme, birkaç oturum, bir kayıtta geri ve ileri adımlar, bir durmanın çalıştırmayacağı kod, değerlendirme, ayarlanan değerler, programın konsolu ve bir profilin sıcak noktaları ve belleği.</dd>
+                </div>
+                <div>
+                    <dt>Hizmetler</dt>
+                    <dd>Çalıştırılan, hata ayıklanan, profili oluşturulan veya durdurulan bir compose hizmeti ya da Aspire kaynağı; günlüğü, günlükleri, izlemeleri ve ölçümleri; ve kapsayıcıların eylemleri.</dd>
+                </div>
+                <div>
+                    <dt>Web uygulamaları ve veriler</dt>
+                    <dd>Bir web uygulamasının rotaları, canlı istekleri ve SQL’leri, EF Core geçişlerinin eylemleri ve düzeltmeleri ve DB Güvertesi’nin bağlantıları, şemaları ve sorguları, salt okunur.</dd>
+                </div>
+                <div>
+                    <dt>Uygulama</dt>
+                    <dd>Pencereleri, denetimleri ve ayrıntıları, resimler, tıklamalar, yazma, tuşlar, kaydırma ve bağlama hataları; masaüstünde veya bir cihazda.</dd>
+                </div>
+                <div>
+                    <dt>Godot</dt>
+                    <dd>Bir oyunun ağacı, değerleri, kareleri ve girdisi, çalışan her kopya ve Godot düzenleyicinizde değiştirilen sahneler.</dd>
+                </div>
+                <div>
+                    <dt>Dosyalar, Git ve NuGet</dt>
+                    <dd>Dosyalarda Bul ve Değiştir, Yerel Geçmiş, durum, farklar, günlük, commit’ler, kullanıma alma, stash’ler, çakışmalar ve aranan, yüklenen ve kaldırılan paketler.</dd>
+                </div>
+                <div>
+                    <dt>IDE</dt>
+                    <dd>Passenger’ın kendi pencerelerinin resmi, adıyla herhangi bir eylem, ayarlar ve terminal.</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section>
+            <h2>Sizin pencereniz ya da kendine ait bir pencere</h2>
+            <div class="pair">
+                <div>
+                    <h3><code>--mcp-attach</code>: sizin pencereniz</h3>
+                    <p>Ajan, üzerinde çalıştığı klasörde açık olan Passenger pencerenize katılır. Kesme noktaları ve durmaları düzenleyicinizde, çalıştırmaları Çalıştır pencerenizde görünür ve durum çubuğu ne yaptığını adlandırır. Passenger daha çalışmıyorken bile kurun: ajan araçlarına baştan sahiptir ve ilk çağrısı klasörü Passenger’da açar, gerekirse Passenger’ı başlatır. Asla başka bir klasördeki bir pencereye katılmaz ve araçları yalnızca açık olan klasöre ve siz güvendiğinizde çözümünün yanında adlandırdığı projelere ulaşır.</p>
+                    <p>Pencere bir ajanı içeri almadan önce kendi kullanıcınızın klasöründeki bir soket üzerinden sorar: İzin Ver, İzin Verme ya da Bu klasör için her zaman (veya Ayarlar | Ajanlar | MCP sunucusunu etkinleştir’i açın). Her iki durumda da Passenger, herhangi bir şeyi değiştiren, duraklatılmış bir programda kod çalıştıran veya pencerenizde başka bir klasör açan bir aracın her çağrısından önce, ajanın ona verdiklerini göstererek size sorar: o çağrı için Bir Kez İzin Ver ya da ajan bağlantıyı kesene kadar o aracın her çağrısı için Bu Oturum İçin İzin Ver. Birkaç değişiklik yapmak üzere olan bir ajan her araç için bir kez sorabilir; Bu Oturum İçin İzin Ver, bağlantısını kesene kadar onları sormadan kullanmasına izin verir; Reddet her aracın sormaya devam etmesini sağlar. Kimsenin yanıtlamadığı bir soru iki dakika sonra kapanır ve ajana bu söylenir.</p>
+                </div>
+                <div>
+                    <h3><code>--mcp FOLDER</code>: kendine ait bir pencere</h3>
+                    <p>Ajan, tek başına yaptığı işler için bir klasör veya çözüm üzerinde penceresiz kendi Passenger’ını başlatır. Hiçbir şey sormaz, bu nedenle siz yokken çalışmaya bıraktığınız bir ajana uygundur.</p>
+                    <h3>Uzun çağrılar</h3>
+                    <p>Biraz süren bir çağrı (bir derleme, bir test çalıştırması, bir durmayı bekleyen bir hata ayıklama oturumu), ajan ilerleme istediğinde her 10 saniyede bir ne yaptığını ajana söyler, böylece sessiz bir çağrıdan vazgeçen bir ajan beklemeye devam eder.</p>
+                    <h3>Tüm ekip için</h3>
+                    <p>Deponuza commit edilen bir <code>.mcp.json</code>, orada Claude Code ile çalışan herkese Passenger’ın araçlarını verir.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="setup" class="agents setup">
+            <div>
+                <h2>Kurun</h2>
+                <p>En hızlı yol: Passenger’ın Ayarlar | Ajanlar sayfası her ajanın kurulumunu kendi kopyanızın yolu doldurulmuş olarak, her biri bir Kopyala düğmesiyle gösterir. Ajan Passenger’ı yüklü olduğu yerden başlatır:</p>
+                <ul class="paths">
+                    <li><span>macOS</span><code>/Applications/Passenger.app/Contents/MacOS/Passenger</code></li>
+                    <li><span>Windows</span><code>%LOCALAPPDATA%\PassengerIDE\current\Passenger.exe</code></li>
+                    <li><span>Linux</span><code>~/.local/bin/passenger-ide</code></li>
+                </ul>
+                <p>Linux’ta herkes için yüklendiğinde yolu <code>/usr/local/bin/passenger-ide</code> olur. MCP sunucusu ekleyebilen diğer her ajan aynı şekilde bağlanır: komut, ardından <code>--mcp-attach</code>.</p>
+            </div>
+            <div>
+                <details class="client" open="">
+                    <summary>Claude Code</summary>
+<pre>claude mcp add passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                    <p>Ya da bir depoda çalışan herkes için, deponun <code>.mcp.json</code> dosyasında:</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach"]
+    }
+  }
+}</pre>
+                </details>
+                <details class="client">
+                    <summary>Claude Desktop</summary>
+                    <p>Settings | Developer’da Edit Config’i seçin, Passenger’ı ekleyin, ardından Claude’u yeniden başlatın. Claude Desktop onu sizin hiçbir klasörünüzde başlatmaz, bu nedenle çalışılacak klasörü <code>--mcp-attach</code> sonrasında adlandırın:</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach", "/Users/you/src/app"]
+    }
+  }
+}</pre>
+                    <p>Windows’ta komut, Passenger.exe’nin tam yoludur; her <code>\</code>, <code>\\</code> olarak yazılır.</p>
+                </details>
+                <details class="client">
+                    <summary>Codex CLI</summary>
+<pre>codex mcp add passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                    <p>Ya da <code>~/.codex/config.toml</code> içinde:</p>
+<pre>[mcp_servers.passenger]
+command = "/Applications/Passenger.app/Contents/MacOS/Passenger"
+args = ["--mcp-attach"]</pre>
+                </details>
+                <details class="client">
+                    <summary>Codex masaüstü uygulaması</summary>
+                    <p>Settings | MCP servers’da Add server’ı seçin, adını <code>passenger</code> koyun, STDIO’yu seçin, komut olarak Passenger’ın yolunu ve bağımsız değişkeni olarak <code>--mcp-attach</code> verin, ardından kaydedip Restart’ı seçin. Uygulama ve Codex CLI ayarlarını paylaşır, bu nedenle birine eklemek ikisine de ekler.</p>
+                </details>
+                <details class="client">
+                    <summary>OpenCode</summary>
+                    <p>Projenizin kökündeki ya da her proje için <code>~/.config/opencode/</code> içindeki <code>opencode.json</code> dosyasında, bir çağrı için 10 dakikalık zaman aşımıyla:</p>
+<pre>{
+  "mcp": {
+    "passenger": {
+      "type": "local",
+      "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
+      "enabled": true,
+      "timeout": 600000
+    }
+  }
+}</pre>
+                </details>
+                <details class="client">
+                    <summary>OpenCode 2</summary>
+                    <p>OpenCode 2 sunucularını <code>mcp.servers</code> altında listeler. OpenCode’un araçlarını kendisinin çağırması için Passenger’da Code Mode’u kapatın ve bir çağrıya 30 dakika verin, çünkü OpenCode 2 hangi ilerlemeyi duyarsa duysun bir çağrının tüm süresini sayar:</p>
+<pre>{
+  "mcp": {
+    "servers": {
+      "passenger": {
+        "type": "local",
+        "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
+        "codemode": false,
+        "timeout": { "execution": 1800000 }
+      }
+    }
+  }
+}</pre>
+                </details>
+            </div>
+        </section>
+    </div>
+</main>
+<footer>
+    <div class="wrap">
+        <p>Passenger, MIT lisansıyla ücretsiz ve açık kaynaktır.</p>
+        <p class="machine-made">Bu sayfa makine tarafından çevrildi. <a href="https://github.com/Zaneris/passenger/blob/main/CONTRIBUTING.md#translating-passenger">Daha iyi okunmasına yardım edin</a>.</p>
+        <nav aria-label="Diğer">
+            <a href="/tr/">Ana Sayfa</a>
+            <a href="https://github.com/Zaneris/passenger">GitHub</a>
+            <a href="https://x.com/Zaneris">X (@Zaneris)</a>
+            <a href="/tr/debugging">Hata ayıklama</a>
+            <a href="/tr/databases">DB Güvertesi</a>
+            <a href="/tr/designers">Tasarımcılar</a>
+            <a href="/tr/languages">Diller</a>
+            <a href="/tr/godot">Godot</a>
+            <a href="/tr/containers">Kapsayıcılar ve Aspire</a>
+            <a href="/tr/agents">Ajanlar</a>
+            <a href="/tr/linux">Linux</a>
+            <a href="/tr/accessibility">Erişilebilirlik</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">Lisans</a>
+            <a href="https://github.com/Zaneris/passenger/blob/main/THIRD_PARTY_NOTICES.md">Üçüncü taraf bildirimleri</a>
+        </nav>
+    </div>
+</footer>
+
+</body>
+</html>

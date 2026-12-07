@@ -5,7 +5,7 @@ to it, read every line's values, change the code while it runs, see where the ti
 databases, watch your XAML take shape as you type, and debug every service of a compose file or an Aspire app. Your
 coding agent can use all of it too. Built on .NET 11, it reads C# 15 and steps runtime async as written
 ([.NET 11](#net-11-and-c-15)). Free and open source under MIT, for Windows, macOS and Linux ([installing](#installing)),
-in English and nine more languages ([your language](#in-your-language)).
+in English and ten more languages ([your language](#in-your-language)).
 
 <p align="center">
   <a href="https://passenger-ide.net">Website</a> •
@@ -272,11 +272,11 @@ its own, each dark and light, and every file with an icon in each look's colors.
 
 ### In your language
 
-Passenger speaks German, French, Spanish, Italian, Brazilian Portuguese, Simplified Chinese, Japanese, Hindi and Punjabi
-as well as English, following your system's language or the one Settings | General | Language names, switched at once
-with no restart. Numbers, dates, sorting and search follow the language too, and .NET's common failures read in it.
-Every translation is machine-made and marked so, and [docs/translating](docs/translating/README.md) says how a native
-speaker can improve one.
+Passenger speaks German, French, Spanish, Italian, Brazilian Portuguese, Turkish, Simplified Chinese, Japanese, Hindi
+and Punjabi as well as English, following your system's language or the one Settings | General | Language names,
+switched at once with no restart. Numbers, dates, sorting and search follow the language too, and .NET's common failures
+read in it. Every translation is machine-made and marked so, and [docs/translating](docs/translating/README.md) says how
+a native speaker can improve one.
 
 ### And the rest
 
