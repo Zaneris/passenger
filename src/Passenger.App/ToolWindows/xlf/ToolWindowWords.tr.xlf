@@ -722,7 +722,7 @@
       </trans-unit>
       <trans-unit id="FramesOf">
         <source>{count, plural, one {# frame of {owners}} other {# frames of {owners}}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{owners} öğesinin # çerçevesi} other {{owners} öğesinin # çerçevesi}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {{owners} kodunda # çerçeve} other {{owners} kodunda # çerçeve}}</target>
         <note>A row of the Debug window's frames standing for a run of frames outside the person's own code, which opening lists; {owners} whose code they are, listed: .NET, or a library's assembly name (Avalonia.Controls, .NET and Avalonia.Base).</note>
       </trans-unit>
       <trans-unit id="ShowAllFrames">

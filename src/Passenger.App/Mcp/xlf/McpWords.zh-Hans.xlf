@@ -142,6 +142,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {已连接 # 个代理}}</target>
         <note>The status bar while agents are connected to the window; {count} counts them.</note>
       </trans-unit>
+      <trans-unit id="AgentTab">
+        <source>Agent</source>
+        <target state="translated" state-qualifier="leveraged-mt">代理</target>
+        <note>The name of the Terminal window's tab a screenshot run's agent (--agent) works in, as the site's pictures show it.</note>
+      </trans-unit>
       <trans-unit id="AgentAskingTip">
         <source>An agent's call waits for your answer to the question this window asks: click to see it. Unanswered, the agent is told so once the time is up</source>
         <target state="translated" state-qualifier="leveraged-mt">代理的调用正在等待你回答此窗口提出的问题：单击以查看。若未回答，时间到后会告知代理</target>

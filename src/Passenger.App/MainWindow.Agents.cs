@@ -117,7 +117,7 @@ public partial class MainWindow
         System.Diagnostics.ProcessStartInfo start = Core.ChildProcesses.Command(command[0], command.Skip(1), Folder ?? Environment.CurrentDirectory);
         start.Environment[AgentExecutableVariable] = Core.Product.Program;
         start.Environment[AgentPidVariable] = Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        return ShowInTerminal("Agent", start);
+        return ShowInTerminal(McpWords.AgentTab.Shown, start);
     }
 
     /// <summary>Opens the window's socket to agents once it is shown, with the process's for agents asking it to open a

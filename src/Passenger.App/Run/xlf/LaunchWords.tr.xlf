@@ -3564,7 +3564,7 @@
       </trans-unit>
       <trans-unit id="ProcessFinished">
         <source>Process finished with {code}.</source>
-        <target state="translated" state-qualifier="leveraged-mt">İşlem şununla tamamlandı: {code}.</target>
+        <target state="translated" state-qualifier="leveraged-mt">İşlem sona erdi: {code}.</target>
         <note>A Run, Build or Debug console's last line once its program ended, {code} its exit code as the system writes it.</note>
       </trans-unit>
       <trans-unit id="ServicesFollowedAgain">

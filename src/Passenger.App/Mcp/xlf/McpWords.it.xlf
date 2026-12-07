@@ -142,6 +142,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Agente connesso} many {# di agenti connessi} other {# agenti connessi}}</target>
         <note>The status bar while agents are connected to the window; {count} counts them.</note>
       </trans-unit>
+      <trans-unit id="AgentTab">
+        <source>Agent</source>
+        <target state="translated" state-qualifier="leveraged-mt">Agente</target>
+        <note>The name of the Terminal window's tab a screenshot run's agent (--agent) works in, as the site's pictures show it.</note>
+      </trans-unit>
       <trans-unit id="AgentAskingTip">
         <source>An agent's call waits for your answer to the question this window asks: click to see it. Unanswered, the agent is told so once the time is up</source>
         <target state="translated" state-qualifier="leveraged-mt">La chiamata di un agente attende la tua risposta alla domanda posta da questa finestra: fai clic per vederla. Senza risposta, l’agente viene informato allo scadere del tempo</target>

@@ -124,6 +124,10 @@
     <value>{count, plural, one {Agent connected} other {# agents connected}}</value>
     <comment>The status bar while agents are connected to the window; {count} counts them.</comment>
   </data>
+  <data name="AgentTab" xml:space="preserve">
+    <value>Agent</value>
+    <comment>The name of the Terminal window's tab a screenshot run's agent (--agent) works in, as the site's pictures show it.</comment>
+  </data>
   <data name="AgentAskingTip" xml:space="preserve">
     <value>An agent's call waits for your answer to the question this window asks: click to see it. Unanswered, the agent is told so once the time is up</value>
     <comment>The tip of the status bar's agent words while an agent's call waits on a question.</comment>
