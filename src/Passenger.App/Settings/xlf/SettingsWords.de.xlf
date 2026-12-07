@@ -1249,7 +1249,7 @@
       </trans-unit>
       <trans-unit id="MiddleClickNote">
         <source>Autoscroll marks where you press and scrolls the text toward the pointer, faster the farther it goes, until a click or a key; held and dragged, until you let go. A middle click with a modifier key held does what the keymap gives it either way.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Automatisches Scrollen markiert, wo Sie drücken, und scrollt den Text zum Zeiger hin, umso schneller, je weiter er sich entfernt, bis zu einem Klick oder einer Taste; gehalten und gezogen, bis Sie loslassen. Ein Mittelklick mit gehaltener Zusatztaste tut in jedem Fall, was die Tastenzuordnung ihm gibt.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Automatisches Scrollen markiert, wo du drückst, und scrollt den Text zum Zeiger hin, umso schneller, je weiter er sich entfernt, bis zu einem Klick oder einer Taste; gehalten und gezogen, bis du loslässt. Ein Mittelklick mit gehaltener Zusatztaste tut in jedem Fall, was die Tastenzuordnung ihm gibt.</target>
         <note>Settings row note: MiddleClick.</note>
       </trans-unit>
       <trans-unit id="ReformatOnSaveNote">

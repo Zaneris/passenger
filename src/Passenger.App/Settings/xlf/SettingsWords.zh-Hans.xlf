@@ -1249,7 +1249,7 @@
       </trans-unit>
       <trans-unit id="MiddleClickNote">
         <source>Autoscroll marks where you press and scrolls the text toward the pointer, faster the farther it goes, until a click or a key; held and dragged, until you let go. A middle click with a modifier key held does what the keymap gives it either way.</source>
-        <target state="translated" state-qualifier="leveraged-mt">自动滚动会标记您按下的位置，并将文本向指针方向滚动，指针离得越远滚动越快，直到单击或按键；按住并拖动时，直到您松开。按住修饰键的中键单击始终执行键盘映射为其指定的操作。</target>
+        <target state="translated" state-qualifier="leveraged-mt">自动滚动会标记按下的位置，并将文本向指针方向滚动，指针离得越远滚动越快，直到单击或按键；按住并拖动时，直到松开。按住修饰键的中键单击始终执行键盘映射为其指定的操作。</target>
         <note>Settings row note: MiddleClick.</note>
       </trans-unit>
       <trans-unit id="ReformatOnSaveNote">

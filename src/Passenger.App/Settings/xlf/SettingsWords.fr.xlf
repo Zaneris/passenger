@@ -1249,7 +1249,7 @@
       </trans-unit>
       <trans-unit id="MiddleClickNote">
         <source>Autoscroll marks where you press and scrolls the text toward the pointer, faster the farther it goes, until a click or a key; held and dragged, until you let go. A middle click with a modifier key held does what the keymap gives it either way.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Le défilement automatique marque l'endroit où vous appuyez et fait défiler le texte vers le pointeur, d'autant plus vite qu'il s'en éloigne, jusqu'à un clic ou une touche ; maintenu et glissé, jusqu'à ce que vous relâchiez. Un clic milieu avec une touche de modification enfoncée fait dans tous les cas ce que la configuration du clavier lui donne.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Le défilement automatique marque l’endroit où vous appuyez et fait défiler le texte vers le pointeur, d’autant plus vite qu’il s’en éloigne, jusqu’à un clic ou une touche ; maintenu et glissé, jusqu’à ce que vous relâchiez. Un clic milieu avec une touche de modification enfoncée fait dans tous les cas ce que la configuration du clavier lui donne.</target>
         <note>Settings row note: MiddleClick.</note>
       </trans-unit>
       <trans-unit id="ReformatOnSaveNote">
@@ -1714,7 +1714,7 @@
       </trans-unit>
       <trans-unit id="MiddleClickWords">
         <source>middle click mouse button autoscroll auto scroll pan go to declaration column selection gesture</source>
-        <target state="translated" state-qualifier="leveraged-mt">clic milieu bouton du milieu souris défilement automatique autoscroll défiler aller à la déclaration sélection en colonne geste</target>
+        <target state="translated" state-qualifier="leveraged-mt">clic milieu bouton du milieu souris défilement automatique autoscroll défiler atteindre la déclaration sélection en colonne geste</target>
         <note>Settings' search: the words that find the row “Middle click”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ReformatOnSaveWords">

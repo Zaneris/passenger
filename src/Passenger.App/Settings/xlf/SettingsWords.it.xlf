@@ -1714,7 +1714,7 @@
       </trans-unit>
       <trans-unit id="MiddleClickWords">
         <source>middle click mouse button autoscroll auto scroll pan go to declaration column selection gesture</source>
-        <target state="translated" state-qualifier="leveraged-mt">clic centrale pulsante centrale mouse scorrimento automatico autoscroll scorrere vai alla dichiarazione selezione a colonna gesto</target>
+        <target state="translated" state-qualifier="leveraged-mt">clic centrale pulsante centrale mouse scorrimento automatico autoscroll scorrere vai a dichiarazione selezione colonna gesto</target>
         <note>Settings' search: the words that find the row “Middle click”, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ReformatOnSaveWords">
