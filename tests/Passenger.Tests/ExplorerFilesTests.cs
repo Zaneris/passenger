@@ -106,6 +106,16 @@ public sealed class ExplorerFilesTests : IDisposable
         Flow.StepApart<ExplorerFilesTests>("a folder let go of holds off evaluating the projects whose wildcards walk it until let go", t => t.A_folder_let_go_of_holds_off_evaluating_the_projects_whose_wildcards_walk_it_until_let_go());
     }
 
+    /// <summary>Add Existing Item on a project or a folder of one copies files in, links them from where they are or adds
+    /// them in place, each add one command of Undo, a project listing its files one by one given an item for its copy, and
+    /// greys on a read-only or shared project saying why, as one flow, each step in an instance of its own.</summary>
+    [AvaloniaFact]
+    public void Add_Existing_Item_takes_files_into_a_project_copied_linked_or_in_place()
+    {
+        Flow.StepApart<ExplorerFilesTests>("Add Existing Item copies a file in links one where it is and adds one in place each one command of Undo", t => t.Add_Existing_Item_copies_a_file_in_links_one_where_it_is_and_adds_one_in_place_each_one_command_of_Undo());
+        Flow.StepApart<ExplorerFilesTests>("Add Existing Item gives a project listing its files an item for its copy and greys on a read only or shared project", t => t.Add_Existing_Item_gives_a_project_listing_its_files_an_item_for_its_copy_and_greys_on_a_read_only_or_shared_project());
+    }
+
     private void New_class_rename_and_delete_change_the_disk_the_tabs_and_the_explorer()
     {
         MainWindow window = Open();
@@ -1451,6 +1461,149 @@ public sealed class ExplorerFilesTests : IDisposable
         // Whether Lib's evaluation holds Util.cs.
         bool Links(MainWindow window) => window.Projects.Any(p => p.Evaluated?.Items.Any(i => PathNames.Same(i.Path, util)) == true);
     }
+
+    /// <summary>Add Existing Item on a project's folder: files from outside the open folder copied in by Copy Here, a name
+    /// there asked of first and kept as it was when the person declines, the SDK's project left as it was; a file from
+    /// elsewhere in the folder linked by Add as Link, the project naming it from its folder with its Link, the Explorer
+    /// showing it there; a file the project left out added in place by the Remove that left it out going, one it holds said
+    /// so. Each is one command of Undo, which puts the project back byte for byte.</summary>
+    private void Add_Existing_Item_copies_a_file_in_links_one_where_it_is_and_adds_one_in_place_each_one_command_of_Undo()
+    {
+        File.Delete(Path.Combine(folder, "Shop.csproj"));
+        string elsewhere = TestFolders.Create("elsewhere-");
+        string extra = TestFolders.Write(elsewhere, "Extra.cs", "class Extra { }\n");
+        string clash = TestFolders.Write(elsewhere, "Order.cs", "class Other { }\n");
+        string util = PathNames.Canonical(TestFolders.Write(folder, "Shared/Util.cs", "class Util { }\n"));
+        const string Ordered = "namespace Lib.Models;\n\npublic class Order\n{\n}\n";
+        string order = PathNames.Canonical(TestFolders.Write(folder, "Lib/Models/Order.cs", Ordered));
+        string draft = PathNames.Canonical(TestFolders.Write(folder, "Lib/Models/Draft.cs", "class Draft { }\n"));
+        string leaving = TestProjects.Library().With("  <ItemGroup>\n    <Compile Remove=\"Models/Draft.cs\" />\n  </ItemGroup>\n");
+        string lib = TestFolders.Write(folder, "Lib/Lib.csproj", leaving);
+        File.WriteAllText(Path.Combine(folder, "Shop.slnx"), "<Solution>\n  <Project Path=\"Lib/Lib.csproj\" />\n</Solution>\n");
+        MainWindow window = Open();
+        // Declines to replace what has a name already, and agrees to Undo.
+        List<string> asked = [];
+        window.Confirm = (title, text, _) =>
+        {
+            asked.Add(text);
+            return Task.FromResult(title != "Files Already Exist");
+        };
+        IReadOnlyList<string> pick = [];
+        window.PickFiles = (_, _, _) => Task.FromResult(pick);
+        Ui.WaitFor(() => Holds(window, order), "MSBuild to evaluate Lib");
+        ExplorerNode Models() => Row(window, Path.Combine("Lib", "Models"));
+
+        pick = [extra, clash];
+        Ui.ChooseFromRowMenu(window, Models(), "Add", "Existing Item…");
+        ChoiceDialog question = CopyOrLinkAsked(window);
+        Assert.Equal("Extra.cs and Order.cs are outside 'Models'. Copy them here, or add them to Lib as links to where they are?", Said(question));
+        Ui.ClickButton(question, "Copy Here");
+        string copied = Path.Combine(folder, "Lib", "Models", "Extra.cs");
+        Ui.WaitFor(() => Holds(window, copied), () => $"Lib to hold Extra.cs copied into Models: {window.Status}");
+        Assert.True(asked.SequenceEqual(["Order.cs with the same name already exists in 'Models'. Replace?"]), $"Copy Here asked [{string.Join(" | ", asked)}], not whether to replace Order.cs");
+        Assert.True(File.ReadAllText(order) == Ordered, "Copy Here replaced Order.cs though the person declined");
+        Assert.True(File.ReadAllText(lib) == leaving, $"Copying into an SDK's project changed its file to\n{File.ReadAllText(lib)}");
+        Assert.Equal("Added Extra.cs to Lib", window.Status);
+        Assert.Equal("Add Existing Item Extra.cs and Order.cs", window.EditorArea.Commands.ToUndo(null)?.Name.English);
+        Undo(() => !File.Exists(copied), "the copy of Extra.cs to go");
+
+        pick = [util];
+        Ui.ChooseFromRowMenu(window, Models(), "Add", "Existing Item…");
+        Ui.ClickButton(CopyOrLinkAsked(window), "Add as Link");
+        Ui.WaitFor(() => Holds(window, util), () => $"Lib to link Util.cs: {window.Status}");
+        Assert.Equal(leaving.Replace("<Compile Remove=\"Models/Draft.cs\" />", "<Compile Remove=\"Models/Draft.cs\" />\n    <Compile Include=\"..\\Shared\\Util.cs\" Link=\"Models\\Util.cs\" />",
+            StringComparison.Ordinal), File.ReadAllText(lib));
+        ExplorerNode linked = Row(window, Path.Combine("Shared", "Util.cs"));
+        Assert.True(linked.LinkedBy is not null && window.ExplorerView.Tree.Rows.Contains(linked), "Util.cs linked into Lib's Models shows no link there");
+        Assert.True(window.ExplorerView.Selected?.Path is { } chosen && PathNames.Same(chosen, util), $"The Explorer chose {window.ExplorerView.Selected?.Name}, not Util.cs it linked");
+        Assert.Equal("Added Util.cs to Lib", window.Status);
+        Undo(() => !Holds(window, util), "the link to Util.cs to go");
+        Assert.Equal(leaving, File.ReadAllText(lib));
+        Assert.True(File.Exists(util), "Undo of the link took Util.cs itself away");
+
+        pick = [draft, order];
+        Ui.ChooseFromRowMenu(window, Models(), "Add", "Existing Item…");
+        Ui.WaitFor(() => Holds(window, draft), () => $"Lib to take in Draft.cs: {window.Status}");
+        Assert.False(window.OwnedWindows.OfType<ChoiceDialog>().Any(), "Files already in the folder were asked whether to copy or link them");
+        Assert.Equal(TestProjects.Library(), File.ReadAllText(lib));
+        Assert.Equal("Added Draft.cs to Lib; Order.cs is in Lib already", window.Status);
+        Undo(() => !Holds(window, draft), "Draft.cs to leave Lib again");
+        Assert.Equal(leaving, File.ReadAllText(lib));
+        window.Close();
+
+        void Undo(Func<bool> undone, string what)
+        {
+            Ui.ClickRow(window, Row(window, Path.Combine("Lib", "Lib.csproj")));
+            Ui.Run(window, EditorActions.Undo);
+            Ui.WaitFor(undone, () => $"Undo for {what}: {window.Status}, Lib.csproj\n{File.ReadAllText(lib)}");
+        }
+    }
+
+    /// <summary>Add Existing Item on a project naming each of its C# files gives a copy an item of its own after them, which
+    /// Undo takes back with the copy; on a project whose file is read-only and on a shared project it greys saying why.</summary>
+    private void Add_Existing_Item_gives_a_project_listing_its_files_an_item_for_its_copy_and_greys_on_a_read_only_or_shared_project()
+    {
+        File.Delete(Path.Combine(folder, "Shop.csproj"));
+        string util = TestFolders.Write(folder, "Shared/Util.cs", "class Util { }\n");
+        string listing = TestProjects.Library("<EnableDefaultCompileItems>false</EnableDefaultCompileItems>").With("  <ItemGroup>\n    <Compile Include=\"Program.cs\" />\n  </ItemGroup>\n");
+        string old = TestFolders.Write(folder, "Old/Old.csproj", listing);
+        string program = PathNames.Canonical(TestFolders.Write(folder, "Old/Program.cs", "class Program { }\n"));
+        string locked = TestFolders.Write(folder, "Locked/Locked.csproj", TestProjects.Library());
+        TestFolders.Write(folder, "Common/Common.shproj", "<Project>\n  <Import Project=\"Common.projitems\" Label=\"Shared\" />\n</Project>\n");
+        TestFolders.Write(folder, "Common/Common.projitems", "<Project>\n  <ItemGroup>\n    <Compile Include=\"$(MSBuildThisFileDirectory)Helper.cs\" />\n  </ItemGroup>\n</Project>\n");
+        TestFolders.Write(folder, "Common/Helper.cs", "class Helper { }\n");
+        File.WriteAllText(Path.Combine(folder, "Shop.slnx"), "<Solution>\n  <Project Path=\"Old/Old.csproj\" />\n  <Project Path=\"Locked/Locked.csproj\" />\n"
+            + "  <Project Path=\"Common/Common.shproj\" />\n</Solution>\n");
+        File.SetAttributes(locked, FileAttributes.ReadOnly);
+        try
+        {
+            MainWindow window = Open();
+            Questions(window);
+            window.PickFiles = (_, _, _) => Task.FromResult<IReadOnlyList<string>>([util]);
+            Ui.WaitFor(() => Holds(window, program), "MSBuild to evaluate Old");
+
+            Ui.ChooseFromRowMenu(window, Row(window, Path.Combine("Old", "Old.csproj")), "Add", "Existing Item…");
+            Ui.ClickButton(CopyOrLinkAsked(window), "Copy Here");
+            string copied = PathNames.Canonical(Path.Combine(folder, "Old", "Util.cs"));
+            Ui.WaitFor(() => Holds(window, copied), () => $"Old, which names each of its C# files, to compile Util.cs copied into it: {window.Status}\n{File.ReadAllText(old)}");
+            Assert.Equal(listing.Replace("<Compile Include=\"Program.cs\" />", "<Compile Include=\"Program.cs\" />\n    <Compile Include=\"Util.cs\" />", StringComparison.Ordinal), File.ReadAllText(old));
+            Ui.ClickRow(window, Row(window, Path.Combine("Old", "Old.csproj")));
+            Ui.Run(window, EditorActions.Undo);
+            Ui.WaitFor(() => !File.Exists(copied) && File.ReadAllText(old) == listing, () => $"Undo to take Util.cs and its item away: {window.Status}\n{File.ReadAllText(old)}");
+
+            foreach ((string project, string why) in (ReadOnlySpan<(string, string)>)[(Path.Combine("Locked", "Locked.csproj"), "Locked.csproj is read-only"),
+                (Path.Combine("Common", "Common.shproj"), "Common is a shared project: put the file in its folder, then choose Include in Project")])
+            {
+                Ui.RightClick(Ui.Row(window.ExplorerView, Row(window, project)));
+                MenuItem[] items = [.. (window.ExplorerView.OpenMenu ?? throw new InvalidOperationException($"No menu opened on {project}")).Items.OfType<MenuItem>()];
+                MenuItem? shown = items.FirstOrDefault(i => (string?)i.Header == "Add")?.Items.OfType<MenuItem>().FirstOrDefault(i => (string?)i.Header == "Existing Item…");
+                window.ExplorerView.OpenMenu?.Close();
+                Ui.Settle();
+                Assert.True(shown is { IsEnabled: false } && Equals(ToolTip.GetTip(shown), why),
+                    $"{project}'s Add menu shows Existing Item… {(shown is null ? "not at all" : shown.IsEnabled ? "enabled" : $"greyed saying '{ToolTip.GetTip(shown)}'")}, not greyed saying '{why}'");
+            }
+            window.Close();
+        }
+        finally
+        {
+            File.SetAttributes(locked, FileAttributes.Normal);
+        }
+    }
+
+    /// <summary>Add Existing Item's one question for the files picked from outside the folder.</summary>
+    private static ChoiceDialog CopyOrLinkAsked(MainWindow window)
+    {
+        Ui.WaitFor(() => window.OwnedWindows.OfType<ChoiceDialog>().Any(d => d.IsVisible), () => $"Add Existing Item to ask whether to copy or link: {window.Status}");
+        ChoiceDialog asked = DialogButtonsTests.Check(window.OwnedWindows.OfType<ChoiceDialog>().Single(d => d.IsVisible));
+        Assert.Equal("Add Existing Item", asked.Title);
+        return asked;
+    }
+
+    /// <summary>The question a dialog asks, as its paragraphs show it and a screen reader says it.</summary>
+    private static string? Said(Window dialog) => Avalonia.Automation.AutomationProperties.GetHelpText(dialog);
+
+    /// <summary>Whether a project's evaluation holds a file.</summary>
+    private static bool Holds(MainWindow window, string file) => window.Projects.Any(p => p.Evaluated?.Items.Any(i => PathNames.Same(i.Path, file)) == true);
 
     /// <summary>The Explorer's menu and keys are the window's actions: a row's Rename and Delete run from its menu and
     /// from the keys of the keymap chosen, Visual Studio's Ctrl+R, R (⌘R, R on macOS) and Delete, VS Code's F2 and

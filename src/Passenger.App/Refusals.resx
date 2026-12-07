@@ -657,6 +657,14 @@ The databases its files name</value>
     <value>{name} is a shared project: its files build in the projects importing it</value>
     <comment>A shared project (named as it is shown), which an action on a project that builds was asked of.</comment>
   </data>
+  <data name="ExistingItemsNotShared" xml:space="preserve">
+    <value>{name} is a shared project: put the file in its folder, then choose {include}</value>
+    <comment>Why Add Existing Item is greyed on a shared project (named as it is shown) or a folder of one; {include} the title of the action that writes a file in its folder into its items (Include in Project).</comment>
+  </data>
+  <data name="LinkedOnShare" xml:space="preserve">
+    <value>{name} is on a share, where Passenger never follows a project's paths: copy it here instead</value>
+    <comment>Why Add Existing Item's Add as Link left out a file picked (its name): it lies on another computer's share outside the open folder, which Passenger never asks of for a path a project names.</comment>
+  </data>
   <data name="NoAspireCli" xml:space="preserve">
     <value>{appHost} runs through the aspire CLI, which is not on the PATH: install Aspire 17 or later</value>
     <comment>An AppHost of another language than C#, which only the aspire CLI runs, where none is found.</comment>

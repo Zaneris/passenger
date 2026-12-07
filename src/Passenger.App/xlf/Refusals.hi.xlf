@@ -817,6 +817,16 @@ Godot का हेडलेस एडिटर
         <target state="translated" state-qualifier="leveraged-mt">{name} एक शेयर्ड प्रोजेक्ट है: इसकी फ़ाइलें इसे इम्पोर्ट करने वाले प्रोजेक्ट में बिल्ड होती हैं</target>
         <note>A shared project (named as it is shown), which an action on a project that builds was asked of.</note>
       </trans-unit>
+      <trans-unit id="ExistingItemsNotShared">
+        <source>{name} is a shared project: put the file in its folder, then choose {include}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} एक शेयर्ड प्रोजेक्ट है: फ़ाइल को इसके फ़ोल्डर में रखें, फिर {include} चुनें</target>
+        <note>Why Add Existing Item is greyed on a shared project (named as it is shown) or a folder of one; {include} the title of the action that writes a file in its folder into its items (Include in Project).</note>
+      </trans-unit>
+      <trans-unit id="LinkedOnShare">
+        <source>{name} is on a share, where Passenger never follows a project's paths: copy it here instead</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} किसी नेटवर्क शेयर पर है, जहाँ Passenger किसी प्रोजेक्ट के पाथ का कभी अनुसरण नहीं करता: इसके बजाय इसे यहाँ कॉपी करें</target>
+        <note>Why Add Existing Item's Add as Link left out a file picked (its name): it lies on another computer's share outside the open folder, which Passenger never asks of for a path a project names.</note>
+      </trans-unit>
       <trans-unit id="NoAspireCli">
         <source>{appHost} runs through the aspire CLI, which is not on the PATH: install Aspire 17 or later</source>
         <target state="translated" state-qualifier="leveraged-mt">{appHost} aspire CLI से चलता है, जो PATH पर नहीं है: Aspire 17 या बाद का इंस्टॉल करें</target>

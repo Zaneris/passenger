@@ -104,6 +104,15 @@ public partial class MainWindow
     /// last one put is chosen in the Explorer. Answers with where each went.</summary>
     public async Task<IReadOnlyList<string>> PutAsync(IReadOnlyList<string> paths, string into, bool copy)
     {
+        (IReadOnlyList<string> put, Words? said) = await PutWithinAsync(paths, into, copy, null);
+        status.Text = said ?? string.Empty;
+        return put;
+    }
+
+    /// <summary>As <see cref="PutAsync"/>, in the command given (Add Existing Item's copies), else in one of its own: where
+    /// each went, and what the status bar is to say of it.</summary>
+    private async Task<(IReadOnlyList<string> Put, Words? Said)> PutWithinAsync(IReadOnlyList<string> paths, string into, bool copy, CommandHistory.Recording? within)
+    {
         into = PathNames.Canonical(into);
         // A companion copied with its file (a Godot .uid, a Unity .meta) is made for its copy as its engine's duplicate makes one.
         HashSet<string> chosen = new(paths, PathNames.Comparer);
@@ -120,8 +129,7 @@ public partial class MainWindow
             paths = [.. paths.Where(p => !staying.Contains(p))];
             if (paths.All(dependents.Contains))
             {
-                status.Text = Joined(unput);
-                return [];
+                return ([], Joined(unput));
             }
         }
         // Two going where one name can be would leave the first replaced by the second, which no Undo could bring back.
@@ -131,8 +139,7 @@ public partial class MainWindow
         if (claims.GroupBy(c => c.Name, names).FirstOrDefault(g => g.Count() > 1) is { } clash)
         {
             Words clashing = Plural.Listed([.. clash.Select(c => WindowWords.NameFrom(c.Name, Path.GetFileName(Path.GetDirectoryName(c.Source)) ?? string.Empty))]);
-            status.Text = WindowWords.NothingPutClash(copy ? "copy" : "move", clashing, clash.Key, Path.GetFileName(into));
-            return [];
+            return ([], WindowWords.NothingPutClash(copy ? "copy" : "move", clashing, clash.Key, Path.GetFileName(into)));
         }
         HashSet<string> claimed = new(claims.Select(c => c.Name), names);
         // The folders moving elsewhere, whose projects' design-time builds a move waits for.
@@ -140,7 +147,10 @@ public partial class MainWindow
         using IDisposable? releasing = copy ? null : await LetGoAsync(elsewhere,
             WindowWords.WaitingToMove(elsewhere.Count, Plural.Listed(Words.Names(elsewhere.Select(Path.GetFileName).OfType<string>()))));
         Words putting = Plural.Listed(Words.Names(paths.Where(p => !dependents.Contains(p)).Select(Path.GetFileName).OfType<string>()));
-        using CommandHistory.Recording recording = Editors.Commands.RecordWrites(copy ? WindowWords.CopyCommand(putting, Path.GetFileName(into)) : WindowWords.MoveCommand(putting, Path.GetFileName(into)));
+        using CommandHistory.Recording? own = within is null
+            ? Editors.Commands.RecordWrites(copy ? WindowWords.CopyCommand(putting, Path.GetFileName(into)) : WindowWords.MoveCommand(putting, Path.GetFileName(into)))
+            : null;
+        CommandHistory.Recording recording = within ?? own!;
         List<string> put = [];
         List<(string From, string To)> moved = [];
         // The ends of the moves, followed with the copies once all are put.
@@ -218,10 +228,13 @@ public partial class MainWindow
             // The keys go with the choice to the row revealed, for the next Paste.
             Explorer.FocusRows();
             Words went = Plural.Listed(Words.Names(put.Select(Path.GetFileName).OfType<string>()));
-            refused.Insert(0, copy ? WindowWords.CopiedTo(went, Path.GetFileName(into)) : WindowWords.MovedTo(went, Path.GetFileName(into)));
+            // The command given says what it came to itself.
+            if (within is null)
+            {
+                refused.Insert(0, copy ? WindowWords.CopiedTo(went, Path.GetFileName(into)) : WindowWords.MovedTo(went, Path.GetFileName(into)));
+            }
         }
-        status.Text = Joined([.. refused, .. Words.Names(kept)]) ?? string.Empty;
-        return put;
+        return (put, Joined([.. refused, .. Words.Names(kept)]));
     }
 
     /// <summary>Moves or copies one file or folder to where it goes within the paste's command (<paramref name="recording"/>),

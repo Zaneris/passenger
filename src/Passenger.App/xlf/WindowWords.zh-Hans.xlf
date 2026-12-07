@@ -89,7 +89,7 @@
       <trans-unit id="AddExistingItemTo">
         <source>Add Existing Item to ''{folder}''</source>
         <target state="translated" state-qualifier="leveraged-mt">将现有项添加到“{folder}”</target>
-        <note>The title of the system's dialog that picks files to add to a solution folder; {folder} is its name.</note>
+        <note>The title of the system's dialog that picks files to add to a solution folder, a project or a folder of one; {folder} is its name (a project's own folder by the project's).</note>
       </trans-unit>
       <trans-unit id="Projects">
         <source>Projects</source>
@@ -1492,15 +1492,50 @@ Make them writable?</source>
         <target state="translated" state-qualifier="leveraged-mt">现有项目…</target>
         <note>Add Existing Project's name in the Explorer row's Add menu.</note>
       </trans-unit>
-      <trans-unit id="ItemGoesInSolutionFolder">
-        <source>An existing item is added to a solution folder</source>
-        <target state="translated" state-qualifier="leveraged-mt">现有项只能添加到解决方案文件夹中</target>
+      <trans-unit id="ItemGoesInProjectOrSolutionFolder">
+        <source>An existing item is added to a project, a folder of one or a solution folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">现有项只能添加到项目、项目中的文件夹或解决方案文件夹中</target>
         <note>Why Add Existing Item is greyed on another row.</note>
       </trans-unit>
       <trans-unit id="ExistingItemInMenu">
         <source>Existing Item…</source>
         <target state="translated" state-qualifier="leveraged-mt">现有项…</target>
         <note>Add Existing Item's name in the Explorer row's Add menu.</note>
+      </trans-unit>
+      <trans-unit id="AddExistingItemTitle">
+        <source>Add Existing Item</source>
+        <target state="translated" state-qualifier="leveraged-mt">添加现有项</target>
+        <note>The title of the question Add Existing Item asks of the files picked from outside the folder they are added to.</note>
+      </trans-unit>
+      <trans-unit id="CopyOrLinkAsked">
+        <source>{count, plural, one {{names} is outside ''{folder}''. Copy it here, or add it to {project} as a link to where it is?} other {{names} are outside ''{folder}''. Copy them here, or add them to {project} as links to where they are?}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {{names} 位于“{folder}”之外。要将其复制到此处，还是以指向其所在位置的链接形式添加到 {project}？}}</target>
+        <note>Add Existing Item's one question for the files picked from outside the folder of a project they are added to; {count} how many, {names} their names, {folder} the folder's name (the project's for its own), {project} the project's name. Copy Here copies them into the folder; Add as Link leaves each where it is and has the project show it in the folder.</note>
+      </trans-unit>
+      <trans-unit id="CopyHereAnswer">
+        <source>Copy Here</source>
+        <target state="translated" state-qualifier="leveraged-mt">复制到此处</target>
+        <note>The button of Add Existing Item's question that copies the files picked into the folder they are added to.</note>
+      </trans-unit>
+      <trans-unit id="AddAsLinkAnswer">
+        <source>Add as Link</source>
+        <target state="translated" state-qualifier="leveraged-mt">添加为链接</target>
+        <note>The button of Add Existing Item's question that leaves the files picked where they are, the project showing each in the folder they are added to.</note>
+      </trans-unit>
+      <trans-unit id="OnlyLinksShowThere">
+        <source>''{folder}'' is only where linked files show, no folder on disk</source>
+        <target state="translated" state-qualifier="leveraged-mt">“{folder}”只是链接文件的显示位置，并非磁盘上的文件夹</target>
+        <note>Why Add Existing Item's Copy Here is greyed: the folder (its name) is made by the Links of files from elsewhere alone, so nothing can be copied into it.</note>
+      </trans-unit>
+      <trans-unit id="AddedToProject">
+        <source>Added {names} to {project}</source>
+        <target state="translated" state-qualifier="leveraged-mt">已将 {names} 添加到 {project}</target>
+        <note>The status bar once Add Existing Item took files into a project; {names} the files' names, {project} the project's name.</note>
+      </trans-unit>
+      <trans-unit id="AlreadyInProject">
+        <source>{name} is in {project} already</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 已在 {project} 中</target>
+        <note>Why Add Existing Item left a file picked as it was: the project holds it already; {name} the file's name, {project} the project's name.</note>
       </trans-unit>
       <trans-unit id="TakesNoReference">
         <source>{name} takes no reference</source>

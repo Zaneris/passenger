@@ -80,7 +80,7 @@
   </data>
   <data name="AddExistingItemTo" xml:space="preserve">
     <value>Add Existing Item to ''{folder}''</value>
-    <comment>The title of the system's dialog that picks files to add to a solution folder; {folder} is its name.</comment>
+    <comment>The title of the system's dialog that picks files to add to a solution folder, a project or a folder of one; {folder} is its name (a project's own folder by the project's).</comment>
   </data>
   <data name="Projects" xml:space="preserve">
     <value>Projects</value>
@@ -1198,13 +1198,41 @@ Make them writable?</value>
     <value>Existing Project…</value>
     <comment>Add Existing Project's name in the Explorer row's Add menu.</comment>
   </data>
-  <data name="ItemGoesInSolutionFolder" xml:space="preserve">
-    <value>An existing item is added to a solution folder</value>
+  <data name="ItemGoesInProjectOrSolutionFolder" xml:space="preserve">
+    <value>An existing item is added to a project, a folder of one or a solution folder</value>
     <comment>Why Add Existing Item is greyed on another row.</comment>
   </data>
   <data name="ExistingItemInMenu" xml:space="preserve">
     <value>Existing Item…</value>
     <comment>Add Existing Item's name in the Explorer row's Add menu.</comment>
+  </data>
+  <data name="AddExistingItemTitle" xml:space="preserve">
+    <value>Add Existing Item</value>
+    <comment>The title of the question Add Existing Item asks of the files picked from outside the folder they are added to.</comment>
+  </data>
+  <data name="CopyOrLinkAsked" xml:space="preserve">
+    <value>{count, plural, one {{names} is outside ''{folder}''. Copy it here, or add it to {project} as a link to where it is?} other {{names} are outside ''{folder}''. Copy them here, or add them to {project} as links to where they are?}}</value>
+    <comment>Add Existing Item's one question for the files picked from outside the folder of a project they are added to; {count} how many, {names} their names, {folder} the folder's name (the project's for its own), {project} the project's name. Copy Here copies them into the folder; Add as Link leaves each where it is and has the project show it in the folder.</comment>
+  </data>
+  <data name="CopyHereAnswer" xml:space="preserve">
+    <value>Copy Here</value>
+    <comment>The button of Add Existing Item's question that copies the files picked into the folder they are added to.</comment>
+  </data>
+  <data name="AddAsLinkAnswer" xml:space="preserve">
+    <value>Add as Link</value>
+    <comment>The button of Add Existing Item's question that leaves the files picked where they are, the project showing each in the folder they are added to.</comment>
+  </data>
+  <data name="OnlyLinksShowThere" xml:space="preserve">
+    <value>''{folder}'' is only where linked files show, no folder on disk</value>
+    <comment>Why Add Existing Item's Copy Here is greyed: the folder (its name) is made by the Links of files from elsewhere alone, so nothing can be copied into it.</comment>
+  </data>
+  <data name="AddedToProject" xml:space="preserve">
+    <value>Added {names} to {project}</value>
+    <comment>The status bar once Add Existing Item took files into a project; {names} the files' names, {project} the project's name.</comment>
+  </data>
+  <data name="AlreadyInProject" xml:space="preserve">
+    <value>{name} is in {project} already</value>
+    <comment>Why Add Existing Item left a file picked as it was: the project holds it already; {name} the file's name, {project} the project's name.</comment>
   </data>
   <data name="TakesNoReference" xml:space="preserve">
     <value>{name} takes no reference</value>

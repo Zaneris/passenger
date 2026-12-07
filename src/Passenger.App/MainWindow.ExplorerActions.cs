@@ -36,8 +36,12 @@ public partial class MainWindow
             row => row.Kind is NodeKind.Solution or NodeKind.SolutionFolder ? null : WindowWords.SolutionFolderGoesInSolution);
         Row(A.AddExistingProject, ActionTitles.AddExistingProject, row => IdeErrors.Observe(AddExistingProjectsAsync(row.SolutionPath)),
             row => row.Kind is NodeKind.Solution or NodeKind.SolutionFolder ? null : WindowWords.ProjectGoesInSolution, _ => WindowWords.ExistingProjectInMenu);
-        Row(A.AddExistingItem, ActionTitles.AddExistingItem, row => IdeErrors.Observe(AddExistingItemsAsync(row.SolutionPath!)),
-            row => row is { Kind: NodeKind.SolutionFolder, SolutionPath: not null } ? null : WindowWords.ItemGoesInSolutionFolder, _ => WindowWords.ExistingItemInMenu);
+        // The system's panel asks the person, never an agent.
+        actions!.Add(new IdeAction(A.AddExistingItem, ActionTitles.AddExistingItem, ActionGroups.Explorer, c => IdeErrors.Observe(AddExistingItemsAsync(RowOf(c)!)))
+        {
+            WhyNot = c => AskedByAgent(c) ? Refusals.AsksThePerson : RowOf(c) is { } row ? WhyNoExistingItem(row) : NoRow,
+            TitleIn = c => RowOf(c) is null ? ActionTitles.AddExistingItem : WindowWords.ExistingItemInMenu,
+        });
         Row(A.AddReference, ActionTitles.AddReference, row => ShowAddReference(Referencing(row)!),
             row => row.IsShared ? Refusals.SharedProject(row.Name) : Referencing(row) is not { } project ? WindowWords.TakesNoReference(row.Name) : Refusals.ReadOnlyProject(project),
             row => row.Kind == NodeKind.Project ? WindowWords.ReferenceInMenu : ActionTitles.AddReference);
@@ -452,8 +456,13 @@ public partial class MainWindow
                 {
                     add.Add(separator);
                 }
-                add.AddRange([new MenuEntry(null, MainMenu.NewKinds), Item(A.NewFile), Item(A.NewFolder), Item(A.NewItem), separator, Item(A.NewEditorConfig),
-                    Item(A.NewGitIgnore), Item(A.NewGitAttributes)]);
+                add.AddRange([new MenuEntry(null, MainMenu.NewKinds), Item(A.NewFile), Item(A.NewFolder), Item(A.NewItem)]);
+                // A project's or its folder's, a shared one's greyed saying why.
+                if (TakesExistingItems(node))
+                {
+                    add.Add(Item(A.AddExistingItem));
+                }
+                add.AddRange([separator, Item(A.NewEditorConfig), Item(A.NewGitIgnore), Item(A.NewGitAttributes)]);
             }
             if (node.Kind == NodeKind.Project && !node.IsShared)
             {

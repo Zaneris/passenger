@@ -817,6 +817,16 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">{name} 是共享项目：其文件在导入它的项目中生成</target>
         <note>A shared project (named as it is shown), which an action on a project that builds was asked of.</note>
       </trans-unit>
+      <trans-unit id="ExistingItemsNotShared">
+        <source>{name} is a shared project: put the file in its folder, then choose {include}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 是共享项目：请将文件放入其文件夹，然后选择“{include}”</target>
+        <note>Why Add Existing Item is greyed on a shared project (named as it is shown) or a folder of one; {include} the title of the action that writes a file in its folder into its items (Include in Project).</note>
+      </trans-unit>
+      <trans-unit id="LinkedOnShare">
+        <source>{name} is on a share, where Passenger never follows a project's paths: copy it here instead</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} 位于网络共享上，Passenger 从不追踪项目在该处的路径：请改为将其复制到此处</target>
+        <note>Why Add Existing Item's Add as Link left out a file picked (its name): it lies on another computer's share outside the open folder, which Passenger never asks of for a path a project names.</note>
+      </trans-unit>
       <trans-unit id="NoAspireCli">
         <source>{appHost} runs through the aspire CLI, which is not on the PATH: install Aspire 17 or later</source>
         <target state="translated" state-qualifier="leveraged-mt">{appHost} 通过 aspire CLI 运行，但它不在 PATH 中：请安装 Aspire 17 或更高版本</target>
