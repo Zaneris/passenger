@@ -139,7 +139,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         placeholder = new EmptyState();
         placeholder.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
 
-        filter = SearchBox.Of(ToolWindowWords.FilterCommits);
+        filter = SearchBox.Finding(ToolWindowWords.FilterCommits);
         ShownWords.Set(filter, ToolTip.TipProperty, ToolWindowWords.FilterCommitsTip);
         TypedText.Hear(filter, Filter);
         Button refresh = ToolButtons.Of(AppActions.GitLogRefresh, IconKeys.Rerun, ActionTitles.GitLogRefresh, action => ActionRequested?.Invoke(this, action));

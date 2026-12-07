@@ -62,13 +62,6 @@ public sealed class ModulesView : DockPanel
         set => filter.Text = value;
     }
 
-    /// <summary>Gives the filter the keys, its text chosen: Find's keys while the window has them.</summary>
-    public void FocusFilter()
-    {
-        filter.Focus();
-        filter.SelectAll();
-    }
-
     /// <summary>Lists a session's modules from now on, as they load and unload; none while nothing is debugged.</summary>
     public void Show(DebugSession? shown)
     {

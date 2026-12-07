@@ -118,13 +118,6 @@ public sealed class StepLibraryView : DockPanel
     /// <summary>Chooses a definition's row, as a click does.</summary>
     public void Choose(LibraryStep step) => list.SelectedItem = Rows.FirstOrDefault(r => r is LibraryStep listed && StepLibrary.KeyOf(listed.Binding) == StepLibrary.KeyOf(step.Binding));
 
-    /// <summary>Gives the filter the keys, its text chosen: Find's keys while the window has them.</summary>
-    public void FocusFilter()
-    {
-        filter.Focus();
-        filter.SelectAll();
-    }
-
     /// <summary>Lists the definitions and hooks, or says <paramref name="none"/> in their place while there are none to list
     /// (the bindings not read yet, or no project binding any).</summary>
     public void Show(IReadOnlyList<LibraryStep> definitions, IReadOnlyList<StepHook> found, Words? none)

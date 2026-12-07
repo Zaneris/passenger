@@ -139,13 +139,6 @@ public sealed class ProblemsView : DockPanel
         }
     }
 
-    /// <summary>Gives the filter the keys, its text chosen: Find's keys while Problems has them.</summary>
-    public void FocusSearch()
-    {
-        search.Focus();
-        search.SelectAll();
-    }
-
     private void Choose()
     {
         if (list.SelectedItem is ProblemRow { Problem: { } problem })

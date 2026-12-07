@@ -546,13 +546,6 @@ public partial class ExplorerView : UserControl
     /// it shows them all.</summary>
     public string? MoreMatched => more.IsVisible ? more.Text : null;
 
-    /// <summary>Gives the filter the keys, its text chosen: Find's keys while the Explorer has them.</summary>
-    public void FocusFilter()
-    {
-        filter.Focus();
-        filter.SelectAll();
-    }
-
     /// <summary>The filter matched again among the folder's files as they now are (walked, or files came and went), while
     /// it has text.</summary>
     public void Refilter()

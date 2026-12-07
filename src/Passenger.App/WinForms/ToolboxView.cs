@@ -121,13 +121,6 @@ public sealed class ToolboxView : DockPanel
         set => filter.Text = value;
     }
 
-    /// <summary>Gives the filter the keys, its text chosen: Find's keys while the window has them.</summary>
-    public void FocusFilter()
-    {
-        filter.Focus();
-        filter.SelectAll();
-    }
-
     /// <summary>Chooses an item's row by its name, opening its group.</summary>
     public void Choose(string name)
     {

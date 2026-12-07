@@ -1417,6 +1417,11 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">出力は読み取り専用です</target>
         <note>A console's or a test's output, which only its program writes; a line typed at its end goes to a program reading its input.</note>
       </trans-unit>
+      <trans-unit id="FilterReplacesNothing">
+        <source>{window} has nothing to replace: Find filters its list</source>
+        <target state="translated" state-qualifier="leveraged-mt">{window} に置換できるものはありません: 検索は一覧をフィルターします</target>
+        <note>Why Replace is greyed in a tool window ({window}, its title, such as Problems) whose Find puts the keys in the filter over its list, where no text can be changed.</note>
+      </trans-unit>
       <trans-unit id="InputFromStarter">
         <source>{name}'s Debug console takes no input: the debugger attached to it, so it reads its standard input {from}</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} のデバッグ コンソールは入力を受け付けません: デバッガーがアタッチしたため、標準入力は{from}読み込まれます</target>
