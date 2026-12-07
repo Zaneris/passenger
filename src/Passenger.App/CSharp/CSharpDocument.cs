@@ -116,8 +116,8 @@ public sealed partial class CSharpDocument : IServerDocument, IDisposable
         }
         Lsp = session.Open(document.Path, document.Text);
         Colour(Lsp, session.Server);
-        // A file no tab shows (an agent's) is pulled as its tool asks, or once a tab shows it.
-        if (service.Unseen(document))
+        // A file no tab shows (an agent's) is pulled as its tool asks, or once a tab shows it, unless the analysis lists it.
+        if (service.PullsWhenShown(document))
         {
             Stale = true;
         }
