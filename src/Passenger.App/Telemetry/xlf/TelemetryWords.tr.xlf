@@ -4,252 +4,252 @@
     <body>
       <trans-unit id="TraceRow">
         <source>{title} · {took}{failed, select, true { · Error} other {}}</source>
-        <target state="new">{title} · {took}{failed, select, true { · Error} other {}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{title} · {took}{failed, select, true { · Hata} other {}}</target>
         <note>A row of the Aspire window's Traces list: the trace's title (its root span's name, as the program named it), how long it took (TookMilliseconds or TookUnknown) and, where a span of it failed, that it did.</note>
       </trans-unit>
       <trans-unit id="SpanRow">
         <source>{source} · {name} · {took} · {status}</source>
-        <target state="new">{source} · {name} · {took} · {status}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{source} · {name} · {took} · {status}</target>
         <note>A row of the Aspire window's span hierarchy: the service that made the span, its name as the program named it, how long it took (TookMilliseconds or TookUnknown) and its status as OpenTelemetry names it (Ok, Error, Unset), kept as the program sent it.</note>
       </trans-unit>
       <trans-unit id="TookMilliseconds">
         <source>{milliseconds, number} ms</source>
-        <target state="new">{milliseconds, number} ms</target>
+        <target state="translated" state-qualifier="leveraged-mt">{milliseconds, number} ms</target>
         <note>How long a trace or span took, in milliseconds, said in a row of the Aspire window's traces.</note>
       </trans-unit>
       <trans-unit id="TookUnknown">
         <source>Duration unavailable</source>
-        <target state="new">Duration unavailable</target>
+        <target state="translated" state-qualifier="leveraged-mt">Süre kullanılamıyor</target>
         <note>Said in a row of the Aspire window's traces in place of how long a trace or span took, where the dashboard sent none.</note>
       </trans-unit>
       <trans-unit id="StructuredLogs">
         <source>Structured logs</source>
-        <target state="new">Structured logs</target>
+        <target state="translated" state-qualifier="leveraged-mt">Yapılandırılmış günlükler</target>
         <note>The Telemetry tab's page and list of a run's structured logs.</note>
       </trans-unit>
       <trans-unit id="Traces">
         <source>Traces</source>
-        <target state="new">Traces</target>
+        <target state="translated" state-qualifier="leveraged-mt">İzlemeler</target>
         <note>The Telemetry tab's page and list of a run's traces.</note>
       </trans-unit>
       <trans-unit id="SpanHierarchy">
         <source>Trace span hierarchy</source>
-        <target state="new">Trace span hierarchy</target>
+        <target state="translated" state-qualifier="leveraged-mt">İzleme span hiyerarşisi</target>
         <note>The accessible name of the list of a trace's spans.</note>
       </trans-unit>
       <trans-unit id="ShowLogTrace">
         <source>Show the structured log's trace and span</source>
-        <target state="new">Show the structured log's trace and span</target>
+        <target state="translated" state-qualifier="leveraged-mt">Yapılandırılmış günlüğün izlemesini ve span’ini göster</target>
         <note>The logs page's button going to the chosen log's trace.</note>
       </trans-unit>
       <trans-unit id="LogHasNoTrace">
         <source>The log chosen names no trace</source>
-        <target state="new">The log chosen names no trace</target>
+        <target state="translated" state-qualifier="leveraged-mt">Seçilen günlük hiçbir izleme adlandırmıyor</target>
         <note>Why the logs page's Show the structured log's trace and span is greyed: the chosen log was written outside any trace.</note>
       </trans-unit>
       <trans-unit id="ShowSpanLogs">
         <source>Show a retained log of this trace and span</source>
-        <target state="new">Show a retained log of this trace and span</target>
+        <target state="translated" state-qualifier="leveraged-mt">Bu izlemenin ve span’in tutulan bir günlüğünü göster</target>
         <note>The traces page's button going to the chosen span's logs.</note>
       </trans-unit>
       <trans-unit id="LogsStreamHere">
         <source>Structured logs stream here while this page is shown.</source>
-        <target state="new">Structured logs stream here while this page is shown.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Bu sayfa gösterilirken yapılandırılmış günlükler buraya akar.</target>
         <note>The logs page's words before anything is read.</note>
       </trans-unit>
       <trans-unit id="TracesStreamHere">
         <source>Traces stream here while this page is shown.</source>
-        <target state="new">Traces stream here while this page is shown.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Bu sayfa gösterilirken izlemeler buraya akar.</target>
         <note>The traces page's words before anything is read.</note>
       </trans-unit>
       <trans-unit id="Connecting">
         <source>Connecting to dashboard telemetry…</source>
-        <target state="new">Connecting to dashboard telemetry…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Pano telemetrisine bağlanılıyor…</target>
         <note>A page's words while it connects to the dashboard.</note>
       </trans-unit>
       <trans-unit id="LiveTraces">
         <source>Live · {count, plural, one {# retained trace} other {# retained traces}}</source>
-        <target state="new">Live · {count, plural, one {# retained trace} other {# retained traces}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Canlı · {count, plural, one {# tutulan izleme} other {# tutulan izleme}}</target>
         <note>The traces page's words as they stream: how many the dashboard keeps.</note>
       </trans-unit>
       <trans-unit id="LiveLogs">
         <source>Live · {count, plural, one {# retained structured log} other {# retained structured logs}}</source>
-        <target state="new">Live · {count, plural, one {# retained structured log} other {# retained structured logs}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Canlı · {count, plural, one {# tutulan yapılandırılmış günlük} other {# tutulan yapılandırılmış günlük}}</target>
         <note>The logs page's words as they stream: how many the dashboard keeps.</note>
       </trans-unit>
       <trans-unit id="Ended">
         <source>Telemetry ended. Refresh to reconnect.</source>
-        <target state="new">Telemetry ended. Refresh to reconnect.</target>
+        <target state="translated" state-qualifier="leveraged-mt">Telemetri sona erdi. Yeniden bağlanmak için yenileyin.</target>
         <note>A page's words once the dashboard's stream ended.</note>
       </trans-unit>
       <trans-unit id="FailedReconnect">
         <source>{reason}. Refresh to reconnect.</source>
-        <target state="new">{reason}. Refresh to reconnect.</target>
+        <target state="translated" state-qualifier="leveraged-mt">{reason}. Yeniden bağlanmak için yenileyin.</target>
         <note>A page's words once its read failed; {reason} says what failed.</note>
       </trans-unit>
       <trans-unit id="NoDashboard">
         <source>{run}'s dashboard is not up: it has no logs or traces to read</source>
-        <target state="new">{run}'s dashboard is not up: it has no logs or traces to read</target>
+        <target state="translated" state-qualifier="leveraged-mt">{run} panosu çalışmıyor: okunacak günlüğü veya izlemesi yok</target>
         <note>Why a run's logs and traces cannot be read.</note>
       </trans-unit>
       <trans-unit id="Unread">
         <source>The dashboard's logs and traces could not be read: {reason}</source>
-        <target state="new">The dashboard's logs and traces could not be read: {reason}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Panonun günlükleri ve izlemeleri okunamadı: {reason}</target>
         <note>A failed read of a dashboard; {reason} is its own words, secrets masked.</note>
       </trans-unit>
       <trans-unit id="NoProgram">
         <source>{name} runs no .NET program on this machine to read metrics from</source>
-        <target state="new">{name} runs no .NET program on this machine to read metrics from</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, bu makinede ölçümleri okunacak hiçbir .NET programı çalıştırmıyor</target>
         <note>The Stats page's words for a run with no .NET program here.</note>
       </trans-unit>
       <trans-unit id="WaitingForMetrics">
         <source>Waiting for {name}'s first metrics…</source>
-        <target state="new">Waiting for {name}'s first metrics…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} ilk ölçümleri bekleniyor…</target>
         <note>The Stats page's words until the program's first readings come.</note>
       </trans-unit>
       <trans-unit id="Failed">
         <source>{name}: {why}</source>
-        <target state="new">{name}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: {why}</target>
         <note>The Stats page's words where reading the program's metrics failed.</note>
       </trans-unit>
       <trans-unit id="WaitingForPort">
         <source>Waiting for {name}'s runtime to open its diagnostic port…</source>
-        <target state="new">Waiting for {name}'s runtime to open its diagnostic port…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} çalışma zamanının tanılama portunu açması bekleniyor…</target>
         <note>The Stats page's words while the program's runtime starts.</note>
       </trans-unit>
       <trans-unit id="AskingAgain">
         <source>{name}: {why}; asking again…</source>
-        <target state="new">{name}: {why}; asking again…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: {why}; yeniden soruluyor…</target>
         <note>The Stats page's words where a read failed and is asked again.</note>
       </trans-unit>
       <trans-unit id="EndedBefore">
         <source>{name} ended before its first metrics</source>
-        <target state="new">{name} ended before its first metrics</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, ilk ölçümlerinden önce sona erdi</target>
         <note>The Stats page's words where the program ended before any reading.</note>
       </trans-unit>
       <trans-unit id="EndedAfter">
         <source>{name} ended: its metrics stop at its end</source>
-        <target state="new">{name} ended: its metrics stop at its end</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} sona erdi: ölçümleri sonunda durur</target>
         <note>The Stats page's words once the program ended.</note>
       </trans-unit>
       <trans-unit id="NoneThisSecond">
         <source>none this second</source>
-        <target state="new">none this second</target>
+        <target state="translated" state-qualifier="leveraged-mt">bu saniye yok</target>
         <note>A histogram's line for a second it measured nothing.</note>
       </trans-unit>
       <trans-unit id="SentEverySecond">
         <source>{name}: sent every second</source>
-        <target state="new">{name}: sent every second</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}: her saniye gönderilir</target>
         <note>The Stats page's words for metrics a source sends (a Godot game's monitors).</note>
       </trans-unit>
       <trans-unit id="ReadEverySecond">
         <source>{name}, process {process}{container, select, true { in its container} other {}}: read every second</source>
-        <target state="new">{name}, process {process}{container, select, true { in its container} other {}}: read every second</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, {process} işlemi{container, select, true { kapsayıcısında} other {}}: her saniye okunur</target>
         <note>The Stats page's words once the program's metrics are read; {process} is its id.</note>
       </trans-unit>
       <trans-unit id="NoLogWithTrace">
         <source>No log with a trace is selected</source>
-        <target state="new">No log with a trace is selected</target>
+        <target state="translated" state-qualifier="leveraged-mt">İzlemesi olan hiçbir günlük seçili değil</target>
         <note>Show Trace refused: the log chosen carries no trace.</note>
       </trans-unit>
       <trans-unit id="NoTraceSpan">
         <source>No trace span is selected</source>
-        <target state="new">No trace span is selected</target>
+        <target state="translated" state-qualifier="leveraged-mt">Hiçbir izleme span’i seçili değil</target>
         <note>Show Related Logs refused: no span of a trace is chosen.</note>
       </trans-unit>
       <trans-unit id="SendsElsewhere">
         <source>{name} sends its logs and traces where its own {variables} {count, plural, one {says} other {say}}, so Passenger's dashboard is not started for it</source>
-        <target state="new">{name} sends its logs and traces where its own {variables} {count, plural, one {says} other {say}}, so Passenger's dashboard is not started for it</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, günlüklerini ve izlemelerini kendi {variables} değişkenlerinin {count, plural, one {dediği} other {dediği}} yere gönderir, bu nedenle onun için Passenger’ın panosu başlatılmaz</target>
         <note>A run's note: the program's own OpenTelemetry variables send its telemetry elsewhere.</note>
       </trans-unit>
       <trans-unit id="Uncollected">
         <source>{name} runs without its logs and traces collected: {why}</source>
-        <target state="new">{name} runs without its logs and traces collected: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, günlükleri ve izlemeleri toplanmadan çalışıyor: {why}</target>
         <note>A run's note: Passenger's dashboard did not start, and why.</note>
       </trans-unit>
       <trans-unit id="GoToDashboard">
         <source>{name}'s logs and traces go to Aspire's dashboard ({dashboard}), which the Containers window's Telemetry tab and an agent's telemetry read</source>
-        <target state="new">{name}'s logs and traces go to Aspire's dashboard ({dashboard}), which the Containers window's Telemetry tab and an agent's telemetry read</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} günlükleri ve izlemeleri, Kapsayıcılar penceresinin Telemetri sekmesinin ve bir ajanın telemetrisinin okuduğu Aspire panosuna ({dashboard}) gider</target>
         <note>A run's note: its telemetry goes to Passenger's dashboard.</note>
       </trans-unit>
       <trans-unit id="SentGoToDashboard">
         <source>{name}'s {sent} go to Aspire's dashboard ({dashboard}), which the Containers window's Telemetry tab and an agent's telemetry read</source>
-        <target state="new">{name}'s {sent} go to Aspire's dashboard ({dashboard}), which the Containers window's Telemetry tab and an agent's telemetry read</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} {sent}, Kapsayıcılar penceresinin Telemetri sekmesinin ve bir ajanın telemetrisinin okuduğu Aspire panosuna ({dashboard}) gider</target>
         <note>A run's note: the kinds of telemetry named ({sent}) go to Passenger's dashboard.</note>
       </trans-unit>
       <trans-unit id="Signal">
         <source>{signal, select, logs {logs} traces {traces} other {metrics}}</source>
-        <target state="new">{signal, select, logs {logs} traces {traces} other {metrics}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{signal, select, logs {günlükleri} traces {izlemeleri} other {ölçümleri}}</target>
         <note>A kind of telemetry a program sends, in a list after SentGoToDashboard's {name}'s ({signal}: logs, traces, metrics).</note>
       </trans-unit>
       <trans-unit id="RestElsewhere">
         <source>The rest of what {name} sends goes where its own {variables} {count, plural, one {says} other {say}}, without the dashboard's key</source>
-        <target state="new">The rest of what {name} sends goes where its own {variables} {count, plural, one {says} other {say}}, without the dashboard's key</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} programının gönderdiklerinin kalanı, panonun anahtarı olmadan kendi {variables} değişkenlerinin {count, plural, one {dediği} other {dediği}} yere gider</target>
         <note>A run's note: the rest of its telemetry goes where its own variables say.</note>
       </trans-unit>
       <trans-unit id="KeepsOwn">
         <source>{name} keeps its own {variables}, as its environment sets</source>
-        <target state="new">{name} keeps its own {variables}, as its environment sets</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, ortamının ayarladığı gibi kendi {variables} değişkenlerini korur</target>
         <note>A run's note: the program keeps its own OpenTelemetry variables.</note>
       </trans-unit>
       <trans-unit id="DashboardComposeUnwritten">
         <source>its dashboard's compose file could not be written: {problem}</source>
-        <target state="new">its dashboard's compose file could not be written: {problem}</target>
+        <target state="translated" state-qualifier="leveraged-mt">panosunun compose dosyası yazılamadı: {problem}</target>
         <note>Why a run's logs and traces are not collected: the dashboard's compose file could not be written, {problem} the system's words; a clause after the run's name.</note>
       </trans-unit>
       <trans-unit id="DashboardDidNotComeUp">
         <source>its dashboard did not come up: {said}</source>
-        <target state="new">its dashboard did not come up: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">panosu ayağa kalkmadı: {said}</target>
         <note>Why a run's logs and traces are not collected: its dashboard's container did not start, {said} what the engine said; a clause after the run's name.</note>
       </trans-unit>
       <trans-unit id="DashboardPortsUnread">
         <source>its dashboard's ports could not be read ({said})</source>
-        <target state="new">its dashboard's ports could not be read ({said})</target>
+        <target state="translated" state-qualifier="leveraged-mt">panosunun portları okunamadı ({said})</target>
         <note>Why a run's logs and traces are not collected: docker compose port failed, {said} what it said; a clause after the run's name.</note>
       </trans-unit>
       <trans-unit id="KeptUntilStop">
         <source>{name}'s logs and traces stay in its Telemetry tab until Stop or its next run</source>
-        <target state="new">{name}'s logs and traces stay in its Telemetry tab until Stop or its next run</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} günlükleri ve izlemeleri Durdur’a veya bir sonraki çalıştırmasına kadar Telemetri sekmesinde kalır</target>
         <note>A run's console, or the status bar, as its program ends by itself: the dashboard its run collected logs and traces in is kept.</note>
       </trans-unit>
       <trans-unit id="CountedMedianUnder">
         <source>{rate}/s, median {median}, 95% under {upper}</source>
-        <target state="new">{rate}/s, median {median}, 95% under {upper}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{rate}/sn, ortanca {median}, %95’i {upper} altında</target>
         <note>A histogram's value in the Stats tab: {rate} how many it counted a second, {median} its median, {upper} what 95% of them were under, each in its unit.</note>
       </trans-unit>
       <trans-unit id="CountedMedian">
         <source>{rate}/s, median {median}</source>
-        <target state="new">{rate}/s, median {median}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{rate}/sn, ortanca {median}</target>
         <note>A histogram's value in the Stats tab: {rate} how many it counted a second, {median} its median, in its unit.</note>
       </trans-unit>
       <trans-unit id="MedianUnder">
         <source>median {median}, 95% under {upper}</source>
-        <target state="new">median {median}, 95% under {upper}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ortanca {median}, %95’i {upper} altında</target>
         <note>A histogram's value in the Stats tab: {median} its median, {upper} what 95% of them were under, each in its unit.</note>
       </trans-unit>
       <trans-unit id="Median">
         <source>median {median}</source>
-        <target state="new">median {median}</target>
+        <target state="translated" state-qualifier="leveraged-mt">ortanca {median}</target>
         <note>A histogram's value in the Stats tab: {median} its median, in its unit.</note>
       </trans-unit>
       <trans-unit id="PerSecond">
         <source>{amount}/s</source>
-        <target state="new">{amount}/s</target>
+        <target state="translated" state-qualifier="leveraged-mt">{amount}/sn</target>
         <note>A rate in the Stats tab: {amount} how many a second, in the instrument's unit; s the symbol for a second.</note>
       </trans-unit>
       <trans-unit id="InUnit">
         <source>{amount} {unit}</source>
-        <target state="new">{amount} {unit}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{amount} {unit}</target>
         <note>A metric's value in the Stats tab in its instrument's unit: {amount} the number, {unit} the unit as OpenTelemetry names it (a UCUM symbol such as ms, % or Cel), as written.</note>
       </trans-unit>
       <trans-unit id="MetricTip">
         <source>{meter}: {instrument}</source>
-        <target state="new">{meter}: {instrument}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{meter}: {instrument}</target>
         <note>A metric's tip in the Metrics pane: the meter that records it and its instrument, both as the program names them.</note>
       </trans-unit>
       <trans-unit id="MetricInUnitTip">
         <source>{meter}: {instrument} ({unit})</source>
-        <target state="new">{meter}: {instrument} ({unit})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{meter}: {instrument} ({unit})</target>
         <note>A metric's tip in the Metrics pane: the meter that records it, its instrument and its unit as OpenTelemetry names it (ms, By), all as written.</note>
       </trans-unit>
     </body>
