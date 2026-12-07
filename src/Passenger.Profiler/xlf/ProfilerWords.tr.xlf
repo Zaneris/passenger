@@ -4,587 +4,587 @@
     <body>
       <trans-unit id="ReadingMetrics">
         <source>reading its metrics</source>
-        <target state="new">reading its metrics</target>
+        <target state="translated" state-qualifier="leveraged-mt">ölçümlerini okumak</target>
         <note>What a live session is for, said inside what its start waits for: a program's metrics read ("Waiting for Api to finish starting: reading its metrics as it starts…").</note>
       </trans-unit>
       <trans-unit id="FollowingRequests">
         <source>following its requests</source>
-        <target state="new">following its requests</target>
+        <target state="translated" state-qualifier="leveraged-mt">isteklerini izlemek</target>
         <note>What a live session is for, said inside what its start waits for: a web app's requests followed.</note>
       </trans-unit>
       <trans-unit id="WaitingForStart">
         <source>Waiting for {name} to finish starting: {reading} as it starts can hang it on .NET 10 or earlier…</source>
-        <target state="new">Waiting for {name} to finish starting: {reading} as it starts can hang it on .NET 10 or earlier…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} programının başlamayı bitirmesi bekleniyor: başlarken {reading}, .NET 10 veya öncesinde onu kilitleyebilir…</target>
         <note>What a live session's start says while it waits for a program to finish starting; {reading} what the session is for.</note>
       </trans-unit>
       <trans-unit id="WaitedForStart">
         <source>Waited {waited} for {name} to finish starting: {reading} as it starts can hang it on .NET 10 or earlier</source>
-        <target state="new">Waited {waited} for {name} to finish starting: {reading} as it starts can hang it on .NET 10 or earlier</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} programının başlamayı bitirmesi {waited} beklendi: başlarken {reading}, .NET 10 veya öncesinde onu kilitleyebilir</target>
         <note>What an answer says of a live session's start that waited for a program to finish starting; {waited} how long.</note>
       </trans-unit>
       <trans-unit id="AskingAgain">
         <source>Asking {name}'s runtime again: it took no session for {reading} in {unanswered}, then answered another request at once…</source>
-        <target state="new">Asking {name}'s runtime again: it took no session for {reading} in {unanswered}, then answered another request at once…</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} çalışma zamanına yeniden soruluyor: {unanswered} içinde {reading} için hiçbir oturum almadı, sonra başka bir isteğe hemen yanıt verdi…</target>
         <note>What a live session's start says while it asks a program's runtime again; {unanswered} how long it went unanswered.</note>
       </trans-unit>
       <trans-unit id="AskedAgain">
         <source>Asked {name}'s runtime again: it took no session for {reading} in {unanswered}, then answered another request at once</source>
-        <target state="new">Asked {name}'s runtime again: it took no session for {reading} in {unanswered}, then answered another request at once</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} çalışma zamanına yeniden soruldu: {unanswered} içinde {reading} için hiçbir oturum almadı, sonra başka bir isteğe hemen yanıt verdi</target>
         <note>What an answer says of a live session's start that asked a program's runtime again.</note>
       </trans-unit>
       <trans-unit id="DumpTraceScoped">
         <source>this system lets a program be read only by those that started it (ptrace_scope)</source>
-        <target state="new">this system lets a program be read only by those that started it (ptrace_scope)</target>
+        <target state="translated" state-qualifier="leveraged-mt">bu sistem bir programın yalnızca onu başlatanlar tarafından okunmasına izin veriyor (ptrace_scope)</target>
         <note>Why Passenger cannot write a program's memory dump itself, as a clause after 'as' (ptrace_scope is Linux's setting's name).</note>
       </trans-unit>
       <trans-unit id="DumpRuntimeUnfound">
         <source>the program's runtime was not found among what it has loaded</source>
-        <target state="new">the program's runtime was not found among what it has loaded</target>
+        <target state="translated" state-qualifier="leveraged-mt">programın çalışma zamanı yüklediklerinin arasında bulunamadı</target>
         <note>Why Passenger cannot write a program's memory dump itself, as a clause after 'as'.</note>
       </trans-unit>
       <trans-unit id="DumpNoCreatedump">
         <source>its runtime has no createdump beside it, in {folder}</source>
-        <target state="new">its runtime has no createdump beside it, in {folder}</target>
+        <target state="translated" state-qualifier="leveraged-mt">çalışma zamanının yanında, {folder} içinde createdump yok</target>
         <note>Why Passenger cannot write a program's memory dump itself, as a clause after 'as': the runtime's folder (createdump is .NET's dump writer's name).</note>
       </trans-unit>
       <trans-unit id="OnlyRuntimeDumps">
         <source>Only the program's runtime can write its memory snapshot, as {why}, and it writes createdump's progress into the program's output, which a program speaking over its output (a language or MCP server) takes for its own</source>
-        <target state="new">Only the program's runtime can write its memory snapshot, as {why}, and it writes createdump's progress into the program's output, which a program speaking over its output (a language or MCP server) takes for its own</target>
+        <target state="translated" state-qualifier="leveraged-mt">Programın bellek anlık görüntüsünü yalnızca çalışma zamanı yazabilir, çünkü {why}; ve createdump’ın ilerlemesini programın çıktısına yazar, çıktısı üzerinden konuşan bir program (bir dil veya MCP sunucusu) bunu kendi çıktısı sanar</target>
         <note>Said before a memory snapshot only the program's runtime can write, into the program's own output: why, as a clause.</note>
       </trans-unit>
       <trans-unit id="HeapDumpLacks">
         <source>Read from the runtime's own GC heap dump, which tells each object's type, size and references but names no field or element holding one, shows no field's value or string's text, and names a static field's root without the type declaring it and a local variable's without its method</source>
-        <target state="new">Read from the runtime's own GC heap dump, which tells each object's type, size and references but names no field or element holding one, shows no field's value or string's text, and names a static field's root without the type declaring it and a local variable's without its method</target>
+        <target state="translated" state-qualifier="leveraged-mt">Çalışma zamanının kendi GC yığın dökümünden okundu; bu döküm her nesnenin türünü, boyutunu ve başvurularını söyler, ancak onu tutan alanı veya öğeyi adlandırmaz, hiçbir alanın değerini veya dizenin metnini göstermez, statik bir alanın kökünü onu bildiren tür olmadan, yerel bir değişkeninkini de yöntemi olmadan adlandırır</target>
         <note>Under a memory snapshot read from the runtime's own GC heap dump: what it lacks beside one read from a full dump.</note>
       </trans-unit>
       <trans-unit id="HeapDumpLacksBecause">
         <source>{lacks}: {why}</source>
-        <target state="new">{lacks}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{lacks}: {why}</target>
         <note>Under a memory snapshot read from the runtime's own GC heap dump: what it lacks, then why it was read so.</note>
       </trans-unit>
       <trans-unit id="GameFramesUnread">
         <source>The game's frames kept in {file} could not be read: {why}</source>
-        <target state="new">The game's frames kept in {file} could not be read: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} içinde tutulan oyunun kareleri okunamadı: {why}</target>
         <note>The Godot Frames page where the frames kept beside a run's trace cannot be read: the file's name and the system's reason, as it says it.</note>
       </trans-unit>
       <trans-unit id="AllThreads">
         <source>All threads</source>
-        <target state="new">All threads</target>
+        <target state="translated" state-qualifier="leveraged-mt">Tüm iş parçacıkları</target>
         <note>The root of a profiled run's flame graph, whose width is every sample of every thread.</note>
       </trans-unit>
       <trans-unit id="SnapshotNumbered">
         <source>Snapshot {number}</source>
-        <target state="new">Snapshot {number}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Anlık görüntü {number}</target>
         <note>A memory snapshot by its number in the run (Snapshot 2), in the Memory page's list, trail and sentences.</note>
       </trans-unit>
       <trans-unit id="ComparisonOf">
         <source>Comparison of {older} to {newer}</source>
-        <target state="new">Comparison of {older} to {newer}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{older} ile {newer} karşılaştırması</target>
         <note>Two memory snapshots compared, in the Memory page's trail: the older's name, then the newer's (Snapshot 1, Snapshot 2).</note>
       </trans-unit>
       <trans-unit id="NewObjectsOf">
         <source>New objects of the type {type}</source>
-        <target state="new">New objects of the type {type}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{type} türünün yeni nesneleri</target>
         <note>An object set of a memory snapshot comparison, in the Memory page's trail: the newer snapshot's objects of a type that the older did not have; {type} the type's name as code names it.</note>
       </trans-unit>
       <trans-unit id="DeadObjectsOf">
         <source>Dead objects of the type {type}</source>
-        <target state="new">Dead objects of the type {type}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{type} türünün ölü nesneleri</target>
         <note>An object set of a memory snapshot comparison, in the Memory page's trail: the older snapshot's objects of a type that the newer no longer has; {type} the type's name as code names it.</note>
       </trans-unit>
       <trans-unit id="SurvivedObjectsOf">
         <source>Survived objects of the type {type}</source>
-        <target state="new">Survived objects of the type {type}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{type} türünün hayatta kalan nesneleri</target>
         <note>An object set of a memory snapshot comparison, in the Memory page's trail: the newer snapshot's objects of a type that the older had too; {type} the type's name as code names it.</note>
       </trans-unit>
       <trans-unit id="ObjectAt">
         <source>{type} at {address}</source>
-        <target state="new">{type} at {address}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{address} adresinde {type}</target>
         <note>One object of a memory snapshot, in the Memory page's trail: its type's name as code names it, and its address (0x7f3a12c0).</note>
       </trans-unit>
       <trans-unit id="PhasesOfDump">
         <source>dump {dump}, reading {reading}, retention {retention}</source>
-        <target state="new">dump {dump}, reading {reading}, retention {retention}</target>
+        <target state="translated" state-qualifier="leveraged-mt">döküm {dump}, okuma {reading}, tutma {retention}</target>
         <note>What a memory snapshot's time went on, in brackets after its summary: writing the program's dump, reading it, and working out what each object keeps alive, each a while (1.2 s).</note>
       </trans-unit>
       <trans-unit id="PhasesOfHeapDump">
         <source>heap dump {dump}, retention {retention}</source>
-        <target state="new">heap dump {dump}, retention {retention}</target>
+        <target state="translated" state-qualifier="leveraged-mt">yığın dökümü {dump}, tutma {retention}</target>
         <note>What a memory snapshot's time went on, in brackets after its summary: the runtime's own heap dump, and working out what each object keeps alive, each a while (1.2 s).</note>
       </trans-unit>
       <trans-unit id="PhasesSentOut">
         <source>{phases}, sent out of the container {sent}</source>
-        <target state="new">{phases}, sent out of the container {sent}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{phases}; kapsayıcıdan dışarı gönderme {sent}</target>
         <note>What a memory snapshot of a program in a container took, in brackets after its summary: its phases, then the while it took to come out of the container (1.2 s).</note>
       </trans-unit>
       <trans-unit id="StageFollowing">
         <source>starting to follow the program's collections</source>
-        <target state="new">starting to follow the program's collections</target>
+        <target state="translated" state-qualifier="leveraged-mt">programın toplamalarını izlemeye başlarken</target>
         <note>A stage of a memory snapshot, a clause after 'while' ("…took no memory snapshot in 5 minutes, and were ended while dumping the program's heap").</note>
       </trans-unit>
       <trans-unit id="StageSampling">
         <source>starting to sample the program as its heap is dumped</source>
-        <target state="new">starting to sample the program as its heap is dumped</target>
+        <target state="translated" state-qualifier="leveraged-mt">yığını dökülürken programı örneklemeye başlarken</target>
         <note>A stage of a memory snapshot, a clause after 'while' ("…took no memory snapshot in 5 minutes, and were ended while dumping the program's heap").</note>
       </trans-unit>
       <trans-unit id="StageDumping">
         <source>dumping the program's heap</source>
-        <target state="new">dumping the program's heap</target>
+        <target state="translated" state-qualifier="leveraged-mt">programın yığınını dökerken</target>
         <note>A stage of a memory snapshot, a clause after 'while' ("…took no memory snapshot in 5 minutes, and were ended while dumping the program's heap").</note>
       </trans-unit>
       <trans-unit id="StageCollecting">
         <source>having the program's runtime collect in full</source>
-        <target state="new">having the program's runtime collect in full</target>
+        <target state="translated" state-qualifier="leveraged-mt">programın çalışma zamanına tam toplama yaptırırken</target>
         <note>A stage of a memory snapshot, a clause after 'while' ("…took no memory snapshot in 5 minutes, and were ended while dumping the program's heap").</note>
       </trans-unit>
       <trans-unit id="StageReading">
         <source>reading the dump of the program's heap</source>
-        <target state="new">reading the dump of the program's heap</target>
+        <target state="translated" state-qualifier="leveraged-mt">programın yığınının dökümünü okurken</target>
         <note>A stage of a memory snapshot, a clause after 'while' ("…took no memory snapshot in 5 minutes, and were ended while dumping the program's heap").</note>
       </trans-unit>
       <trans-unit id="StageWalking">
         <source>having the program's runtime walk its heap</source>
-        <target state="new">having the program's runtime walk its heap</target>
+        <target state="translated" state-qualifier="leveraged-mt">programın çalışma zamanına yığınında gezdirirken</target>
         <note>A stage of a memory snapshot, a clause after 'while' ("…took no memory snapshot in 5 minutes, and were ended while dumping the program's heap").</note>
       </trans-unit>
       <trans-unit id="NoDumpWritten">
         <source>{writer, select, windows {Windows} createdump {createdump} other {The program's runtime}} wrote no dump in {limit}</source>
-        <target state="new">{writer, select, windows {Windows} createdump {createdump} other {The program's runtime}} wrote no dump in {limit}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{writer, select, windows {Windows} createdump {createdump} other {Programın çalışma zamanı}} {limit} içinde hiçbir döküm yazmadı</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the dump's writer (Windows, .NET's createdump, or the program's own runtime) wrote nothing in {limit}, a while.</note>
       </trans-unit>
       <trans-unit id="TimedOutWhile">
         <source>{failure} while {stage} ({why})</source>
-        <target state="new">{failure} while {stage} ({why})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{failure}; {stage} ({why})</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: what ran out of time, the stage it was in, and in brackets what the program's diagnostic port shows.</note>
       </trans-unit>
       <trans-unit id="LostEvents">
         <source>The profiler lost some of the program's events</source>
-        <target state="new">The profiler lost some of the program's events</target>
+        <target state="translated" state-qualifier="leveraged-mt">Profil oluşturucu programın olaylarının bazılarını kaybetti</target>
         <note>Why a memory snapshot comparison is inexact: the run stopped following its objects, a sentence.</note>
       </trans-unit>
       <trans-unit id="LostCollectionUnderWay">
         <source>A collection was under way when the profiler began to follow the objects</source>
-        <target state="new">A collection was under way when the profiler began to follow the objects</target>
+        <target state="translated" state-qualifier="leveraged-mt">Profil oluşturucu nesneleri izlemeye başladığında bir toplama sürüyordu</target>
         <note>Why a memory snapshot comparison is inexact: the run stopped following its objects, a sentence.</note>
       </trans-unit>
       <trans-unit id="LostCollectionBefore">
         <source>A collection began before the profiler began to follow the objects</source>
-        <target state="new">A collection began before the profiler began to follow the objects</target>
+        <target state="translated" state-qualifier="leveraged-mt">Profil oluşturucu nesneleri izlemeye başlamadan önce bir toplama başladı</target>
         <note>Why a memory snapshot comparison is inexact: the run stopped following its objects, a sentence.</note>
       </trans-unit>
       <trans-unit id="LostGenerations">
         <source>The runtime did not say which generations a collection condemned</source>
-        <target state="new">The runtime did not say which generations a collection condemned</target>
+        <target state="translated" state-qualifier="leveraged-mt">Çalışma zamanı bir toplamanın hangi nesilleri mahkûm ettiğini söylemedi</target>
         <note>Why a memory snapshot comparison is inexact: the run stopped following its objects, a sentence.</note>
       </trans-unit>
       <trans-unit id="WireEndedInFrame">
         <source>The container tools' answer ended inside a frame</source>
-        <target state="new">The container tools' answer ended inside a frame</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kapsayıcı araçlarının yanıtı bir çerçevenin içinde bitti</target>
         <note>Why a memory snapshot from Passenger's tools in a container could not be read, a sentence.</note>
       </trans-unit>
       <trans-unit id="WireVersion">
         <source>The container tools answer in version {sent} of the heap's wire, and the IDE reads version {read}</source>
-        <target state="new">The container tools answer in version {sent} of the heap's wire, and the IDE reads version {read}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kapsayıcı araçları yığının iletim biçiminin {sent} sürümünde yanıt veriyor, IDE ise {read} sürümünü okuyor</target>
         <note>Why a memory snapshot from Passenger's tools in a container could not be read, a sentence; {sent} and {read} are numbers.</note>
       </trans-unit>
       <trans-unit id="WireNotSnapshot">
         <source>The container tools' answer is not a heap snapshot</source>
-        <target state="new">The container tools' answer is not a heap snapshot</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kapsayıcı araçlarının yanıtı bir yığın anlık görüntüsü değil</target>
         <note>Why a memory snapshot from Passenger's tools in a container could not be read, a sentence.</note>
       </trans-unit>
       <trans-unit id="WireTooLong">
         <source>The container tools' answer is {length} long, more than the {largest} the IDE reads of one</source>
-        <target state="new">The container tools' answer is {length} long, more than the {largest} the IDE reads of one</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kapsayıcı araçlarının yanıtı {length} uzunluğunda; bu, IDE’nin tek bir yanıttan okuduğu {largest} değerinden fazla</target>
         <note>Why a memory snapshot from Passenger's tools in a container could not be read, a sentence; {length} and {largest} are sizes (1.5 GB).</note>
       </trans-unit>
       <trans-unit id="WireInflatesPast">
         <source>The container tools' heap snapshot inflates to more than the {largest} the IDE reads of one</source>
-        <target state="new">The container tools' heap snapshot inflates to more than the {largest} the IDE reads of one</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kapsayıcı araçlarının yığın anlık görüntüsü açıldığında IDE’nin tek bir yanıttan okuduğu {largest} değerinden fazlasına çıkıyor</target>
         <note>Why a memory snapshot from Passenger's tools in a container could not be read, a sentence; {largest} a size (1.5 GB).</note>
       </trans-unit>
       <trans-unit id="WireGraphBroken">
         <source>The container tools' heap graph does not hold together</source>
-        <target state="new">The container tools' heap graph does not hold together</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kapsayıcı araçlarının yığın grafiği tutarlı değil</target>
         <note>Why a memory snapshot from Passenger's tools in a container could not be read, a sentence.</note>
       </trans-unit>
       <trans-unit id="FailedBecause">
         <source>{what}: {why}</source>
-        <target state="new">{what}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what}: {why}</target>
         <note>Why a live session (metrics, requests) could not start: what failed (Its metrics could not be read), then why.</note>
       </trans-unit>
       <trans-unit id="NoSessionIn">
         <source>{what}: its runtime took no session in {limit}{asked, select, twice {, asked twice} other {}} ({why})</source>
-        <target state="new">{what}: its runtime took no session in {limit}{asked, select, twice {, asked twice} other {}} ({why})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{what}: çalışma zamanı {limit} içinde hiçbir oturum almadı{asked, select, twice {, iki kez soruldu} other {}} ({why})</target>
         <note>Why a live session (metrics, requests) could not start: what failed, the while waited, whether it was asked twice, and in brackets what the program's diagnostic port shows.</note>
       </trans-unit>
       <trans-unit id="RuntimeTookNoSession">
         <source>The program's runtime took no session in {limit}</source>
-        <target state="new">The program's runtime took no session in {limit}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Programın çalışma zamanı {limit} içinde hiçbir oturum almadı</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's runtime did not start the profiler's session in {limit}, a while.</note>
       </trans-unit>
       <trans-unit id="MetricsUnread">
         <source>Its metrics could not be read</source>
-        <target state="new">Its metrics could not be read</target>
+        <target state="translated" state-qualifier="leveraged-mt">Ölçümleri okunamadı</target>
         <note>What failed as a program's live metrics were asked for, before a colon and why.</note>
       </trans-unit>
       <trans-unit id="RequestsUnfollowed">
         <source>Its requests could not be followed</source>
-        <target state="new">Its requests could not be followed</target>
+        <target state="translated" state-qualifier="leveraged-mt">İstekleri izlenemedi</target>
         <note>What failed as a web app's requests were asked for, before a colon and why.</note>
       </trans-unit>
       <trans-unit id="ToolsNotStarted">
         <source>Could not start Passenger's tools in {where} for {doing}: {why}</source>
-        <target state="new">Could not start Passenger's tools in {where} for {doing}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger’ın araçları {doing} için {where} içinde başlatılamadı: {why}</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: Passenger's tools inside a container ({where}, the container's name) did not start for {doing} (recording Api, reading its metrics), then why.</note>
       </trans-unit>
       <trans-unit id="ToolsEndedBefore">
         <source>Passenger's tools in {where} ended before {doing}</source>
-        <target state="new">Passenger's tools in {where} ended before {doing}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{where} içindeki Passenger araçları {doing} öncesinde sona erdi</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: Passenger's tools inside a container ({where}) ended before {doing} began (recording Api, taking a memory snapshot).</note>
       </trans-unit>
       <trans-unit id="ToolsDidNotBegin">
         <source>Passenger's tools in {where} did not begin {doing} in {limit}</source>
-        <target state="new">Passenger's tools in {where} did not begin {doing} in {limit}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{where} içindeki Passenger araçları {limit} içinde {doing} işine başlamadı</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: Passenger's tools inside a container ({where}) did not begin {doing} (recording Api) in {limit}, a while.</note>
       </trans-unit>
       <trans-unit id="RecordingOf">
         <source>recording {name}</source>
-        <target state="new">recording {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} kaydı</target>
         <note>What Passenger's tools in a container start for, a clause after 'for' or 'before': recording the program {name}.</note>
       </trans-unit>
       <trans-unit id="TakingSnapshot">
         <source>taking a memory snapshot</source>
-        <target state="new">taking a memory snapshot</target>
+        <target state="translated" state-qualifier="leveraged-mt">bellek anlık görüntüsü alma</target>
         <note>What Passenger's tools in a container start for, a clause after 'for' or 'before'.</note>
       </trans-unit>
       <trans-unit id="ToolsSnapshotUnread">
         <source>The snapshot Passenger's tools in {where} sent could not be read: {why}</source>
-        <target state="new">The snapshot Passenger's tools in {where} sent could not be read: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{where} içindeki Passenger araçlarının gönderdiği anlık görüntü okunamadı: {why}</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the container's name, then why.</note>
       </trans-unit>
       <trans-unit id="ToolsTookNoSnapshot">
         <source>Passenger's tools in {where} took no memory snapshot in {limit}, and were ended</source>
-        <target state="new">Passenger's tools in {where} took no memory snapshot in {limit}, and were ended</target>
+        <target state="translated" state-qualifier="leveraged-mt">{where} içindeki Passenger araçları {limit} içinde bellek anlık görüntüsü almadı ve sonlandırıldı</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the container's name and a while.</note>
       </trans-unit>
       <trans-unit id="ToolsTookNoSnapshotWhile">
         <source>Passenger's tools in {where} took no memory snapshot in {limit}, and were ended while {stage}</source>
-        <target state="new">Passenger's tools in {where} took no memory snapshot in {limit}, and were ended while {stage}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{where} içindeki Passenger araçları {limit} içinde bellek anlık görüntüsü almadı ve {stage} sonlandırıldı</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the container's name, a while, and the stage it was in (dumping the program's heap).</note>
       </trans-unit>
       <trans-unit id="SnapshotStoppedInContainer">
         <source>The memory snapshot of the program in {where} was stopped, and Passenger's tools there ended</source>
-        <target state="new">The memory snapshot of the program in {where} was stopped, and Passenger's tools there ended</target>
+        <target state="translated" state-qualifier="leveraged-mt">{where} içindeki programın bellek anlık görüntüsü durduruldu ve oradaki Passenger araçları sona erdi</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the container's name.</note>
       </trans-unit>
       <trans-unit id="SnapshotStoppedInContainerWhile">
         <source>The memory snapshot of the program in {where} was stopped while {stage}, and Passenger's tools there ended</source>
-        <target state="new">The memory snapshot of the program in {where} was stopped while {stage}, and Passenger's tools there ended</target>
+        <target state="translated" state-qualifier="leveraged-mt">{where} içindeki programın bellek anlık görüntüsü {stage} durduruldu ve oradaki Passenger araçları sona erdi</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the container's name and the stage it was in (dumping the program's heap).</note>
       </trans-unit>
       <trans-unit id="ToolsTookNone">
         <source>Passenger's tools in {where} took no snapshot</source>
-        <target state="new">Passenger's tools in {where} took no snapshot</target>
+        <target state="translated" state-qualifier="leveraged-mt">{where} içindeki Passenger araçları hiçbir anlık görüntü almadı</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the container's name.</note>
       </trans-unit>
       <trans-unit id="PortProcessEnded">
         <source>process {process} has ended</source>
-        <target state="new">process {process} has ended</target>
+        <target state="translated" state-qualifier="leveraged-mt">{process} işlemi sona erdi</target>
         <note>What a program's diagnostic port shows once a request of it went unanswered, a clause in brackets after why the profiler gave up; {process} its process id.</note>
       </trans-unit>
       <trans-unit id="PortMissing">
         <source>process {process} runs, but its diagnostic port, the pipe dotnet-diagnostic-{process}, is not there</source>
-        <target state="new">process {process} runs, but its diagnostic port, the pipe dotnet-diagnostic-{process}, is not there</target>
+        <target state="translated" state-qualifier="leveraged-mt">{process} işlemi çalışıyor, ancak tanılama portu olan dotnet-diagnostic-{process} kanalı orada değil</target>
         <note>What a program's diagnostic port shows once a request of it went unanswered, a clause in brackets after why the profiler gave up; {process} its process id (dotnet-diagnostic-{process} is the pipe's name, on Windows).</note>
       </trans-unit>
       <trans-unit id="PortAnsweredOther">
         <source>process {process} runs, and {system, select, windows {its diagnostic port, the pipe dotnet-diagnostic-{process},} other {its diagnostic port}} answered another request at once</source>
-        <target state="new">process {process} runs, and {system, select, windows {its diagnostic port, the pipe dotnet-diagnostic-{process},} other {its diagnostic port}} answered another request at once</target>
+        <target state="translated" state-qualifier="leveraged-mt">{process} işlemi çalışıyor ve {system, select, windows {tanılama portu, dotnet-diagnostic-{process} kanalı,} other {tanılama portu}} başka bir isteğe hemen yanıt verdi</target>
         <note>What a program's diagnostic port shows once a request of it went unanswered, a clause in brackets after why the profiler gave up; {process} its process id; on Windows its pipe's name follows.</note>
       </trans-unit>
       <trans-unit id="PortAnsweredNone">
         <source>process {process} runs, and {system, select, windows {its diagnostic port, the pipe dotnet-diagnostic-{process},} other {its diagnostic port}} is there but answered no other request either in {limit}</source>
-        <target state="new">process {process} runs, and {system, select, windows {its diagnostic port, the pipe dotnet-diagnostic-{process},} other {its diagnostic port}} is there but answered no other request either in {limit}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{process} işlemi çalışıyor ve {system, select, windows {tanılama portu, dotnet-diagnostic-{process} kanalı,} other {tanılama portu}} orada, ancak {limit} içinde başka bir isteğe de yanıt vermedi</target>
         <note>What a program's diagnostic port shows once a request of it went unanswered, a clause in brackets after why the profiler gave up; {process} its process id; on Windows its pipe's name follows; {limit} a while.</note>
       </trans-unit>
       <trans-unit id="PortFailedOther">
         <source>process {process} runs, and {system, select, windows {its diagnostic port, the pipe dotnet-diagnostic-{process},} other {its diagnostic port}} failed another request: {failed}</source>
-        <target state="new">process {process} runs, and {system, select, windows {its diagnostic port, the pipe dotnet-diagnostic-{process},} other {its diagnostic port}} failed another request: {failed}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{process} işlemi çalışıyor ve {system, select, windows {tanılama portu, dotnet-diagnostic-{process} kanalı,} other {tanılama portu}} başka bir istekte başarısız oldu: {failed}</target>
         <note>What a program's diagnostic port shows once a request of it went unanswered, a clause in brackets after why the profiler gave up; {process} its process id; on Windows its pipe's name follows; {failed} why that request failed.</note>
       </trans-unit>
       <trans-unit id="NoDumpOfProgram">
         <source>{writer, select, windows {Windows} other {createdump}} wrote no dump of the program: {why}</source>
-        <target state="new">{writer, select, windows {Windows} other {createdump}} wrote no dump of the program: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{writer, select, windows {Windows} other {createdump}} programın dökümünü yazmadı: {why}</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the dump's writer (Windows, or .NET's createdump), then why.</note>
       </trans-unit>
       <trans-unit id="DumpsNeedCreatedump">
         <source>Only Windows' dumps are written without createdump</source>
-        <target state="new">Only Windows' dumps are written without createdump</target>
+        <target state="translated" state-qualifier="leveraged-mt">Yalnızca Windows’un dökümleri createdump olmadan yazılır</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar (createdump is .NET's dump writer's name).</note>
       </trans-unit>
       <trans-unit id="NotGameFrames">
         <source>{file} is not a game's frames Passenger wrote</source>
-        <target state="new">{file} is not a game's frames Passenger wrote</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file}, Passenger’ın yazdığı bir oyunun kareleri değil</target>
         <note>Why a Godot game's frames kept beside a run's trace cannot be read: the file's name.</note>
       </trans-unit>
       <trans-unit id="HeapDumpUnended">
         <source>The runtime's heap dump did not end once its session stopped</source>
-        <target state="new">The runtime's heap dump did not end once its session stopped</target>
+        <target state="translated" state-qualifier="leveraged-mt">Çalışma zamanının yığın dökümü oturumu durduğunda bitmedi</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar.</note>
       </trans-unit>
       <trans-unit id="NoHeapDumpWithin">
         <source>The program's runtime gave no heap dump within {limit}</source>
-        <target state="new">The program's runtime gave no heap dump within {limit}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Programın çalışma zamanı {limit} içinde yığın dökümü vermedi</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: {limit} a while.</note>
       </trans-unit>
       <trans-unit id="HeapDumpLostEvents">
         <source>The runtime's heap dump lost {count} of its events, more than its buffer held: try again with the program quieter</source>
-        <target state="new">The runtime's heap dump lost {count} of its events, more than its buffer held: try again with the program quieter</target>
+        <target state="translated" state-qualifier="leveraged-mt">Çalışma zamanının yığın dökümü, arabelleğinin tutabileceğinden fazla olan {count} olayını kaybetti: program daha sakinken yeniden deneyin</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: {count} a number.</note>
       </trans-unit>
       <trans-unit id="HeapDumpLostObjects">
         <source>The runtime's heap dump lost some of its objects or references, so it cannot be read</source>
-        <target state="new">The runtime's heap dump lost some of its objects or references, so it cannot be read</target>
+        <target state="translated" state-qualifier="leveraged-mt">Çalışma zamanının yığın dökümü nesnelerinin veya başvurularının bazılarını kaybetti, bu nedenle okunamıyor</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar.</note>
       </trans-unit>
       <trans-unit id="HeapDumpFewerReferences">
         <source>The runtime's heap dump told fewer references than its objects hold, so it cannot be read</source>
-        <target state="new">The runtime's heap dump told fewer references than its objects hold, so it cannot be read</target>
+        <target state="translated" state-qualifier="leveraged-mt">Çalışma zamanının yığın dökümü, nesnelerinin tuttuğundan daha az başvuru söyledi, bu nedenle okunamıyor</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar.</note>
       </trans-unit>
       <trans-unit id="DumpWithoutRuntime">
         <source>The dump has no .NET runtime in it</source>
-        <target state="new">The dump has no .NET runtime in it</target>
+        <target state="translated" state-qualifier="leveraged-mt">Dökümde .NET çalışma zamanı yok</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar.</note>
       </trans-unit>
       <trans-unit id="RuntimeTooNew">
         <source>the program runs on .NET {version}, newer than the memory profiler can read</source>
-        <target state="new">the program runs on .NET {version}, newer than the memory profiler can read</target>
+        <target state="translated" state-qualifier="leveraged-mt">program, bellek profil oluşturucusunun okuyabileceğinden daha yeni olan .NET {version} üzerinde çalışıyor</target>
         <note>Why a program's memory dump cannot be read, a clause after 'as': {version} the .NET version (11.0).</note>
       </trans-unit>
       <trans-unit id="NoDacBeside">
         <source>the program's .NET {version} has no DAC beside it to read its heap with</source>
-        <target state="new">the program's .NET {version} has no DAC beside it to read its heap with</target>
+        <target state="translated" state-qualifier="leveraged-mt">programın .NET {version} sürümünün yanında yığınını okuyacak DAC yok</target>
         <note>Why a program's memory dump cannot be read, a clause after 'as': {version} the .NET version (11.0); the DAC is .NET's data access library.</note>
       </trans-unit>
       <trans-unit id="SnapshotNeedsRunning">
         <source>The program has ended; a memory snapshot needs it running</source>
-        <target state="new">The program has ended; a memory snapshot needs it running</target>
+        <target state="translated" state-qualifier="leveraged-mt">Program sona erdi; bellek anlık görüntüsü onun çalışmasını gerektirir</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar.</note>
       </trans-unit>
       <trans-unit id="CouldNotListen">
         <source>The profiler could not listen for {name}: {why}</source>
-        <target state="new">The profiler could not listen for {name}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Profil oluşturucu {name} için dinleyemedi: {why}</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's name, then why.</note>
       </trans-unit>
       <trans-unit id="NeverReachedEnded">
         <source>{name} never reached the profiler: it ended first, with {exit}. Is it a .NET program?</source>
-        <target state="new">{name} never reached the profiler: it ended first, with {exit}. Is it a .NET program?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} profil oluşturucuya hiç ulaşmadı: önce sona erdi ({exit}). Bir .NET programı mı?</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's name and how it exited (exit code 1).</note>
       </trans-unit>
       <trans-unit id="NeverReachedEndedSaying">
         <source>{name} never reached the profiler: it ended first, with {exit}: {said}</source>
-        <target state="new">{name} never reached the profiler: it ended first, with {exit}: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} profil oluşturucuya hiç ulaşmadı: önce sona erdi ({exit}): {said}</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's name, how it exited (exit code 1), then the last thing it wrote, as written.</note>
       </trans-unit>
       <trans-unit id="NeverReachedIn">
         <source>{name} never reached the profiler in {limit}: is it a .NET program?</source>
-        <target state="new">{name} never reached the profiler in {limit}: is it a .NET program?</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, {limit} içinde profil oluşturucuya hiç ulaşmadı: bir .NET programı mı?</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's name and a while.</note>
       </trans-unit>
       <trans-unit id="EndedAsBegan">
         <source>{name} ended as the profiler began, with {exit}</source>
-        <target state="new">{name} ended as the profiler began, with {exit}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, profil oluşturucu başlarken sona erdi ({exit})</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's name and how it exited (exit code 1).</note>
       </trans-unit>
       <trans-unit id="EndedAsBeganSaying">
         <source>{name} ended as the profiler began, with {exit}: {said}</source>
-        <target state="new">{name} ended as the profiler began, with {exit}: {said}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, profil oluşturucu başlarken sona erdi ({exit}): {said}</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's name, how it exited (exit code 1), then the last thing it wrote, as written.</note>
       </trans-unit>
       <trans-unit id="CouldNotBeginRecording">
         <source>The profiler could not begin recording {name}: {why}</source>
-        <target state="new">The profiler could not begin recording {name}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Profil oluşturucu {name} kaydına başlayamadı: {why}</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's name, then why.</note>
       </trans-unit>
       <trans-unit id="NoPortIn">
         <source>The profiler could not reach {name}: it opened no diagnostic port in {limit}</source>
-        <target state="new">The profiler could not reach {name}: it opened no diagnostic port in {limit}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Profil oluşturucu {name} programına ulaşamadı: {limit} içinde hiçbir tanılama portu açmadı</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's name and a while.</note>
       </trans-unit>
       <trans-unit id="CouldNotReach">
         <source>The profiler could not reach {name}: {why}</source>
-        <target state="new">The profiler could not reach {name}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Profil oluşturucu {name} programına ulaşamadı: {why}</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's name, then why.</note>
       </trans-unit>
       <trans-unit id="NoPortInContainer">
         <source>Process {process} has no diagnostic port to reach in this container: it has ended, is no .NET program, or its runtime was started with {variable}=0</source>
-        <target state="new">Process {process} has no diagnostic port to reach in this container: it has ended, is no .NET program, or its runtime was started with {variable}=0</target>
+        <target state="translated" state-qualifier="leveraged-mt">{process} işleminin bu kapsayıcıda ulaşılacak tanılama portu yok: sona erdi, bir .NET programı değil ya da çalışma zamanı {variable}=0 ile başlatıldı</target>
         <note>Why the profiler could not record or take a memory snapshot of a program in a container, said in the Performance Profiler and the status bar: {process} its process id; {variable} the runtime's environment variable that turns its diagnostics off, as written.</note>
       </trans-unit>
       <trans-unit id="CouldNotReachProcess">
         <source>The profiler could not reach process {process}: {why}</source>
-        <target state="new">The profiler could not reach process {process}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">Profil oluşturucu {process} işlemine ulaşamadı: {why}</target>
         <note>Why the profiler could not record or take a memory snapshot of a program in a container, said in the Performance Profiler and the status bar: {process} its process id, then why.</note>
       </trans-unit>
       <trans-unit id="WorkingFolderMissing">
         <source>Could not profile {name}: its working folder {folder} does not exist</source>
-        <target state="new">Could not profile {name}: its working folder {folder} does not exist</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} profili oluşturulamadı: çalışma klasörü {folder} yok</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's name and its folder's path.</note>
       </trans-unit>
       <trans-unit id="ProgramMissing">
         <source>Could not profile {name}: {program} does not exist</source>
-        <target state="new">Could not profile {name}: {program} does not exist</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} profili oluşturulamadı: {program} yok</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's name and its file's path.</note>
       </trans-unit>
       <trans-unit id="CouldNotStartToProfile">
         <source>Could not start {program} to profile {name}: {why}</source>
-        <target state="new">Could not start {program} to profile {name}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} profilini oluşturmak için {program} başlatılamadı: {why}</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's file name, the run's name, then why.</note>
       </trans-unit>
       <trans-unit id="ProgramEnded">
         <source>Could not profile {name}: it has ended</source>
-        <target state="new">Could not profile {name}: it has ended</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} profili oluşturulamadı: sona erdi</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's name.</note>
       </trans-unit>
       <trans-unit id="NoSnapshotIn">
         <source>Could not profile {name}: no snapshot can be written in {folder}: {why}</source>
-        <target state="new">Could not profile {name}: no snapshot can be written in {folder}: {why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{name} profili oluşturulamadı: {folder} içine hiçbir anlık görüntü yazılamıyor: {why}</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: the program's name, the folder snapshots are kept in, then why.</note>
       </trans-unit>
       <trans-unit id="SnapshotLetGo">
         <source>{snapshot}'s objects were let go</source>
-        <target state="new">{snapshot}'s objects were let go</target>
+        <target state="translated" state-qualifier="leveraged-mt">{snapshot} nesneleri bırakıldı</target>
         <note>Why a memory snapshot no longer holds its objects, a sentence: its name (Snapshot 2).</note>
       </trans-unit>
       <trans-unit id="SnapshotLetGoFor">
         <source>{snapshot}'s objects were let go as {taken} was taken: a run keeps those of its newest {count, plural, one {# snapshot} other {# snapshots}}</source>
-        <target state="new">{snapshot}'s objects were let go as {taken} was taken: a run keeps those of its newest {count, plural, one {# snapshot} other {# snapshots}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{taken} alınırken {snapshot} nesneleri bırakıldı: bir çalıştırma en yeni {count, plural, one {# anlık görüntüsünün} other {# anlık görüntüsünün}} nesnelerini tutar</target>
         <note>Why a memory snapshot no longer holds its objects, a sentence and the tip of its row on the Memory page: its name, the newer one's (Snapshot 2), and how many a run keeps.</note>
       </trans-unit>
       <trans-unit id="SnapshotRemoved">
         <source>{snapshot} was removed</source>
-        <target state="new">{snapshot} was removed</target>
+        <target state="translated" state-qualifier="leveraged-mt">{snapshot} kaldırıldı</target>
         <note>Why a memory snapshot no longer holds its objects, a sentence: its name (Snapshot 2).</note>
       </trans-unit>
       <trans-unit id="ComparedWithItself">
         <source>{snapshot} is the snapshot itself</source>
-        <target state="new">{snapshot} is the snapshot itself</target>
+        <target state="translated" state-qualifier="leveraged-mt">{snapshot} anlık görüntünün kendisi</target>
         <note>Why two memory snapshots cannot be compared, a sentence: the snapshot's name (Snapshot 2).</note>
       </trans-unit>
       <trans-unit id="ComparedAcrossRuns">
         <source>{snapshot} and {other} are of different runs: objects are told apart only within one</source>
-        <target state="new">{snapshot} and {other} are of different runs: objects are told apart only within one</target>
+        <target state="translated" state-qualifier="leveraged-mt">{snapshot} ve {other} farklı çalıştırmalara ait: nesneler yalnızca tek bir çalıştırma içinde ayırt edilir</target>
         <note>Why two memory snapshots cannot be compared, a sentence: their names (Snapshot 2).</note>
       </trans-unit>
       <trans-unit id="ObjectsNotFollowed">
         <source>The objects of {older} could not be followed to {newer}: the program's collections were not all seen</source>
-        <target state="new">The objects of {older} could not be followed to {newer}: the program's collections were not all seen</target>
+        <target state="translated" state-qualifier="leveraged-mt">{older} nesneleri {newer} anlık görüntüsüne kadar izlenemedi: programın toplamalarının hepsi görülmedi</target>
         <note>Why two memory snapshots cannot be compared, a sentence: their names (Snapshot 1, Snapshot 2).</note>
       </trans-unit>
       <trans-unit id="RootStatic">
         <source>Static reference</source>
-        <target state="new">Static reference</target>
+        <target state="translated" state-qualifier="leveraged-mt">Statik başvuru</target>
         <note>A GC root's kind, beginning a path to a root on the Memory page's Paths to Roots and Key Retention Paths (Handle and the like are .NET's terms).</note>
       </trans-unit>
       <trans-unit id="RootHandle">
         <source>Handle</source>
-        <target state="new">Handle</target>
+        <target state="translated" state-qualifier="leveraged-mt">Tanıtıcı</target>
         <note>A GC root's kind, beginning a path to a root on the Memory page's Paths to Roots and Key Retention Paths (Handle and the like are .NET's terms).</note>
       </trans-unit>
       <trans-unit id="RootPinningHandle">
         <source>Handle (pinning)</source>
-        <target state="new">Handle (pinning)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Tanıtıcı (sabitleyen)</target>
         <note>A GC root's kind, beginning a path to a root on the Memory page's Paths to Roots and Key Retention Paths (Handle and the like are .NET's terms).</note>
       </trans-unit>
       <trans-unit id="RootAsyncPinningHandle">
         <source>Handle (async pinning)</source>
-        <target state="new">Handle (async pinning)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Tanıtıcı (zaman uyumsuz sabitleyen)</target>
         <note>A GC root's kind, beginning a path to a root on the Memory page's Paths to Roots and Key Retention Paths (Handle and the like are .NET's terms).</note>
       </trans-unit>
       <trans-unit id="RootRefCountedHandle">
         <source>Handle (ref-counted)</source>
-        <target state="new">Handle (ref-counted)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Tanıtıcı (başvuru sayımlı)</target>
         <note>A GC root's kind, beginning a path to a root on the Memory page's Paths to Roots and Key Retention Paths (Handle and the like are .NET's terms).</note>
       </trans-unit>
       <trans-unit id="RootSizedRefHandle">
         <source>Handle (sized ref)</source>
-        <target state="new">Handle (sized ref)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Tanıtıcı (boyutlu başvuru)</target>
         <note>A GC root's kind, beginning a path to a root on the Memory page's Paths to Roots and Key Retention Paths (Handle and the like are .NET's terms).</note>
       </trans-unit>
       <trans-unit id="RootLocal">
         <source>Local Variable</source>
-        <target state="new">Local Variable</target>
+        <target state="translated" state-qualifier="leveraged-mt">Yerel Değişken</target>
         <note>A GC root's kind, beginning a path to a root on the Memory page's Paths to Roots and Key Retention Paths (Handle and the like are .NET's terms).</note>
       </trans-unit>
       <trans-unit id="RootRuntime">
         <source>Kept by the runtime</source>
-        <target state="new">Kept by the runtime</target>
+        <target state="translated" state-qualifier="leveraged-mt">Çalışma zamanı tarafından tutulan</target>
         <note>A GC root's kind, beginning a path to a root on the Memory page's Paths to Roots and Key Retention Paths (Handle and the like are .NET's terms).</note>
       </trans-unit>
       <trans-unit id="RootFinalizerQueue">
         <source>F-Reachable Queue</source>
-        <target state="new">F-Reachable Queue</target>
+        <target state="translated" state-qualifier="leveraged-mt">F-Ulaşılabilir Kuyruğu</target>
         <note>A GC root's kind, beginning a path to a root on the Memory page's Paths to Roots and Key Retention Paths (Handle and the like are .NET's terms) (the finalizer's queue of objects reachable only from it).</note>
       </trans-unit>
       <trans-unit id="RootNamed">
         <source>{kind}: {name}</source>
-        <target state="new">{kind}: {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{kind}: {name}</target>
         <note>A GC root on the Memory page: its kind (Static reference), then what names it (Holder.Items), as code names it.</note>
       </trans-unit>
       <trans-unit id="PathStep">
         <source>{path} → {step}</source>
-        <target state="new">{path} → {step}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{path} → {step}</target>
         <note>A path to a GC root on the Memory page, one step after another: the path so far, an arrow, the next step.</note>
       </trans-unit>
       <trans-unit id="ElementsOf">
         <source>{type} elements</source>
-        <target state="new">{type} elements</target>
+        <target state="translated" state-qualifier="leveraged-mt">{type} öğeleri</target>
         <note>A step of a path to a GC root on the Memory page: an array's elements; {type} the array's type as code names it (Item[]).</note>
       </trans-unit>
       <trans-unit id="ElementAt">
         <source>{type} at [{index}]</source>
-        <target state="new">{type} at [{index}]</target>
+        <target state="translated" state-qualifier="leveraged-mt">[{index}] konumunda {type}</target>
         <note>A step of a path to a GC root on the Memory page: an array's element; {type} the array's type as code names it (Item[]), {index} the element's index.</note>
       </trans-unit>
       <trans-unit id="DependentHandle">
         <source>dependent handle</source>
-        <target state="new">dependent handle</target>
+        <target state="translated" state-qualifier="leveraged-mt">bağımlı tanıtıcı</target>
         <note>What holds an object on a path to a GC root on the Memory page, after its holder's type and a dot: a dependent handle (.NET's term).</note>
       </trans-unit>
       <trans-unit id="AnElement">
         <source>an element</source>
-        <target state="new">an element</target>
+        <target state="translated" state-qualifier="leveraged-mt">bir öğe</target>
         <note>What holds an object on a path to a GC root on the Memory page, after its holder's type and a dot: an array's element the heap dump does not name.</note>
       </trans-unit>
       <trans-unit id="AField">
         <source>a field</source>
-        <target state="new">a field</target>
+        <target state="translated" state-qualifier="leveraged-mt">bir alan</target>
         <note>What holds an object on a path to a GC root on the Memory page, after its holder's type and a dot: a field the heap dump does not name.</note>
       </trans-unit>
       <trans-unit id="AtIndex">
         <source>at [{index}]</source>
-        <target state="new">at [{index}]</target>
+        <target state="translated" state-qualifier="leveraged-mt">[{index}] konumunda</target>
         <note>What holds an object on a path to a GC root on the Memory page: an array's element at its index (a number).</note>
       </trans-unit>
       <trans-unit id="MemberOf">
         <source>{type}.{member}</source>
-        <target state="new">{type}.{member}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{type}.{member}</target>
         <note>A step of a path to a GC root on the Memory page: a holder's type and the field holding the object (List&lt;Item&gt;._items), as code writes it.</note>
       </trans-unit>
       <trans-unit id="ThreadStatic">
         <source>{field} (thread static)</source>
-        <target state="new">{field} (thread static)</target>
+        <target state="translated" state-qualifier="leveraged-mt">{field} (iş parçacığı statik)</target>
         <note>A GC root on the Memory page: a static field each thread has its own of (a thread static); {field} as code names it.</note>
       </trans-unit>
       <trans-unit id="OnThread">
         <source>{method} ({thread})</source>
-        <target state="new">{method} ({thread})</target>
+        <target state="translated" state-qualifier="leveraged-mt">{method} ({thread})</target>
         <note>A GC root on the Memory page: a local variable's method, then the managed thread it runs on, as a sentence names a thread (thread 12).</note>
       </trans-unit>
       <trans-unit id="AfterKind">
         <source>: {name}</source>
-        <target state="new">: {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">: {name}</target>
         <note>A GC root's name on the Memory page's Paths to Roots, after its kind in bold (Static reference): a colon, then what names it.</note>
       </trans-unit>
     </body>
