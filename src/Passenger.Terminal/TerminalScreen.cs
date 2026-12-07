@@ -228,6 +228,26 @@ public sealed class TerminalScreen
         return index < scrollback.Count ? scrollback[(int)index] : Lines[(int)(index - scrollback.Count)];
     }
 
+    /// <summary>The text of the lines numbered <paramref name="first"/> to <paramref name="last"/> as a program wrote them:
+    /// rows joined where its text wrapped (<see cref="TerminalLine.Text"/>), each line's trailing blanks left out, the last
+    /// row ending a line wherever it stops.</summary>
+    public List<string> TextOf(long first, long last)
+    {
+        List<string> lines = [];
+        StringBuilder line = new();
+        for (long at = first; at <= last; at++)
+        {
+            TerminalLine row = LineAt(at);
+            line.Append(row.Text(wrapping: row.Wrapped && at < last));
+            if (!row.Wrapped || at == last)
+            {
+                lines.Add(line.ToString());
+                line.Clear();
+            }
+        }
+        return lines;
+    }
+
     /// <summary>The screen's text, a row a line, trailing blanks left out.</summary>
     public string ScreenText() => string.Join('\n', Lines.Select(l => l.Text()));
 

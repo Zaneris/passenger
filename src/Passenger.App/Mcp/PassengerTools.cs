@@ -4924,7 +4924,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     private string Tail(global::Passenger.Terminal.TerminalSession terminal, int lines, TerminalRun? run = null)
     {
         global::Passenger.Terminal.TerminalScreen screen = terminal.Screen;
-        IEnumerable<string> read = screen.Scrollback.Select(l => l.Text()).Concat(screen.Lines.Select(l => l.Text()));
+        IEnumerable<string> read = screen.TextOf(screen.FirstLine, screen.ScreenTop + screen.Rows - 1);
         List<string> all = [.. run?.ForAgents(read) ?? read];
         while (all.Count > 0 && all[^1].Length == 0)
         {

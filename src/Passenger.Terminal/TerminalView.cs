@@ -281,7 +281,7 @@ public sealed partial class TerminalView : Control
                 TerminalLine row = screen.LineAt(line);
                 int from = line == startLine ? startColumn : 0;
                 int to = line == endLine ? endColumn + 1 : row.Cells.Length;
-                text.Append(row.Text(from, to));
+                text.Append(row.Text(from, to, wrapping: line < endLine && row.Wrapped));
                 if (line < endLine && !row.Wrapped)
                 {
                     text.Append('\n');

@@ -1096,13 +1096,7 @@ public sealed partial class PassengerTools
                 ended = await BackgroundWork.Run(() => DotnetProcesses.ShellInFront(id), cancel) == true;
             }
         }
-        long end = screen.ScreenTop + screen.CursorRow;
-        List<string> lines = [];
-        for (long line = Math.Max(from, screen.FirstLine); line <= end; line++)
-        {
-            lines.Add(screen.LineAt(line).Text());
-        }
-        string printed = string.Join('\n', lines).TrimEnd();
+        string printed = string.Join('\n', screen.TextOf(Math.Max(from, screen.FirstLine), screen.ScreenTop + screen.CursorRow)).TrimEnd();
         return ended || !shell.IsRunning ? (printed, true)
             : ($"{printed}\nStill running after {Durations.Said(limit)}: {McpTools.Output} of terminal shows what it prints from here, and the next {McpTools.TerminalRun}'s line goes to it", false);
     }

@@ -105,18 +105,7 @@ public sealed partial class TerminalSession : IAsyncDisposable
         (long First, long Last)? marked = screen.IsAlternate ? null : Marked(screen, cursor);
         bool entered = !screen.IsAlternate && marked is null && screen.EnteredAt is { } enteredAt && enteredAt <= cursor && enteredAt >= screen.FirstLine;
         (long first, long last) = marked ?? (entered ? (screen.EnteredAt.GetValueOrDefault(), cursor) : (screen.ScreenTop, screen.ScreenTop + screen.Rows - 1));
-        List<string> lines = [];
-        StringBuilder line = new();
-        for (long at = first; at <= last; at++)
-        {
-            TerminalLine row = screen.LineAt(at);
-            line.Append(row.Text());
-            if (!row.Wrapped || at == last)
-            {
-                lines.Add(line.ToString());
-                line.Clear();
-            }
-        }
+        List<string> lines = screen.TextOf(first, last);
         if (entered && lines.Count > 1 && lines[^1].TrimEnd() is { Length: > 0 } waiting && lines[0].StartsWith(waiting, StringComparison.Ordinal))
         {
             lines.RemoveAt(lines.Count - 1);

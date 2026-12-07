@@ -198,14 +198,15 @@ public sealed class TerminalLine
         Writes++;
     }
 
-    /// <summary>The row's text, trailing blanks and spaces left out.</summary>
-    public string Text(int from = 0, int to = int.MaxValue)
+    /// <summary>The row's text, trailing blanks and spaces left out; where <paramref name="wrapping"/> (a row its text wraps
+    /// from), only the cells never written, so a space a program wrote at the row's end stays between its words.</summary>
+    public string Text(int from = 0, int to = int.MaxValue, bool wrapping = false)
     {
         System.Text.StringBuilder text = new();
         Span<char> scratch = stackalloc char[2];
         int end = Math.Min(to, Cells.Length);
         int last = end - 1;
-        while (last >= from && Cells[last] is { Rune: 0 or ' ', Joined: 0 })
+        while (last >= from && Cells[last] is { Joined: 0 } trailing && (trailing.Rune == 0 || (trailing.Rune == ' ' && !wrapping)))
         {
             last--;
         }
