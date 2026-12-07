@@ -54,14 +54,14 @@ public partial class MainWindow
 
     /// <summary>Open Worktree…: the repository's worktrees to choose from, each by what it has checked out with its folder's
     /// name beside it, this window's first and marked so; another chosen opens through <see cref="OpenWorktree"/>, in a
-    /// window of its own where asked (<see cref="WorktreesPopup.InNewWindow"/>). Null, said, with no repository or the
+    /// window of its own where asked (<see cref="WorktreesPopup.InNewWindow"/>). Null, said, with no other worktree or the
     /// action under way.</summary>
     public async Task<WorktreesPopup?> ShowWorktreesAsync()
     {
         VcsController vcs = session.Vcs;
-        if (vcs.Repository is null)
+        if (vcs.WhyNotOpenWorktree is { } refused)
         {
-            status.Text = vcs.NoRepository;
+            Refuse(refused);
             return null;
         }
         using Working? reading = BeginWork(AppActions.Worktrees, VcsWords.ReadingWorktrees);

@@ -2056,6 +2056,9 @@ public sealed class VcsController : IDisposable
     /// <summary>Whether a working tree is the one the window shows.</summary>
     public bool Shows(WorktreeInfo worktree) => git is { } repository && PathNames.Same(PathNames.Canonical(worktree.Folder), repository.Root);
 
+    /// <summary>Why Open Worktree… has nothing to offer: no working tree, or none but this one.</summary>
+    public Words? WhyNotOpenWorktree => git is not { } repository ? NoRepository : repository.HasLinkedWorktrees ? null : Refusals.NoOtherWorktree;
+
     /// <summary>Why New Worktree… cannot add one: no working tree, or a folder not trusted, where checking a branch out
     /// would run the repository's filters and hooks.</summary>
     public Words? WhyNotNewWorktree => git is null ? NoRepository : WhyNotRemote;

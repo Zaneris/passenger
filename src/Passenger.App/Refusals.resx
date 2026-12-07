@@ -193,6 +193,10 @@ The databases its files name</value>
     <value>The repository has no submodules</value>
     <comment>Why Update Submodules cannot run: the repository declares no Git submodule (.gitmodules).</comment>
   </data>
+  <data name="NoOtherWorktree" xml:space="preserve">
+    <value>The repository has no other worktree</value>
+    <comment>Why Open Worktree… cannot run: the repository has no Git working tree but the one this window shows; New Worktree… makes one.</comment>
+  </data>
   <data name="InRepository" xml:space="preserve">
     <value>The folder is in a Git repository already</value>
     <comment>The folder open is in a Git working tree already, which Create Git Repository would make.</comment>

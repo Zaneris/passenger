@@ -237,6 +237,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">ਰਿਪੋਜ਼ਟਰੀ ਵਿੱਚ ਕੋਈ ਸਬਮੋਡਿਊਲ ਨਹੀਂ ਹੈ</target>
         <note>Why Update Submodules cannot run: the repository declares no Git submodule (.gitmodules).</note>
       </trans-unit>
+      <trans-unit id="NoOtherWorktree">
+        <source>The repository has no other worktree</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਰਿਪੋਜ਼ਟਰੀ ਵਿੱਚ ਕੋਈ ਹੋਰ worktree ਨਹੀਂ ਹੈ</target>
+        <note>Why Open Worktree… cannot run: the repository has no Git working tree but the one this window shows; New Worktree… makes one.</note>
+      </trans-unit>
       <trans-unit id="InRepository">
         <source>The folder is in a Git repository already</source>
         <target state="translated" state-qualifier="leveraged-mt">ਫੋਲਡਰ ਪਹਿਲਾਂ ਤੋਂ ਕਿਸੇ Git ਰਿਪੋਜ਼ਟਰੀ ਵਿੱਚ ਹੈ</target>

@@ -2739,11 +2739,11 @@ public sealed partial class VcsTests : IDisposable
         }
     }
 
-    /// <summary>Open Worktree… lists the repository's worktrees by what each has checked out, this window's first with the next
-    /// chosen; either Enter on this window's only closes it, the command key's opens another in a window of its own
-    /// whatever Open project in says, and Enter where that says: its folder for a window on the repository's folder, and
-    /// with <paramref name="solution"/> the solution at the path this window's has below the repository's top; the branches
-    /// panel's Open and Open in New Window open the same, as Enter and the command key's Enter do.</summary>
+    /// <summary>Open Worktree…, greyed with no other worktree, lists them by what each has checked out, this window's first,
+    /// the next chosen; Enter on this window's only closes it, the command key's opens another in a window of its own, and
+    /// Enter where Open project in says: its folder for a window on the repository's, with <paramref name="solution"/> the
+    /// solution at this window's path below its top; the branches panel's Open and Open in New Window open the same, as
+    /// Enter and the command key's Enter do.</summary>
     private void A_worktree_chosen_in_Open_Worktree_or_the_branches_panel_opens_showing_what_this_window_shows_of_the_repository(bool solution)
     {
         const string Below = "src/backend/App.slnx";
@@ -2754,11 +2754,13 @@ public sealed partial class VcsTests : IDisposable
         try
         {
             string tree = PathNames.Canonical(Path.Combine(worktrees, "feature"));
-            Git("worktree", "add", "-q", "-b", "feature", tree);
             string expected = solution ? PathNames.Canonical(Path.Combine(tree, Below)) : tree;
             MainWindow window = Ui.OpenFolder(solution ? Path.Combine(folder, Below) : folder, languageServer: false);
             window.ApplySettings(window.Settings with { OpenProjectIn = Passenger.App.Settings.OpenProjectIn.CurrentWindow });
             Ui.Landed(() => window.Vcs.Branch == "main", "the window's repository read");
+            Assert.Equal(Refusals.NoOtherWorktree.Shown, window.Actions.WhyNot(AppActions.Worktrees, window.Actions.Context())?.Shown);
+            Git("worktree", "add", "-q", "-b", "feature", tree);
+            Assert.Null(window.Actions.WhyNot(AppActions.Worktrees, window.Actions.Context())?.Shown);
             string? shown = window.Folder;
             WorktreesPopup Listed()
             {

@@ -28,6 +28,28 @@ public sealed partial class Git
         return listed.Succeeded ? Worktrees.Read(listed.Output) : [];
     }
 
+    /// <summary>Whether the repository has a working tree besides its main one, read where git keeps a folder for each such
+    /// (its common folder's worktrees, one whose folder is gone too), so asking costs no git; true where that cannot be read.</summary>
+    public bool HasLinkedWorktrees
+    {
+        get
+        {
+            try
+            {
+                return Directory.EnumerateDirectories(System.IO.Path.Combine(CommonDir, "worktrees")).Any();
+            }
+            catch (DirectoryNotFoundException)
+            {
+                return false;
+            }
+            catch (Exception unread) when (unread is IOException or UnauthorizedAccessException)
+            {
+                // Taken as having one, so Open Worktree… lists what git lists.
+                return true;
+            }
+        }
+    }
+
     /// <summary>A working tree added as planned: an existing branch checked out in a new folder, or a new branch made from
     /// a revision and checked out there.</summary>
     public Task<GitResult> AddWorktreeAsync(WorktreePlan plan) => plan.From is { } from

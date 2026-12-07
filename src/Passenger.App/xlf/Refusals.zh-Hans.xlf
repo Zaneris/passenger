@@ -237,6 +237,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">该存储库没有子模块</target>
         <note>Why Update Submodules cannot run: the repository declares no Git submodule (.gitmodules).</note>
       </trans-unit>
+      <trans-unit id="NoOtherWorktree">
+        <source>The repository has no other worktree</source>
+        <target state="translated" state-qualifier="leveraged-mt">该存储库没有其他工作树</target>
+        <note>Why Open Worktree… cannot run: the repository has no Git working tree but the one this window shows; New Worktree… makes one.</note>
+      </trans-unit>
       <trans-unit id="InRepository">
         <source>The folder is in a Git repository already</source>
         <target state="translated" state-qualifier="leveraged-mt">该文件夹已在 Git 存储库中</target>

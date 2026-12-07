@@ -237,6 +237,11 @@ I database indicati dai suoi file</target>
         <target state="translated" state-qualifier="leveraged-mt">Il repository non ha sottomoduli</target>
         <note>Why Update Submodules cannot run: the repository declares no Git submodule (.gitmodules).</note>
       </trans-unit>
+      <trans-unit id="NoOtherWorktree">
+        <source>The repository has no other worktree</source>
+        <target state="translated" state-qualifier="leveraged-mt">Il repository non ha altri worktree</target>
+        <note>Why Open Worktree… cannot run: the repository has no Git working tree but the one this window shows; New Worktree… makes one.</note>
+      </trans-unit>
       <trans-unit id="InRepository">
         <source>The folder is in a Git repository already</source>
         <target state="translated" state-qualifier="leveraged-mt">La cartella è già in un repository Git</target>
