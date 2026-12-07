@@ -586,7 +586,7 @@ public abstract record ScriptStep
 
     public sealed record Key(Keystroke Stroke) : ScriptStep;
 
-    /// <summary>A click, or a double-click, of the left button, or of the right for a control's menu.</summary>
+    /// <summary>A click, or a double-click, of the left button, of the right for a control's menu, or of the middle.</summary>
     public sealed record Click(Point At, int Count) : ScriptStep
     {
         public MouseButton Button { get; init; } = MouseButton.Left;
