@@ -543,14 +543,20 @@ public static class XamlDiagnostics
     }
 
     /// <summary>WinUI's <c>{x:Bind}</c>, compiled into the page's class: one where nothing gives it a start (a data template
-    /// with no <c>x:DataType</c>, a file with no class) is refused, and its path is read from where it starts (<see cref="XBind"/>),
-    /// the step its start lacks marked, with a fix creating it where it is the path's last.</summary>
+    /// with no <c>x:DataType</c>, whose fixes give it one as a compiled binding's do, a file with no class) is refused, and its
+    /// path is read from where it starts (<see cref="XBind"/>), the step its start lacks marked, with a fix creating it where
+    /// it is the path's last.</summary>
     private static void Bind(XamlFile file, XmlAttribute attribute, MarkupExtension bind, List<XamlDiagnostic> found)
     {
         (XBindRoot? root, Words? why) = XBind.RootAt(file, attribute.Owner);
         if (why is not null)
         {
-            found.Add(new XamlDiagnostic(bind.NameRange, XamlSeverity.Error, why));
+            found.Add(new XamlDiagnostic(bind.NameRange, XamlSeverity.Error, why)
+            {
+                Fixes = XBind.TemplateAt(attribute.Owner) is { } template
+                    ? CompiledBindings.DataTypeFixes(file, template, XBind.PathOf(bind)?.Value, (type, step) => XBind.Names(file, type, step))
+                    : [],
+            });
             return;
         }
         if (root is null || XBind.PathOf(bind) is not { Nested: null } path)

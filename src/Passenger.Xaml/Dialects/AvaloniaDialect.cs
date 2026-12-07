@@ -29,6 +29,8 @@ public sealed class AvaloniaDialect : XamlDialect
 
     public override bool CompilesBindings => true;
 
+    public override string ViewObject => "Avalonia.AvaloniaObject";
+
     public override bool CompilesBindingElements => true;
 
     public override IReadOnlyList<string> AssetItems { get; } = ["AvaloniaResource"];

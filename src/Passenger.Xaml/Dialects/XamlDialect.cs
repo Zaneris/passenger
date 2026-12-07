@@ -163,6 +163,11 @@ public abstract class XamlDialect
     /// <c>x:CompileBindings</c> are for.</summary>
     public virtual bool CompilesBindings => false;
 
+    /// <summary>The type a view's objects derive from, which hold its properties (Avalonia's <c>AvaloniaObject</c>, WPF's and
+    /// WinUI's <c>DependencyObject</c>, MAUI's <c>BindableObject</c>): a view or a control, never offered as the data type a
+    /// binding reads.</summary>
+    public virtual string? ViewObject => null;
+
     /// <summary>Whether its compiler makes the class an <c>x:Class</c> names when no C# declares it (WPF's MarkupCompile);
     /// Avalonia's refuses one it cannot find (AVLN2000).</summary>
     public virtual bool MakesClasses => false;

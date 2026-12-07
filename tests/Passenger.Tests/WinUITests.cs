@@ -51,7 +51,7 @@ public sealed class WinUITests : IClassFixture<WinUITests.Gallery>
             t => t.Typing_a_tag_offers_winuis_controls_then_a_controls_properties_and_events_then_an_enums_values());
         Flow.StepApart("x:Bind offers the window's members, its view model's through a path, and a data template's x:DataType's", () => new WinUITests(app),
             t => t.X_bind_offers_the_windows_members_its_view_models_through_a_path_and_a_data_templates_data_types());
-        Flow.StepApart("a window that compiles is marked with nothing, and a misspelt property, value, theme resource and x:Bind path are marked as typed",
+        Flow.StepApart("a window that compiles is marked with nothing, a misspelt property, value, theme resource and x:Bind path are marked as typed, and a data template's x:Bind with no x:DataType is given one by its fix",
             () => new WinUITests(app), t => t.A_window_that_compiles_is_marked_with_nothing_and_misspellings_are_marked_as_typed());
         Flow.StepApart("Go to Declaration from x:Bind opens the bound property, and renaming it in C# renames the x:Bind", () => new WinUITests(app),
             t => t.Go_to_declaration_from_x_bind_opens_the_bound_property_and_renaming_it_in_csharp_renames_the_x_bind());
@@ -398,6 +398,20 @@ public sealed class WinUITests : IClassFixture<WinUITests.Gallery>
         Assert.Equal(MarkerKind.Error, path.Kind);
         Assert.Equal("Cannot resolve property 'Greting' on MainViewModel", path.Message);
         Assert.Single(document.Markers, m => m.Message == "'one' is not a phase, a whole number from 0");
+
+        // A data template's x:Bind with no x:DataType is refused, and its fix gives the template the class its path names.
+        Replace(editor, "<DataTemplate x:DataType=\"local:Person\">", "<DataTemplate>");
+        Ui.WaitFor(() => document.Markers.Any(m => m.Message == "x:Bind in a data template needs the template's x:DataType"),
+            () => $"the template's x:Bind refused once typing paused: {string.Join("; ", document.Markers.Select(m => m.Message))}");
+        Ui.PlaceAfter(editor, "{x:Bind Na");
+        Ui.Run(window, AppActions.QuickFix);
+        Ui.WaitFor(() => window.Assist.Offered.Count > 0, "the fixes offered on the data template's x:Bind");
+        Assert.Equal("Add x:DataType 'Person' to DataTemplate", window.Assist.Offered[0]);
+        Ui.Press(window, "ENTER");
+        Ui.Settle();
+        Assert.Contains("<DataTemplate x:DataType=\"local:Person\">", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
+        Ui.WaitFor(() => !document.Markers.Any(m => m.Message.Contains("x:DataType", StringComparison.Ordinal)),
+            () => $"the template's x:Bind no longer refused: {string.Join("; ", document.Markers.Select(m => m.Message))}");
         window.Close();
     }
 

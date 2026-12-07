@@ -24,6 +24,8 @@ public sealed class WpfDialect : XamlDialect
 
     public override string Name => "WPF";
 
+    public override string ViewObject => DependencyObject;
+
     public override string PresentationUri => Uri;
 
     public override IReadOnlyList<string> Extensions { get; } = [".xaml"];

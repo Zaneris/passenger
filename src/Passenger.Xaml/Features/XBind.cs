@@ -37,16 +37,13 @@ public static class XBind
     /// class; null with why the compiler refuses one there (a data template with no <c>x:DataType</c>, a file with no class).</summary>
     public static (XBindRoot? Root, Words? Why) RootAt(XamlFile file, XmlElement element)
     {
-        for (XmlElement? at = element; at is not null; at = at.Parent)
+        if (TemplateAt(element) is { } template)
         {
-            if (!at.IsPropertyElement && at.LocalName == "DataTemplate")
+            if (XamlFile.Directive(template, "DataType") is not { Value.Length: > 0 } named)
             {
-                if (XamlFile.Directive(at, "DataType") is not { Value.Length: > 0 } named)
-                {
-                    return (null, XamlDiagnosticWords.BindTemplateType);
-                }
-                return file.TypeFromValue(at, named.Value) is { } type ? (new XBindRoot(type, Own: false), null) : (null, null);
+                return (null, XamlDiagnosticWords.BindTemplateType);
             }
+            return file.TypeFromValue(template, named.Value) is { } type ? (new XBindRoot(type, Own: false), null) : (null, null);
         }
         if (file.ClassName is null)
         {
@@ -54,6 +51,23 @@ public static class XBind
         }
         return file.ClassType is { } page ? (new XBindRoot(page, Own: true), null) : (null, null);
     }
+
+    /// <summary>The data template an element is in, or is, whose <c>x:DataType</c> its <c>{x:Bind}</c> starts from; null
+    /// outside one.</summary>
+    public static XmlElement? TemplateAt(XmlElement element)
+    {
+        for (XmlElement? at = element; at is not null; at = at.Parent)
+        {
+            if (!at.IsPropertyElement && at.LocalName == "DataTemplate")
+            {
+                return at;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Whether a type has a member a path's step names from it as a data template's <c>x:DataType</c>.</summary>
+    public static bool Names(XamlFile file, ClrType type, string step) => MembersOf(file, type, own: false).Any(m => m.Name == step);
 
     /// <summary>Reads <paramref name="path"/>, written at <paramref name="at"/> of the file, from <paramref name="root"/>,
     /// names in it resolved where <paramref name="scope"/> is.</summary>

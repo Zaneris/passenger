@@ -33,6 +33,8 @@ public sealed class MauiDialect : XamlDialect
 
     public override string Name => "MAUI";
 
+    public override string ViewObject => BindableObject;
+
     public override string PresentationUri => Uri;
 
     public override IReadOnlyList<string> Extensions { get; } = [".xaml"];

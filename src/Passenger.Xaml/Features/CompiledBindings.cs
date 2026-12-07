@@ -114,32 +114,31 @@ public static class CompiledBindings
 
     /// <summary>The fixes of a binding whose name stands at each of <paramref name="names"/>' places: <c>x:DataType</c> on
     /// <paramref name="target"/> (none where null), then the binding renamed <paramref name="renamed"/>.</summary>
-    private static IReadOnlyList<XamlFix> Fixes(XamlFile file, XmlElement? target, string? path, IReadOnlyList<(int At, string Local)> names, string renamed, Words detail)
+    private static IReadOnlyList<XamlFix> Fixes(XamlFile file, XmlElement? target, string? path, IReadOnlyList<(int At, string Local)> names, string renamed, Words detail) =>
+        [.. target is null ? [] : DataTypeFixes(file, target, path,
+            (type, step) => file.Types.MembersOf(type).Any(m => m.Kind is MemberKind.Property or MemberKind.Method && !m.IsStatic && m.Name == step)),
+            Rename(file, names, renamed, detail)];
+
+    /// <summary>The fixes giving <paramref name="target"/> an <c>x:DataType</c>, for a binding whose path reads its first
+    /// step from it: each view model of the project's that has that step (<paramref name="names"/>: whether a type has a
+    /// member a step names, as the binding reads one), where none has it each other class that has it, else every view
+    /// model, the first ten.</summary>
+    public static IReadOnlyList<XamlFix> DataTypeFixes(XamlFile file, XmlElement target, string? path, Func<ClrType, string, bool> names)
     {
-        List<XamlFix> fixes = [];
-        if (target is not null)
+        List<ClrType> models = [.. ViewModels(file)];
+        string? step = FirstStep(path);
+        List<ClrType> having = step is null ? [] : [.. models.Where(t => names(t, step))];
+        if (having.Count == 0 && step is not null)
         {
-            List<ClrType> models = [.. ViewModels(file)];
-            string? step = FirstStep(path);
-            bool Has(ClrType t) => file.Types.MembersOf(t).Any(m => m.Kind is MemberKind.Property or MemberKind.Method && !m.IsStatic && m.Name == step);
-            List<ClrType> having = step is null ? [] : [.. models.Where(Has)];
-            if (having.Count == 0 && step is not null)
-            {
-                having = [.. Models(file).Where(Has)];
-            }
-            List<ClrType> offered = [.. (having.Count > 0 ? having : models).Take(MostOffered)];
-            int place = target.NameStart;
-            foreach (ClrType type in offered)
-            {
-                string named = offered.Count(t => t.Name == type.Name) > 1 ? type.FullName : type.Name;
-                fixes.Add(new XamlFix(XamlDiagnosticWords.AddDataTypeFix(named, target.LocalName), file.Path, text => AddDataType(text, file.Dialect, type, place))
-                {
-                    Detail = type.Namespace,
-                });
-            }
+            having = [.. Models(file).Where(t => names(t, step))];
         }
-        fixes.Add(Rename(file, names, renamed, detail));
-        return fixes;
+        List<ClrType> offered = [.. (having.Count > 0 ? having : models).Take(MostOffered)];
+        int place = target.NameStart;
+        return [.. offered.Select(type => new XamlFix(XamlDiagnosticWords.AddDataTypeFix(offered.Count(t => t.Name == type.Name) > 1 ? type.FullName : type.Name, target.LocalName),
+            file.Path, text => AddDataType(text, file.Dialect, type, place))
+        {
+            Detail = type.Namespace,
+        })];
     }
 
     /// <summary>A fix naming each of <paramref name="names"/> <paramref name="renamed"/>, none where the text there has
@@ -173,17 +172,17 @@ public static class CompiledBindings
     private static IEnumerable<ClrType> ViewModels(XamlFile file) =>
         Models(file).Where(t => t.Name.EndsWith("ViewModel", StringComparison.Ordinal));
 
-    /// <summary>The project's classes a view can bind to: in a namespace, not generic, nested, static or an Avalonia
-    /// object (a view, a control), by name.</summary>
+    /// <summary>The project's classes a view can bind to: in a namespace, not generic, nested, static or one of a view's
+    /// objects (a view, a control: <see cref="XamlDialect.ViewObject"/>), by name.</summary>
     private static IEnumerable<ClrType> Models(XamlFile file) =>
         file.Types.All.Where(t => t.IsFromSource && t.Kind == ClrTypeKind.Class && !t.IsNested && t.Arity == 0 && t.Namespace.Length > 0 && !t.IsStatic
-            && !file.Types.IsA(t, "Avalonia.AvaloniaObject")).OrderBy(t => t.Name, StringComparer.Ordinal).ThenBy(t => t.Namespace, StringComparer.Ordinal);
+            && !(file.Dialect.ViewObject is { } view && file.Types.IsA(t, view))).OrderBy(t => t.Name, StringComparer.Ordinal).ThenBy(t => t.Namespace, StringComparer.Ordinal);
 
-    /// <summary>The property a path's first step names, cast or not; null for none, or an indexer.</summary>
+    /// <summary>The member a path's first step names, cast or not, a call's method by its name; null for none, or an indexer.</summary>
     private static string? FirstStep(string? path)
     {
         string text = Uncast((path ?? string.Empty).Trim().TrimStart('!').TrimStart());
-        int end = text.IndexOfAny(['.', '[', '^', ' ', ')']);
+        int end = text.IndexOfAny(['.', '[', '^', ' ', '(', ')']);
         string step = end < 0 ? text : text[..end];
         return step.Length > 0 && (char.IsLetter(step[0]) || step[0] == '_') ? step : null;
     }

@@ -28,6 +28,8 @@ public sealed class WinUIDialect : XamlDialect
 
     public override string Name => "WinUI";
 
+    public override string ViewObject => DependencyObject;
+
     public override string PresentationUri => WpfDialect.Uri;
 
     public override IReadOnlyList<string> Extensions { get; } = [".xaml"];

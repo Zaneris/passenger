@@ -213,6 +213,10 @@ public sealed class WinUIXamlTests
         XamlDiagnostic refused = Assert.Single(XamlDiagnostics.Of(untyped));
         Assert.Contains("x:DataType", refused.Message.English, StringComparison.Ordinal);
         Assert.Equal("x:Bind", untyped.Text[refused.Range.Start..refused.Range.End]);
+        // Its fix gives the template the one class whose public members name the path's first step, as a compiled binding's does.
+        XamlFix typed = Assert.Single(refused.Fixes);
+        Assert.Equal("Add x:DataType 'Item' to DataTemplate", typed.Title);
+        Assert.Equal(Page, XamlFiles.Applied(untyped.Text, typed.Edits(untyped.Text)));
     }
 
     private void X_bind_completes_the_pages_members_its_named_elements_a_steps_members_and_a_calls_argument()
