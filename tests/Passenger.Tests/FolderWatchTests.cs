@@ -125,6 +125,16 @@ public sealed class FolderWatchTests : IDisposable
         Ui.WaitFor(() => Text(window) == "class One { int changed; }\n", "the open file to take the text on disk");
         Assert.False(window.EditorArea.Active!.IsModified);
 
+        // Renamed in letter case alone where names ignore case, the file still there by its old spelling: Linux's is any rename.
+        if (PathNames.CaseIgnoredIn(folder))
+        {
+            File.Move(Path.Combine(folder, "One.cs"), Path.Combine(folder, "one.cs"));
+            Ui.WaitFor(() => window.EditorArea.Active?.Name == "one.cs", () => $"the open file to take its new spelling, one.cs, where its tab says {window.EditorArea.Active?.Name}");
+            Assert.Equal(Path.Combine(folder, "one.cs"), window.EditorArea.Active!.Path);
+            Ui.WaitFor(() => window.ExplorerView.Tree.Rows.Any(r => r.Name == "one.cs") && !window.ExplorerView.Tree.Rows.Any(r => r.Name == "One.cs"), "the Explorer to spell the file anew");
+            Assert.False(window.EditorArea.Active!.IsModified);
+        }
+
         File.Delete(Path.Combine(folder, "One.cs"));
         Ui.WaitFor(() => window.EditorArea.Documents.Count == 0, "the deleted file's tab to close");
         Ui.WaitFor(() => !window.ExplorerView.Tree.Rows.Any(r => r.Name == "One.cs"), "the deleted file to leave the Explorer");
