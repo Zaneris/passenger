@@ -228,6 +228,10 @@
     <value>No problems in this file</value>
     <comment>Problems' words while the current file has no problems.</comment>
   </data>
+  <data name="FileProjectNotLoaded" xml:space="preserve">
+    <value>Nothing checked this file: its project, {project}, did not load, and {toolset} says why</value>
+    <comment>Problems' File tab's words for a C# file whose project's load failed, so the C# language server checked nothing in it; {project} is the project's name, {toolset} the title of Problems' tab listing what its load met.</comment>
+  </data>
   <data name="NoProblemsInSolution" xml:space="preserve">
     <value>No problems in the solution</value>
     <comment>Problems' words while the solution has no problems.</comment>

@@ -63,6 +63,7 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         Flow.StepApart("a problem below line breaks only Roslyn counts is listed and gone to at its own line", () => new ProblemsTests(project), t => t.A_problem_below_line_breaks_only_roslyn_counts_is_listed_and_gone_to_at_its_own_line());
         Flow.StepApart("a typing pause lists again only the open file's problems, however many the solution has", () => new ProblemsTests(project), t => t.A_typing_pause_lists_again_only_the_open_files_problems_however_many_the_solution_has());
         Flow.StepApart("a key in a large solution lists the open file's problems without waiting for the whole project's analysis", () => new ProblemsTests(project), t => t.A_key_in_a_large_solution_lists_the_open_files_problems_without_waiting_for_the_whole_projects_analysis());
+        Flow.StepApart("the File tab says nothing checked a file of a project that failed to load, and lists it once the project loads", () => new ProblemsTests(project), t => t.The_file_tab_says_nothing_checked_a_file_of_a_project_that_failed_to_load_and_lists_it_once_the_project_loads());
     }
 
     /// <summary>A thousand files changed on disk at once, as a branch switch or a generator changes them: each reaches
@@ -1263,6 +1264,36 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
             File.ReadAllText(project.PathOf("passenger-layers.json")).ReplaceLineEndings("\n"));
         window.Close();
     }
+
+    /// <summary>A C# file of a project whose load failed, of which the language server took in nothing, has the File tab
+    /// say that nothing checked it, naming the project and the tab listing its load's problem, where it would say the file
+    /// has none; once the project is put right and loads, the file's problems are listed as they are found (#2776).</summary>
+    private void The_file_tab_says_nothing_checked_a_file_of_a_project_that_failed_to_load_and_lists_it_once_the_project_loads()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("unloaded-"));
+        string loads = TestProjects.Console();
+        string refuses = loads.With("  <Target Name=\"Refuse\" BeforeTargets=\"CoreCompile\">\n    <Error Text=\"Demo refuses to compile\" />\n  </Target>\n");
+        string demo = TestFolders.Write(folder, "Demo.csproj", refuses);
+        TestFolders.Write(folder, "Program.cs", "class Program\n{\n    static void Main()\n    {\n        int unused;\n    }\n}\n");
+        Restore.Run(folder);
+        MainWindow window = Ui.OpenFolder(folder);
+        window.OpenFile("Program.cs");
+        window.Perform(AppActions.ShowProblems);
+        ProblemsModel problems = window.BottomPanel.Problems;
+        problems.Shown = ProblemsTab.File;
+        string notChecked = ToolWindowWords.FileProjectNotLoaded("Demo", ProblemsModel.TitleOf(ProblemsTab.Toolset)).Shown;
+        Ui.WaitFor(() => EmptySaid(window) == notChecked && problems.ToolsetProblems.Any(p => p.Project == "Demo" && p.Message.Contains("Demo refuses to compile", StringComparison.Ordinal)),
+            () => $"the File tab to say nothing checked Program.cs, whose project failed to load, where it says \"{EmptySaid(window)}\" (Toolset lists [{string.Join(" | ", problems.ToolsetProblems.Select(p => p.Message))}])");
+
+        File.WriteAllText(demo, loads);
+        Ui.WaitFor(() => problems.FileProblems.Any(p => p.Message.StartsWith("CS0168: ", StringComparison.Ordinal)) && EmptySaid(window) is null,
+            () => $"Program.cs's unused local listed once Demo loads, where the File tab says \"{EmptySaid(window)}\" and lists [{string.Join(" | ", problems.FileProblems.Select(p => p.Message))}]", TimeSpan.FromMinutes(2));
+        window.Close();
+    }
+
+    /// <summary>What Problems says in place of rows, as a person reads it; null while it lists rows.</summary>
+    private static string? EmptySaid(MainWindow window) => Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window.ProblemsWindow).OfType<Avalonia.Controls.TextBlock>()
+        .SingleOrDefault(t => t.Classes.Contains(StyleClasses.EmptyText) && t.IsEffectivelyVisible)?.Text;
 
     private void Write(string name, string text) => project.Write(name, text);
 

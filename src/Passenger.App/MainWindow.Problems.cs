@@ -71,6 +71,7 @@ public partial class MainWindow
     /// folder, which nothing else says.</summary>
     private void ShowProjectProblems()
     {
+        ShowUncheckedProblems();
         Bottom.Problems.ShowToolset([.. (session.CSharp?.ProjectProblems ?? []).Select(p => new Problem(p.Severity, p.Message, null, p.Project, new TextPosition(0, 0),
             Path.GetFileNameWithoutExtension(p.Project)) { Link = Problem.LinkIn(p.Message), Worded = p.Worded }),
             .. Projects.Select(p => (p.Path, Message: p.GodotLayoutProblem)).Where(p => p.Message is not null)
@@ -138,9 +139,18 @@ public partial class MainWindow
     }
 
     /// <summary>Problems' File and Toolset tabs say why nothing checked what they would list: a C# file shown with no C#
-    /// language server (the folder not trusted, or it has none), and projects never loaded while the folder is not trusted.</summary>
-    private void ShowUncheckedProblems() => Bottom.Problems.ShowUnchecked(
-        problemsFile?.Language == Languages.Language.CSharp && session.CSharp is null ? session.WhyNoCSharp : null, Untrusted());
+    /// language server (the folder not trusted, or it has none) or of a project whose load failed, and projects never
+    /// loaded while the folder is not trusted.</summary>
+    private void ShowUncheckedProblems() => Bottom.Problems.ShowUnchecked(WhyFileUnchecked(), Untrusted());
+
+    /// <summary>Why the server checked nothing in the C# file shown: none runs, or its project's last load failed, which the
+    /// Toolset tab lists; null where it checks it.</summary>
+    private Words? WhyFileUnchecked() =>
+        problemsFile is not { } file || file.Language != Languages.Language.CSharp ? null
+        : session.CSharp is not { } csharp ? session.WhyNoCSharp
+        : file.Path is { } path && session.ProjectOf(path) is { } project && csharp.FailedLoadOf(project.Path) is not null
+            ? ToolWindowWords.FileProjectNotLoaded(Path.GetFileNameWithoutExtension(project.Path), ProblemsModel.TitleOf(ProblemsTab.Toolset))
+        : null;
 
     private void OnProblemsFileChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {

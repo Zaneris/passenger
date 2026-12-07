@@ -272,6 +272,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Nenhum problema neste arquivo</target>
         <note>Problems' words while the current file has no problems.</note>
       </trans-unit>
+      <trans-unit id="FileProjectNotLoaded">
+        <source>Nothing checked this file: its project, {project}, did not load, and {toolset} says why</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nada verificou este arquivo: o projeto dele, {project}, não foi carregado, e {toolset} diz por quê</target>
+        <note>Problems' File tab's words for a C# file whose project's load failed, so the C# language server checked nothing in it; {project} is the project's name, {toolset} the title of Problems' tab listing what its load met.</note>
+      </trans-unit>
       <trans-unit id="NoProblemsInSolution">
         <source>No problems in the solution</source>
         <target state="translated" state-qualifier="leveraged-mt">Nenhum problema na solução</target>
