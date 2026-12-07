@@ -48,6 +48,26 @@ public static class RoslynExtension
         return Answer<T>(answer, handler);
     }
 
+    /// <summary>Texts a server gave in the language it speaks said in English (<see cref="Roslyn.Extension.Handlers.EnglishWords"/>),
+    /// as Passenger's words reach an agent; as given from a server speaking English, or one that cannot say (no extension).</summary>
+    public static async Task<IReadOnlyList<string>> EnglishAsync(LanguageServer server, IReadOnlyList<string> texts, CancellationToken cancel = default)
+    {
+        if (texts.Count == 0 || server.Locale == ServerLocales.English)
+        {
+            return texts;
+        }
+        try
+        {
+            return (await AskWorkspaceAsync<Roslyn.Extension.EnglishFound>(server, Roslyn.Extension.Handlers.EnglishWords, new Roslyn.Extension.EnglishAsked(texts), cancel)
+                .ConfigureAwait(false)).Texts;
+        }
+        catch (LanguageServerFailed)
+        {
+            // A server without Passenger's extension, or one gone: its words as it gave them.
+            return texts;
+        }
+    }
+
     /// <summary>A message to one of the extension's handlers about a document, and its answer; a
     /// <see cref="LanguageServerFailed"/> when the server has no extension to ask, refuses, or the handler throws.</summary>
     internal static async Task<T> AskAsync<T>(LanguageServer server, string handler, object message, TextDocumentIdentifier document, CancellationToken cancel)

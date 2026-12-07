@@ -22,6 +22,8 @@ public static class Handlers
     public const string DocumentTexts = "Passenger.Roslyn.Extension.DocumentTexts";
     public const string DocumentsWritten = "Passenger.Roslyn.Extension.DocumentsWritten";
     public const string MadeEdits = "Passenger.Roslyn.Extension.MadeEdits";
+    public const string ServerWordings = "Passenger.Roslyn.Extension.ServerWordings";
+    public const string EnglishWords = "Passenger.Roslyn.Extension.EnglishWords";
     public const string ReferencesRead = "Passenger.Roslyn.Extension.ReferencesRead";
     public const string ReferencedFiles = "Passenger.Roslyn.Extension.ReferencedFiles";
     public const string GeneratorsRun = "Passenger.Roslyn.Extension.GeneratorsRun";
@@ -101,7 +103,7 @@ public static class Handlers
     public static readonly IReadOnlyList<string> All =
     [
         DescribeSignature, ChangeSignature, DescribeInterface, ExtractInterface, DescribeType, MoveTypeToFile, MoveTypeToNamespace,
-        DescribeHierarchy, PullMembersUp, PushMembersDown, InterfacesLacking, DocumentTexts, DocumentsWritten, MadeEdits, ReferencesRead, ReferencedFiles, GeneratorsRun, AspireProjectDeclaration, AspireCodeHelp, AspireReferenceFix, AspireRunResources,
+        DescribeHierarchy, PullMembersUp, PushMembersDown, InterfacesLacking, DocumentTexts, DocumentsWritten, MadeEdits, ServerWordings, EnglishWords, ReferencesRead, ReferencedFiles, GeneratorsRun, AspireProjectDeclaration, AspireCodeHelp, AspireReferenceFix, AspireRunResources,
         AspireRename, AspireParameters, AspireNames, AspireRenameReads, ConnectionReads, WebRoutes, RouteBody, LocalizedReads, SymbolsNamed, SymbolAt, LibrarySymbolAt, LibraryDeclaredHere, LibraryUsages, LibraryHold, LibraryDeclaration, ParameterAliases, SymbolContainers, WrittenPlaces,
         ComponentClass, GeneratedTexts, GeneratedNamed, GeneratedListed, PartialHalf, GeneratedParts, GeneratedDocuments, JsInteropCalls, GodotCode, GodotNames, GodotPaths, GodotKindStrings, GodotNameStrings, GodotFix, ToolkitRenames, GeneratedMembers,
         MauiExpressionCompletion, MauiExpressionSymbol, MauiXamlChecks, MauiExpressionUses, MauiExpressionHover, XamlCodeCompletion, XamlCodeSymbol, XamlCodeChecks, XamlCodeHover, XamlCodeUses,
@@ -230,6 +232,23 @@ public sealed record TextsHeld([property: JsonPropertyName("texts")] IReadOnlyLi
 public sealed record TextHeld(
     [property: JsonPropertyName("path")] string Path,
     [property: JsonPropertyName("hash")] string? Hash);
+
+/// <summary>Titles the server words, asked by their English: each resource's wording whose English is the title
+/// (<paramref name="Whole"/>) or begins with it.</summary>
+public sealed record WordingAsked([property: JsonPropertyName("english")] string English, [property: JsonPropertyName("whole")] bool Whole);
+
+public sealed record WordingsAsked([property: JsonPropertyName("asked")] IReadOnlyList<WordingAsked> Asked);
+
+/// <summary>The culture the server speaks, and for each title asked its wordings there, as format strings with holes.</summary>
+public sealed record WordingsFound(
+    [property: JsonPropertyName("culture")] string Culture,
+    [property: JsonPropertyName("formats")] IReadOnlyList<IReadOnlyList<string>> Formats);
+
+/// <summary>Texts the server gave in the language it speaks, asked in English.</summary>
+public sealed record EnglishAsked([property: JsonPropertyName("texts")] IReadOnlyList<string> Texts);
+
+/// <summary>Each text asked in English, in the order asked; one the server's resources do not hold as it was given.</summary>
+public sealed record EnglishFound([property: JsonPropertyName("texts")] IReadOnlyList<string> Texts);
 
 /// <summary>A server's edits of documents a file of no disk's names (<paramref name="Documents"/>, by the URIs the edit names
 /// them by), asked to be taken to the files of the projects' own that source generators made those documents from.</summary>

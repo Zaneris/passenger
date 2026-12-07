@@ -495,10 +495,11 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             found = [.. found, .. await csharp.PassengerFindingsAsync(lsp, cancel)];
         }
         TextSnapshot answered = lsp.Text.Snapshot;
-        return (IReadOnlyList<Finding>)[.. found.Select(d =>
+        IReadOnlyList<string> messages = await lsp.EnglishAsync([.. found.Select(d => d.Message)]);
+        return (IReadOnlyList<Finding>)[.. found.Select((d, i) =>
         {
             TextPosition at = ServerPlaces.PositionOf(answered, d.Range.Start);
-            return new Finding(d.Severity switch { DiagnosticSeverity.Error => "error", DiagnosticSeverity.Warning => "warning", DiagnosticSeverity.Information => "info", _ => "hint" }, d.Code, d.Message,
+            return new Finding(d.Severity switch { DiagnosticSeverity.Error => "error", DiagnosticSeverity.Warning => "warning", DiagnosticSeverity.Information => "info", _ => "hint" }, d.Code, messages[i],
                 Relative(document.Path), at.Line + 1, at.Column + 1);
         })];
     });
@@ -1126,7 +1127,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                 IReadOnlyList<LintFix> linted = await LintFixes(served, offset, cancel);
                 listed = [.. (await window.Assist.OwnFixesAsync(served.Document, offset)).Select(f => (f.Title.English, $"{f.Title.English} [quickfix]")),
                     .. linted.Select(f => (f.Title.English, f.Action.Kind is { Length: > 0 } kind ? $"{f.Title.English} [{kind}]" : f.Title.English)),
-                    .. (await Actions((ServerServed)served, line, column, endLine, endColumn)).Select(a => (a.Title, Described(a, all: title is not null)))];
+                    .. (await InEnglishAsync(((ServerServed)served).Lsp, await Actions((ServerServed)served, line, column, endLine, endColumn))).Select(a => (a.Title, Described(a, all: title is not null)))];
                 break;
         }
         if (title is null)
@@ -1200,16 +1201,16 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         // Listed now, with any edit the server gives them as it lists them; the open files as they were then.
         using Asked asked = WorkspaceEdits.Track(Editors);
         LspDocument lsp = server.Lsp;
-        IReadOnlyList<CodeAction> actions = await Actions(server, line, column, endLine, endColumn);
-        CodeAction chosen = actions.FirstOrDefault(a => a.Title == title)
+        IReadOnlyList<SpokenAction> actions = await InEnglishAsync(lsp, await Actions(server, line, column, endLine, endColumn));
+        SpokenAction spoken = actions.FirstOrDefault(a => a.Title == title)
             ?? throw new InvalidOperationException($"No action '{title}' here; there are: {string.Join("; ",
                 [.. window.Assist.OwnFixes(served.Document, offset).Select(f => f.Title.English), .. linted.Select(f => f.Title.English), .. actions.Select(a => a.Title)])}");
-        IReadOnlyList<ActionChoice> choices = ClientCommands.Choices(chosen);
+        CodeAction chosen = spoken.Action;
         string? scope = null;
-        if (choices.Count > 0)
+        if (spoken.Choices.Count > 0)
         {
-            ActionChoice taken = choices.FirstOrDefault(c => c.Text == choice)
-                ?? throw new InvalidOperationException($"'{title}' needs a choice{(choice is null ? "" : $", and '{choice}' is not one")}: {string.Join("; ", choices.Select(c => c.Text))}");
+            ActionChoice taken = spoken.Choices.FirstOrDefault(c => c.Text == choice).Choice
+                ?? throw new InvalidOperationException($"'{title}' needs a choice{(choice is null ? "" : $", and '{choice}' is not one")}: {string.Join("; ", spoken.Choices.Select(c => c.Text))}");
             (chosen, scope) = (taken.Action, taken.Scope);
         }
         else if (choice is not null)
@@ -1303,14 +1304,37 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     /// <summary>A code action as code_actions lists it: its title, its kind, and the choices it offers, a Suppress or
     /// Configure action's (dozens: each scope, each severity) only counted unless <paramref name="all"/>.</summary>
-    private static string Described(CodeAction action, bool all)
+    private static string Described(SpokenAction action, bool all)
     {
-        string described = action.Kind is { Length: > 0 } kind ? $"{action.Title} [{kind}]" : action.Title;
-        IReadOnlyList<ActionChoice> choices = ClientCommands.Choices(action);
-        return choices.Count == 0 ? described
+        string described = action.Action.Kind is { Length: > 0 } kind ? $"{action.Title} [{kind}]" : action.Title;
+        return action.Choices.Count == 0 ? described
             : !all && (action.Title.StartsWith("Suppress", StringComparison.Ordinal) || action.Title.StartsWith("Configure", StringComparison.Ordinal))
-                ? $"{described}, {Plural.Of(choices.Count, "choice")}: title lists them"
-                : $"{described}, choices: {string.Join("; ", choices.Select(c => c.Text))}";
+                ? $"{described}, {Plural.Of(action.Choices.Count, "choice")}: title lists them"
+                : $"{described}, choices: {string.Join("; ", action.Choices.Select(c => c.Text))}";
+    }
+
+    /// <summary>A server's code action as an agent reads it: its title and each choice's words in English.</summary>
+    private sealed record SpokenAction(CodeAction Action, string Title, IReadOnlyList<(ActionChoice Choice, string Text)> Choices);
+
+    /// <summary>A server's code actions with their titles and choices said in English (<see cref="LspDocument.EnglishAsync"/>),
+    /// as every word reaches an agent, the C# server speaking the person's language; as given by one that cannot say.</summary>
+    private static async Task<IReadOnlyList<SpokenAction>> InEnglishAsync(LspDocument lsp, IReadOnlyList<CodeAction> actions)
+    {
+        List<IReadOnlyList<ActionChoice>> choices = [.. actions.Select(ClientCommands.Choices)];
+        List<string> texts = [.. actions.Select(a => a.Title), .. choices.SelectMany(c => c.Select(choice => choice.Text))];
+        IReadOnlyList<string> english = await lsp.EnglishAsync(texts);
+        List<SpokenAction> spoken = [];
+        int next = actions.Count;
+        for (int at = 0; at < actions.Count; at++)
+        {
+            List<(ActionChoice, string)> said = [];
+            foreach (ActionChoice choice in choices[at])
+            {
+                said.Add((choice, english[next++]));
+            }
+            spoken.Add(new SpokenAction(actions[at], english[at], said));
+        }
+        return spoken;
     }
 
     [McpServerTool(Name = McpTools.Format, Title = "Reformat a file", Destructive = true), Description(

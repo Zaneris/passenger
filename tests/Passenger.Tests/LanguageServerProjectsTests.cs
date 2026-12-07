@@ -623,7 +623,8 @@ public sealed partial class LanguageServerProjectsTests : IClassFixture<Restored
         OpenDocument document = window.EditorArea.Active!;
         Ui.WaitFor(() => window.CSharpService?.IsReady == true && document.ProjectContexts.Count == 2,
             "the server to say Greeter.cs is compiled for both of Lib's target frameworks", TimeSpan.FromMinutes(2));
-        Assert.Equal([$"Lib ({TestProjects.Framework})", "Lib (net11.0)"], document.ProjectContexts.Order(StringComparer.Ordinal));
+        // In the order the project lists them, as the Explorer does, whatever order the server gives them in.
+        Assert.Equal([$"Lib ({TestProjects.Framework})", "Lib (net11.0)"], document.ProjectContexts);
         Assert.Equal(document.ProjectContext![5..^1], window.TargetFrameworkShown);
 
         // Only net11.0 compiles the member that names what does not exist.

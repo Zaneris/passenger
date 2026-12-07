@@ -633,8 +633,8 @@ public sealed partial class PassengerTools
         }
         if (Session.CSharp is { SolutionWide: true })
         {
-            // Looked at every 50 ms: the server's solution-wide pulls raise nothing as the last is answered.
-            await Until(() => Session.CSharp is not { IsAnalysing: true }, ServerLimit, cancel);
+            // Looked at every 50 ms: the analysis's pulls and the open files' own, whose problems it lists, raise nothing as they land.
+            await Until(() => Session.CSharp is not ({ IsAnalysing: true } or { PullsFiles: true }), ServerLimit, cancel);
         }
         ToolWindows.ProblemsModel view = window.BottomPanel.Problems;
         List<Finding> toolset = Asked(view.ToolsetProblems.Where(p => Within(p.Path, p.Project)).Select(Found));
@@ -644,6 +644,12 @@ public sealed partial class PassengerTools
                 .Select(p => new Finding(p.Diagnostic.Severity == Lsp.DiagnosticSeverity.Error ? "error" : "warning", p.Diagnostic.Code,
                 p.Diagnostic.Message, Relative(p.Path), p.At.Line + 1, p.At.Column + 1)))
             : null;
+        if (solution is not null && Session.CSharp?.Session is { } server)
+        {
+            // The server's messages in English, as every word reaches an agent.
+            IReadOnlyList<string> english = await Lsp.RoslynExtension.EnglishAsync(server.Server, [.. solution.Select(f => f.Message)], cancel);
+            solution = [.. solution.Select((f, i) => f with { Message = english[i] })];
+        }
         (IReadOnlyList<Finding>[] kept, int[] left) = AgentAnswers.Severest<Finding>([toolset, build, .. solution is null ? [] : (IReadOnlyList<Finding>[])[solution]],
             f => Rank(f.Severity) ?? 2, 4, AgentAnswers.MostFindings, Size, Room(new ProblemsInfo([], [], solution is null ? null : [])));
         int leftOut = left.Sum();

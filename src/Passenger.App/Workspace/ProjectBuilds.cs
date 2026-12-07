@@ -443,6 +443,21 @@ public sealed class ProjectBuilds
         }
     }
 
+    /// <summary>The projects whose last design-time builds (those kept or made ahead of the window too) made a strongly typed
+    /// class of one of the .resx files changed, the .resx among what they read: only a build of the project makes the class
+    /// again, which nothing else asks for as the .resx changes.</summary>
+    public async Task<IReadOnlyList<string>> TypedOfAsync(IEnumerable<string> changed)
+    {
+        UiThread.Check();
+        HashSet<string> resx = new(changed.Where(p => p.EndsWith(".resx", StringComparison.OrdinalIgnoreCase)), PathNames.Comparer);
+        if (resx.Count == 0)
+        {
+            return [];
+        }
+        await TakeCacheAsync();
+        return [.. known.Where(k => k.Value.Inputs.Any(i => !i.Folder && resx.Contains(i.Path))).Select(k => k.Key)];
+    }
+
     /// <summary>Ends the host building the folder's round once the folder of a project in it is seen to go (deleted from
     /// outside the IDE): MSBuild in the host never ends a build whose working folder was deleted under it, and every
     /// window's design-time builds wait behind it. Each round it held is asked of a host started anew.</summary>

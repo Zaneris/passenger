@@ -2,7 +2,8 @@ namespace Passenger.App.CSharp;
 
 /// <summary>The words Roslyn's language server gives the code actions and diagnostics Passenger's own actions run (Extract
 /// Method's, Introduce Variable's, Optimize Imports' and the rest), by which they are found among all it offers: each
-/// spelled once here, so a server that words one otherwise is mended in one place.</summary>
+/// spelled once here, in English, so a server that words one otherwise is mended in one place. A title is matched only
+/// through <see cref="ServerTitles"/>, which takes the server's own wording of it in the language it speaks.</summary>
 internal static class RoslynNames
 {
     /// <summary>Extract Method's action, the whole title.</summary>
@@ -25,9 +26,6 @@ internal static class RoslynNames
 
     /// <summary>How Introduce Field's action for a constant begins.</summary>
     public const string IntroduceConstant = "Introduce constant";
-
-    /// <summary>The word in Introduce constant's nested choices that are a local constant, not a field.</summary>
-    public const string Local = "local";
 
     /// <summary>How Introduce Parameter's actions begin.</summary>
     public const string IntroduceParameter = "Introduce parameter";

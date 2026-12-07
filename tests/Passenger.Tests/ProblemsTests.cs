@@ -31,6 +31,7 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
     public void Solution_wide_analysis_lists_every_files_errors_and_follows_edits_restarts_refusals_and_a_kept_server()
     {
         Flow.StepApart("solution-wide analysis lists every file's errors and follows an edit that breaks a file nobody has open", () => new ProblemsTests(project), t => t.Solution_wide_analysis_lists_every_files_errors_and_follows_an_edit_that_breaks_a_file_nobody_has_open());
+        Flow.StepApart("a file held open with no tab, as an agent's calls hold one, keeps its problems listed and follows an edit that breaks it", () => new ProblemsTests(project), t => t.A_file_held_open_with_no_tab_keeps_its_problems_listed_and_follows_an_edit_that_breaks_it());
         Flow.StepApart("turned on while the server starts, it lists the error of a file nobody opened", () => new ProblemsTests(project), t => t.Solution_wide_analysis_turned_on_while_the_server_starts_lists_the_error_of_a_file_nobody_opened());
         Flow.StepApart("turned off, it narrows the running server's scope to its own", () => new ProblemsTests(project), t => t.Solution_wide_analysis_turned_off_narrows_the_running_servers_scope_to_its_own());
         Flow.StepApart("its first round ends once the server has analysed every source, though its answer waits", () => new ProblemsTests(project), t => t.The_first_round_ends_once_the_server_has_analysed_every_source_though_its_answer_waits());
@@ -147,6 +148,33 @@ public sealed class ProblemsTests : IClassFixture<ProblemsTests.Project>
         Ui.Choose(window.OpenContextMenu, "Toggle Solution-Wide Analysis");
         Assert.Null(problems.SolutionProblems);
         Assert.Equal(ProblemsTab.File, problems.Shown);
+        window.Close();
+    }
+
+    /// <summary>A file held open with no tab, as an agent's calls hold the files they read: the server's workspace pull leaves
+    /// an open file out, so solution-wide analysis lists its problems from its own pull, made as it opens and as the code
+    /// it uses changes, where they went missing for as long as the agent's calls held it.</summary>
+    private void A_file_held_open_with_no_tab_keeps_its_problems_listed_and_follows_an_edit_that_breaks_it()
+    {
+        MainWindow window = project.Open("Helper.cs");
+        ProblemsModel problems = window.BottomPanel.Problems;
+        AnalyseSolution(window);
+        Ui.WaitFor(() => problems.SolutionProblems?.Any(p => p.Code == "CS0029") == true, "the closed file's error");
+        (_, IDisposable badHeld) = window.EditorArea.Lend(project.PathOf("Bad.cs"));
+        (_, IDisposable callerHeld) = window.EditorArea.Lend(project.PathOf("Caller.cs"));
+        using (badHeld)
+        using (callerHeld)
+        {
+            Ui.Settle();
+            Assert.True(problems.SolutionProblems?.Any(p => p.Code == "CS0029" && p.Path?.EndsWith("Bad.cs", StringComparison.Ordinal) == true) == true,
+                "Bad.cs's error left the Solution tab once Bad.cs was held open with no tab, as an agent's call holds the files it reads");
+            string text = window.EditorArea.CodeEditor.Document.Snapshot.ToString();
+            int at = text.IndexOf("Twice", StringComparison.Ordinal);
+            window.EditorArea.CodeEditor.Selections = SelectionSet.Single(new Selection(at, at + "Twice".Length));
+            window.KeyTextInput("Thrice");
+            Ui.WaitFor(() => problems.SolutionProblems?.Any(p => p.Path?.EndsWith("Caller.cs", StringComparison.Ordinal) == true) == true,
+                "the error of the caller held open with no tab", TimeSpan.FromMinutes(1));
+        }
         window.Close();
     }
 

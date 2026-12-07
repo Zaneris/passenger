@@ -352,6 +352,11 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
         Server.ExtensionProblem is null && (await ExtensionAsync<Roslyn.Extension.LibraryFileHeld>(Roslyn.Extension.Handlers.LibraryHold,
             new Roslyn.Extension.LibraryFileGiven(DocumentUris.FromPath(path), entry, assembly), cancel).ConfigureAwait(false)).Held;
 
+    /// <summary>The server's own wording, in the language it speaks, of each title asked by its English
+    /// (<see cref="Roslyn.Extension.Handlers.ServerWordings"/>).</summary>
+    public Task<Roslyn.Extension.WordingsFound> WordingsAsync(IReadOnlyList<Roslyn.Extension.WordingAsked> asked, CancellationToken cancel = default) =>
+        RoslynExtension.AskWorkspaceAsync<Roslyn.Extension.WordingsFound>(Server, Roslyn.Extension.Handlers.ServerWordings, new Roslyn.Extension.WordingsAsked(asked), cancel);
+
     /// <summary>The texts the server holds for files of the solution, by their fingerprints (null for one it has no
     /// document of), which an edit placed by its lines and columns needs the disk to match.</summary>
     public async Task<IReadOnlyList<Roslyn.Extension.TextHeld>> HeldTextsAsync(IReadOnlyList<string> paths, CancellationToken cancel = default) =>
@@ -1160,6 +1165,9 @@ public sealed class LspDocument : IDisposable
     /// has no document of), which an edit placed by its lines and columns needs the disk to match.</summary>
     public async Task<IReadOnlyList<Roslyn.Extension.TextHeld>> HeldTextsAsync(IReadOnlyList<string> paths, CancellationToken cancel = default) =>
         (await RoslynExtension.AskWorkspaceAsync<Roslyn.Extension.TextsHeld>(Server, Roslyn.Extension.Handlers.DocumentTexts, new Roslyn.Extension.TextsAsked(paths), cancel).ConfigureAwait(false)).Texts;
+
+    /// <summary>Texts the document's server gave in the language it speaks said in English (<see cref="RoslynExtension.EnglishAsync"/>).</summary>
+    public Task<IReadOnlyList<string>> EnglishAsync(IReadOnlyList<string> texts, CancellationToken cancel = default) => RoslynExtension.EnglishAsync(Server, texts, cancel);
 
     /// <summary>A server's edits of documents source generators made taken to the files of the solution's own the code is
     /// made from (<see cref="Roslyn.Extension.Handlers.MadeEdits"/>).</summary>

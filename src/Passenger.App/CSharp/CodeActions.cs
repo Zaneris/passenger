@@ -1421,7 +1421,7 @@ internal sealed partial class CodeActions(AssistContext context, PopupPlacement 
     {
         using Asked asked = WorkspaceEdits.Track(context.Editors);
         IReadOnlyList<CodeAction> actions = await lsp.CodeActionsAsync(range, diagnostics);
-        if (actions.FirstOrDefault(a => a.Title == title && a.Disabled is null) is not { } action)
+        if (actions.FirstOrDefault(a => ServerTitles.Is(a.Title, title) && a.Disabled is null) is not { } action)
         {
             return false;
         }

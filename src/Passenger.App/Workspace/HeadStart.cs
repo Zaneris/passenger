@@ -200,8 +200,8 @@ public sealed class HeadStart
     }
 
     /// <summary>The server started for the folder, for a session to take once and give these options: how it waits for
-    /// that start, which its cancellation stops, to the server when it loads the solution or projects given, else to none
-    /// (it loads others, its start failed or it ended), the session then starting its own. Null when it was taken or ended,
+    /// that start, which its cancellation stops, to the server when it loads the solution or projects given, in the language
+    /// in force, else to none (it loads others or speaks another, its start failed or it ended), the session then starting its own. Null when it was taken or ended,
     /// has another folder, or started with an option these leave out, which it would keep (<see cref="LanguageServer.TakesOptions"/>).</summary>
     internal Func<CancellationToken, Task<RoslynSession?>>? TakeServer(string folder, string? solution, IReadOnlyList<string> projects,
         IReadOnlyDictionary<string, object> options)
@@ -233,7 +233,7 @@ public sealed class HeadStart
                 }
             }
             if (running is not null && (running.Server.Ended is not null || cancel.IsCancellationRequested || running.Solution != solution
-                || (solution is null && !running.Projects.SequenceEqual(projects, StringComparer.Ordinal))))
+                || (solution is null && !running.Projects.SequenceEqual(projects, StringComparer.Ordinal)) || running.Server.Locale != ServerLocales.InForce))
             {
                 // Ended, given up as it was taken, or loading what the session does not: the session starts another, or none.
                 await running.DisposeAsync();
