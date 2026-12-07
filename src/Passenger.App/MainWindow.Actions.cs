@@ -123,9 +123,10 @@ public partial class MainWindow
         does is not null ? null : context.ToolWindow is { } window ? WindowWords.NoRowsTo(window.Title, verb) : WindowWords.NoTreeHasKeys(verb);
 
     /// <summary>Find over the console of the tool window with the keys: the Run and Build windows', the Containers' and
-    /// Aspire's logs'.</summary>
+    /// Aspire's logs', the Terminal's scrollback and screen.</summary>
     private Editors.FindBar? ConsoleFind(ActionContext context) => context.ToolWindow?.Id switch
     {
+        ToolWindowIds.Terminal => TerminalPanel.Find,
         ToolWindowIds.Run => Bottom.Run.Find,
         ToolWindowIds.Build => Bottom.Build.Find,
         ToolWindowIds.Containers => ContainersWindow.Log.Find,
@@ -235,7 +236,7 @@ public partial class MainWindow
             words: [OperatingSystem.IsMacOS() ? "Exit" : "Quit"]);
         Add(A.FindAction, ActionTitles.FindAction, ActionGroups.Ide, _ => ShowFindAction(), menu: ("Help", 0, 0));
 
-        // Unit Tests, Problems, the Explorer, the Step Library and Coverage take Find's keys for their filters, a console its text.
+        // Unit Tests, Problems, the Explorer, the Step Library and Coverage take Find's keys for their filters, a console or the Terminal its text.
         Add(A.Find, ActionTitles.Find, ActionGroups.Ide, c =>
         {
             if (c.ToolWindow?.Id == ToolWindowIds.Tests)

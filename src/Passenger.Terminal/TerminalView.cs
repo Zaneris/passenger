@@ -171,6 +171,7 @@ public sealed partial class TerminalView : Control
         RestartBlink();
         FollowInputMethod();
         FollowAccessibleText();
+        FollowText(renumbered: true);
     }
 
     public double FontSize
@@ -240,6 +241,7 @@ public sealed partial class TerminalView : Control
             RestartBlink();
             FollowInputMethod();
             FollowAccessibleText();
+            FollowText(renumbered: true);
         }
     }
 
@@ -388,6 +390,7 @@ public sealed partial class TerminalView : Control
         background = Find(TokenKeys.Terminal_Background) ?? Brushes.Transparent;
         cursor = Find(TokenKeys.Terminal_Cursor) ?? foreground;
         selection = Find(TokenKeys.Terminal_Selection) ?? Brushes.Transparent;
+        searchMatch = Find(TokenKeys.Editor_SearchMatch) ?? Brushes.Transparent;
         link = Find(TokenKeys.Syntax_Link) ?? Brushes.Transparent;
         linkUnderline = Find(TokenKeys.Editor_LinkUnderline) ?? link;
         Measure();
@@ -415,17 +418,23 @@ public sealed partial class TerminalView : Control
         }
         int columns = Math.Max(2, (int)((Bounds.Width - (Pad * 2)) / cellWidth));
         int rows = Math.Max(1, (int)((Bounds.Height - (Pad * 2)) / cellHeight));
-        if (columns != session.Screen.Columns)
+        bool reflows = columns != session.Screen.Columns;
+        if (reflows)
         {
             // A reflow numbers the lines again: what was chosen, and the place scrolled back to, are other lines now.
             anchor = null;
             active = null;
             heldTop = null;
         }
+        bool resized = reflows || rows != session.Screen.Rows;
         session.Resize(columns, rows);
         InvalidateVisual();
         FollowInputMethod();
         FollowAccessibleText();
+        if (resized)
+        {
+            FollowText(renumbered: reflows);
+        }
     }
 
     /// <summary>New output shows at the bottom, but for a person reading back through the scrollback, whose top line
@@ -444,6 +453,7 @@ public sealed partial class TerminalView : Control
         RestartBlink();
         FollowInputMethod();
         FollowAccessibleText();
+        FollowText();
     }
 
     /// <summary>Whether a line's cell is drawn in a run with its neighbours: one code point a column wide that the

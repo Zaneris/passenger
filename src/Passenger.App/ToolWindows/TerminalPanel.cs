@@ -50,7 +50,7 @@ public sealed class TerminalTab(TerminalSession session, string name, Run.Termin
 /// shown, + for another; a tab whose shell ends closes, and the window hides with its last. A run configuration that uses
 /// the terminal runs its program in a tab of its own (<see cref="RunAsync"/>), which stays once it ends. Shown, it takes
 /// the keys only as asked (<see cref="FocusView"/>, a tab started or chosen, stepped to by Next Tab or Previous Tab), never
-/// because a layout shows it.</summary>
+/// because a layout shows it. Find searches its scrollback and screen (<see cref="Find"/>).</summary>
 public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
 {
     private readonly ObservableCollection<TerminalTab> tabs = [];
@@ -109,6 +109,24 @@ public sealed class TerminalPanel : DockPanel, ToolTabs.ITabbed
     public (string App, string[] Arguments)? Shell { get; set; }
 
     public TerminalView View => view;
+
+    private Editors.FindBar? find;
+
+    /// <summary>Find over the terminal's scrollback and screen, as a console's Find over its text, made over it the first
+    /// time it is asked for.</summary>
+    public Editors.FindBar Find
+    {
+        get
+        {
+            if (find is null)
+            {
+                find = new Editors.FindBar { [DockProperty] = Dock.Top };
+                Children.Insert(Children.IndexOf(view), find);
+                find.Attach(view);
+            }
+            return find;
+        }
+    }
 
     public IReadOnlyList<TerminalTab> Tabs => tabs;
 

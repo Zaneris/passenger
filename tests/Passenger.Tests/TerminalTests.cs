@@ -33,9 +33,9 @@ public sealed class TerminalTests
 {
     /// <summary>A shell in the Terminal starts in the window's folder, takes commands and hides as it exits; a full-
     /// screen program's screen gives the shell's back, a program's questions are answered, an emoji takes two columns
-    /// and an input method's text goes in as committed; the scrollback holds output, its place, a selection and a long
-    /// line through a resize, a long log costing per line and frame what a short one does, Clear Buffer leaves the
-    /// prompt, and the cursor takes the shape set.</summary>
+    /// and an input method's text goes in as committed; the scrollback holds output, which the Terminal's own Find
+    /// searches, its place, a selection and a long line through a resize, a long log costing per line and frame what a
+    /// short one does, Clear Buffer leaves the prompt, and the cursor takes the shape set.</summary>
     [AvaloniaFact]
     public void A_shell_in_the_terminal_takes_commands_draws_what_programs_write_and_keeps_its_scrollback()
     {
@@ -45,7 +45,7 @@ public sealed class TerminalTests
         Flow.StepApart<TerminalTests>("a program's questions about the terminal are answered", t => t.A_programs_questions_about_the_terminal_are_answered());
         Flow.StepApart<TerminalTests>("an emoji takes the two columns the shell counts so the text after it stays in place", t => t.An_emoji_takes_the_two_columns_the_shell_counts_so_the_text_after_it_stays_in_place());
         Flow.StepApart<TerminalTests>("text an input method composes shows at the cursor and reaches the program only as it is committed", t => t.Text_an_input_method_composes_shows_at_the_cursor_and_reaches_the_program_only_as_it_is_committed());
-        Flow.StepApart<TerminalTests>("output past the screen goes to the scrollback and clear buffer leaves only the prompt at the top", t => t.Output_past_the_screen_goes_to_the_scrollback_and_clear_buffer_leaves_only_the_prompt_at_the_top());
+        Flow.StepApart<TerminalTests>("output past the screen goes to the scrollback which find searches and clear buffer leaves only the prompt at the top", t => t.Output_past_the_screen_goes_to_the_scrollback_which_find_searches_and_clear_buffer_leaves_only_the_prompt_at_the_top());
         Flow.StepApart<TerminalTests>("scrolled back the terminal holds its place as output arrives", t => t.Scrolled_back_the_terminal_holds_its_place_as_output_arrives());
         Flow.StepApart<TerminalTests>("a selection stays on its text as output streams past the scrollback's limit", t => t.A_selection_stays_on_its_text_as_output_streams_past_the_scrollbacks_limit());
         Flow.StepApart<TerminalTests>("a long line reads whole after the terminal narrows and widens again and the prompt keeps its cursor", t => t.A_long_line_reads_whole_after_the_terminal_narrows_and_widens_again_and_the_prompt_keeps_its_cursor());
@@ -411,7 +411,7 @@ public sealed class TerminalTests
         }
     }
 
-    private void Output_past_the_screen_goes_to_the_scrollback_and_clear_buffer_leaves_only_the_prompt_at_the_top()
+    private void Output_past_the_screen_goes_to_the_scrollback_which_find_searches_and_clear_buffer_leaves_only_the_prompt_at_the_top()
     {
         (MainWindow window, TerminalSession shell) = Open(TestFolders.Create("terminal-"));
         TerminalScreen screen = shell.Screen;
@@ -421,7 +421,38 @@ public sealed class TerminalTests
         WaitForPromptBelow(window, shell, "200");
         Assert.True(screen.Scrollback.Count > 0 && screen.LineAt(screen.FirstLine).Text() != "1",
             $"the program's first lines left nothing in the scrollback: it holds {screen.Scrollback.Count}");
-        Assert.Contains(new string('0', screen.Columns + 4) + "7", Lines(screen));
+        string wrapped = new string('0', screen.Columns + 4) + "7";
+        Assert.Contains(wrapped, Lines(screen));
+
+        // #2786: Find in the Terminal searches its scrollback, the editors' Find over the file shown staying shut.
+        string notes = Path.Combine(window.Folder!, "notes.txt");
+        File.WriteAllText(notes, wrapped + "\n");
+        window.OpenFile(notes);
+        Ui.Settle();
+        Ui.Click(window.TerminalPanel.View);
+        Ui.WaitFor(() => window.TerminalPanel.View.IsFocused, "the keys back in the Terminal clicked");
+        if (OperatingSystem.IsMacOS())
+        {
+            Ui.Press(window, Ui.Shortcut(AppActions.Find));
+        }
+        else
+        {
+            // Ctrl+F is the shell's off the Mac: Find comes from the Edit menu there.
+            Assert.Null(window.Actions.Run(AppActions.Find)?.Shown);
+        }
+        Passenger.App.Editors.FindBar find = window.TerminalPanel.Find;
+        Ui.WaitFor(() => find.IsVisible && find.IsKeyboardFocusWithin, "the Terminal's Find to open with the keys");
+        window.KeyTextInput(wrapped);
+        Ui.Settle();
+        TerminalView view = window.TerminalPanel.View;
+        Assert.True(find.CountText == "1/1" && view.CurrentMatch == 0, $"the Terminal's Find counted \"{find.CountText}\" of the line wrapped in its scrollback");
+        TerminalRange match = view.Matches[0];
+        Assert.True(match.FromLine < screen.ScreenTop && match.ToLine == match.FromLine + 1 && match.ToColumn == 4,
+            $"the match was placed at {match}, not over the scrollback's two rows the line wraps across");
+        Assert.True(view.TopLine <= match.FromLine && match.ToLine < view.TopLine + screen.Rows, $"the Terminal shows lines from {view.TopLine}, not the match at {match.FromLine}");
+        Assert.False(window.EditorArea.FindBar.IsVisible, "the editors' Find opened over notes.txt from the Terminal");
+        Ui.Press(window, "ESCAPE");
+        Ui.WaitFor(() => !find.IsVisible && view.IsFocused && view.Matches.Count == 0, "the Terminal's Find to close, the keys back in the Terminal");
 
         Ui.ChooseFromMenu(window.TerminalPanel.View, "Clear Buffer");
         Assert.Empty(screen.Scrollback);

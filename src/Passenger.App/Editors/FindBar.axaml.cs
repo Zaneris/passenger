@@ -7,6 +7,7 @@ using Avalonia.Threading;
 using Passenger.App.Tables;
 using Passenger.Core;
 using Passenger.Editor;
+using Passenger.Terminal;
 using Passenger.Text;
 
 namespace Passenger.App.Editors;
@@ -16,7 +17,8 @@ namespace Passenger.App.Editors;
 /// search keeps, those about the caret are kept, found again about each step, so every match is reached. A regex too slow for
 /// the UI thread's moment is searched again off it, the count saying so meanwhile. While a table lies over the editor,
 /// its cells are searched instead (read-only: replacing is the Text view's); a read-only file's replace row is greyed.
-/// Its options are Find in Files' (<see cref="OptionToggles"/>), their keys heard while it has the keys.</summary>
+/// Over the Terminal it searches the scrollback and the screen (<see cref="Attach(TerminalView)"/>), marking its matches
+/// there. Its options are Find in Files' (<see cref="OptionToggles"/>), their keys heard while it has the keys.</summary>
 public partial class FindBar : UserControl
 {
     /// <summary>The bar's room round its rows.</summary>
@@ -51,6 +53,16 @@ public partial class FindBar : UserControl
     }
 
     private CodeEditor? editor;
+
+    /// <summary>The terminal searched in place of an editor, or null; its text as last searched, and what output that
+    /// came since waits on to be searched again.</summary>
+    private TerminalView? terminal;
+    private TerminalSearchText? terminalText;
+    private Debounce? terminalMoved;
+
+    /// <summary>How long a terminal's output goes on before its open bar searches it again: often enough to follow a
+    /// stream, seldom enough that a flood searches its scrollback a few times a second, not a time a chunk.</summary>
+    private static readonly TimeSpan OutputPause = TimeSpan.FromMilliseconds(200);
 
     /// <summary>An editor beside the one searched whose own matches are marked too (a diff's other side), or null.</summary>
     private CodeEditor? beside;
@@ -163,6 +175,28 @@ public partial class FindBar : UserControl
         }
     }
 
+    /// <summary>Searches a terminal, its scrollback and screen, from now on: its matches marked there, searched again as
+    /// output comes; read-only, so no replace row and no In Selection.</summary>
+    public void Attach(TerminalView shown)
+    {
+        terminal = shown;
+        InSelection.IsVisible = false;
+        Follow(null);
+        shown.LinesChanged += (_, _) =>
+        {
+            terminalMoved ??= new Debounce(OutputPause, () =>
+            {
+                Search(jump: false);
+                return Task.CompletedTask;
+            });
+            // Searched again once a pause after the first output, not put off by more, so a stream that never stops is followed.
+            if (IsVisible && !terminalMoved.IsWaiting)
+            {
+                terminalMoved.Restart();
+            }
+        };
+    }
+
     /// <summary>Hides the bar and lets go of the editor and its text, as its group's last tab closes: nothing the file
     /// holds keeps the bar, or the group around it, alive.</summary>
     public void Detach()
@@ -254,21 +288,23 @@ public partial class FindBar : UserControl
 
     private void Open(bool replace, bool seeded)
     {
-        if (editor is null)
+        if (editor is null && terminal is null)
         {
             return;
         }
         AgentAsks.Popup();
         IsVisible = true;
-        ReplaceRow.IsVisible = replace;
+        ReplaceRow.IsVisible = replace && terminal is null;
         // A table's chosen cell seeds nothing: the query typed last is what is looked for again.
-        TextRange? at = grid is null && seeded ? Seeding(editor) : null;
-        if (at is { } word && editor.Selections.Primary.IsEmpty)
+        TextRange? at = grid is null && seeded && editor is not null ? Seeding(editor) : null;
+        if (at is { } word && editor!.Selections.Primary.IsEmpty)
         {
             // The copy the caret is on chosen, wherever in the word it stands, so the search lands on it first.
             editor.Select(word);
         }
-        string? seed = at is { } range ? editor.Document.Snapshot.GetText(range) : null;
+        // The terminal's selection on one row seeds it as an editor's does.
+        string? seed = at is { } range ? editor!.Document.Snapshot.GetText(range)
+            : seeded && terminal?.SelectedText is { Length: > 0 } chosen && !chosen.Contains('\n') ? chosen : null;
         if (seed is not null && seed != Query.Text)
         {
             TypedText.Set(Query, seed);
@@ -315,7 +351,14 @@ public partial class FindBar : UserControl
         searching?.Cancel();
         editor?.SetHighlights([], -1);
         beside?.SetHighlights([], -1);
-        if (grid is not null)
+        terminalMoved?.Stop();
+        if (terminal is not null)
+        {
+            terminal.ShowMatches([], -1, reveal: false);
+            terminalText = null;
+            terminal.Focus();
+        }
+        else if (grid is not null)
         {
             grid.SetMatches([], -1);
             grid.Focus();
@@ -391,6 +434,11 @@ public partial class FindBar : UserControl
 
     private void Search(bool jump)
     {
+        if (terminal is not null && IsVisible)
+        {
+            SearchTerminal(terminal, jump);
+            return;
+        }
         if (editor is null || !IsVisible)
         {
             return;
@@ -463,6 +511,65 @@ public partial class FindBar : UserControl
         ShowCells();
     }
 
+    /// <summary>Searches the terminal's lines as they stand, the one shown kept where it still stands; past the matches a
+    /// search keeps, those about it, else about the foot of what the terminal shows, where its latest output is.</summary>
+    private void SearchTerminal(TerminalView shown, bool jump)
+    {
+        terminalMoved?.Stop();
+        TerminalSearchText? text = shown.SearchText();
+        if (text is null)
+        {
+            result = SearchResult.None;
+            current = -1;
+            shown.ShowMatches([], -1, reveal: false);
+            ShowCount();
+            return;
+        }
+        // The match shown before is found again where it stood; with none, the nearest above the view's foot.
+        TerminalRange? was = shown.CurrentMatch >= 0 ? shown.Matches[shown.CurrentMatch] : null;
+        int near = was is { } at ? text.OffsetOf(at.FromLine, at.FromColumn) : text.OffsetOf(shown.TopLine + shown.Session!.Screen.Rows, 0);
+        SearchResult found = Find(text.Text, CurrentQuery, TextSearch.AtOnce, near, forward: was is not null);
+        result = found;
+        terminalText = text;
+        current = found.Matches.Count == 0 ? -1 : was is not null ? found.NextFrom(near) : found.PreviousFrom(near);
+        ShowTerminal(shown, jump);
+    }
+
+    /// <summary>Steps to the next match or the one before the one shown, round from the last to the first, through the text as
+    /// it stands.</summary>
+    private void StepTerminal(TerminalView shown, bool forward)
+    {
+        if (terminalText is not { Stands: true })
+        {
+            SearchTerminal(shown, jump: false);
+        }
+        if (terminalText is not { } text || result.Matches.Count == 0)
+        {
+            return;
+        }
+        int at = current >= 0 ? result.Matches[current].Start : text.OffsetOf(shown.TopLine, 0);
+        int from = forward && current >= 0 ? at + 1 : at;
+        if (result.Truncated || result.Before > 0)
+        {
+            // Not every match is kept: those about where the step goes from are found, so it reaches each in turn.
+            SearchResult around = Find(text.Text, CurrentQuery, TextSearch.AtOnce, from, forward);
+            if (!around.Stopped && around.Matches.Count > 0)
+            {
+                result = around;
+            }
+        }
+        current = forward ? result.NextFrom(from) : result.PreviousFrom(from);
+        ShowTerminal(shown, jump: true);
+    }
+
+    /// <summary>The terminal's matches marked, the one shown scrolled to where <paramref name="jump"/> says.</summary>
+    private void ShowTerminal(TerminalView shown, bool jump)
+    {
+        TerminalSearchText? text = terminalText;
+        shown.ShowMatches(text is null ? [] : [.. result.Matches.Select(text.RangeOf)], current, reveal: jump);
+        ShowCount();
+    }
+
     private void ShowCells()
     {
         grid?.SetMatches(cells.Matches, current);
@@ -483,6 +590,11 @@ public partial class FindBar : UserControl
         if (grid is not null)
         {
             StepCells(grid, forward);
+            return;
+        }
+        if (terminal is not null)
+        {
+            StepTerminal(terminal, forward);
             return;
         }
         FindNow();
@@ -513,7 +625,7 @@ public partial class FindBar : UserControl
     }
 
     /// <summary>Whether the text shown takes a replacement: neither a table's cells nor a read-only file's.</summary>
-    private bool Replaces => grid is null && unchangeable is null;
+    private bool Replaces => grid is null && terminal is null && unchangeable is null;
 
     private void ReplaceCurrent()
     {

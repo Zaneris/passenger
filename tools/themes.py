@@ -700,7 +700,9 @@ def variant(theme, p, dark):
     # A wash under the code gives way where the code's words would not read on it.
     for under_code in ["SelectionInactive", "SearchMatch", "SearchCurrent", "BreakpointLine", "ExceptionBack", "UsageRead", "UsageWrite",
                   "MatchedBrace", "SmartStepTarget", "SmartStepChosen"]:
-        t[f"Passenger.Editor.{under_code}"] = legible(t[f"Passenger.Editor.{under_code}"], [t["Passenger.Editor.Text"]], T, not dark)
+        # The terminal marks Find's matches in the same wash, under its own words.
+        readers = [t["Passenger.Editor.Text"]] + ([t["Passenger.Terminal.Foreground"]] if under_code == "SearchMatch" else [])
+        t[f"Passenger.Editor.{under_code}"] = legible(t[f"Passenger.Editor.{under_code}"], readers, T, not dark)
     for name in ("Added", "Modified", "Deleted", "Conflict"):
         for key in (f"Passenger.Diff.{name}", f"Passenger.Diff.{name}Word"):
             t[key] = legible(t[key], [t["Passenger.Editor.Text"]], T, not dark)
