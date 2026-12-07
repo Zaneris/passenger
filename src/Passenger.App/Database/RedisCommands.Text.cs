@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Passenger.Core;
+using Passenger.Text;
 
 namespace Passenger.App.Database;
 
@@ -228,27 +229,8 @@ public static class RedisCommands
     }
 
     /// <summary>A double-quoted word's escapes, as redis-cli reads them: \n, \r, \t, \b, \a, \xHH and any other character itself.</summary>
-    private static string Unescaped(string inside)
-    {
-        StringBuilder text = new(inside.Length);
-        for (int i = 0; i < inside.Length; i++)
-        {
-            if (inside[i] != '\\' || i + 1 >= inside.Length)
-            {
-                text.Append(inside[i]);
-                continue;
-            }
-            char next = inside[++i];
-            if (next == 'x' && i + 2 < inside.Length && int.TryParse(inside.AsSpan(i + 1, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int code))
-            {
-                text.Append((char)code);
-                i += 2;
-                continue;
-            }
-            text.Append(next switch { 'n' => '\n', 'r' => '\r', 't' => '\t', 'b' => '\b', 'a' => '\a', _ => next });
-        }
-        return text.ToString();
-    }
+    private static string Unescaped(string inside) =>
+        BackslashEscapes.Read(inside, 'x', 2, escaped => escaped switch { 'n' => '\n', 'r' => '\r', 't' => '\t', 'b' => '\b', 'a' => '\a', _ => escaped });
 }
 
 /// <summary>Redis's numbered databases as the explorer names them: db0, db1.</summary>

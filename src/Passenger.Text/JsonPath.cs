@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 
 namespace Passenger.Text;
 
@@ -172,31 +171,8 @@ public static class JsonPath
     }
 
     /// <summary>A JSON string's text with its escapes read.</summary>
-    private static string Unescaped(string written)
-    {
-        if (!written.Contains('\\', StringComparison.Ordinal))
-        {
-            return written;
-        }
-        StringBuilder read = new(written.Length);
-        for (int i = 0; i < written.Length; i++)
-        {
-            if (written[i] != '\\' || i + 1 == written.Length)
-            {
-                read.Append(written[i]);
-                continue;
-            }
-            char escaped = written[++i];
-            if (escaped == 'u' && i + 4 < written.Length && int.TryParse(written.AsSpan(i + 1, 4), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int code))
-            {
-                read.Append((char)code);
-                i += 4;
-                continue;
-            }
-            read.Append(escaped switch { 'n' => '\n', 't' => '\t', 'r' => '\r', 'b' => '\b', 'f' => '\f', _ => escaped });
-        }
-        return read.ToString();
-    }
+    private static string Unescaped(string written) =>
+        BackslashEscapes.Read(written, 'u', 4, escaped => escaped switch { 'n' => '\n', 't' => '\t', 'r' => '\r', 'b' => '\b', 'f' => '\f', _ => escaped });
 
     /// <summary>An object or array open where a read stands: its member so far (its start, -1 before one begins), a
     /// property's key's end, its value's start (-1 before it), and an array's item's index.</summary>
