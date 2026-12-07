@@ -408,7 +408,7 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>ide_action waits for the work its action begins and answers what it came to: Fetch from a remote that is not
     /// there fails with git's words; Abort Rebase in an agent's own IDE, which has nobody to ask, aborts the rebase the
     /// agent's shell began a moment before; Continue Rebase right after the shell's interactive rebase stopped to edit goes
-    /// on with it, Git's state read fresh; Settings…, a dialog nobody is there to answer, is closed and said. Each answered "Ran"
+    /// on with it, Git's state read fresh; Edit Configurations…, a dialog nobody is there to answer, is closed and said. Each answered "Ran"
     /// before, the fetch's failure unsaid, the questions left open, and Continue Rebase refused as no rebase was known.</summary>
     private async Task An_agents_ide_action_waits_for_its_work_and_answers_what_it_came_to_asking_nobody()
     {
@@ -449,11 +449,11 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
         Assert.Equal("Rebase successful", (await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.ContinueRebase })).GetString());
         Assert.False(Directory.Exists(Path.Combine(repository, ".git", "rebase-merge")), "Continue Rebase answered while the rebase was still in progress");
 
-        CallToolResult settings = await Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.ShowSettings });
-        Assert.True(settings.IsError == true && Text(settings).Contains("which nobody is at this IDE to answer: it was closed unanswered", StringComparison.Ordinal),
-            $"Settings… in an agent's own IDE answered: {Text(settings)}");
+        CallToolResult configurations = await Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.EditConfigurations });
+        Assert.True(configurations.IsError == true && Text(configurations).Contains("which nobody is at this IDE to answer: it was closed unanswered", StringComparison.Ordinal),
+            $"Edit Configurations… in an agent's own IDE answered: {Text(configurations)}");
         Assert.True(await Waiting.UntilAsync(async () => (await Call(client, McpTools.AppWindows, new() { ["app"] = "ide" })).GetProperty("windows").GetArrayLength() == 1, TimeSpan.FromSeconds(10), Cancel),
-            $"Settings' dialog was left open: {(await Call(client, McpTools.AppWindows, new() { ["app"] = "ide" })).GetRawText()}");
+            $"Edit Configurations' dialog was left open: {(await Call(client, McpTools.AppWindows, new() { ["app"] = "ide" })).GetRawText()}");
     }
 
     /// <summary>An agent's picture of Passenger's own window at 2 pixels a unit shows the code and the active tab's name as

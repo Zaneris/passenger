@@ -99,7 +99,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
     {
         Flow.StepApart("an agent asking of a file come into a project that did not load hears why while the project loads again", () => new McpWindowTests(restored), t => t.An_agent_asking_of_a_file_come_into_a_project_that_did_not_load_hears_why_while_the_project_loads_again());
         Flow.StepApart("an agents find symbol answers without a file still loading naming it while a tool of its project waits for it", () => new McpWindowTests(restored), t => t.An_agents_find_symbol_answers_without_a_file_still_loading_naming_it_while_a_tool_of_its_project_waits_for_it());
-        Flow.StepApart("an agents Reformat Code of a file the server has not taken in yet is refused naming it", () => new McpWindowTests(restored), t => t.An_agents_Reformat_Code_of_a_file_the_server_has_not_taken_in_yet_is_refused_naming_it());
+        Flow.StepApart("reformat code of a file the server has not taken in yet is refused naming it and an agents ide action of it names format", () => new McpWindowTests(restored), t => t.Reformat_Code_of_a_file_the_server_has_not_taken_in_yet_is_refused_naming_it_and_an_agents_ide_action_of_it_names_format());
         Flow.StepApart("an agents rename in a maui expression asked as a type rename moved its file waits for the server to take the file in", () => new McpWindowTests(restored), t => t.An_agents_rename_in_a_maui_expression_asked_as_a_type_rename_moved_its_file_waits_for_the_server_to_take_the_file_in());
         Flow.StepApart("an agents definition on a compose file waits saying so for the yaml server to start and past the wait is refused as still starting", () => new McpWindowTests(restored), t => t.An_agents_definition_on_a_compose_file_waits_saying_so_for_the_yaml_server_to_start_and_past_the_wait_is_refused_as_still_starting());
         Flow.StepApart("an agents definition asked while the server loads again past the wait is refused as still loading", () => new McpWindowTests(restored), t => t.An_agents_definition_asked_while_the_server_loads_again_past_the_wait_is_refused_as_still_loading());
@@ -400,11 +400,10 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
             Assert.True(unknown.IsError == true, $"An action no action has was answered as run: {said}");
             Assert.Contains("No action is called app.biuld", said, StringComparison.Ordinal);
 
-            CallToolResult commit = Await(Waiting.Apart(() => Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.Commit })), "the commit with no repository");
-            said = Text(commit);
-            Assert.True(commit.IsError == true, $"Commit in a folder with no repository was answered as run: {said}");
+            CallToolResult push = Await(Waiting.Apart(() => Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.Push })), "the push with no repository");
+            said = Text(push);
+            Assert.True(push.IsError == true, $"Push in a folder with no repository was answered as run: {said}");
             Assert.Contains(Refusals.NoRepository.English, said, StringComparison.Ordinal);
-            Assert.False(window.DockHost.IsShown(ToolWindowIds.Commit), "Commit, refused for want of a repository, opened the Commit window anyway");
         }
         finally
         {
@@ -448,11 +447,11 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
             CallToolResult symbol = Await(Waiting.Apart(() => Result(client, McpTools.FindSymbol, new() { ["query"] = "Program" })), McpTools.FindSymbol);
             Assert.True(symbol.IsError == true && Text(symbol).Contains(Refusals.Untrusted.English, StringComparison.Ordinal),
                 $"{McpTools.FindSymbol} in a window whose folder is not trusted answered: {Text(symbol)}");
-            Task<CallToolResult> building = Waiting.Apart(() => Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.Build }));
-            Press(Question(window, "the question for the agent's Build"), McpWords.AllowForSession.English);
-            CallToolResult built = Await(building, "the agent's Build");
+            Task<CallToolResult> building = Waiting.Apart(() => Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.RebuildSolution }));
+            Press(Question(window, "the question for the agent's Rebuild Solution"), McpWords.AllowForSession.English);
+            CallToolResult built = Await(building, "the agent's Rebuild Solution");
             Assert.True(built.IsError == true && Text(built).Contains(Refusals.Untrusted.English, StringComparison.Ordinal),
-                $"{McpTools.IdeAction} {AppActions.Build} in a window whose folder is not trusted answered: {Text(built)}");
+                $"{McpTools.IdeAction} {AppActions.RebuildSolution} in a window whose folder is not trusted answered: {Text(built)}");
 
             CallToolResult trust = Await(Waiting.Apart(() => Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.TrustFolder })), "the agent's Trust Folder");
             Assert.True(trust.IsError == true && Text(trust).Contains(Refusals.TrustIsThePersons.English, StringComparison.Ordinal),
@@ -938,11 +937,11 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
         }
     }
 
-    /// <summary>Reformat Code an agent runs through ide_action answers what it came to: on a file the language server has,
-    /// whether it changed; on a file come into a project while the server's load of the project again for it is held, so the
-    /// server, ready, has not taken it in, a refusal naming the file and the project it is not loaded into yet, as the status
-    /// bar says it, where the server's state alone was said ("C# ready") and the agent heard only that the action ran.</summary>
-    private void An_agents_Reformat_Code_of_a_file_the_server_has_not_taken_in_yet_is_refused_naming_it()
+    /// <summary>Reformat Code of a file come into a project while the server's load of the project again for it is held, so the
+    /// server, ready, has not taken it in, is refused naming the file and the project it is not loaded into yet, as the status
+    /// bar says it, where the server's state alone was said ("C# ready"). An attached agent's ide_action of it is refused at
+    /// once, nobody asked, naming format, which reformats a file it names.</summary>
+    private void Reformat_Code_of_a_file_the_server_has_not_taken_in_yet_is_refused_naming_it_and_an_agents_ide_action_of_it_names_format()
     {
         string folder = PathNames.Canonical(TestFolders.Create("mcp-reformat-untaken-"));
         DeleteAtEnd(folder);
@@ -956,10 +955,9 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
         {
             window.OpenFile(greeter);
             Ui.WaitFor(() => window.CSharpService!.For(window.EditorArea.Active!)?.Lsp is not null, "the server to have Greeter.cs");
-            Task<CallToolResult> formatting = Waiting.Apart(() => Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.Reformat }));
-            Press(Question(window, "the question for the agent's Reformat Code"), McpWords.AllowForSession.English);
-            CallToolResult formatted = Await(formatting, "the agent's Reformat Code of Greeter.cs");
-            Assert.True(formatted.IsError != true && Text(formatted) is "Already formatted" or "Reformatted", $"Reformat Code of Greeter.cs answered an agent: {Text(formatted)}");
+            CallToolResult formatted = Await(Waiting.Apart(() => Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.Reformat })), "the agent's Reformat Code");
+            Assert.True(formatted.IsError == true && Text(formatted) == PassengerTools.CoveredBy(AppActions.Reformat, McpTools.Format) && !Questions(window).Any(),
+                $"An agent's ide_action of Reformat Code, which format does, answered: {Text(formatted)}");
 
             Task held = window.Session.DesignTimeBuilds.HoldNextAsked(lib, building.Task);
             string late = TestFolders.Write(folder, "Lib/Late.cs", "namespace Lib;\n\npublic static class Late\n{\n}\n");
@@ -967,12 +965,9 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
             Ui.PumpUntil(() => held.IsCompleted, "the server's load of Lib again, for the file come into it, to be held", AgentLimit);
             window.OpenFile(late);
             Ui.PumpUntil(() => window.EditorArea.Active?.Name == "Late.cs" && window.CSharpService!.For(window.EditorArea.Active) is not null, "Late.cs to open", AgentLimit);
-            CallToolResult refused = Ui.AwaitPumped(Waiting.Apart(() => Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.Reformat })),
-                "the agent's Reformat Code of Late.cs", AgentLimit);
-            string expected = Refusals.NotInServerYet("Reformat Code", "Late.cs", "Lib").English;
-            Assert.True(refused.IsError == true && Text(refused).Contains(expected, StringComparison.Ordinal),
-                $"Reformat Code of a file the server has not taken in yet answered an agent: {Text(refused)}");
-            Assert.Equal(expected, window.Status);
+            Assert.Null(window.Actions.Run(AppActions.Reformat)?.Shown);
+            string expected = Refusals.NotInServerYet("Reformat Code", "Late.cs", "Lib").Shown;
+            Ui.PumpUntil(() => window.Status == expected, "Reformat Code of a file the server has not taken in yet to say so in the status bar", AgentLimit);
         }
         finally
         {

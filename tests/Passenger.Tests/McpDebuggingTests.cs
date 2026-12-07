@@ -1,8 +1,10 @@
 using System.Diagnostics;
+using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
 using Passenger.App;
 using Passenger.App.Mcp;
 using Passenger.Core;
@@ -31,11 +33,14 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         Write("Aaa.cs", "static class Aaa\n{\n    public static int TwiceMore(int value) => value;\n}\n");
         await using McpClient client = await Start(["--mcp", Folder]);
         IList<McpClientTool> tools = await Exchange("Listing the tools", TimeSpan.FromMinutes(1), cancel => client.ListToolsAsync(cancellationToken: cancel).AsTask());
-        Assert.Contains(tools, t => t.Name == McpTools.DebugStart);
+        // An agent's own Passenger lists every tool but those that mean something only beside a person, which --mcp-attach lists too.
+        string[] built = [.. typeof(PassengerTools).GetMethods().Select(m => m.GetCustomAttribute<McpServerToolAttribute>()?.Name).OfType<string>()
+            .Where(t => !McpTools.AttachedOnly.Contains(t)).Order(StringComparer.Ordinal)];
+        Assert.Equal(built, tools.Select(t => t.Name).Order(StringComparer.Ordinal));
         string testsRun = Assert.Single(tools, t => t.Name == McpTools.TestsRun).Description;
         Assert.True(testsRun.Contains("Testing Platform", StringComparison.Ordinal) && testsRun.Contains("xUnit v3", StringComparison.Ordinal),
             $"tests_run tells an agent its tests run otherwise than they do: {testsRun}");
-        // Every session pays to read the list, so it says each thing once, a parameter several share in the instructions, and is held under 62 KB (the owner's call).
+        // Every session pays to read the list, so it says each thing once, a parameter several share in the instructions, and is held under 61 KB.
         Assert.Empty(tools.Where(t => JsonSerializer.Serialize(t.ProtocolTool).Contains("#Panel/Button", StringComparison.Ordinal)).Select(t => t.Name));
         Assert.Contains("(#Panel/Button)", client.ServerInstructions, StringComparison.Ordinal);
         Assert.DoesNotContain(tools, t => SaysNothing(t.ProtocolTool.InputSchema));
@@ -43,7 +48,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         string[] untitled = [.. tools.Where(t => string.IsNullOrWhiteSpace(t.ProtocolTool.Title)).Select(t => t.Name)];
         Assert.True(untitled.Length == 0, $"An agent's client shows these tools by their bare names, as they have no title: {string.Join(", ", untitled)}");
         int listed = tools.Sum(t => JsonSerializer.Serialize(t.ProtocolTool, ModelContextProtocol.McpJsonUtilities.DefaultOptions).Length);
-        Assert.True(listed < 62_000, $"The tools an agent reads as each session starts take {listed} bytes");
+        Assert.True(listed < 61_000, $"The tools an agent reads as each session starts take {listed} bytes");
 
         // A tool's refusal reads alike whichever tool refuses: Passenger's words alone.
         CallToolResult unread = await Result(client, McpTools.Outline, new() { ["path"] = "Nowhere.cs" });
@@ -835,9 +840,9 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         }
     }
 
-    /// <summary>An agent's Run and Debug, through ide_action, of a configuration that runs, by Run or under the debugger, each
-    /// end the program running first and start it again, one copy left running each time, and each answers with what it came
-    /// to, the new start, never the end of the program it took the place of.</summary>
+    /// <summary>An agent's run and debug_start of a configuration that runs, by Run or under the debugger, each end the program
+    /// running first and start it again, one copy left running each time, and each answers with what it came to, the new
+    /// start running, never the end of the program it took the place of.</summary>
     private async Task An_agents_run_and_debug_of_a_configuration_that_runs_end_it_first_and_answer_with_the_new_start()
     {
         await TakeFolderAsync();
@@ -847,12 +852,13 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         List<OwnProcess> started = [];
         try
         {
-            string[] actions = [AppActions.RunProgram, AppActions.RunProgram, AppActions.Debug, AppActions.Debug, AppActions.RunProgram, AppActions.Debug];
-            for (int i = 0; i < actions.Length; i++)
+            string[] tools = [McpTools.Run, McpTools.Run, McpTools.DebugStart, McpTools.DebugStart, McpTools.Run, McpTools.DebugStart];
+            for (int i = 0; i < tools.Length; i++)
             {
-                string answer = (await Call(client, McpTools.IdeAction, new() { ["action"] = actions[i] })).GetString()!;
-                string asked = i == 0 ? actions[i] : $"{actions[i]} after {actions[i - 1]}";
-                Assert.True(answer == (actions[i] == AppActions.Debug ? "Debugging Sum" : "Running Sum"), $"The agent's {asked} answered: {answer}{Said()}");
+                JsonElement answer = await Call(client, tools[i], new() { ["waitSeconds"] = 1 });
+                string asked = i == 0 ? tools[i] : $"{tools[i]} after {tools[i - 1]}";
+                Assert.True(tools[i] == McpTools.DebugStart ? answer.GetProperty("state").GetString() == "running" : answer.GetProperty("stillRunning").GetBoolean(),
+                    $"The agent's {asked} answered: {answer}{Said()}");
                 int[] ids = [];
                 Assert.True(await Waiting.UntilAsync(() => (ids = Ids(runs)).Length == i + 1, TimeSpan.FromMinutes(1), Cancel, TimeSpan.FromMilliseconds(100)),
                     $"After the agent's {asked}, {Plural.Of(ids.Length, "program")} had started, not {i + 1}{Said()}");

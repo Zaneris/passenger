@@ -3447,14 +3447,18 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     // The IDE itself
 
     [McpServerTool(Name = McpTools.IdeAction, Title = "Run an IDE action", Destructive = true), Description(
-        "Runs an IDE action by its id (app.build, app.debug.stepOver...; ide_actions lists them) as its shortcut would, waits " +
-        "for the work it begins and says what it came to, or says why it cannot. input: app.migrations.add's name (then its output folder, else the context's last), updateTo's " +
+        "Runs an IDE action by its id (app.build.rebuildSolution, app.vcs.push...; ide_actions lists them) as its shortcut would, waits " +
+        "for the work it begins and says what it came to, or says why it cannot; one a tool does is refused, naming the tool. input: app.migrations.add's name (then its output folder, else the context's last), updateTo's " +
         "target, environment's name; app.saveAsLaunchProfile's configuration (else the chosen one); app.targetFramework's framework, as " +
         "Project:net9.0 where several projects target several; app.chooseRunTarget's device, emulator or simulator by name " +
         "(Configuration:name for another configuration's), app.chooseBuildConfiguration's configuration (Release, or " +
         "Release|x64; none lists them for either).")]
     public Task<string> IdeAction(string action, string? input = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
+        if (McpTools.Covered.TryGetValue(action, out string? tool))
+        {
+            throw new InvalidOperationException(CoveredBy(action, tool));
+        }
         if (action.StartsWith("app.migrations.", StringComparison.Ordinal) && window.Actions[action] is not null)
         {
             return await window.MigrationsForAgentAsync(action, input, cancel);
@@ -3533,6 +3537,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         };
     });
 
+    /// <summary>Why ide_action refuses an action a tool does (<see cref="McpTools.Covered"/>): the tool to call instead.</summary>
+    public static string CoveredBy(string action, string tool) => $"{action} is the {tool} tool's to do: call {tool}";
+
     /// <summary>Waits for the file in front's grammar where that alone stands in an action's way: a file opened or edited a moment
     /// before is read as the call waits, so an agent never has to ask again, and one whose grammar fails meanwhile is refused at
     /// once. Past the limit the action says what stands in its way.</summary>
@@ -3553,7 +3560,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     [McpServerTool(Name = McpTools.IdeActions, Title = "The IDE's actions", ReadOnly = true), Description(
-        "Every action ide_action runs (those with no shortcut too), as id: name [group] (shortcut on this platform), " +
+        "Every action ide_action runs (those with no shortcut too; none a tool does), as id: name [group] (shortcut on this platform), " +
         "(on) or (off) for one that turns something on and off, and why one cannot run here now.")]
     public Task<CallToolResult> IdeActions(
         [Description("Only those whose id, name or group holds it (\"rebase\", \"Git\")")] string? query = null,
@@ -3561,8 +3568,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     {
         ActionRegistry actions = window.Actions;
         ActionContext context = Beside ? actions.Context().ForAgent() : actions.Context();
-        IdeAction[] asked = query is not { Length: > 0 } words ? [.. actions.All]
-            : [.. actions.All.Where(a => a.Id.Contains(words, StringComparison.OrdinalIgnoreCase) || a.Title.English.Contains(words, StringComparison.OrdinalIgnoreCase)
+        IEnumerable<IdeAction> run = actions.All.Where(a => !McpTools.Covered.ContainsKey(a.Id));
+        IdeAction[] asked = query is not { Length: > 0 } words ? [.. run]
+            : [.. run.Where(a => a.Id.Contains(words, StringComparison.OrdinalIgnoreCase) || a.Title.English.Contains(words, StringComparison.OrdinalIgnoreCase)
                 || a.Group.English.Contains(words, StringComparison.OrdinalIgnoreCase))];
         string[] lines = [.. asked.Select(a =>
             $"{a.Id}: {a.Title.English} [{a.Group.English}]{(actions.Shortcut(a.Id) is { } keys ? $" ({keys.English})" : string.Empty)}"

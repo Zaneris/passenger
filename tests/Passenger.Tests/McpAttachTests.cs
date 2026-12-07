@@ -679,7 +679,7 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
     /// listing them, its one Allow accented and no key answering it: allowed for the session, the edit whose question waited
     /// goes on, and an edit, a build and a click in an app go on unasked, until the agent opens another
     /// folder, where each tool asks again; denied there, a later request is refused unasked while an edit still asks at its
-    /// call. The agent's own Passenger answers that nothing asks.</summary>
+    /// call. The agent's own Passenger, where nothing asks, offers no request_full_access.</summary>
     private void An_agents_request_for_every_tool_lets_each_go_on_unasked_once_allowed_and_denied_holds_for_the_session()
     {
         string folder = Plain("mcp-every-");
@@ -761,7 +761,8 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
         McpClient own = Await(Waiting.Apart(() => Start(["--mcp", folder], languageServer: false)), "the agent's own Passenger starting");
         try
         {
-            Assert.Equal(AgentConnection.NothingAsks, Await(Waiting.Apart(() => Call(own, McpTools.RequestFullAccess)), "the request on the agent's own Passenger").GetString());
+            IList<McpClientTool> offered = Await(Waiting.Apart(() => own.ListToolsAsync(cancellationToken: Cancel).AsTask()), "the agent's own Passenger's tools");
+            Assert.DoesNotContain(offered, t => t.Name == McpTools.RequestFullAccess);
         }
         finally
         {
@@ -881,9 +882,9 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>An agent's ide_action of what would open a list, a menu, an inline box or a dialog over the person's code (Show
-    /// Context Actions, Find, Rename, Show Context Menu, Surround With, Safe Delete of a local still used) is refused: nothing
-    /// opens over the person's file, which keeps the keys and its caret, and an Enter they type goes into it; the person's
-    /// own Show Context Actions there lists the fixes the agent's did not.</summary>
+    /// Context Actions, Find, Rename, Show Context Menu, Surround With, Safe Delete of a local still used) is refused, Rename
+    /// and Safe Delete as rename's and refactor's: nothing opens over the person's file, which keeps the keys and its caret,
+    /// and an Enter they type goes into it; the person's own Show Context Actions there lists the fixes the agent's did not.</summary>
     private void An_agents_ide_action_opens_no_list_menu_box_or_dialog_over_the_persons_code_and_leaves_their_keys()
     {
         MainWindow window = AgentsWindow(Folder);
@@ -905,7 +906,8 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
                 CallToolResult answered = Await(Waiting.Apart(() => Result(client, McpTools.IdeAction, new() { ["action"] = action })), $"the agent's {action}");
                 Ui.Settle();
                 string said = Text(answered);
-                Assert.True(answered.IsError == true ? said.Contains(Refusals.AsksThePerson.English, StringComparison.Ordinal) : said == $"Ran {action}",
+                Assert.True(answered.IsError == true ? McpTools.Covered.TryGetValue(action, out string? tool) ? said == PassengerTools.CoveredBy(action, tool)
+                    : said.Contains(Refusals.AsksThePerson.English, StringComparison.Ordinal) : said == $"Ran {action}",
                     $"The agent's {action} in the person's window was answered: {said}");
                 string? opened = window.IsPopupOpen ? window.Popup?.GetType().Name
                     : window.EditorArea.FindBar.IsVisible ? "the find bar"

@@ -77,6 +77,55 @@ public static class McpTools
     public const string VcsStatus = "vcs_status";
     public const string Workspace = "workspace";
 
+    /// <summary>The tools that mean something only beside a person, on their window (<c>--mcp-attach</c>): asking them for
+    /// every tool at once. An agent's own Passenger (<c>--mcp</c>), which asks nobody, lists the rest.</summary>
+    public static IReadOnlySet<string> AttachedOnly { get; } = new HashSet<string>(StringComparer.Ordinal) { RequestFullAccess };
+
+    /// <summary>The IDE's actions a tool does for an agent, each with that tool, so an agent has one way to do each thing:
+    /// ide_action refuses them naming the tool, and ide_actions leaves them out. The tool takes a path, a name or a place
+    /// where the action takes the person's caret, tab or chosen row, and answers what it came to.</summary>
+    public static IReadOnlyDictionary<string, string> Covered { get; } = Covering(
+        (Build, [AppActions.Build, AppActions.Publish]),
+        (Run, [AppActions.RunProgram, AppActions.RunInTerminal]),
+        (DebugStart, [AppActions.Debug, AppActions.DebugInTerminal]),
+        (Profile, [AppActions.Profile, AppActions.ProfileInTerminal, AppActions.AttachProfiler]),
+        (Stop, [AppActions.StopAll, AppActions.Detach]),
+        (SaveAll, [AppActions.SaveAll]),
+        (Format, [AppActions.Reformat]),
+        (Rename, [AppActions.Rename]),
+        (Refactor, [AppActions.ChangeSignature, AppActions.Move, AppActions.SafeDelete, AppActions.ExtractInterface, AppActions.PullMembersUp,
+            AppActions.PushMembersDown, AppActions.IntroduceField, AppActions.IntroduceParameter, AppActions.EncapsulateField,
+            AppActions.OptimizeUsings, AppActions.CodeCleanup]),
+        (Definition, [AppActions.GoToDeclaration]),
+        (Usages, [AppActions.FindUsages, AppActions.ShowUsages]),
+        (Hierarchy, [AppActions.CallHierarchy, AppActions.TypeHierarchy, AppActions.GoToImplementation]),
+        (SymbolInfo, [AppActions.QuickDocumentation]),
+        (FindSymbol, [AppActions.GoToSymbol]),
+        (Outline, [AppActions.FileStructure]),
+        (FindInFiles, [AppActions.FindInFiles]),
+        (ReplaceInFiles, [AppActions.ReplaceInFiles]),
+        (Diagnostics, [AppActions.RunInspectionByName]),
+        (Clones, [AppActions.FindClones]),
+        (Open, [AppActions.OpenFolder, AppActions.OpenSolution, AppActions.OpenFile]),
+        (BreakpointSet, [AppActions.ToggleBreakpoint, AppActions.ToggleTemporaryBreakpoint, AppActions.ToggleMethodBreakpoint, AppActions.ToggleSnapshotPoint]),
+        (DebugContinue, [AppActions.Resume, AppActions.RunToCursor]),
+        (DebugPause, [AppActions.Pause]),
+        (DebugStep, [AppActions.StepOver, AppActions.StepInto, AppActions.StepOut, AppActions.StepBack, AppActions.StepForward]),
+        (DebugSetNextStatement, [AppActions.SetNextStatement]),
+        (DebugEvaluate, [AppActions.Evaluate, AppActions.QuickEvaluate]),
+        (DebugAttach, [AppActions.AttachToProcess]),
+        (HotReload, [AppActions.ApplyHotReloadChanges]),
+        (TestsRun, [AppActions.RunAllTests, AppActions.CoverAllTests]),
+        (VcsCommit, [AppActions.Commit, AppActions.CommitAndPush]),
+        (VcsCheckout, [AppActions.NewBranch]),
+        (VcsStash, [AppActions.Stash, AppActions.Unstash]),
+        (LocalHistoryLabel, [AppActions.PutLabel]),
+        (ContainerAction, [AppActions.ContainerStart, AppActions.ContainerStop, AppActions.ContainerRestart, AppActions.ContainerRemove]),
+        (SettingsSet, [AppActions.ShowSettings]));
+
+    private static Dictionary<string, string> Covering(params (string Tool, string[] Actions)[] tools) =>
+        tools.SelectMany(tool => tool.Actions.Select(action => (Action: action, tool.Tool))).ToDictionary(c => c.Action, c => c.Tool, StringComparer.Ordinal);
+
     /// <summary>The tools a window whose folder is not trusted refuses, each with why: those that run the open folder's code
     /// (build it, run, debug, test or profile its programs, restore its packages, apply Hot Reload to them,
     /// <see cref="Refusals.Untrusted"/>), and nuget_search, which asks the feeds the folder's nuget.config names

@@ -52,9 +52,12 @@ public static partial class McpHost
     /// <summary>The socket folder when it is there and the user's own, else null: the windows an agent may join.</summary>
     internal static string? FoundSocketFolder() => SocketFolders.Found(StateStore.DefaultRoot);
 
-    /// <summary>What an agent is told as it connects: how to begin and find its way, what a person's window asks, and what
-    /// it refuses while its folder is not trusted (<see cref="McpTools.Untrusted"/>).</summary>
-    internal static readonly string Instructions =
+    /// <summary>What an agent is told as it connects, by how it reaches Passenger: how to begin and find its way, and, beside a
+    /// person (<paramref name="attached"/>), what their window asks and what it refuses while its folder is not trusted
+    /// (<see cref="McpTools.Untrusted"/>), else what its own Passenger does.</summary>
+    internal static string Instructions(bool attached) => attached ? AttachedInstructions : OwnInstructions;
+
+    private static readonly string SharedInstructions =
         "Passenger is a C# IDE (with XAML, MSBuild files and the web languages). These tools act on its open workspace as its user would. " +
         "Lines and columns count from 1; relative paths are the open folder's; a file outside it, but in a project a trusted solution or AppHost names beside it, is read only where definition and usages lead (a package's file, generated or decompiled code) and never changed. Parameters several tools share: configuration, a run " +
         "configuration (the chosen one by default); arguments, a command line in place of its own; waitSeconds, how long a call " +
@@ -96,7 +99,9 @@ public static partial class McpHost
         "vcs_commit), NuGet (nuget_search, nuget_install), Problems and Local History (diagnostics with no path, local_history), the settings (settings, " +
         "settings_set), the container engine (containers, container_exec, container_action), DB Deck's connections, read " +
         "alone (database), and Passenger's own " +
-        "window (the app_ tools with app ide, ide_action).\n\n" +
+        "window (the app_ tools with app ide, ide_action, which refuses an action a tool does, naming it).";
+
+    private static readonly string Attached =
         "Attached to a person's Passenger (--mcp-attach), the first call joins the Passenger window open on the agent's folder (the folder " +
         "after --mcp-attach, else the agent's working folder). With none open, it has the running Passenger open that folder, or starts " +
         "Passenger on it, in a window the person sees, and waits for it. Unless the person has turned on Enable MCP server, or let agents " +
@@ -109,10 +114,17 @@ public static partial class McpHost
         "again. A file the agent opens or edits there comes in a tab behind the person's, whose tab, caret and keys stay as they were. " +
         "Where the person has not trusted the folder, none of its code runs and none of the feeds it names is asked until they trust it: " +
         $"{Plural.Listed([.. McpTools.Untrusted.Keys])} are refused at once, as are ide_action's actions that would run its code (building it " +
-        "among them) and C# answers, as its C# language server does not start. " +
+        "among them) and C# answers, as its C# language server does not start.";
+
+    private const string Own =
         "Passenger --mcp FOLDER is an agent's own IDE with no window, which asks nothing, trusts the folder it was started on (the agent " +
         "runs there already), and runs apps where nobody sees them (an Avalonia app on its headless platform), saying so when one cannot " +
         "run there.";
+
+    // After the parts they are made of, which a static field's initializer reads in the order they are written.
+    private static readonly string AttachedInstructions = $"{SharedInstructions}\n\n{Attached}";
+
+    private static readonly string OwnInstructions = $"{SharedInstructions}\n\n{Own}";
 
     /// <summary>The server as an agent sees it, whichever way it is reached.</summary>
     internal static Implementation ServerInfo => new()
@@ -211,17 +223,22 @@ public static partial class McpHost
     private static McpServerOptions Options(Task<PassengerTools> tools, MainWindow? window, AgentConnection connection)
     {
         McpServerPrimitiveCollection<McpServerTool> collection = [];
-        foreach (McpServerTool tool in Tools)
+        foreach (McpServerTool tool in ToolsOf(connection.Attached))
         {
             collection.Add(new ConnectedTool(tool, window, connection, tools));
         }
         return new McpServerOptions
         {
             ServerInfo = ServerInfo,
-            ServerInstructions = Instructions,
+            ServerInstructions = Instructions(connection.Attached),
             ToolCollection = collection,
         };
     }
+
+    /// <summary>The tools an agent is offered, by how it reaches Passenger: beside a person (<paramref name="attached"/>) every
+    /// one, else those that mean something with nobody there (<see cref="McpTools.AttachedOnly"/>).</summary>
+    internal static IEnumerable<McpServerTool> ToolsOf(bool attached) =>
+        Tools.Where(tool => attached || !McpTools.AttachedOnly.Contains(tool.ProtocolTool.Name));
 
     /// <summary>How long an MCP mode the system asked to end takes to end as the end of its input ends it, before it goes
     /// however far it got.</summary>

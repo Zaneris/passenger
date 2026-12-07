@@ -788,8 +788,8 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         """;
 
     /// <summary>The Unit Tests actions an agent runs through ide_action answer what the run came to, as tests_run's tally says
-    /// it: Run All Tests with one test failing, Rerun Failed Tests of that one, and again once it is mended; Rerun Failed Tests
-    /// with none failed, and Run All Tests in a folder of no tests, fail saying why, as tests_run does where nothing runs.</summary>
+    /// it: after tests_run with one test failing, Rerun Failed Tests of that one, and again once it is mended; Rerun Failed
+    /// Tests with none failed fails saying why, as tests_run does in a folder of no tests.</summary>
     private async Task An_agents_unit_test_actions_answer_what_the_run_came_to()
     {
         string tests = PathNames.Canonical(TestFolders.Create("mcp-test-actions-"));
@@ -812,7 +812,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
 
         await using (McpClient client = await Start(["--mcp", tests], languageServer: false))
         {
-            string all = (await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.RunAllTests })).GetString()!;
+            string all = (await Call(client, McpTools.TestsRun)).GetProperty("summary").GetString()!;
             Assert.StartsWith("Tests passed: 1, failed: 1 of 2", all, StringComparison.Ordinal);
             string failed = (await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.RerunFailedTests })).GetString()!;
             Assert.StartsWith("Tests passed: 0, failed: 1 of 1", failed, StringComparison.Ordinal);
@@ -825,9 +825,9 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         }
         await using (McpClient client = await Start(["--mcp", none], languageServer: false))
         {
-            CallToolResult nowhere = await Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.RunAllTests });
+            CallToolResult nowhere = await Result(client, McpTools.TestsRun);
             Assert.True(nowhere.IsError == true && Text(nowhere).Contains("There are no test projects: none references a test SDK or adapter", StringComparison.Ordinal),
-                $"Run All Tests in a folder of no tests answered an agent: {Text(nowhere)}");
+                $"tests_run in a folder of no tests answered an agent: {Text(nowhere)}");
         }
     }
 
@@ -2011,8 +2011,8 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>An agent's ide_action of an action that reads before it asks is answered once it has asked, as one asking at
-    /// once is: Commit Signing's dialog, opened once git's config is read, closed unanswered and said, none left open, and
-    /// Unstash Changes' list of the stashes shown as the action answers. One that does its work at once says what it came to:
+    /// once is: Commit Signing's dialog, opened once git's config is read, closed unanswered and said, none left open. One that
+    /// does its work at once says what it came to:
     /// Convert Indentation the lines it converted, or that none needed it, Save once the file is saved, and Check for Updates
     /// why it could not check.</summary>
     private async Task An_agents_action_that_reads_before_it_asks_answers_once_it_asks_and_one_that_works_says_what_it_came_to()
@@ -2022,8 +2022,6 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         TestFolders.Write(repository, "Notes.txt", "notes\n");
         TestFolders.Write(repository, "Indented.cs", "class Indented\n{\n    int one;\n}\n");
         await TestGit.InitAsync(repository);
-        File.WriteAllText(Path.Combine(repository, "Notes.txt"), "notes, stashed\n");
-        await TestGit.RunAsync(repository, "stash");
         await using McpClient client = await Start(["--mcp", repository], languageServer: false);
         await Call(client, McpTools.VcsStatus);
 
@@ -2032,11 +2030,6 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
             $"Commit Signing… in an agent's own IDE answered before its dialog asked: {Text(signing)}");
         Assert.True(await Waiting.UntilAsync(async () => (await Call(client, McpTools.AppWindows, new() { ["app"] = "ide" })).GetProperty("windows").GetArrayLength() == 1, TimeSpan.FromSeconds(10), Cancel),
             $"Commit Signing's dialog was left open: {(await Call(client, McpTools.AppWindows, new() { ["app"] = "ide" })).GetRawText()}");
-
-        Assert.Equal($"Ran {AppActions.Unstash}", Text(await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.Unstash })));
-        string listed = Text(await Call(client, McpTools.AppTree, new() { ["app"] = "ide", ["filter"] = "UnstashPopup" }));
-        Assert.False(listed.StartsWith("Nothing in", StringComparison.Ordinal), $"Unstash Changes answered before its list of stashes showed: {listed}");
-        await Call(client, McpTools.AppKey, new() { ["app"] = "ide", ["keys"] = "escape" });
 
         await Call(client, McpTools.Open, new() { ["path"] = "Indented.cs" });
         string converted = Text(await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.ConvertIndentationToTabs }));
@@ -2696,8 +2689,8 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>An agent's format, Code Cleanup and Optimize Imports of a file the editor shows read-only, a library's XAML
     /// as Source Link gave it and a framework type the language server decompiled, are refused saying so: nothing there
     /// changes, so nothing is said to be reformatted, tidied or already so; and each other refactoring, rename and code
-    /// action there are refused up front in the same words. Reformat Code, Code Cleanup, Optimize Imports, the
-    /// refactorings and the Edit menu's changes grey on the decompiled file, saying why.</summary>
+    /// action there are refused up front in the same words. Extract Method and the Edit menu's changes grey on the decompiled
+    /// file, saying why.</summary>
     private async Task An_agents_format_tidy_refactorings_rename_and_code_actions_of_a_read_only_xaml_or_cs_file_are_refused_saying_it_is_read_only()
     {
         string folder = await TakeFolderAsync();
@@ -2767,8 +2760,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(File.ReadAllText(decompiled) == written, "A refactoring, rename or code action wrote a decompiled C# file");
 
         await Call(client, McpTools.Open, new() { ["path"] = decompiled });
-        foreach (string id in new[] { AppActions.Reformat, AppActions.CodeCleanup, AppActions.OptimizeUsings, AppActions.Rename, AppActions.ExtractMethod, AppActions.ChangeSignature,
-            EditorActions.Paste, EditorActions.Duplicate, EditorActions.JoinLines })
+        foreach (string id in new[] { AppActions.ExtractMethod, EditorActions.Paste, EditorActions.Duplicate, EditorActions.JoinLines })
         {
             string action = Assert.Single((await Call(client, McpTools.IdeActions, new() { ["query"] = id })).EnumerateArray(),
                 a => a.GetString()!.StartsWith($"{id}:", StringComparison.Ordinal)).GetString()!;
@@ -3183,8 +3175,9 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
             $"editor_text given a word for a line answered: {Text(typed)}");
     }
 
-    /// <summary>An agent's view of the IDE's actions: every one the IDE declares, listed with why it cannot run now, those an
-    /// answer has no room for read on through the groups it names, and run by its id as its shortcut would.</summary>
+    /// <summary>An agent's view of the IDE's actions: every one the IDE declares but those a tool does, listed with why it
+    /// cannot run now, those an answer has no room for read on through the groups it names, and run by its id as its shortcut
+    /// would; each a tool does refused, naming that tool, so an agent has one way to do it.</summary>
     private async Task An_agent_lists_every_action_the_ide_declares_and_one_it_runs_says_why_when_it_cannot()
     {
         await TakeFolderAsync();
@@ -3208,14 +3201,25 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         HashSet<string> ids = [.. listed.Select(Id)];
         string[] declared = [.. typeof(AppActions).GetFields(BindingFlags.Public | BindingFlags.Static)
             .Where(f => f.IsLiteral && f.FieldType == typeof(string)).Select(f => (string)f.GetRawConstantValue()!)];
-        string[] missing = [.. declared.Where(id => !ids.Contains(id))];
+        string[] missing = [.. declared.Where(id => !ids.Contains(id) && !McpTools.Covered.ContainsKey(id))];
         Assert.True(missing.Length == 0, $"ide_actions leaves out {string.Join(", ", missing)}, read on through the groups it named: {Text(all).Length:N0} characters, its last words {Text(all)[^Math.Min(300, Text(all).Length)..]}");
 
-        string hotReload = Assert.Single(listed, l => l.StartsWith($"{AppActions.ApplyHotReloadChanges}: ", StringComparison.Ordinal));
-        Assert.Contains(" - cannot run: Nothing runs", hotReload, StringComparison.Ordinal);
-        CallToolResult refused = await Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.ApplyHotReloadChanges });
-        Assert.True(refused.IsError == true && Text(refused).Contains($"{AppActions.ApplyHotReloadChanges} did not run: Nothing runs", StringComparison.Ordinal),
-            $"Apply Hot Reload Changes with nothing running answered: {Text(refused)}");
+        // The rule: an action a tool does is the tool's alone, left out of the list and refused naming the tool.
+        string[] tools = [.. (await client.ListToolsAsync(cancellationToken: Cancel)).Select(t => t.Name)];
+        Assert.Empty(McpTools.Covered.Where(c => !declared.Contains(c.Key) || !tools.Contains(c.Value)).Select(c => $"{c.Key} by {c.Value}"));
+        Assert.DoesNotContain(McpTools.Covered.Keys, ids.Contains);
+        foreach ((string action, string tool) in McpTools.Covered)
+        {
+            CallToolResult covered = await Result(client, McpTools.IdeAction, new() { ["action"] = action });
+            Assert.True(covered.IsError == true && Text(covered) == PassengerTools.CoveredBy(action, tool), $"ide_action of {action}, which {tool} does, answered: {Text(covered)}");
+        }
+
+        // A console app's folder holds no Godot project, which the Game window serves.
+        string game = Assert.Single(listed, l => l.StartsWith($"{AppActions.ShowGame}: ", StringComparison.Ordinal));
+        Assert.Contains($" - cannot run: {Refusals.NoGodotProject.English}", game, StringComparison.Ordinal);
+        CallToolResult refused = await Result(client, McpTools.IdeAction, new() { ["action"] = AppActions.ShowGame });
+        Assert.True(refused.IsError == true && Text(refused) == $"{AppActions.ShowGame} did not run: {Refusals.NoGodotProject.English}",
+            $"Show Game with no Godot project answered: {Text(refused)}");
         string selectElement = Assert.Single(listed, l => l.StartsWith($"{AppActions.SelectElement}: ", StringComparison.Ordinal));
         Assert.Contains($" - cannot run: {App.LiveTree.LiveTreeWords.NothingDebugged.English}", selectElement, StringComparison.Ordinal);
         string restart = Assert.Single(listed, l => l.StartsWith($"{AppActions.RestartCSharpServer}: Restart C# Language Server [IDE]", StringComparison.Ordinal));
@@ -3224,9 +3228,6 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         Assert.Contains(listed, l => l.StartsWith($"{AppActions.ContinuousTesting}: Continuous Testing [Unit Tests] (off)", StringComparison.Ordinal));
 
         Assert.Equal($"Ran {AppActions.ShowStructure}", (await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.ShowStructure })).GetString());
-        // A console app's folder holds no Godot project, which the Game window serves.
-        string game = Assert.Single(listed, l => l.StartsWith($"{AppActions.ShowGame}: ", StringComparison.Ordinal));
-        Assert.Contains($" - cannot run: {Refusals.NoGodotProject.English}", game, StringComparison.Ordinal);
 
         // An action's id, which its line begins with.
         static string Id(string line) => line[..line.IndexOf(": ", StringComparison.Ordinal)];
