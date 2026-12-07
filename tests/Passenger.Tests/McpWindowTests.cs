@@ -81,7 +81,7 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
     [AvaloniaFact]
     public void An_attached_agent_never_does_what_the_person_alone_may_and_runs_nothing_of_a_folder_not_trusted()
     {
-        Flow.StepApart("an agent in a window whose folder is not trusted is refused what would run its code and cannot trust it", () => new McpWindowTests(restored), t => t.An_agent_in_a_window_whose_folder_is_not_trusted_is_refused_what_would_run_its_code_and_cannot_trust_it());
+        Flow.StepApart("an agent in a window whose folder is not trusted is refused what would run its code until the person trusts it", () => new McpWindowTests(restored), t => t.An_agent_in_a_window_whose_folder_is_not_trusted_is_refused_what_would_run_its_code_until_the_person_trusts_it());
         Flow.StepApart("an agents input into the persons window never trusts its folder and is told why", () => new McpWindowTests(restored), t => t.An_agents_input_into_the_persons_window_never_trusts_its_folder_and_is_told_why());
         Flow.StepApart("an agents commit in a folder not trusted leaves out a file stored through a git filter saying why", () => new McpWindowTests(restored), t => t.An_agents_commit_in_a_folder_not_trusted_leaves_out_a_file_stored_through_a_git_filter_saying_why());
         Flow.StepApart("an agents stash and checkout in a folder not trusted are refused where git would write out a file stored through a filter", () => new McpWindowTests(restored), t => t.An_agents_stash_and_checkout_in_a_folder_not_trusted_are_refused_where_git_would_write_out_a_file_stored_through_a_filter());
@@ -413,10 +413,11 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>An agent in a person's window whose folder they opened without trusting is refused at once the tools that
-    /// would run its code, in the words the window greys its actions with, and a search of the feeds its nuget.config names,
-    /// asking the person nothing; workspace says why, C# answers and a build are refused too, as the server's instructions say
-    /// with each tool the rule refuses named, and the agent cannot trust the folder itself.</summary>
-    private void An_agent_in_a_window_whose_folder_is_not_trusted_is_refused_what_would_run_its_code_and_cannot_trust_it()
+    /// would run its code (a terminal command among them), in the words the window greys its actions with, and a search of
+    /// the feeds its nuget.config names, asking the person nothing; workspace says why, C# answers and a build are refused
+    /// too, as the server's instructions say with each tool the rule refuses named; the agent cannot trust the folder
+    /// itself, and once the person trusts it the agent's terminal command runs.</summary>
+    private void An_agent_in_a_window_whose_folder_is_not_trusted_is_refused_what_would_run_its_code_until_the_person_trusts_it()
     {
         string folder = PathNames.Canonical(TestFolders.Create("mcp-untrusted-"));
         File.WriteAllText(Path.Combine(folder, "App.csproj"), TestProjects.Console());
@@ -428,9 +429,10 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
         McpClient client = Await(Waiting.Apart(() => Start(["--mcp-attach", ProcessId, folder])), "the agent attaching");
         try
         {
-            foreach (string tool in (string[])[McpTools.Build, McpTools.Run, McpTools.DebugStart, McpTools.TestsRun])
+            Dictionary<string, object?> command = new() { ["command"] = "echo ran-in-the-folder", ["waitSeconds"] = 60 };
+            foreach (string tool in (string[])[McpTools.Build, McpTools.Run, McpTools.DebugStart, McpTools.TestsRun, McpTools.TerminalRun])
             {
-                CallToolResult refused = Await(Waiting.Apart(() => Result(client, tool)), tool);
+                CallToolResult refused = Await(Waiting.Apart(() => Result(client, tool, tool == McpTools.TerminalRun ? command : null)), tool);
                 Assert.True(refused.IsError == true && Text(refused).Contains(Refusals.Untrusted.English, StringComparison.Ordinal),
                     $"{tool} in a window whose folder is not trusted answered: {Text(refused)}");
             }
@@ -457,6 +459,14 @@ public sealed class McpWindowTests : McpRig, IClassFixture<RestoredFolders>
             Assert.True(trust.IsError == true && Text(trust).Contains(Refusals.TrustIsThePersons.English, StringComparison.Ordinal),
                 $"An agent's Trust Folder answered: {Text(trust)}");
             Assert.False(window.Session.Trusted, "An agent trusted the person's folder");
+
+            Ui.ClickButton(window, window.Actions[AppActions.TrustFolder]!.Title.English);
+            Ui.WaitFor(() => window.Session.Trusted, "the person's own Trust Folder");
+            Task<CallToolResult> typing = Waiting.Apart(() => Result(client, McpTools.TerminalRun, command));
+            Press(Question(window, "the question for the agent's command once the folder is trusted"), McpWords.AllowForSession.English);
+            CallToolResult typed = Await(typing, "the agent's command once the folder is trusted");
+            Assert.True(typed.IsError != true && Text(typed).Contains("ran-in-the-folder", StringComparison.Ordinal),
+                $"The agent's terminal command, once the person trusted the folder, answered: {Text(typed)}");
         }
         finally
         {
