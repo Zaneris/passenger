@@ -2087,9 +2087,9 @@
         <target state="translated" state-qualifier="leveraged-mt">ਅਜੇ ਨਹੀਂ ਹੈ</target>
         <note>accessibility: h2 5</note>
       </trans-unit>
-      <trans-unit id="553bb5d9c1cb">
-        <source>What a screen reader user still meets in 0.5.0. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.0 ਵਿੱਚ ਸਕ੍ਰੀਨ ਰੀਡਰ ਯੂਜ਼ਰ ਨੂੰ ਅਜੇ ਕੀ ਝੱਲਣਾ ਪੈਂਦਾ ਹੈ। ਜੇ ਕੁਝ ਹੋਰ ਤੁਹਾਡੇ ਰਾਹ ਵਿੱਚ ਆਉਂਦਾ ਹੈ, ਤਾਂ ਕਿਰਪਾ ਕਰਕੇ ਆਪਣੇ ਸਿਸਟਮ ਅਤੇ ਸਕ੍ਰੀਨ ਰੀਡਰ ਦੇ ਨਾਮ ਨਾਲ &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;ਇਸ਼ੂ ਖੋਲ੍ਹੋ&lt;/a&gt;।</target>
+      <trans-unit id="5a005c42de4c">
+        <source>What a screen reader user still meets in 0.5.1. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.1 ਵਿੱਚ ਸਕ੍ਰੀਨ ਰੀਡਰ ਯੂਜ਼ਰ ਨੂੰ ਅਜੇ ਕੀ ਝੱਲਣਾ ਪੈਂਦਾ ਹੈ। ਜੇ ਕੁਝ ਹੋਰ ਤੁਹਾਡੇ ਰਾਹ ਵਿੱਚ ਆਉਂਦਾ ਹੈ, ਤਾਂ ਕਿਰਪਾ ਕਰਕੇ ਆਪਣੇ ਸਿਸਟਮ ਅਤੇ ਸਕ੍ਰੀਨ ਰੀਡਰ ਦੇ ਨਾਮ ਨਾਲ &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;ਇਸ਼ੂ ਖੋਲ੍ਹੋ&lt;/a&gt;।</target>
         <note>accessibility: p 13</note>
       </trans-unit>
       <trans-unit id="89ef1e8ad1a8">

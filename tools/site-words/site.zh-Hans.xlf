@@ -2087,9 +2087,9 @@
         <target state="translated" state-qualifier="leveraged-mt">尚未支持</target>
         <note>accessibility: h2 5</note>
       </trans-unit>
-      <trans-unit id="553bb5d9c1cb">
-        <source>What a screen reader user still meets in 0.5.0. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
-        <target state="translated" state-qualifier="leveraged-mt">屏幕阅读器用户在 0.5.0 中仍会遇到的问题。如果还有其他困扰，请&lt;a href="https://github.com/Zaneris/passenger/issues"&gt;提交 issue&lt;/a&gt;，并注明你的系统和屏幕阅读器。</target>
+      <trans-unit id="5a005c42de4c">
+        <source>What a screen reader user still meets in 0.5.1. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
+        <target state="translated" state-qualifier="leveraged-mt">屏幕阅读器用户在 0.5.1 中仍会遇到的问题。如果还有其他困扰，请&lt;a href="https://github.com/Zaneris/passenger/issues"&gt;提交 issue&lt;/a&gt;，并注明你的系统和屏幕阅读器。</target>
         <note>accessibility: p 13</note>
       </trans-unit>
       <trans-unit id="89ef1e8ad1a8">
