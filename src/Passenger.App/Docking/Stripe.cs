@@ -26,6 +26,10 @@ internal sealed class Stripe : Border
     private readonly Rectangle gap;
     private readonly ToggleButton more;
 
+    /// <summary>Whether the stripe stands on the window's left, its buttons' class saying which, by which their tips open
+    /// beside it (Shell.axaml).</summary>
+    private readonly bool left;
+
     /// <summary>The buttons the stripe has no room for, hidden behind More.</summary>
     private readonly List<ToggleButton> cut = [];
 
@@ -38,6 +42,7 @@ internal sealed class Stripe : Border
         this.upper = upper;
         this.lower = lower;
         this.bottom = bottom;
+        left = upper == ToolAnchor.LeftTop;
         groups = new Dictionary<ToolAnchor, StackPanel>
         {
             [upper] = Group(),
@@ -50,7 +55,7 @@ internal sealed class Stripe : Border
         // A window too short for every button puts the last ones behind More.
         PathIcon dots = new();
         dots.Bind(PathIcon.DataProperty, dots.GetResourceObservable(IconKeys.More));
-        more = new ToggleButton { Classes = { StyleClasses.Stripe }, Content = dots, IsVisible = false, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, Gaps.Tight, 0, 0) };
+        more = new ToggleButton { Classes = { StyleClasses.Stripe, left ? StyleClasses.Left : StyleClasses.Right }, Content = dots, IsVisible = false, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, Gaps.Tight, 0, 0) };
         ToolButtons.Tip(more, DockingWords.MoreToolWindows);
         more.Click += (_, _) => ShowMore();
         StackPanel sides = new() { [DockPanel.DockProperty] = Dock.Top, Children = { groups[upper], gap, groups[lower], more } };
@@ -159,7 +164,7 @@ internal sealed class Stripe : Border
     {
         PathIcon glyph = new();
         glyph.Bind(PathIcon.DataProperty, glyph.GetResourceObservable(window.Icon));
-        ToggleButton button = new() { Classes = { StyleClasses.Stripe }, Content = glyph, Tag = window.Id, [ShownWords.NameProperty] = window.Title };
+        ToggleButton button = new() { Classes = { StyleClasses.Stripe, left ? StyleClasses.Left : StyleClasses.Right }, Content = glyph, Tag = window.Id, [ShownWords.NameProperty] = window.Title };
         button.AddHandler(PointerPressedEvent, (_, e) => host.Drag.Begin(window, e), RoutingStrategies.Tunnel, handledEventsToo: true);
         button.AddHandler(PointerMovedEvent, (_, e) => host.Drag.Continue(e), RoutingStrategies.Tunnel, handledEventsToo: true);
         button.AddHandler(PointerReleasedEvent, (_, e) =>

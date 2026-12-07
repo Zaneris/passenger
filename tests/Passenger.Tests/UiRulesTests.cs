@@ -219,9 +219,10 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
 
     /// <summary>A widget's menu opens beside the widget that opened it and never over it, wherever the widget stands, by
     /// the window's edges too, where the menu opens the other way: every tool window's Options, and the toolbar's and the
-    /// status bar's widgets.</summary>
+    /// status bar's widgets. Nor does a tip by the window's foot cover what it names, so a click on a widget as its tip
+    /// shows reaches it: what the status bar holds opens its tip above the bar, a stripe's buttons beside the stripe.</summary>
     [AvaloniaFact]
-    public void A_widgets_menu_never_covers_the_widget_that_opened_it()
+    public void A_widgets_menu_or_tip_never_covers_the_widget()
     {
         MainWindow window = Open(1200, 800);
         try
@@ -263,11 +264,36 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
                 }
             }
             Assert.True(covered.Count == 0, $"A menu covers the widget that opened it, so a second click there lands on the menu: {string.Join("; ", covered)}");
+
+            // Each tip of the status bar, and of each stripe's lowest button, by the bar, where a tip under the pointer finds no room.
+            Border bar = Named<Border>(window, "StatusBarFrame");
+            Rect barAt = Placed(window, bar);
+            List<Control> tipped = [.. bar.GetVisualDescendants().OfType<Control>().Where(c => c.IsEffectivelyVisible && ToolTip.GetTip(c) is not null)];
+            tipped.AddRange(dock.GetVisualDescendants().OfType<ToggleButton>().Where(b => b.Classes.Contains(StyleClasses.Stripe) && b.IsEffectivelyVisible)
+                .GroupBy(b => b.Classes.Contains(StyleClasses.Left)).Select(side => side.MaxBy(b => Placed(window, b).Bottom)!));
+            Assert.True(tipped.Count >= 5, $"Only {tipped.Count} tips were found at the window's foot: {string.Join(", ", tipped.Select(c => ToolTip.GetTip(c)))}");
+            foreach (Control widget in tipped)
+            {
+                string what = $"{widget.Name ?? widget.GetType().Name} \"{ToolTip.GetTip(widget)}\"";
+                Ui.Hover(widget);
+                Ui.WaitFor(() => ToolTip.GetIsOpen(widget) && TipOf(widget) is { Bounds.Height: > 0 }, $"{what}'s tip");
+                Rect drawn = Placed(window, TipOf(widget)!);
+                Rect at = Placed(window, widget);
+                if (drawn.Intersects(at) || (bar.IsVisualAncestorOf(widget) && drawn.Bottom > barAt.Top + 0.5))
+                {
+                    covered.Add($"{what}'s tip at {drawn} over it at {at}");
+                }
+            }
+            Assert.True(covered.Count == 0, $"A tip covers what it names, so a click meant for it as the tip shows lands on the tip: {string.Join("; ", covered)}");
         }
         finally
         {
             window.Close();
         }
+
+        // The tip a control shows, laid in the window's overlay.
+        ToolTip? TipOf(Control widget) => window.GetVisualDescendants().OfType<ToolTip>()
+            .FirstOrDefault(t => t.Parent is Avalonia.Controls.Primitives.Popup { PlacementTarget: { } owner } && owner == widget);
 
         // The frame of the menu open over the window: a context menu's, or a menu flyout's (Options, the main menu).
         static Border? OpenFrame(MainWindow window) =>
