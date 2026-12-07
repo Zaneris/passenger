@@ -131,7 +131,7 @@
       </trans-unit>
       <trans-unit id="SeeInProblems">
         <source>see it in Problems, {tab}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sorunlar penceresinin {tab} sekmesinde görmek</target>
+        <target state="translated" state-qualifier="leveraged-mt">Sorunlar’ın {tab} sekmesinde görmek</target>
         <note>What a click on the status bar's words does, after "Click to": Problems shown on one of its tabs.</note>
       </trans-unit>
       <trans-unit id="Failed">

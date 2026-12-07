@@ -548,7 +548,7 @@ aksi hâlde Passenger kapandığında yüklenir.</target>
         <source>Passenger {version} is downloaded and checked. Click to restart into it.
 {asks}, and only Restart to Update installs it.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger {version} indirildi ve denetlendi. Ona yeniden başlatmak için tıklayın.
-{asks}; onu yalnızca Güncelleştirmek İçin Yeniden Başlat yükler.</target>
+{asks}; onu yalnızca Güncelleştirip Yeniden Başlat yükler.</target>
         <note>The update notice's tip once a release is ready that only Restart to Update installs; {version} is its version, {asks} what installing it asks (Installing it in /opt/passenger asks for an administrator's password).</note>
       </trans-unit>
       <trans-unit id="RelaysEndedWindows">

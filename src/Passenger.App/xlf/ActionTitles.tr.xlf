@@ -234,7 +234,7 @@
       </trans-unit>
       <trans-unit id="ShowLog">
         <source>Show Log in {fileManager}</source>
-        <target state="translated" state-qualifier="leveraged-mt">Günlüğü {fileManager} Uygulamasında Göster</target>
+        <target state="translated" state-qualifier="leveraged-mt">Günlüğü {fileManager} İçinde Göster</target>
         <note>The title of the action app.showLog; {fileManager} is the system's file manager: Finder, Explorer, File Manager.</note>
       </trans-unit>
       <trans-unit id="ReportProblem">
@@ -259,7 +259,7 @@
       </trans-unit>
       <trans-unit id="RestartToUpdate">
         <source>Restart to Update</source>
-        <target state="translated" state-qualifier="leveraged-mt">Güncelleştirmek İçin Yeniden Başlat</target>
+        <target state="translated" state-qualifier="leveraged-mt">Güncelleştirip Yeniden Başlat</target>
         <note>The title of the action app.restartToUpdate, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="WhatsNew">
@@ -324,17 +324,17 @@
       </trans-unit>
       <trans-unit id="UnityPlay">
         <source>Play in Unity Editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">Unity Düzenleyicisinde Oynat</target>
+        <target state="translated" state-qualifier="leveraged-mt">Unity Editor’da Oynat</target>
         <note>The title of the action app.unity.play, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="UnityDebug">
         <source>Debug in Unity Editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">Unity Düzenleyicisinde Hata Ayıkla</target>
+        <target state="translated" state-qualifier="leveraged-mt">Unity Editor’da Hata Ayıkla</target>
         <note>The title of the action app.unity.debug, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="UnityStop">
         <source>Stop in Unity Editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">Unity Düzenleyicisinde Durdur</target>
+        <target state="translated" state-qualifier="leveraged-mt">Unity Editor’da Durdur</target>
         <note>The title of the action app.unity.stop, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="UnityRefresh">
@@ -344,7 +344,7 @@
       </trans-unit>
       <trans-unit id="UnityOpen">
         <source>Open in Unity Editor</source>
-        <target state="translated" state-qualifier="leveraged-mt">Unity Düzenleyicisinde Aç</target>
+        <target state="translated" state-qualifier="leveraged-mt">Unity Editor’da Aç</target>
         <note>The title of the action app.unity.open, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="UnityPackage">
@@ -439,7 +439,7 @@
       </trans-unit>
       <trans-unit id="TestEndpointNamed">
         <source>Send ''{request}''</source>
-        <target state="translated" state-qualifier="leveraged-mt">“{request}” İsteğini Gönder</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{request}” Gönder</target>
         <note>Test Request's title in an .http file's gutter menu; {request} is the request's name.</note>
       </trans-unit>
       <trans-unit id="TestEndpointTo">
@@ -484,7 +484,7 @@
       </trans-unit>
       <trans-unit id="DatabaseConnectionRename">
         <source>Rename Database Connection…</source>
-        <target state="translated" state-qualifier="leveraged-mt">Veritabanı Bağlantısını Yeniden Adlandır…</target>
+        <target state="translated" state-qualifier="leveraged-mt">Bağlantıyı Yeniden Adlandır…</target>
         <note>The title of the action app.database.connectionRename, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseConnectionRemove">
@@ -569,7 +569,7 @@
       </trans-unit>
       <trans-unit id="DatabaseRevert">
         <source>Revert Changes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Değişiklikleri Geri Döndür</target>
+        <target state="translated" state-qualifier="leveraged-mt">Değişiklikleri Geri Al</target>
         <note>The title of the action app.database.revert, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="DatabaseAddRow">
@@ -704,7 +704,7 @@
       </trans-unit>
       <trans-unit id="CopyAsInserts">
         <source>Copy as SQL Inserts</source>
-        <target state="translated" state-qualifier="leveraged-mt">SQL Insert Deyimleri Olarak Kopyala</target>
+        <target state="translated" state-qualifier="leveraged-mt">SQL INSERT Olarak Kopyala</target>
         <note>The title of the action app.table.copyAsInserts, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="MigrationsRefresh">
@@ -764,7 +764,7 @@
       </trans-unit>
       <trans-unit id="MigrationsDatabaseOf">
         <source>Open {context}'s Database</source>
-        <target state="translated" state-qualifier="leveraged-mt">{context} Bağlamının Veritabanını Aç</target>
+        <target state="translated" state-qualifier="leveraged-mt">{context} Veritabanını Aç</target>
         <note>Open Context's Database's title; {context} is the DbContext Migrations shows.</note>
       </trans-unit>
       <trans-unit id="ContainersRefresh">
@@ -859,7 +859,7 @@
       </trans-unit>
       <trans-unit id="ContainersShowTrace">
         <source>Show Container Log Trace</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kapsayıcı Günlüğünün İzlemesini Göster</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kapsayıcı Günlük İzlemesini Göster</target>
         <note>The title of the action app.containers.showTrace, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="ContainersShowRelatedLogs">
@@ -874,7 +874,7 @@
       </trans-unit>
       <trans-unit id="ServiceDebugReplica">
         <source>Debug Replica (Every Replica Next Run)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Çoğaltmada Hata Ayıkla (Sonraki Çalıştırmada Her Çoğaltma)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Çoğaltmada Hata Ayıkla (Sonraki Çalıştırmada Tümü)</target>
         <note>Debug Service's title on one replica of several the Aspire window chose: what it keeps for the next run is every replica's.</note>
       </trans-unit>
       <trans-unit id="ServiceAttach">
@@ -889,7 +889,7 @@
       </trans-unit>
       <trans-unit id="ServiceRunReplica">
         <source>Run Replica without Debugger (Every Replica Next Run)</source>
-        <target state="translated" state-qualifier="leveraged-mt">Çoğaltmayı Hata Ayıklayıcı Olmadan Çalıştır (Sonraki Çalıştırmada Her Çoğaltma)</target>
+        <target state="translated" state-qualifier="leveraged-mt">Çoğaltmayı Hata Ayıklayıcı Olmadan Çalıştır (Sonraki Çalıştırmada Tümü)</target>
         <note>Run Service without Debugger's title on one replica of several the Aspire window chose: what it keeps for the next run is every replica's.</note>
       </trans-unit>
       <trans-unit id="ServiceProfile">
@@ -989,7 +989,7 @@
       </trans-unit>
       <trans-unit id="OpenRepositoryFile">
         <source>Open {file}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{file} Dosyasını Aç</target>
+        <target state="translated" state-qualifier="leveraged-mt">{file} Aç</target>
         <note>New .editorconfig File's (and the like's) title in the Explorer's Add menu where the folder has one already; {file} is its name.</note>
       </trans-unit>
       <trans-unit id="RepositoryFileInMenu">
@@ -1094,7 +1094,7 @@
       </trans-unit>
       <trans-unit id="RevealInFileManager">
         <source>Show in {fileManager}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{fileManager} Uygulamasında Göster</target>
+        <target state="translated" state-qualifier="leveraged-mt">{fileManager} İçinde Göster</target>
         <note>The title of the action app.explorer.reveal on Windows and Linux; {fileManager} is the system's file manager: Explorer, File Manager.</note>
       </trans-unit>
       <trans-unit id="RevealInFinder">
@@ -1209,7 +1209,7 @@
       </trans-unit>
       <trans-unit id="RunHereNamed">
         <source>Run ''{configuration}''</source>
-        <target state="translated" state-qualifier="leveraged-mt">“{configuration}” Yapılandırmasını Çalıştır</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{configuration}” Çalıştır</target>
         <note>Run This Program's title where the program at hand has a run configuration; {configuration} is its name.</note>
       </trans-unit>
       <trans-unit id="DebugHere">
@@ -1219,7 +1219,7 @@
       </trans-unit>
       <trans-unit id="DebugHereNamed">
         <source>Debug ''{configuration}''</source>
-        <target state="translated" state-qualifier="leveraged-mt">“{configuration}” Yapılandırmasında Hata Ayıkla</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{configuration}” Hata Ayıkla</target>
         <note>Debug This Program's title where the program at hand has a run configuration; {configuration} is its name.</note>
       </trans-unit>
       <trans-unit id="ProfileHere">
@@ -1229,7 +1229,7 @@
       </trans-unit>
       <trans-unit id="ProfileHereNamed">
         <source>Profile ''{configuration}''</source>
-        <target state="translated" state-qualifier="leveraged-mt">“{configuration}” Yapılandırmasının Profilini Oluştur</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{configuration}” Profilini Oluştur</target>
         <note>Profile This Program's title where the program at hand has a run configuration; {configuration} is its name.</note>
       </trans-unit>
       <trans-unit id="Stop">
@@ -1249,7 +1249,7 @@
       </trans-unit>
       <trans-unit id="RunWindowRerun">
         <source>Rerun Program in Run Window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Çalıştır Penceresindeki Programı Yeniden Çalıştır</target>
+        <target state="translated" state-qualifier="leveraged-mt">Çalıştır Penceresinde Yeniden Çalıştır</target>
         <note>The title of the action app.runWindow.rerun, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="RunWindowStop">
@@ -1329,7 +1329,7 @@
       </trans-unit>
       <trans-unit id="AspireShowTrace">
         <source>Show Aspire Log Trace</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aspire Günlüğünün İzlemesini Göster</target>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire Günlük İzlemesini Göster</target>
         <note>The title of the action app.aspire.showTrace, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="AspireShowRelatedLogs">
@@ -2049,7 +2049,7 @@
       </trans-unit>
       <trans-unit id="AutoIndentLines">
         <source>Auto-Indent Lines</source>
-        <target state="translated" state-qualifier="leveraged-mt">Satırlara Otomatik Girinti Uygula</target>
+        <target state="translated" state-qualifier="leveraged-mt">Satırları Otomatik Girintile</target>
         <note>The title of the action app.editor.autoIndentLines, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="AttachToProcess">
@@ -2069,7 +2069,7 @@
       </trans-unit>
       <trans-unit id="ApplyHotReloadChanges">
         <source>Apply Hot Reload Changes</source>
-        <target state="translated" state-qualifier="leveraged-mt">Çalışırken Yeniden Yükleme Değişikliklerini Uygula</target>
+        <target state="translated" state-qualifier="leveraged-mt">Kod Değişikliklerini Uygula</target>
         <note>The title of the action app.debug.applyHotReloadChanges, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="Evaluate">
@@ -2104,7 +2104,7 @@
       </trans-unit>
       <trans-unit id="UnmarkObject">
         <source>Unmark Object {mark}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{mark} Nesnesinin İşaretini Kaldır</target>
+        <target state="translated" state-qualifier="leveraged-mt">{mark} İşaretini Kaldır</target>
         <note>Mark Object's title on a row of a marked object: takes its mark ($1) off.</note>
       </trans-unit>
       <trans-unit id="ShowContextMenu">
@@ -2319,7 +2319,7 @@
       </trans-unit>
       <trans-unit id="CloseUnpinned">
         <source>Close All but Pinned</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sabitlenenler Dışında Tümünü Kapat</target>
+        <target state="translated" state-qualifier="leveraged-mt">Sabitlenmemişleri Kapat</target>
         <note>The title of the action app.editor.closeUnpinned, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="CloseTabsLeft">
@@ -2844,7 +2844,7 @@
       </trans-unit>
       <trans-unit id="UnityConsole">
         <source>Show Unity Editor Console</source>
-        <target state="translated" state-qualifier="leveraged-mt">Unity Düzenleyicisi Konsolunu Göster</target>
+        <target state="translated" state-qualifier="leveraged-mt">Unity Editor Konsolunu Göster</target>
         <note>The title of the action app.unity.console, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
     </body>

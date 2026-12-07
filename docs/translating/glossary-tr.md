@@ -298,7 +298,7 @@ Microsoft's Turkish would not write.
 | recent | son kullanılan |  | Recent Files: Son Dosyalar |
 | What's New | Yenilikler |  |  |
 | update | güncelleştirme (n.), güncelleştir (v.) |  | Passenger's own update; Microsoft's Turkish |
-| Restart to Update | Güncelleştirmek İçin Yeniden Başlat |  |  |
+| Restart to Update | Güncelleştirip Yeniden Başlat |  | an action title; Güncelleştirmek İçin Yeniden Başlat ran past the title width |
 | download | indir |  |  |
 | install, uninstall | yükle, kaldır |  |  |
 | sign in | oturum aç |  |  |
@@ -496,3 +496,9 @@ Microsoft's Turkish would not write.
 | user code / external code / unhandled | kullanıcı kodu / dış kod / işlenmemiş |  | DebuggingWords, UserCode |
 | implicit evaluation; debug adapter | örtük değerlendirme; hata ayıklama bağdaştırıcısı |  | DebuggingWords, AdapterMissing |
 | key names (Ctrl, Shift, Enter, Escape, Tab, Space) | kept, as Turkish keyboards print them; mouse gestures translated (Tıklama, Çift Tıklama, Sağ Tıklama) |  | KeyNames |
+| Apply Hot Reload Changes | Kod Değişikliklerini Uygula |  | Visual Studio's Turkish title for the same button; the long form ran past the title width |
+| Unity Editor | Unity Editor | keep | the product's name, in titles too (Unity Editor’da Hata Ayıkla) |
+| Get Snapshot; Kill (the profiler's) | Anlık Görüntü Al; Sonlandır |  | ProfilingWords |
+| Submit (a table's changes); production (a connection's mark) | Gönder; üretim |  | DatabaseWords |
+| Don't start (a service); Prune | Başlatma; Temizle |  | LaunchWords, ContainerWords |
+| Vim mode's own errors | E-numbers kept, words Passenger's own |  | never Vim's own Turkish catalog |
