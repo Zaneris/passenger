@@ -9,7 +9,8 @@ namespace Passenger.Tests;
 
 /// <summary>A Godot project in a folder below its C# project (Game.csproj at the top, GodotProjectDir naming the folder): the
 /// project's evaluation ties them together, so its row in the Solution view lists the Godot folder's own files, as one
-/// beside its project.godot does in a solution, and a res:// path the code names follows a move made there as it does with
+/// beside its project.godot does in a solution, one beside or above its Godot folder does in a row of its own and a game
+/// of GDScript alone at the solution's top; and a res:// path the code names follows a move made there as it does with
 /// the project in the Godot folder. Its project is restored from the packages the Godot found carries, so without a Godot
 /// 4 .NET build each test skips saying why; no Godot runs.</summary>
 public sealed class GodotProjectAboveTests : IClassFixture<GodotProjectAboveTests.Game>
@@ -63,6 +64,9 @@ public sealed class GodotProjectAboveTests : IClassFixture<GodotProjectAboveTest
             A_godot_games_scene_and_script_show_under_its_project_whether_it_stands_above_its_godot_folder_or_beside_its_project_godot);
         OpenWindows.CloseAll();
         game.Reset();
+        Flow.Step(nameof(A_godot_folder_beside_or_around_its_project_and_a_gdscript_game_in_a_solution_show_once_in_the_solution_view),
+            A_godot_folder_beside_or_around_its_project_and_a_gdscript_game_in_a_solution_show_once_in_the_solution_view);
+        OpenWindows.CloseAll();
         Flow.Step(nameof(A_moved_scene_is_followed_by_the_code_of_a_project_above_the_godot_folder),
             A_moved_scene_is_followed_by_the_code_of_a_project_above_the_godot_folder);
         OpenWindows.CloseAll();
@@ -114,15 +118,76 @@ public sealed class GodotProjectAboveTests : IClassFixture<GodotProjectAboveTest
         }
     }
 
+    /// <summary>A solution's Godot folders, each in the one place a person looks for it in the Solution view: one beside its
+    /// C# project (GodotProjectDir ../game) in a row of its name under the project's, with the C# the project compiles from
+    /// it; one holding its C# project's folder (GodotProjectDir ..) in such a row too, that folder left to the project's own
+    /// top; a game of GDScript alone, which no solution lists, in a row of its own at the solution's top; none at the top
+    /// once the evaluations say whose each is.</summary>
+    private void A_godot_folder_beside_or_around_its_project_and_a_gdscript_game_in_a_solution_show_once_in_the_solution_view()
+    {
+        string folder = TestFolders.Create("godot-beside-");
+        try
+        {
+            string version = game.Godot!.Version!;
+            string beside = Path.Combine(folder, "game");
+            Directory.CreateDirectory(beside);
+            GodotTests.Game.Make(beside, version, game.Godot.Packages!, Script, Scene);
+            File.WriteAllText(Path.Combine(beside, "hud.gd"), Hud);
+            File.WriteAllText(Path.Combine(beside, "hud.gd.uid"), HudUid);
+            File.Move(Path.Combine(beside, "nuget.config"), Path.Combine(folder, "nuget.config"));
+            File.Delete(Path.Combine(beside, "Spinner.csproj"));
+            Directory.CreateDirectory(Path.Combine(folder, "Spinner"));
+            File.WriteAllText(Path.Combine(folder, "Spinner", "Spinner.csproj"), Game.Project(version, "../game/", "../game/**/*.cs"));
+            string around = Path.Combine(folder, "quest");
+            Directory.CreateDirectory(Path.Combine(around, "code"));
+            GodotTests.Game.Make(around, version, game.Godot.Packages!, Script, Scene);
+            File.WriteAllText(Path.Combine(around, "hud.gd"), Hud);
+            File.Delete(Path.Combine(around, "nuget.config"));
+            File.Delete(Path.Combine(around, "Spinner.csproj"));
+            File.Move(Path.Combine(around, "Main.cs"), Path.Combine(around, "code", "Main.cs"));
+            File.WriteAllText(Path.Combine(around, "code", "Quest.csproj"), Game.Project(version, "../"));
+            string arcade = Path.Combine(folder, "arcade");
+            Directory.CreateDirectory(Path.Combine(arcade, IgnoredFolders.GodotCache));
+            File.WriteAllText(Path.Combine(arcade, GodotProject.FileName), "config_version=5\n\n[application]\n\nconfig/name=\"Arcade\"\nrun/main_scene=\"res://main.tscn\"\n");
+            File.WriteAllText(Path.Combine(arcade, "main.tscn"), Player);
+            File.WriteAllText(Path.Combine(arcade, "hud.gd"), Hud);
+            File.WriteAllText(Path.Combine(arcade, "hud.gd.uid"), HudUid);
+            File.WriteAllText(Path.Combine(folder, "Games.slnx"),
+                "<Solution>\n  <Project Path=\"Spinner/Spinner.csproj\" />\n  <Project Path=\"quest/code/Quest.csproj\" />\n</Solution>\n");
+            MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+            try
+            {
+                ListedUnder(window, "Spinner/game", beside, "Main.cs");
+                ListedUnder(window, "Quest/quest", around);
+                ListedUnder(window, "arcade", arcade);
+                string code = PathNames.Canonical(Path.Combine(around, "code"));
+                Assert.False(window.ExplorerView.Tree.Rows.Any(r => r.Kind == NodeKind.Folder && r.Path is { } row && PathNames.Same(row, code)),
+                    "The Solution view lists Quest's own folder in its Godot folder's row, where its files are the project's own");
+                string[] top = [.. window.ExplorerView.Tree.Root!.Children!.Select(r => r.Name)];
+                Assert.True(top.Order(StringComparer.Ordinal).SequenceEqual(["Quest", "Spinner", "arcade"], StringComparer.Ordinal),
+                    $"The solution's top lists {string.Join(", ", top)}, not its two projects and the game of GDScript alone");
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+        finally
+        {
+            TestFolders.Delete(folder);
+        }
+    }
+
     /// <summary>Holds a window's Solution view, once its projects are evaluated, to showing the game's main.tscn, hud.gd and
-    /// project.godot in its Godot folder at <paramref name="place"/> (the project's row, then the folders down to it), and
-    /// neither Godot's own folder, the .uid beside hud.gd, a project's file nor a solution there.</summary>
-    private static void ListedUnder(MainWindow window, string place, string folder)
+    /// project.godot (and the files <paramref name="more"/> names) in its Godot folder at <paramref name="place"/> (the
+    /// project's row, then the folders down to it), and neither Godot's own folder, the .uid beside hud.gd, a project's file
+    /// nor a solution there.</summary>
+    private static void ListedUnder(MainWindow window, string place, string folder, params string[] more)
     {
         Ui.WaitFor(() => window.Session.Models.IsComplete, "every project's evaluation");
         Ui.Settle();
         Assert.True(window.ExplorerView.ViewShown == ExplorerViewKind.Solution, $"The folder opened in the {window.ExplorerView.ViewShown} view, not its Solution view");
-        foreach (string name in (string[])["main.tscn", "hud.gd", GodotProject.FileName])
+        foreach (string name in (string[])["main.tscn", "hud.gd", GodotProject.FileName, .. more])
         {
             string path = PathNames.Canonical(Path.Combine(folder, name));
             window.ExplorerView.Reveal(path);
@@ -188,10 +253,17 @@ public sealed class GodotProjectAboveTests : IClassFixture<GodotProjectAboveTest
             File.WriteAllText(Path.Combine(game, "hud.gd.uid"), HudUid);
             File.Move(Path.Combine(game, "nuget.config"), PathOf("nuget.config"));
             File.Delete(Path.Combine(game, "Spinner.csproj"));
-            File.WriteAllText(PathOf("Spinner.csproj"), $"<Project Sdk=\"Godot.NET.Sdk/{version}\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n"
-                + "    <EnableDynamicLoading>true</EnableDynamicLoading>\n    <GodotProjectDir>$(MSBuildProjectDirectory)/game/</GodotProjectDir>\n"
-                + "    <GodotProjectDirBase64>$([MSBuild]::ConvertToBase64('$(GodotProjectDir)'))</GodotProjectDirBase64>\n  </PropertyGroup>\n</Project>\n");
+            File.WriteAllText(PathOf("Spinner.csproj"), Project(version, "game/"));
         }
+
+        /// <summary>A Godot game's project on the Godot's Godot.NET.Sdk whose Godot folder is <paramref name="godot"/> from its
+        /// own, compiling the C# <paramref name="compiled"/> names too where given.</summary>
+        internal static string Project(string version, string godot, string? compiled = null) =>
+            $"<Project Sdk=\"Godot.NET.Sdk/{version}\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n"
+            + $"    <EnableDynamicLoading>true</EnableDynamicLoading>\n    <GodotProjectDir>$(MSBuildProjectDirectory)/{godot}</GodotProjectDir>\n"
+            + "    <GodotProjectDirBase64>$([MSBuild]::ConvertToBase64('$(GodotProjectDir)'))</GodotProjectDirBase64>\n  </PropertyGroup>\n"
+            + (compiled is null ? string.Empty : $"  <ItemGroup>\n    <Compile Include=\"{compiled}\" />\n  </ItemGroup>\n")
+            + "</Project>\n";
 
         public GodotFound? Godot { get; }
 

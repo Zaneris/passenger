@@ -243,6 +243,8 @@ public static class FileIcons
     /// folder and a target framework.</summary>
     private static FileIconLook? Look(ExplorerNode node) => node.Kind switch
     {
+        // A Godot game of GDScript alone is its folder, tinted as its project.godot.
+        NodeKind.Folder when node.ProjectKind == ProjectKind.GodotGame => FileIconSet.ForFile(GodotProject.FileName),
         NodeKind.Folder => FileIconSet.ForFolder(node.Name),
         NodeKind.SolutionFolder or NodeKind.Framework or NodeKind.Generators or NodeKind.Generator => null,
         NodeKind.Dependencies or NodeKind.Package => FileIconSet.Packages,

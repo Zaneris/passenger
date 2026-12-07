@@ -263,6 +263,10 @@ public partial class ExplorerView : UserControl
     /// <summary>The file-based programs beside the solution, which the Solution view lists after its own.</summary>
     private IReadOnlyList<ProjectModel> programs = [];
 
+    /// <summary>The folder's Godot projects with no C# project in them, those of GDScript alone among which the Solution view
+    /// lists after the programs.</summary>
+    private IReadOnlyList<string> games = [];
+
     /// <summary>The project opened alone, which the Solution view shows at its top.</summary>
     private ProjectModel? project;
 
@@ -416,6 +420,7 @@ public partial class ExplorerView : UserControl
     {
         solution = workspace.Solution;
         programs = [.. workspace.Programs];
+        games = workspace.GodotGames;
         projects = workspace.Projects;
         project = workspace.ProjectFile is null ? null : workspace.Projects.FirstOrDefault();
         ViewSwitch.IsVisible = HasSolutionView;
@@ -425,7 +430,7 @@ public partial class ExplorerView : UserControl
     {
         if (solutionView && solution is not null)
         {
-            Tree.LoadSolution(solution, programs);
+            Tree.LoadSolution(solution, programs, games);
             ShownWords.Set(ViewName, TextBlock.TextProperty, ExplorerWords.SolutionView);
         }
         else if (solutionView && project is not null)

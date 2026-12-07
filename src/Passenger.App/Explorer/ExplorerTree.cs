@@ -145,6 +145,14 @@ public sealed class ExplorerTree
     /// folder's after the solution's own, as a folder with no solution has its programs beside its projects.</summary>
     private IReadOnlyList<ProjectModel> programs = [];
 
+    /// <summary>The folders of the Godot projects the folder's walk found with no C# project in them (<see
+    /// cref="WorkspaceModel.GodotGames"/>): those no project shown builds the game of are games of GDScript alone, which no
+    /// solution lists, each a row of its own after the solution's projects (<see cref="ScriptGames"/>).</summary>
+    private IReadOnlyList<string> godotGames = [];
+
+    /// <summary>The games of GDScript alone the solution's top lists as last read.</summary>
+    private List<string> scriptGamesShown = [];
+
     /// <summary>A folder's files, the projects among them telling which of its folders the SDK reads (<see cref="SdkFolder"/>).</summary>
     public void LoadFileSystem(string folder, IReadOnlyList<ProjectModel> within)
     {
@@ -155,19 +163,39 @@ public sealed class ExplorerTree
         Show(Folder(PathNames.Canonical(folder), 0, dimmed: false));
     }
 
-    /// <summary>A solution: its folders, projects and items, then the programs beside it, each by name.</summary>
-    public void LoadSolution(SolutionModel solution, IReadOnlyList<ProjectModel> beside)
+    /// <summary>A solution: its folders, projects and items, then the programs beside it, then the Godot games of GDScript
+    /// alone in the folder (<paramref name="games"/>, <see cref="godotGames"/>), each by name.</summary>
+    public void LoadSolution(SolutionModel solution, IReadOnlyList<ProjectModel> beside, IReadOnlyList<string> games)
     {
         IsSolutionView = true;
         this.solution = solution;
         programs = beside;
+        godotGames = games;
         Take([.. solution.Projects, .. beside]);
         int count = solution.Projects.Count() + beside.Count;
         ExplorerNode root = new(NodeKind.Solution, solution.Name, solution.Path, 0, false,
-            node => [.. Entries(solution.Entries, node.Depth + 1, null),
-                .. beside.OrderBy(p => p.Name, NameOrder.Instance).Select(p => Project(p, node.Depth + 1))],
+            node =>
+            {
+                scriptGamesShown = ScriptGames();
+                return [.. Entries(solution.Entries, node.Depth + 1, null),
+                    .. beside.OrderBy(p => p.Name, NameOrder.Instance).Select(p => Project(p, node.Depth + 1)),
+                    .. scriptGamesShown.Select(g => ScriptGame(g, node.Depth + 1))];
+            },
             ExplorerWords.Projects(count));
         Show(root);
+    }
+
+    /// <summary>The Godot games found that are of GDScript alone as the projects shown are evaluated now: those whose
+    /// folder no project builds a game of (<see cref="ProjectModel.GodotFolder"/>), whose project row lists it instead.</summary>
+    private List<string> ScriptGames() =>
+        [.. godotGames.Where(g => !projects.Values.Any(p => p.GodotFolder is { } built && PathNames.Same(built, g))).OrderBy(g => Path.GetFileName(g), NameOrder.Instance)];
+
+    /// <summary>A Godot game of GDScript alone's row: its folder, drawn as a Godot project, listing its files as a C# game's
+    /// project row lists its Godot folder's (<see cref="ProjectFiles"/>).</summary>
+    private ExplorerNode ScriptGame(string folder, int depth)
+    {
+        ProjectModel game = ProjectModel.OfScriptGame(folder);
+        return new(NodeKind.Folder, Path.GetFileName(folder), folder, depth, false, node => HeldIn(game, string.Empty, node.Depth + 1)) { ProjectKind = ProjectKind.GodotGame };
     }
 
     /// <summary>A project opened alone: the project at the top, its dependencies and files under it.</summary>
@@ -368,7 +396,7 @@ public sealed class ExplorerTree
             string items = SharedProjects.Is(project.Path) ? SharedProjects.ItemsFileOf(project.Path) : project.Path;
             return new ProjectFiles(project.Folder, SharedProjects.ItemsOf(items), onlyItems: false, shared: items);
         }
-        if (!project.IsEvaluated)
+        if (!project.IsEvaluated && !project.IsScriptGame)
         {
             return null;
         }
@@ -423,6 +451,11 @@ public sealed class ExplorerTree
             programs = [.. programs.Select(Current)];
         }
         List<ExplorerNode> reloaded = [];
+        if (solution is not null && Root.LoadedChildren is not null && !ScriptGames().SequenceEqual(scriptGamesShown, PathNames.Comparer) && Root.Reload())
+        {
+            // A game's folder its project now says it builds goes under that project's row, or comes back to the top.
+            reloaded.Add(Root);
+        }
         foreach (ExplorerNode node in Loaded(Root, n => n.Kind == NodeKind.Project && n.Path is { } path && changed.Contains(path)))
         {
             ProjectModel project = projects[node.Path!];
@@ -1274,7 +1307,7 @@ public sealed class ExplorerTree
     /// <summary>What the SDK makes of a folder of a project, by where it is in it ('/' between folders): Properties at the
     /// top of a project (a file-based program and a shared project have their own), the wwwroot at a web project's top.</summary>
     private static SdkFolder? SdkFolderOf(ProjectModel project, string relative) =>
-        Names(project, relative, PropertiesFolder) && !project.IsProgram && !SharedProjects.Is(project.Path) ? SdkFolder.Properties
+        Names(project, relative, PropertiesFolder) && !project.IsProgram && !project.IsScriptGame && !SharedProjects.Is(project.Path) ? SdkFolder.Properties
         : Names(project, relative, WebRootFolder) && project.IsWeb ? SdkFolder.WebRoot
         : null;
 
@@ -1339,9 +1372,9 @@ public sealed class ExplorerTree
         ILookup<string, string> nestedUnder = NestedUnder(held.Select(f => f.Path), parents);
         List<ExplorerNode> shown = [];
         ProjectModel project = Current(given);
-        // A file the project holds from outside its folder, but a package's, is a link the project's own row takes out.
+        // A file the project holds from outside its folder, but a package's or its game's, is a link the project's own row takes out.
         string? Linker(string path) => files.Items is null && !project.IsProgram && !PathNames.IsUnder(path, project.Folder)
-            && Packages.PackageFolders.PackageOf(path) is null ? project.Path : null;
+            && Packages.PackageFolders.PackageOf(path) is null && !files.InGodotFolder(path) ? project.Path : null;
         foreach ((string name, string path) in held.Where(f => !parents.ContainsKey(f.Path)))
         {
             List<string> nested = [.. nestedUnder[path]];
