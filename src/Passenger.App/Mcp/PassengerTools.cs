@@ -2194,18 +2194,22 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             throw new InvalidOperationException(WithBuildErrors(problem.English, built.Ended));
         }
         TestRunInfo ran = TestInfo(tests, await StepsOfAsync([.. tests.RunOutcomes.Where(o => o.State == Testing.TestState.Failed)], cancel));
-        return coverage && tests.Coverage is { } measured ? ran with { Coverage = CoverageOf(measured, tests.Unmeasured, Room(ran)) } : ran;
+        return coverage && tests.Coverage is { } measured ? ran with { Coverage = await CoverageOfAsync(measured, tests.Unmeasured, Room(ran), cancel) } : ran;
     });
 
     /// <summary>A run's coverage as tests_run answers it: what it came to, then each file's, least covered first, its lines
-    /// never run as stretches ("12-15", the lines between that hold no code taken in) and those with a branch never taken, as
-    /// many files as <paramref name="room"/> holds.</summary>
-    private CoverageInfo CoverageOf(Testing.CoverageReport measured, IReadOnlyList<Words> unmeasured, int room)
+    /// (the editor's, read in each file's text off the window's thread) never run as stretches ("12-15", the lines between
+    /// that hold no code taken in) and those with a branch never taken, as many files as <paramref name="room"/> holds.</summary>
+    private async Task<CoverageInfo> CoverageOfAsync(Testing.CoverageReport measured, IReadOnlyList<Words> unmeasured, int room, CancellationToken cancel)
     {
+        Passenger.App.Editors.OpenTexts texts = Editors.Texts();
+        Dictionary<string, Lsp.ServerLines?> compiled = await BackgroundWork.Run(
+            () => measured.Files.Keys.ToDictionary(path => path, path => CSharp.ServerPlaces.CompiledIn(path, texts), PathNames.Comparer), cancel);
         List<CoveredFile> files = [];
-        foreach ((string path, IReadOnlyList<Testing.CoveredLine> lines) in measured.Files)
+        foreach ((string path, IReadOnlyList<Testing.CoveredLine> counted) in measured.Files)
         {
-            Testing.CoverageCounts counts = lines.Aggregate(default(Testing.CoverageCounts), (c, l) => c.Plus(l));
+            Testing.CoverageCounts counts = counted.Aggregate(default(Testing.CoverageCounts), (c, l) => c.Plus(l));
+            IReadOnlyList<Testing.CoveredLine> lines = Testing.CoverageReport.Placed(counted, compiled[path]);
             List<string> missed = [];
             for (int at = 0; at < lines.Count; at++)
             {

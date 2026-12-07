@@ -1,6 +1,8 @@
 using System.Text;
 using System.Xml.Linq;
 using Passenger.App.Testing;
+using Passenger.Lsp;
+using Passenger.Text;
 
 namespace Passenger.UnitTests.Testing;
 
@@ -36,6 +38,7 @@ public class CoverageReportTests
         ("a state machines and a lambdas lines count as the overload they are written in", A_state_machines_and_a_lambdas_lines_count_as_the_overload_they_are_written_in),
         ("what a run measured of code with no branches says its lines alone", What_a_run_measured_of_code_with_no_branches_says_its_lines_alone),
         ("the cobertura written gives the rates and each lines branches taken", The_cobertura_written_gives_the_rates_and_each_lines_branches_taken),
+        ("a reports lines read as the editors past breaks only the compiler counts", A_reports_lines_read_as_the_editors_past_breaks_only_the_compiler_counts),
         ("the places a test counted read as the lines they stand for", The_places_a_test_counted_read_as_the_lines_they_stand_for),
         ("a files change reaches only the tests that ran a line it changed or stood beside", A_files_change_reaches_only_the_tests_that_ran_a_line_it_changed_or_stood_beside),
         ("a tests lines are carried to where they stand once another tests run maps the file again", A_tests_lines_are_carried_to_where_they_stand_once_another_tests_run_maps_the_file_again),
@@ -79,6 +82,16 @@ public class CoverageReportTests
         Assert.Equal(("Sign", "(System.Int32)"), ((string?)method.Attribute("name"), (string?)method.Attribute("signature")));
         XElement line = type.Element("lines")!.Elements("line").First();
         Assert.Equal(("9", "True", "50% (1/2)"), ((string?)line.Attribute("number"), (string?)line.Attribute("branch"), (string?)line.Attribute("condition-coverage")));
+    }
+
+    /// <summary>Sign's lines 9 and 11, as its compiler counts them, in a text whose first line and eighth hold U+2028s, which
+    /// end a line for the compiler alone: both are the editor's eighth, taken together, and a line past the text stays past it.</summary>
+    private static void A_reports_lines_read_as_the_editors_past_breaks_only_the_compiler_counts()
+    {
+        IReadOnlyList<CoveredLine> measured = [.. Read(Signed(taken: 0, last: 1)).In(Measure), new CoveredLine(40, 0, 0, 0)];
+        ServerLines compiled = ServerLines.Of(TextSnapshot.From("a\u2028b\n" + string.Concat(Enumerable.Repeat("c\n", 6)) + "x\u2028y\u2028z\nend\n"));
+        Assert.Equal(new[] { new CoveredLine(8, 2, 2, 1), new CoveredLine(40, 0, 0, 0) }, CoverageReport.Placed(measured, compiled));
+        Assert.Same(measured, CoverageReport.Placed(measured, null));
     }
 
     /// <summary>Two modules' maps, one count of the first standing for lines 3 to 5 less a nested count's 4, another for 4, a

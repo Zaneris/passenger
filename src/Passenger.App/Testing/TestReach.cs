@@ -205,7 +205,7 @@ public enum ReachState
 public readonly record struct ReachedLine(int Line, ReachState State, string[] Tests);
 
 /// <summary>A test method as its last mapped run left it: when that was, how it ended, the file declaring it, and the lines
-/// it ran, by file, as stretches (<see cref="Stretches"/>).</summary>
+/// it ran as the editor counts them, by file, as stretches (<see cref="Stretches"/>).</summary>
 public sealed record ReachedTest
 {
     public DateTimeOffset Mapped { get; init; }

@@ -159,6 +159,10 @@ public sealed class ServerLines
         return start + Math.Clamp(character, 0, end - start);
     }
 
+    /// <summary>The editor's line (from zero) a server's line (from zero) is part of; a line past these lines' end as given,
+    /// so it stays past the text's.</summary>
+    public int EditorLineOf(int line) => line < 0 || line >= LineCount ? line : Text.GetLineFromOffset(OffsetOf(line, 0));
+
     /// <summary>The server's line that starts just past an extra break.</summary>
     private int LineAfter(int index) => Text.GetLineFromOffset(extra[index]) + index + 1;
 

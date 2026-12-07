@@ -589,8 +589,8 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>tests_run with coverage answers what the tests ran of the code they test: the share of its lines and branches,
-    /// and its file's lines never run as one stretch and the line whose branch no test took; with debug as well it is refused,
-    /// saying why.</summary>
+    /// and its file's lines never run as one stretch and the line whose branch no test took, as the editor counts them past a
+    /// U+2028 only the compiler ends a line at; with debug as well it is refused, saying why.</summary>
     private async Task An_agents_run_with_coverage_answers_what_its_tests_ran_of_the_code_and_each_files_lines_never_run()
     {
         string folder = PathNames.Canonical(TestFolders.Create("mcp-coverage-"));
@@ -600,7 +600,7 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
             TestFolders.Write(folder, "Sums/Sums.csproj",
                 $"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <TargetFramework>{TestProjects.Framework}</TargetFramework>\n  </PropertyGroup>\n</Project>\n");
             TestFolders.Write(folder, "Sums/Sum.cs",
-                "namespace Sums;\n\npublic static class Sum\n{\n    public static int Of(int a, int b) => a + b;\n\n" +
+                "namespace Sums; /* summed\u2028here */\n\npublic static class Sum\n{\n    public static int Of(int a, int b) => a + b;\n\n" +
                 "    public static int Clamped(int value) => value > 9 ? 9 : value;\n\n" +
                 "    public static int Halved(int value)\n    {\n        int half = value / 2;\n        return half;\n    }\n}\n");
             TestFolders.Write(folder, "Sums.Tests/Sums.Tests.csproj",

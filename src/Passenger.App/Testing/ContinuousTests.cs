@@ -598,7 +598,8 @@ public sealed class ContinuousTests : IDisposable
     }
 
     /// <summary>The tests run so far taken into the map, each with its worst outcome, and the files they ran or could run and
-    /// those looked at as they read now, read off the window's thread.</summary>
+    /// those looked at as they read now, read off the window's thread. The runs' lines are their compilers' (the PDB's),
+    /// taken in as the editor's, which the map's are, read in each file's text on disk.</summary>
     private async Task KeepAsync(Dictionary<string, (Dictionary<string, HashSet<int>> Lines, string? File)> ran, List<TestOutcome> outcomes, Dictionary<string, uint[]> now,
         InstrumentedCode code, CancellationToken cancel)
     {
@@ -608,6 +609,12 @@ public sealed class ContinuousTests : IDisposable
             string identity = IdentityOf(outcome.Test);
             worst[identity] = worst.TryGetValue(identity, out TestState had) && had == TestState.Failed ? had : outcome.State;
         }
+        IReadOnlyDictionary<string, IReadOnlyList<int>> measurable = code.Coverable();
+        string[] named = [.. ran.Values.SelectMany(t => t.Lines.Keys).Concat(measurable.Keys).Distinct(PathNames.Comparer)];
+        Dictionary<string, Lsp.ServerLines?> compiled = await BackgroundWork.Run(
+            () => named.ToDictionary(path => path, path => CSharp.ServerPlaces.CompiledIn(path, Editors.OpenTexts.None), PathNames.Comparer), cancel);
+        IEnumerable<int> Placed(string path, IEnumerable<int> lines) =>
+            compiled.GetValueOrDefault(path) is { } counted ? lines.Select(l => counted.EditorLineOf(l - 1) + 1) : lines;
         DateTimeOffset mapped = DateTimeOffset.Now;
         Dictionary<string, ReachedTest> taken = new(StringComparer.Ordinal);
         foreach ((string identity, (Dictionary<string, HashSet<int>> lines, string? file)) in ran)
@@ -617,10 +624,10 @@ public sealed class ContinuousTests : IDisposable
                 Mapped = mapped,
                 State = worst.GetValueOrDefault(identity, TestState.NotRun),
                 File = file,
-                Lines = lines.ToDictionary(l => l.Key, l => Stretches.Of(l.Value), StringComparer.Ordinal),
+                Lines = lines.ToDictionary(l => l.Key, l => Stretches.Of(Placed(l.Key, l.Value)), StringComparer.Ordinal),
             };
         }
-        IReadOnlyDictionary<string, IReadOnlyList<int>> coverable = code.Coverable();
+        Dictionary<string, IReadOnlyList<int>> coverable = measurable.ToDictionary(f => f.Key, f => (IReadOnlyList<int>)[.. Placed(f.Key, f.Value)], PathNames.Comparer);
         string[] files = [.. taken.Values.SelectMany(t => t.Lines.Keys).Concat(taken.Values.Select(t => t.File).OfType<string>())
             .Concat(coverable.Keys.Where(f => !Map.Files.ContainsKey(f))).Where(f => !now.ContainsKey(f)).Distinct(PathNames.Comparer)];
         foreach ((string path, uint[] hashes) in await BackgroundWork.Run(() => Hashes(files), cancel))

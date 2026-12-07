@@ -35,7 +35,7 @@ public partial class MainWindow
             CoverageView view = new();
             coverage = view;
             view.ActionRequested += (_, action) => Request(action);
-            view.GoToRequested += (_, node) => IdeErrors.Observe(GoToReportedAsync(node.Path, node.Line));
+            view.GoToRequested += (_, node) => IdeErrors.Observe(GoToReportedAsync(node.Path, node.Line, compiled: true));
             view.Show(session.Tests.Coverage, session.Tests.Unmeasured);
             return view;
         }, Docking.ToolAnchor.RightTop)
@@ -65,9 +65,11 @@ public partial class MainWindow
         coverage?.Show(of.Tests.Coverage, of.Tests.Unmeasured);
     }
 
-    /// <summary>A file's lines marked as the session's coverage measured them; none where it measured none of them.</summary>
+    /// <summary>A file's lines marked as the session's coverage measured them, its compiler's lines read as the editor's in
+    /// its text; none where it measured none of them.</summary>
     private static void MarkCoverage(ProjectSession of, OpenDocument document) =>
-        document.Coverage = document.HoldsText && of.Tests.Coverage?.In(document.Path) is { Count: > 0 } lines ? new CoveredLines(document.Text, lines) : null;
+        document.Coverage = document.HoldsText && of.Tests.Coverage?.In(document.Path) is { Count: > 0 } lines
+            ? new CoveredLines(document.Text, CoverageReport.Placed(lines, CSharp.ServerPlaces.Compiled(document.Path, document.Text.Snapshot))) : null;
 
     /// <summary>A person's run with coverage, the Coverage window brought forward once it has measured some.</summary>
     private void CoverTests(Action run)

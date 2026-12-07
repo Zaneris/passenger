@@ -144,6 +144,14 @@ public static class ServerPlaces
         : CountedByRoslyn(path) ? Differing(text)
         : (CountedAsXml(path) || CountedAsGherkin(path)) && ServerLines.OfXml(text) is { } lines && lines.LineCount != text.LineCount ? lines : null;
 
+    /// <summary>A file's lines as its compiler counts them where they are not the editor's (<see cref="Compiled"/>), in its
+    /// text as the editor had it open, else as on disk, a file Roslyn reads looked over first (<see cref="DifferingOnDisk"/>):
+    /// what a long list of a compiler's places keeps of each file. Safe from any thread.</summary>
+    public static ServerLines? CompiledIn(string path, OpenTexts texts) =>
+        texts.Open(path) is { } open ? Compiled(path, open)
+        : CountedByRoslyn(path) ? DifferingOnDisk(path)
+        : CountedApart(path) ? Compiled(path, Read(path)) : null;
+
     /// <summary>A place a compiler wrote of a file (a PDB's line, a XAML element's; from zero) as the editor's line and
     /// column in the file's text; as written in a file that cannot be read.</summary>
     public static TextPosition PositionOfCompiled(string path, TextSnapshot? text, LspPosition at) => PositionOf(Compiled(path, text), at);

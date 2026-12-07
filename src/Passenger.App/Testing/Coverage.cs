@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Xml;
 using System.Xml.Linq;
 using Passenger.Core;
+using Passenger.Lsp;
 
 namespace Passenger.App.Testing;
 
@@ -131,6 +132,31 @@ public sealed class CoverageReport
 
     /// <summary>A file's lines, none for a file no report named.</summary>
     public IReadOnlyList<CoveredLine> In(string path) => Files.TryGetValue(path, out IReadOnlyList<CoveredLine>? lines) ? lines : [];
+
+    /// <summary>A file's lines as the report has them, its compiler's (the PDB's), as the editor counts them through the
+    /// lines its compiler counts apart from the editor's (<see cref="ServerLines"/>; none where it counts none), those the
+    /// editor reads as one line taken together.</summary>
+    public static IReadOnlyList<CoveredLine> Placed(IReadOnlyList<CoveredLine> lines, ServerLines? compiled)
+    {
+        if (compiled is null)
+        {
+            return lines;
+        }
+        List<CoveredLine> placed = [];
+        foreach (CoveredLine line in lines)
+        {
+            CoveredLine at = line with { Line = compiled.EditorLineOf(line.Line - 1) + 1 };
+            if (placed.Count > 0 && placed[^1].Line == at.Line)
+            {
+                placed[^1] = placed[^1].And(at);
+            }
+            else
+            {
+                placed.Add(at);
+            }
+        }
+        return placed;
+    }
 
     /// <summary>Coverlet's JSON reports read from their files and merged (<see cref="Of"/>), each source file the disk's,
     /// canonical, where it has one of that name. A worker's: it reads the files.</summary>

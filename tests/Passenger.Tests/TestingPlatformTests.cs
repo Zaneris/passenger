@@ -285,9 +285,11 @@ public sealed class TestingPlatformSettingsTests : TestingPlatformFolders
 public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
 {
     /// <summary>The library the projects test: a method the VSTest and MSTest projects each run, one whose two branches each
-    /// runs one of and whose last line one leaves a branch of untaken, one none runs, and one the xUnit v3 project's alone run.</summary>
+    /// runs one of and whose last line one leaves a branch of untaken, one none runs, and one the xUnit v3 project's alone run.
+    /// Its first line holds a U+2028, which ends a line for the compiler and not for the editor, so every line the PDB names
+    /// is one past the editor's.</summary>
     private const string Measured =
-        "namespace Shapes;\n\npublic static class Measure\n{\n    public static int Twice(int value) => value * 2;\n\n" +
+        "namespace Shapes; /* measured\u2028by the suites */\n\npublic static class Measure\n{\n    public static int Twice(int value) => value * 2;\n\n" +
         "    public static int Sign(int value)\n    {\n        if (value > 0)\n        {\n            return 1;\n        }\n        return value < 0 ? -1 : 0;\n    }\n\n" +
         "    public static int Never(int value)\n    {\n        return value - 1;\n    }\n\n    public static int Thrice(int value) => value * 3;\n}\n";
 
@@ -517,6 +519,11 @@ public sealed class TestingPlatformCoverageTests : TestingPlatformFolders
         Ui.Settle();
         Assert.Equal(["Shapes", "Shapes", "Measure", "Twice"], view.Rows.Select(r => r.Node.Name));
         view.Filter = string.Empty;
+        Ui.Settle();
+        // A member's row goes to its first line as the editor counts it.
+        MeasuredRow<CoverageNode> never = view.Rows.Single(r => r.Node.Name == "Never");
+        Ui.DoubleClick(Ui.Row(view.GetVisualDescendants().OfType<TreeList>().Single(), never));
+        Ui.WaitFor(() => editor.CaretPosition.Line == 16, () => $"Never's first line, its brace on line 17, gone to from its row: the caret stood on line {editor.CaretPosition.Line + 1}");
 
         // The marks keep to their code as lines are typed above it.
         editor.Focus();

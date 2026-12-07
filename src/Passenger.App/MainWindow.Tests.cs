@@ -48,12 +48,14 @@ public partial class MainWindow
 
     /// <summary>Goes to a line (from one) of a file a runner or a report named (a test's, a member's a run with coverage
     /// measured), at its start: the file asked of the disk only where it may be (<see cref="FoundPaths.FileAsync"/>), and
-    /// nothing where it is not there.</summary>
-    private async Task GoToReportedAsync(string? path, int line)
+    /// nothing where it is not there. A <paramref name="compiled"/> line, a report's, is its compiler's, read as the
+    /// editor's in the file's text.</summary>
+    private async Task GoToReportedAsync(string? path, int line, bool compiled = false)
     {
         if (path is not null && await FoundPaths.FileAsync(path) is { } file)
         {
-            NavigateTo(file, new TextPosition(Math.Max(0, line - 1), 0));
+            NavigateTo(file, compiled ? CSharp.ServerPlaces.PositionOfCompiled(file, CSharp.ServerPlaces.TextOf(Editors, file), new Lsp.LspPosition(Math.Max(0, line - 1), 0))
+                : new TextPosition(Math.Max(0, line - 1), 0));
         }
     }
 
