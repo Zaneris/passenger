@@ -78,7 +78,7 @@ public sealed class QuerySqlTests : McpRig, IClassFixture<QuerySqlTests.Shop>, I
             DebuggerHoverTests.Toggle(window, card, Unread(window, card, hovered));
             VariableNode inCard = Read(card, hovered);
             Assert.Equal(sql.Value, inCard.Value);
-            Assert.Contains($"\n  {DapRows.QuerySql} = {inCard.Shown}", window.Assist.HoverText, StringComparison.Ordinal);
+            Assert.Contains($"\n  {DapRows.QuerySql}: {inCard.Shown}", window.Assist.HoverText, StringComparison.Ordinal);
             DebuggerHoverTests.Click(window, card.ContainerFromItem(inCard)!);
             Ui.ChooseFromMenu(card, VariablesList.OpenInEditor.English);
             Assert.Equal(opened, Opened(window));

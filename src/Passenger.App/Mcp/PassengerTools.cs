@@ -3282,7 +3282,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     /// what it returned or threw, and how long it ran.</summary>
     private RecordedCall Called(DapCall call, IReadOnlyList<DapCallColumn> columns, DebugSession session) => new(call.Moment.Index,
         call.Caller is { } caller ? Placed(caller, session) ?? caller.Name : null,
-        [.. call.Values.Select((value, i) => $"{(i < columns.Count ? columns[i].Name : "?")} = {value}")], call.Ended,
+        [.. call.Values.Select((value, i) => InlineValues.Whole(i < columns.Count ? columns[i].Name : "?", value ?? string.Empty))], call.Ended,
         call.Ended == DapCallEnds.Threw ? call.Threw?.Format : call.Result, call.Milliseconds is double ms ? Math.Round(ms, 3) : null, call.Held > 0 ? Math.Round(call.Held, 3) : null);
 
     /// <summary>A recorded moment as an agent reads it: what happened, its frames, its top frame's values and their members.</summary>
@@ -3888,7 +3888,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             exception)
         {
             WontRun = ahead is { WontRun.Count: > 0 } && aheadIn is not null ? LinesOf(aheadIn, ahead.WontRun, Now) : null,
-            ValuesAhead = ahead is { Values.Count: > 0 } && aheadIn is not null ? [.. ahead.Values.Select(v => string.Create(CultureInfo.InvariantCulture, $"{aheadIn}:{Now(v.Line)}: {v.Name} = {v.Value}"))] : null,
+            ValuesAhead = ahead is { Values.Count: > 0 } && aheadIn is not null ? [.. ahead.Values.Select(v => string.Create(CultureInfo.InvariantCulture, $"{aheadIn}:{Now(v.Line)}: {InlineValues.Whole(v.Name, v.Value)}"))] : null,
             Thrown = thrown,
             Elapsed = session.Ran is { } ran ? DebugController.Elapsed(ran).English : null,
             Recording = session is { HasRecorded: true, Engine: DebugEngine.Managed } ? await RecordingSaidAsync(session) : null,

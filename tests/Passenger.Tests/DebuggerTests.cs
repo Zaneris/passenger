@@ -2069,6 +2069,9 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Control seenRow = view.VariablesList.ContainerFromItem(seen)!;
         TextBlock seenType = seenRow.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == "{List<int>}");
         TextBlock seenValue = seenRow.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == "Count = 1");
+        // Its name before its value as every value shown with its name reads: "seen: {List<int>} Count = 1".
+        string drawn = string.Concat(seenRow.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text));
+        Assert.True(drawn == "seen: {List<int>}Count = 1", $"Variables draws seen's row as \"{drawn}\", not its name, a colon, its type and its value");
         Assert.Equal("System.Collections.Generic.List<int>", ToolTip.GetTip(seenType));
         ShrinkingRow narrowed = seenRow.GetVisualDescendants().OfType<ShrinkingRow>().First();
         narrowed.Measure(Size.Infinity);
@@ -2728,7 +2731,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             $"The async method's lines show {string.Join(", ", editor.LineAnnotations.Where(a => a.Look == LineAnnotationLook.Muted).Select(a => a.Text.English))} ahead, "
             + $"where they show {string.Join(", ", later.Select(v => v.Item2))}");
         Passenger.App.Mcp.DebugSnapshot inAsync = (Passenger.App.Mcp.DebugSnapshot)Ui.Await(new Passenger.App.Mcp.PassengerTools(window).GetDebugState(), "the async stop as an agent is told it");
-        string totalAhead = $"Program.cs:{Line("decimal total") + 1}: total = 7.50";
+        string totalAhead = $"Program.cs:{Line("decimal total") + 1}: total: 7.50";
         Assert.True(inAsync.ValuesAhead?.Contains(totalAhead) == true,
             $"debug_state's valuesAhead at the async stop are {string.Join(", ", inAsync.ValuesAhead ?? [])}, where they hold {totalAhead}");
         Ui.Run(window, AppActions.Resume);
@@ -4565,7 +4568,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Ui.Settle();
         long hovered = GC.GetAllocatedBytesForCurrentThread() - before;
         string card = window.Assist.HoverText!;
-        Assert.True(card.StartsWith("big = {string} \"xxx", StringComparison.Ordinal) && card.Length < 2000,
+        Assert.True(card.StartsWith("big: {string} \"xxx", StringComparison.Ordinal) && card.Length < 2000,
             $"The hover card says {card.Length} characters, beginning \"{card[..Math.Min(40, card.Length)]}\"");
         Assert.True(hovered < 16 << 20, $"Showing the hover card allocated {hovered >> 20} MB on the UI thread: the string was laid out whole");
         Ui.Run(window, AppActions.Stop);

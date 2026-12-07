@@ -141,14 +141,14 @@ public sealed class DebugSessionsTests : IClassFixture<DebugSessionsTests.Pair>
             Assert.Equal(DebugState.Paused, first.State);
             Assert.Equal(firstThread, first.StoppedThread);
             Assert.Same(second, window.Debugger.Session);
-            Assert.Equal("next = {int} 1", Hover(window, editor, "return next", 8));
+            Assert.Equal("next: {int} 1", Hover(window, editor, "return next", 8));
 
             Ui.Click(Tabs(window).Single(t => t.Name == "First").Button);
             Assert.Same(first, window.Debugger.Session);
             Ui.WaitFor(() => window.BottomPanel.Debug.Frames.Count > 0 && window.BottomPanel.Debug.Frames[0].Line == Pair.Next + 1, "the first program's frames");
             Ui.WaitFor(() => Value(window, "value") == "0", "the first program's values at its stop");
             Assert.True(window.Assist.HoverText is null, $"The card read at the second program's stop stayed as the first's tab was chosen: {window.Assist.HoverText}");
-            Assert.Equal("next = {int} 0", Hover(window, editor, "return next", 9));
+            Assert.Equal("next: {int} 0", Hover(window, editor, "return next", 9));
             Assert.Same(window.Debugger.Tabs[0].Console, window.BottomPanel.Debug.Console);
             Assert.Contains(new LineMark(Pair.Next, LineMarkKind.ExecutionPoint), editor.LineMarks);
 

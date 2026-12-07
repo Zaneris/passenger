@@ -307,7 +307,7 @@ public sealed class VariablesList : TreeList
         ShrinkingRow row = new()
         {
             Height = ListRow.Height,
-            Children = { chevron, icon, swatch, badge, name, new TextBlock { Text = " = ", VerticalAlignment = VerticalAlignment.Center }, type, again, value, mark, editor },
+            Children = { chevron, icon, swatch, badge, name, new TextBlock { Text = InlineValues.Between, VerticalAlignment = VerticalAlignment.Center }, type, again, value, mark, editor },
         };
         // A reader names it by its name, never the badge's letter before it.
         Avalonia.Automation.AutomationProperties.SetLabeledBy(row, name);

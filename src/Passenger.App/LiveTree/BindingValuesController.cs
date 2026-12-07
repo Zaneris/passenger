@@ -487,14 +487,15 @@ public sealed class BindingValuesController
                 ? new DebuggerHover(string.Empty, LiveTreeWords.MadeTimesHover(element.Instances))
                 : null;
         }
-        List<string> lines = [$"{element.Control}.{label} = {Typed(bound.Value)}"];
+        // Each value with its name, as every value shown with its name reads.
+        List<string> lines = [InlineValues.Whole($"{element.Control}.{label}", Typed(bound.Value))];
         for (int i = 0; i < bound.Steps.Count; i++)
         {
             PathStep step = bound.Steps[i];
-            string value = step.Value is { } known ? $" = {Typed(known)}"
-                : step.Name == bound.FailedAt ? $": {LiveTreeWords.FailedHere.Shown}"
-                : $": {LiveTreeWords.NotReached.Shown}";
-            lines.Add($"{(i == 0 ? string.Empty : "→ ")}{step.Name}{value}");
+            string value = step.Value is { } known ? Typed(known)
+                : step.Name == bound.FailedAt ? LiveTreeWords.FailedHere.Shown
+                : LiveTreeWords.NotReached.Shown;
+            lines.Add($"{(i == 0 ? string.Empty : "→ ")}{InlineValues.Whole(step.Name, value)}");
         }
         Words? why = bound.Failure is { } failure
             ? bound.FailedAt is { } at ? LiveTreeWords.BindingFailedAtHover(at, failure) : LiveTreeWords.BindingFailedHover(failure)

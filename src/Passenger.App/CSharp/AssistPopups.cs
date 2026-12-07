@@ -104,7 +104,7 @@ internal class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
         ScrollViewer { Content: Panel scrolled } => Said(scrolled.Children),
         Border { Child: Panel { Children: [ColouredCode overload, ..] } } => overload.Code,
         Panel row => string.Join(' ', row.Children.OfType<TextBlock>().Select(t => t.Text)),
-        Debugging.VariablesList values => string.Join('\n', values.Tree.Rows.Select(r => $"{new string(' ', r.Depth * 2)}{r.Name} = {r.TypeLabel}{r.Shown}")),
+        Debugging.VariablesList values => string.Join('\n', values.Tree.Rows.Select(r => $"{new string(' ', r.Depth * 2)}{Debugging.InlineValues.Whole(r.Name, r.TypeLabel + r.Shown)}")),
         _ => null,
     }).OfType<string>());
 

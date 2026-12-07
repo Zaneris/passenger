@@ -78,7 +78,7 @@ public sealed class DebuggerHoverTests : IClassFixture<DebuggerHoverTests.People
             Toggle(window, values, home);
             Ui.WaitFor(() => Member(values, home, "City")?.Value == "\"London\"" && Member(values, home, "Number")?.Value == "12", "Home's members in the card");
             Assert.Same(values, window.Assist.HoverValues);
-            Assert.Contains("\n    City = ", window.Assist.HoverText, StringComparison.Ordinal);
+            Assert.Contains("\n    City: ", window.Assist.HoverText, StringComparison.Ordinal);
             UiRulesTests.HoldsToPopupRules("The debugger's hover card, opened", window.Assist.HoverCard!);
 
             Click(window, values.ContainerFromItem(Member(values, home, "City")!)!);
@@ -226,8 +226,8 @@ public sealed class DebuggerHoverTests : IClassFixture<DebuggerHoverTests.People
             window.MouseMove(new Point(0, 0), RawInputModifiers.None);
             Ui.WaitFor(() => window.Assist.HoverText is null, "the card on numbers to go");
             VariableNode count = Assert.Single(Hover(window, "Count} ").Tree.Rows);
-            Assert.True((count.Name, count.TypeLabel, count.Value, count.HasChildren, window.Assist.HoverText) == ("numbers.Count", "{int} ", "3", false, "numbers.Count = {int} 3"),
-                $"A value with no members showed as {count.Name} = {count.TypeLabel}{count.Value} (\"{window.Assist.HoverText}\"), where it is its row as Variables writes it, numbers.Count = {{int}} 3");
+            Assert.True((count.Name, count.TypeLabel, count.Value, count.HasChildren, window.Assist.HoverText) == ("numbers.Count", "{int} ", "3", false, "numbers.Count: {int} 3"),
+                $"A value with no members showed as {count.Name}: {count.TypeLabel}{count.Value} (\"{window.Assist.HoverText}\"), where it is its row as Variables writes it, numbers.Count: {{int}} 3");
 
             Ui.Run(window, AppActions.Resume);
             Ui.WaitFor(() => !window.Debugger.IsDebugging, "the program to end");

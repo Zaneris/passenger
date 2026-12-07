@@ -280,7 +280,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         // of calls lists a method's recorded calls as This Method does: Twice's one, by a line of it, and the stop's own, Main's, running still.
         JsonElement twice = Assert.Single((await Call(client, McpTools.DebugState, new() { ["of"] = "calls Helper.cs:3" })).EnumerateArray());
         Assert.True((Joined(twice, "arguments"), twice.GetProperty("ended").GetString(), twice.GetProperty("result").GetString(), twice.GetProperty("from").GetString())
-            == ("value = 1", DapCallEnds.Returned, "2", "Program.cs:4"),
+            == ("value: 1", DapCallEnds.Returned, "2", "Program.cs:4"),
             $"debug_state of calls Helper.cs:3 answered {twice}, where Twice was called once from Program.cs:4 with value 1 and returned 2");
         JsonElement main = Assert.Single((await Call(client, McpTools.DebugState, new() { ["of"] = "calls" })).EnumerateArray());
         Assert.True(main.GetProperty("ended").GetString() == DapCallEnds.Running, $"debug_state of calls answered {main}, where the stop's method, Main, runs still");

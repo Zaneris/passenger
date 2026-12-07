@@ -2,9 +2,13 @@ using Passenger.Core;
 
 namespace Passenger.App.Debugging;
 
-/// <summary>How a value is said where it is drawn beside the code, one way for each that draws one.</summary>
+/// <summary>How a value is said with its name, one way wherever it is shown so: beside the code, in Variables and Watch,
+/// in a card and in what an agent reads.</summary>
 public static partial class InlineValues
 {
+    /// <summary>What stands between a name and its value: "total: 10", in every language, as the name and value are code.</summary>
+    public const string Between = ": ";
+
     /// <summary>The longest value shown in full; a longer one is cut.</summary>
     private const int Longest = 60;
 
@@ -15,6 +19,6 @@ public static partial class InlineValues
     /// game's members, a pin, a snapshot's reads): "total: 10", the value cut (<see cref="Cut"/>).</summary>
     public static string Said(string name, string value) => Whole(name, Cut(value));
 
-    /// <summary>A name's value said as <see cref="Said"/> says it, the value whole (a pin's card).</summary>
-    public static string Whole(string name, string value) => $"{name}: {value}";
+    /// <summary>A name's value said as <see cref="Said"/> says it, the value whole (a pin's card, a Variables row's words).</summary>
+    public static string Whole(string name, string value) => $"{name}{Between}{value}";
 }

@@ -605,7 +605,7 @@ public sealed partial class DebugView
             }
             cells[result].Resource(TextBlock.ForegroundProperty, ref resultColour, call.Ended == DapCallEnds.Threw ? TokenKeys.Error : null);
             ShownWords.Set(row, AutomationProperties.NameProperty, ToolWindowWords.CallSaid(call.Moment.Index, Words.Verbatim(caller),
-                Words.Verbatim(string.Join(", ", call.Values.Select((value, i) => $"{(i < (callsShown?.Columns.Count ?? 0) ? callsShown!.Columns[i].Name : string.Empty)} = {value}"))), ended,
+                Words.Verbatim(string.Join(", ", call.Values.Select((value, i) => Debugging.InlineValues.Whole(i < (callsShown?.Columns.Count ?? 0) ? callsShown!.Columns[i].Name : string.Empty, value ?? string.Empty)))), ended,
                 heldFor is { } heldWords ? ToolWindowWords.TookHeld(tookFor, heldWords) : tookFor));
         });
     }
