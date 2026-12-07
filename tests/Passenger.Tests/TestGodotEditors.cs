@@ -25,14 +25,14 @@ public static class TestGodotEditors
         UnawaitedWork.Dismiss(Waiting.Apart(() => Waiting.UntilAsync(() => Follow(editor, games), TimeSpan.FromHours(1), every: Looking)));
     }
 
-    /// <summary>The runtime files of the editor's games, read while each runs and taken once it has gone; true once the
-    /// editor and its games have.</summary>
+    /// <summary>The runtime files of the editor's games, read while each runs, again once it runs another image than the one
+    /// read (an exec), and taken once it has gone; true once the editor and its games have.</summary>
     private static bool Follow(int editor, ConcurrentDictionary<int, RuntimeFiles> games)
     {
         bool running = Processes.IsRunning(editor);
         if (running)
         {
-            foreach (int game in Processes.Descendants(editor).Where(g => !games.ContainsKey(g)))
+            foreach (int game in Processes.Descendants(editor).Where(g => !games.TryGetValue(g, out RuntimeFiles? read) || read.Outdated))
             {
                 if (RuntimeFiles.Of(game) is { } files)
                 {

@@ -3,9 +3,9 @@ using Passenger.Core;
 
 namespace Passenger.UnitTests.Core;
 
-/// <summary>How a Linux process's /proc stat is read (<see cref="ProcStat"/>): its state, parent, start, group and its
-/// terminal's foreground group, after a name that may hold spaces and parentheses, with nothing allocated, as a kill reads it
-/// of each process it ends until it has gone.</summary>
+/// <summary>How a Linux process's /proc stat is read (<see cref="ProcStat"/>): its state, parent, start, group, its terminal's
+/// foreground group and where its environment begins, after a name that may hold spaces and parentheses, with nothing
+/// allocated, as a kill reads it of each process it ends until it has gone.</summary>
 public class ProcStatTests
 {
     /// <summary>A stat as Linux writes one: 52 fields, the start the 22nd, a line break after; its terminal's foreground
@@ -19,6 +19,7 @@ public class ProcStatTests
         ("A process with no terminal reads its terminals group as none", A_process_with_no_terminal_reads_its_terminals_group_as_none),
         ("A name with spaces or parentheses leaves the fields after it read as they are", A_name_with_spaces_or_parentheses_leaves_the_fields_after_it_read_as_they_are),
         ("A zombie says so in its state", A_zombie_says_so_in_its_state),
+        ("A stat gives where its environment begins and none where it ends before", A_stat_gives_where_its_environment_begins_and_none_where_it_ends_before),
         ("A stat cut short or misread before the start is none", A_stat_cut_short_or_misread_before_the_start_is_none),
         ("Reading a stat allocates nothing", Reading_a_stat_allocates_nothing));
 
@@ -57,6 +58,20 @@ public class ProcStatTests
         ProcStat? stat = ProcStat.Read(Encoding.ASCII.GetBytes(Written.Replace(") S ", ") Z ", StringComparison.Ordinal)));
 
         Assert.True(stat?.State == 'Z', $"A zombie's stat read as {stat}: one ended would be taken for running");
+    }
+
+    /// <summary>Where the environment begins, the 50th field, which each exec places anew, tells a wrapper from the program
+    /// it execs (#2815); a kernel before 3.5 writes the fields up to the 44th, which leaves it none.</summary>
+    private void A_stat_gives_where_its_environment_begins_and_none_where_it_ends_before()
+    {
+        string[] fields = Written.TrimEnd('\n').Split(' ');
+        fields[49] = "140737488347136";
+
+        ProcStat? placed = ProcStat.Read(Encoding.ASCII.GetBytes(string.Join(' ', fields) + "\n"));
+        ProcStat? older = ProcStat.Read(Encoding.ASCII.GetBytes(string.Join(' ', fields[..44]) + "\n"));
+
+        Assert.True(placed == new ProcStat('S', 4100, 98765432, 4242, 4300, 140737488347136) && older == new ProcStat('S', 4100, 98765432, 4242, 4300),
+            $"The stats read as {placed} and {older}: a wrapper's runtime files would be taken for the program's it execs");
     }
 
     private void A_stat_cut_short_or_misread_before_the_start_is_none() => Cases.Each<string>(

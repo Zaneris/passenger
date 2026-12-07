@@ -154,7 +154,7 @@ public partial class ManagedDebugger
         Task<int?> launchExit = Core.BackgroundWork.UnheldThread(launch.WaitForExit);
         _launchExit = launchExit;
         // Told as the program goes, not when the runtime's word of it is handled, which mscordbi may lose tearing down.
-        _launchFiles = Core.RuntimeFiles.Of(launch.ProcessId, launchInfo.Env?.GetValueOrDefault("TMPDIR"));
+        _launchFiles = Core.RuntimeFiles.Of(launch.ProcessId, launchInfo.Env?.GetValueOrDefault("TMPDIR") ?? Path.GetTempPath());
         Core.UnawaitedWork.Observe(EndedLaunchAsync(launchExit, _launchFiles));
         int processId = launch.ProcessId;
 

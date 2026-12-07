@@ -487,15 +487,20 @@ internal static partial class Lifeline
             room.Groups.AddRange(Groups);
             foreach ((int id, RuntimeFiles files) in Told)
             {
-                room.Told[id] = files.Started;
+                room.Told[id] = files;
             }
         }
-        foreach ((int id, long started) in room.Told)
+        foreach ((int id, RuntimeFiles files) in room.Told)
         {
             // Gone, or its id another process's now.
-            if (DotnetProcesses.StartKey(id) != started)
+            if (DotnetProcesses.StartKey(id) != files.Started)
             {
                 room.Gone.Add(id);
+            }
+            // Running another program since, as a wrapper execs one, whose environment names its files: read again until read.
+            else if (files.Outdated && Followable(id) is { } now)
+            {
+                room.Come.Add(now);
             }
         }
         room.Grouped.Add(Environment.ProcessId);
@@ -517,7 +522,7 @@ internal static partial class Lifeline
         {
             foreach (int id in room.Gone)
             {
-                if (Told.TryGetValue(id, out RuntimeFiles? files) && files.Started == room.Told[id])
+                if (Told.TryGetValue(id, out RuntimeFiles? files) && files.Started == room.Told[id].Started)
                 {
                     Told.Remove(id);
                     Tell(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"-@{id}"));
@@ -553,7 +558,7 @@ internal static partial class Lifeline
         DotnetProcesses.WithRuntimeFiles(room.Listed);
         foreach ((int id, long started) in room.Listed)
         {
-            if (room.Grouped.Contains(id) || room.Told.TryGetValue(id, out long followed) && followed == started)
+            if (room.Grouped.Contains(id) || room.Told.TryGetValue(id, out RuntimeFiles? followed) && followed.Started == started)
             {
                 continue;
             }
@@ -587,8 +592,8 @@ internal static partial class Lifeline
     {
         public readonly List<int> Groups = [];
 
-        /// <summary>The processes told to the watchdog, by id, with their start.</summary>
-        public readonly Dictionary<int, long> Told = [];
+        /// <summary>The processes told to the watchdog, by id, with the files told.</summary>
+        public readonly Dictionary<int, RuntimeFiles> Told = [];
         public readonly HashSet<int> Gone = [];
         public readonly HashSet<int> Grouped = [];
 
@@ -627,13 +632,20 @@ internal static partial class Lifeline
         RuntimeFiles.Of(id) is { } files && !files.Paths.Any(path => path.Contains('\n', StringComparison.Ordinal)) ? files : null;
 
     /// <summary>Follows a process's runtime files, told to the watchdog, unless they are followed already: those of an
-    /// earlier process of its id are struck off as it is found gone. Under the gate.</summary>
+    /// earlier process of its id are struck off as it is found gone, and those it named before it exec'd the program it
+    /// runs now struck off for those this program names. Under the gate.</summary>
     private static void Follow(RuntimeFiles files)
     {
-        if (Told.TryAdd(files.Id, files))
+        if (Told.TryGetValue(files.Id, out RuntimeFiles? told))
         {
-            TellFiles(files);
+            if (told.Started != files.Started || told.Image == files.Image)
+            {
+                return;
+            }
+            Tell(string.Create(CultureInfo.InvariantCulture, $"-@{files.Id}"));
         }
+        Told[files.Id] = files;
+        TellFiles(files);
     }
 
     /// <summary>Lists a process's runtime files with the watchdog. Under the gate.</summary>

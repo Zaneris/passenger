@@ -9,6 +9,7 @@ namespace Passenger.Tests;
 /// the person's, and what Passenger ends, a kill or a debug session's Stop, it takes away by the program's id and start, as
 /// it does those of a program one of its own started apart that another ended.</summary>
 [Collection(DebugSession.Collection)]
+[AboutMacOS("names a program's files by its environment, which macOS withholds from a system program, and by its pid version")]
 public sealed class RuntimeFilesTests(ITestOutputHelper output)
 {
     /// <summary>A program the run starts keeps its runtime's socket and pipes in the run's folder and leaves none once
@@ -29,9 +30,7 @@ public sealed class RuntimeFilesTests(ITestOutputHelper output)
         start.RedirectStandardInput = true;
         start.RedirectStandardOutput = true;
         using Process program = ChildProcesses.Start(start);
-        RuntimeFiles files = RuntimeFiles.Of(program.Id) ?? throw new InvalidOperationException($"Process {program.Id} could not be read");
-        Assert.True(await Waiting.UntilAsync(() => files.Paths.All(File.Exists), TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken),
-            $"The program's runtime never made its socket and pipes: [{string.Join(", ", files.Paths)}]");
+        RuntimeFiles files = await MadeAsync(program.Id);
         Assert.True(files.Paths.All(path => Path.GetDirectoryName(path) == Path.TrimEndingDirectorySeparator(TestRun.Temporary)),
             $"The program's runtime made its socket and pipes outside the run's folder {TestRun.Temporary}: [{string.Join(", ", files.Paths)}]");
         string[] persons = Persons(files);
@@ -82,9 +81,7 @@ public sealed class RuntimeFilesTests(ITestOutputHelper output)
             Assert.True(detached.Succeeded, $"perl did not start the program apart: {detached.Error}{detached.Output}");
             Assert.True(await Waiting.UntilAsync(() => File.Exists(written), TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken), "The program started apart never wrote its id");
             OwnProcess program = OwnProcess.Of(int.Parse(File.ReadAllText(written), System.Globalization.CultureInfo.InvariantCulture));
-            RuntimeFiles files = RuntimeFiles.Of(program.Id) ?? throw new InvalidOperationException($"Process {program.Id} could not be read");
-            Assert.True(await Waiting.UntilAsync(() => File.Exists(files.Socket), TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken),
-                $"The program's runtime never made its socket: {files.Socket}");
+            RuntimeFiles files = await MadeAsync(program.Id);
             await Waiting.ForAsync(TimeSpan.FromSeconds(3).Scaled(), "the program running apart a while, as a dashboard runs while its AppHost does", TestContext.Current.CancellationToken);
 
             program.Kill(alone: true, waited: true);
@@ -95,6 +92,16 @@ public sealed class RuntimeFilesTests(ITestOutputHelper output)
         {
             TestFolders.Delete(folder);
         }
+    }
+
+    /// <summary>A program's runtime files once its runtime made them all, as they are named by the image that made them: read
+    /// again while the process still runs the one that exec'd it, or is partway through that exec, which names none.</summary>
+    private static async Task<RuntimeFiles> MadeAsync(int id)
+    {
+        RuntimeFiles? read = null;
+        Assert.True(await Waiting.UntilAsync(() => (read = RuntimeFiles.Of(id)) is { } now && now.Paths.All(File.Exists), TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken),
+            $"The program's runtime never made its socket and pipes where its environment names them: [{string.Join(", ", read?.Paths ?? [])}]");
+        return read!;
     }
 
     /// <summary>Those of a program's runtime files that are in the person's temporary folder.</summary>

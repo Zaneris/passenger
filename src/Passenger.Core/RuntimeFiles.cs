@@ -6,22 +6,37 @@ namespace Passenger.Core;
 /// itself: its diagnostic port's socket and its debugger's two pipes, each named for its id and its start
 /// (<c>dotnet-diagnostic-ID-START-socket</c>, <c>clr-debug-pipe-ID-START-in</c> and <c>-out</c>). One killed, or ended by its
 /// debugger, leaves them, and the folder, which every diagnostics client lists, fills. Taken while the program runs, by its
-/// id, and removed once it has gone by those names alone, never by a pattern, which would take another program's.</summary>
-public sealed record RuntimeFiles(int Id, long Started, IReadOnlyList<string> Paths)
+/// id, as the image it runs then (<see cref="Image"/>) names them, read again once it runs another (<see cref="Outdated"/>),
+/// as a wrapper execs the program, and removed once it has gone by those names alone, never by a pattern, which would take
+/// another program's.</summary>
+public sealed record RuntimeFiles(int Id, long Started, long Image, IReadOnlyList<string> Paths)
 {
-    /// <summary>The files of process <paramref name="id"/>'s runtime, in the temporary folder its environment names, else
-    /// <paramref name="temporary"/>, else this process's: null on Windows, whose pipes go with their process, and for one
-    /// gone or unreadable.</summary>
+    /// <summary>The files of process <paramref name="id"/>'s runtime, in the temporary folder the environment of the image it
+    /// runs now names, else <paramref name="temporary"/>, the one its starter gave it, where that environment cannot be read:
+    /// null on Windows, whose pipes go with their process, for one gone, and for one unreadable given none.</summary>
     public static RuntimeFiles? Of(int id, string? temporary = null)
     {
-        if (DotnetProcesses.StartKey(id) is not long started)
+        if (StartOf(id) is not long started)
         {
             return null;
         }
-        string folder = DotnetProcesses.VariableOf(id, "TMPDIR") is { Length: > 0 } own ? own : temporary ?? Path.GetTempPath();
+        (long Image, string Folder)? named = DotnetProcesses.TemporaryFolderOf(id);
+        if (named is null && temporary is null)
+        {
+            return null;
+        }
+        (long image, string folder) = named ?? (DotnetProcesses.ImageOf(id) ?? 0, temporary!);
         string Named(string prefix, string suffix) => Path.Combine(folder, string.Create(CultureInfo.InvariantCulture, $"{prefix}-{id}-{started}-{suffix}"));
-        return new RuntimeFiles(id, started, [Named("dotnet-diagnostic", "socket"), Named("clr-debug-pipe", "in"), Named("clr-debug-pipe", "out")]);
+        return new RuntimeFiles(id, started, image, [Named("dotnet-diagnostic", "socket"), Named("clr-debug-pipe", "in"), Named("clr-debug-pipe", "out")]);
     }
+
+    /// <summary>The start a process's runtime names its files for, by which one of its id that ran before is told from it:
+    /// null for one gone, a zombie or unreadable, and on Windows.</summary>
+    public static long? StartOf(int id) => DotnetProcesses.StartKey(id);
+
+    /// <summary>Whether its process runs another image than the one that named them, having exec'd since: its files are then
+    /// those the image it runs now names (<see cref="Of"/>). Asked of each process followed at every look, making nothing.</summary>
+    public bool Outdated => DotnetProcesses.ImageOf(Id) is long now && now != Image;
 
     /// <summary>How often <see cref="RemoveOnceGoneAsync"/> looks again whether a process has gone.</summary>
     private static readonly TimeSpan LookEvery = TimeSpan.FromMilliseconds(5);

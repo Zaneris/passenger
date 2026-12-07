@@ -81,7 +81,7 @@ public static partial class LeftRuntimeFiles
             }
             if (!starts.TryGetValue(id, out long? running))
             {
-                running = RuntimeFiles.Of(id)?.Started;
+                running = RuntimeFiles.StartOf(id);
                 starts[id] = running;
             }
             if (running != started)

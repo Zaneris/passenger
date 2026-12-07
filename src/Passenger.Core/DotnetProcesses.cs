@@ -241,6 +241,64 @@ public static partial class DotnetProcesses
         return ProcStat.Of(id) is { State: not 'Z' } stat ? stat.Started : null;
     }
 
+    /// <summary>The program image a process runs now, as a number each exec makes anew, by which what was read of its
+    /// environment is known to be of the program it runs still: on macOS its pid version, on Linux where its environment
+    /// begins in its memory. Null where it cannot be told (gone, another user's, partway through an exec on Linux) and on
+    /// Windows. Asked of each process followed at every look, so nothing is made for it.</summary>
+    internal static unsafe long? ImageOf(int id)
+    {
+        if (OperatingSystem.IsMacOS())
+        {
+            byte* info = stackalloc byte[UniqueInfoSize];
+            return ProcPidInfo(id, ProcPidUniqueIdentifierInfo, 0, info, UniqueInfoSize) == UniqueInfoSize ? *(int*)(info + PidVersionOffset) : null;
+        }
+        return ProcStat.Of(id) is { Environment: > 0 } stat ? stat.Environment : null;
+    }
+
+    /// <summary>proc_pidinfo's unique identifiers of a process (PROC_PIDUNIQIDENTIFIERINFO), and its pid version among them
+    /// (p_idversion), which an exec changes.</summary>
+    private const int ProcPidUniqueIdentifierInfo = 17;
+    private const int UniqueInfoSize = 56;
+    private const int PidVersionOffset = 32;
+
+    /// <summary>The folder a .NET program's runtime keeps its files in where its environment names none.</summary>
+    internal const string RuntimeTemporary = "/tmp/";
+
+    /// <summary>The temporary folder process <paramref name="id"/>'s runtime keeps its files in (<see cref="RuntimeFiles"/>), as
+    /// the image it runs now names it, its TMPDIR, else <see cref="RuntimeTemporary"/>, with that image; null where its
+    /// environment cannot be read (<see cref="FromImage"/>).</summary>
+    internal static (long Image, string Folder)? TemporaryFolderOf(int id) =>
+        FromImage(id, static entries => ValueIn(entries, "TMPDIR") is { Length: > 0 } own ? own : RuntimeTemporary);
+
+    /// <summary>What a process's environment gives <see cref="FromImage"/>.</summary>
+    private delegate T FromEnvironment<T>(ReadOnlySpan<byte> entries);
+
+    /// <summary>What <paramref name="read"/> takes from a process's environment, with the image it was read of
+    /// (<see cref="ImageOf"/>): none where the image cannot be told, or changed as it was read, or the environment cannot be
+    /// read or holds no variable at all, as macOS gives a restricted program's (a system program's, as a wrapper's) and Linux
+    /// one's partway through an exec. Read in a buffer rented, no string made but what <paramref name="read"/> makes.</summary>
+    private static (long Image, T Read)? FromImage<T>(int id, FromEnvironment<T> read)
+    {
+        if (ImageOf(id) is not long image || RentedEnvironment(id, out Range entries) is not { } buffer)
+        {
+            return null;
+        }
+        try
+        {
+            ReadOnlySpan<byte> environment = buffer.AsSpan()[entries];
+            if (environment.IsEmpty || environment[0] == 0)
+            {
+                return null;
+            }
+            T taken = read(environment);
+            return ImageOf(id) == image ? (image, taken) : null;
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(buffer);
+        }
+    }
+
     /// <summary>The processes of process group <paramref name="group"/> now, on macOS and Linux; none elsewhere.</summary>
     internal static IReadOnlyList<int> InGroup(int group)
     {
@@ -689,7 +747,7 @@ public static partial class DotnetProcesses
         }
     }
 
-    private static readonly RuntimeFileLooks FileLooks = new(StartKey, HoldsRuntimeFiles, LineageFolderOf);
+    private static readonly RuntimeFileLooks FileLooks = new(StartKey, ImageOf, HoldsRuntimeFiles, LineageFolderOf);
 
     /// <summary>The buffer each look lists the processes into, made larger as the machine runs more (under <see cref="FileLooks"/>).</summary>
     private static int[] listing = [];
@@ -732,28 +790,14 @@ public static partial class DotnetProcesses
 
     private static readonly byte[] TemporaryPrefix = "TMPDIR="u8.ToArray();
 
-    /// <summary>The temporary folder a process of a Passenger's lineage names in its environment as it started (TMPDIR), where
-    /// its runtime keeps its files: null for one of no lineage or naming none, and one unreadable (another user's). Read
-    /// once for each process the looks list, so read in a buffer kept, no string made but the folder's.</summary>
-    internal static string? LineageFolderOf(int id)
-    {
-        if (RentedEnvironment(id, out Range entries) is not { } buffer)
-        {
-            return null;
-        }
-        try
-        {
-            return LineageFolderIn(buffer.AsSpan()[entries]);
-        }
-        finally
-        {
-            ArrayPool<byte>.Shared.Return(buffer);
-        }
-    }
+    /// <summary>The temporary folder a process of a Passenger's lineage keeps its runtime's files in, as the image it runs now
+    /// names it (<see cref="LineageFolderIn"/>), with that image: its folder null for one of no lineage; none where its
+    /// environment cannot be read (<see cref="FromImage"/>), so whether it is of the lineage is not known.</summary>
+    internal static (long Image, string? Folder)? LineageFolderOf(int id) => FromImage(id, static entries => LineageFolderIn(entries));
 
     /// <summary>The folder the first TMPDIR names among <paramref name="entries"/>, an environment's variables each ending with
-    /// a NUL (up to an empty one), as <see cref="VariableOf"/> reads it, where a lineage's variable is among them too; null
-    /// otherwise.</summary>
+    /// a NUL (up to an empty one), as <see cref="VariableOf"/> reads it, else <see cref="RuntimeTemporary"/>, where a lineage's
+    /// variable is among them too; null otherwise. No string is made but the folder's.</summary>
     internal static string? LineageFolderIn(ReadOnlySpan<byte> entries)
     {
         bool lineage = false;
@@ -770,7 +814,7 @@ public static partial class DotnetProcesses
             folder = folder.IsEmpty && entry.StartsWith(TemporaryPrefix) ? entry[TemporaryPrefix.Length..] : folder;
             entries = end < 0 ? default : entries[(end + 1)..];
         }
-        return lineage && !folder.IsEmpty ? Encoding.UTF8.GetString(folder) : null;
+        return !lineage ? null : folder.IsEmpty ? RuntimeTemporary : Encoding.UTF8.GetString(folder);
     }
 
     /// <summary>A Linux process's environment as it started, whole, in a buffer rented from the shared pool (a larger one

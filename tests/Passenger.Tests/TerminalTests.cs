@@ -97,7 +97,8 @@ public sealed class TerminalTests
     /// <summary>#2111: a .NET program that a command typed in the terminal starts apart, in a session of its own with a
     /// temporary folder of its own, as `aspire run`'s orchestrator runs the dashboard, and that another program kills after
     /// it ran a while, leaves no socket or pipe of its runtime: the shell carries Passenger's lineage, by which the program
-    /// is found wherever its TMPDIR puts them.</summary>
+    /// is found wherever its TMPDIR puts them, though a wrapper with a temporary folder of its own ran a while in its process
+    /// before it exec'd the program (#2815).</summary>
     private void A_dotnet_program_a_command_in_the_terminal_starts_apart_leaves_no_socket_or_pipe_once_another_kills_it()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows' runtime pipes go with their process");
@@ -105,18 +106,22 @@ public sealed class TerminalTests
         string own = Directory.CreateDirectory(Path.Combine(TestRun.Temporary, "own")).FullName;
         try
         {
-            // Its parent ends at once; its child, in a session of its own and holding none of its pipes, writes its id and runs the program in its place.
+            // Its parent ends at once; its child, in a session of its own holding none of its pipes, writes its id, waits, then execs the program with a TMPDIR not its own.
             string apart = TestFolders.Write(folder, "apart.pl", "use POSIX;\nexit if fork;\nPOSIX::setsid();\n"
                 + "open(STDIN, '<', '/dev/null'); open(STDOUT, '>', '/dev/null'); open(STDERR, '>', '/dev/null');\n"
-                + "my $to = shift;\nopen(my $f, '>', \"$to.new\") or die;\nprint $f $$;\nclose $f;\nrename(\"$to.new\", $to) or die;\nexec @ARGV or die;\n");
+                + "my ($to, $own) = (shift, shift);\nopen(my $f, '>', \"$to.new\") or die;\nprint $f $$;\nclose $f;\nrename(\"$to.new\", $to) or die;\n"
+                + "sleep 3;\n$ENV{TMPDIR} = $own;\nexec @ARGV or die;\n");
             string written = Path.Combine(folder, "id");
             (MainWindow window, TerminalSession shell) = Open(folder);
-            Run(window, $"TMPDIR='{own}' perl '{apart}' '{written}' '{Debugging.Helpers.Debuggees.Apphost("LoopingConsoleApp")}' asleep");
+            Run(window, $"perl '{apart}' '{written}' '{own}' '{Debugging.Helpers.Debuggees.Apphost("LoopingConsoleApp")}' asleep");
             Ui.WaitFor(() => File.Exists(written), "the program the command started apart to write its id");
             OwnProcess program = OwnProcess.Of(int.Parse(File.ReadAllText(written), CultureInfo.InvariantCulture));
-            RuntimeFiles files = RuntimeFiles.Of(program.Id) ?? throw new InvalidOperationException($"Process {program.Id} could not be read");
+            // Read first as the wrapper, whose environment names another folder or none, then as the program it execs.
+            RuntimeFiles? read = null;
+            Ui.WaitFor(() => (read = RuntimeFiles.Of(program.Id)) is { } now && File.Exists(now.Socket),
+                () => $"the program's runtime to make its socket where its environment names it, not {read?.Socket ?? "nowhere"}");
+            RuntimeFiles files = read!;
             Assert.True(Path.GetDirectoryName(files.Socket) == own, $"The program's runtime keeps its files in {Path.GetDirectoryName(files.Socket)}, not the temporary folder of its own {own}");
-            Ui.WaitFor(() => File.Exists(files.Socket), $"the program's runtime to make its socket, {files.Socket}");
             Ui.Hold(TimeSpan.FromSeconds(3), "the program running apart a while, as a dashboard runs while its AppHost does");
 
             program.Kill(alone: true, waited: true);
