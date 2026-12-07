@@ -192,6 +192,16 @@
         <target state="translated" state-qualifier="leveraged-mt">この Passenger はアーカイブを展開した {folder} から実行されているため、手動で更新します: 新しいアーカイブをそこに展開するか、これを install.sh でインストールすると、以後は自身で更新します。</target>
         <note>Why this copy does not install a newer release itself on Linux: it runs where its archive was unpacked ({folder}).</note>
       </trans-unit>
+      <trans-unit id="Translocated">
+        <source>macOS runs this copy of Passenger from a hidden copy of its own, as it was opened where it was downloaded, so it cannot update itself: move Passenger to your Applications folder in the Finder, and it updates itself from there.</source>
+        <target state="translated" state-qualifier="leveraged-mt">この Passenger のコピーはダウンロードした場所で開かれたため、macOS が独自の隠しコピーから実行しており、自身を更新できません: Finder で Passenger を「アプリケーション」フォルダーに移動すると、そこから自身を更新します。</target>
+        <note>Why this copy does not install a newer release itself on macOS: the system runs it from a translocated copy (App Translocation), as it was opened from the folder or disk image it was downloaded to.</note>
+      </trans-unit>
+      <trans-unit id="FolderUnwritable">
+        <source>This copy of Passenger cannot update itself, as this user cannot write in {folder}, a disk image's or another user's folder: copy Passenger to an Applications folder this user can write in, and it updates itself from there.</source>
+        <target state="translated" state-qualifier="leveraged-mt">このユーザーは {folder} (ディスクイメージまたは別のユーザーのフォルダー) に書き込めないため、この Passenger のコピーは自身を更新できません: このユーザーが書き込める「アプリケーション」フォルダーに Passenger をコピーすると、そこから自身を更新します。</target>
+        <note>Why this copy does not install a newer release itself on macOS: this user cannot write in the folder its app is in ({folder}), a mounted disk image or a folder another user owns.</note>
+      </trans-unit>
       <trans-unit id="AsksPassword">
         <source>Installing it in {folder} asks for an administrator's password</source>
         <target state="translated" state-qualifier="leveraged-mt">{folder} へのインストールには管理者のパスワードが必要です</target>

@@ -81,9 +81,10 @@ public partial class MainWindow
 
     private Updater? selfUpdate;
 
-    /// <summary>What a copy that never installs a release itself says of a newer one, linking its page, where it has no
-    /// <see cref="SelfUpdate"/>: a portable copy's, or a package manager's (<see cref="Updater.LeftElsewhere"/>), which App
-    /// gives the person's window and the window after it takes as it closes. Null for any other.</summary>
+    /// <summary>What a copy that never installs a release itself says of a newer one, linking its page or its download, where
+    /// it has no <see cref="SelfUpdate"/>: a portable copy's, a package manager's (<see cref="Updater.LeftElsewhere"/>), or a
+    /// Mac copy's that would update itself once moved (<see cref="Updater.OfThisCopy"/>), which App gives the person's window
+    /// and the window after it takes as it closes. Null for any other.</summary>
     public UpdatedElsewhere? UpdatesElsewhere
     {
         get => updatesElsewhere;

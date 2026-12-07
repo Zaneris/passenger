@@ -91,10 +91,10 @@ public partial class App : Application
         else if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             // Only the person's window updates Passenger, and only a copy its installer or disk image put in place.
-            Updates.Updater? updater = Updates.Updater.OfThisCopy(State.StateStore.DefaultRoot, out string notUpdating);
+            Updates.Updater? updater = Updates.Updater.OfThisCopy(State.StateStore.DefaultRoot, out string notUpdating, out Updates.UpdatedElsewhere? elsewhere);
             MainWindow window = new()
             {
-                AgentsAllowed = Program.Options.ListenForAgents, SelfUpdate = updater, UpdatesElsewhere = Updates.Updater.LeftElsewhere(), SaysLastCrash = true,
+                AgentsAllowed = Program.Options.ListenForAgents, SelfUpdate = updater, UpdatesElsewhere = elsewhere, SaysLastCrash = true,
             };
             // The person's windows open on the layout and settings they left; headless ones keep the defaults.
             window.KeepLayout();

@@ -192,6 +192,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Esta copia de Passenger se ejecuta desde {folder}, donde se desempaquetó su archivo, así que se actualiza a mano: con un archivo más reciente desempaquetado en su lugar, o con este instalado mediante su install.sh, tras lo cual se actualiza sola.</target>
         <note>Why this copy does not install a newer release itself on Linux: it runs where its archive was unpacked ({folder}).</note>
       </trans-unit>
+      <trans-unit id="Translocated">
+        <source>macOS runs this copy of Passenger from a hidden copy of its own, as it was opened where it was downloaded, so it cannot update itself: move Passenger to your Applications folder in the Finder, and it updates itself from there.</source>
+        <target state="translated" state-qualifier="leveraged-mt">macOS ejecuta esta copia de Passenger desde una copia oculta propia, porque se abrió donde se descargó, así que no puede actualizarse sola: mueve Passenger a tu carpeta Aplicaciones en el Finder y se actualizará sola desde allí.</target>
+        <note>Why this copy does not install a newer release itself on macOS: the system runs it from a translocated copy (App Translocation), as it was opened from the folder or disk image it was downloaded to.</note>
+      </trans-unit>
+      <trans-unit id="FolderUnwritable">
+        <source>This copy of Passenger cannot update itself, as this user cannot write in {folder}, a disk image's or another user's folder: copy Passenger to an Applications folder this user can write in, and it updates itself from there.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Esta copia de Passenger no puede actualizarse sola, porque este usuario no puede escribir en {folder}, la carpeta de una imagen de disco o de otro usuario: copia Passenger en una carpeta Aplicaciones en la que este usuario pueda escribir y se actualizará sola desde allí.</target>
+        <note>Why this copy does not install a newer release itself on macOS: this user cannot write in the folder its app is in ({folder}), a mounted disk image or a folder another user owns.</note>
+      </trans-unit>
       <trans-unit id="AsksPassword">
         <source>Installing it in {folder} asks for an administrator's password</source>
         <target state="translated" state-qualifier="leveraged-mt">Instalarla en {folder} pide la contraseña de un administrador</target>

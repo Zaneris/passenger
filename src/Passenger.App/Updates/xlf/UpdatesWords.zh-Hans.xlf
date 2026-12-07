@@ -192,6 +192,16 @@
         <target state="translated" state-qualifier="leveraged-mt">此 Passenger 副本从解压其压缩包的 {folder} 运行，因此需手动更新：在原处解压更新的压缩包，或用其 install.sh 安装此副本，之后它会自行更新。</target>
         <note>Why this copy does not install a newer release itself on Linux: it runs where its archive was unpacked ({folder}).</note>
       </trans-unit>
+      <trans-unit id="Translocated">
+        <source>macOS runs this copy of Passenger from a hidden copy of its own, as it was opened where it was downloaded, so it cannot update itself: move Passenger to your Applications folder in the Finder, and it updates itself from there.</source>
+        <target state="translated" state-qualifier="leveraged-mt">由于此 Passenger 副本是在下载位置打开的，macOS 从它自己的一个隐藏副本运行它，因此它无法自行更新：在访达中将 Passenger 移到“应用程序”文件夹，之后它会在那里自行更新。</target>
+        <note>Why this copy does not install a newer release itself on macOS: the system runs it from a translocated copy (App Translocation), as it was opened from the folder or disk image it was downloaded to.</note>
+      </trans-unit>
+      <trans-unit id="FolderUnwritable">
+        <source>This copy of Passenger cannot update itself, as this user cannot write in {folder}, a disk image's or another user's folder: copy Passenger to an Applications folder this user can write in, and it updates itself from there.</source>
+        <target state="translated" state-qualifier="leveraged-mt">此 Passenger 副本无法自行更新，因为此用户无法写入 {folder}（磁盘映像的文件夹或其他用户的文件夹）：将 Passenger 拷贝到此用户可以写入的“应用程序”文件夹，之后它会在那里自行更新。</target>
+        <note>Why this copy does not install a newer release itself on macOS: this user cannot write in the folder its app is in ({folder}), a mounted disk image or a folder another user owns.</note>
+      </trans-unit>
       <trans-unit id="AsksPassword">
         <source>Installing it in {folder} asks for an administrator's password</source>
         <target state="translated" state-qualifier="leveraged-mt">安装到 {folder} 需要管理员密码</target>

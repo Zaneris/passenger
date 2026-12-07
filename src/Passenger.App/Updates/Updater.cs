@@ -433,17 +433,20 @@ public abstract class Updater
 
     /// <summary>The updater of the running copy, or null with why it cannot update itself: portable or a package manager's
     /// (<see cref="LeftElsewhere"/>), not in a disk image's app bundle or an installer's folder, or where it cannot replace
-    /// itself.</summary>
-    public static Updater? OfThisCopy(string stateFolder, out string why)
+    /// itself; and, where the person can do something about it, what its notice of a newer release says
+    /// (<paramref name="elsewhere"/>: a portable copy's, a package manager's, a Mac copy that would update itself once
+    /// moved), null for a build from source.</summary>
+    public static Updater? OfThisCopy(string stateFolder, out string why, out UpdatedElsewhere? elsewhere)
     {
-        if (LeftElsewhere() is { } elsewhere)
+        elsewhere = LeftElsewhere();
+        if (elsewhere is not null)
         {
             why = elsewhere.Why.English;
             return null;
         }
         if (OperatingSystem.IsMacOS())
         {
-            return DiskImageUpdater.OfThisBundle(Path.Combine(stateFolder, "updates"), out why);
+            return DiskImageUpdater.OfThisBundle(Path.Combine(stateFolder, "updates"), out why, out elsewhere);
         }
         if (OperatingSystem.IsWindows())
         {

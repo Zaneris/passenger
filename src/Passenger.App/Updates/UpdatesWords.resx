@@ -164,6 +164,14 @@
     <value>This copy of Passenger runs from {folder}, where its archive was unpacked, so it is updated by hand: a newer archive unpacked in its place, or this one installed by its install.sh, after which it updates itself.</value>
     <comment>Why this copy does not install a newer release itself on Linux: it runs where its archive was unpacked ({folder}).</comment>
   </data>
+  <data name="Translocated" xml:space="preserve">
+    <value>macOS runs this copy of Passenger from a hidden copy of its own, as it was opened where it was downloaded, so it cannot update itself: move Passenger to your Applications folder in the Finder, and it updates itself from there.</value>
+    <comment>Why this copy does not install a newer release itself on macOS: the system runs it from a translocated copy (App Translocation), as it was opened from the folder or disk image it was downloaded to.</comment>
+  </data>
+  <data name="FolderUnwritable" xml:space="preserve">
+    <value>This copy of Passenger cannot update itself, as this user cannot write in {folder}, a disk image's or another user's folder: copy Passenger to an Applications folder this user can write in, and it updates itself from there.</value>
+    <comment>Why this copy does not install a newer release itself on macOS: this user cannot write in the folder its app is in ({folder}), a mounted disk image or a folder another user owns.</comment>
+  </data>
   <data name="AsksPassword" xml:space="preserve">
     <value>Installing it in {folder} asks for an administrator's password</value>
     <comment>What installing an update asks on Linux, in the update's tip: an administrator's password, as it is installed for everyone in {folder}.</comment>

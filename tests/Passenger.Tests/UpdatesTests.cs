@@ -1312,7 +1312,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
     {
         using IDisposable theme = TestsTheme();
         // The tests' own Passenger, a build from source as `just run` and a Debug build are, is one.
-        Assert.True(Updater.OfThisCopy(settings, out string why) is null, "The tests' Passenger, a build from source, would update itself");
+        Assert.True(Updater.OfThisCopy(settings, out string why, out _) is null, "The tests' Passenger, a build from source, would update itself");
         Assert.False(string.IsNullOrWhiteSpace(why), "A copy that cannot update itself does not say why");
 
         string newer = Bumped(1, 0);
@@ -1350,6 +1350,46 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         Assert.True(portable.UpdateShown?.Link.AbsoluteUri == page, $"A portable copy links {portable.UpdateShown?.Link}, not the release's page, {page}");
         Assert.True(files.Keys.All(name => github.RequestsFor(name).Length == 0), "A portable copy downloaded the release");
         portable.Close();
+        if (OperatingSystem.IsMacOS())
+        {
+            MacCopiesThatWouldUpdateOnceMovedSaySo(newer);
+        }
+    }
+
+    /// <summary>A Mac copy macOS runs from a hidden copy of its own, or in a folder this user cannot write (a disk image's),
+    /// says in its notice why it does not update itself and what to do, linking this system's download (#2785).</summary>
+    [SupportedOSPlatform("macos")]
+    private void MacCopiesThatWouldUpdateOnceMovedSaySo(string newer)
+    {
+        string staging = Path.Combine(settings, "updates");
+        string translocated = Directory.CreateDirectory(Path.Combine(settings, "AppTranslocation", "6B1E9D3A", "d", "Passenger.app")).FullName;
+        Assert.Null(DiskImageUpdater.OfBundle(translocated, staging, out _, out UpdatedElsewhere? moved));
+        string locked = Directory.CreateDirectory(Path.Combine(settings, "Locked")).FullName;
+        string lockedApp = Directory.CreateDirectory(Path.Combine(locked, "Passenger.app")).FullName;
+        File.SetUnixFileMode(locked, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        UpdatedElsewhere? unwritable;
+        try
+        {
+            Assert.Null(DiskImageUpdater.OfBundle(lockedApp, staging, out _, out unwritable));
+        }
+        finally
+        {
+            File.SetUnixFileMode(locked, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+        string download = $"/Zaneris/passenger/releases/download/v{newer}/{ThisSystemsDownload()}";
+        foreach ((UpdatedElsewhere? said, string why) in new[] { (moved, "move Passenger to your Applications folder in the Finder"), (unwritable, $"this user cannot write in {locked}") })
+        {
+            Assert.True(said is { Download: true }, $"A copy that would update itself once moved has nothing to say of a newer release: {said}");
+            MainWindow mac = Started(elsewhere: said);
+            mac.WatchForUpdates();
+            Ui.Settle();
+            CheckForUpdates(mac);
+            string tip = ToolTip.GetTip(mac.FindControl<Button>("UpdateButton")!) as string ?? string.Empty;
+            Assert.True(Notice(mac) == $"Passenger {newer} available" && tip.Contains(why, StringComparison.Ordinal),
+                $"A Mac copy that cannot update itself does not say \"{why}\" in its notice: '{tip}', and {UpdatesSaid(mac)}");
+            Assert.True(mac.UpdateShown?.Link.AbsolutePath == download, $"Its notice links {mac.UpdateShown?.Link}, not this system's download, {download}");
+            mac.Close();
+        }
     }
 
     /// <summary>The disk image is opened and let go of by diskutil image where macOS has it, hdiutil before; each puts the

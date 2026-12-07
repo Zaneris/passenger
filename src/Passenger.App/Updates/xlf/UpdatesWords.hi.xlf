@@ -192,6 +192,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger की यह कॉपी {folder} से चलती है, जहाँ इसका आर्काइव खोला गया था, इसलिए इसे हाथ से अपडेट किया जाता है: इसकी जगह नया आर्काइव खोलें, या इसे इसकी install.sh से इंस्टॉल करें, जिसके बाद यह खुद को अपडेट करती है।</target>
         <note>Why this copy does not install a newer release itself on Linux: it runs where its archive was unpacked ({folder}).</note>
       </trans-unit>
+      <trans-unit id="Translocated">
+        <source>macOS runs this copy of Passenger from a hidden copy of its own, as it was opened where it was downloaded, so it cannot update itself: move Passenger to your Applications folder in the Finder, and it updates itself from there.</source>
+        <target state="translated" state-qualifier="leveraged-mt">macOS Passenger की इस कॉपी को उसकी अपनी एक छिपी कॉपी से चलाता है, क्योंकि इसे वहीं खोला गया जहाँ इसे डाउनलोड किया गया था, इसलिए यह खुद को अपडेट नहीं कर सकती: Finder में Passenger को अपने Applications फ़ोल्डर में ले जाएँ, और वहाँ से यह खुद को अपडेट करेगी।</target>
+        <note>Why this copy does not install a newer release itself on macOS: the system runs it from a translocated copy (App Translocation), as it was opened from the folder or disk image it was downloaded to.</note>
+      </trans-unit>
+      <trans-unit id="FolderUnwritable">
+        <source>This copy of Passenger cannot update itself, as this user cannot write in {folder}, a disk image's or another user's folder: copy Passenger to an Applications folder this user can write in, and it updates itself from there.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger की यह कॉपी खुद को अपडेट नहीं कर सकती, क्योंकि यह उपयोगकर्ता {folder} में नहीं लिख सकता, जो किसी डिस्क इमेज का या किसी दूसरे उपयोगकर्ता का फ़ोल्डर है: Passenger को किसी ऐसे Applications फ़ोल्डर में कॉपी करें जिसमें यह उपयोगकर्ता लिख सकता है, और वहाँ से यह खुद को अपडेट करेगी।</target>
+        <note>Why this copy does not install a newer release itself on macOS: this user cannot write in the folder its app is in ({folder}), a mounted disk image or a folder another user owns.</note>
+      </trans-unit>
       <trans-unit id="AsksPassword">
         <source>Installing it in {folder} asks for an administrator's password</source>
         <target state="translated" state-qualifier="leveraged-mt">इसे {folder} में इंस्टॉल करने के लिए एडमिनिस्ट्रेटर का पासवर्ड चाहिए</target>

@@ -76,26 +76,39 @@ public sealed partial class DiskImageUpdater : InPlaceUpdater
     public static DiskImageTool ThisMacs => OperatingSystem.IsMacOSVersionAtLeast(26) ? DiskImageTool.Diskutil : DiskImageTool.Hdiutil;
 
     /// <summary>The running copy's updater: the app bundle its executable is in, when this user can replace it.</summary>
-    internal static DiskImageUpdater? OfThisBundle(string staging, out string why)
+    internal static DiskImageUpdater? OfThisBundle(string staging, out string why, out UpdatedElsewhere? elsewhere)
     {
         string? executable = Environment.ProcessPath;
         if (MacBundles.Of(executable) is not { } bundle)
         {
             why = $"{executable} is not in an app bundle, as a build from source is not";
+            elsewhere = null;
             return null;
         }
+        return OfBundle(bundle, staging, out why, out elsewhere);
+    }
+
+    /// <summary>The updater of an app bundle this user can replace; or null, with why for the log and what a newer release's
+    /// notice says, linking its download, of a copy that would update itself once moved: one macOS runs from a hidden copy
+    /// of its own (translocated, as it was opened where it was downloaded), or one in a folder this user cannot write (a
+    /// disk image's, another user's).</summary>
+    public static DiskImageUpdater? OfBundle(string bundle, string staging, out string why, out UpdatedElsewhere? elsewhere)
+    {
         if (bundle.Contains("/AppTranslocation/", StringComparison.Ordinal))
         {
             why = $"macOS runs it from a copy of its own ({bundle}): moved to Applications, it updates itself";
+            elsewhere = new UpdatedElsewhere(UpdatesWords.Translocated, Download: true);
             return null;
         }
         string parent = Path.GetDirectoryName(bundle)!;
         if (Libc.Access(parent, Libc.MayWrite) != 0 || Libc.Access(bundle, Libc.MayWrite) != 0)
         {
             why = $"this user cannot replace {bundle}: its folder is read-only (a disk image) or another user's";
+            elsewhere = new UpdatedElsewhere(UpdatesWords.FolderUnwritable(Words.Verbatim(PathNames.Shown(parent, null))), Download: true);
             return null;
         }
         why = string.Empty;
+        elsewhere = null;
         return new DiskImageUpdater(bundle, staging);
     }
 
