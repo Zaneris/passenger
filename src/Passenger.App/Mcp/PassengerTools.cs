@@ -804,8 +804,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
 
     [McpServerTool(Name = McpTools.Hierarchy, Title = "Call or type hierarchy", ReadOnly = true), Description(
         "One level of the hierarchy of the symbol at a position, as the Hierarchy window: direction callers (one at each of its " +
-        "calls), callees, supertypes, subtypes (a member's: what it overrides or implements, or what overrides or implements " +
-        "it, every level), or implementations (Go to Implementation's).")]
+        "calls, by file then line), callees, supertypes, subtypes (a member's: what it overrides or implements, or what " +
+        "overrides or implements it, every level), or implementations (Go to Implementation's).")]
     public Task<CallToolResult> Hierarchy(string? path = null, int? line = null, int? column = null, string direction = "callers", string? symbol = null,
         string? within = null, CancellationToken cancel = default) => OnUi(cancel, async () =>
     {
@@ -891,7 +891,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             _ => [.. (await server.SubtypesAsync(item)).Select(t => (t, t.SelectionRange))],
         };
         IReadOnlyList<Place> places = await Places(await csharp.WrittenAsync([.. found.Select(f => new LspLocation(f.Item.Uri, f.At))], cancel), cancel);
-        return [.. found.Select((f, i) => new HierarchyEntry(ToolWindows.HierarchyNames.Of(f.Item).English, f.Item.Detail, places[i].Path, places[i].Line, places[i].Column, places[i].Text))];
+        IEnumerable<HierarchyEntry> entries = found.Select((f, i) => new HierarchyEntry(ToolWindows.HierarchyNames.Of(f.Item).English, f.Item.Detail, places[i].Path, places[i].Line, places[i].Column, places[i].Text));
+        // The server's callers come in no set order: listed by place, as usages are, a list held short starts where it did.
+        return direction == "callers" ? [.. entries.OrderBy(e => e.Path, StringComparer.Ordinal).ThenBy(e => e.Line).ThenBy(e => e.Column)] : [.. entries];
     }
 
     /// <summary>Why the symbol at an offset, of the name there, has no hierarchy of the kind asked, naming the directions
