@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="pt" original="../CompilerNames.resx">
+    <body>
+      <trans-unit id="TopLevelStatements">
+        <source>{type} (top-level statements)</source>
+        <target state="translated" state-qualifier="leveraged-mt">{type} (instruções de nível superior)</target>
+        <note>A method that is a program's top-level statements, as the Debug window's frames, a stack copied from them and the profiler's call tree and hot spots name it; {type} the class the compiler puts them in, as written (Program).</note>
+      </trans-unit>
+      <trans-unit id="InTopLevelStatements">
+        <source>{method} in top-level statements</source>
+        <target state="translated" state-qualifier="leveraged-mt">{method} em instruções de nível superior</target>
+        <note>A lambda or local function written in a program's top-level statements, as the Debug window's frames and the profiler's call tree and hot spots name it; {method} its name and parameters, as written (Beat(int beat), lambda(int i)).</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

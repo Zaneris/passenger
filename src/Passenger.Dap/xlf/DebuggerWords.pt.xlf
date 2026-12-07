@@ -2153,16 +2153,6 @@
         <target state="translated" state-qualifier="leveraged-mt">Não foi possível avaliar a expressão</target>
         <note>Why an expression has no value, where the debugger was told nothing of why (a WebAssembly app's, where .NET's browser debug proxy said nothing).</note>
       </trans-unit>
-      <trans-unit id="TopLevelStatements">
-        <source>{type} (top-level statements)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{type} (instruções de nível superior)</target>
-        <note>A frame of a program's top-level statements, as the Debug window's frames and a stack copied from them name it; {type} the class the compiler puts them in, as written (Program).</note>
-      </trans-unit>
-      <trans-unit id="InTopLevelStatements">
-        <source>{method} in top-level statements</source>
-        <target state="translated" state-qualifier="leveraged-mt">{method} em instruções de nível superior</target>
-        <note>A frame of a lambda or local function written in a program's top-level statements, as the Debug window's frames name it; {method} its name and parameters, as written (Beat(int beat), lambda(int i)).</note>
-      </trans-unit>
       <trans-unit id="FrameLineUnrecorded">
         <source>{method}, its line not recorded</source>
         <target state="translated" state-qualifier="leveraged-mt">{method}, sua linha não foi gravada</target>

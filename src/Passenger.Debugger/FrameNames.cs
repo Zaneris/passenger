@@ -11,11 +11,11 @@ namespace Passenger.Debugger;
 /// ParamType paramName, ...)', each type in it as a person reads one (<see cref="TypeNames.Short"/>). A lambda the compiler made a method of is named by the method it is written in, then
 /// "lambda" (Type.Method.lambda(int a)), and a local function by that method, then its own name (Type.Method.Add(int a)),
 /// out of the types the compiler keeps their closures in. A program's top-level statements are named as such, by their
-/// class (Program (top-level statements)), as is what is written in them (Beat(int beat) in top-level statements).</summary>
+/// class (Program (top-level statements)), as is what is written in them (Beat(int beat) in top-level statements). The
+/// compiler's names are read as the profiler reads them (<see cref="CompilerNames"/>).</summary>
 internal static class FrameNames
 {
-    /// <summary>The method the compiler makes of a program's top-level statements.</summary>
-    private const string TopLevel = "<Main>$";
+    private const string TopLevel = CompilerNames.TopLevel;
 
     /// <summary>A frame's method in words, as written but where it is a program's top-level statements or written in them.</summary>
     public static Words Of(MetadataReader reader, MethodDefinitionHandle handle, IReadOnlyList<string> typeArguments, IReadOnlyList<string> methodArguments)
@@ -27,9 +27,9 @@ internal static class FrameNames
         string name = reader.GetString(method.Name);
         if (Written(reader, declaring, name, [.. typeArguments], [.. methodArguments]) is { InTopLevel: true } written)
         {
-            return DebuggerWords.InTopLevelStatements($"{written.Own}({parameters})");
+            return CompilerNames.InTopLevelStatements($"{written.Own}({parameters})");
         }
-        return name == TopLevel ? DebuggerWords.TopLevelStatements(TypeName(reader, declaring, typeArguments))
+        return name == TopLevel ? CompilerNames.TopLevelStatements(TypeName(reader, declaring, typeArguments))
             : Words.Verbatim($"{Named(reader, handle, typeArguments, methodArguments)}({parameters})");
     }
 
@@ -42,7 +42,7 @@ internal static class FrameNames
         string name = reader.GetString(method.Name);
         if (Written(reader, method.GetDeclaringType(), name, [.. typeArguments], [.. methodArguments]) is { InTopLevel: true } written)
         {
-            return DebuggerWords.InTopLevelStatements(written.Own);
+            return CompilerNames.InTopLevelStatements(written.Own);
         }
         TypeDefinitionHandle outermost = method.GetDeclaringType();
         while (reader.GetTypeDefinition(outermost).GetDeclaringType() is { IsNil: false } declaring)
@@ -51,7 +51,7 @@ internal static class FrameNames
         }
         string space = reader.GetString(reader.GetTypeDefinition(outermost).Namespace);
         string Unspaced(string named) => space.Length > 0 && named.StartsWith($"{space}.", StringComparison.Ordinal) ? named[(space.Length + 1)..] : named;
-        return name == TopLevel ? DebuggerWords.TopLevelStatements(Unspaced(TypeName(reader, method.GetDeclaringType(), typeArguments)))
+        return name == TopLevel ? CompilerNames.TopLevelStatements(Unspaced(TypeName(reader, method.GetDeclaringType(), typeArguments)))
             : Words.Verbatim(Unspaced(Named(reader, handle, typeArguments, methodArguments)));
     }
 
@@ -68,11 +68,10 @@ internal static class FrameNames
     /// <summary>A method's own name as its code writes it: a local function's (<c>&lt;Containing&gt;g__Name|0_0</c>) its own, a
     /// lambda's by the method it is written in and <paramref name="type"/>, the type that is of (<see cref="RecordedCalls.LambdaOf"/>),
     /// any other's as it stands.</summary>
-    public static string WrittenName(string name, string? type) => GeneratedNameParser.GetKind(name) switch
+    public static string WrittenName(string name, string? type) => CompilerNames.WrittenIn(name) switch
     {
-        GeneratedNameKind.LocalFunction when GeneratedNameParser.TryParseLocalFunctionName(name, out string? local) && local is not null => local,
-        GeneratedNameKind.LambdaMethod when GeneratedNameParser.TryParseSourceMethodNameFromGeneratedName(name, GeneratedNameKind.LambdaMethod, out string? enclosing)
-            && enclosing is not null => RecordedCalls.LambdaOf(enclosing == TopLevel ? null : enclosing, type),
+        (_, string local) => local,
+        (string enclosing, null) => RecordedCalls.LambdaOf(enclosing == TopLevel ? null : enclosing, type),
         _ => name,
     };
 
@@ -81,16 +80,12 @@ internal static class FrameNames
     /// other name.</summary>
     private static (string Whole, string Own, bool InTopLevel)? Written(MetadataReader reader, TypeDefinitionHandle declaring, string name, string[] typeArguments, string[] methodArguments)
     {
-        GeneratedNameKind kind = GeneratedNameParser.GetKind(name);
-        string? local = null;
-        if (kind is not (GeneratedNameKind.LambdaMethod or GeneratedNameKind.LocalFunction)
-            || !GeneratedNameParser.TryParseSourceMethodNameFromGeneratedName(name, kind, out string? enclosing)
-            || (kind is GeneratedNameKind.LocalFunction && !GeneratedNameParser.TryParseLocalFunctionName(name, out local)))
+        if (CompilerNames.WrittenIn(name) is not (string enclosing, var local))
         {
             return null;
         }
         TypeDefinitionHandle written = declaring;
-        while (!written.IsNil && GeneratedNameParser.GetKind(reader.GetString(reader.GetTypeDefinition(written).Name)) is GeneratedNameKind.LambdaDisplayClass)
+        while (!written.IsNil && CompilerNames.IsClosure(reader.GetString(reader.GetTypeDefinition(written).Name)))
         {
             written = reader.GetTypeDefinition(written).GetDeclaringType();
         }

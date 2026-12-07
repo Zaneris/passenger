@@ -785,11 +785,11 @@ public sealed partial class PassengerTools
         List<ProfileFrame> path = [];
         if (snapshot.Threads.FirstOrDefault() is { } busiest)
         {
-            path.Add(Frame(busiest.Name, busiest.Total, busiest.Self));
+            path.Add(Frame(busiest.NameSaid, busiest.Total, busiest.Self));
             for (Passenger.Profiler.CallNode at = busiest; at.Children.Count > 0 && path.Count < 80;)
             {
                 at = at.Ordered[0];
-                path.Add(Frame(at.Name, at.Total, at.Self));
+                path.Add(Frame(at.NameSaid, at.Total, at.Self));
             }
         }
         // The folder's own methods by their place, from their PDBs (read in its container for a program there).
@@ -801,7 +801,7 @@ public sealed partial class PassengerTools
             Math.Round(snapshot.Duration.TotalMilliseconds),
             snapshot.Samples,
             snapshot.Threads.Count,
-            [.. spots.Select(h => Frame(h.Name, h.Total, h.Self) with { Source = Source(h) })],
+            [.. spots.Select(h => Frame(h.NameSaid, h.Total, h.Self) with { Source = Source(h) })],
             path,
             snapshot.TracePath,
             heap)
@@ -902,7 +902,7 @@ public sealed partial class PassengerTools
             Math.Round(frames.Sum(f => Math.Max(0, f.FrameMs - f.ProcessMs)), 1), Math.Round(frames.Sum(f => f.ScriptMs), 1), Math.Round(joined.FrameMs.Sum(), 1),
             [.. game.Spots(frames).Take(top).Select(s => new ScriptFunctionInfo(s.Function.Name, s.Function.IsEngineCall ? null : string.Create(CultureInfo.InvariantCulture, $"{s.Function.File}:{s.Function.Line}"),
                 s.Calls, Math.Round(s.SelfMs, 2), Math.Round(s.TotalMs, 2)))],
-            [.. joined.CSharp.Take(top).Select(m => new ProfileFrame(m.Name, (int)Math.Round(m.Total * joined.SampleMs), (int)Math.Round(m.Self * joined.SampleMs)))])
+            [.. joined.CSharp.Take(top).Select(m => new ProfileFrame(m.NameSaid, (int)Math.Round(m.Total * joined.SampleMs), (int)Math.Round(m.Self * joined.SampleMs)))])
         {
             Drawn = game.Draws ? null : "The game ran headless, so Godot drew nothing: no render stages",
             Slowest = SlowestOf(snapshot, game, frames.MaxBy(f => f.FrameMs)!),
@@ -918,7 +918,7 @@ public sealed partial class PassengerTools
         IReadOnlyList<Passenger.Profiler.CallNode> roots = [.. within.Threads,
             .. game.CallRoots(within.GameFrames, within.Samples > 0 ? within.Joined(within.GameFrames).FrameMs : [], period)];
         Passenger.Profiler.CallNode? costliest = Profiling.ProfilerView.Costliest(roots);
-        return new SlowFrameInfo(frame.Number, Math.Round(frame.FrameMs, 2), costliest?.Name, costliest is null ? null : costliest.Script is not null ? "GDScript" : "C#",
+        return new SlowFrameInfo(frame.Number, Math.Round(frame.FrameMs, 2), costliest?.NameSaid, costliest is null ? null : costliest.Script is not null ? "GDScript" : "C#",
             costliest is null ? 0 : Math.Round(costliest.Self * period, 2), costliest?.Script is { } function ? string.Create(CultureInfo.InvariantCulture, $"{function.File}:{function.Line}") : null);
     }
 
