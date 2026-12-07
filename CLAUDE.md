@@ -604,6 +604,7 @@ a new name, and `just site-shots` retakes its images.
   name: find a start's resource by `service.instance.id`, never by name, and key its hold, attach and recording by
   `ServiceRun.KeyOf`. DCP renames replicas every run and never tells their index, so a choice for one replica is every
   replica's next run.
+- **Unity from 7000.0.0a23 compiles through MSBuild by default** (`m_DisableMsBuildCompilationPipeline` turns it off), writing its own `.gen.csproj`s, `.slnx` and `global.json`, the Visual Studio Editor package then making none (`ProjectFiles.ByUnity`), and Unity.Sdk optimizes every configuration: such a folder is read in the configuration Unity last compiled in (`UnityProject.CompiledAs`, `BuildConfigurationChoices.AsUnityCompiles`, `HeadStart` too). A project's own editor layout (a tutorial's) opens windows under `-batchmode` alone, so a Unity start that shows nothing takes `-nographics` too.
 - **Godot, running.** A headless Godot goes without SDL's HID driver (`GodotExecutables.HidGamepads`, given by
   `ChildProcesses.Command`): its search runs the main run loop as Godot ends, after the CameraServer is gone, whose
   observer any `CameraTexture` starts, doc generation included. It starts .NET through hostfxr with no startup hook, so
