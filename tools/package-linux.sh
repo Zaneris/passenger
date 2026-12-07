@@ -69,9 +69,12 @@ done
 for part in "$app.desktop" "$app.xml" "$app.png" "$app.svg" app/Passenger.dll app/libSkiaSharp.so app/libHarfBuzzSharp.so \
     app/libporta_pty.so app/LICENSE.txt app/THIRD-PARTY-NOTICES.txt app/roslyn/Microsoft.CodeAnalysis.LanguageServer.dll \
     app/roslyn-extension/Passenger.Roslyn.Extension.dll app/debugger/Passenger.DebugAdapter.dll app/debugger/libdbgshim.so \
-    app/passenger-helper.dll app/passenger-helper.deps.json app/passenger-helper.runtimeconfig.json; do
+    app/passenger-helper.dll app/passenger-helper.deps.json app/passenger-helper.runtimeconfig.json \
+    app/web/node_modules.tar.gz app/web/node_modules.tar.gz.sha256; do
     [ -f "$shipped/$part" ] || fail "the archive has no $part"
 done
+# The web servers' packages are one archive, which Passenger unpacks into its cache, never thousands of files in the app.
+[ ! -e "$shipped/app/web/node_modules" ] || fail "the archive carries the web servers' packages file by file, not as their archive"
 grep -q '^StartupWMClass=Passenger$' "$shipped/$app.desktop" || fail "the desktop entry does not match the window's class, Passenger"
 find "$shipped" -type f -exec file -F '|' {} + | grep '| *ELF' > "$work/elf" || true
 [ -s "$work/elf" ] || fail "the archive has no ELF file"

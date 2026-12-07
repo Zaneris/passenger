@@ -189,7 +189,7 @@ cp -R "$publish/." "$app/Contents/MacOS/"
 # DuckDB's engine is a release file of its own, downloaded the first time a DuckDB connection opens.
 duckdb_engine=$(duckdb_engine_of "$rid")
 take_duckdb "$app/Contents/MacOS" "$duckdb_engine" "$work/duckdb"
-# The web servers go in Resources, since codesign takes a dotted folder under Contents/MacOS for a nested bundle.
+# The web servers (their packages' archive, schemas and Passenger's scripts) go in Resources: data the app reads, no code of its own.
 mv "$app/Contents/MacOS/web" "$app/Contents/Resources/web"
 # The debug relays too, which Passenger copies out: Gatekeeper refuses a notarized app with an iOS simulator's code in it.
 relays="$app/Contents/Resources/debugger/relay"
@@ -431,9 +431,12 @@ for part in roslyn/Microsoft.CodeAnalysis.LanguageServer.dll roslyn-extension/Pa
     passenger-helper.deps.json passenger-helper.runtimeconfig.json LICENSE.txt THIRD-PARTY-NOTICES.txt; do
     [ -f "$shipped/Contents/MacOS/$part" ] || fail "the app has no $part"
 done
-for part in web/passenger/prettier.cjs web/passenger/docker-hub.cjs web/passenger/yaml-schemas.mjs web/passenger/bunfig.toml web/schemas/compose-spec.json; do
+for part in web/passenger/prettier.cjs web/passenger/docker-hub.cjs web/passenger/yaml-schemas.mjs web/passenger/bunfig.toml web/schemas/compose-spec.json \
+    web/node_modules.tar.gz web/node_modules.tar.gz.sha256; do
     [ -f "$shipped/Contents/Resources/$part" ] || fail "the app has no $part in its Resources"
 done
+# The web servers' packages are one archive, which Passenger unpacks into its cache, never thousands of files in the app.
+[ ! -e "$shipped/Contents/Resources/web/node_modules" ] || fail "the app carries the web servers' packages file by file, not as their archive"
 [ -x "$shipped/Contents/Resources/bin/passenger-ide" ] || fail "the app has no passenger-ide command in its Resources"
 [ ! -e "$shipped/Contents/MacOS/bin" ] || fail "the app carries its passenger-ide command among its code"
 [ ! -e "$shipped/Contents/MacOS/libduckdb.dylib" ] || fail "the app carries DuckDB's engine, which a release downloads"

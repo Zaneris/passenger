@@ -60,6 +60,14 @@
     <value>starting…</value>
     <comment>The status bar's few words of a web language's server while it starts.</comment>
   </data>
+  <data name="UnpackingServers" xml:space="preserve">
+    <value>unpacking the servers…</value>
+    <comment>The status bar's few words of a web language's server while the web language servers Passenger carries as one archive are unpacked into its cache, the first time one is wanted after an install or update.</comment>
+  </data>
+  <data name="TheServers" xml:space="preserve">
+    <value>the web language servers</value>
+    <comment>What Passenger carries as one archive and unpacks into its cache, named in why it could not: "{what} could not be unpacked: …".</comment>
+  </data>
   <data name="ServerStopped" xml:space="preserve">
     <value>language server stopped</value>
     <comment>The status bar's few words of a web language's server left stopped.</comment>

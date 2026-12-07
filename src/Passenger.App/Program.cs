@@ -110,6 +110,7 @@ internal static class Program
             _ = CSharp.CSharpService.SlowLoad;
             _ = CSharp.CSharpService.SolutionWideByDefault;
             _ = Lsp.RoslynServerFolder.ServerFrom;
+            _ = Web.WebServerPackages.Named;
             _ = Editors.TypingPauses.Diagnostics;
             _ = Mcp.AgentCall.Every;
             _ = Mcp.PassengerTools.ServerLimit;

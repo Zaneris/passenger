@@ -62,6 +62,16 @@
         <target state="translated" state-qualifier="leveraged-mt">iniciando…</target>
         <note>The status bar's few words of a web language's server while it starts.</note>
       </trans-unit>
+      <trans-unit id="UnpackingServers">
+        <source>unpacking the servers…</source>
+        <target state="translated" state-qualifier="leveraged-mt">desempaquetando los servidores…</target>
+        <note>The status bar's few words of a web language's server while the web language servers Passenger carries as one archive are unpacked into its cache, the first time one is wanted after an install or update.</note>
+      </trans-unit>
+      <trans-unit id="TheServers">
+        <source>the web language servers</source>
+        <target state="translated" state-qualifier="leveraged-mt">los servidores de lenguaje web</target>
+        <note>What Passenger carries as one archive and unpacks into its cache, named in why it could not: "{what} could not be unpacked: …".</note>
+      </trans-unit>
       <trans-unit id="ServerStopped">
         <source>language server stopped</source>
         <target state="translated" state-qualifier="leveraged-mt">servidor de lenguaje detenido</target>

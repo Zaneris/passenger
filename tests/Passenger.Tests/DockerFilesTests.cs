@@ -1662,10 +1662,12 @@ public sealed class DockerFilesTests : IClassFixture<DockerFilesTests.Shop>
             }
         }
 
-        /// <summary>Why the PATH's Node.js cannot run the YAML server, or null when it can.</summary>
+        /// <summary>Why the PATH's Node.js cannot run the YAML server, or null when it can, by the server's package as it is
+        /// unpacked.</summary>
         private static async Task<string?> TooOldAsync()
         {
             Passenger.App.Web.NodeRuntime node = await Passenger.App.Web.NodeRuntime.FindAsync(null);
+            await Passenger.App.Web.WebServerPackages.ReadyAsync(TestContext.Current.CancellationToken);
             return (node.Problem ?? node.TooOldFor(Path.Combine(Passenger.App.Web.WebLanguages.Modules, "yaml-language-server", "package.json"), "the YAML language server",
                 Passenger.App.Web.JsonSchemas.YamlPreloadNode))?.English;
         }

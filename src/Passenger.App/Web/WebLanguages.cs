@@ -41,7 +41,7 @@ public enum WebServerKind
 public sealed record WebServerLost(Words Said, Action? StartAgain);
 
 /// <summary>JavaScript, TypeScript, HTML, CSS, JSON, Dockerfiles, YAML and GDScript for the open folder: each kind's
-/// language server (the npm packages carried under <c>web/</c>, run through ChildProcesses on the runtime its lockfile
+/// language server (the npm packages carried under <c>web/</c>, <see cref="WebServerPackages"/>, run through ChildProcesses on the runtime its lockfile
 /// says, Node.js, Bun or Deno, or the one Settings chooses; GDScript's in Godot's editor, one for each Godot project a
 /// script is open in, the person's joined, a headless one started only when asked, <see cref="AskGodot"/>, never in a
 /// folder not trusted) started as the first file that needs it opens, every open file of its languages kept in step with
@@ -174,8 +174,9 @@ public sealed class WebLanguages : IAsyncDisposable
     /// <summary>Where the servers keep their logs, beside the IDE's own.</summary>
     public static string LogFolder => Path.Combine(IdeErrors.LogFolder, "web");
 
-    /// <summary>The servers' packages, carried beside the app.</summary>
-    public static string Modules => Path.Combine(Carried, "node_modules");
+    /// <summary>The servers' packages, carried beside the app as one archive and unpacked into the cache, where each starts
+    /// from (<see cref="WebServerPackages"/>).</summary>
+    public static string Modules => WebServerPackages.Modules;
 
     /// <summary>The carried TypeScript's server, which a folder not trusted is served by.</summary>
     public static string CarriedTsserver => Path.Combine(Modules, "typescript", "lib", "tsserver.js");
@@ -232,7 +233,7 @@ public sealed class WebLanguages : IAsyncDisposable
             : null;
     }
 
-    /// <summary>Where the servers, their schemas and Passenger's scripts for them are carried.</summary>
+    /// <summary>Where the servers' archive, their schemas and Passenger's scripts for them are carried.</summary>
     public static string Carried { get; } = CarriedFiles.Folder("web");
 
     /// <summary>The runtime found for the servers, once one has been looked for.</summary>
@@ -806,6 +807,8 @@ public sealed class WebLanguages : IAsyncDisposable
         made = new NodeServer(Name(kind), place.Project ?? folder, NodeAsync, restarts ?? new ServerRestarts())
         {
             Package = Path.Combine(Modules, Package(kind), "package.json"),
+            Unpacked = kind != WebServerKind.GDScript,
+            Changed = () => StateChanged?.Invoke(this, EventArgs.Empty),
             PreloadNeeds = kind == WebServerKind.Yaml ? JsonSchemas.YamlPreloadNode : null,
             Missing = () => Missing(kind),
             Command = node => Starting(kind, node),

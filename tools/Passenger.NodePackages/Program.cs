@@ -11,10 +11,11 @@ namespace Passenger.NodePackages;
 
 /// <summary>Puts every package a package-lock.json pins into a folder's node_modules, as <c>npm ci --ignore-scripts</c>
 /// lays them out, with no Node.js: each tarball is downloaded from the registry the lock file names (or taken from the
-/// cache it was downloaded to before), checked against the lock file's sha512 <c>integrity</c>, and unpacked. What the
-/// build hands over is a file of <c>name=value</c> lines. A tarball whose hash differs, a package only for some systems
-/// (unless told to take this system's, <see cref="Inputs.ThisSystem"/>), or a file to leave out that no package carries any
-/// longer fails the build, naming it.</summary>
+/// cache it was downloaded to before), checked against the lock file's sha512 <c>integrity</c>, and unpacked; where told,
+/// node_modules is written as one archive too (<see cref="Inputs.Archive"/>). What the build hands over is a file of
+/// <c>name=value</c> lines. A tarball whose hash differs, a package only for some systems (unless told to take this
+/// system's, <see cref="Inputs.ThisSystem"/>), or a file to leave out that no package carries any longer fails the build,
+/// naming it.</summary>
 public static class Program
 {
     public static async Task<int> Main(string[] args)
@@ -60,6 +61,10 @@ public sealed class Inputs
     /// as npm installs one (packages built on each system that uses them, the tests'), rather than refused.</summary>
     public bool ThisSystem { get; private set; }
 
+    /// <summary>Where node_modules is written as one archive as well (<see cref="NodeArchive"/>), its SHA-256 beside it;
+    /// null for none.</summary>
+    public string? Archive { get; private set; }
+
     public static Inputs Read(string path)
     {
         Inputs inputs = new();
@@ -85,6 +90,9 @@ public sealed class Inputs
                     break;
                 case "systems" when value == "this":
                     inputs.ThisSystem = true;
+                    break;
+                case "archive":
+                    inputs.Archive = value;
                     break;
                 case "move":
                     (string glob, string to) = file.Pair(name, value, "a glob and the folder its files go to, as glob|folder");
@@ -130,7 +138,8 @@ public static class Packages
         // Two builds at once (a solution's and a publish's) take turns, the second finding the packages in place.
         await using FileStream turn = await TakeTurnAsync(inputs.Out.TrimEnd('/', '\\') + ".lock");
         string stamp = Stamp(lockBytes, inputs);
-        if (File.Exists(inputs.Stamp) && await File.ReadAllTextAsync(inputs.Stamp) == stamp && Directory.Exists(inputs.Out))
+        if (File.Exists(inputs.Stamp) && await File.ReadAllTextAsync(inputs.Stamp) == stamp && Directory.Exists(inputs.Out)
+            && (inputs.Archive is not { } made || File.Exists(made) && File.Exists(NodeArchive.HashFile(made))))
         {
             return;
         }
@@ -162,6 +171,10 @@ public static class Packages
         if (File.Exists(inputs.Stamp))
         {
             File.Delete(inputs.Stamp);
+        }
+        if (inputs.Archive is { } archive)
+        {
+            await NodeArchive.WriteAsync(Path.Combine(staging, "node_modules"), archive);
         }
         if (Directory.Exists(inputs.Out))
         {
@@ -227,11 +240,12 @@ public static class Packages
         return packages;
     }
 
-    /// <summary>What the folder was made from: the lock file's hash, the files left out and moved, and whether it took this
-    /// system's packages (with their programs executable), which a build compares.</summary>
+    /// <summary>What the folder was made from: the lock file's hash, the files left out and moved, whether it took this
+    /// system's packages (with their programs executable), and the archive written of it, which a build compares.</summary>
     private static string Stamp(byte[] lockFile, Inputs inputs) =>
         $"{Convert.ToHexStringLower(SHA256.HashData(lockFile))}\n{string.Join('\n', inputs.LeftOut)}\n{string.Join('\n', inputs.Moved.Select(m => $"{m.Glob}|{m.To}"))}\n"
-        + (inputs.ThisSystem ? "systems=this, programs executable\n" : string.Empty);
+        + (inputs.ThisSystem ? "systems=this, programs executable\n" : string.Empty)
+        + (inputs.Archive is { } archive ? $"archive={archive}, {NodeArchive.Made}\n" : string.Empty);
 
     private static async Task<FileStream> TakeTurnAsync(string path)
     {

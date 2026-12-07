@@ -74,6 +74,9 @@ take_duckdb "$publish" "$duckdb_engine" "$work/duckdb"
 for part in passenger-ide.dll passenger-ide.deps.json passenger-ide.runtimeconfig.json; do
     [ -f "$publish/$part" ] || fail "the publish has no $part, which bin/passenger-ide.exe runs"
 done
+# The web servers' packages are one archive, which Passenger unpacks into its cache: Explorer unpacks a portable zip file by file.
+[ -f "$publish/web/node_modules.tar.gz" ] && [ -f "$publish/web/node_modules.tar.gz.sha256" ] || fail "the publish has no web/node_modules.tar.gz and its .sha256, the web servers' packages"
+[ ! -e "$publish/web/node_modules" ] || fail "the publish carries the web servers' packages file by file, not as their archive"
 
 # vpk's signing, wherever one is set, after the rest of a pack's arguments.
 signed_pack() {
