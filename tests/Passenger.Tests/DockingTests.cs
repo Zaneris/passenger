@@ -102,6 +102,12 @@ public sealed class DockingTests
         window.DockHost.Show(ToolWindowIds.Debug);
         Ui.Settle();
         ToggleButton debug = Button(window, ToolWindowIds.Debug);
+        // Every other button stays where it stands, attached as it was: one attached again is styled again.
+        int attachedAgain = 0;
+        foreach (ToggleButton stays in window.DockHost.GetVisualDescendants().OfType<ToggleButton>().Where(b => b.Tag is string && b != debug).ToList())
+        {
+            stays.AttachedToLogicalTree += (_, _) => attachedAgain++;
+        }
         Point from = Ui.Centre(debug, window);
         Point to = new(window.Bounds.Width - 20, 120);
         Ui.Drag(window, from, to);
@@ -111,6 +117,8 @@ public sealed class DockingTests
         Assert.True(window.DockHost.ColumnDefinitions[5].ActualWidth > 100);
         Assert.Equal(0, window.DockHost.RowDefinitions[2].ActualHeight);
         Assert.Contains(Button(window, ToolWindowIds.Debug), Stripe(window, right: true));
+        Assert.True(attachedAgain == 0, $"Moving one window's button took {attachedAgain} other stripe buttons out and attached them again: "
+            + "each tool window added as the IDE's window is built would style every button of its place again");
         window.Close();
     }
 
