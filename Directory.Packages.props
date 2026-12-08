@@ -33,8 +33,8 @@
     <!-- ReactiveUI and its source generators, whose [Reactive] and [ReactiveCommand] members the XAML tests bind to:
          restored for the tests' package cache (tests/AvaloniaGraphs), so an app of theirs restores with its generators and
          reaches no feed. Each at its newest release at least a week old, as both release several a week. -->
-    <ReactiveUiVersion>28.0.0</ReactiveUiVersion>
-    <ReactiveUiGeneratorsVersion>7.1.0</ReactiveUiGeneratorsVersion>
+    <ReactiveUiVersion>28.1.0</ReactiveUiVersion>
+    <ReactiveUiGeneratorsVersion>7.2.0</ReactiveUiGeneratorsVersion>
     <!-- Aspire's templates, AppHost and .NET project packages, AppHost SDK and CLI at one version, downloaded for the
          tests' local feed: its templates write an AppHost of the package alone, adding its services by path, and the SDK,
          obsolete from 17, is the one the tests' AppHosts written with it name. Every C# AppHost of it takes its dashboard
@@ -274,14 +274,14 @@
     <PackageVersion Include="StackExchange.Redis" Version="3.5.0" />
     <PackageVersion Include="Microsoft.Identity.Client" Version="4.93.0" />
     <!-- AWS's SDK, a release of its packages most days: each at its newest at least a week old. -->
-    <PackageVersion Include="AWSSDK.DynamoDBv2" Version="4.1.0.3" />
-    <PackageVersion Include="AWSSDK.RDS" Version="4.1.1.1" />
-    <PackageVersion Include="AWSSDK.Redshift" Version="4.1.0.2" />
-    <PackageVersion Include="AWSSDK.RedshiftServerless" Version="4.1.0.2" />
-    <PackageVersion Include="AWSSDK.SecretsManager" Version="4.1.1.2" />
-    <PackageVersion Include="AWSSDK.SecurityToken" Version="4.1.1.1" />
-    <PackageVersion Include="AWSSDK.SSO" Version="4.1.0.3" />
-    <PackageVersion Include="AWSSDK.SSOOIDC" Version="4.1.0.3" />
+    <PackageVersion Include="AWSSDK.DynamoDBv2" Version="4.1.0.4" />
+    <PackageVersion Include="AWSSDK.RDS" Version="4.1.2.1" />
+    <PackageVersion Include="AWSSDK.Redshift" Version="4.1.1.1" />
+    <PackageVersion Include="AWSSDK.RedshiftServerless" Version="4.1.2" />
+    <PackageVersion Include="AWSSDK.SecretsManager" Version="4.1.1.3" />
+    <PackageVersion Include="AWSSDK.SecurityToken" Version="4.1.2" />
+    <PackageVersion Include="AWSSDK.SSO" Version="4.1.0.4" />
+    <PackageVersion Include="AWSSDK.SSOOIDC" Version="4.1.0.4" />
     <PackageVersion Include="CassandraCSharpDriver" Version="3.23.0" />
     <PackageVersion Include="K4os.Compression.LZ4" Version="1.3.8" />
     <!-- A database connection's SSH tunnel through a bastion. -->
