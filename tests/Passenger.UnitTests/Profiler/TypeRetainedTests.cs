@@ -5,7 +5,8 @@ namespace Passenger.UnitTests.Profiler;
 /// <summary>A type's retained bytes are what would be freed with all its objects: their own retained bytes, and those of
 /// each object several of them keep alive together and nothing else reaches, however deep under them, whichever roots
 /// hold them, and when what they keep refers back to itself, as a walk without the type's objects finds in heaps made at
-/// random; found in steps that grow with the heap, whatever its shape, and stopped at once by Stop.</summary>
+/// random; found in steps that grow with the heap, whatever its shape, and stopped at once by Stop. A heap's read
+/// allocates by its objects and references, and one needing more than the read may hold is refused in words.</summary>
 public sealed class TypeRetainedTests
 {
     private const int Holder = 0;
@@ -113,6 +114,34 @@ public sealed class TypeRetainedTests
                 }
             }
         }),
+        ("a heap's read allocates by its objects and references, as much each in a large heap as in a small one", () =>
+        {
+            (long few, HeapGraph small) = Read(100_000);
+            (long many, HeapGraph large) = Read(400_000);
+
+            Assert.Equal((90_000, 360_000), (small.Count, large.Count));
+            double each = (double)many / HeapGraph.Room.Needed(large.Count, large.EdgeTarget.Length);
+            // Every array of the walk, the paths and the dominators made once comes to 2.63 times those held together.
+            Assert.True(many <= few * 41 / 10 && each <= 2.8,
+                $"Reading a heap of 400,000 objects allocated {many:N0} bytes, {each:F2} times the {HeapGraph.Room.Needed(large.Count, large.EdgeTarget.Length):N0} it "
+                + $"may hold at its most, and one of 100,000 {few:N0}: a snapshot's own memory grows faster than the heap it reads, or its arrays are made twice");
+        }),
+        ("a heap whose objects need more than the read may hold is refused in words as soon as they say so", () =>
+        {
+            HeapGraph.Building parts = new(new HeapGraph.Room(1024 * 1024));
+            ProfilerFailure refused = Assert.Throws<ProfilerFailure>(() =>
+            {
+                for (int i = 0; i < 1_000_000; i++)
+                {
+                    parts.Add(0x1000 + (ulong)(i * 32), 0, 24);
+                    parts.Refers(0x1000, 0);
+                }
+            });
+
+            // 92 bytes an object and 12 a reference: the megabyte is past at the 12,288th object, the first asked after 10,083.
+            Assert.Equal(12_288, parts.Objects);
+            Assert.Equal("The heap is too large for a memory snapshot here: the 12,288 objects read so far need 1.2 MB, and there is room for 1 MB", refused.Why.English);
+        }),
         ("stop heard while a pass walks ends it at that check", () =>
         {
             (long whole, long[] _) = Chain(100_000, new HeapGraph.Steps(TestContext.Current.CancellationToken));
@@ -134,6 +163,30 @@ public sealed class TypeRetainedTests
             Assert.True(heardAt > 0 && steps.Count == heardAt,
                 $"Stop asked {heardAt:N0} steps into a walk of {whole:N0} ended it at {steps.Count:N0}: Stop leaves a snapshot's analysis running on");
         }));
+
+    /// <summary>A heap of <paramref name="objects"/> objects read as a dump's is, every tenth of them found by the walk and
+    /// reached by nothing: each of the rest refers to the next, to one far off and to one before it. What the read
+    /// allocated on this thread, and its graph.</summary>
+    private static (long Allocated, HeapGraph Graph) Read(int objects)
+    {
+        static ulong At(int index) => 0x10000 + ((ulong)index * 32);
+        static int Reached(int index) => index % 10 == 9 ? index - 1 : index;
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        HeapGraph.Building parts = new();
+        int type = parts.TypeOf(1, () => new HeapTypeInfo("Node", 1, 0, false));
+        for (int i = 0; i < objects; i++)
+        {
+            parts.Add(At(i), type, 24 + (i % 5 * 8));
+            parts.Refers(At((i + (i % 10 == 8 ? 2 : 1)) % objects), 0);
+            parts.Refers(At(Reached((int)(((i * 7919L) + 13) % objects))), 8);
+            parts.Refers(At(Reached(i / 2)), 16);
+        }
+        parts.EndObjects();
+        parts.Root(At(0), new GcRoot(RootKind.StaticReference, "Program.First"));
+        parts.Root(At(objects / 2), new GcRoot(RootKind.Handle, string.Empty));
+        HeapGraph graph = parts.Analyse(8, TestContext.Current.CancellationToken);
+        return (GC.GetAllocatedBytesForCurrentThread() - before, graph);
+    }
 
     /// <summary>A chain of entries under a holder, each referring to one payload that a second root holds too: the steps
     /// its types' retained bytes took, and those bytes.</summary>

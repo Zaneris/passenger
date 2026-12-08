@@ -249,19 +249,25 @@ internal sealed class HeapGraph
     }
 
     /// <summary>A heap's objects and references as a reader finds them, each object's references after it, then its roots;
-    /// then what is reachable from them (<see cref="Analyse"/>).</summary>
-    internal class Building
+    /// then what is reachable from them (<see cref="Analyse"/>). What is found is kept in blocks, each pass's arrays let go
+    /// as the next takes their place, and a heap whose objects need more than the read may hold (<see cref="Room"/>) is
+    /// refused as soon as those found say so.</summary>
+    internal class Building(Room? room = null)
     {
+        private readonly Room room = room ?? Room.AtHand();
         private readonly Dictionary<ulong, int> typeOf = [];
-        private readonly Growing<ulong> addresses = new();
-        private readonly Growing<int> objectTypes = new();
-        private readonly Growing<long> sizes = new();
-        private readonly Growing<int> edgeStarts = new();
-        private readonly Growing<ulong> edgeTargets = new();
-        private readonly Growing<int> edgeOffsets = new();
+        private readonly Blocks<ulong> addresses = new();
+        private readonly Blocks<int> objectTypes = new();
+        private readonly Blocks<long> sizes = new();
+        private readonly Blocks<int> edgeStarts = new();
+        private readonly Blocks<ulong> edgeTargets = new();
+        private readonly Blocks<int> edgeOffsets = new();
         private readonly List<GcRoot> roots = [];
         private readonly Dictionary<GcRoot, int> rootIds = [];
         private readonly List<(ulong Object, int Root)> rooted = [];
+
+        /// <summary>The addresses as the walk found them, once it has ended.</summary>
+        private ulong[]? walked;
 
         /// <summary>The addresses sorted, and beside each its object's place in the walk, only when the walk found them out
         /// of order: in order, they are looked up where the walk wrote them.</summary>
@@ -289,6 +295,10 @@ internal sealed class HeapGraph
         /// <summary>An object found, its references to follow.</summary>
         public void Add(ulong address, int type, long size)
         {
+            if ((addresses.Count & 0xFFF) == 0)
+            {
+                room.Holds(addresses.Count, edgeTargets.Count);
+            }
             addresses.Add(address);
             objectTypes.Add(type);
             sizes.Add(size);
@@ -298,6 +308,10 @@ internal sealed class HeapGraph
         /// <summary>A reference of the object found last, and where in it it is held.</summary>
         public void Refers(ulong target, int offset)
         {
+            if ((edgeTargets.Count & 0xFFFF) == 0xFFFF)
+            {
+                room.Holds(addresses.Count, edgeTargets.Count);
+            }
             edgeTargets.Add(target);
             edgeOffsets.Add(offset);
         }
@@ -305,9 +319,10 @@ internal sealed class HeapGraph
         /// <summary>The objects all found: what the rest looks up by address is put in address order.</summary>
         public void EndObjects()
         {
+            room.Holds(addresses.Count, edgeTargets.Count);
             edgeStarts.Add(edgeTargets.Count);
+            walked = addresses.Settled();
             // Regions need not come in address order; what the rest looks up by address must.
-            ReadOnlySpan<ulong> walked = addresses.Items;
             bool ascending = true;
             for (int i = 1; i < walked.Length && ascending; i++)
             {
@@ -315,7 +330,7 @@ internal sealed class HeapGraph
             }
             if (!ascending)
             {
-                sorted = walked.ToArray();
+                sorted = (ulong[])walked.Clone();
                 order = new int[sorted.Length];
                 for (int i = 0; i < order.Length; i++)
                 {
@@ -341,7 +356,7 @@ internal sealed class HeapGraph
         {
             if (sorted is null)
             {
-                return addresses.Items.BinarySearch(address) is var walked and >= 0 ? walked : -1;
+                return Array.BinarySearch(walked!, address) is var found and >= 0 ? found : -1;
             }
             int at = Array.BinarySearch(sorted, address);
             return at >= 0 ? order![at] : -1;
@@ -351,17 +366,143 @@ internal sealed class HeapGraph
         /// given, an object no root reaches is its root's own, kept, else it is passed over.</summary>
         public HeapGraph Analyse(int pointerSize, CancellationToken cancel, GcRoot? unrooted = null)
         {
-            int count = addresses.Count;
-            ReadOnlySpan<int> starts = edgeStarts.Items;
-            ReadOnlySpan<ulong> targets = edgeTargets.Items;
-            int[] targetIndex = new int[targets.Length];
-            for (int e = 0; e < targets.Length; e++)
+            int count = walked!.Length;
+            int[]? starts = edgeStarts.Settled();
+            int[]? offsets = edgeOffsets.Settled();
+            // Each reference's object by its place in the walk, the addresses let go block by block as they are found.
+            int[]? targetIndex = new int[edgeTargets.Count];
+            int found = 0;
+            while (edgeTargets.TryTake(out ArraySegment<ulong> targets))
             {
-                targetIndex[e] = Find(targets[e]);
+                foreach (ulong target in targets)
+                {
+                    targetIndex[found++] = Find(target);
+                }
+                cancel.ThrowIfCancellationRequested();
             }
-            ReadOnlySpan<int> offsets = edgeOffsets.Items;
+            Paths? paths = Shortest(count, starts, targetIndex, offsets, unrooted, cancel);
+            sorted = null;
 
-            // Breadth first from the roots, statics first: each object's shortest path.
+            // Only what is reachable is kept, in address order, each array let go once what is kept of it is taken.
+            int[]? kept = new int[count];
+            int live = 0;
+            for (int at = 0; at < count; at++)
+            {
+                int old = order is null ? at : order[at];
+                kept[old] = paths.Root[old] >= 0 ? live++ : -1;
+            }
+            ulong[] address = Kept(ref walked, kept, live);
+            int[] type = objectTypes.Kept(kept, live);
+            long[] size = sizes.Kept(kept, live);
+            int[]? root = paths.Root;
+            int[]? parent = paths.Parent;
+            int[]? parentOffset = paths.ParentOffset;
+            int[]? depth = paths.Depth;
+            int[] rootObjects = paths.RootObjects;
+            paths = null;
+            int[] newRoot = Kept(ref root, kept, live);
+            for (int old = 0; old < count; old++)
+            {
+                parent[old] = parent[old] < 0 ? -1 : kept[parent[old]];
+            }
+            int[] newParent = Kept(ref parent, kept, live);
+            int[] newParentOffset = Kept(ref parentOffset, kept, live);
+            int[] newDepth = Kept(ref depth, kept, live);
+            cancel.ThrowIfCancellationRequested();
+            int[] edgeStart = new int[live + 1];
+            int edgeCount = 0;
+            for (int at = 0; at < count; at++)
+            {
+                int old = order is null ? at : order[at];
+                if (kept[old] < 0)
+                {
+                    continue;
+                }
+                edgeStart[kept[old]] = edgeCount;
+                for (int e = starts[old]; e < starts[old + 1]; e++)
+                {
+                    edgeCount += targetIndex[e] >= 0 ? 1 : 0;
+                }
+            }
+            edgeStart[live] = edgeCount;
+            int[] edgeOffset = new int[edgeCount];
+            int edge = 0;
+            for (int at = 0; at < count; at++)
+            {
+                int old = order is null ? at : order[at];
+                for (int e = starts[old]; kept[old] >= 0 && e < starts[old + 1]; e++)
+                {
+                    if (targetIndex[e] >= 0)
+                    {
+                        edgeOffset[edge++] = offsets[e];
+                    }
+                }
+            }
+            offsets = null;
+            int[] edgeTarget = new int[edgeCount];
+            edge = 0;
+            for (int at = 0; at < count; at++)
+            {
+                int old = order is null ? at : order[at];
+                for (int e = starts[old]; kept[old] >= 0 && e < starts[old + 1]; e++)
+                {
+                    if (targetIndex[e] >= 0)
+                    {
+                        edgeTarget[edge++] = kept[targetIndex[e]];
+                    }
+                }
+            }
+            targetIndex = null;
+            starts = null;
+            for (int i = 0; i < rootObjects.Length; i++)
+            {
+                rootObjects[i] = kept[rootObjects[i]];
+            }
+            kept = null;
+            order = null;
+            cancel.ThrowIfCancellationRequested();
+
+            Dominators dominators = Dominators.Of(live, edgeStart, edgeTarget, rootObjects, size, type, Found.Count, cancel);
+            return new HeapGraph
+            {
+                Address = address,
+                Type = type,
+                Size = size,
+                EdgeStart = edgeStart,
+                EdgeTarget = edgeTarget,
+                EdgeOffset = edgeOffset,
+                Types = [.. Found],
+                Roots = [.. roots],
+                Root = newRoot,
+                Parent = newParent,
+                ParentOffset = newParentOffset,
+                Depth = newDepth,
+                Retained = dominators.Retained,
+                Enter = dominators.Enter,
+                Leave = dominators.Leave,
+                TypeRetained = dominators.TypeRetained,
+                PointerSize = pointerSize,
+            };
+        }
+
+        /// <summary>What is kept of an array of the walk's objects, in the order kept, the array let go.</summary>
+        private T[] Kept<T>(ref T[]? all, int[] kept, int live)
+        {
+            T[] made = new T[live];
+            for (int old = 0; old < kept.Length; old++)
+            {
+                if (kept[old] >= 0)
+                {
+                    made[kept[old]] = all![old];
+                }
+            }
+            all = null;
+            return made;
+        }
+
+        /// <summary>Breadth first from the roots, statics first: each object's shortest path, by its place in the walk.</summary>
+        private Paths Shortest(int count, int[] starts, int[] targetIndex, int[] offsets, GcRoot? unrooted, CancellationToken cancel)
+        {
             int[] root = new int[count];
             Array.Fill(root, -1);
             int[] parent = new int[count];
@@ -381,7 +522,7 @@ internal sealed class HeapGraph
                     rootObjects.Add(at);
                 }
             }
-            Spread(starts, offsets);
+            Spread();
             if (unrooted is not null)
             {
                 int id = -1;
@@ -397,12 +538,13 @@ internal sealed class HeapGraph
                         root[at] = id;
                         queue[tail++] = at;
                         rootObjects.Add(at);
-                        Spread(starts, offsets);
+                        Spread();
                     }
                 }
             }
+            return new Paths(root, parent, parentOffset, depth, [.. rootObjects]);
 
-            void Spread(ReadOnlySpan<int> starts, ReadOnlySpan<int> offsets)
+            void Spread()
             {
                 for (; head < tail; head++)
                 {
@@ -425,94 +567,11 @@ internal sealed class HeapGraph
                     }
                 }
             }
-
-            // Only what is reachable is kept, in address order.
-            int[] kept = new int[count];
-            Array.Fill(kept, -1);
-            int live = 0;
-            int[] liveOld = new int[tail];
-            for (int at = 0; at < count; at++)
-            {
-                int old = order is null ? at : order[at];
-                if (root[old] >= 0)
-                {
-                    kept[old] = live;
-                    liveOld[live++] = old;
-                }
-            }
-            ulong[] address = new ulong[live];
-            int[] type = new int[live];
-            long[] size = new long[live];
-            int[] newRoot = new int[live];
-            int[] newParent = new int[live];
-            int[] newParentOffset = new int[live];
-            int[] newDepth = new int[live];
-            int[] edgeStart = new int[live + 1];
-            int edgeCount = 0;
-            for (int i = 0; i < live; i++)
-            {
-                int old = liveOld[i];
-                for (int e = starts[old]; e < starts[old + 1]; e++)
-                {
-                    edgeCount += targetIndex[e] >= 0 ? 1 : 0;
-                }
-            }
-            int[] edgeTarget = new int[edgeCount];
-            int[] edgeOffset = new int[edgeCount];
-            int edge = 0;
-            ReadOnlySpan<ulong> allAddresses = addresses.Items;
-            ReadOnlySpan<int> allTypes = objectTypes.Items;
-            ReadOnlySpan<long> allSizes = sizes.Items;
-            for (int i = 0; i < live; i++)
-            {
-                int old = liveOld[i];
-                address[i] = allAddresses[old];
-                type[i] = allTypes[old];
-                size[i] = allSizes[old];
-                newRoot[i] = root[old];
-                newParent[i] = parent[old] < 0 ? -1 : kept[parent[old]];
-                newParentOffset[i] = parentOffset[old];
-                newDepth[i] = depth[old];
-                edgeStart[i] = edge;
-                for (int e = starts[old]; e < starts[old + 1]; e++)
-                {
-                    if (targetIndex[e] >= 0)
-                    {
-                        edgeTarget[edge] = kept[targetIndex[e]];
-                        edgeOffset[edge++] = offsets[e];
-                    }
-                }
-            }
-            edgeStart[live] = edge;
-            int[] rootObjectList = new int[rootObjects.Count];
-            for (int i = 0; i < rootObjectList.Length; i++)
-            {
-                rootObjectList[i] = kept[rootObjects[i]];
-            }
-            cancel.ThrowIfCancellationRequested();
-
-            Dominators dominators = Dominators.Of(live, edgeStart, edgeTarget, rootObjectList, size, type, Found.Count, cancel);
-            return new HeapGraph
-            {
-                Address = address,
-                Type = type,
-                Size = size,
-                EdgeStart = edgeStart,
-                EdgeTarget = edgeTarget,
-                EdgeOffset = edgeOffset,
-                Types = [.. Found],
-                Roots = [.. roots],
-                Root = newRoot,
-                Parent = newParent,
-                ParentOffset = newParentOffset,
-                Depth = newDepth,
-                Retained = dominators.Retained,
-                Enter = dominators.Enter,
-                Leave = dominators.Leave,
-                TypeRetained = dominators.TypeRetained,
-                PointerSize = pointerSize,
-            };
         }
+
+        /// <summary>Per object of the walk, the root its shortest path starts at (-1 for one no root reaches), the object
+        /// before it on that path, the field of that object which holds it and the path's length; and the roots' own objects.</summary>
+        private sealed record Paths(int[] Root, int[] Parent, int[] ParentOffset, int[] Depth, int[] RootObjects);
     }
 
     /// <summary>A dump's walk through ClrMD: the objects and references as found, then the roots.</summary>
@@ -555,6 +614,8 @@ internal sealed class HeapGraph
                     cancel.ThrowIfCancellationRequested();
                 }
             }
+            // As large as the largest object read, and read from no more.
+            bytes = [];
             EndObjects();
         }
 
@@ -728,148 +789,7 @@ internal sealed class HeapGraph
             steps ??= new Steps(cancel);
             int nodes = count + 1;
             int top = count;
-            // Successors of the root of its own are the root objects; predecessors are counted from both.
-            int[] predecessorStart = new int[nodes + 1];
-            for (int e = 0; e < edgeTarget.Length; e++)
-            {
-                predecessorStart[edgeTarget[e] + 1]++;
-            }
-            foreach (int r in rootObjects)
-            {
-                predecessorStart[r + 1]++;
-            }
-            for (int i = 0; i < nodes; i++)
-            {
-                predecessorStart[i + 1] += predecessorStart[i];
-            }
-            int[] predecessors = new int[predecessorStart[nodes]];
-            int[] filled = new int[nodes];
-            for (int from = 0; from < count; from++)
-            {
-                for (int e = edgeStart[from]; e < edgeStart[from + 1]; e++)
-                {
-                    int to = edgeTarget[e];
-                    predecessors[predecessorStart[to] + filled[to]++] = from;
-                }
-            }
-            foreach (int r in rootObjects)
-            {
-                predecessors[predecessorStart[r] + filled[r]++] = top;
-            }
-
-            // Depth-first numbering from the root of its own, and the order the walk leaves the objects in.
-            int[] number = new int[nodes];
-            Array.Fill(number, -1);
-            int[] vertex = new int[nodes];
-            int[] dfsParent = new int[nodes];
-            int[] finished = new int[nodes];
-            int numbered = 0;
-            int left = 0;
-            int[] stack = new int[nodes];
-            int[] next = new int[nodes];
-            int sp = 0;
-            number[top] = numbered;
-            vertex[numbered++] = top;
-            dfsParent[top] = -1;
-            stack[sp++] = top;
-            while (sp > 0)
-            {
-                int v = stack[sp - 1];
-                int successor = -1;
-                if (v == top)
-                {
-                    while (next[v] < rootObjects.Length && successor < 0)
-                    {
-                        int w = rootObjects[next[v]++];
-                        successor = number[w] < 0 ? w : -1;
-                    }
-                }
-                else
-                {
-                    while (edgeStart[v] + next[v] < edgeStart[v + 1] && successor < 0)
-                    {
-                        int w = edgeTarget[edgeStart[v] + next[v]++];
-                        successor = number[w] < 0 ? w : -1;
-                    }
-                }
-                if (successor < 0)
-                {
-                    finished[left++] = v;
-                    sp--;
-                    continue;
-                }
-                number[successor] = numbered;
-                vertex[numbered++] = successor;
-                dfsParent[successor] = v;
-                stack[sp++] = successor;
-            }
-            cancel.ThrowIfCancellationRequested();
-
-            int[] semi = new int[nodes];
-            int[] ancestor = new int[nodes];
-            int[] best = new int[nodes];
-            int[] idom = new int[nodes];
-            int[] sameDominator = new int[nodes];
-            int[] bucketHead = new int[nodes];
-            int[] bucketNext = new int[nodes];
-            Array.Fill(ancestor, -1);
-            Array.Fill(sameDominator, -1);
-            Array.Fill(bucketHead, -1);
-            for (int i = 0; i < nodes; i++)
-            {
-                semi[i] = i;
-                best[i] = i;
-            }
-            int[] path = new int[nodes];
-            for (int i = numbered - 1; i > 0; i--)
-            {
-                int n = vertex[i];
-                int p = dfsParent[n];
-                int s = p;
-                for (int k = predecessorStart[n]; k < predecessorStart[n + 1]; k++)
-                {
-                    int v = predecessors[k];
-                    if (number[v] < 0)
-                    {
-                        continue;
-                    }
-                    int candidate = number[v] <= number[n] ? v : semi[Lowest(v)];
-                    if (number[candidate] < number[s])
-                    {
-                        s = candidate;
-                    }
-                }
-                semi[n] = s;
-                bucketNext[n] = bucketHead[s];
-                bucketHead[s] = n;
-                ancestor[n] = p;
-                best[n] = n;
-                for (int v = bucketHead[p]; v >= 0; v = bucketNext[v])
-                {
-                    int y = Lowest(v);
-                    if (semi[y] == semi[v])
-                    {
-                        idom[v] = p;
-                    }
-                    else
-                    {
-                        sameDominator[v] = y;
-                    }
-                }
-                bucketHead[p] = -1;
-                if ((i & 0xFFFF) == 0)
-                {
-                    cancel.ThrowIfCancellationRequested();
-                }
-            }
-            for (int i = 1; i < numbered; i++)
-            {
-                int n = vertex[i];
-                if (sameDominator[n] >= 0)
-                {
-                    idom[n] = idom[sameDominator[n]];
-                }
-            }
+            int[] idom = Immediate(count, edgeStart, edgeTarget, rootObjects, cancel, out int[]? vertex, out int numbered, out int[]? finished, out int left);
 
             // Retained sizes, children before their dominators; the root of its own retains everything, kept nowhere.
             long[] retained = new long[count];
@@ -889,26 +809,29 @@ internal sealed class HeapGraph
             {
                 childStart[idom[vertex[i]] + 1]++;
             }
+            vertex = null;
             for (int i = 0; i < nodes; i++)
             {
                 childStart[i + 1] += childStart[i];
             }
             // Siblings in reverse of the order the numbering walk left them, so those referring to an object mostly come before it.
             int[] children = new int[childStart[nodes]];
-            Array.Clear(filled);
+            int[] next = new int[nodes];
             for (int i = left - 1; i >= 0; i--)
             {
                 int n = finished[i];
                 if (n != top)
                 {
-                    children[childStart[idom[n]] + filled[idom[n]]++] = n;
+                    children[childStart[idom[n]] + next[idom[n]]++] = n;
                 }
             }
+            finished = null;
             // The root of its own enters first and leaves last, its span kept nowhere.
             int[] enter = new int[count];
             int[] leave = new int[count];
+            int[] stack = new int[nodes];
             Array.Clear(next);
-            sp = 0;
+            int sp = 0;
             int clock = 1;
             stack[sp++] = top;
             while (sp > 0)
@@ -930,8 +853,7 @@ internal sealed class HeapGraph
             cancel.ThrowIfCancellationRequested();
 
             // Each type's retained bytes: those of its outermost objects, and of each object only its objects together keep.
-            Dictionary<int, int[]> together = Together(count, idom, childStart, children, predecessorStart, predecessors, enter, leave, edgeStart, edgeTarget,
-                type, typeCount, stack, next, steps);
+            Dictionary<int, int[]> together = Together(count, idom, childStart, children, rootObjects, enter, leave, edgeStart, edgeTarget, type, typeCount, stack, next, steps);
             long[] typeRetained = new long[typeCount];
             int[] open = new int[typeCount];
             Array.Clear(next);
@@ -974,6 +896,156 @@ internal sealed class HeapGraph
                 Leave = leave,
                 TypeRetained = typeRetained,
             };
+        }
+
+        /// <summary>Each object's immediate dominator under the root of its own, with the objects in the order a depth-first
+        /// walk from that root numbered them (<paramref name="vertex"/>) and the order it left them in
+        /// (<paramref name="finished"/>). The references turned around and every other working array go as it returns.</summary>
+        private static int[] Immediate(int count, int[] edgeStart, int[] edgeTarget, int[] rootObjects, CancellationToken cancel,
+            out int[] vertex, out int numbered, out int[] finished, out int left)
+        {
+            int nodes = count + 1;
+            int top = count;
+            // Successors of the root of its own are the root objects; predecessors are counted from both.
+            int[] predecessorStart = new int[nodes + 1];
+            for (int e = 0; e < edgeTarget.Length; e++)
+            {
+                predecessorStart[edgeTarget[e] + 1]++;
+            }
+            foreach (int r in rootObjects)
+            {
+                predecessorStart[r + 1]++;
+            }
+            for (int i = 0; i < nodes; i++)
+            {
+                predecessorStart[i + 1] += predecessorStart[i];
+            }
+            int[] predecessors = new int[predecessorStart[nodes]];
+            int[] filled = new int[nodes];
+            for (int from = 0; from < count; from++)
+            {
+                for (int e = edgeStart[from]; e < edgeStart[from + 1]; e++)
+                {
+                    int to = edgeTarget[e];
+                    predecessors[predecessorStart[to] + filled[to]++] = from;
+                }
+            }
+            foreach (int r in rootObjects)
+            {
+                predecessors[predecessorStart[r] + filled[r]++] = top;
+            }
+
+            // Depth-first numbering from the root of its own, and the order the walk leaves the objects in.
+            int[] number = new int[nodes];
+            Array.Fill(number, -1);
+            int[] order = new int[nodes];
+            int[] dfsParent = new int[nodes];
+            int[] done = new int[nodes];
+            int found = 0;
+            int ended = 0;
+            int[] stack = new int[nodes];
+            int[] next = new int[nodes];
+            int sp = 0;
+            number[top] = found;
+            order[found++] = top;
+            dfsParent[top] = -1;
+            stack[sp++] = top;
+            while (sp > 0)
+            {
+                int v = stack[sp - 1];
+                int successor = -1;
+                if (v == top)
+                {
+                    while (next[v] < rootObjects.Length && successor < 0)
+                    {
+                        int w = rootObjects[next[v]++];
+                        successor = number[w] < 0 ? w : -1;
+                    }
+                }
+                else
+                {
+                    while (edgeStart[v] + next[v] < edgeStart[v + 1] && successor < 0)
+                    {
+                        int w = edgeTarget[edgeStart[v] + next[v]++];
+                        successor = number[w] < 0 ? w : -1;
+                    }
+                }
+                if (successor < 0)
+                {
+                    done[ended++] = v;
+                    sp--;
+                    continue;
+                }
+                number[successor] = found;
+                order[found++] = successor;
+                dfsParent[successor] = v;
+                stack[sp++] = successor;
+            }
+            cancel.ThrowIfCancellationRequested();
+
+            // The numbering's arrays serve again: its stack links the buckets, its places head them, the fill's counts hold a path.
+            int[] bucketNext = stack;
+            int[] bucketHead = next;
+            int[] path = filled;
+            Array.Fill(bucketHead, -1);
+            int[] semi = new int[nodes];
+            int[] ancestor = new int[nodes];
+            int[] best = new int[nodes];
+            int[] idom = new int[nodes];
+            Array.Fill(ancestor, -1);
+            for (int i = 0; i < nodes; i++)
+            {
+                semi[i] = i;
+                best[i] = i;
+            }
+            for (int i = found - 1; i > 0; i--)
+            {
+                int n = order[i];
+                int p = dfsParent[n];
+                int s = p;
+                for (int k = predecessorStart[n]; k < predecessorStart[n + 1]; k++)
+                {
+                    int v = predecessors[k];
+                    if (number[v] < 0)
+                    {
+                        continue;
+                    }
+                    int candidate = number[v] <= number[n] ? v : semi[Lowest(v)];
+                    if (number[candidate] < number[s])
+                    {
+                        s = candidate;
+                    }
+                }
+                semi[n] = s;
+                bucketNext[n] = bucketHead[s];
+                bucketHead[s] = n;
+                ancestor[n] = p;
+                best[n] = n;
+                for (int v = bucketHead[p]; v >= 0; v = bucketNext[v])
+                {
+                    // Dominated by its semidominator, or as another object is, whose own dominator is taken once all are found.
+                    int y = Lowest(v);
+                    idom[v] = semi[y] == semi[v] ? p : y;
+                }
+                bucketHead[p] = -1;
+                if ((i & 0xFFFF) == 0)
+                {
+                    cancel.ThrowIfCancellationRequested();
+                }
+            }
+            for (int i = 1; i < found; i++)
+            {
+                int n = order[i];
+                if (idom[n] != semi[n])
+                {
+                    idom[n] = idom[idom[n]];
+                }
+            }
+            vertex = order;
+            numbered = found;
+            finished = done;
+            left = ended;
+            return idom;
 
             // The ancestor of v, on the forest built so far, whose semidominator is numbered lowest; compresses the path.
             int Lowest(int v)
@@ -1006,7 +1078,7 @@ internal sealed class HeapGraph
         /// it (but those it dominates) is of the type or so kept, down the dominator tree to its own dominator. Found in a
         /// walk of the tree, an object not yet found counting as kept by every type, then in walks of only what lies under
         /// an object whose types changed after its walk: each settles on the most types it can be kept by.</summary>
-        private static Dictionary<int, int[]> Together(int count, int[] idom, int[] childStart, int[] children, int[] predecessorStart, int[] predecessors,
+        private static Dictionary<int, int[]> Together(int count, int[] idom, int[] childStart, int[] children, int[] rootObjects,
             int[] enter, int[] leave, int[] edgeStart, int[] edgeTarget, int[] type, int typeCount, int[] stack, int[] next, Steps steps)
         {
             const byte Held = 0;
@@ -1015,18 +1087,28 @@ internal sealed class HeapGraph
             int top = count;
             // Only an object no edge from its dominator reaches can be kept by objects together; the rest are held.
             byte[] shared = new byte[count];
-            bool any = false;
             for (int v = 0; v < count; v++)
             {
-                bool fromDominator = enter[v] == 0;
-                for (int k = predecessorStart[v]; k < predecessorStart[v + 1] && !fromDominator; k++)
-                {
-                    fromDominator = predecessors[k] == idom[v];
-                }
-                shared[v] = fromDominator ? Held : Unfound;
-                any |= !fromDominator;
-                steps.Take(1 + predecessorStart[v + 1] - predecessorStart[v]);
+                shared[v] = enter[v] == 0 ? Held : Unfound;
             }
+            // The root of its own dominates its objects and refers to each.
+            foreach (int r in rootObjects)
+            {
+                shared[r] = Held;
+            }
+            steps.Take(rootObjects.Length);
+            for (int a = 0; a < count; a++)
+            {
+                for (int e = edgeStart[a]; e < edgeStart[a + 1]; e++)
+                {
+                    if (idom[edgeTarget[e]] == a)
+                    {
+                        shared[edgeTarget[e]] = Held;
+                    }
+                }
+                steps.Take(1 + edgeStart[a + 1] - edgeStart[a]);
+            }
+            bool any = shared.AsSpan().Contains(Unfound);
 
             Dictionary<int, int[]> together = [];
             if (!any)
@@ -1303,24 +1385,104 @@ internal sealed class HeapGraph
         }
     }
 
-    /// <summary>A growing array that never holds more than twice what it needs.</summary>
-    private sealed class Growing<T>
+    /// <summary>What is added one by one, kept in blocks of one size: nothing is copied as it grows, nor more held than a
+    /// block past what was added, and whoever reads it takes its blocks from the first on, each let go as it is taken.</summary>
+    private sealed class Blocks<T>
     {
-        private T[] items = new T[1024];
+        private const int Shift = 16;
+        private const int Mask = (1 << Shift) - 1;
+
+        private T[]?[] blocks = new T[]?[64];
+        private int taken;
 
         public int Count { get; private set; }
 
         public void Add(T item)
         {
-            if (Count == items.Length)
+            int block = Count >> Shift;
+            if ((Count & Mask) == 0)
             {
-                Array.Resize(ref items, items.Length * 2);
+                if (block == blocks.Length)
+                {
+                    Array.Resize(ref blocks, blocks.Length * 2);
+                }
+                blocks[block] = new T[1 << Shift];
             }
-            items[Count++] = item;
+            blocks[block]![Count++ & Mask] = item;
         }
 
-        /// <summary>What it holds, over its own buffer.</summary>
-        public ReadOnlySpan<T> Items => items.AsSpan(0, Count);
+        /// <summary>The next block not yet taken, what was added of it, let go of here; false once all are taken.</summary>
+        public bool TryTake(out ArraySegment<T> items)
+        {
+            int from = taken << Shift;
+            if (from >= Count)
+            {
+                items = default;
+                return false;
+            }
+            items = new ArraySegment<T>(blocks[taken]!, 0, Math.Min(1 << Shift, Count - from));
+            blocks[taken++] = null;
+            return true;
+        }
+
+        /// <summary>What is kept of all that was added, each item in the place <paramref name="kept"/> gives it (below zero,
+        /// nowhere), the blocks let go one by one as they are read.</summary>
+        public T[] Kept(int[] kept, int live)
+        {
+            T[] made = new T[live];
+            int at = 0;
+            while (TryTake(out ArraySegment<T> items))
+            {
+                foreach (T item in items)
+                {
+                    if (kept[at++] is var place and >= 0)
+                    {
+                        made[place] = item;
+                    }
+                }
+            }
+            return made;
+        }
+
+        /// <summary>All that was added as one array of its length, the blocks let go one by one as they are copied.</summary>
+        public T[] Settled()
+        {
+            T[] all = new T[Count];
+            int at = 0;
+            while (TryTake(out ArraySegment<T> items))
+            {
+                items.CopyTo(all, at);
+                at += items.Count;
+            }
+            return all;
+        }
+    }
+
+    /// <summary>The bytes a read of a heap may hold at its most, and what its objects and references need of them: for each
+    /// object the graph kept (56 bytes, and 8 a reference) and over it the dominator tree's working arrays, the read's
+    /// most. A heap needing more is refused in words as soon as the objects found say so.</summary>
+    internal sealed class Room(long bytes)
+    {
+        public const int BytesAnObject = 92;
+        public const int BytesAReference = 12;
+
+        public long Bytes { get; } = bytes;
+
+        /// <summary>Half the memory the runtime may use (a limit set for it, a container's, else the machine's), less what
+        /// the process holds now.</summary>
+        public static Room AtHand() => new((GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 2) - GC.GetTotalMemory(forceFullCollection: false));
+
+        /// <summary>The bytes a heap of so many objects and references needs read.</summary>
+        public static long Needed(long objects, long references) => (objects * BytesAnObject) + (references * BytesAReference);
+
+        /// <summary>Refuses a heap in which so many objects and references are found already, where they need more than this.</summary>
+        public void Holds(long objects, long references)
+        {
+            if (Needed(objects, references) > Bytes)
+            {
+                throw new ProfilerFailure(ProfilerWords.HeapTooLarge(objects: Numbers.Words(objects), needed: Sizes.Words(Needed(objects, references)), room: Sizes.Words(Math.Max(0, Bytes))));
+            }
+        }
     }
 }
 

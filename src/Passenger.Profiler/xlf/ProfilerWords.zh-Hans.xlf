@@ -352,6 +352,11 @@
         <target state="translated" state-qualifier="leveraged-mt">运行时的堆转储给出的引用少于其对象所持有的，因此无法读取</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar.</note>
       </trans-unit>
+      <trans-unit id="HeapTooLarge">
+        <source>The heap is too large for a memory snapshot here: the {objects} objects read so far need {needed}, and there is room for {room}</source>
+        <target state="translated" state-qualifier="leveraged-mt">堆太大，无法在此处获取内存快照：目前已读取的 {objects} 个对象需要 {needed}，而可用空间为 {room}</target>
+        <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: {objects} how many of the heap's objects were read, a number in the thousands or millions; {needed} the memory a snapshot of them needs and {room} the memory it may take here, sizes (1.2 GB).</note>
+      </trans-unit>
       <trans-unit id="DumpWithoutRuntime">
         <source>The dump has no .NET runtime in it</source>
         <target state="translated" state-qualifier="leveraged-mt">转储中没有 .NET 运行时</target>
