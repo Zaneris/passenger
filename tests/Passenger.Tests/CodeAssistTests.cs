@@ -105,8 +105,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// <summary>What the window says of the code around the caret: the status bar's path, a hover card and File
     /// Structure, once the server has the file; the structure and syntax tree windows following the editor; Go to Symbol's generated
     /// declarations; parameter info's overloads, those the arguments no longer fit set back, its card off the line typed; documentation as its tags
-    /// write it in every card; a hover's signature with the attributes declared on what it names; and the peeks at the
-    /// caret.</summary>
+    /// write it in every card, a long one's scrolling inside the editor; a hover's signature with the attributes declared
+    /// on what it names; and the peeks at the caret.</summary>
     [AvaloniaFact]
     public void The_code_around_the_caret_is_named_and_its_overloads_shown_as_the_server_has_it()
     {
@@ -120,6 +120,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Flow.StepApart("Go to Symbol lists a generated method's own declaration alone, and what only a generator wrote after", () => new CodeAssistTests(project), t => t.Go_to_Symbol_lists_a_generated_methods_own_declaration_alone_and_what_only_a_generator_wrote_after());
         Flow.StepApart("parameter info shows every overload, setting back those the arguments no longer fit", () => new CodeAssistTests(project), t => t.Parameter_info_shows_every_overload_setting_back_those_the_arguments_no_longer_fit());
         Flow.StepApart("parameter info typed mid-editor stands off the line typed, its parameter strong", () => new CodeAssistTests(project), t => t.Parameter_info_typed_mid_editor_stands_off_the_line_typed_its_parameter_strong());
+        Flow.StepApart("Quick Documentation of a long description stands inside the editor, its words scrolling", () => new CodeAssistTests(project), t => t.Quick_documentation_of_a_long_description_stands_inside_the_editor_its_words_scrolling());
         Flow.StepApart("the peeks show an interface member's implementation, the caret line's problem, an expression's type and the file's folders", () => new CodeAssistTests(project), t => t.The_peeks_show_an_interface_members_implementation_the_caret_lines_problem_an_expressions_type_and_the_files_folders());
         Flow.StepApart("paste from history pastes a line copied before the one the clipboard holds now", () => new CodeAssistTests(project), t => t.Paste_from_history_pastes_a_line_copied_before_the_one_the_clipboard_holds_now());
         Flow.StepApart("copy reference names the symbol at the caret whole and elsewhere the file's place", () => new CodeAssistTests(project), t => t.Copy_reference_names_the_symbol_at_the_caret_whole_and_elsewhere_the_files_place());
@@ -1206,6 +1207,35 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                     $"{what}: its signature at {shown} is cut short or scrolled in the card at {at}");
             }
         }
+    }
+
+    /// <summary>Quick Documentation of a member documented at length stands inside the editor's rows and clear of the line
+    /// it is of, its words scrolling in the card to their end where they are taller than the room.</summary>
+    private void Quick_documentation_of_a_long_description_stands_inside_the_editor_its_words_scrolling()
+    {
+        MainWindow window = project.Open("Scenes.cs", height: 500);
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Ui.PlaceAfter(editor, "public void AddCh");
+        editor.Focus();
+        Ui.Run(window, AppActions.QuickDocumentation);
+        Ui.WaitFor(() => window.Assist.HoverCard is not null, "AddChild's card at Quick Documentation");
+        Ui.Settle();
+        Border card = window.Assist.HoverCard!;
+        Rect at = new(card.TranslatePoint(default, window)!.Value, card.Bounds.Size);
+        Rect room = new(editor.TranslatePoint(default, window)!.Value, editor.Bounds.Size);
+        double line = editor.TranslatePoint(editor.PointOf(editor.Selections.Primary.Caret), window)!.Value.Y;
+        Assert.True(room.Inflate(0.5).Contains(at) && (at.Bottom <= line + 0.5 || at.Top >= line + editor.LineHeight - 0.5),
+            $"AddChild's card of many paragraphs lies at {at}, past the editor's rows at {room} or over its own line at {line:0.#}: its last words are cut off");
+        ScrollViewer words = Assert.Single(card.GetVisualDescendants().OfType<ScrollViewer>(), s => s.Content is StackPanel);
+        Assert.True(words.Extent.Height > words.Viewport.Height + 1,
+            $"The card's words show whole ({words.Extent.Height:0.#} in {words.Viewport.Height:0.#}), so the room was not short for them");
+        words.Offset = new Vector(0, words.Extent.Height);
+        Ui.Settle();
+        Control last = card.GetVisualDescendants().OfType<TextBlock>().Last(t => t.IsEffectivelyVisible && t.Bounds.Height > 0);
+        Rect end = new(last.TranslatePoint(default, window)!.Value, last.Bounds.Size);
+        Assert.True(end.Bottom <= at.Bottom + 0.5 && end.Bottom > at.Top, $"Scrolled to its end, the card at {at} shows its last words at {end}, not inside it");
+        Ui.Press(window, "ESCAPE");
+        window.Close();
     }
 
     /// <summary>The keys an action runs from where it is pressed, as the keymap in force has them.</summary>

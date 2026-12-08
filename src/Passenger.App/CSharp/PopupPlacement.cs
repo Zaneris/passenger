@@ -278,6 +278,7 @@ internal sealed class PopupPlacement
     public void PlaceBeside(InfoCard card, Control beside)
     {
         card.Within(double.PositiveInfinity);
+        card.WithinHeight(double.PositiveInfinity);
         card.Measure(Size.Infinity);
         double width = card.DesiredSize.Width;
         // A popup just shown has no bounds until the next layout: its measure says how big it will be.
@@ -299,25 +300,37 @@ internal sealed class PopupPlacement
         if (width <= side || side >= LeastBeside)
         {
             card.Within(side);
-            card.Measure(Size.Infinity);
+            Lowered(card, room.Height);
             x = right ? left + popup.Width + Gap : left - Gap - card.DesiredSize.Width;
             y = top;
         }
         else
         {
             card.Within(room.Width);
-            card.Measure(Size.Infinity);
             // Over or under the popup and its line together, so the card hides neither the choices nor what is typed.
             (double lineTop, double lineBottom) = lines.TryGetValue(beside, out StrongBox<double>? line) ? (line.Value, line.Value + Editor.LineHeight) : (top, top);
             double bandTop = Math.Min(top, lineTop);
             double bandBottom = Math.Max(top + popup.Height, lineBottom);
             double under = room.Bottom - (bandBottom + Gap);
             double over = bandTop - Gap - room.Y;
+            Lowered(card, Math.Max(under, over));
             x = Math.Clamp(left, room.X, Math.Max(room.X, room.Right - card.DesiredSize.Width));
             y = card.DesiredSize.Height <= under || under >= over ? bandBottom + Gap : bandTop - Gap - card.DesiredSize.Height;
         }
         Canvas.SetLeft(card, x);
         Canvas.SetTop(card, Math.Max(room.Y, Math.Min(y, room.Bottom - card.DesiredSize.Height)));
+    }
+
+    /// <summary>A card measured as it is held, lowered to <paramref name="room"/> where it is taller than that, its
+    /// parts then scrolling in it.</summary>
+    private static void Lowered(InfoCard card, double room)
+    {
+        card.Measure(Size.Infinity);
+        if (card.DesiredSize.Height > room)
+        {
+            card.WithinHeight(room);
+            card.Measure(Size.Infinity);
+        }
     }
 
     /// <summary>How far a popup placed at a line keeps from the editor's right edge.</summary>

@@ -26,12 +26,18 @@ namespace Passenger.App.CSharp;
 /// any words to read are (<see cref="SelectableWords"/>), taking the keys only once the person moves into it. A paused
 /// program's value with members is its row of the stop's values (<see cref="AddValues"/>), up to the popups' Wide. A
 /// screen reader meets it as a tooltip called by what it is for (Parameter Info).</summary>
-internal class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
+internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
 {
     /// <summary>The most rows of a value the card shows before it scrolls.</summary>
     private const int MostRows = 16;
 
+    /// <summary>The least of its parts the card shows as it gives way in height: a few lines of words.</summary>
+    private const double LeastParts = ListRow.Height * 3;
+
     private readonly StackPanel parts = new() { Spacing = Gaps.Small };
+
+    /// <summary>What scrolls the card's parts once it was held lower than they are tall; null until then.</summary>
+    private ScrollViewer? lowered;
     private readonly MarkdownPage documentationPage;
 
     /// <summary>The card's own parts, which <see cref="Clear"/> empties.</summary>
@@ -120,6 +126,7 @@ internal class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
         Values = null;
         fitted = 0;
         MaxWidth = PopupFrame.Medium;
+        lowered?.MaxHeight = double.PositiveInfinity;
     }
 
     /// <summary>Whether the person is using it: it has the keys, the menu of its words or of a value's rows is open, or a
@@ -130,6 +137,28 @@ internal class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
     /// <summary>Held to a room narrower than it would be, its words wrapping to it; as wide as it takes of itself, up to
     /// <see cref="Widest"/>, in a wider one.</summary>
     public void Within(double room) => MaxWidth = Math.Min(Widest, Math.Max(0, room));
+
+    /// <summary>Held to a room lower than its parts are tall, they scroll in it from their top, down to
+    /// <see cref="LeastParts"/>; as tall as they are in a taller one. A value's rows scroll by themselves
+    /// (<see cref="AddValues"/>).</summary>
+    public virtual void WithinHeight(double room)
+    {
+        if (!double.IsFinite(room) || Values is not null)
+        {
+            lowered?.MaxHeight = double.PositiveInfinity;
+            return;
+        }
+        Measure(Size.Infinity);
+        double around = DesiredSize.Height - ((Control?)lowered ?? parts).DesiredSize.Height;
+        if (lowered is null)
+        {
+            lowered = PopupFrame.Scrolled();
+            Child = lowered;
+            lowered.Content = parts;
+        }
+        lowered.Offset = default;
+        lowered.MaxHeight = Math.Max(LeastParts, Math.Floor(room - around));
+    }
 
     /// <summary>A value's rows, which open in the card: it takes the pointer and the keys, a width of the popups'
     /// (<see cref="PopupFrame.Fitting"/>), growing as rows open, and scrolls past <see cref="MostRows"/> rows or the room it is given,
@@ -397,7 +426,7 @@ internal class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
 /// <summary>Parameter Info's card: a card as every other (<see cref="InfoCard"/>), whose signature stays whole while what
 /// lies under it (<see cref="Below"/>) gives way in height, scrolled, where the room under and over the line is short, so
 /// the card never stands over the line typed (<see cref="PopupPlacement"/>).</summary>
-internal sealed class SignatureCard(Words called, Action<Uri> browse) : InfoCard(called, browse), IGivesWayInHeight
+internal sealed class SignatureCard(Words called, Action<Uri> browse) : InfoCard(called, browse)
 {
     /// <summary>The least of what lies under the signature the card shows as it gives way: a few lines of words.</summary>
     private const double LeastBelow = ListRow.Height * 2;
@@ -420,7 +449,7 @@ internal sealed class SignatureCard(Words called, Action<Uri> browse) : InfoCard
 
     /// <summary>Held to a room lower than it would be, what lies under the signature scrolled, down to
     /// <see cref="LeastBelow"/>; as tall as it is of itself in a taller one.</summary>
-    public void WithinHeight(double room)
+    public override void WithinHeight(double room)
     {
         scroller.MaxHeight = double.PositiveInfinity;
         if (double.IsFinite(room) && scroller.Parent is not null)
