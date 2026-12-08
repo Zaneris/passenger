@@ -317,13 +317,16 @@ public sealed class TestRun : IAsyncDisposable
         AppDomain.CurrentDomain.ProcessExit += (_, _) => End(waiting: false);
     }
 
-    /// <summary>NuGet's settings for the run: a nuget.config in its folder, above every test's, clearing every feed and
-    /// mapping, so a test folder's restore takes only the feeds its own names, never nuget.org nor the person's (Windows'
-    /// user nuget.config is theirs); on macOS and Linux NuGet's home too (DOTNET_CLI_HOME), whose nuget.config names no feed
-    /// and the person's package cache as NuGet names its default (ending in a separator), so a restore writes the
-    /// NuGetPackageRoot their builds do, and whose credential providers and HTTP cache are the run's.</summary>
+    /// <summary>NuGet's settings for the run: a nuget.config in its folder, above every test's (<see cref="Feedless"/>), so a
+    /// test folder's restore takes only the feeds its own names, never nuget.org nor the person's (Windows' user nuget.config
+    /// is theirs), into the run's package folder unless it names its own, which the environment no longer names over it
+    /// (<see cref="PackagesVariable"/>); on macOS and Linux NuGet's home too (DOTNET_CLI_HOME), with the same nuget.config
+    /// for a restore outside the run's folder, and whose credential providers and HTTP cache are the run's.</summary>
     private static void NuGetHome()
     {
+        string personal = Environment.GetEnvironmentVariable("DOTNET_CLI_HOME") is { Length: > 0 } given ? given : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        Packages = Environment.GetEnvironmentVariable(PackagesVariable) is { Length: > 0 } named ? Path.GetFullPath(named) : Path.Combine(personal, ".nuget", "packages") + Path.DirectorySeparatorChar;
+        Replace(PackagesVariable, null);
         File.WriteAllText(Path.Combine(Root, "nuget.config"), Feedless);
         if (OperatingSystem.IsWindows())
         {
@@ -331,21 +334,9 @@ public sealed class TestRun : IAsyncDisposable
             Passenger.App.Templates.ProjectTemplates.Hive = Directory.CreateDirectory(Path.Combine(Root, "dotnet-new")).FullName;
             return;
         }
-        string personal = Environment.GetEnvironmentVariable("DOTNET_CLI_HOME") is { Length: > 0 } given ? given : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         string home = Directory.CreateDirectory(Path.Combine(Root, "home")).FullName;
         string settings = Directory.CreateDirectory(Path.Combine(home, ".nuget", "NuGet")).FullName;
-        string cache = System.Security.SecurityElement.Escape(Path.Combine(personal, ".nuget", "packages") + Path.DirectorySeparatorChar);
-        File.WriteAllText(Path.Combine(settings, "NuGet.Config"), $"""
-            <?xml version="1.0" encoding="utf-8"?>
-            <configuration>
-              <packageSources>
-                <clear />
-              </packageSources>
-              <config>
-                <add key="globalPackagesFolder" value="{cache}" />
-              </config>
-            </configuration>
-            """);
+        File.WriteAllText(Path.Combine(settings, "NuGet.Config"), Feedless);
         Replace("DOTNET_CLI_HOME", home);
         Replace("NUGET_COMMON_APPLICATION_DATA", Directory.CreateDirectory(Path.Combine(Root, "machine")).FullName);
         Replace("NUGET_NETCORE_PLUGIN_PATHS", null);
@@ -355,9 +346,21 @@ public sealed class TestRun : IAsyncDisposable
         Environment.SetEnvironmentVariable("DOTNET_NOLOGO", "1");
     }
 
+    /// <summary>The variable NuGet takes a package folder from over every nuget.config's globalPackagesFolder. The run takes
+    /// the one it was given as its own package folder (<see cref="Packages"/>) and carries the variable no further, so a
+    /// test folder whose nuget.config names a package folder of its own restores into that one, never the run's.</summary>
+    public const string PackagesVariable = "NUGET_PACKAGES";
+
+    /// <summary>The package folder the run's restores share, spelled as NuGet names it and every restore writes it
+    /// (NuGetPackageRoot): <see cref="PackagesVariable"/>'s where the run was given one, as the build that made the tests
+    /// was, else the person's home's, which ends in a separator. Worked out here, never asked of NuGet in this process,
+    /// which would keep the person's home as its own for good, read before the run names another.</summary>
+    public static string Packages { get; private set; } = string.Empty;
+
     /// <summary>The run's folder's nuget.config: no package source, audit source or package source mapping of a file NuGet
-    /// reads after it (the user's and the machine's), so a folder below names its own or has none.</summary>
-    public const string Feedless = """
+    /// reads after it (the user's and the machine's), so a folder below names its own or has none, and the run's package
+    /// folder (<see cref="Packages"/>), a folder's below too unless it names its own.</summary>
+    public static string Feedless => $"""
         <?xml version="1.0" encoding="utf-8"?>
         <configuration>
           <packageSources>
@@ -369,6 +372,9 @@ public sealed class TestRun : IAsyncDisposable
           <packageSourceMapping>
             <clear />
           </packageSourceMapping>
+          <config>
+            <add key="globalPackagesFolder" value="{XmlEntities.Encode(Packages, '"')}" />
+          </config>
         </configuration>
 
         """;
@@ -392,7 +398,8 @@ public sealed class TestRun : IAsyncDisposable
     private static void Replace(string variable, string? value)
     {
         PersonsNuGetVariables[variable] = Environment.GetEnvironmentVariable(variable);
-        Environment.SetEnvironmentVariable(variable, value);
+        // The process's own environment too, which a terminal's shell is forked with.
+        OwnEnvironment.Set(variable, value);
     }
 
     /// <summary>Until disposed, what the IDE starts has the person's NuGet settings back, as their own builds of their
