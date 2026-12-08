@@ -1393,8 +1393,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
             row.Margin = ListRow.Indent(item.Depth);
             toggle.Expands = item.Expands;
             toggle.IsOpen = item.IsExpanded;
-            branchLine.Line.IsVisible = item is CommitBranch;
-            shown.Line.IsVisible = item is CommitRow;
+            branchLine.ShowIn(row, shown, item is CommitBranch);
             bool boxed = false;
             if (item is CommitBranch branch)
             {

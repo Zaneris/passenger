@@ -1,4 +1,5 @@
 using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
@@ -46,6 +47,8 @@ public sealed partial class VcsTests
 
             ListBox list = Find(commit, commit.Rows);
             Assert.True(!Words(list, commit, "Util.cs").Contains("src/Lib/Deep"), $"Util.cs under its folders still says its folder beside its name: {Words(list, commit, "Util.cs")}");
+            string named = Heard(list, commit.Rows.OfType<CommitRow>().Single(r => r.Change.Name == "Util.cs"));
+            Assert.True(named.StartsWith("Util.cs, level 4", StringComparison.Ordinal), $"A screen reader hears the Commit window's row of Util.cs as \"{named}\", not by its name at level 4");
             Ui.Click(Box(list, Folder(commit, "src")));
             Assert.Equal(["intro.md", "tools.cs"], ChosenNames(commit));
             Assert.True(Folder(commit, "src").IsChosen == false && Folder(commit, "App").IsChosen == false, "Unticking src left a folder under it ticked");
@@ -115,9 +118,14 @@ public sealed partial class VcsTests
             Ui.Click(Ui.Row(logList, Named(logList, "src")).GetVisualDescendants().OfType<RowExpander>().Single());
             Assert.Equal(under, Names(logList));
 
-            // Its folders take a tree's keys, and Enter on a file under them shows its diff.
+            // Its folders take a tree's keys, a screen reader hears each row by its words and level, and Enter shows a file's diff.
             TreeKeysCheck.Press(again, logList.ItemsSource!, (ITreeRow)Named(logList, "docs/guide"), "the Git log's files");
             Assert.Equal(under, Names(logList));
+            foreach ((string name, int level) in (ReadOnlySpan<(string, int)>)[("src", 1), ("Lib/Deep", 2), ("Util.cs", 3), ("tools.cs", 1)])
+            {
+                string heard = Heard(logList, Named(logList, name));
+                Assert.True(heard.StartsWith($"{name}, level {level}", StringComparison.Ordinal), $"A screen reader hears the log's row of {name} as \"{heard}\", not by its name at level {level}");
+            }
             Ui.Click(Ui.Row(logList, Named(logList, "Util.cs")));
             Ui.Press(again, "ENTER");
             OpenDiffs.Landed(again, "the diff of Util.cs in the commit, by Enter on its row under its folders").Close();
@@ -156,6 +164,10 @@ public sealed partial class VcsTests
         static string[] Names(ListBox list) => [.. list.Items.Select(item => Name(list, item!))];
 
         static object Named(ListBox list, string name) => list.Items.Cast<object>().First(item => Name(list, item) == name);
+
+        // What a screen reader says of a row: its words, then its level and place.
+        static string Heard(ListBox list, object item) => ControlAutomationPeer.CreatePeerForElement(Ui.Row(list, item)).GetName();
+
         static string LogWords(ListBox list, string name) => string.Join(" ", list.Items
             .Select(item => Ui.Row(list, item!).GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList())
             .First(words => words.FirstOrDefault() == name));
