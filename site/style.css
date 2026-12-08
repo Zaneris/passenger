@@ -50,6 +50,8 @@ body {
     color: var(--text);
     font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
+    /* A word, path or command wider than its line breaks there, so no page is wider than its screen. */
+    overflow-wrap: break-word;
 }
 
 /* Hindi, Punjabi and Chinese with room for their script's marks and none of Latin's tightened tracking. */
@@ -139,6 +141,12 @@ pre .comment { color: var(--muted); }
 @media (max-width: 400px) {
     .top .wrap { gap: 12px; }
     .top nav { gap: 10px; font-size: 14px; }
+}
+/* The narrowest of all, down to 320 wide: closer and smaller again, so a language of wide letters keeps the bar's gutter too. */
+@media (max-width: 350px) {
+    .top .wrap { gap: 8px; }
+    .top nav { gap: 8px; font-size: 13px; }
+    .languages summary { padding-left: 0; padding-right: 0; }
 }
 
 /* An English page's offer of the visitor's language: a bar just under the top bar that moves nothing. */
@@ -274,6 +282,10 @@ section { padding: 72px 0; scroll-margin-top: 60px; }
 section + section { border-top: 1px solid var(--border); }
 h2 { margin: 0 0 12px; font-size: clamp(28px, 4vw, 38px); line-height: 1.15; letter-spacing: -0.02em; font-weight: 720; }
 h3 { margin: 0 0 8px; font-size: 19px; line-height: 1.3; font-weight: 650; }
+/* On a phone a heading's long word (a German compound) breaks at a syllable, where the browser knows the language's. */
+@media (max-width: 480px) {
+    h1, h2, h3 { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 14 5 5; -webkit-hyphenate-limit-before: 5; -webkit-hyphenate-limit-after: 5; }
+}
 .intro { margin: 0 0 40px; max-width: 42em; color: var(--muted); font-size: 18px; }
 .kicker { margin: 0 0 8px; color: var(--muted); font-size: 14px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
 

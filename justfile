@@ -231,7 +231,9 @@ site-shots *scenes:
 # passenger-ide.net built into site/ (tools/site.py) from site-src's Astro pages and Svelte components, in each language
 # from tools/site-words/site.<lang>.xlf, brought in step first; the build's packages restored locked by npm ci on the
 # machine's Node.js; --check writes nothing and fails naming each file of site/ the build makes otherwise, each unit or
-# card out of step, any script but the site's own and each link that leads nowhere: just site [--check]
+# card out of step, any script but the site's own, each link that leads nowhere and each page wider than a phone's screen
+# (drawn by Chrome 320, 360 and 390 wide, macOS); --widths measures site/ as it stands, at those widths or the ones
+# given, building nothing: just site [--check | --widths [WIDTH...]]
 site *args:
     python3 -I tools/site.py {{args}}
 

@@ -126,7 +126,10 @@ language shares, and `just xlf`, which lists, exports, imports and checks a lang
   words are the `offer` entries of `tools/site-words/words.json`); a language picked from that bar or the switch,
   English too, is kept in the browser's local storage, its code alone, and from then on English pages open in it, or
   stay English with no bar once English is picked. Nothing is kept just for showing the bar, and search engines see
-  every page as written. `just site --check` fails naming any file of `site/` the build would make otherwise.
+  every page as written. `just site --check` fails naming any file of `site/` the build would make otherwise, and any
+  page that scrolls sideways on a phone: Chrome draws each 320, 360 and 390 px wide (macOS; `just site --widths` does
+  that alone, on `site/` as it stands). A heading keeps a no-break space between two words only where the run it joins
+  fits a phone's line (`joined` in `tools/site-words/reading.json`); the build writes a longer run's as plain spaces.
 
 ## Pull requests
 
