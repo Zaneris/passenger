@@ -303,8 +303,9 @@ public static partial class McpHost
         {
             SettingsStore.LogsInForce(named);
         }
-        // The folder's opening begun now, on workers, while the window that takes it up is built.
-        HeadStart? ahead = HeadStart.Begin(launch, StartsLanguageServer);
+        // The folder's opening begun now, on workers, while its window is built: on a state of its own, from what a start before kept.
+        string? caches = StateStore.NamedApart;
+        HeadStart? ahead = HeadStart.Begin(launch, StartsLanguageServer, caches);
 
         using CancellationTokenSource done = new();
         TaskCompletionSource<PassengerTools> ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -336,6 +337,10 @@ public static partial class McpHost
         IdeErrors.Write($"Passenger {Product.Named} for an agent, with no window shown: its window built "
             + $"{Durations.Said(System.Diagnostics.Stopwatch.GetElapsedTime(Program.StartedAt))} after launch");
         window.OpenOnNamedSettings(launch, named);
+        if (caches is not null)
+        {
+            window.KeepCaches();
+        }
         window.SetRenderScaling(2);
         window.Show();
         window.Start(launch);

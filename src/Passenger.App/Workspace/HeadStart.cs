@@ -12,11 +12,12 @@ namespace Passenger.App.Workspace;
 /// <summary>The opening of the folder a windowless Passenger's command line names, begun on workers as the process starts,
 /// while its window is still being built: the folder read for its solution and projects, the project host started, the
 /// projects evaluated and built at design time there (a Unity project's as Unity compiled them), and a C# language server
-/// started and loading them. The window's session takes each part up as it opens that folder, in place of beginning it (an
-/// evaluation or build as from a cache, its stamps checked, so what changed since is done again; the server only if it
-/// loads what the session would, given the session's options, everything it said meanwhile held for the session to hear),
-/// and <see cref="EndAsync"/> ends the server it did not take. A part that cannot be done is left to the session, which
-/// says why. Not a UI-thread object.</summary>
+/// started and loading them, the evaluations and builds a state of its own keeps of the folder taken as made where they
+/// still stand. The window's session takes each part up as it opens that folder, in place of beginning it (an evaluation or
+/// build as from a cache, its stamps checked, so what changed since is done again; the server only if it loads what the
+/// session would, given the session's options, everything it said meanwhile held for the session to hear), and
+/// <see cref="EndAsync"/> ends the server it did not take. A part that cannot be done is left to the session, which says
+/// why. Not a UI-thread object.</summary>
 public sealed class HeadStart
 {
     private readonly Lock gate = new();
@@ -31,6 +32,9 @@ public sealed class HeadStart
     /// <summary>When the design-time builds begun ahead were asked of the host, so before any read what it read; set
     /// before <see cref="Builds"/> ends.</summary>
     private DateTime buildsBegan;
+
+    /// <summary>What the store the window keeps the folder's caches in kept of it, read as the head start begins.</summary>
+    private Task<(ProjectModelCache? Evaluated, ProjectBuildCache? Built)> kept = Task.FromResult<(ProjectModelCache?, ProjectBuildCache?)>((null, null));
 
     private HeadStart(string folder, string? named)
     {
@@ -57,9 +61,10 @@ public sealed class HeadStart
     public Task<ProjectBuildCache> Builds { get; private set; } = null!;
 
     /// <summary>Begins opening the folder or solution the command line names, with a C# language server when
-    /// <paramref name="languageServer"/>; null when it names none, none that is there, or one not trusted
+    /// <paramref name="languageServer"/>, taking up the evaluations and builds of it the store at <paramref name="keptIn"/>
+    /// keeps (<see cref="State.ProjectState.CachesOf"/>); null when it names none, none that is there, or one not trusted
     /// (<see cref="WorkspaceTrust"/>), whose code nothing runs before the session asks.</summary>
-    public static HeadStart? Begin(LaunchOptions launch, bool languageServer)
+    public static HeadStart? Begin(LaunchOptions launch, bool languageServer, string? keptIn = null)
     {
         if ((launch.Workspace ?? launch.Folder) is not { } given)
         {
@@ -74,15 +79,20 @@ public sealed class HeadStart
         }
         HeadStart head = new(folder, fileNamed ? full : null);
         IdeErrors.Write($"Opening {folder} as Passenger starts, ahead of its window: its projects read and evaluated"
-            + (languageServer ? ", built at design time, and loaded by a C# language server started now" : string.Empty));
-        head.Start(languageServer);
+            + (languageServer ? ", built at design time, and loaded by a C# language server started now" : string.Empty)
+            + (keptIn is null ? string.Empty : $", those kept in {keptIn} taken where they stand"));
+        head.Start(languageServer, keptIn);
         return head;
     }
 
-    private void Start(bool languageServer)
+    private void Start(bool languageServer, string? keptIn)
     {
         long began = Stopwatch.GetTimestamp();
         // Not held: nothing drawn waits for these, and the session that takes one up waits for it as its own.
+        if (keptIn is not null)
+        {
+            kept = BackgroundWork.Unheld(() => State.ProjectState.CachesOf(keptIn, Folder));
+        }
         Read = BackgroundWork.Unheld(() => WorkspaceModel.Read(Folder, Named));
         hosting = BackgroundWork.Unheld(HostAsync);
         Evaluations = BackgroundWork.Unheld(EvaluateAsync);
@@ -126,7 +136,24 @@ public sealed class HeadStart
                 return new ProjectModelCache();
             }
             BuildChoice? build = BuildConfigurationChoices.AsUnityCompiles(read);
-            EvaluateDone done = await host.EvaluateAsync(projects, ProjectModels.Properties(read), project =>
+            // Kept with this SDK's MSBuild under the same configuration, an evaluation stands while nothing it read has changed.
+            if ((await kept).Evaluated is { } cache && cache.Sdk is { } sdk && PathNames.Same(sdk, host.Sdk) && cache.Configured == build?.Chosen.Key)
+            {
+                foreach (string path in projects)
+                {
+                    if (cache.Projects.TryGetValue(path, out EvaluatedProject? standing) && ProjectModels.Holds(standing))
+                    {
+                        complete[path] = standing;
+                    }
+                }
+            }
+            List<string> stale = [.. projects.Where(p => !complete.ContainsKey(p))];
+            if (stale.Count == 0)
+            {
+                IdeErrors.Write($"Took the projects of {Folder} as evaluated before ({Numbers.Said(projects.Count)}), ahead of its window: none changed since");
+                return new ProjectModelCache { Sdk = host.Sdk, Configured = build?.Chosen.Key, Projects = new(complete, StringComparer.Ordinal) };
+            }
+            EvaluateDone done = await host.EvaluateAsync(stale, ProjectModels.Properties(read), project =>
             {
                 if (project.Complete)
                 {
@@ -136,7 +163,7 @@ public sealed class HeadStart
                     }
                 }
             }, each: ProjectModels.Each(read with { Build = build }));
-            IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Project host (process {host.ProcessId}) evaluated {Numbers.Said(projects.Count)} projects of {Folder} ahead of its window in {Numbers.Fixed(done.Seconds, 2)} s"));
+            IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Project host (process {host.ProcessId}) evaluated {Numbers.Said(stale.Count)} of the {Numbers.Said(projects.Count)} projects of {Folder} ahead of its window in {Numbers.Fixed(done.Seconds, 2)} s{(stale.Count < projects.Count ? ", the rest as evaluated before" : string.Empty)}"));
             lock (complete)
             {
                 return new ProjectModelCache { Sdk = host.Sdk, Configured = build?.Chosen.Key, Projects = new(complete, StringComparer.Ordinal) };
@@ -161,18 +188,36 @@ public sealed class HeadStart
             }
             buildsBegan = DateTime.UtcNow;
             BuildChoice? build = BuildConfigurationChoices.AsUnityCompiles(read);
-            BuildDone done = await host.BuildAsync(projects, ProjectBuilds.Properties(ProjectModels.Properties(read)), project =>
+            // Kept with this SDK's MSBuild under the same solution and configuration, a build stands while nothing it read has changed.
+            if ((await kept).Built is { } cache && cache.Sdk is { } sdk && PathNames.Same(sdk, host.Sdk) && cache.Solution == read.Solution?.Path
+                && cache.Configured == build?.Chosen.Key)
+            {
+                foreach (string path in projects)
+                {
+                    if (cache.Projects.TryGetValue(path, out KeptBuild? standing) && standing.Stands())
+                    {
+                        built[path] = standing;
+                    }
+                }
+            }
+            List<string> stale = [.. projects.Where(p => !built.ContainsKey(p))];
+            if (stale.Count == 0)
+            {
+                IdeErrors.Write($"Took the projects of {Folder} as built at design time before ({Numbers.Said(projects.Count)}), ahead of its window: none changed since");
+                return new ProjectBuildCache { Sdk = host.Sdk, Solution = read.Solution?.Path, Configured = build?.Chosen.Key, Projects = new(built, StringComparer.Ordinal) };
+            }
+            BuildDone done = await host.BuildAsync(stale, ProjectBuilds.Properties(ProjectModels.Properties(read)), project =>
             {
                 if (project.Problem is null)
                 {
-                    KeptBuild kept = KeptBuild.Of(project);
+                    KeptBuild made = KeptBuild.Of(project);
                     lock (built)
                     {
-                        built[project.Path] = kept;
+                        built[project.Path] = made;
                     }
                 }
             }, each: ProjectModels.Each(read with { Build = build }));
-            IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Project host (process {host.ProcessId}) built {Numbers.Said(done.Built)} projects of {Folder} at design time ahead of its window in {Numbers.Fixed(done.Seconds, 2)} s"));
+            IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Project host (process {host.ProcessId}) built {Numbers.Said(done.Built)} of the {Numbers.Said(projects.Count)} projects of {Folder} at design time ahead of its window in {Numbers.Fixed(done.Seconds, 2)} s{(stale.Count < projects.Count ? ", the rest as built before" : string.Empty)}"));
             lock (built)
             {
                 return new ProjectBuildCache { Sdk = host.Sdk, Solution = read.Solution?.Path, Configured = build?.Chosen.Key, Projects = new(built, StringComparer.Ordinal) };

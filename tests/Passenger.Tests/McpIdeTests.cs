@@ -25,8 +25,8 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>An agent's IDE tools as one flow, each step one test's check in an instance of its own: a label put
     /// while another holds Local History, an action waiting for its file's grammar and for its work, thousands of
     /// warnings answered errors first, settings and what .editorconfig sets over them, a named state's settings kept
-    /// its own, find, revert, problems and the build, a scope inside node_modules or bin, a picture of the window standing
-    /// still, and a Razor component's errors.</summary>
+    /// its own and its folder's evaluations and builds taken up by the next start, find, revert, problems and the build, a
+    /// scope inside node_modules or bin, a picture of the window standing still, and a Razor component's errors.</summary>
     [Fact]
     public async Task An_agents_IDE_tools_answer_settings_problems_finds_history_and_pictures_as_the_window_holds_them()
     {
@@ -35,6 +35,7 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
         await Flow.StepApartAsync("problems of thousands of warnings answer within the limit errors first and a path or severity reaches the rest", () => new McpIdeTests(restored), t => t.Problems_of_thousands_of_warnings_answer_within_the_limit_errors_first_and_a_path_or_severity_reaches_the_rest());
         await Flow.StepApartAsync("settings say what the folders editorconfig files set over each setting", () => new McpIdeTests(restored), t => t.Settings_say_what_the_folders_editorconfig_files_set_over_each_setting());
         await Flow.StepApartAsync("an agents passenger opens on the settings kept in its named state and keeps its changes its own", () => new McpIdeTests(restored), t => t.An_agents_passenger_opens_on_the_settings_kept_in_its_named_state_and_keeps_its_changes_its_own());
+        await Flow.StepApartAsync("an agents passenger started again on its named state takes up the evaluations and builds its first start kept", () => new McpIdeTests(restored), t => t.An_agents_passenger_started_again_on_its_named_state_takes_up_the_evaluations_and_builds_its_first_start_kept());
         await Flow.StepApartAsync("an agent finds text in the windows scopes reverts a file through local history and reads problems and the build window", () => new McpIdeTests(restored), t => t.An_agent_finds_text_in_the_windows_scopes_reverts_a_file_through_local_history_and_reads_problems_and_the_build_window());
         await Flow.StepApartAsync("an agents directory scope inside node modules or bin finds and replaces what its files hold", () => new McpIdeTests(restored), t => t.An_agents_directory_scope_inside_node_modules_or_bin_finds_and_replaces_what_its_files_hold());
         await Flow.StepApartAsync("an agents ide action waits for its work and answers what it came to asking nobody", () => new McpIdeTests(restored), t => t.An_agents_ide_action_waits_for_its_work_and_answers_what_it_came_to_asking_nobody());
@@ -185,6 +186,39 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
         // Ended, it has written all it would keep.
         Assert.True(LastPassenger().WaitForExit(TimeSpan.FromMinutes(1).Scaled()), "The agent's Passenger did not end with its session");
         Assert.Equal(kept, File.ReadAllText(file));
+    }
+
+    /// <summary>An agent's Passenger started again on the state PASSENGER_SETTINGS names takes up the evaluations and
+    /// design-time builds its first start kept there of the folder, as a person's window does, evaluating and building
+    /// none of its projects again, and answers from them; the settings stay unwritten.</summary>
+    private async Task An_agents_passenger_started_again_on_its_named_state_takes_up_the_evaluations_and_builds_its_first_start_kept()
+    {
+        await TakeFolderAsync();
+        string kept = global::Passenger.App.State.ProjectState.FolderOf(OwnState, PathNames.Canonical(Folder));
+        await using (McpClient first = await Start(["--mcp", Folder]))
+        {
+            Assert.Contains("Twice", Text(await Call(first, McpTools.FindSymbol, new() { ["query"] = "Twice" })), StringComparison.Ordinal);
+        }
+        Assert.True(LastPassenger().WaitForExit(TimeSpan.FromMinutes(1).Scaled()), "The agent's first Passenger did not end with its session");
+        Assert.True(File.Exists(Path.Combine(kept, "projectModels.json")) && File.Exists(Path.Combine(kept, "projectBuilds.json")),
+            $"The agent's first Passenger kept no evaluations or design-time builds of its folder in {kept}");
+        string log = Path.Combine(OwnState, "logs", "passenger.log");
+        int before = LogLines(log).Length;
+
+        await using McpClient again = await Start(["--mcp", Folder]);
+        Assert.Contains("Twice", Text(await Call(again, McpTools.FindSymbol, new() { ["query"] = "Twice" })), StringComparison.Ordinal);
+        string[] said = [.. LogLines(log).Skip(before)];
+        Assert.True(said.Any(l => l.Contains($"Took the projects of {PathNames.Canonical(Folder)} as evaluated before", StringComparison.Ordinal))
+            && said.Any(l => l.Contains($"Took the projects of {PathNames.Canonical(Folder)} as built at design time before", StringComparison.Ordinal)),
+            $"The agent's second Passenger did not take up what its first kept:\n  {string.Join("\n  ", said.Where(l => l.Contains("ahead of its window", StringComparison.Ordinal)))}");
+        Assert.False(File.Exists(Path.Combine(OwnState, global::Passenger.App.State.StateStore.SettingsFile)), "An agent's Passenger keeping its folder's caches wrote settings.json");
+    }
+
+    /// <summary>The lines of a Passenger's log, read while it may still be writing it.</summary>
+    private static string[] LogLines(string log)
+    {
+        using StreamReader reader = new(new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+        return reader.ReadToEnd().Split('\n');
     }
 
     /// <summary>An agent's Passenger on a new state finds text in each scope, reverts a file through Local History and reads

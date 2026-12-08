@@ -219,7 +219,7 @@ public partial class MainWindow
         // Begun, the folder is the session's: kept as opening, a Close Solution after would leave the window holding it.
         opening = null;
         WorkspaceModel? withSolution = WorkspaceModel.ReadSolution(folder, named, out UnreadSolution? unread);
-        State.ProjectState? kept = keepsWorkspace ? Hold(folder) : null;
+        State.ProjectState? kept = keepsWorkspace || keepsCaches ? Hold(folder) : null;
         // The projects as MSBuild last evaluated them, from the folder's cache, before any is evaluated again.
         ProjectSession opened = ProjectSession.Open(Setup(), folder, named, withSolution, unread, kept);
         // The head start is this first folder's: one opened later, this one again too, is read and evaluated afresh.

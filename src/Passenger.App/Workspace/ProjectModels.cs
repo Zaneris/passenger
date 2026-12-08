@@ -42,6 +42,10 @@ public sealed class ProjectModels
     /// <summary>The cache's read under way, which the first round waits for, so it evaluates only what changed since.</summary>
     private Task reading = Task.CompletedTask;
 
+    /// <summary>Whether the evaluations known were begun ahead of the window and are not yet in the folder's cache, which
+    /// the first round keeps whether or not it evaluates anything.</summary>
+    private bool unkept;
+
     /// <summary>Ends the folder's round in the host as the folder is let go, so the next folder's work need not wait.</summary>
     private CancellationTokenSource ending = new();
 
@@ -141,14 +145,15 @@ public sealed class ProjectModels
     }
 
     /// <summary>Takes up a folder, with the store's cache of its evaluations when the window keeps one, or the evaluations
-    /// begun <paramref name="ahead"/> of the window, either landing as <see cref="Changed"/> once there; the first round
-    /// waits for them, so it evaluates only what changed since.</summary>
+    /// begun <paramref name="ahead"/> of the window (kept in that cache by the first round), either landing as
+    /// <see cref="Changed"/> once there; the first round waits for them, so it evaluates only what changed since.</summary>
     public void Open(string opened, StateDocument<ProjectModelCache>? cache, Task<ProjectModelCache>? ahead = null)
     {
         UiThread.Check();
         Close();
         folder = opened;
         kept = cache;
+        unkept = ahead is not null && cache is not null;
         if ((ahead ?? cache?.ValueAsync()) is { } evaluations)
         {
             idle = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -159,6 +164,11 @@ public sealed class ProjectModels
     private async Task TakeCacheAsync(int mine, Task<ProjectModelCache> evaluations)
     {
         ProjectModelCache value = await evaluations;
+        if (unkept && kept is { } cache)
+        {
+            // Begun ahead, they go into the cache, whose file of megabytes a change is merged over: read off the window's thread.
+            await cache.ValueAsync();
+        }
         if (mine != generation)
         {
             return;
@@ -201,6 +211,7 @@ public sealed class ProjectModels
         idle.TrySetResult();
         folder = null;
         kept = null;
+        unkept = false;
         sdk = null;
         configured = null;
         known.Clear();
@@ -467,6 +478,10 @@ public sealed class ProjectModels
             SdkIs(null);
             if (stale.Count == 0)
             {
+                if (unkept)
+                {
+                    Keep(projects);
+                }
                 return;
             }
             if (held is { } hold && stale.Any(p => PathNames.Same(p, hold.Project)))
@@ -588,6 +603,7 @@ public sealed class ProjectModels
         {
             return;
         }
+        unkept = false;
         Dictionary<string, EvaluatedProject> complete = new(StringComparer.Ordinal);
         foreach (string path in projects)
         {
@@ -601,6 +617,6 @@ public sealed class ProjectModels
     }
 
     /// <summary>Whether an evaluation stands: complete, and everything it read as it was then.</summary>
-    private static bool Holds(EvaluatedProject evaluated) =>
+    internal static bool Holds(EvaluatedProject evaluated) =>
         evaluated.Complete && evaluated.Inputs.All(Stamps.Holds) && evaluated.Folders.All(Stamps.Holds);
 }

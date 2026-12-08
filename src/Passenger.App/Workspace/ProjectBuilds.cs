@@ -44,6 +44,10 @@ public sealed class ProjectBuilds
     /// <summary>The cache's read under way, off the UI thread, which what the server asks first waits for.</summary>
     private Task<ProjectBuildCache>? reading;
 
+    /// <summary>Whether the builds known were begun ahead of the window and are not yet in the folder's cache, which they
+    /// are put in once they land (<see cref="KeepAheadAsync"/>).</summary>
+    private bool unkept;
+
     /// <summary>Ends the folder's round in the host as the folder is let go, so the next folder's builds need not wait.</summary>
     private CancellationTokenSource ending = new();
 
@@ -87,15 +91,32 @@ public sealed class ProjectBuilds
     public int Awaited { get; private set; }
 
     /// <summary>Takes up a folder, with the store's cache of its builds when the window keeps one, read off the UI thread
-    /// as the folder opens, or the builds begun <paramref name="ahead"/> of the window, which the server's first question
-    /// waits for.</summary>
+    /// as the folder opens, or the builds begun <paramref name="ahead"/> of the window (kept in that cache once they land),
+    /// which the server's first question waits for.</summary>
     public void Open(string opened, StateDocument<ProjectBuildCache>? cache, Task<ProjectBuildCache>? ahead = null)
     {
         UiThread.Check();
         Close();
         folder = opened;
         kept = cache;
+        unkept = ahead is not null && cache is not null;
         reading = ahead ?? cache?.ValueAsync();
+        if (unkept)
+        {
+            IdeErrors.Observe(KeepAheadAsync());
+        }
+    }
+
+    /// <summary>The builds begun ahead of the window put in the folder's cache once they land: the server they were made
+    /// for, started ahead too, may load them all without asking the window.</summary>
+    private async Task KeepAheadAsync()
+    {
+        int mine = generation;
+        await TakeCacheAsync();
+        if (mine == generation && unkept && known.Count > 0)
+        {
+            Keep();
+        }
     }
 
     /// <summary>The cache, once read, in what the builds know.</summary>
@@ -107,6 +128,11 @@ public sealed class ProjectBuilds
         }
         int mine = generation;
         ProjectBuildCache value = await pending;
+        if (unkept && kept is { } cache)
+        {
+            // Begun ahead, they go into the cache, whose file of megabytes a change is merged over: read off the window's thread.
+            await cache.ValueAsync();
+        }
         if (mine != generation || reading != pending)
         {
             return;
@@ -138,6 +164,7 @@ public sealed class ProjectBuilds
         generation++;
         folder = null;
         kept = null;
+        unkept = false;
         sdk = null;
         builtUnder = null;
         builtConfigured = null;
@@ -629,6 +656,7 @@ public sealed class ProjectBuilds
     /// <summary>Every build that stands, kept for the folder's next opening.</summary>
     private void Keep()
     {
+        unkept = false;
         if (kept is not null && sdk is not null)
         {
             kept.Set(new ProjectBuildCache { Sdk = sdk, Solution = builtUnder, Configured = builtConfigured, Projects = new(known, StringComparer.Ordinal) });
