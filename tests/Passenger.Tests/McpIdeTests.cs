@@ -25,8 +25,8 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>An agent's IDE tools as one flow, each step one test's check in an instance of its own: a label put
     /// while another holds Local History, an action waiting for its file's grammar and for its work, thousands of
     /// warnings answered errors first, settings and what .editorconfig sets over them, a named state's settings kept
-    /// its own, find, revert, problems and the build, a scope inside node_modules or bin, a picture of the window, and
-    /// a Razor component's errors.</summary>
+    /// its own, find, revert, problems and the build, a scope inside node_modules or bin, a picture of the window standing
+    /// still, and a Razor component's errors.</summary>
     [Fact]
     public async Task An_agents_IDE_tools_answer_settings_problems_finds_history_and_pictures_as_the_window_holds_them()
     {
@@ -457,15 +457,20 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
 
     /// <summary>An agent's picture of Passenger's own window at 2 pixels a unit shows the code and the active tab's name as
     /// at 1, where at any scale but 1 the editor's text and the tab's title and icons were left out: drawn after a clip of
-    /// their own, they were scaled twice over, off the picture.</summary>
+    /// their own, they were scaled twice over, off the picture. Nothing in the window, which nobody sees, moves by itself:
+    /// with nothing standing in for the system's motion, its working ring stands still.</summary>
     private async Task An_agents_picture_of_passengers_window_at_any_scale_shows_the_code_and_the_active_tabs_name()
     {
         string folder = TestFolders.Create("mcp-picture-");
         DeleteAtEnd(folder);
         File.WriteAllText(Path.Combine(folder, "Shown.cs"),
             string.Concat(Enumerable.Range(0, 40).Select(i => $"public static class Shown{i} {{ public static int Value => {i} * 1024 + {i}; }}\n")));
-        await using McpClient client = await Start(["--mcp", folder], languageServer: false);
+        await using McpClient client = await Start(["--mcp", folder], languageServer: false, environment: new() { [SystemMotion.Variable] = null });
         await Call(client, McpTools.Open, new() { ["path"] = "Shown.cs" });
+        JsonElement ring = await Call(client, McpTools.AppDetails, new() { ["app"] = "ide", ["control"] = "#StatusWorking", ["properties"] = "Turns" });
+        JsonElement turns = Assert.Single(ring.GetProperty("properties").EnumerateArray(), p => p.GetProperty("name").GetString() == "Turns");
+        Assert.True(string.Equals(turns.GetProperty("value").GetString(), "false", StringComparison.OrdinalIgnoreCase),
+            $"The working ring of an agent's Passenger nobody sees turns by itself: {ring}");
         foreach (string control in (string[])["CodeEditor", "Border.tab.active"])
         {
             int once = Edges(await PictureAsync(client, control, 1));

@@ -9,8 +9,9 @@ namespace Passenger.App;
 /// cursor and its insertion point's blink; Windows' animations and caret blink time (INFINITE for none); GNOME's
 /// enable-animations, cursor-blink and its cycle; elsewhere Passenger's own. Read as Passenger starts and again as a window
 /// comes in front (<see cref="LookAgain"/>), and put in force for every window where it changed: every caret's blink
-/// (<see cref="Carets"/>) and, with less motion asked, the still styles (<see cref="StillMotion"/>).
-/// <c>PASSENGER_SYSTEM_MOTION</c> stands in for the system (<see cref="MotionAsked.Parse"/>), as a test run's does.</summary>
+/// (<see cref="Carets"/>) and, with less motion asked, the still styles (<see cref="StillMotion"/>). A Passenger whose windows
+/// nobody sees move stands still (<see cref="MotionAsked.Unseen"/>). <c>PASSENGER_SYSTEM_MOTION</c> stands in for the system
+/// (<see cref="MotionAsked.Parse"/>) in every Passenger, as a test run's does.</summary>
 public static partial class SystemMotion
 {
     /// <summary>Names what the system asks in its place: <c>full</c> or <c>reduced</c> and <c>blink=none</c>,
@@ -68,13 +69,19 @@ public static partial class SystemMotion
     }
 
     /// <summary>Reads what the system asks and puts it in force where it changed: a stand-in's at once, macOS's and
-    /// Windows' on the window's thread, GNOME's off it.</summary>
+    /// Windows' on the window's thread, GNOME's off it; nothing of the system's own where nobody sees the windows move
+    /// (<see cref="PassengerApp.StandsStill"/>), which stand still.</summary>
     public static void LookAgain()
     {
         UiThread.Check();
         if ((standIn?.Invoke() ?? Named) is { } given)
         {
             PutInForce(given);
+            return;
+        }
+        if (PassengerApp.StandsStill)
+        {
+            PutInForce(MotionAsked.Unseen);
             return;
         }
         if (!OperatingSystem.IsLinux())

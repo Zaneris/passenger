@@ -27,6 +27,10 @@ public sealed record MotionAsked(bool ReducesMotion, CaretBlink Blink)
     /// <summary>What Passenger does where the system asks nothing.</summary>
     public static readonly MotionAsked Default = new(false, CaretBlink.Default);
 
+    /// <summary>What a Passenger whose windows nobody sees takes in the system's place: nothing moves by itself and carets
+    /// stay drawn, so its windows draw a frame only as something in them changes.</summary>
+    public static readonly MotionAsked Unseen = new(true, CaretBlink.Steady);
+
     /// <summary>GetCaretBlinkTime's answer for a caret that never blinks (INFINITE).</summary>
     public const uint WindowsNeverBlinks = uint.MaxValue;
 
