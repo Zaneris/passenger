@@ -74,6 +74,10 @@ Pick whichever way suits you; each ends with the checks below.
   just xlf check de --area Passenger.App/Debugging    # 0 errors; read every warning; --notes lists the notes too
   ```
 
+  `import` passes over a translation `check` errs on, naming it, and writes the rest. A record that is not as `export`
+  wrote it (its `resx` no `.resx` of Passenger's words under `src/`, or no `resx` or `id` at all) is named, and then
+  nothing of the file is written.
+
 A unit's `note` says where the words show (a title, a button, a sentence in the status bar, a clause said inside another
 message) and what each `{argument}` will be: read it first, every time, as it decides the grammar.
 
