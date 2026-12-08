@@ -30,12 +30,16 @@ public sealed class FileDiff
     private readonly string[] headLines;
     private readonly LineStarts headStarts;
 
-    private FileDiff(string head, string[] headLines, LineStarts headStarts, TextSnapshot text, IReadOnlyList<DiffHunk> hunks)
+    /// <summary>The lines of <see cref="Text"/>, those alike in the last commit's text the very strings of its lines.</summary>
+    private readonly string[] textLines;
+
+    private FileDiff(string head, string[] headLines, LineStarts headStarts, TextSnapshot text, string[] textLines, IReadOnlyList<DiffHunk> hunks)
     {
         Head = head;
         this.headLines = headLines;
         this.headStarts = headStarts;
         Text = text;
+        this.textLines = textLines;
         Hunks = hunks;
         Marks = [.. hunks.Select(h => h.OldCount == 0 ? new ChangeMark(h.NewStart, h.NewCount, ChangeMarkKind.Added)
             : h.NewCount == 0 ? new ChangeMark(h.NewStart, 0, ChangeMarkKind.Deleted)
@@ -58,19 +62,72 @@ public sealed class FileDiff
     /// keeps, and <see cref="SeparatorChanges"/> says none.</summary>
     public bool BreaksStoredAlike { get; private init; }
 
-    public static FileDiff Compare(string head, TextSnapshot text) => Compare(head, LineDiff.Lines(head), new LineStarts(head), text, breaksAlike: false);
+    public static FileDiff Compare(string head, TextSnapshot text) =>
+        Compare(head, LineDiff.Lines(head), new LineStarts(head), text, LineDiff.Lines(text.ToString()), breaksAlike: false);
 
     /// <summary>Another text of the file compared with the same last commit, whose lines are split already, its separators
-    /// stored as this one's are.</summary>
-    public FileDiff Compare(TextSnapshot text) => Compare(Head, headLines, headStarts, text, BreaksStoredAlike);
+    /// stored as this one's are: only the lines between what the two texts begin and end alike with are read from it, so a
+    /// key costs a reference a line and the lines it changed, never a copy of the file.</summary>
+    public FileDiff Compare(TextSnapshot text) => Compare(Head, headLines, headStarts, text, LinesOf(text), BreaksStoredAlike);
 
-    private static FileDiff Compare(string head, string[] headLines, LineStarts headStarts, TextSnapshot text, bool breaksAlike) =>
-        new(head, headLines, headStarts, text, LineDiff.Hunks(headLines, LineDiff.Lines(text.ToString()))) { BreaksStoredAlike = breaksAlike };
+    private static FileDiff Compare(string head, string[] headLines, LineStarts headStarts, TextSnapshot text, string[] lines, bool breaksAlike)
+    {
+        IReadOnlyList<DiffHunk> hunks = LineDiff.Hunks(headLines, lines);
+        Share(headLines, lines, hunks);
+        return new(head, headLines, headStarts, text, lines, hunks) { BreaksStoredAlike = breaksAlike };
+    }
+
+    /// <summary>The lines of another text of the file, as <see cref="LineDiff.Lines"/> splits them: those wholly inside
+    /// what it begins and ends with as this text does taken from this one's, the rest read from it.</summary>
+    private string[] LinesOf(TextSnapshot text)
+    {
+        int count = text.Length == 0 ? 0 : text.LineCount - (text[text.Length - 1] == '\n' ? 1 : 0);
+        string[] before = textLines;
+        (int start, int end) = Text.AlikeWith(text);
+        int most = Math.Min(before.Length, count);
+        // A line ends inside the start alike where its line feed is there, and begins inside the end alike after one that is.
+        int front = Math.Min(most, text.GetLineFromOffset(start));
+        int back = Math.Clamp(count - 1 - text.GetLineFromOffset(text.Length - end), 0, most - front);
+        string[] lines = new string[count];
+        Array.Copy(before, lines, front);
+        for (int line = front; line < count - back; line++)
+        {
+            lines[line] = text.GetLineText(line);
+        }
+        Array.Copy(before, before.Length - back, lines, count - back, back);
+        return lines;
+    }
+
+    /// <summary>Each line outside the hunks made the last commit's own string for it, so the text's lines keep only those
+    /// it changed and the next comparison finds the rest alike by reference.</summary>
+    private static void Share(string[] headLines, string[] lines, IReadOnlyList<DiffHunk> hunks)
+    {
+        int head = 0;
+        int line = 0;
+        foreach (DiffHunk hunk in hunks)
+        {
+            ShareUntil(hunk.NewStart);
+            head = hunk.OldStart + hunk.OldCount;
+            line = hunk.NewStart + hunk.NewCount;
+        }
+        ShareUntil(lines.Length);
+
+        void ShareUntil(int end)
+        {
+            for (; line < end && head < headLines.Length; line++, head++)
+            {
+                if (string.Equals(lines[line], headLines[head], StringComparison.Ordinal))
+                {
+                    lines[line] = headLines[head];
+                }
+            }
+        }
+    }
 
     /// <summary>This comparison with git's answer for whether it stores the file's lines alike whichever of LF and CRLF ends
     /// them (<see cref="BreaksStoredAlike"/>).</summary>
     public FileDiff StoringBreaksAlike(bool alike) =>
-        alike == BreaksStoredAlike ? this : new(Head, headLines, headStarts, Text, Hunks) { BreaksStoredAlike = alike };
+        alike == BreaksStoredAlike ? this : new(Head, headLines, headStarts, Text, textLines, Hunks) { BreaksStoredAlike = alike };
 
     /// <summary>How the lines alike on both sides changed their separators, in words, which the hunks never show (a file
     /// turned from LF to CRLF); null where none did, or none git keeps.</summary>

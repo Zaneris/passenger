@@ -1118,6 +1118,10 @@ public sealed partial class VcsTests : IDisposable
         Ui.Landed(() => Marks(window).Count == 1669, "a bar for the second line typed in");
         Assert.Equal([new ChangeMark(0, 1, ChangeMarkKind.Modified), new ChangeMark(5, 1, ChangeMarkKind.Modified), new ChangeMark(8, 1, ChangeMarkKind.Modified)], Marks(window).Take(3));
         Assert.True(vcs.LargestComparison < 16_000_000, $"Comparing the file with the last commit took {vcs.LargestComparison / 1e6:F0} MB");
+        // A key's comparison takes the earlier one's lines: a reference a line, its search's room and 1,669 bars, never the text copied and split.
+        Assert.True(vcs.LastComparison < 64 * lines.Length,
+            $"Comparing the file with the last commit after a key took {vcs.LastComparison / 1024} KB, {vcs.LastComparison / lines.Length} bytes a line: each key copied the file and split it again");
+        TestContext.Current.TestOutputHelper?.WriteLine($"The comparison after a key took {vcs.LastComparison / 1024} KB, {vcs.LastComparison / lines.Length} bytes a line; the largest {vcs.LargestComparison / 1024} KB");
 
         // A click on a bar opens what the lines were from the comparison its bars came from: nothing is compared again.
         int comparisons = vcs.Comparisons;
