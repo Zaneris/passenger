@@ -238,6 +238,7 @@ public sealed class IdeErrorsTests : IDisposable
         Flow.StepApart<IdeErrorsTests>("a window closed as its lone projects language server begins leaves none running", t => t.A_window_closed_as_its_lone_projects_language_server_begins_leaves_none_running());
         Flow.StepApart<IdeErrorsTests>("a language server that stops answering is reported not responding and started again", t => t.A_language_server_that_stops_answering_is_reported_not_responding_and_started_again());
         Flow.StepApart<IdeErrorsTests>("a language server at work past its check is waited for saying so and never started again", t => t.A_language_server_at_work_past_its_check_is_waited_for_saying_so_and_never_started_again());
+        Flow.StepApart<IdeErrorsTests>("a language server grown past what a helper may hold is ended and started again saying so once", t => t.A_language_server_grown_past_what_a_helper_may_hold_is_ended_and_started_again_saying_so_once());
         Flow.StepApart<IdeErrorsTests>("a request cancelled as its language server ends leaves no error once collected", t => t.A_request_cancelled_as_its_language_server_ends_leaves_no_error_once_collected());
         Flow.StepApart<IdeErrorsTests>("a language server that ends just as it starts is started again", t => t.A_language_server_that_ends_just_as_it_starts_is_started_again());
         Flow.StepApart<IdeErrorsTests>("a language server that ends during every start is left stopped saying so and its words start it again", t => t.A_language_server_that_ends_during_every_start_is_left_stopped_saying_so_and_its_words_start_it_again());
@@ -784,6 +785,31 @@ public sealed class IdeErrorsTests : IDisposable
         Assert.True(next.ResponseLimit == Passenger.Core.Waits.Of(TimeSpan.FromSeconds(10)) * 2,
             $"The server started in place of one that stopped answering waits {next.ResponseLimit} for its check, where twice the first's wait gives a stuck spell that would only begin again more room");
         Assert.DoesNotContain(Ui.IdeLog().Split('\n'), l => l.Contains($"process {next.ProcessId}) is not responding", StringComparison.Ordinal));
+        window.Close();
+    }
+
+    /// <summary>A language server holding more of the machine's memory than a helper may (here past a bound of 1 MB, for this
+    /// server alone) is ended and started again in its place, as one grown without end would be before it took the machine
+    /// down: the status bar says how much it held, once, the log names it, and C# works on the server in its place, which
+    /// keeps the machine's bound.</summary>
+    private void A_language_server_grown_past_what_a_helper_may_hold_is_ended_and_started_again_saying_so_once()
+    {
+        MainWindow window = OpenProgram();
+        List<string> said = [];
+        using IDisposable following = Ui.FollowStatus(window, said);
+        Passenger.Lsp.LanguageServer server = window.CSharpService!.Session!.Server;
+        int first = server.ProcessId;
+        server.MemoryBound = 1024 * 1024;
+        Ui.WaitFor(() => window.CSharpService.Session is { IsLoaded: true } session && session.Server.ProcessId != first,
+            () => $"the language server past its bound to be started again within {HelperMemory.Every} and more ({window.CSharpService.State}; the status bar said {string.Join(" | ", said)})");
+        Assert.Equal(HelperMemory.Bound, window.CSharpService.Session!.Server.MemoryBound);
+        string[] grown = [.. said.Where(s => s.StartsWith("The C# language server grew to ", StringComparison.Ordinal))];
+        Assert.True(grown is [{ } once] && once.EndsWith(" of memory; starting it again", StringComparison.Ordinal),
+            $"The status bar said of the server past its bound: {string.Join(" | ", grown)}; it said in all: {string.Join(" | ", said)}");
+        Assert.Contains(Ui.IdeLog().Split('\n'), l => l.Contains($"The C# language server (process {first}) held ", StringComparison.Ordinal)
+            && l.Contains(", past the 1 MB a helper may hold, so it was ended", StringComparison.Ordinal));
+        Ui.WaitFor(() => !Running(first), "the server past its bound to be ended, not left behind");
+        TypeAnErrorAndSeeItReported(window);
         window.Close();
     }
 

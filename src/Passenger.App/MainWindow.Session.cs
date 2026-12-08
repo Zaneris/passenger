@@ -737,6 +737,21 @@ public partial class MainWindow
         SaySdk(missing);
     }
 
+    /// <summary>Says once, with the log, that the project host serving the open folder grew past what a helper may hold
+    /// and was ended (<see cref="ProjectHosts.HeldTooMuch"/>): the next read of the projects starts another.</summary>
+    private void AddProjectHostEnds()
+    {
+        EventHandler<HostHeldTooMuch> ended = (_, held) => UiThread.Post(() =>
+        {
+            if (session.Folder is { } folder && held.Folders.Any(f => PathNames.Same(f, folder)))
+            {
+                Say(ProjectHostWords.GrewTooLarge(Sizes.Words(held.Held)), LogPlace);
+            }
+        });
+        ProjectHosts.HeldTooMuch += ended;
+        Closed += (_, _) => ProjectHosts.HeldTooMuch -= ended;
+    }
+
     /// <summary>The want of a .NET SDK in the banner's words, or dotnet's before the machine's .NET is read.</summary>
     private Words SdkWords(MissingSdk missing) => WithoutSdk() ?? Refusals.NoSdk(missing, Folder);
 

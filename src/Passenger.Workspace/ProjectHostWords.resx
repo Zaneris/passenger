@@ -92,6 +92,14 @@
     <value>the project host was ended: {why}</value>
     <comment>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; Passenger ended it; {why} why.</comment>
   </data>
+  <data name="HeldTooMuch" xml:space="preserve">
+    <value>it grew to {size} of memory</value>
+    <comment>Why Passenger ended the project host (its MSBuild process, which reads the projects), after "the project host was ended:": it held more of the computer's memory than Passenger lets one of its helpers hold; {size} is how much (32 GB).</comment>
+  </data>
+  <data name="GrewTooLarge" xml:space="preserve">
+    <value>The project host grew to {size} of memory; starting it again</value>
+    <comment>The status bar where Passenger ended the project host (its MSBuild process, which reads the projects) for holding more of the computer's memory than Passenger lets one of its helpers hold, and starts another as the projects are next read; {size} is how much (32 GB).</comment>
+  </data>
   <data name="EndedHow" xml:space="preserve">
     <value>the project host ended ({how})</value>
     <comment>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; it ended by itself; {how} how ("exit code 139 (SIGSEGV)").</comment>

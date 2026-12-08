@@ -1845,6 +1845,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                 UiThread.Post(() => OnExited(started));
             };
             EventHandler<string> onHung = (_, why) => UiThread.Post(() => OnNotResponding(started, why));
+            EventHandler<long> onHeld = (_, held) => UiThread.Post(() => OnHeldTooMuch(started, held));
             EventHandler<BusySpell> onBusy = (_, spell) => UiThread.Post(() => OnBusy(started, spell));
             EventHandler<LongWait> onWaited = (_, wait) =>
             {
@@ -1859,6 +1860,7 @@ public sealed partial class CSharpService : IAsyncDisposable
             started.Server.ProjectAsked += onAsked;
             started.Server.Exited += onExited;
             started.Server.NotResponding += onHung;
+            started.Server.HeldTooMuch += onHeld;
             started.Server.Busy += onBusy;
             started.Server.Waited += onWaited;
             started.Server.HtmlServer = HtmlServer;
@@ -1879,6 +1881,7 @@ public sealed partial class CSharpService : IAsyncDisposable
                 started.Server.ProjectAsked -= onAsked;
                 started.Server.Exited -= onExited;
                 started.Server.NotResponding -= onHung;
+                started.Server.HeldTooMuch -= onHeld;
                 started.Server.Busy -= onBusy;
                 started.Server.Waited -= onWaited;
             });
@@ -2547,6 +2550,21 @@ public sealed partial class CSharpService : IAsyncDisposable
         hung.Server.Kill();
         hangs++;
         Replace(hung, workspace, AssistWords.ServerNotResponding);
+    }
+
+    /// <summary>The server held more of the machine's memory than a helper may (<see cref="LanguageServer.MemoryBound"/>): it is
+    /// ended at once and replaced as one that ended is, the status bar and the log saying so, so a server that keeps
+    /// growing never takes the machine down.</summary>
+    private void OnHeldTooMuch(RoslynSession large, long held)
+    {
+        if (disposed || session != large || workspace is null)
+        {
+            return;
+        }
+        IdeErrors.Write(string.Create(CultureInfo.InvariantCulture,
+            $"The C# language server (process {large.Server.ProcessId}) held {Sizes.Said(held)}, past the {Sizes.Said(large.Server.MemoryBound)} a helper may hold, so it was ended"));
+        large.Server.Kill();
+        Replace(large, workspace, AssistWords.ServerHeldTooMuch(Sizes.Words(held)));
     }
 
     /// <summary>The session's server left its check unanswered while it worked, or answered it at last: said in the log,

@@ -77,6 +77,10 @@ public sealed class LanguageServer : IAsyncDisposable
     private readonly Dictionary<string, (int Left, TaskCompletionSource Spent)> refusing = [];
     private readonly List<Hold> holding = [];
     private readonly Timer watch;
+
+    /// <summary>The watch on what the server's process holds of the machine's memory (<see cref="HeldTooMuch"/>); null for
+    /// a server another program runs.</summary>
+    private readonly IDisposable? memory;
     private long requests;
     private long changes;
 
@@ -154,6 +158,14 @@ public sealed class LanguageServer : IAsyncDisposable
             }
         };
         watch = new Timer(_ => Watch(), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+        memory = process is null ? null : HelperMemory.Watch(process, () => MemoryBound, held =>
+        {
+            if (!disposing)
+            {
+                Note($"Held {Sizes.Said(held)}, past the {Sizes.Said(MemoryBound)} a helper may hold");
+                HeldTooMuch?.Invoke(this, held);
+            }
+        });
     }
 
     /// <summary>The connection to the server ended without being asked to (it crashed or was killed), with why;
@@ -168,6 +180,14 @@ public sealed class LanguageServer : IAsyncDisposable
     /// it is deadlocked, suspended or thrashing. Raised once, with what waited, on any thread; the server is left running
     /// for the caller to <see cref="Kill"/>.</summary>
     public event EventHandler<string>? NotResponding;
+
+    /// <summary>The server's process held more of the machine's memory than a helper may (<see cref="MemoryBound"/>): raised
+    /// once, with the bytes it held, on any thread; the server is left running for the caller to <see cref="Kill"/>.</summary>
+    public event EventHandler<long>? HeldTooMuch;
+
+    /// <summary>The most the server's process may hold before <see cref="HeldTooMuch"/>: <see cref="HelperMemory.Bound"/>,
+    /// or a test's own for this server alone.</summary>
+    public long MemoryBound { get; set; } = HelperMemory.Bound;
 
     /// <summary>The server's check went unanswered for <see cref="ResponseLimit"/> while it showed it was working
     /// (<see cref="Working"/>), so it is waited for rather than called not responding: raised as such a spell begins, and
@@ -767,6 +787,7 @@ public sealed class LanguageServer : IAsyncDisposable
         disposing = true;
         Live.TryRemove(this, out _);
         watch.Dispose();
+        memory?.Dispose();
         rpc.Dispose();
         socket?.Dispose();
         if (process is not null)
@@ -1069,6 +1090,7 @@ public sealed class LanguageServer : IAsyncDisposable
         Live.TryRemove(this, out _);
         // Its callback holds the server, and through it what the client gave it, for as long as the timer runs.
         watch.Dispose();
+        memory?.Dispose();
         socket?.Dispose();
         // Its tree and its process group, so a BuildHost it was loading with goes too.
         if (process is not null)
@@ -1363,6 +1385,7 @@ public sealed class LanguageServer : IAsyncDisposable
             ChildProcesses.Ending(process);
         }
         watch.Dispose();
+        memory?.Dispose();
         try
         {
             if (!HasExited)

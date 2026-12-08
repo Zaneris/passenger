@@ -102,6 +102,16 @@
         <target state="translated" state-qualifier="leveraged-mt">proje ana bilgisayarı sonlandırıldı: {why}</target>
         <note>Why the project host (Passenger's MSBuild process, which reads the projects) could not answer, as a clause after what failed; Passenger ended it; {why} why.</note>
       </trans-unit>
+      <trans-unit id="HeldTooMuch">
+        <source>it grew to {size} of memory</source>
+        <target state="translated" state-qualifier="leveraged-mt">belleği {size} boyutuna ulaştı</target>
+        <note>Why Passenger ended the project host (its MSBuild process, which reads the projects), after "the project host was ended:": it held more of the computer's memory than Passenger lets one of its helpers hold; {size} is how much (32 GB).</note>
+      </trans-unit>
+      <trans-unit id="GrewTooLarge">
+        <source>The project host grew to {size} of memory; starting it again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Proje ana bilgisayarının belleği {size} boyutuna ulaştı; yeniden başlatılıyor</target>
+        <note>The status bar where Passenger ended the project host (its MSBuild process, which reads the projects) for holding more of the computer's memory than Passenger lets one of its helpers hold, and starts another as the projects are next read; {size} is how much (32 GB).</note>
+      </trans-unit>
       <trans-unit id="EndedHow">
         <source>the project host ended ({how})</source>
         <target state="translated" state-qualifier="leveraged-mt">proje ana bilgisayarı sona erdi ({how})</target>
