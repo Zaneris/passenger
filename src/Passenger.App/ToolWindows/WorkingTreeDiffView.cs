@@ -7,10 +7,11 @@ using Passenger.Vcs;
 namespace Passenger.App.ToolWindows;
 
 /// <summary>A tab of the Git window, Show Diff with Working Tree's: the files that differ between a branch and the working
-/// tree, or those a stash holds, read again while shown as the working tree changes, the first chosen; a file's diff (the
-/// branch's or stash's text beside the file's) opens wherever Settings opens diffs, the list staying, and a branch's file's
-/// menu's Get from takes the branch's version whole. Where nothing differs it says so.</summary>
-public sealed class WorkingTreeDiffView : Panel, IOwnKeys
+/// tree, or those a stash holds, said in its bar beside their Group By, read again while shown as the working tree changes,
+/// the first shown chosen; a file's diff (the branch's or stash's text beside the file's) opens wherever Settings opens
+/// diffs, the list staying, and a branch's file's menu's Get from takes the branch's version whole. Where nothing differs it
+/// says so.</summary>
+public sealed class WorkingTreeDiffView : DockPanel, IOwnKeys
 {
     private readonly VcsController vcs;
     private readonly ChangedFileList files;
@@ -19,6 +20,9 @@ public sealed class WorkingTreeDiffView : Panel, IOwnKeys
     private bool stale = true;
     private bool read;
     private int loads;
+
+    /// <summary>The least room what the tab lists is said in before Group By goes under it.</summary>
+    private const double SaidLeast = 120;
 
     public WorkingTreeDiffView(VcsController git, WorkingTreeComparison compared)
     {
@@ -30,8 +34,10 @@ public sealed class WorkingTreeDiffView : Panel, IOwnKeys
         files.DiffRequested += (_, change) => DiffRequested?.Invoke(this, change);
         files.OpenRequested += (_, path) => OpenRequested?.Invoke(this, path);
         files.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
-        Children.Add(files.View);
-        Children.Add(placeholder);
+        TextBlock said = MutedText.Caption(compared.Explanation);
+        ToolFlow.SetFills(said, new ToolLayout.Fills(SaidLeast));
+        Children.Add(ToolBars.Top(ToolBars.Flow(said, files.GroupBy.Button)));
+        Children.Add(new Panel { Children = { files.List, placeholder } });
         onChanged = (_, _) =>
         {
             // Read again now when shown, else when it next is: a tab not shown is out of the visual tree.
@@ -62,6 +68,9 @@ public sealed class WorkingTreeDiffView : Panel, IOwnKeys
 
     /// <summary>A file's row as the list holds it, for a test to click.</summary>
     public object RowOf(FileChange change) => files.RowOf(change);
+
+    /// <summary>The list's Group By, in the tab's bar.</summary>
+    public GroupByButton GroupBy => files.GroupBy;
 
     /// <summary>What it says while nothing differs.</summary>
     public string? Placeholder => placeholder.IsVisible ? placeholder.Text : null;
@@ -97,7 +106,7 @@ public sealed class WorkingTreeDiffView : Panel, IOwnKeys
         {
             string? chosen = files.Chosen?.Path;
             files.Show(changed);
-            files.Choose(changed.FirstOrDefault(f => chosen is not null && PathNames.Same(f.Path, chosen)) ?? changed.FirstOrDefault());
+            files.Choose(changed.FirstOrDefault(f => chosen is not null && PathNames.Same(f.Path, chosen)) ?? files.First);
         }
         // Opened from a menu whose list went with the tab it was in, the keys come to the first file, as nowhere else has them.
         if (first && files.Files.Count > 0 && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is null or TopLevel)

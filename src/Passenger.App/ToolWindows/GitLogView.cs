@@ -147,13 +147,14 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         // The Branch filter, shown while the log is filtered to a branch, its x showing every branch again.
         branchFilter = new FilterChip(ToolWindowWords.ClearBranchFilter) { Margin = new Thickness(0, 0, Gaps.Normal, 0) };
         branchFilter.Cleared += (_, _) => FilterBranch(null, all: true);
-        Border top = ToolBars.Top(ToolBars.Flow(filter, branchFilter, refresh));
+        // Group By stands at the bar's end, over the files it groups.
+        Border top = ToolBars.Top(ToolBars.Flow(filter, branchFilter, refresh, ToolFlow.Spring(), files.GroupBy.Button));
         ListFilter.Over(filter, list);
 
         chosen = new() { RowDefinitions = new RowDefinitions("*,1,*") };
         HairlineDivider between = new(GridResizeDirection.Rows) { [Grid.RowProperty] = 1 };
         Grid.SetRow(details, 2);
-        chosen.Children.Add(files.View);
+        chosen.Children.Add(files.List);
         chosen.Children.Add(between);
         chosen.Children.Add(details);
         PaneSplit split = new(new Panel { Children = { list, placeholder } }, new Panel { Children = { chosen, noCommit } }, "3*,1,2*");

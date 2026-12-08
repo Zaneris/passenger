@@ -217,7 +217,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
     private readonly Button commit;
     private readonly Button commitAndPush;
     private readonly Button rollback;
-    private readonly Button groupBy;
+    private readonly GroupByButton groupBy;
 
     /// <summary>Whether the list was last filled grouped by directory.</summary>
     private bool grouped;
@@ -255,7 +255,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
     {
         vcs = git;
         rollback = ToolButtons.Of(IconKeys.Rollback, ToolWindowWords.Rollback, RollbackChosenOrSelected);
-        groupBy = ToolButtons.Of(IconKeys.GroupBy, ToolWindowWords.GroupBy, ShowGroupBy);
+        groupBy = new GroupByButton(() => vcs.GroupsByDirectory, action => ActionRequested?.Invoke(this, action));
         list = new TreeList
         {
             Classes = { StyleClasses.Tree },
@@ -435,7 +435,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
                         DiffRequested?.Invoke(this, row.Change.Path);
                     }
                 }),
-                groupBy,
+                groupBy.Button,
             },
         };
         pages.Add(false, ToolWindowWords.ChangesTab, name: "commitChangesTab");
@@ -615,16 +615,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
     }
 
     /// <summary>The Group By menu while it is open, for a test to choose in.</summary>
-    public ContextMenu? GroupByMenu { get; private set; }
-
-    /// <summary>Group By's menu: Directory, ticked while the files are listed under their folders.</summary>
-    private void ShowGroupBy()
-    {
-        GroupByMenu?.Close();
-        ContextMenu menu = ChangedFileList.OpenGroupBy(groupBy, vcs.GroupsByDirectory, action => ActionRequested?.Invoke(this, action));
-        GroupByMenu = menu;
-        menu.Closed += (_, _) => GroupByMenu = GroupByMenu == menu ? null : GroupByMenu;
-    }
+    public ContextMenu? GroupByMenu => groupBy.OpenMenu;
 
     /// <summary>Reads git's config for how commits are signed and says it: Sign with the key, checked as the config has it
     /// unless the person turned it over for this commit; off with no key to sign with. Sign-off as the folder keeps it.</summary>

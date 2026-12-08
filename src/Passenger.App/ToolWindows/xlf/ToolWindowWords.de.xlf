@@ -1418,12 +1418,12 @@
       <trans-unit id="GroupBy">
         <source>Group By</source>
         <target state="translated" state-qualifier="leveraged-mt">Gruppieren nach</target>
-        <note>The tip of a tool window's button opening its menu of how its list is grouped (the Commit window's, the Tests window's).</note>
+        <note>The tip of a tool window's button opening its menu of how its list is grouped (the Commit window's, the Git window's, the Tests window's).</note>
       </trans-unit>
       <trans-unit id="ByDirectory">
         <source>Directory</source>
         <target state="translated" state-qualifier="leveraged-mt">Verzeichnis</target>
-        <note>An item of the Commit window's Group By menu: the files listed under their folders.</note>
+        <note>An item of the Group By menu over a list of changed files (the Commit window's, the Git window's): the files listed under their folders.</note>
       </trans-unit>
       <trans-unit id="CommitMerge">
         <source>Merge…</source>

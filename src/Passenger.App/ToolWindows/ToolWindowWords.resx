@@ -1142,11 +1142,11 @@
   </data>
   <data name="GroupBy" xml:space="preserve">
     <value>Group By</value>
-    <comment>The tip of a tool window's button opening its menu of how its list is grouped (the Commit window's, the Tests window's).</comment>
+    <comment>The tip of a tool window's button opening its menu of how its list is grouped (the Commit window's, the Git window's, the Tests window's).</comment>
   </data>
   <data name="ByDirectory" xml:space="preserve">
     <value>Directory</value>
-    <comment>An item of the Commit window's Group By menu: the files listed under their folders.</comment>
+    <comment>An item of the Group By menu over a list of changed files (the Commit window's, the Git window's): the files listed under their folders.</comment>
   </data>
   <data name="CommitMerge" xml:space="preserve">
     <value>Merge…</value>

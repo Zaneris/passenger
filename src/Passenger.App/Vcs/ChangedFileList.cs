@@ -1,9 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Layout;
 using Passenger.App.ToolWindows;
-using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Vcs;
 
@@ -11,9 +9,9 @@ namespace Passenger.App.Vcs;
 
 /// <summary>A list of the files a revision changed as the Git window shows one (a commit's, a branch's beside the working
 /// tree): a <see cref="ChangedFileRow"/> each, its folder from the repository's top, or under its folders while Group by
-/// Directory is on (the folder's one setting, the Commit window's too, chosen from the Group By button over the list); Enter,
-/// a double click or Show Diff's keys ask for the chosen file's diff, F4 for the file as it is now (none for a file
-/// deleted), and its menu offers those, what its owner adds after Show Diff, and Copy Path.</summary>
+/// Directory is on (the folder's one setting, the Commit window's too, chosen from <see cref="GroupBy"/>, which its owner
+/// puts in the bar over the list); Enter, a double click or Show Diff's keys ask for the chosen file's diff, F4 for the file
+/// as it is now (none for a file deleted), and its menu offers those, what its owner adds after Show Diff, and Copy Path.</summary>
 public sealed class ChangedFileList
 {
     private readonly Func<VcsController> vcs;
@@ -21,7 +19,6 @@ public sealed class ChangedFileList
 
     /// <summary>The folders the person closed, by their paths, kept closed as the list is filled again.</summary>
     private readonly HashSet<string> closed = new(StringComparer.Ordinal);
-    private readonly Button groupBy;
     private IReadOnlyList<FileChange> files = [];
 
     /// <summary>Whether the list was last filled grouped by directory.</summary>
@@ -71,33 +68,22 @@ public sealed class ChangedFileList
             new Separator(),
             ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ClipboardText.CopyAsync(List, change.Path))),
         ]);
-        groupBy = ToolButtons.Of(IconKeys.GroupBy, ToolWindowWords.GroupBy, () => GroupByMenu = OpenGroupBy(groupBy!, vcs().GroupsByDirectory, action => ActionRequested?.Invoke(this, action)));
-        View = new DockPanel
-        {
-            Children =
-            {
-                ToolBars.Top(new ToolFlow { Margin = new Thickness(Gaps.Normal, Gaps.Hair), Children = { groupBy } }),
-                List,
-            },
-        };
-        View.AttachedToVisualTree += (_, _) => Follow();
-        View.DetachedFromVisualTree += (_, _) => Unfollow();
+        GroupBy = new GroupByButton(() => vcs().GroupsByDirectory, action => ActionRequested?.Invoke(this, action));
+        List.AttachedToVisualTree += (_, _) => Follow();
+        List.DetachedFromVisualTree += (_, _) => Unfollow();
     }
 
-    /// <summary>The list under its bar, for its owner to lay out.</summary>
-    public DockPanel View { get; }
-
-    /// <summary>The list of rows: the folders and files shown.</summary>
+    /// <summary>The list, its rows the folders and files shown, for its owner to lay out.</summary>
     public TreeList List { get; }
+
+    /// <summary>Group By, whose button its owner puts in the bar over the list.</summary>
+    public GroupByButton GroupBy { get; }
 
     /// <summary>The files listed, in the order the owner gave them.</summary>
     public IReadOnlyList<FileChange> Files => files;
 
     /// <summary>The file chosen, if any.</summary>
     public FileChange? Chosen => (List.SelectedItem as FileRow)?.Change;
-
-    /// <summary>The Group By menu while it is open, for a test to choose in.</summary>
-    public ContextMenu? GroupByMenu { get; private set; }
 
     /// <summary>The chosen file's diff asked for.</summary>
     public event EventHandler<FileChange>? DiffRequested;
@@ -119,6 +105,9 @@ public sealed class ChangedFileList
     /// <summary>Chooses a file's row, or none.</summary>
     public void Choose(FileChange? change) => List.SelectedItem = change is null ? null : rows.OfType<FileRow>().FirstOrDefault(r => r.Change == change);
 
+    /// <summary>The first file as the list shows them, under its folders where they are; null where it shows none.</summary>
+    public FileChange? First => rows.OfType<FileRow>().FirstOrDefault()?.Change;
+
     /// <summary>A file's row as the list holds it, for a test to click.</summary>
     public object RowOf(FileChange change) => rows.OfType<FileRow>().First(r => r.Change == change);
 
@@ -126,23 +115,10 @@ public sealed class ChangedFileList
     /// (<see cref="AppActions.KeysIn"/>).</summary>
     public bool TakesKey(KeyEventArgs e) => List.IsKeyboardFocusWithin && Chosen is not null && AppActions.Presses(AppActions.ShowDiff, e);
 
-    /// <summary>Group By's menu under its button: Directory, ticked while files are listed under their folders, which asks
-    /// for the Group by Directory action.</summary>
-    internal static ContextMenu OpenGroupBy(Control button, bool grouped, Action<string> request)
-    {
-        ContextMenu menu = new()
-        {
-            ItemsSource = (Control[])[ListMenus.Toggle(ToolWindowWords.ByDirectory, grouped, _ => request(AppActions.GroupByDirectory), action: AppActions.GroupByDirectory)],
-            Placement = PlacementMode.BottomEdgeAlignedLeft,
-        };
-        menu.Open(button);
-        return menu;
-    }
-
     /// <summary>Follows the folder's Group by Directory while shown, listing the files again as it turns.</summary>
     private void Follow()
     {
-        if (TopLevel.GetTopLevel(View) is null || following == vcs())
+        if (TopLevel.GetTopLevel(List) is null || following == vcs())
         {
             return;
         }
