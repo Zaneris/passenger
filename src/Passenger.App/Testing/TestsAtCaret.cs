@@ -87,12 +87,10 @@ public static class TestsAtCaret
         return new FilePlaces(types, methods);
     }
 
-    /// <summary>A declaration's place: its name's editor line, and its lines as the compiler counts them.</summary>
-    private static DeclaredPlace Place(ParsedText syntax, string type, string? method, SyntaxToken name, SyntaxNode declaration)
-    {
-        FileLinePositionSpan lines = declaration.SyntaxTree.GetLineSpan(declaration.Span);
-        return new DeclaredPlace(type, method, syntax.Text.GetLineFromOffset(name.SpanStart), lines.StartLinePosition.Line, lines.EndLinePosition.Line);
-    }
+    /// <summary>A declaration's place: its name's line and its first and last, the editor's.</summary>
+    private static DeclaredPlace Place(ParsedText syntax, string type, string? method, SyntaxToken name, SyntaxNode declaration) =>
+        new(type, method, syntax.Text.GetLineFromOffset(name.SpanStart), syntax.Text.GetLineFromOffset(declaration.SpanStart),
+            syntax.Text.GetLineFromOffset(declaration.Span.End));
 
     private static readonly IReadOnlySet<string> NoneOwn = new HashSet<string>(StringComparer.Ordinal);
 

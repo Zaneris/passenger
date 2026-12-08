@@ -43,8 +43,12 @@ public partial class MainWindow
         });
         Bottom.Tests.ActionRequested += (_, action) => Request(action);
         Bottom.Tests.ActionItem = id => RowMenuItem(id, TestsContext);
-        Bottom.Tests.GoToRequested += (_, node) => IdeErrors.Observe(GoToReportedAsync(node.Path, node.Line));
+        Bottom.Tests.GoToRequested += (_, node) => IdeErrors.Observe(GoToWrittenAsync(node.Written));
     }
+
+    /// <summary>Goes to where a test is written (<see cref="Testing.TestNode.Written"/>), its line read as it was counted.</summary>
+    private Task GoToWrittenAsync(Testing.TestLine? written) =>
+        written is { } at ? GoToReportedAsync(at.Path, at.Line, at.Compiled) : Task.CompletedTask;
 
     /// <summary>Goes to a line (from one) of a file a runner or a report named (a test's, a member's a run with coverage
     /// measured), at its start: the file asked of the disk only where it may be (<see cref="FoundPaths.FileAsync"/>), and
@@ -297,8 +301,8 @@ public partial class MainWindow
         ProjectSession running = session;
         string workspace = Folder;
         IReadOnlySet<string>? projects = null;
-        // A feature's tests are placed as its compiler counts its lines: taken to the editor's, as its marks are.
-        Passenger.Lsp.ServerLines? compiled = Bdd.FeatureChecks.IsFeature(path) ? CSharp.ServerPlaces.Compiled(path, CSharp.ServerPlaces.TextOf(Editors, path)) : null;
+        // A runner's lines, and a feature's code-behind's, are its compiler's: taken to the editor's, as its marks are.
+        Passenger.Lsp.ServerLines? compiled = CSharp.ServerPlaces.Compiled(path, CSharp.ServerPlaces.TextOf(Editors, path));
         RunTests(async () =>
         {
             // A method at the caret names its tests, a type's are its group.
@@ -318,7 +322,7 @@ public partial class MainWindow
         bool Matches(Testing.TestNode test) =>
             (test.FullName is { } name && Testing.TestsAtCaret.Matches(name, type, method)
                 && Testing.TestFinder.IsOf(test, projects ??= running.Tests.Finder.ProjectsOf(path)))
-            || test.Places.Any(at => PathNames.Same(at.Path, path) && place.Holds(compiled is null ? at.Line : Testing.TestGutter.EditorLine(compiled, at.Line)));
+            || test.Places.Any(at => PathNames.Same(at.Path, path) && place.Holds(at.EditorLine(compiled)));
 
         Words None(Words? unfound) => Refusals.NoTestOf(method ?? type, unfound);
     }
@@ -336,7 +340,7 @@ public partial class MainWindow
         string workspace = Folder;
         Passenger.Lsp.ServerLines? compiled = CSharp.ServerPlaces.Compiled(path, CSharp.ServerPlaces.TextOf(Editors, path));
         RunTests(() => running.Tests.RunPickedAsync(workspace, methods => [.. methods
-            .Where(test => test.Places.Any(at => PathNames.Same(at.Path, path) && outline.Holds(compiled is null ? at.Line : Testing.TestGutter.EditorLine(compiled, at.Line))))
+            .Where(test => test.Places.Any(at => PathNames.Same(at.Path, path) && outline.Holds(at.EditorLine(compiled))))
             .SelectMany(test => test.Children.Where(c => c.Item is not null && Testing.TestGutter.Ran(c, row, rows)))],
             unfound => Refusals.NoTestOf($"{outline.Method} [{row.Shown}]", unfound), named: true, debug, cover));
     }

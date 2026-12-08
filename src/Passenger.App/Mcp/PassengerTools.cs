@@ -2196,7 +2196,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         {
             throw new InvalidOperationException(WithBuildErrors(problem.English, built.Ended));
         }
-        TestRunInfo ran = TestInfo(tests, await StepsOfAsync([.. tests.RunOutcomes.Where(o => o.State == Testing.TestState.Failed)], cancel));
+        TestRunInfo ran = await TestInfoAsync(tests, cancel, await StepsOfAsync([.. tests.RunOutcomes.Where(o => o.State == Testing.TestState.Failed)], cancel));
         return coverage && tests.Coverage is { } measured ? ran with { Coverage = await CoverageOfAsync(measured, tests.Unmeasured, Room(ran), cancel) } : ran;
     });
 
@@ -2276,7 +2276,9 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         List<Testing.TestNode> asked = [.. Session.Tests.Tree.Methods
             .Where(m => (filter is null || (m.FullName ?? m.Name).Contains(filter, StringComparison.Ordinal)) && (only is null || m.State == only)
                 && (reaching is null || (m.FullName is { } full && m.ProjectPath is { } project && reaching.Any(r => r.Method == full && PathNames.Same(r.Project, project)))))];
-        return Held([.. asked.Take(Math.Max(1, limit)).Select(m => new TestInfoRow(TestName(m), StateName(m.State), m.Path is { } at ? string.Create(CultureInfo.InvariantCulture, $"{Relative(at)}:{m.Line}") : null)
+        List<Testing.TestNode> given = [.. asked.Take(Math.Max(1, limit))];
+        Func<Testing.TestLine?, string?> placed = await PlacedAsync([.. given.Select(m => m.Written)], cancel);
+        return Held([.. given.Select(m => new TestInfoRow(TestName(m), StateName(m.State), placed(m.Written))
             {
                 Earlier = m.Standing?.English,
             })], "test", "filter or state narrows them", Math.Max(0, asked.Count - Math.Max(1, limit)), LargerLimit);
@@ -2310,21 +2312,33 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     /// <summary>How long tests_list waits for the tests to be found from the test projects' code.</summary>
     private static readonly TimeSpan TestsLookLimit = TimeSpan.FromSeconds(60);
 
+    /// <summary>Where each of some tests is written as an agent reads it, its path and its line, the editor's: a line counted
+    /// as its compiler counts the file's lines read in the file's text off the window's thread.</summary>
+    private async Task<Func<Testing.TestLine?, string?>> PlacedAsync(IReadOnlyList<Testing.TestLine?> written, CancellationToken cancel)
+    {
+        Passenger.App.Editors.OpenTexts texts = Editors.Texts();
+        string[] files = [.. written.OfType<Testing.TestLine>().Where(w => w.Compiled).Select(w => w.Path).Distinct(PathNames.Comparer)];
+        Dictionary<string, Lsp.ServerLines?> compiled = files.Length == 0 ? []
+            : await BackgroundWork.Run(() => files.ToDictionary(path => path, path => CSharp.ServerPlaces.CompiledIn(path, texts), PathNames.Comparer), cancel);
+        return at => at is { } test ? string.Create(CultureInfo.InvariantCulture, $"{Relative(test.Path)}:{test.EditorLine(compiled.GetValueOrDefault(test.Path))}") : null;
+    }
+
     /// <summary>The last run's tally and its failures, of the tests it ran alone as it told them (a test renamed as it ran
     /// still told), a method's results together (its failed rows, the rest counted), each message and stack whole and its
     /// output's last lines.</summary>
-    private TestRunInfo TestInfo(Testing.TestController tests, IReadOnlyDictionary<Testing.TestOutcome, IReadOnlyList<StepInfo>>? steps = null)
+    private async Task<TestRunInfo> TestInfoAsync(Testing.TestController tests, CancellationToken cancel, IReadOnlyDictionary<Testing.TestOutcome, IReadOnlyList<StepInfo>>? steps = null)
     {
         List<TestFailure> failures = [];
         int stepsGiven = 0;
         int stepsLeft = 0;
-        foreach (IGrouping<(string, string, string?), Testing.TestOutcome> method in tests.RunOutcomes
-            .GroupBy(o => (o.Test.Project, o.Test.Method, o.Test.Framework)).Where(m => m.Any(o => o.State == Testing.TestState.Failed)))
+        List<(IGrouping<(string, string, string?), Testing.TestOutcome> Outcomes, Testing.TestItem Test, Testing.TestNode? Shown)> failed = [.. tests.RunOutcomes
+            .GroupBy(o => (o.Test.Project, o.Test.Method, o.Test.Framework)).Where(m => m.Any(o => o.State == Testing.TestState.Failed))
+            .Select(m => (m, m.First().Test, tests.Tree.Node(m.First().Test) is { } node ? node.Kind == Testing.TestNodeKind.Row ? node.Parent : node : null))];
+        Func<Testing.TestLine?, string?> placed = await PlacedAsync([.. failed.Select(f => f.Shown?.Written ?? Testing.TestLine.Of(f.Test))], cancel);
+        foreach ((IGrouping<(string, string, string?), Testing.TestOutcome> method, Testing.TestItem test, Testing.TestNode? shown) in failed)
         {
-            Testing.TestItem test = method.First().Test;
-            Testing.TestNode? shown = tests.Tree.Node(test) is { } node ? node.Kind == Testing.TestNodeKind.Row ? node.Parent : node : null;
             bool several = shown?.Framework is not null || tests.RunOutcomes.Any(o => o.Test.Project == test.Project && o.Test.Method == test.Method && o.Test.Framework != test.Framework);
-            string? place = shown?.Path is { } at ? string.Create(CultureInfo.InvariantCulture, $"{Relative(at)}:{shown.Line}") : test.Path is { } found ? string.Create(CultureInfo.InvariantCulture, $"{Relative(found)}:{test.Line}") : null;
+            string? place = placed(shown?.Written ?? Testing.TestLine.Of(test));
             List<StepInfo> its = steps is null ? [] : [.. method.SelectMany(o => steps.GetValueOrDefault(o) ?? [])];
             if (its.Count > 0 && stepsGiven + its.Count > AgentAnswers.MostFindings)
             {
@@ -3710,7 +3724,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         }
         // The host's results come just after it ends; looked at every 50 ms: the next host's session is told nowhere.
         await Until(() => !Session.Tests.IsBusy || Session.Debug.Session is { State: not DebugState.Ended }, TestsTallyLimit, cancel);
-        return Session.Tests.IsBusy ? await AfterResume(TimeSpan.FromSeconds(waitSeconds), cancel) : after with { Tests = TestInfo(Session.Tests) };
+        return Session.Tests.IsBusy ? await AfterResume(TimeSpan.FromSeconds(waitSeconds), cancel) : after with { Tests = await TestInfoAsync(Session.Tests, cancel) };
     });
 
     /// <summary>How long a resumed debugged test run whose host ended is waited for to tell its results.</summary>

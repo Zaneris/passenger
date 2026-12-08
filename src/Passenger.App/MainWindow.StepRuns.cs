@@ -52,7 +52,7 @@ public partial class MainWindow
     /// file's, else the disk's), with each step's result and the test it ran in.</summary>
     internal async Task<IReadOnlyList<FeatureRun>> FeatureRunsAsync(ProjectSession ran, IReadOnlyList<TestOutcome> outcomes)
     {
-        Dictionary<string, List<(TestOutcome Outcome, int Line)>> features = new(PathNames.Comparer);
+        Dictionary<string, List<(TestOutcome Outcome, TestLine At)>> features = new(PathNames.Comparer);
         foreach (TestOutcome outcome in outcomes)
         {
             if (outcome.Output is null || outcome.Earlier is not null || ran.Tests.Tree.Node(outcome.Test) is not { } node)
@@ -60,17 +60,17 @@ public partial class MainWindow
                 continue;
             }
             TestNode method = node.Kind == TestNodeKind.Row ? node.Parent! : node;
-            if (method.Places.FirstOrDefault(p => FeatureChecks.IsFeature(p.Path)) is ({ } path, > 0) place)
+            if (method.Places.FirstOrDefault(p => FeatureChecks.IsFeature(p.Path)) is { Line: > 0 } place)
             {
-                if (!features.TryGetValue(path, out List<(TestOutcome, int)>? its))
+                if (!features.TryGetValue(place.Path, out List<(TestOutcome, TestLine)>? its))
                 {
-                    features[path] = its = [];
+                    features[place.Path] = its = [];
                 }
-                its.Add((outcome, place.Line));
+                its.Add((outcome, place));
             }
         }
         List<FeatureRun> runs = [];
-        foreach ((string path, List<(TestOutcome Outcome, int Line)> scenarios) in features)
+        foreach ((string path, List<(TestOutcome Outcome, TestLine At)> scenarios) in features)
         {
             TextSnapshot? shown = Editors.Find(path) is { HoldsText: true } document ? document.Text.Snapshot : null;
             string project = scenarios[0].Outcome.Test.Project;
@@ -85,16 +85,16 @@ public partial class MainWindow
     }
 
     /// <summary>Each step's result of a feature's scenarios as their tests' output says, the scenario at the line its
-    /// code-behind gives it (from one, as the compiler counts), an outline's row by the arguments its test ran with.</summary>
-    private static List<(StepResult Result, TestOutcome Test)> StepResultsOf(string path, TextSnapshot text, string? projectFolder, IReadOnlyList<(TestOutcome Outcome, int Line)> ran)
+    /// code-behind gives it (read as the editor's), an outline's row by the arguments its test ran with.</summary>
+    private static List<(StepResult Result, TestOutcome Test)> StepResultsOf(string path, TextSnapshot text, string? projectFolder, IReadOnlyList<(TestOutcome Outcome, TestLine At)> ran)
     {
         FeatureReading reading = FeatureReading.Read(text.ToString(), FeatureLanguage.Of(projectFolder));
         IReadOnlyList<ExampleRow> rows = ExampleRows.Of(reading);
         Passenger.Lsp.ServerLines? compiled = CSharp.ServerPlaces.Compiled(path, text);
         List<(StepResult Result, TestOutcome Test)> results = [];
-        foreach ((TestOutcome outcome, int line) in ran)
+        foreach ((TestOutcome outcome, TestLine written) in ran)
         {
-            int at = (compiled is null ? line : TestGutter.EditorLine(compiled, line)) - 1;
+            int at = written.EditorLine(compiled) - 1;
             if (reading.Scenarios.FirstOrDefault(s => s.Line == at && s.Kind != ScenarioKind.Background) is not { } scenario)
             {
                 continue;

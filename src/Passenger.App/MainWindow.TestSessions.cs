@@ -61,9 +61,10 @@ public partial class MainWindow
     private List<SessionTest> TestsAt(DeclaredPlace place, string path)
     {
         IReadOnlySet<string> projects = session.Tests.Finder.ProjectsOf(path);
+        Passenger.Lsp.ServerLines? compiled = CSharp.ServerPlaces.Compiled(path, CSharp.ServerPlaces.TextOf(Editors, path));
         List<TestNode> found = [.. session.Tests.Tree.Methods.Where(test =>
             (test.FullName is { } name && TestsAtCaret.Matches(name, place.Type, place.Method) && TestFinder.IsOf(test, projects))
-            || test.Places.Any(at => PathNames.Same(at.Path, path) && place.Holds(at.Line)))];
+            || test.Places.Any(at => PathNames.Same(at.Path, path) && place.Holds(at.EditorLine(compiled))))];
         string named = place.Method is null ? place.Type.Replace('+', '.') : $"{place.Type}.{place.Method}";
         return found.Count > 0
             ? [.. found.Where(m => m.ProjectPath is not null).Select(m => new SessionTest { Project = m.ProjectPath!, Name = place.Method is null ? TestSession.ClassOf(m.FullName!) : m.FullName }).Distinct()]

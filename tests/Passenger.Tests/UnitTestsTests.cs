@@ -746,11 +746,12 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
     }
 
     /// <summary>Run Unit Tests at the caret on an abstract base class's test runs it as each class deriving from it, found by
-    /// the file and line the runner gives them, and the base's run icon takes their result.</summary>
+    /// the file and line the runner gives them, and the base's run icon takes their result; Go to Source takes a derived
+    /// class's test to the line its runner names, though a break above it ends a line for the compiler alone.</summary>
     private void A_base_classs_test_run_at_the_caret_runs_as_each_derived_class_and_its_icon_takes_their_result()
     {
         string file = Write("InheritedTests.cs",
-            "using Xunit;\n\nnamespace Sums.Tests;\n\npublic abstract class BaseChecks\n{\n    [Fact]\n    public void Shared()\n    {\n        Assert.True(GetType().Name.StartsWith(\"Concrete\"));\n    }\n}\n\n" +
+            "using Xunit;\n\nnamespace Sums.Tests;\n\n/* Pasted:\u2028a line separator. */\npublic abstract class BaseChecks\n{\n    [Fact]\n    public void Shared()\n    {\n        Assert.True(GetType().Name.StartsWith(\"Concrete\"));\n    }\n}\n\n" +
             "public class ConcreteA : BaseChecks\n{\n}\n\npublic class ConcreteB : BaseChecks\n{\n}\n");
         MainWindow window = Open();
         window.OpenFile(file);
@@ -769,6 +770,15 @@ public sealed class UnitTestsTests : UnitTestsFolders, IClassFixture<RestoredFol
         Assert.StartsWith("Tests passed: 2, failed: 0 of 2", window.BottomPanel.Tests.Status, StringComparison.Ordinal);
         Ui.WaitFor(() => document.TestMarks.Contains(new TestMark(shared, TestMarkKind.Passed)),
             () => $"the base class's test's run icon to take its derived tests' result; the file's icons are [{string.Join(", ", document.TestMarks)}]");
+        // The runner names the method's first line of code, its opening brace, a line further on as the compiler counts.
+        int brace = Text(editor).Split('\n').ToList().IndexOf("    {", shared);
+        ListBox tree = Tree(window);
+        tree.SelectedItem = derived[0];
+        editor.Selections = SelectionSet.Single(0);
+        Ui.ChooseFromMenu(tree, Passenger.App.ToolWindows.ListMenus.GoToSource.Shown);
+        int went = editor.Document.Snapshot.GetLineFromOffset(editor.Selections.Primary.Caret);
+        Assert.True(went == brace, $"Go to Source took {derived[0].FullName}, found by its runner alone, to line {went + 1}, not the line {brace + 1} its runner names: "
+            + "its runner's line was read as the editor's past a break only the compiler counts");
         window.Close();
     }
 

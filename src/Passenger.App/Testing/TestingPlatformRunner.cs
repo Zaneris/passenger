@@ -374,6 +374,7 @@ public sealed class TestingPlatformRunner : ITestRunner
             Row = named?.Row ?? TestItem.RowOf(name, shown),
             Path = node.File is { Length: > 0 } file ? catalog.Canonical(file) : null,
             Line = node.Line,
+            Compiled = true,
             Traits = node.Traits,
         };
     }

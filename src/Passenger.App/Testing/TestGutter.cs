@@ -35,7 +35,7 @@ public sealed class TestGutter
     private readonly Dictionary<string, HashSet<TestNode>> byType = [];
 
     /// <summary>The tree's methods by the file a runner found them in, each with the lines it gave their tests.</summary>
-    private readonly Dictionary<string, List<(int Line, TestNode Method)>> byFile = new(PathNames.Comparer);
+    private readonly Dictionary<string, List<(TestLine At, TestNode Method)>> byFile = new(PathNames.Comparer);
     private IReadOnlyList<TestNode>? indexed;
     private bool colouredWithTests;
 
@@ -186,10 +186,6 @@ public sealed class TestGutter
     private static bool IsScript(OpenDocument document) => GodotFileKinds.IsScript(document.Path);
 
     private static bool IsFeature(OpenDocument document) => Bdd.FeatureChecks.IsFeature(document.Path);
-
-    /// <summary>A line a compiler gives a test (from one, in its counting) as the editor's, from one.</summary>
-    public static int EditorLine(Passenger.Lsp.ServerLines lines, int line) =>
-        line <= 0 ? line : CSharp.ServerPlaces.PositionOf(lines, new Passenger.Lsp.LspPosition(line - 1, 0)).Line + 1;
 
     /// <summary>The example row on a .feature file's line, with the outline it is a row of, as the file was last read; null on
     /// any other line.</summary>
@@ -342,12 +338,9 @@ public sealed class TestGutter
         {
             testLines.Add(line);
         }
-        List<(int Line, TestNode Method)> found = byFile.GetValueOrDefault(document.Path) ?? NoneFound;
-        // A feature's tests are placed as its compiler counts its lines (at a lone '\r' too): taken to the editor's.
-        if (IsFeature(document) && CSharp.ServerPlaces.Compiled(document.Path, document.Text.Snapshot) is { } compiled)
-        {
-            found = [.. found.Select(f => (EditorLine(compiled, f.Line), f.Method))];
-        }
+        List<(TestLine At, TestNode Method)> found = byFile.GetValueOrDefault(document.Path) ?? NoneFound;
+        // A runner's lines, and a feature's code-behind's, are its compiler's: taken to the editor's, as the file's places are.
+        Passenger.Lsp.ServerLines? compiled = found.Any(f => f.At.Compiled) ? CSharp.ServerPlaces.Compiled(document.Path, document.Text.Snapshot) : null;
         List<TestMark> marks = new(file.Tests.Types.Count + file.Tests.Tests.Count);
         IReadOnlySet<string>? projects = null;
         foreach (DeclaredPlace place in file.Places.Types)
@@ -404,9 +397,9 @@ public sealed class TestGutter
                     }
                 }
             }
-            foreach ((int line, TestNode method) in found)
+            foreach ((TestLine at, TestNode method) in found)
             {
-                if (place.Holds(line))
+                if (place.Holds(at.EditorLine(compiled)))
                 {
                     (methods ??= new(ReferenceEqualityComparer.Instance)).Add(method);
                 }
@@ -416,7 +409,7 @@ public sealed class TestGutter
     }
 
     /// <summary>The methods a file without tests is known to hold: none, never added to.</summary>
-    private static readonly List<(int Line, TestNode Method)> NoneFound = [];
+    private static readonly List<(TestLine At, TestNode Method)> NoneFound = [];
 
     /// <summary>Indexes the tree's methods once for each set of tests found, as <see cref="TestsAtCaret.Matches"/> would
     /// match them: a method by its whole name (its data rows in it), a type by every name it starts.</summary>
@@ -432,13 +425,13 @@ public sealed class TestGutter
         byFile.Clear();
         foreach (TestNode method in tree.Methods)
         {
-            foreach ((string path, int line) in method.Places)
+            foreach (TestLine at in method.Places)
             {
-                if (!byFile.TryGetValue(path, out List<(int Line, TestNode Method)>? its))
+                if (!byFile.TryGetValue(at.Path, out List<(TestLine At, TestNode Method)>? its))
                 {
-                    byFile[path] = its = [];
+                    byFile[at.Path] = its = [];
                 }
-                its.Add((line, method));
+                its.Add((at, method));
             }
             if (method.FullName?.Replace('+', '.') is not { } name)
             {

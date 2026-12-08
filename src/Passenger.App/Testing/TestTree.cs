@@ -29,6 +29,20 @@ public enum TestNodeKind
     Duration,
 }
 
+/// <summary>Where a test is written: its file, and its line from one counted as the editor counts the file's lines or, where
+/// <see cref="Compiled"/>, as its compiler does (a runner's, read from the test's PDB, or a <c>#line</c> directive's), which
+/// a break only the compiler counts moves (a U+2028 in C#, a lone '\r' in a .feature file): Go to Source, the gutter's run
+/// marks and an agent take it as the editor's line (<see cref="EditorLine"/>).</summary>
+public readonly record struct TestLine(string Path, int Line, bool Compiled)
+{
+    /// <summary>Its line from one as the editor counts it, through the file's lines as its compiler counts them where they
+    /// are not the editor's (<see cref="CSharp.ServerPlaces.Compiled"/>, null where they are or it can't be read).</summary>
+    public int EditorLine(Lsp.ServerLines? compiled) => Compiled && compiled is not null && Line > 0 ? compiled.EditorLineOf(Line - 1) + 1 : Line;
+
+    /// <summary>Where a test as found says it is; null for none, or one that names no file.</summary>
+    public static TestLine? Of(TestItem? test) => test is { Path: { } path } ? new TestLine(path, test.Line, test.Compiled) : null;
+}
+
 /// <summary>A row of the Unit Tests window: a group (a project, a target framework, a folder, a namespace, a category or a
 /// duration), a class, a test method or one of its data rows. A group's state is its methods' (failed over running over
 /// not run over passed), its duration their sum, both kept up to date by each method's change rather than summed again;
@@ -94,23 +108,24 @@ public sealed class TestNode : Observable, ITreeRow
     /// <summary>A method as its code declares it now: where it is, while it is typed.</summary>
     public TestItem? FromCode { get; internal set; }
 
-    /// <summary>The files and lines (from one) its tests are written at: its code's where the code says (a Reqnroll
-    /// scenario's .feature line, from its code-behind's <c>#line</c> directive), and the runner's in other files, whose
-    /// source information for a method of mapped code names its file but not reliably its line.</summary>
-    public IEnumerable<(string Path, int Line)> Places
+    /// <summary>The files and lines its tests are written at, each counted as it was found (<see cref="TestLine"/>): its
+    /// code's where the code says (a Reqnroll scenario's .feature line, from its code-behind's <c>#line</c> directive), and
+    /// the runner's in other files, whose source information for a method of mapped code names its file but not reliably
+    /// its line.</summary>
+    public IEnumerable<TestLine> Places
     {
         get
         {
-            string? coded = FromCode is { Path: { } path, Line: > 0 } code ? path : null;
+            string? coded = FromCode is { Path: { } path, Line: > 0 } ? path : null;
             if (coded is not null)
             {
-                yield return (coded, FromCode!.Line);
+                yield return TestLine.Of(FromCode!)!.Value;
             }
             foreach (TestItem item in Items)
             {
                 if (item is { Path: { } at, Line: > 0 } && (coded is null || !PathNames.Same(at, coded)))
                 {
-                    yield return (at, item.Line);
+                    yield return TestLine.Of(item)!.Value;
                 }
             }
         }
@@ -131,10 +146,15 @@ public sealed class TestNode : Observable, ITreeRow
     /// <summary>A method's full name, Namespace.Class.Method, nested types after a '+'.</summary>
     public string? FullName => FromCode?.Method ?? Items.FirstOrDefault()?.Method ?? Item?.Method;
 
-    /// <summary>Where it is: a data row the runner found no file for is where its method is, if anything says so.</summary>
-    public string? Path => Located?.Path ?? (Kind == TestNodeKind.Row ? Parent?.Located?.Path : Children.Select(c => c.Path).FirstOrDefault(p => p is not null));
+    /// <summary>Where it is, counted as it was found (<see cref="TestLine"/>): a data row the runner found no file for is
+    /// where its method is, a group where its first test that says is; null where nothing says.</summary>
+    public TestLine? Written => TestLine.Of(Located) ?? (Kind == TestNodeKind.Row ? TestLine.Of(Parent?.Located) : Children.Select(c => c.Written).FirstOrDefault(w => w is not null));
 
-    public int Line => Located?.Line ?? (Kind == TestNodeKind.Row ? Parent?.Located?.Line ?? 0 : Children.Select(c => c.Line).FirstOrDefault(l => l > 0));
+    /// <summary>The file it is in (<see cref="Written"/>).</summary>
+    public string? Path => Written?.Path;
+
+    /// <summary>The line it is on, from one, as <see cref="Written"/> counts it; zero where nothing says.</summary>
+    public int Line => Written?.Line ?? 0;
 
     public TestState State
     {

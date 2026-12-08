@@ -510,6 +510,7 @@ public sealed class VsTestRunner : ITestRunner
             Row = named?.Row ?? TestItem.RowOf(name, test.DisplayName),
             Path = path,
             Line = test.LineNumber,
+            Compiled = true,
             Traits = [.. test.Traits.Select(t => new KeyValuePair<string, string>(t.Name, t.Value))],
         };
     }

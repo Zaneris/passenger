@@ -585,6 +585,7 @@ public sealed class TestFinder
                     Path = t.Written is { } written ? PathNames.Canonical(Path.GetFullPath(written.File, Path.GetDirectoryName(path)!)) : path,
                     DeclaredIn = t.DeclaredIn,
                     Line = (t.Written?.Line ?? t.Line) + 1,
+                    Compiled = t.Written is not null,
                     Traits = t.Traits,
                     Cases = t.Cases,
                     Explicit = t.Explicit,

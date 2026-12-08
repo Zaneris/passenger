@@ -137,7 +137,7 @@ public partial class MainWindow
             foreach (string identity in mark.Tests)
             {
                 (Words shown, TestNode? node) = ReachedTestOf(identity);
-                menu.Items.Add(ToolWindows.ListMenus.Item(shown, () => IdeErrors.Observe(GoToReportedAsync(node?.Path, node?.Line ?? 0))));
+                menu.Items.Add(ToolWindows.ListMenus.Item(shown, () => IdeErrors.Observe(GoToWrittenAsync(node?.Written))));
             }
             menu.Items.Add(new Separator());
             menu.Items.Add(ToolWindows.ListMenus.Item(TestingWords.RunTheseTests(nodes.Count), () => RunTests(() => session.Tests.RunAsync(Folder!, nodes)), WhyNotRunReached(nodes)));

@@ -78,11 +78,12 @@ public sealed record FileTests(IReadOnlyList<(string Type, int Line)> Types, IRe
 }
 
 /// <summary>A type or a method a file declares: its type's full name (nested types after a '+'), the method's name (null
-/// for the type), the editor's line (from zero) its name is on, and the lines it spans from its attributes to its end as
-/// the compiler counts them (from zero), where a runner says the tests it declares are.</summary>
+/// for the type), the editor's line (from zero) its name is on, and the editor's lines it spans from its attributes to its
+/// end (from zero), where a runner says the tests it declares are.</summary>
 public sealed record DeclaredPlace(string Type, string? Method, int Line, int First, int Last)
 {
-    /// <summary>Whether a line a runner gives a test (from one, as the compiler counts) is inside it.</summary>
+    /// <summary>Whether a line (from one, the editor's) a test is found on is inside it: a runner's taken to the editor's
+    /// first (<see cref="TestLine.EditorLine"/>).</summary>
     public bool Holds(int line) => line - 1 >= First && line - 1 <= Last;
 }
 

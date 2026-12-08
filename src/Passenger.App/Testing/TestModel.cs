@@ -35,6 +35,10 @@ public sealed record TestItem(string Project, string FullyQualifiedName, string 
     /// <summary>The line its name is on, from one; zero when unknown.</summary>
     public int Line { get; init; }
 
+    /// <summary>Whether its <see cref="Line"/> counts the file's lines as its compiler does (a runner's, read from the test's
+    /// PDB, or a <c>#line</c> directive's), where a break only the compiler counts moves it, rather than as the editor does.</summary>
+    public bool Compiled { get; init; }
+
     /// <summary>Its traits, categories included, as name and value.</summary>
     public IReadOnlyList<KeyValuePair<string, string>> Traits { get; init; } = [];
 
