@@ -32,9 +32,12 @@ if [ "$(uname)" = Darwin ]; then
 else
     cp -R --reflink=auto "$build" "$copy"
 fi
+# The agent's input goes through descriptor 3: dash (Debian's and Ubuntu's sh) gives a command run with & /dev/null, <&0 or not.
+exec 3<&0
 # A signal to this shell is passed on to the server, and the copy goes only once the server has ended.
-"$copy/Passenger" --mcp "${1:-$PWD}" <&0 &
+"$copy/Passenger" --mcp "${1:-$PWD}" <&3 3<&- &
 server=$!
+exec 3<&-
 trap 'kill -TERM "$server" 2>/dev/null || true' INT TERM HUP
 trap 'rm -rf "$copy"' EXIT
 status=0
