@@ -492,19 +492,21 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>An agent's picture of Passenger's own window at 2 pixels a unit shows the code and the active tab's name as
     /// at 1, where at any scale but 1 the editor's text and the tab's title and icons were left out: drawn after a clip of
     /// their own, they were scaled twice over, off the picture. Nothing in the window, which nobody sees, moves by itself:
-    /// with nothing standing in for the system's motion, its working ring stands still.</summary>
+    /// its working ring stands still and its caret stays drawn, whatever the run's stand-in for the system's motion asks.</summary>
     private async Task An_agents_picture_of_passengers_window_at_any_scale_shows_the_code_and_the_active_tabs_name()
     {
         string folder = TestFolders.Create("mcp-picture-");
         DeleteAtEnd(folder);
         File.WriteAllText(Path.Combine(folder, "Shown.cs"),
             string.Concat(Enumerable.Range(0, 40).Select(i => $"public static class Shown{i} {{ public static int Value => {i} * 1024 + {i}; }}\n")));
-        await using McpClient client = await Start(["--mcp", folder], languageServer: false, environment: new() { [SystemMotion.Variable] = null });
+        await using McpClient client = await Start(["--mcp", folder], languageServer: false);
         await Call(client, McpTools.Open, new() { ["path"] = "Shown.cs" });
-        JsonElement ring = await Call(client, McpTools.AppDetails, new() { ["app"] = "ide", ["control"] = "#StatusWorking", ["properties"] = "Turns" });
-        JsonElement turns = Assert.Single(ring.GetProperty("properties").EnumerateArray(), p => p.GetProperty("name").GetString() == "Turns");
-        Assert.True(string.Equals(turns.GetProperty("value").GetString(), "false", StringComparison.OrdinalIgnoreCase),
-            $"The working ring of an agent's Passenger nobody sees turns by itself: {ring}");
+        JsonElement ring = (await Call(client, McpTools.AppDetails, new() { ["app"] = "ide", ["control"] = "#StatusWorking", ["properties"] = nameof(WorkingRing.Turns) })).GetProperty("properties");
+        Assert.True(string.Equals(Set(ring, nameof(WorkingRing.Turns)), "false", StringComparison.OrdinalIgnoreCase),
+            $"The working ring of an agent's Passenger, which nobody sees, turns by itself, each turn a frame drawn for nobody: {ring}");
+        JsonElement editor = (await Call(client, McpTools.AppDetails, new() { ["app"] = "ide", ["control"] = "CodeEditor", ["properties"] = nameof(Passenger.Editor.CodeEditor.CaretBlink) })).GetProperty("properties");
+        Assert.True(Set(editor, nameof(Passenger.Editor.CodeEditor.CaretBlink)) == CaretBlink.Steady.ToString(),
+            $"The caret of an agent's Passenger, which nobody sees, blinks, each blink a frame drawn for nobody: {editor}");
         foreach (string control in (string[])["CodeEditor", "Border.tab.active"])
         {
             int once = Edges(await PictureAsync(client, control, 1));
@@ -512,6 +514,10 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
             Assert.True(once > 50 && twice >= once, $"{control} drawn at scale 2 has {twice} edges of glyphs, at scale 1 {once}: what it shows was left out");
         }
     }
+
+    /// <summary>The value app_details lists a property as set to, or null where it lists none of that name.</summary>
+    private static string? Set(JsonElement properties, string name) =>
+        properties.EnumerateArray().FirstOrDefault(p => p.GetProperty("name").GetString() == name) is { ValueKind: JsonValueKind.Object } set ? set.GetProperty("value").GetString() : null;
 
     private async Task<byte[]> PictureAsync(McpClient client, string control, double scale)
     {
