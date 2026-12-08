@@ -104,12 +104,18 @@ public partial class MainWindow
         if (!followsCommands)
         {
             followsCommands = true;
-            Editors.Commands.Ended += (_, _) => UiThread.Post(() => FollowCame(session), Avalonia.Threading.DispatcherPriority.Background);
+            Editors.Commands.Ended += FollowCameAtCommandEnd;
         }
         // A build's output, a repository's own files and the like are in no folder a project keeps.
         cameUnfollowed.UnionWith(paths.Where(p => following.Folder is { } root && Below(p, root)));
         UiThread.Post(() => FollowCame(following), Avalonia.Threading.DispatcherPriority.Background);
     }
+
+    /// <summary>A command's end follows what came meanwhile in the session open then. A method, so its handler holds the window
+    /// alone: a lambda in <see cref="FollowFolderItems"/> would share that method's closure, and the window's undo would keep
+    /// the first session to follow a file for good.</summary>
+    private void FollowCameAtCommandEnd(object? sender, EventArgs e) =>
+        UiThread.Post(() => FollowCame(session), Avalonia.Threading.DispatcherPriority.Background);
 
     /// <summary>Whether a folder holds a file come into it, at any depth, the system's own aside.</summary>
     private bool HoldsFileCome(string folder) => PathNames.FilesUnder(folder, _ => true).Any(f => f.Files.Any(Came));
