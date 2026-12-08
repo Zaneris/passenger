@@ -74,7 +74,7 @@ public sealed partial class TerminalView
     /// underlined whole until the input method commits it, and the input method's cursor in it as a bar.</summary>
     private void DrawComposition(DrawingContext context, TerminalScreen screen)
     {
-        Laid shown = ComposedAt(Math.Min(screen.CursorColumn, screen.Columns - 1), screen.Columns);
+        Laid shown = ComposedAt(CursorPlace(screen), screen.Columns);
         double top = Pad + (screen.CursorRow * cellHeight);
         for (int first = 0; first < shown.Parts.Count;)
         {
@@ -118,7 +118,7 @@ public sealed partial class TerminalView
             return default;
         }
         TerminalScreen screen = session.Screen;
-        int column = Math.Min(screen.CursorColumn, screen.Columns - 1);
+        int column = CursorPlace(screen);
         int row = screen.CursorRow;
         if (Composing)
         {
@@ -127,6 +127,13 @@ public sealed partial class TerminalView
             column = at;
         }
         return new Rect(Pad + (column * cellWidth), Pad + ((screen.ScreenTop + row - TopLine) * cellHeight), 2, cellHeight);
+    }
+
+    /// <summary>The place, counted from its row's left, the cursor's cell is drawn at.</summary>
+    private static int CursorPlace(TerminalScreen screen)
+    {
+        int column = Math.Min(screen.CursorColumn, screen.Columns - 1);
+        return screen.Lines[screen.CursorRow].Order?.PlaceOf(column) ?? column;
     }
 
     /// <summary>A composition laid and shaped: what it was made from (the text, the input method's cursor in it, the

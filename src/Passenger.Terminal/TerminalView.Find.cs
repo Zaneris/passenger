@@ -73,8 +73,9 @@ public sealed partial class TerminalView
         LinesChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>The matches' fills on a line drawn at <paramref name="y"/>, behind its text: the one shown as a selection's.</summary>
-    private void DrawMatches(DrawingContext context, long line, double y)
+    /// <summary>The matches' fills on a line drawn at <paramref name="y"/>, behind its text where the line draws it: the
+    /// one shown as a selection's.</summary>
+    private void DrawMatches(DrawingContext context, TerminalLine shown, long line, double y)
     {
         if (matches.Count == 0)
         {
@@ -85,11 +86,9 @@ public sealed partial class TerminalView
             TerminalRange match = matches[i];
             int from = line == match.FromLine ? match.FromColumn : 0;
             int to = line == match.ToLine ? match.ToColumn : int.MaxValue - 1;
-            int columns = session?.Screen.Columns ?? 0;
-            to = Math.Min(to, columns - 1);
-            if (to >= from)
+            foreach ((int first, int last) in Stretches(shown, from, Math.Min(to, shown.Cells.Length - 1)))
             {
-                context.FillRectangle(i == currentMatch ? selection : searchMatch, new Rect(Pad + (from * cellWidth), y, (to - from + 1) * cellWidth, cellHeight));
+                context.FillRectangle(i == currentMatch ? selection : searchMatch, new Rect(Pad + (first * cellWidth), y, (last - first + 1) * cellWidth, cellHeight));
             }
         }
     }

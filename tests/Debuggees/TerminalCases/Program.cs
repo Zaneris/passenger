@@ -169,6 +169,18 @@ switch (args)
         Write("प्रोसेस|\nਪ੍ਰੋਸੈਸ|\nप्र|प् र\nਪ੍ਰ|ਪ੍ ਰ\nप्रोसेस");
         Console.ReadLine();
         break;
+    case ["bidi"]:
+        // Hebrew among English and a number; Arabic's "installation" whole and its letters apart; then English, that word, a
+        // number and Hebrew on one row, the cursor waiting after them for a key and then on the Hebrew word's first letter.
+        using (Terminal.Raw())
+        {
+            Write("abc שלום עולם 123 xyz|\r\nتثبيت|ت ث ب ي ت\r\nrun تثبيت 12 מהר");
+            input.ReadByte();
+            Write("\e[3D");
+            input.ReadByte();
+            Write("\r\n");
+        }
+        break;
     case ["wait", string file, string from, string to]:
         // Lines that come once the test has made the file.
         while (!File.Exists(file))

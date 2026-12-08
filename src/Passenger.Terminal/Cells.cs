@@ -79,6 +79,8 @@ public sealed class TerminalLine
 {
     private List<CellExtra>? graphemes;
     private bool wrapped;
+    private CellOrder? order;
+    private long ordered = -1;
 
     public TerminalLine(int columns, CellStyle style)
     {
@@ -110,6 +112,21 @@ public sealed class TerminalLine
     /// <summary>How many times the line has been written (its cells, graphemes or wrap): what a view drew of it still
     /// shows it while this stays the same.</summary>
     internal long Writes { get; private set; }
+
+    /// <summary>The order the row's cells are drawn in where it holds right-to-left text, kept until the row is written
+    /// again; null for a row drawn in the order written.</summary>
+    public CellOrder? Order
+    {
+        get
+        {
+            if (ordered != Writes)
+            {
+                order = CellOrder.Of(this);
+                ordered = Writes;
+            }
+            return order;
+        }
+    }
 
     /// <summary>The cells, to be written: the write counted.</summary>
     internal Cell[] Writing()

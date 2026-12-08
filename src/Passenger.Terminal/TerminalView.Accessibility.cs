@@ -148,8 +148,8 @@ public sealed partial class TerminalView
         [VerbatimWords("a screen reader's call refused, which UI Automation or AppKit carries to the reader as an error code, never as words")]
         public override void Replace(TextRange range, string text) => throw new InvalidOperationException("The terminal's text is its programs' to change");
 
-        /// <summary>A rectangle for each row on screen holding a piece of the range: only the rows in view are visited, so a
-        /// range of the whole scrollback costs what one of a screen does.</summary>
+        /// <summary>A rectangle for each stretch a row on screen draws a piece of the range in: only the rows in view are
+        /// visited, so a range of the whole scrollback costs what one of a screen does.</summary>
         public override IReadOnlyList<Rect> BoundsOf(TextRange range)
         {
             if (Screen is not { } screen)
@@ -167,7 +167,16 @@ public sealed partial class TerminalView
                 TerminalLine row = screen.LineAt(number);
                 int from = row.ColumnOf(Math.Max(0, range.Start - starts[line]));
                 int to = row.ColumnOf(Math.Max(0, Math.Min(range.End, starts[line + 1] - 1) - starts[line]));
-                rows.Add(new Rect(Pad + (from * view.cellWidth), Pad + ((number - top) * view.cellHeight), Math.Max(0, to - from) * view.cellWidth, view.cellHeight));
+                double y = Pad + ((number - top) * view.cellHeight);
+                if (row.Order is null || to <= from)
+                {
+                    rows.Add(new Rect(Pad + (view.PlaceOf(number, from) * view.cellWidth), y, Math.Max(0, to - from) * view.cellWidth, view.cellHeight));
+                    continue;
+                }
+                foreach ((int start, int end) in view.Stretches(row, from, to - 1))
+                {
+                    rows.Add(new Rect(Pad + (start * view.cellWidth), y, (end - start + 1) * view.cellWidth, view.cellHeight));
+                }
             }
             return rows;
         }

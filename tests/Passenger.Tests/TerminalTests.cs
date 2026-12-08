@@ -32,10 +32,10 @@ namespace Passenger.Tests;
 public sealed class TerminalTests
 {
     /// <summary>A shell in the Terminal starts in the window's folder, takes commands and hides as it exits; a full-screen
-    /// program's screen gives the shell's back, a program's questions are answered, an emoji takes two columns, a Hindi or
-    /// Punjabi word its own, drawn joined, and an input method's text goes in as committed; the scrollback holds output,
-    /// which the Terminal's own Find searches, its place, a selection and a long line through a resize, a long log costing
-    /// per line and frame what a short one does, Clear Buffer leaves the prompt, and the cursor takes the shape set.</summary>
+    /// program's screen gives the shell's back, its questions are answered, an emoji takes two columns, a Hindi or Punjabi
+    /// word its own, drawn joined, Arabic and Hebrew in the order read, and an input method's text goes in as committed; the
+    /// scrollback holds output, which the Terminal's own Find searches, its place, a selection and a long line through a
+    /// resize, a long log costing a line and frame what a short one does, Clear Buffer leaves the prompt, the cursor its shape.</summary>
     [AvaloniaFact]
     public void A_shell_in_the_terminal_takes_commands_draws_what_programs_write_and_keeps_its_scrollback()
     {
@@ -54,6 +54,7 @@ public sealed class TerminalTests
         Flow.StepApart<TerminalTests>("copy on selection copies a finished drag only when enabled", t => t.Copy_on_selection_copies_a_finished_drag_only_when_enabled());
         Flow.StepApart<TerminalTests>("the terminal draws the configured cursor shape", t => t.The_terminal_draws_the_configured_cursor_shape(CursorShape.Bar, false, true, false));
         Flow.StepApart<TerminalTests>("a Hindi or Punjabi word is drawn with its letters joined on the columns the program counts", t => t.A_Hindi_or_Punjabi_word_is_drawn_with_its_letters_joined_on_the_columns_the_program_counts());
+        Flow.StepApart<TerminalTests>("Arabic and Hebrew among English are drawn in the order read with Arabic joined and pointed at where they are seen", t => t.Arabic_and_Hebrew_among_English_are_drawn_in_the_order_read_with_Arabic_joined_and_pointed_at_where_they_are_seen());
     }
 
     /// <summary>Keys reach a program in the terminal as xterm sends them in either cursor mode, Enter with each
@@ -948,31 +949,151 @@ public sealed class TerminalTests
             Drag(window, hindi, 0, hindi, 4);
             Assert.Equal("प्रोसेस", view.SelectedText);
 
-            Color background = ((ISolidColorBrush)view.FindResource(window.ActualThemeVariant, TokenKeys.Terminal_Background)!).Color;
-            Point first = view.PointOf(hindi, 0);
-            Size cell = new(view.PointOf(hindi, 1).X - first.X, view.PointOf(hindi + 1, 0).Y - first.Y);
-            // A cell's ink: how far each of its pixels stands from the ground, summed.
-            double Ink(long line, int column)
-            {
-                Point centre = view.PointOf(line, column);
-                List<Point> pixels = [];
-                for (double y = centre.Y - (cell.Height / 2) + 0.5; y < centre.Y + (cell.Height / 2); y++)
-                {
-                    for (double x = centre.X - (cell.Width / 2) + 0.5; x < centre.X + (cell.Width / 2); x++)
-                    {
-                        pixels.Add(view.TranslatePoint(new Point(x, y), window)!.Value);
-                    }
-                }
-                return Ui.Pixels(window, pixels).Sum(c => Math.Max(Math.Abs(c.R - background.R), Math.Max(Math.Abs(c.G - background.G), Math.Abs(c.B - background.B))));
-            }
             foreach ((long line, string pra) in (ReadOnlySpan<(long, string)>)[(hindi + 2, "प्र"), (hindi + 3, "ਪ੍ਰ")])
             {
-                double whole = Ink(line, 0) + Ink(line, 1);
-                double apart = Ink(line, 3) + Ink(line, 5);
+                double whole = Ink(window, line, 0) + Ink(window, line, 1);
+                double apart = Ink(window, line, 3) + Ink(window, line, 5);
                 Assert.True(whole < apart * 0.85,
                     $"{pra} is drawn as its letters apart, its virama shown and its ra whole (ink {whole:F0} against {apart:F0} drawn apart): its conjunct is broken across its columns");
             }
             Ui.Press(window, "ENTER");
+            window.Close();
+        }
+        finally
+        {
+            TestFolders.Delete(folder);
+        }
+    }
+
+    /// <summary>The ink of a line's cell where it is drawn: how far each of its pixels stands from the terminal's ground, summed.</summary>
+    private static double Ink(MainWindow window, long line, int column) => Inks(window, line, column, 1).Sum(row => row.Sum());
+
+    /// <summary>The longest stroke drawn across the cells a line draws from a column on, in cells: the most pixels side by
+    /// side in one row of them inked at least a third as much as the most inked.</summary>
+    private static double LongestStroke(MainWindow window, long line, int column, int columns)
+    {
+        double[][] inks = Inks(window, line, column, columns);
+        double least = inks.Max(row => row.Max()) / 3;
+        int longest = 0;
+        foreach (double[] row in inks)
+        {
+            int run = 0;
+            foreach (double ink in row)
+            {
+                run = least > 0 && ink >= least ? run + 1 : 0;
+                longest = Math.Max(longest, run);
+            }
+        }
+        return longest / CellSize(window.TerminalPanel.View).Width;
+    }
+
+    /// <summary>How far each pixel of the cells a line draws from a column on stands from the terminal's ground, row by
+    /// row from their top, each row from the leftmost of them as they are drawn.</summary>
+    private static double[][] Inks(MainWindow window, long line, int column, int columns)
+    {
+        TerminalView view = window.TerminalPanel.View;
+        Color background = ((ISolidColorBrush)view.FindResource(window.ActualThemeVariant, TokenKeys.Terminal_Background)!).Color;
+        Size cell = CellSize(view);
+        double left = Enumerable.Range(column, columns).Min(each => view.PointOf(line, each).X) - (cell.Width / 2);
+        double top = view.PointOf(line, column).Y - (cell.Height / 2);
+        int width = (int)Math.Round(cell.Width * columns);
+        List<Point> pixels = [];
+        for (double y = top + 0.5; y < top + cell.Height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                pixels.Add(view.TranslatePoint(new Point(left + x + 0.5, y), window)!.Value);
+            }
+        }
+        return [.. Ui.Pixels(window, pixels).Select(c => (double)Math.Max(Math.Abs(c.R - background.R), Math.Max(Math.Abs(c.G - background.G), Math.Abs(c.B - background.B)))).Chunk(width)];
+    }
+
+    /// <summary>A cell's size, from a line past the screen's last, whose cells stand in their columns whatever the rows hold.</summary>
+    private static Size CellSize(TerminalView view)
+    {
+        long past = view.Session!.Screen.ScreenTop + view.Session.Screen.Rows;
+        Point first = view.PointOf(past, 0);
+        return new Size(view.PointOf(past, 1).X - first.X, view.PointOf(past + 1, 0).Y - first.Y);
+    }
+
+    /// <summary>#2826: a row holding Hebrew or Arabic is drawn in the order read, each right-to-left word right to left
+    /// where the program wrote it and a number in it left to right; an Arabic word is drawn joined, one stroke running on
+    /// across its letters where each letter drawn alone ends within its cell; the cursor stands after the row's text and,
+    /// moved onto a Hebrew word's first letter, at that word's right end; a drag over cells as they are seen chooses the
+    /// letters drawn there, filled where they stand, and copies them in the order written; a match is filled there too.</summary>
+    private void Arabic_and_Hebrew_among_English_are_drawn_in_the_order_read_with_Arabic_joined_and_pointed_at_where_they_are_seen()
+    {
+        foreach ((string script, int letter) in (ReadOnlySpan<(string, int)>)[("Arabic", 'ب'), ("Hebrew", 'ש')])
+        {
+            if (!FontManager.Current.TryMatchCharacter(letter, FontStyle.Normal, FontWeight.Normal, FontStretch.Normal, null, CultureInfo.InvariantCulture, out _))
+            {
+                Assert.Skip($"No installed face draws {script}'s letters");
+            }
+        }
+        const string Hebrew = "abc שלום עולם 123 xyz|";
+        const string Word = "تثبيت";
+        const string Mixed = $"run {Word} 12 מהר";
+        string folder = TestFolders.Create("terminal-");
+        try
+        {
+            (MainWindow window, TerminalSession shell) = Open(folder);
+            window.ApplySettings(window.Settings with { TerminalCursorStyle = CursorShape.Block });
+            TerminalView view = window.TerminalPanel.View;
+            RunCase(window, "bidi");
+            long hebrew = WaitForLine(shell, Hebrew, "Hebrew among English printed");
+            TerminalScreen screen = shell.Screen;
+            WaitForScreen(window, shell, s => s.Lines[s.CursorRow].Text() == Mixed && s.CursorColumn == 16, "the program to wait after its last row");
+            long mixed = hebrew + 2;
+            string Seen(long line)
+            {
+                TerminalLine row = screen.LineAt(line);
+                return row.Order is { } order ? string.Concat(Enumerable.Range(0, row.Length).Select(place => row.TextOf(order.ColumnAt(place)))) : "the order written";
+            }
+            string Backwards(string text) => string.Concat(text.Reverse());
+            (string seenHebrew, string seenMixed) = (Seen(hebrew), Seen(mixed));
+            double joined = LongestStroke(window, hebrew + 1, 0, 5);
+            double alone = Enumerable.Range(0, 5).Max(letter => LongestStroke(window, hebrew + 1, 6 + (letter * 2), 1));
+            TestContext.Current.TestOutputHelper?.WriteLine($"{Word}'s longest stroke runs {joined:F2} cells, its longest letter's drawn alone {alone:F2}.");
+
+            Size cell = CellSize(view);
+            Color ground = ((ISolidColorBrush)view.FindResource(window.ActualThemeVariant, TokenKeys.Terminal_Background)!).Color;
+            Color cursor = ((ISolidColorBrush)view.FindResource(window.ActualThemeVariant, TokenKeys.Terminal_Cursor)!).Color;
+            // A place of the row, counted from its left as a person sees it: its middle, and the colour at its corner, clear of any letter's ink.
+            long past = screen.ScreenTop + screen.Rows;
+            Point Middle(int place) => view.TranslatePoint(new Point(view.PointOf(past, place).X, view.PointOf(mixed, 0).Y), window)!.Value;
+            Color At(int place) => Ui.Pixel(window, Middle(place) - new Point((cell.Width / 2) - 1.5, (cell.Height / 2) - 1.5));
+            (Color after, Color inText) = (At(16), At(4));
+
+            Ui.Drag(window, Middle(11), Middle(12));
+            string chosen = view.SelectedText;
+            Color[] chosenFills = [At(11), At(12), At(7), At(8)];
+            view.ClearSelection();
+            view.ShowMatches([new TerminalRange(mixed, 13, mixed, 15)], -1, reveal: false);
+            Ui.Settle();
+            Color[] matchFills = [At(4), At(5), At(13), At(14)];
+            view.ShowMatches([], -1, reveal: false);
+
+            Ui.Press(window, "ENTER");
+            WaitForScreen(window, shell, s => s.CursorColumn == 13, "the program to move the cursor onto the Hebrew word's first letter");
+            (Color onLetter, Color atColumn) = (At(6), At(13));
+            // The program ends before anything is held against what was seen, so a failure leaves nothing running in the folder.
+            Ui.Press(window, "ENTER");
+            WaitForPromptBelow(window, shell, Mixed);
+
+            Assert.True(seenHebrew == $"abc 123 {Backwards("עולם")} {Backwards("שלום")} xyz|",
+                $"Hebrew among English is drawn as \"{seenHebrew}\": its words read left to right, or stand elsewhere than a person reads them");
+            Assert.True(seenMixed == $"run {Backwards("מהר")} 12 {Backwards(Word)}",
+                $"English, Arabic, a number and Hebrew are drawn as \"{seenMixed}\": the number is turned with the words, or the words are not turned");
+            Assert.True(joined > alone * 1.5,
+                $"{Word}'s longest stroke runs {joined:F2} cells where its longest letter's drawn alone runs {alone:F2}: its letters are drawn apart, each in the form it has alone, not joined");
+            Assert.True(after == cursor && inText == ground, $"The cursor waiting after the row's text is not drawn after it at the 17th place ({after}), or is drawn in the text ({inText})");
+            Assert.True(chosen == "يت", $"A drag over the two leftmost letters of {Word} as drawn chose \"{chosen}\", not its last two letters as written");
+            Assert.True(chosenFills[0] != ground && chosenFills[1] != ground && chosenFills[2] == ground && chosenFills[3] == ground,
+                $"The letters chosen are filled elsewhere than where they are drawn: their places and then their columns' own hold {string.Join(", ", chosenFills)}");
+            Assert.True(matchFills[0] != ground && matchFills[1] != ground && matchFills[2] == ground && matchFills[3] == ground,
+                $"A match over the Hebrew word is filled elsewhere than where the word is drawn: its places and then its columns' own hold {string.Join(", ", matchFills)}");
+            Assert.True(onLetter == cursor && atColumn != cursor,
+                $"The cursor on the Hebrew word's first letter is not drawn at the word's right end, the 7th place ({onLetter}), but at its column's ({atColumn})");
             window.Close();
         }
         finally
