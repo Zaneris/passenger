@@ -414,7 +414,7 @@ files under the agent's IDE.
 
 ## Building
 
-Building needs the .NET 11 SDK (11.0.100 or a later 11.0 SDK, as [`global.json`](global.json) asks) and
+Building needs the .NET 11 SDK (11.0.101 or a later 11.0 SDK, as [`global.json`](global.json) asks) and
 [just](https://github.com/casey/just). The tests need more:
 
 - **the .NET 10 SDK** beside it, since the programs the debugger's tests debug ([`tests/Debuggees`](tests/Debuggees))
