@@ -460,8 +460,8 @@ public sealed class TerminalTests
         Ui.Press(window, "ESCAPE");
         Ui.WaitFor(() => !find.IsVisible && view.IsFocused && view.Matches.Count == 0, "the Terminal's Find to close, the keys back in the Terminal");
 
-        // #2806: Replace greys in the Terminal, whose text its programs write, opening nothing.
-        Ui.AskRefused(window, AppActions.Replace, Refusals.OutputReadOnly, view, "Edit", "Find");
+        // #2806: Replace greys in the Terminal, whose text its programs write, opening nothing; off the Mac its Ctrl+H is the shell's.
+        Ui.AskRefused(window, AppActions.Replace, Refusals.OutputReadOnly, view, pressed: OperatingSystem.IsMacOS(), "Edit", "Find");
         Assert.False(find.IsVisible || window.EditorArea.FindBar.IsVisible, "Replace asked in the Terminal opened a find bar");
 
         Ui.ChooseFromMenu(window.TerminalPanel.View, "Clear Buffer");

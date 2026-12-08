@@ -2637,13 +2637,22 @@ public static class Ui
     /// <summary>Asks an IDE action that greys where the keys are as a person and an agent ask it: its item in the menu bar
     /// under <paramref name="menu"/>, greyed as it opens, its keys, and ide_action, each refused with <paramref name="why"/>
     /// and the keys left in <paramref name="keys"/>.</summary>
-    public static void AskRefused(Passenger.App.MainWindow window, string action, Words why, Control keys, params string[] menu)
+    public static void AskRefused(Passenger.App.MainWindow window, string action, Words why, Control keys, params string[] menu) =>
+        AskRefused(window, action, why, keys, pressed: true, menu);
+
+    /// <summary>As <see cref="AskRefused(Passenger.App.MainWindow, string, Words, Control, string[])"/>, its keys pressed only
+    /// where <paramref name="pressed"/>: never where <paramref name="keys"/> hands them to a program of its own (the Terminal's
+    /// shell off the Mac, whose Ctrl keys they are).</summary>
+    public static void AskRefused(Passenger.App.MainWindow window, string action, Words why, Control keys, bool pressed, params string[] menu)
     {
         Assert.Equal(why.English, window.Actions.WhyNot(action, window.Actions.Context())?.English);
         NativeMenu place = menu.Aggregate(window.MenuBar, Submenu);
         NativeMenuItem item = place.Items.OfType<NativeMenuItem>().Single(i => Equals(i.CommandParameter, action));
         Assert.False(item.IsEnabled, $"{item.Header} in {string.Join(" › ", menu)} is not greyed where it cannot run");
-        Press(window, Shortcut(action));
+        if (pressed)
+        {
+            Press(window, Shortcut(action));
+        }
         Assert.Equal(why.English, window.Actions.RunForAgent(action)?.English);
         Settle();
         Assert.True(keys.IsKeyboardFocusWithin, $"{item.Header} asked through its keys and by an agent took the keys away to {window.FocusManager?.GetFocusedElement()}");
