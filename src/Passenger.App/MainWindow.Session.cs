@@ -461,6 +461,8 @@ public partial class MainWindow
                 IdeErrors.Observe(nuget.RefreshAsync());
             }
         });
+        // The code a project's builds made shows in its rows, and the Explorer's filter takes it, as its builds land.
+        next.ProjectsBuilt += (_, built) => WhileBound(next, () => Explorer.UpdateProjects(next.Workspace!, built));
         next.NodeFiles.Changed += (_, _) => WhileBound(next, () => Explorer.ShowPackages(next.NodeFiles.Packages));
         Explorer.ShowPackages(next.NodeFiles.Packages);
         next.Configurations.Changed += (_, _) => WhileBound(next, () =>

@@ -198,6 +198,11 @@ El próximo guardado lo convierte en {asked}, como pide .editorconfig: {said}</t
         <target state="translated" state-qualifier="leveraged-mt">Código que creó un generador de código fuente, tal como lo tiene el servidor de lenguaje de C#, de solo lectura</target>
         <note>The banner over a read-only file: what it is and where it came from.</note>
       </trans-unit>
+      <trans-unit id="OriginBuilt">
+        <source>Code the project's build generated, which the next build writes again, read-only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Código que generó la compilación del proyecto, y que la siguiente compilación vuelve a escribir, de solo lectura</target>
+        <note>The banner over a read-only file: what it is and where it came from. A file under obj the build wrote for the project to compile (its global usings, a .resx's class, XAML's code).</note>
+      </trans-unit>
       <trans-unit id="OriginStylesheet">
         <source>A stylesheet a page links on the web, as it was downloaded, read-only</source>
         <target state="translated" state-qualifier="leveraged-mt">Una hoja de estilos que vincula una página en la web, tal como se descargó, de solo lectura</target>

@@ -198,6 +198,11 @@ O próximo salvamento o converte em {asked}, como o .editorconfig pede: {said}</
         <target state="translated" state-qualifier="leveraged-mt">Código que um gerador de origem criou, como o servidor de linguagem C# o tem, somente leitura</target>
         <note>The banner over a read-only file: what it is and where it came from.</note>
       </trans-unit>
+      <trans-unit id="OriginBuilt">
+        <source>Code the project's build generated, which the next build writes again, read-only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Código que o build do projeto gerou, e que o próximo build grava de novo, somente leitura</target>
+        <note>The banner over a read-only file: what it is and where it came from. A file under obj the build wrote for the project to compile (its global usings, a .resx's class, XAML's code).</note>
+      </trans-unit>
       <trans-unit id="OriginStylesheet">
         <source>A stylesheet a page links on the web, as it was downloaded, read-only</source>
         <target state="translated" state-qualifier="leveraged-mt">Uma folha de estilo que uma página vincula na web, como foi baixada, somente leitura</target>

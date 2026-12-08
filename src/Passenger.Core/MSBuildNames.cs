@@ -255,6 +255,10 @@ public static class MSBuildNames
     public const string ResGen = "ResGen";
     public const string StronglyTypedLanguage = "StronglyTypedLanguage";
 
+    // What names a .resx's class file: the name its item gives it, else the resources file MSBuild makes of the .resx.
+    public const string StronglyTypedFileName = "StronglyTypedFileName";
+    public const string ManifestResourceName = "ManifestResourceName";
+
     /// <summary>"true" has a question's evaluation pass over the restore's assets, which it reads nothing of.</summary>
     public const string SkipResolvePackageAssets = "SkipResolvePackageAssets";
 

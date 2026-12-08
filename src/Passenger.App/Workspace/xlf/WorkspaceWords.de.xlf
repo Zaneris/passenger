@@ -198,6 +198,11 @@ Beim nächsten Speichern wird daraus {asked}, wie die .editorconfig verlangt: {s
         <target state="translated" state-qualifier="leveraged-mt">Code, den ein Quellgenerator erstellt hat, wie der C#-Sprachserver ihn hat, schreibgeschützt</target>
         <note>The banner over a read-only file: what it is and where it came from.</note>
       </trans-unit>
+      <trans-unit id="OriginBuilt">
+        <source>Code the project's build generated, which the next build writes again, read-only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Code, den der Build des Projekts generiert hat und der nächste Build erneut schreibt, schreibgeschützt</target>
+        <note>The banner over a read-only file: what it is and where it came from. A file under obj the build wrote for the project to compile (its global usings, a .resx's class, XAML's code).</note>
+      </trans-unit>
       <trans-unit id="OriginStylesheet">
         <source>A stylesheet a page links on the web, as it was downloaded, read-only</source>
         <target state="translated" state-qualifier="leveraged-mt">Ein Stylesheet, das eine Seite im Web verlinkt, wie es heruntergeladen wurde, schreibgeschützt</target>

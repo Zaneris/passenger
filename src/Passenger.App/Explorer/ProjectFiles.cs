@@ -57,8 +57,20 @@ internal sealed class ProjectFiles
     /// with that file's path.</summary>
     public Dictionary<string, string> DependentUpon { get; } = new(PathNames.Comparer);
 
+    /// <summary>The code its build wrote for it to compile (<see cref="EvaluatedItem.Made"/>), by its files' paths: each
+    /// shows beside the file it is made from, in that file's place wherever it lies itself, else is kept apart
+    /// (<see cref="MadeAlone"/>).</summary>
+    private readonly HashSet<string> made = new(PathNames.Comparer);
+
+    /// <summary>The code its build made of no file the project shows (its global usings, its assembly's attributes), by its
+    /// files' paths in the build's order: what its Dependencies list, as no file's row holds it.</summary>
+    public List<string> MadeAlone { get; } = [];
+
+    /// <summary>Whether a file is code the project's build wrote for it to compile.</summary>
+    public bool IsMade(string path) => made.Contains(path);
+
     public ProjectFiles(ProjectModel project)
-        : this(project.Folder, project.HeldItems.Where(i => !(i.Packaged && i.Link is null)), project.IsProgram, game: project.GodotFolder)
+        : this(project.Folder, project.ShownItems.Where(i => !(i.Packaged && i.Link is null)), project.IsProgram, game: project.GodotFolder)
     {
     }
 
@@ -84,7 +96,25 @@ internal sealed class ProjectFiles
             {
                 DependentUpon.TryAdd(item.Path, Path.GetFullPath(Path.Combine(Path.GetDirectoryName(item.Path)!, parent.Replace('\\', '/'))));
             }
-            string logical = Logical(item);
+            string logical;
+            if (item.Made)
+            {
+                if (!made.Add(item.Path))
+                {
+                    continue;
+                }
+                if (!DependentUpon.TryGetValue(item.Path, out string? source) || !places.TryGetValue(source, out (string Folder, string Name) from))
+                {
+                    DependentUpon.Remove(item.Path);
+                    MadeAlone.Add(item.Path);
+                    continue;
+                }
+                logical = Joined(from.Folder, Path.GetFileName(item.Path));
+            }
+            else
+            {
+                logical = Logical(item);
+            }
             if (item.Type == MSBuildNames.Folder)
             {
                 AddFolder(logical);

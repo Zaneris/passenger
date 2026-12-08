@@ -90,6 +90,16 @@ public sealed class ProjectBuilds
     /// <summary>How many projects the language server is waiting for the builds of.</summary>
     public int Awaited { get; private set; }
 
+    /// <summary>The code a project's builds as last known wrote under its intermediate output for it to compile
+    /// (<see cref="BuiltProject.Made"/>): none before it is built, or once its builds no longer stand.</summary>
+    public IReadOnlyList<EvaluatedItem> MadeBy(string project) => known.TryGetValue(project, out KeptBuild? build) ? build.Made : NoneMade;
+
+    /// <summary>What no build made, one list for every project with none, so it compares as the same.</summary>
+    private static readonly IReadOnlyList<EvaluatedItem> NoneMade = [];
+
+    /// <summary>The builds known came, went or were made again, so what <see cref="MadeBy"/> answers may have changed.</summary>
+    public event Action? MadeChanged;
+
     /// <summary>Takes up a folder, with the store's cache of its builds when the window keeps one, read off the UI thread
     /// as the folder opens, or the builds begun <paramref name="ahead"/> of the window (kept in that cache once they land),
     /// which the server's first question waits for.</summary>
@@ -150,6 +160,7 @@ public sealed class ProjectBuilds
         {
             known[path] = build;
         }
+        MadeChanged?.Invoke();
     }
 
     /// <summary>Lets the folder go: what is still being built for it is dropped as it lands, and what waits for it, or asks
@@ -178,6 +189,7 @@ public sealed class ProjectBuilds
             waiter.TrySetResult(new BuiltProject(string.Empty, RawJson.EmptyArray, [], Closed));
         }
         waiting.Clear();
+        MadeChanged?.Invoke();
     }
 
     /// <summary>Why a project asked of a folder let go has no builds.</summary>
@@ -223,6 +235,7 @@ public sealed class ProjectBuilds
         UiThread.Check();
         known.Clear();
         builtConfigured = workspace()?.Build?.Chosen.Key;
+        MadeChanged?.Invoke();
     }
 
     /// <summary>The projects the server is to load: each with its builds when they stand, the rest built now, those the
@@ -248,6 +261,7 @@ public sealed class ProjectBuilds
         {
             // Built with another SDK's MSBuild, or under another solution's properties or configuration: none of it stands.
             known.Clear();
+            MadeChanged?.Invoke();
             sdk = host;
             builtUnder = under;
             builtConfigured = configured;
@@ -647,6 +661,7 @@ public sealed class ProjectBuilds
         {
             known.Remove(built.Path);
         }
+        MadeChanged?.Invoke();
         if (waiting.Remove(built.Path, out TaskCompletionSource<BuiltProject>? waiter))
         {
             waiter.TrySetResult(built);
@@ -687,7 +702,11 @@ public sealed record ProjectBuildCache : IStateDocument<ProjectBuildCache>
 
     public Dictionary<string, KeptBuild> Projects { get; init; } = [];
 
-    public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned, ForgetWindowsTargeting, ForgetAll, ForgetUnrestored, ForgetUnconfigured];
+    public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned, ForgetWindowsTargeting, ForgetAll, ForgetUnrestored, ForgetUnconfigured, ForgetUnlisted];
+
+    /// <summary>Every build, kept before they listed the code they made (<see cref="KeptBuild.Made"/>), which the Solution
+    /// view and the searches would lack until each was built again for another reason.</summary>
+    private static void ForgetUnlisted(JsonObject document) => document.Remove("projects");
 
     /// <summary>Every build, kept before they stamped the .editorconfig and .globalconfig files looked for over a project's
     /// sources, whose coming or going since would go unseen, the server given the analyzer configs that were there.</summary>
@@ -725,6 +744,9 @@ public sealed record KeptBuild
     /// <summary>The errors and warnings the builds logged, which the server is given again with them.</summary>
     public List<BuildDiagnostic> Diagnostics { get; init; } = [];
 
+    /// <summary>The code the builds wrote under the project's intermediate output for it to compile (<see cref="BuiltProject.Made"/>).</summary>
+    public List<EvaluatedItem> Made { get; init; } = [];
+
     public static KeptBuild Of(BuiltProject built)
     {
         using MemoryStream packed = new();
@@ -745,7 +767,10 @@ public sealed record KeptBuild
                 inputs.Add(input);
             }
         }
-        return new KeptBuild { Builds = Convert.ToBase64String(packed.ToArray()), Inputs = inputs, Carried = carried, Diagnostics = [.. built.Diagnostics ?? []] };
+        return new KeptBuild
+        {
+            Builds = Convert.ToBase64String(packed.ToArray()), Inputs = inputs, Carried = carried, Diagnostics = [.. built.Diagnostics ?? []], Made = [.. built.Made ?? []],
+        };
     }
 
     /// <summary>Whether everything the builds read is as they found it; asked off the window's thread, as a large

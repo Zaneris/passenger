@@ -42,7 +42,7 @@ public static class FileIcons
             }, null, node.Name),
             NodeKind.SolutionFolder => SolutionPlace + (node.IsExpanded ? OpenPlace : FolderPlace),
             NodeKind.Framework => IconKeys.Reference,
-            NodeKind.Generators or NodeKind.Generator => IconKeys.Wand,
+            NodeKind.Generators or NodeKind.Generator or NodeKind.BuildsCode => IconKeys.Wand,
             _ => Look(node) is { } look ? Shaped(look) : IconKeys.Explorer,
         };
 
@@ -83,7 +83,7 @@ public static class FileIcons
         : node.Kind switch
         {
             NodeKind.SolutionFolder => TokenKeys.File_SolutionFolder,
-            NodeKind.Framework or NodeKind.Generators or NodeKind.Generator => TokenKeys.File_Plain,
+            NodeKind.Framework or NodeKind.Generators or NodeKind.Generator or NodeKind.BuildsCode => TokenKeys.File_Plain,
             _ => TokenKeys.File_Folder,
         };
 
@@ -246,7 +246,7 @@ public static class FileIcons
         // A Godot game of GDScript alone is its folder, tinted as its project.godot.
         NodeKind.Folder when node.ProjectKind == ProjectKind.GodotGame => FileIconSet.ForFile(GodotProject.FileName),
         NodeKind.Folder => FileIconSet.ForFolder(node.Name),
-        NodeKind.SolutionFolder or NodeKind.Framework or NodeKind.Generators or NodeKind.Generator => null,
+        NodeKind.SolutionFolder or NodeKind.Framework or NodeKind.Generators or NodeKind.Generator or NodeKind.BuildsCode => null,
         NodeKind.Dependencies or NodeKind.Package => FileIconSet.Packages,
         NodeKind.ProjectReference or NodeKind.SharedProject => FileIconSet.ForFile(Path.GetFileName(node.Referenced ?? node.Name)),
         NodeKind.AssemblyReference => FileIconSet.ForFile(Path.GetFileName(node.Referenced ?? node.Name + ".dll")),

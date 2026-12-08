@@ -720,18 +720,24 @@ public partial class ExplorerView : UserControl
     }
 
     /// <summary>A row for whichever file or folder the list hands its container: its chevron, icon, name (waved where it
-    /// has errors) and detail.</summary>
+    /// has errors, quieter and marked where its file is generated code) and detail.</summary>
     private Control Row()
     {
         RowGlyphs glyphs = new();
         glyphs.ChevronPressed += OnChevronPressed;
         ErrorName name = new() { VerticalAlignment = VerticalAlignment.Center };
+        // The one mark of generated code, a build's own or a source generator's, its row's tip saying what made it.
+        RowIcon generated = RowIcon.Glyph(IconKeys.Wand);
+        generated.ForegroundKey = TokenKeys.TextMuted;
+        generated.Margin = new Thickness(Gaps.Small, 0, 0, 0);
+        generated.VerticalAlignment = VerticalAlignment.Center;
         // How version control says the file changed, as its name's colour does (ChangedFileRow's letter).
         TextBlock change = new() { Classes = { StyleClasses.Caption, StyleClasses.Strong }, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         TextBlock detail = ListRow.BesideText();
         ShrinkingRow.SetKeepsWidth(glyphs, true);
+        ShrinkingRow.SetKeepsWidth(generated, true);
         ShrinkingRow.SetKeepsWidth(change, true);
-        ShrinkingRow row = new() { Height = ListRow.Height, Children = { glyphs, name, change, detail } };
+        ShrinkingRow row = new() { Height = ListRow.Height, Children = { glyphs, name, generated, change, detail } };
         return row.Showing<ExplorerNode>(node =>
         {
             row.Margin = node.Indent;
@@ -743,6 +749,8 @@ public partial class ExplorerView : UserControl
             glyphs.IconKey = node.IconKey;
             glyphs.IconBrushKey = node.IconBrushKey;
             ShownWords.Set(name, TextBlock.TextProperty, node.Shown);
+            name.Classes.Set(StyleClasses.Muted, node.MadeBy is not null);
+            generated.IsVisible = node.MadeBy is not null;
             name.HasErrors = node.HasErrors;
             ShownWords.Set(name, AutomationProperties.HelpTextProperty, node.HasErrors ? ExplorerWords.HasErrors : null);
             foreach (TextBlock coloured in (TextBlock[])[name, change])

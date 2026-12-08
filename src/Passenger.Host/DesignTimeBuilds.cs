@@ -219,6 +219,7 @@ internal static class DesignTimeBuilds
             FileGlobs[] globs = [.. outer.GetAllGlobs().Select(g => new FileGlobs([.. g.IncludeGlobs.Select(Full)], [.. g.Excludes.Select(Full)], [.. g.Removes.Select(Full)]))];
             List<RoslynProjectFileInfo> infos = [];
             List<BuildDiagnostic> said = [];
+            List<EvaluatedItem> made = [];
             // A restore arriving during a build must invalidate it, rather than look like an input it read.
             IReadOnlyList<Stamp> restored = [.. each
                 .Select(p => p.GetPropertyValue(CarriedProperties.ProjectAssetsFile) is { Length: > 0 } asset ? Path.GetFullPath(asset, p.DirectoryPath) : null)
@@ -237,11 +238,12 @@ internal static class DesignTimeBuilds
                     return new BuiltProject(path, RawJson.EmptyArray, [file], $"{Path.GetFileName(path)}{(info.TargetFramework is { } framework ? $" ({framework})" : string.Empty)}: {Unexplained(ended)}");
                 }
                 infos.Add(info);
+                made.AddRange(Made(project, instance).Where(m => !made.Any(known => PathNames.Same(known.Path, m.Path))));
             }
             IReadOnlyList<Stamp> heads = [.. Evaluation.IncludedHeads(path, infos.SelectMany(i => i.Documents).Select(d => new EvaluatedItem(MSBuildNames.Compile, d.FilePath)))];
             IReadOnlyList<Stamp> inputs = Evaluation.Inputs(file, loaded, Evaluation.OutsideRoots(outer), [.. restored, .. looked, .. heads]);
             IReadOnlyList<Stamp> walked = Evaluation.Folders(path, folders, infos.SelectMany(i => i.Documents.Concat(i.AdditionalDocuments)).Select(d => d.FilePath));
-            return new BuiltProject(path, new RawJson(JsonSerializer.SerializeToUtf8Bytes(infos, Written)), [.. inputs, .. walked], null, said);
+            return new BuiltProject(path, new RawJson(JsonSerializer.SerializeToUtf8Bytes(infos, Written)), [.. inputs, .. walked], null, said, made);
         }
         catch (Exception error) when (error is InvalidProjectFileException or IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {
@@ -314,6 +316,57 @@ internal static class DesignTimeBuilds
     /// <summary>The .resx files whose strongly typed class MSBuild writes as it makes the resources (StronglyTypedLanguage).</summary>
     private static IEnumerable<ProjectItemInstance> StronglyTyped(ProjectInstance instance) =>
         instance.GetItems(MSBuildNames.EmbeddedResource).Where(r => r.GetMetadataValue(MSBuildNames.StronglyTypedLanguage).Length > 0);
+
+    /// <summary>What begins the name of a file a design-time build compiles for a moment alone, no document of the project's.</summary>
+    private const string TemporaryCode = "TemporaryGeneratedFile_";
+
+    /// <summary>The code a build's targets wrote under the project's intermediate output for it to compile (its global
+    /// usings and assembly attributes, XAML's code, a .resx's class): the Compile items the built project has that its
+    /// evaluation had not, each naming as its DependentUpon the file of the project's it is made from, where the build's
+    /// items say (<see cref="MadeFrom"/>).</summary>
+    private static IEnumerable<EvaluatedItem> Made(Project evaluated, ProjectInstance built)
+    {
+        string[] outputs = [.. ((string[])[MSBuildNames.IntermediateOutputPath, MSBuildNames.BaseIntermediateOutputPath]).Select(built.GetPropertyValue)
+            .Where(output => output.Length > 0).Select(output => Path.TrimEndingDirectorySeparator(Path.GetFullPath(BuildReads.Separated(output), built.Directory)))];
+        HashSet<string> written = new(evaluated.GetItems(MSBuildNames.Compile).Select(i => i.GetMetadataValue(MSBuildNames.FullPath)), PathNames.Comparer);
+        Dictionary<string, string> from = MadeFrom(built);
+        foreach (ProjectItemInstance item in built.GetItems(MSBuildNames.Compile))
+        {
+            string full = item.GetMetadataValue(MSBuildNames.FullPath);
+            if (full.Length > 0 && !written.Contains(full) && outputs.Any(output => PathNames.IsUnder(full, output))
+                && !Path.GetFileName(full).StartsWith(TemporaryCode, StringComparison.Ordinal))
+            {
+                string? source = from.GetValueOrDefault(Path.ChangeExtension(full, null));
+                yield return new EvaluatedItem(MSBuildNames.Compile, full, DependentUpon: source is null ? null : Path.GetRelativePath(Path.GetDirectoryName(full)!, source), Made: true);
+            }
+        }
+    }
+
+    /// <summary>The file each piece of made code comes from, by the code's path without its extension: a .resx's class, named
+    /// as its item names it, else after the resources file MSBuild makes of the .resx; and XAML's code, at its page's place
+    /// under the intermediate output (.g, and .g.i at design time).</summary>
+    private static Dictionary<string, string> MadeFrom(ProjectInstance built)
+    {
+        string intermediate = Path.GetFullPath(BuildReads.Separated(built.GetPropertyValue(MSBuildNames.IntermediateOutputPath)), built.Directory);
+        Dictionary<string, string> from = new(PathNames.Comparer);
+        foreach (ProjectItemInstance resource in StronglyTyped(built))
+        {
+            string named = resource.GetMetadataValue(MSBuildNames.StronglyTypedFileName);
+            from.TryAdd(named.Length > 0 ? Path.ChangeExtension(Path.GetFullPath(BuildReads.Separated(named), built.Directory), null)
+                : Path.Combine(intermediate, resource.GetMetadataValue(MSBuildNames.ManifestResourceName)), resource.GetMetadataValue(MSBuildNames.FullPath));
+        }
+        foreach (ProjectItemInstance page in built.GetItems(MSBuildNames.Page).Concat(built.GetItems(MSBuildNames.ApplicationDefinition)))
+        {
+            string full = page.GetMetadataValue(MSBuildNames.FullPath);
+            string place = page.GetMetadataValue(MSBuildNames.Link) is { Length: > 0 } link ? BuildReads.Separated(link)
+                : PathNames.IsUnder(full, built.Directory) ? Path.GetRelativePath(built.Directory, full)
+                : Path.GetFileName(full);
+            string code = Path.Combine(intermediate, Path.ChangeExtension(place, null));
+            from.TryAdd(code + ".g", full);
+            from.TryAdd(code + ".g.i", full);
+        }
+        return from;
+    }
 
     /// <summary>A build of a project Unity generated with the compiler's arguments Unity's editor last gave its assembly
     /// (<see cref="UnityArguments"/>), its response file and the folder of the editor's compilations read again as they
@@ -388,7 +441,7 @@ internal static class DesignTimeBuilds
             TargetFrameworkVersion = Property(MSBuildNames.TargetFrameworkVersion),
             ProjectAssetsFilePath = Property(CarriedProperties.ProjectAssetsFile),
             CommandLineArgs = arguments,
-            Documents = [.. instance.GetItems(MSBuildNames.Compile).Where(i => !Path.GetFileName(i.EvaluatedInclude).StartsWith("TemporaryGeneratedFile_", StringComparison.Ordinal)).Select(i => Document(i, directory))],
+            Documents = [.. instance.GetItems(MSBuildNames.Compile).Where(i => !Path.GetFileName(i.EvaluatedInclude).StartsWith(TemporaryCode, StringComparison.Ordinal)).Select(i => Document(i, directory))],
             AdditionalDocuments = [.. instance.GetItems(MSBuildNames.AdditionalFiles).Select(i => Document(i, directory))],
             AnalyzerConfigDocuments = [.. instance.GetItems(MSBuildNames.EditorConfigFiles).Select(i => Document(i, directory))],
             // A program's #:ref is to the other program's project, which the server knows by its C# file.

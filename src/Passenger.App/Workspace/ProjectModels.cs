@@ -228,16 +228,22 @@ public sealed class ProjectModels
     /// <summary>The models made of the evaluations known, each made once (its references are each a path made canonical).</summary>
     private readonly Dictionary<string, ProjectModel> made = new(StringComparer.Ordinal);
 
-    /// <summary>A project as last evaluated, or as given while it never has been.</summary>
+    /// <summary>The code a project's builds at design time made, as last known, which its model holds beside what its
+    /// evaluation names (<see cref="ProjectModel.Made"/>): the same list while it stands.</summary>
+    public Func<string, IReadOnlyList<EvaluatedItem>> MadeBy { get; set; } = _ => [];
+
+    /// <summary>A project as last evaluated, with the code its builds made, or as given while it never has been.</summary>
     public ProjectModel Apply(ProjectModel project)
     {
         if (!known.TryGetValue(project.Path, out EvaluatedProject? evaluated))
         {
             return project;
         }
-        if (!made.TryGetValue(project.Path, out ProjectModel? model) || !ReferenceEquals(model.Evaluated, evaluated))
+        IReadOnlyList<EvaluatedItem> built = MadeBy(project.Path);
+        if (!made.TryGetValue(project.Path, out ProjectModel? model) || !ReferenceEquals(model.Evaluated, evaluated)
+            || (!ReferenceEquals(model.Made, built) && !model.Made.SequenceEqual(built)))
         {
-            made[project.Path] = model = ProjectModel.From(project.Path, evaluated);
+            made[project.Path] = model = ProjectModel.From(project.Path, evaluated) with { Made = built };
         }
         return model;
     }

@@ -345,8 +345,10 @@ public sealed record PackageDependency(string Name, string? Version, bool Implic
 /// (<see cref="SharedItemsExtension"/>) that names it, for a file a shared project brings in, and whether a NuGet
 /// package's own build file names it from a package folder (AndroidX's ProGuard rules, a source package's code): every
 /// project's copy of the package, its Link only one the package wrote, never the one the SDK gives any file from
-/// elsewhere by its name.</summary>
-public sealed record EvaluatedItem([IdentifierOf(typeof(MSBuildNames))] [property: IdentifierOf(typeof(MSBuildNames))] string Type, string Path, string? Link = null, string? DependentUpon = null, string? Shared = null, bool Packaged = false)
+/// elsewhere by its name; and whether a build's targets made it (<see cref="BuiltProject.Made"/>), no item of the
+/// evaluation's, its DependentUpon then the file of the project's it is made from.</summary>
+public sealed record EvaluatedItem([IdentifierOf(typeof(MSBuildNames))] [property: IdentifierOf(typeof(MSBuildNames))] string Type, string Path, string? Link = null, string? DependentUpon = null, string? Shared = null, bool Packaged = false,
+    bool Made = false)
 {
     /// <summary>A shared project's items file (.projitems), which each project sharing its files imports.</summary>
     public const string SharedItemsExtension = ".projitems";
@@ -368,8 +370,10 @@ public sealed record BuildDone(int Built, double Seconds);
 /// <summary>A project's design-time builds as Roslyn's server takes them (a JSON array of its ProjectFileInfo, one a target
 /// framework, carried as its bytes), what they read (the project file, its imports outside the SDK and package folders and those it would import
 /// were they there, its packages' assets, its folders), and why they failed, when they did; with the errors and warnings
-/// the builds logged.</summary>
-public sealed record BuiltProject(string Path, RawJson Infos, IReadOnlyList<Stamp> Inputs, string? Problem, IReadOnlyList<BuildDiagnostic>? Diagnostics = null)
+/// the builds logged, and the code the builds' targets wrote under the project's intermediate output for it to compile,
+/// every framework's, each file once (<see cref="EvaluatedItem.Made"/>).</summary>
+public sealed record BuiltProject(string Path, RawJson Infos, IReadOnlyList<Stamp> Inputs, string? Problem, IReadOnlyList<BuildDiagnostic>? Diagnostics = null,
+    IReadOnlyList<EvaluatedItem>? Made = null)
 {
     /// <summary>A reply's build read in place, its infos copied out of it as their bytes (from a string too, as a host
     /// before these wrote them) and the rest read by the serializer.</summary>
@@ -386,6 +390,7 @@ public sealed record BuiltProject(string Path, RawJson Infos, IReadOnlyList<Stam
         IReadOnlyList<Stamp>? inputs = null;
         string? problem = null;
         IReadOnlyList<BuildDiagnostic>? diagnostics = null;
+        IReadOnlyList<EvaluatedItem>? made = null;
         while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
         {
             bool isPath = reader.ValueTextEquals("path"u8);
@@ -393,6 +398,7 @@ public sealed record BuiltProject(string Path, RawJson Infos, IReadOnlyList<Stam
             bool isInputs = reader.ValueTextEquals("inputs"u8);
             bool isProblem = reader.ValueTextEquals("problem"u8);
             bool isDiagnostics = reader.ValueTextEquals("diagnostics"u8);
+            bool isMade = reader.ValueTextEquals("made"u8);
             reader.Read();
             if (isPath)
             {
@@ -420,12 +426,16 @@ public sealed record BuiltProject(string Path, RawJson Infos, IReadOnlyList<Stam
             {
                 diagnostics = JsonSerializer.Deserialize<List<BuildDiagnostic>>(ref reader, PeerJson.Options);
             }
+            else if (isMade)
+            {
+                made = JsonSerializer.Deserialize<List<EvaluatedItem>>(ref reader, PeerJson.Options);
+            }
             else
             {
                 reader.Skip();
             }
         }
-        return new BuiltProject(path ?? throw new JsonException("a build with no path"), infos, inputs ?? [], problem, diagnostics);
+        return new BuiltProject(path ?? throw new JsonException("a build with no path"), infos, inputs ?? [], problem, diagnostics, made);
     }
 }
 
