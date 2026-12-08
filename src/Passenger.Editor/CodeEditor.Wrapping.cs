@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
@@ -192,7 +193,7 @@ public sealed partial class CodeEditor
             }
             shown += 1 + (wrap?.Breaks ?? 0);
             line++;
-            if (k < folds.Hidden.Length && folds.Hidden[k].First == line)
+            if (k < folds.Hidden.Count && folds.Hidden[k].First == line)
             {
                 line = folds.Hidden[k].Last + 1;
                 k++;
@@ -419,7 +420,7 @@ public sealed partial class CodeEditor
                 continue;
             }
             line++;
-            if (k < folds.Hidden.Length && folds.Hidden[k].First == line)
+            if (k < folds.Hidden.Count && folds.Hidden[k].First == line)
             {
                 line = folds.Hidden[k].Last + 1;
                 k++;
@@ -624,7 +625,19 @@ public sealed partial class CodeEditor
         FollowSlots(change);
         decorations.Follow(change);
         wrappedHints = decorations.InlayHints;
+        WrapMap? wrapped = wraps;
         FollowWraps(change);
+        FollowRows(wrapped);
+    }
+
+    /// <summary>The rows carried through an edit that carried what they are made of (the folds' lines, the rows above lines,
+    /// and the wraps from <paramref name="wrapped"/>): what a folded range the edit did not reach hides of each is kept.</summary>
+    private void FollowRows(WrapMap? wrapped)
+    {
+        if (rowMap is { } map && ReferenceEquals(map.Wraps, wrapped) && (wrapped is null) == (wraps is null) && decorations.CarriedFrom(map.Folds, map.Above))
+        {
+            rowMap = map.Through(decorations.FoldLines, wraps, decorations.RowsAbove);
+        }
     }
 
     /// <summary>The wraps carried through an edit: a line it did not touch keeps its rows, a wrapped line it changed within
@@ -1435,18 +1448,22 @@ public sealed partial class CodeEditor
     /// the wraps of the lines showing before it add, and the rows above the lines showing up to it, from the wraps' runs and
     /// the rows above counted by offset, less what the folded ranges before it hide; a row's line is found by halving the
     /// lines, a row above a line being that line's at a row below zero. With nothing wrapped or above it is the folds' own
-    /// map. Made for each text, set of folds and rows above, it reads only the folded ranges.</summary>
+    /// map. Made for each set of folds, wraps and rows above, it reads only the folded ranges, and carried through an edit
+    /// that carried those (<see cref="Through"/>) only the ranges the edit reached.</summary>
     private sealed class RowMap
     {
-        private static readonly int[] NoneHidden = [0];
+        /// <summary>The rows the wraps add to the lines the folded ranges before each hide.</summary>
+        private readonly RangeSums hiddenExtra = RangeSums.None;
 
-        /// <summary>The rows the wraps add to the lines the folded ranges before each hide; one more than the ranges.</summary>
-        private readonly int[] hiddenExtra = NoneHidden;
-
-        /// <summary>The rows above the lines the folded ranges before each hide; one more than the ranges.</summary>
-        private readonly int[] hiddenAbove = NoneHidden;
+        /// <summary>The rows above the lines the folded ranges before each hide.</summary>
+        private readonly RangeSums hiddenAbove = RangeSums.None;
 
         public RowMap(FoldLines folds, WrapMap? wraps, RowAboveList above)
+            : this(folds, wraps, above, null)
+        {
+        }
+
+        private RowMap(FoldLines folds, WrapMap? wraps, RowAboveList above, RowMap? from)
         {
             Folds = folds;
             Wraps = wraps;
@@ -1454,29 +1471,15 @@ public sealed partial class CodeEditor
             Count = folds.Text.LineCount - folds.HiddenCount;
             if (wraps is not null)
             {
-                if (folds.Hidden.Length > 0)
-                {
-                    hiddenExtra = new int[folds.Hidden.Length + 1];
-                }
-                for (int k = 0; k < folds.Hidden.Length; k++)
-                {
-                    (int first, int last) = folds.Hidden[k];
-                    hiddenExtra[k + 1] = hiddenExtra[k] + wraps.ExtraBefore(last + 1) - wraps.ExtraBefore(first);
-                }
-                Count += wraps.ExtraRows - hiddenExtra[^1];
+                hiddenExtra = folds.Hidden.Sums(wraps, static (wrapped, first, last) => wrapped.ExtraBefore(last + 1) - wrapped.ExtraBefore(first),
+                    from?.Folds.Hidden, from?.Wraps is null ? null : from.hiddenExtra);
+                Count += wraps.ExtraRows - hiddenExtra.Total;
             }
             if (above.Count > 0)
             {
-                if (folds.Hidden.Length > 0)
-                {
-                    hiddenAbove = new int[folds.Hidden.Length + 1];
-                }
-                for (int k = 0; k < folds.Hidden.Length; k++)
-                {
-                    (int first, int last) = folds.Hidden[k];
-                    hiddenAbove[k + 1] = hiddenAbove[k] + AboveBefore(last + 1) - AboveBefore(first);
-                }
-                AboveCount = above.Count - hiddenAbove[^1];
+                hiddenAbove = folds.Hidden.Sums(this, static (map, first, last) => map.AboveBefore(last + 1) - map.AboveBefore(first),
+                    from?.Folds.Hidden, from?.Above.Count > 0 ? from.hiddenAbove : null);
+                AboveCount = above.Count - hiddenAbove.Total;
                 Count += AboveCount;
             }
         }
@@ -1488,6 +1491,27 @@ public sealed partial class CodeEditor
         public RowAboveList Above { get; }
 
         public int Count { get; }
+
+        /// <summary>The rows of what one edit carried these rows' folds, wraps and rows above lines to: a folded range the
+        /// edit did not reach, whose lines it left as they were, hides of the wraps' rows and the rows above what it did.</summary>
+        public RowMap Through(FoldLines folds, WrapMap? wraps, RowAboveList above) => new(folds, wraps, above, this);
+
+        /// <summary>How these rows differ from others of the same folds, wraps and rows above lines; null where they are the same.</summary>
+        public string? Misread(RowMap read)
+        {
+            if (Count != read.Count || AboveCount != read.AboveCount)
+            {
+                return string.Create(CultureInfo.InvariantCulture, $"{Count} rows are carried, {AboveCount} of them above lines, where there are {read.Count} and {read.AboveCount}");
+            }
+            for (int k = 0; k <= Folds.Hidden.Count; k++)
+            {
+                if (hiddenExtra.Before(k) != read.hiddenExtra.Before(k) || hiddenAbove.Before(k) != read.hiddenAbove.Before(k))
+                {
+                    return string.Create(CultureInfo.InvariantCulture, $"the folded ranges before range {k} are carried as hiding {hiddenExtra.Before(k)} rows of wraps and {hiddenAbove.Before(k)} above lines, where they hide {read.hiddenExtra.Before(k)} and {read.hiddenAbove.Before(k)}");
+                }
+            }
+            return null;
+        }
 
         /// <summary>How many rows above lines show.</summary>
         public int AboveCount { get; }
@@ -1507,11 +1531,11 @@ public sealed partial class CodeEditor
             int row = Folds.RowOf(line);
             if (Wraps is not null)
             {
-                row += Wraps.ExtraBefore(line) - hiddenExtra[k];
+                row += Wraps.ExtraBefore(line) - hiddenExtra.Before(k);
             }
             if (AboveCount > 0)
             {
-                row += AboveBefore(line + 1) - hiddenAbove[k];
+                row += AboveBefore(line + 1) - hiddenAbove.Before(k);
             }
             return row;
         }
@@ -1591,7 +1615,7 @@ public sealed partial class CodeEditor
         }
 
         /// <summary>The rows above the lines showing up to a line showing, its own counted.</summary>
-        private int AboveThrough(int line) => AboveBefore(line + 1) - hiddenAbove[Folds.RangeAtOrBefore(line) + 1];
+        private int AboveThrough(int line) => AboveBefore(line + 1) - hiddenAbove.Before(Folds.RangeAtOrBefore(line) + 1);
 
         /// <summary>The rows above the lines before a line, folded or not.</summary>
         private int AboveBefore(int line) =>
