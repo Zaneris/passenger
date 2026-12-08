@@ -7,10 +7,10 @@ using Passenger.Terminal;
 namespace Passenger.App.Mcp;
 
 /// <summary>How an agent is given this copy of Passenger as its MCP server, as Settings' Agents page shows it: each
-/// agent's command or configuration (Claude Code, Codex, Claude Desktop, OpenCode 1 and 2), naming this executable by its
-/// real path (inside the app bundle on macOS) with --mcp-attach, and Claude Desktop's with the folder to work in after
-/// it, since it starts its servers in no folder. The commands run in a terminal are written for the shell they are run
-/// in (<see cref="Shell"/>).</summary>
+/// agent's command or configuration, naming this executable by its real path (inside the app bundle on macOS) with
+/// --mcp-attach, the folder to work in after it where the agent starts its servers in no folder of the person's (Claude
+/// Desktop) or says which (Grok Build's project file), and a call's time limit raised where the agent's own would cut off
+/// a long build or test run. The commands run in a terminal are written for the shell they are run in (<see cref="Shell"/>).</summary>
 [VerbatimWords("command lines and configuration files, as each agent and shell reads them")]
 public sealed record AgentSetup(string Executable, string? Folder, ShellKind Shell)
 {
@@ -42,14 +42,52 @@ public sealed record AgentSetup(string Executable, string? Folder, ShellKind She
     /// <summary>Claude Code's command, run in a terminal's <see cref="Shell"/>.</summary>
     public string ClaudeCode => $"claude mcp add passenger -- {ShellWords.Quoted(Executable, Shell)} --mcp-attach";
 
-    /// <summary>A repository's .mcp.json, which Claude Code reads for everyone working there.</summary>
+    /// <summary>A repository's .mcp.json, which Claude Code and GitHub Copilot read for everyone working there.</summary>
     public string McpJson => Json(["--mcp-attach"]);
 
     /// <summary>Codex's command, run in a terminal's <see cref="Shell"/>.</summary>
     public string Codex => $"codex mcp add passenger -- {ShellWords.Quoted(Executable, Shell)} --mcp-attach";
 
-    /// <summary>Codex's ~/.codex/config.toml entry, which the Codex app shares.</summary>
-    public string CodexToml => $"[mcp_servers.passenger]\ncommand = {Quoted(Executable)}\nargs = [\"--mcp-attach\"]";
+    /// <summary>How long Codex lets a call run, in seconds: it counts a call's whole time whatever its progress, and its
+    /// own limit (a minute, by its documentation) would cut off a long build or test run.</summary>
+    public const int CodexToolTimeout = 1800;
+
+    /// <summary>Codex's ~/.codex/config.toml entry, which the Codex app shares, with its time limit for a call.</summary>
+    public string CodexToml =>
+        $"[mcp_servers.passenger]\ncommand = {Quoted(Executable)}\nargs = [\"--mcp-attach\"]\ntool_timeout_sec = {CodexToolTimeout}";
+
+    /// <summary>GitHub Copilot's time limit for a call, in milliseconds, which a call telling its progress may run ten
+    /// times: 10 minutes, and 100 for a long build or test run, its own 30 s cutting off a build.</summary>
+    public const int CopilotTimeout = 600_000;
+
+    /// <summary>GitHub Copilot's ~/.copilot/mcp-config.json entry, which its CLI and VS Code's Copilot both read, every
+    /// tool offered.</summary>
+    public string Copilot => Json(["--mcp-attach"], "stdio", "\"tools\": [\"*\"]", $"\"timeout\": {CopilotTimeout}");
+
+    /// <summary>The Copilot CLI's command, run in a terminal's <see cref="Shell"/>, writing that same entry.</summary>
+    public string CopilotCli => $"copilot mcp add --timeout {CopilotTimeout} passenger -- {ShellWords.Quoted(Executable, Shell)} --mcp-attach";
+
+    /// <summary>How long Antigravity lets a call run, and a server connect, in seconds: its own call limit is 3 minutes.</summary>
+    public const int AntigravityTimeout = 1800;
+
+    /// <summary>Antigravity's ~/.gemini/config/mcp_config.json entry, which its app, IDE and CLI read.</summary>
+    public string Antigravity => Json(["--mcp-attach"], null, $"\"timeoutSeconds\": {AntigravityTimeout}");
+
+    /// <summary>What Grok Build's project file names the project's folder by: the folder holding .cursor/mcp.json.</summary>
+    public const string WorkspaceFolder = "${workspaceFolder}";
+
+    /// <summary>Grok Build's project .cursor/mcp.json entry, the folder to work in its project's, which its app reads.</summary>
+    public string GrokBuild => Json(["--mcp-attach", WorkspaceFolder], "stdio");
+
+    /// <summary>Grok Build's terminal command, run in a terminal's <see cref="Shell"/>.</summary>
+    public string GrokBuildTerminal => $"grok mcp add passenger -- {ShellWords.Quoted(Executable, Shell)} --mcp-attach";
+
+    /// <summary>Pi's command, run in a terminal's <see cref="Shell"/>: its tools declared to the model, so Pi calls them
+    /// itself rather than from codemode's scripts, each call running on while Passenger reports its progress.</summary>
+    public string Pi => $"pi mcp add passenger --exposure direct -- {ShellWords.Quoted(Executable, Shell)} --mcp-attach";
+
+    /// <summary>T3 Code's settings.json entry, which it gives every agent it runs but Pi.</summary>
+    public string T3Code => Json(["--mcp-attach"]);
 
     /// <summary>Claude Desktop's claude_desktop_config.json entry, with the folder to work in.</summary>
     public string ClaudeDesktop => Json(["--mcp-attach", Folder ?? FolderPlaceholder]);
@@ -81,11 +119,15 @@ public sealed record AgentSetup(string Executable, string? Folder, ShellKind She
         $"        \"timeout\": {{ \"execution\": {OpenCode2Timeout} }}\n" +
         "      }\n    }\n  }\n}";
 
-    private string Json(IReadOnlyList<string> arguments) =>
+    /// <summary>An mcpServers entry, as most agents read one: its transport's type where the agent asks for it, the
+    /// command and its arguments, then the agent's own members (each written as JSON).</summary>
+    private string Json(IReadOnlyList<string> arguments, string? type = null, params string[] more) =>
         "{\n  \"mcpServers\": {\n    \"passenger\": {\n" +
+        (type is null ? string.Empty : $"      \"type\": {Quoted(type)},\n") +
         $"      \"command\": {Quoted(Executable)},\n" +
-        $"      \"args\": [{string.Join(", ", arguments.Select(Quoted))}]\n" +
-        "    }\n  }\n}";
+        $"      \"args\": [{string.Join(", ", arguments.Select(Quoted))}]" +
+        string.Concat(more.Select(member => $",\n      {member}")) +
+        "\n    }\n  }\n}";
 
     /// <summary>A string as JSON and TOML both write one: in double quotes, a backslash or quote escaped.</summary>
     private static string Quoted(string text) => JsonSerializer.Serialize(text, Strings);

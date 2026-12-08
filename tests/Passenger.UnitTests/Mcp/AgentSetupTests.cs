@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json;
 using Passenger.App.Mcp;
 using Passenger.Core;
 using Passenger.Terminal;
@@ -6,9 +7,10 @@ using Passenger.UnitTests.Core;
 
 namespace Passenger.UnitTests.Mcp;
 
-/// <summary>The Claude Code and Codex commands Settings give for adding Passenger, written for the Terminal's shell: run
-/// there, each reaches the agent's CLI as the same words, Passenger's path one of them whatever it holds (R&amp;D, O'Brien,
-/// a space, $, ^ or %), in PowerShell, cmd and sh alike.</summary>
+/// <summary>The agents' setups Settings give for adding Passenger: each command, written for the Terminal's shell, reaches
+/// the agent's CLI as the same words, Passenger's path one of them whatever it holds (R&amp;D, O'Brien, a space, $, ^ or %),
+/// in PowerShell, cmd and sh alike; each configuration reads as its agent's JSON or TOML, naming that path, its arguments
+/// and the time limit its setup gives a call.</summary>
 public sealed class AgentSetupTests
 {
     /// <summary>Where Passenger may be installed: folders holding what each shell reads as more than a name.</summary>
@@ -34,18 +36,95 @@ public sealed class AgentSetupTests
         ("cmd runs the commands with Passenger's path as one word", () => Cases.Each(Paths, path => Check(path, ShellKind.Cmd, CmdReads))),
         ("sh runs the commands with Passenger's path as one word", () => Cases.Each(Paths, path => Check(path, ShellKind.Posix, ShReads))));
 
-    /// <summary>Both commands, read by <paramref name="shell"/>'s rules, give the words they were made of.</summary>
+    /// <summary>Every command, read by <paramref name="shell"/>'s rules, gives the words it was made of.</summary>
     private static void Check(string path, ShellKind shell, Func<string, List<string>?> reads)
     {
         AgentSetup setup = new(path, null, shell);
-        foreach ((string agent, string command) in new[] { ("claude", setup.ClaudeCode), ("codex", setup.Codex) })
+        string[] server = ["--", path, "--mcp-attach"];
+        foreach ((string command, string[] meant) in new (string, string[])[]
         {
-            string[] meant = [agent, "mcp", "add", "passenger", "--", path, "--mcp-attach"];
+            (setup.ClaudeCode, ["claude", "mcp", "add", "passenger", .. server]),
+            (setup.Codex, ["codex", "mcp", "add", "passenger", .. server]),
+            (setup.CopilotCli, ["copilot", "mcp", "add", "--timeout", "600000", "passenger", .. server]),
+            (setup.GrokBuildTerminal, ["grok", "mcp", "add", "passenger", .. server]),
+            (setup.Pi, ["pi", "mcp", "add", "passenger", "--exposure", "direct", .. server]),
+        })
+        {
             List<string>? read = reads(command);
             Assert.True(read is not null && read.SequenceEqual(meant),
                 $"{shell} runs {command} as {(read is null ? "something else: a character in the path runs, expands or ends the line" : $"[{string.Join(", ", read)}]")}, "
-                + $"so {agent} adds no Passenger at {path}");
+                + $"so {meant[0]} adds no Passenger at {path}");
         }
+    }
+
+    [Fact]
+    public void Each_configuration_reads_as_its_agents_and_names_Passenger_its_arguments_and_a_calls_time() => Cases.Each(
+        Paths.Append("/home/o\"neil/back\\slash/Passenger"), path =>
+        {
+            AgentSetup setup = new(path, "/Users/me/src/shop", ShellKind.Posix);
+            JsonElement Server(string agent, string text, params string[] at)
+            {
+                JsonElement element;
+                try
+                {
+                    element = JsonDocument.Parse(text).RootElement;
+                }
+                catch (JsonException e)
+                {
+                    throw new Xunit.Sdk.XunitException($"{agent}'s configuration is no JSON it reads ({e.Message}), so it starts no Passenger at {path}:\n{text}");
+                }
+                foreach (string name in at)
+                {
+                    Assert.True(element.TryGetProperty(name, out element), $"{agent}'s configuration has no {string.Join(".", at)}, where it looks for its servers:\n{text}");
+                }
+                return element;
+            }
+            void Starts(string agent, JsonElement server, params string[] arguments) =>
+                Assert.True(server.GetProperty("command").GetString() == path && server.GetProperty("args").EnumerateArray().Select(a => a.GetString()).SequenceEqual(arguments),
+                    $"{agent} starts {server}, not Passenger at {path} with {string.Join(" ", arguments)}");
+
+            foreach ((string agent, string text) in new[] { ("Claude Code", setup.McpJson), ("T3 Code", setup.T3Code) })
+            {
+                Starts(agent, Server(agent, text, "mcpServers", "passenger"), "--mcp-attach");
+            }
+            Starts("Claude Desktop", Server("Claude Desktop", setup.ClaudeDesktop, "mcpServers", "passenger"), "--mcp-attach", "/Users/me/src/shop");
+            Starts("Grok Build", Server("Grok Build", setup.GrokBuild, "mcpServers", "passenger"), "--mcp-attach", "${workspaceFolder}");
+            JsonElement copilot = Server("GitHub Copilot", setup.Copilot, "mcpServers", "passenger");
+            Starts("GitHub Copilot", copilot, "--mcp-attach");
+            Assert.Equal(("stdio", "*", 600_000), (copilot.GetProperty("type").GetString(), copilot.GetProperty("tools")[0].GetString(), copilot.GetProperty("timeout").GetInt32()));
+            JsonElement antigravity = Server("Antigravity", setup.Antigravity, "mcpServers", "passenger");
+            Starts("Antigravity", antigravity, "--mcp-attach");
+            Assert.Equal(1800, antigravity.GetProperty("timeoutSeconds").GetInt32());
+            foreach ((string agent, JsonElement server) in new[]
+            {
+                ("OpenCode", Server("OpenCode", setup.OpenCode, "mcp", "passenger")),
+                ("OpenCode 2", Server("OpenCode 2", setup.OpenCode2, "mcp", "servers", "passenger")),
+            })
+            {
+                Assert.True(server.GetProperty("type").GetString() == "local" && server.GetProperty("command").EnumerateArray().Select(a => a.GetString()).SequenceEqual([path, "--mcp-attach"]),
+                    $"{agent} starts {server}, not Passenger at {path} with --mcp-attach");
+            }
+
+            Dictionary<string, JsonElement> codex = TomlTable(setup.CodexToml, "mcp_servers.passenger");
+            Assert.True(codex["command"].GetString() == path && codex["args"].EnumerateArray().Select(a => a.GetString()).SequenceEqual(["--mcp-attach"]),
+                $"Codex starts {codex["command"]} {codex["args"]}, not Passenger at {path} with --mcp-attach:\n{setup.CodexToml}");
+            Assert.Equal(1800, codex["tool_timeout_sec"].GetInt32());
+        }, path => path);
+
+    /// <summary>A TOML table's keys and values as the setup writes them: a [table] header, then key = value lines, each
+    /// value a string, an array or an integer, which TOML writes as JSON does.</summary>
+    private static Dictionary<string, JsonElement> TomlTable(string toml, string table)
+    {
+        string[] lines = toml.Split('\n');
+        Assert.True(lines[0] == $"[{table}]", $"Codex finds no [{table}] in:\n{toml}");
+        Dictionary<string, JsonElement> values = new(StringComparer.Ordinal);
+        foreach (string line in lines[1..])
+        {
+            int equals = line.IndexOf(" = ", StringComparison.Ordinal);
+            Assert.True(equals > 0 && line[..equals].All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-'), $"Codex reads no key = value in {line}:\n{toml}");
+            values.Add(line[..equals], JsonDocument.Parse(line[(equals + 3)..]).RootElement.Clone());
+        }
+        return values;
     }
 
     /// <summary>A line's words as sh reads them, or null where something in it would run, expand or redirect: single quotes

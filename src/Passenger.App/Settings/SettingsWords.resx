@@ -1945,7 +1945,7 @@
     <comment>Settings' search: the words that find every row of Settings | Languages and Frameworks | Web | Prettier, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="McpWords" xml:space="preserve">
-    <value>mcp model context protocol agents ai claude codex opencode attach socket</value>
+    <value>mcp model context protocol agents ai claude codex copilot antigravity grok cursor opencode pi t3 attach socket</value>
     <comment>Settings' search: the words that find the row “Enable MCP Server” and every other row of Settings | Agents, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="BrowserLabel" xml:space="preserve">
@@ -2553,7 +2553,7 @@
     <comment>Settings | Agents | Set up an agent: the second paragraph under the heading.</comment>
   </data>
   <data name="SetupWords" xml:space="preserve">
-    <value>{pageWords} setup set up install configure command config json toml claude code desktop codex opencode copy path</value>
+    <value>{pageWords} setup set up install configure command config json toml claude code desktop codex copilot antigravity grok cursor opencode pi t3 copy path</value>
     <comment>Settings' search: the words that find every agent's setup on Settings | Agents, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="RunInTerminal" xml:space="preserve">
@@ -2573,7 +2573,7 @@
     <comment>Settings | Agents: the heading of the setup for a repository's .mcp.json.</comment>
   </data>
   <data name="McpJsonNote" xml:space="preserve">
-    <value>For everyone who works in the repository with Claude Code, in .mcp.json at its root.</value>
+    <value>For everyone who works in the repository with Claude Code or GitHub Copilot, in .mcp.json at its root.</value>
     <comment>Settings | Agents | A repository's .mcp.json: the note over its text.</comment>
   </data>
   <data name="McpJsonWords" xml:space="preserve">
@@ -2581,7 +2581,7 @@
     <comment>Settings' search: the words that find the .mcp.json setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="CodexNote" xml:space="preserve">
-    <value>Run it in {shell}. The Codex app shares the CLI's settings.</value>
+    <value>Run it in {shell}, then give a call more time in config.toml, as below: Codex's own limit would cut off a long build or test run. The Codex app shares the CLI's settings.</value>
     <comment>Settings | Agents | Codex: the note over its command, {shell} the shell it is written for or RunInTerminal.</comment>
   </data>
   <data name="CodexWords" xml:space="preserve">
@@ -2593,7 +2593,7 @@
     <comment>Settings | Agents: the heading of the setup for Codex's config.toml.</comment>
   </data>
   <data name="CodexTomlNote" xml:space="preserve">
-    <value>Or in ~/.codex/config.toml.</value>
+    <value>Or in ~/.codex/config.toml, where tool_timeout_sec gives a call 30 minutes.</value>
     <comment>Settings | Agents | Codex's config.toml: the note over its text.</comment>
   </data>
   <data name="CodexTomlWords" xml:space="preserve">
@@ -2612,6 +2612,50 @@
     <value>desktop app config claude_desktop_config.json folder</value>
     <comment>Settings' search: the words that find Claude Desktop's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</comment>
   </data>
+  <data name="CopilotNote" xml:space="preserve">
+    <value>VS Code's Copilot and the Copilot CLI read ~/.copilot/mcp-config.json (in VS Code: MCP: Add Server, then Global, Copilot Global). The timeout gives a call 10 minutes, and ten times that while Passenger tells Copilot its progress.</value>
+    <comment>Settings | Agents | GitHub Copilot: the note over its configuration. MCP: Add Server, Global and Copilot Global are VS Code's own words for its command and choices.</comment>
+  </data>
+  <data name="CopilotWords" xml:space="preserve">
+    <value>github copilot vs code vscode mcp-config.json</value>
+    <comment>Settings' search: the words that find GitHub Copilot's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="CopilotCliNote" xml:space="preserve">
+    <value>Or run it in {shell}: the Copilot CLI writes the same entry.</value>
+    <comment>Settings | Agents | GitHub Copilot CLI: the note over its command, {shell} the shell it is written for or RunInTerminal.</comment>
+  </data>
+  <data name="CopilotCliWords" xml:space="preserve">
+    <value>github copilot terminal cli</value>
+    <comment>Settings' search: the words that find the Copilot CLI's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="AntigravityNote" xml:space="preserve">
+    <value>Google Antigravity's app, IDE and CLI read ~/.gemini/config/mcp_config.json, or a project's .agents/mcp_config.json. Antigravity stops a call after 3 minutes unless timeoutSeconds gives it longer: here 30 minutes.</value>
+    <comment>Settings | Agents | Antigravity: the note over its configuration.</comment>
+  </data>
+  <data name="AntigravityWords" xml:space="preserve">
+    <value>google antigravity gemini agy mcp_config.json</value>
+    <comment>Settings' search: the words that find Antigravity's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="GrokBuildNote" xml:space="preserve">
+    <value>Grok Build, formerly Cursor, still reads Cursor's file: put this in your project's .cursor/mcp.json, where {folder} names the project's folder for Passenger to work in.</value>
+    <comment>Settings | Agents | Grok Build: the note over its configuration, {folder} the variable Grok Build fills in with the project's folder, as written in the file (${workspaceFolder}).</comment>
+  </data>
+  <data name="GrokBuildWords" xml:space="preserve">
+    <value>grok build cursor .cursor mcp.json xai</value>
+    <comment>Settings' search: the words that find Grok Build's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="GrokBuildTerminalTitle" xml:space="preserve">
+    <value>Grok Build in a terminal</value>
+    <comment>Settings | Agents: the heading of the setup for Grok Build's terminal agent (its TUI), by its command.</comment>
+  </data>
+  <data name="GrokBuildTerminalNote" xml:space="preserve">
+    <value>Run it in {shell} for Grok Build's terminal agent, which gives a call 100 minutes.</value>
+    <comment>Settings | Agents | Grok Build in a terminal: the note over its command, {shell} the shell it is written for or RunInTerminal.</comment>
+  </data>
+  <data name="GrokBuildTerminalWords" xml:space="preserve">
+    <value>grok terminal cli tui config.toml</value>
+    <comment>Settings' search: the words that find the setup for Grok Build in a terminal beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</comment>
+  </data>
   <data name="OpenCodeNote" xml:space="preserve">
     <value>OpenCode 1, in opencode.json at your project's root, or ~/.config/opencode/opencode.json for every project. The timeout gives a call 10 minutes, and Passenger tells OpenCode its progress meanwhile.</value>
     <comment>Settings | Agents | OpenCode: the note over its configuration.</comment>
@@ -2627,6 +2671,22 @@
   <data name="OpenCode2Words" xml:space="preserve">
     <value>opencode.jsonc codemode code mode execution timeout</value>
     <comment>Settings' search: the words that find OpenCode 2's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="PiNote" xml:space="preserve">
+    <value>Run it in {shell}. --exposure direct has Pi call Passenger's tools itself, not from codemode's scripts, and a call runs on for as long as Passenger tells Pi its progress, every 10 seconds.</value>
+    <comment>Settings | Agents | Pi: the note over its command, {shell} the shell it is written for or RunInTerminal; codemode is Pi's name for its scripts that call tools.</comment>
+  </data>
+  <data name="PiWords" xml:space="preserve">
+    <value>pi earendil codemode exposure terminal cli</value>
+    <comment>Settings' search: the words that find Pi's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="T3CodeNote" xml:space="preserve">
+    <value>In T3 Code's Settings, Tools, or ~/.t3/userdata/settings.json, it reaches every agent T3 Code runs but Pi and Muse Code. T3 Code keeps no time limit for a call, so each agent's own applies. For long builds and test runs, set Passenger up in each agent instead, as above: T3 Code's sessions load each agent's own setup as it is.</value>
+    <comment>Settings | Agents | T3 Code: the note over its configuration; Settings and Tools are T3 Code's own words for the page.</comment>
+  </data>
+  <data name="T3CodeWords" xml:space="preserve">
+    <value>t3 code t3code theo settings.json</value>
+    <comment>Settings' search: the words that find T3 Code's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="SecondStroke" xml:space="preserve">
     <value>Second stroke</value>

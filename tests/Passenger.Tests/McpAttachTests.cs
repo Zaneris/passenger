@@ -372,7 +372,8 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
 
     /// <summary>Settings' Agents page gives each agent its setup for this copy of Passenger, as the person pastes it: the
     /// running program's own path in every command and configuration, Claude Desktop's with the window's folder after
-    /// --mcp-attach, the configurations JSON and TOML that read, and each Copy putting its text on the clipboard whole.</summary>
+    /// --mcp-attach and Grok Build's with its project's, the configurations JSON and TOML that read, and each Copy putting
+    /// its text on the clipboard whole.</summary>
     private void Settings_gives_each_agent_its_setup_for_this_copy_and_copies_it_whole()
     {
         string project = Plain("mcp-setup-");
@@ -390,7 +391,8 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
             dialog.Page = SettingsDialog.AgentsPage;
             Ui.Settle();
             Dictionary<string, string> setups = dialog.AgentSetups.ToDictionary(s => s.Heading, s => s.Text);
-            Assert.Equal(["Claude Code", "A repository's .mcp.json", "Codex", "Codex's config.toml", "Claude Desktop", "OpenCode", "OpenCode 2"], dialog.AgentSetups.Select(s => s.Heading));
+            Assert.Equal(["Claude Code", "A repository's .mcp.json", "Claude Desktop", "Codex", "Codex's config.toml", "GitHub Copilot", "GitHub Copilot CLI", "Antigravity",
+                "Grok Build", "Grok Build in a terminal", "OpenCode", "OpenCode 2", "Pi", "T3 Code"], dialog.AgentSetups.Select(s => s.Heading));
 
             string claude = setups["Claude Code"];
             Assert.StartsWith("claude mcp add passenger -- ", claude, StringComparison.Ordinal);
@@ -398,8 +400,15 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
             string passenger = claude["claude mcp add passenger -- ".Length..^" --mcp-attach".Length];
             Assert.True(File.Exists(passenger) && PathNames.Same(passenger, PathNames.Canonical(passenger)), $"Claude Code's command names no program: {claude}");
             Assert.Equal($"codex mcp add passenger -- {passenger} --mcp-attach", setups["Codex"]);
-            Assert.Equal($"[mcp_servers.passenger]\ncommand = {JsonSerializer.Serialize(passenger)}\nargs = [\"--mcp-attach\"]", setups["Codex's config.toml"]);
-            foreach ((string heading, string[] arguments) in new (string, string[])[] { ("A repository's .mcp.json", ["--mcp-attach"]), ("Claude Desktop", ["--mcp-attach", PathNames.Canonical(project)]) })
+            Assert.Equal($"copilot mcp add --timeout 600000 passenger -- {passenger} --mcp-attach", setups["GitHub Copilot CLI"]);
+            Assert.Equal($"grok mcp add passenger -- {passenger} --mcp-attach", setups["Grok Build in a terminal"]);
+            Assert.Equal($"pi mcp add passenger --exposure direct -- {passenger} --mcp-attach", setups["Pi"]);
+            Assert.Equal($"[mcp_servers.passenger]\ncommand = {JsonSerializer.Serialize(passenger)}\nargs = [\"--mcp-attach\"]\ntool_timeout_sec = 1800", setups["Codex's config.toml"]);
+            foreach ((string heading, string[] arguments) in new (string, string[])[]
+            {
+                ("A repository's .mcp.json", ["--mcp-attach"]), ("Claude Desktop", ["--mcp-attach", PathNames.Canonical(project)]), ("GitHub Copilot", ["--mcp-attach"]),
+                ("Antigravity", ["--mcp-attach"]), ("Grok Build", ["--mcp-attach", "${workspaceFolder}"]), ("T3 Code", ["--mcp-attach"]),
+            })
             {
                 JsonElement server = JsonDocument.Parse(setups[heading]).RootElement.GetProperty("mcpServers").GetProperty("passenger");
                 Assert.Equal(passenger, server.GetProperty("command").GetString());

@@ -2418,7 +2418,7 @@
         <note>Settings' search: the words that find every row of Settings | Languages and Frameworks | Web | Prettier, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="McpWords">
-        <source>mcp model context protocol agents ai claude codex opencode attach socket</source>
+        <source>mcp model context protocol agents ai claude codex copilot antigravity grok cursor opencode pi t3 attach socket</source>
         <target state="translated" state-qualifier="leveraged-mt">protocolo de contexto de modelo agentes ia asociar socket</target>
         <note>Settings' search: the words that find the row “Enable MCP Server” and every other row of Settings | Agents, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
@@ -3178,7 +3178,7 @@
         <note>Settings | Agents | Set up an agent: the second paragraph under the heading.</note>
       </trans-unit>
       <trans-unit id="SetupWords">
-        <source>{pageWords} setup set up install configure command config json toml claude code desktop codex opencode copy path</source>
+        <source>{pageWords} setup set up install configure command config json toml claude code desktop codex copilot antigravity grok cursor opencode pi t3 copy path</source>
         <target state="translated" state-qualifier="leveraged-mt">{pageWords} configuración configurar instalar comando escritorio copiar ruta de acceso</target>
         <note>Settings' search: the words that find every agent's setup on Settings | Agents, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
@@ -3203,8 +3203,8 @@
         <note>Settings | Agents: the heading of the setup for a repository's .mcp.json.</note>
       </trans-unit>
       <trans-unit id="McpJsonNote">
-        <source>For everyone who works in the repository with Claude Code, in .mcp.json at its root.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Para todos los que trabajan en el repositorio con Claude Code, en .mcp.json en su raíz.</target>
+        <source>For everyone who works in the repository with Claude Code or GitHub Copilot, in .mcp.json at its root.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Para todos los que trabajan en el repositorio con Claude Code o GitHub Copilot, en .mcp.json en su raíz.</target>
         <note>Settings | Agents | A repository's .mcp.json: the note over its text.</note>
       </trans-unit>
       <trans-unit id="McpJsonWords">
@@ -3213,8 +3213,8 @@
         <note>Settings' search: the words that find the .mcp.json setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="CodexNote">
-        <source>Run it in {shell}. The Codex app shares the CLI's settings.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ejecútelo en {shell}. La aplicación Codex comparte la configuración de la CLI.</target>
+        <source>Run it in {shell}, then give a call more time in config.toml, as below: Codex's own limit would cut off a long build or test run. The Codex app shares the CLI's settings.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ejecútelo en {shell} y después dé más tiempo a una llamada en config.toml, como abajo: el límite propio de Codex cortaría una compilación o una ejecución de pruebas larga. La aplicación Codex comparte la configuración de la CLI.</target>
         <note>Settings | Agents | Codex: the note over its command, {shell} the shell it is written for or RunInTerminal.</note>
       </trans-unit>
       <trans-unit id="CodexWords">
@@ -3228,8 +3228,8 @@
         <note>Settings | Agents: the heading of the setup for Codex's config.toml.</note>
       </trans-unit>
       <trans-unit id="CodexTomlNote">
-        <source>Or in ~/.codex/config.toml.</source>
-        <target state="translated" state-qualifier="leveraged-mt">O en ~/.codex/config.toml.</target>
+        <source>Or in ~/.codex/config.toml, where tool_timeout_sec gives a call 30 minutes.</source>
+        <target state="translated" state-qualifier="leveraged-mt">O en ~/.codex/config.toml, donde tool_timeout_sec da 30 minutos a una llamada.</target>
         <note>Settings | Agents | Codex's config.toml: the note over its text.</note>
       </trans-unit>
       <trans-unit id="CodexTomlWords">
@@ -3252,6 +3252,61 @@
         <target state="translated" state-qualifier="leveraged-mt">aplicación de escritorio configuración carpeta</target>
         <note>Settings' search: the words that find Claude Desktop's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
+      <trans-unit id="CopilotNote">
+        <source>VS Code's Copilot and the Copilot CLI read ~/.copilot/mcp-config.json (in VS Code: MCP: Add Server, then Global, Copilot Global). The timeout gives a call 10 minutes, and ten times that while Passenger tells Copilot its progress.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Copilot en VS Code y la CLI de Copilot leen ~/.copilot/mcp-config.json (en VS Code: MCP: Add Server, después Global, Copilot Global). El timeout da 10 minutos a una llamada, y diez veces eso mientras Passenger le indica a Copilot su progreso.</target>
+        <note>Settings | Agents | GitHub Copilot: the note over its configuration. MCP: Add Server, Global and Copilot Global are VS Code's own words for its command and choices.</note>
+      </trans-unit>
+      <trans-unit id="CopilotWords">
+        <source>github copilot vs code vscode mcp-config.json</source>
+        <target state="translated" state-qualifier="leveraged-mt">github copilot vs code vscode mcp-config.json</target>
+        <note>Settings' search: the words that find GitHub Copilot's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="CopilotCliNote">
+        <source>Or run it in {shell}: the Copilot CLI writes the same entry.</source>
+        <target state="translated" state-qualifier="leveraged-mt">O ejecútelo en {shell}: la CLI de Copilot escribe la misma entrada.</target>
+        <note>Settings | Agents | GitHub Copilot CLI: the note over its command, {shell} the shell it is written for or RunInTerminal.</note>
+      </trans-unit>
+      <trans-unit id="CopilotCliWords">
+        <source>github copilot terminal cli</source>
+        <target state="translated" state-qualifier="leveraged-mt">terminal línea de comandos</target>
+        <note>Settings' search: the words that find the Copilot CLI's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="AntigravityNote">
+        <source>Google Antigravity's app, IDE and CLI read ~/.gemini/config/mcp_config.json, or a project's .agents/mcp_config.json. Antigravity stops a call after 3 minutes unless timeoutSeconds gives it longer: here 30 minutes.</source>
+        <target state="translated" state-qualifier="leveraged-mt">La aplicación, el IDE y la CLI de Google Antigravity leen ~/.gemini/config/mcp_config.json, o el .agents/mcp_config.json de un proyecto. Antigravity detiene una llamada al cabo de 3 minutos salvo que timeoutSeconds le dé más: aquí, 30 minutos.</target>
+        <note>Settings | Agents | Antigravity: the note over its configuration.</note>
+      </trans-unit>
+      <trans-unit id="AntigravityWords">
+        <source>google antigravity gemini agy mcp_config.json</source>
+        <target state="translated" state-qualifier="leveraged-mt">google antigravity gemini agy</target>
+        <note>Settings' search: the words that find Antigravity's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="GrokBuildNote">
+        <source>Grok Build, formerly Cursor, still reads Cursor's file: put this in your project's .cursor/mcp.json, where {folder} names the project's folder for Passenger to work in.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Grok Build, antes Cursor, sigue leyendo el archivo de Cursor: ponga esto en el .cursor/mcp.json de su proyecto, donde {folder} nombra la carpeta del proyecto en la que trabaja Passenger.</target>
+        <note>Settings | Agents | Grok Build: the note over its configuration, {folder} the variable Grok Build fills in with the project's folder, as written in the file (${workspaceFolder}).</note>
+      </trans-unit>
+      <trans-unit id="GrokBuildWords">
+        <source>grok build cursor .cursor mcp.json xai</source>
+        <target state="translated" state-qualifier="leveraged-mt">grok build cursor xai</target>
+        <note>Settings' search: the words that find Grok Build's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="GrokBuildTerminalTitle">
+        <source>Grok Build in a terminal</source>
+        <target state="translated" state-qualifier="leveraged-mt">Grok Build en un terminal</target>
+        <note>Settings | Agents: the heading of the setup for Grok Build's terminal agent (its TUI), by its command.</note>
+      </trans-unit>
+      <trans-unit id="GrokBuildTerminalNote">
+        <source>Run it in {shell} for Grok Build's terminal agent, which gives a call 100 minutes.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ejecútelo en {shell} para el agente de terminal de Grok Build, que da 100 minutos a una llamada.</target>
+        <note>Settings | Agents | Grok Build in a terminal: the note over its command, {shell} the shell it is written for or RunInTerminal.</note>
+      </trans-unit>
+      <trans-unit id="GrokBuildTerminalWords">
+        <source>grok terminal cli tui config.toml</source>
+        <target state="translated" state-qualifier="leveraged-mt">terminal línea de comandos</target>
+        <note>Settings' search: the words that find the setup for Grok Build in a terminal beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
       <trans-unit id="OpenCodeNote">
         <source>OpenCode 1, in opencode.json at your project's root, or ~/.config/opencode/opencode.json for every project. The timeout gives a call 10 minutes, and Passenger tells OpenCode its progress meanwhile.</source>
         <target state="translated" state-qualifier="leveraged-mt">OpenCode 1, en opencode.json en la raíz de su proyecto, o ~/.config/opencode/opencode.json para todos los proyectos. El tiempo de espera da 10 minutos a una llamada, y Passenger le indica a OpenCode su progreso mientras tanto.</target>
@@ -3271,6 +3326,26 @@
         <source>opencode.jsonc codemode code mode execution timeout</source>
         <target state="translated" state-qualifier="leveraged-mt">modo de código ejecución tiempo de espera</target>
         <note>Settings' search: the words that find OpenCode 2's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="PiNote">
+        <source>Run it in {shell}. --exposure direct has Pi call Passenger's tools itself, not from codemode's scripts, and a call runs on for as long as Passenger tells Pi its progress, every 10 seconds.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ejecútelo en {shell}. --exposure direct hace que Pi llame él mismo a las herramientas de Passenger, no desde los scripts de codemode, y una llamada sigue mientras Passenger le indique a Pi su progreso, cada 10 segundos.</target>
+        <note>Settings | Agents | Pi: the note over its command, {shell} the shell it is written for or RunInTerminal; codemode is Pi's name for its scripts that call tools.</note>
+      </trans-unit>
+      <trans-unit id="PiWords">
+        <source>pi earendil codemode exposure terminal cli</source>
+        <target state="translated" state-qualifier="leveraged-mt">terminal línea de comandos</target>
+        <note>Settings' search: the words that find Pi's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="T3CodeNote">
+        <source>In T3 Code's Settings, Tools, or ~/.t3/userdata/settings.json, it reaches every agent T3 Code runs but Pi and Muse Code. T3 Code keeps no time limit for a call, so each agent's own applies. For long builds and test runs, set Passenger up in each agent instead, as above: T3 Code's sessions load each agent's own setup as it is.</source>
+        <target state="translated" state-qualifier="leveraged-mt">En los Settings de T3 Code, en Tools, o en ~/.t3/userdata/settings.json, llega a todos los agentes que ejecuta T3 Code salvo Pi y Muse Code. T3 Code no fija ningún límite de tiempo a una llamada, así que se aplica el de cada agente. Para compilaciones y ejecuciones de pruebas largas, configure en su lugar Passenger en cada agente, como arriba: las sesiones de T3 Code cargan tal cual la configuración propia de cada agente.</target>
+        <note>Settings | Agents | T3 Code: the note over its configuration; Settings and Tools are T3 Code's own words for the page.</note>
+      </trans-unit>
+      <trans-unit id="T3CodeWords">
+        <source>t3 code t3code theo settings.json</source>
+        <target state="translated" state-qualifier="leveraged-mt">t3 code configuración</target>
+        <note>Settings' search: the words that find T3 Code's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="SecondStroke">
         <source>Second stroke</source>
