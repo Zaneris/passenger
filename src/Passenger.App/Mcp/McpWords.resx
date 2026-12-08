@@ -148,4 +148,8 @@
     <value>the Passenger window</value>
     <comment>The Passenger window with no folder open, as a question an agent waits on says where the person is.</comment>
   </data>
+  <data name="GrokBuildTerminal" xml:space="preserve">
+    <value>Grok Build in a terminal</value>
+    <comment>The name Grok Build's terminal agent (its TUI) goes by wherever agents are listed: the heading of its setup in Settings | Agents, its row among the agents on this computer, the question offering to connect agents.</comment>
+  </data>
 </root>

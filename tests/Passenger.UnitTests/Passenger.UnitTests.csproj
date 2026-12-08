@@ -727,10 +727,17 @@
     <Compile Include="../../src/Passenger.App/Mcp/AskedArguments.cs" Link="App/AskedArguments.cs" />
   </ItemGroup>
 
-  <!-- The command lines Settings give an agent to add Passenger with, from the executable's path and the shell alone,
-       compiled in since its project is the app's. -->
+  <!-- The command lines Settings give an agent to add Passenger with, from the executable's path and the shell alone, and
+       the agents found on a machine with what each holds of Passenger, from a stand-in home's files alone, compiled in
+       since their project is the app's, with the words they say (src/Words.targets' WordsNamespace). -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Mcp/AgentSetup.cs" Link="App/AgentSetup.cs" />
+    <Compile Include="../../src/Passenger.App/Mcp/AgentMachine.cs" Link="App/AgentMachine.cs" />
+    <Compile Include="../../src/Passenger.App/Mcp/AgentSurface.cs" Link="App/AgentSurface.cs" />
+    <Compile Include="../../src/Passenger.App/Mcp/AgentStates.cs" Link="App/AgentStates.cs" />
+    <Compile Include="../../src/Passenger.App/Mcp/TomlTables.cs" Link="App/TomlTables.cs" />
+    <AdditionalFiles Include="../../src/Passenger.App/Mcp/McpWords.resx" WordsNamespace="Passenger.App.Mcp" />
+    <EmbeddedResource Include="../../src/Passenger.App/Mcp/McpWords.resx" LogicalName="Passenger.App.Mcp.McpWords.resources" WordsNamespace="Passenger.App.Mcp" />
   </ItemGroup>
 
   <!-- Where a copy of a source generator's code goes and whose project it is, from their names alone, and what a C# file

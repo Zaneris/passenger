@@ -1,0 +1,200 @@
+using System.Text.Json;
+
+namespace Passenger.App.Mcp;
+
+/// <summary>One table of a TOML file read as text where it stands (Codex's and Grok Build's
+/// <c>[mcp_servers.passenger]</c>): the table's lines with those of the tables under it, and a string or a list of strings
+/// one of its keys holds. Only a table written under a header of its own is read; one written inline or by dotted keys is
+/// said as <see cref="WrittenOtherwise"/>, so nothing is changed around an entry this does not read.</summary>
+public static class TomlTables
+{
+    /// <summary>Where the table a path of keys names stands, from its header's line to the next header that is no table
+    /// under it, or the text's end; null where the text has no such header.</summary>
+    public static (int Start, int End)? Find(string text, params string[] path)
+    {
+        int? start = null;
+        foreach ((int at, IReadOnlyList<string> keys) in Headers(text))
+        {
+            bool under = keys.Count >= path.Length && keys.Take(path.Length).SequenceEqual(path, StringComparer.Ordinal);
+            if (start is null && under && keys.Count == path.Length)
+            {
+                start = at;
+            }
+            else if (start is { } from && !under)
+            {
+                return (from, at);
+            }
+        }
+        return start is { } found ? (found, text.Length) : null;
+    }
+
+    /// <summary>Whether the text names the path's last key under its parent in a form <see cref="Find"/> does not read: a
+    /// key of the parent's own table (an inline table), or dotted keys at the text's top.</summary>
+    public static bool WrittenOtherwise(string text, params string[] path)
+    {
+        string name = path[^1];
+        if (Find(text, path[..^1]) is { } parent
+            && Lines(text[parent.Start..parent.End]).TakeWhile((line, index) => index == 0 || !line.TrimStart().StartsWith('['))
+                .Any(line => KeysBefore(line, '=') is [{ } first, ..] && first == name))
+        {
+            return true;
+        }
+        return Lines(text).TakeWhile(line => !line.TrimStart().StartsWith('['))
+            .Any(line => KeysBefore(line, '=') is { Count: > 0 } keys && keys.Count > path.Length - 1 && keys.Take(path.Length).SequenceEqual(path, StringComparer.Ordinal));
+    }
+
+    /// <summary>The string a key of the table holds, a basic string's escapes read; null where it holds none.</summary>
+    public static string? Text(string table, string key) =>
+        ValueOf(table, key) is { } value && Strings(value) is [{ } only] && value.TrimStart()[0] is '"' or '\'' ? only : null;
+
+    /// <summary>The strings a key of the table holds in a list, which may run over lines; null where it holds no list.</summary>
+    public static IReadOnlyList<string>? Texts(string table, string key) =>
+        ValueOf(table, key) is { } value && value.TrimStart().StartsWith('[') ? Strings(value) : null;
+
+    /// <summary>What follows a key's <c>=</c> in the table's own lines, before any table under it: to its line's end, or
+    /// to the closing bracket of a list.</summary>
+    private static string? ValueOf(string table, string key)
+    {
+        string[] lines = [.. Lines(table)];
+        for (int i = 1; i < lines.Length && !lines[i].TrimStart().StartsWith('['); i++)
+        {
+            if (KeysBefore(lines[i], '=') is [{ } only] && only == key)
+            {
+                string value = lines[i][(lines[i].IndexOf('=') + 1)..];
+                for (int more = i + 1; value.TrimStart().StartsWith('[') && !Closed(value) && more < lines.Length; more++)
+                {
+                    value += "\n" + lines[more];
+                }
+                return value;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Whether a list's text has reached its closing bracket, brackets inside strings passed over.</summary>
+    private static bool Closed(string list)
+    {
+        int depth = 0;
+        for (int i = 0; i < list.Length; i++)
+        {
+            char c = list[i];
+            if (c is '"' or '\'')
+            {
+                i = StringEnd(list, i);
+            }
+            else if (c == '#')
+            {
+                i = list.IndexOf('\n', i) is int end and >= 0 ? end : list.Length;
+            }
+            else if (c == '[')
+            {
+                depth++;
+            }
+            else if (c == ']' && --depth == 0)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>Every string of a value's text, in turn: basic ones with their escapes read, literal ones as written.</summary>
+    private static List<string> Strings(string value)
+    {
+        List<string> found = [];
+        for (int i = 0; i < value.Length; i++)
+        {
+            char c = value[i];
+            if (c == '#')
+            {
+                i = value.IndexOf('\n', i) is int end and >= 0 ? end : value.Length;
+            }
+            else if (c is '"' or '\'')
+            {
+                int end = StringEnd(value, i);
+                string written = value[i..Math.Min(end + 1, value.Length)];
+                found.Add(c == '\'' ? written.Trim('\'') : Unescaped(written));
+                i = end;
+            }
+        }
+        return found;
+    }
+
+    /// <summary>The index of the quote that closes the string opening at <paramref name="start"/>, or the text's end.</summary>
+    private static int StringEnd(string text, int start)
+    {
+        char quote = text[start];
+        for (int i = start + 1; i < text.Length; i++)
+        {
+            if (quote == '"' && text[i] == '\\')
+            {
+                i++;
+            }
+            else if (text[i] == quote)
+            {
+                return i;
+            }
+        }
+        return text.Length;
+    }
+
+    /// <summary>A basic string's value, its escapes those JSON writes; the text between its quotes where it reads as none.</summary>
+    private static string Unescaped(string quoted)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<string>(quoted) ?? string.Empty;
+        }
+        catch (JsonException)
+        {
+            return quoted.Trim('"');
+        }
+    }
+
+    /// <summary>Each table header of the text with where its line starts, an array of tables' header left out.</summary>
+    private static IEnumerable<(int At, IReadOnlyList<string> Keys)> Headers(string text)
+    {
+        int at = 0;
+        foreach (string line in Lines(text))
+        {
+            string trimmed = line.Trim();
+            if (trimmed.StartsWith('[') && !trimmed.StartsWith("[[", StringComparison.Ordinal) && trimmed.IndexOf(']') is int close and > 0)
+            {
+                yield return (at, Keys(trimmed[1..close]));
+            }
+            at += line.Length + 1;
+        }
+    }
+
+    /// <summary>The dotted keys a line writes before <paramref name="end"/>; none where the line is a comment, a header
+    /// or has no such character.</summary>
+    private static IReadOnlyList<string> KeysBefore(string line, char end)
+    {
+        string trimmed = line.TrimStart();
+        return trimmed.Length == 0 || trimmed[0] is '#' or '[' || trimmed.IndexOf(end) is not (int at and > 0) ? [] : Keys(trimmed[..at]);
+    }
+
+    /// <summary>Dotted keys apart, each bare or in quotes.</summary>
+    private static List<string> Keys(string dotted)
+    {
+        List<string> keys = [];
+        int from = 0;
+        for (int i = 0; i <= dotted.Length; i++)
+        {
+            if (i < dotted.Length && dotted[i] is '"' or '\'')
+            {
+                i = StringEnd(dotted, i);
+            }
+            else if (i == dotted.Length || dotted[i] == '.')
+            {
+                keys.Add(dotted[from..Math.Min(i, dotted.Length)].Trim().Trim('"', '\''));
+                from = i + 1;
+            }
+        }
+        return keys;
+    }
+
+    /// <summary>The text's lines without their breaks; a line's start is the one before's plus its length and one, so a
+    /// text of CRLF keeps each line's carriage return.</summary>
+    private static IEnumerable<string> Lines(string text) => text.Split('\n');
+}

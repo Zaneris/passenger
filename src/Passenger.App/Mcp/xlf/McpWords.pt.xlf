@@ -172,6 +172,11 @@
         <target state="translated" state-qualifier="leveraged-mt">a janela do Passenger</target>
         <note>The Passenger window with no folder open, as a question an agent waits on says where the person is.</note>
       </trans-unit>
+      <trans-unit id="GrokBuildTerminal">
+        <source>Grok Build in a terminal</source>
+        <target state="translated" state-qualifier="leveraged-mt">Grok Build em um terminal</target>
+        <note>The name Grok Build's terminal agent (its TUI) goes by wherever agents are listed: the heading of its setup in Settings | Agents, its row among the agents on this computer, the question offering to connect agents.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

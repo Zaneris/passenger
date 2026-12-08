@@ -3307,11 +3307,6 @@
         <target state="translated" state-qualifier="leveraged-mt">grok build cursor xai</target>
         <note>Settings' search: the words that find Grok Build's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
-      <trans-unit id="GrokBuildTerminalTitle">
-        <source>Grok Build in a terminal</source>
-        <target state="translated" state-qualifier="leveraged-mt">Grok Build en un terminal</target>
-        <note>Settings | Agents: the heading of the setup for Grok Build's terminal agent (its TUI), by its command.</note>
-      </trans-unit>
       <trans-unit id="GrokBuildTerminalNote">
         <source>Run it in {shell} for Grok Build's terminal agent, which gives a call 100 minutes.</source>
         <target state="translated" state-qualifier="leveraged-mt">Ejecútelo en {shell} para el agente de terminal de Grok Build, que da 100 minutos a una llamada.</target>
