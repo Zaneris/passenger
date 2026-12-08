@@ -5,8 +5,8 @@ namespace Passenger.App.Database;
 
 /// <summary>Each Cassandra connection's cluster, as the driver is meant to be used: made at the connection's first piece of
 /// work and held for every one after (a cluster is heavy to make: its control connection, the nodes it reads, a pool for
-/// each session), shut down only as the connection is let go (closed, changed, forgotten, its window ending) or where it
-/// failed to connect or reached no node, so the next piece of work makes it anew. Its sessions are kept by where their work
+/// each session), shut down only as the last window holding the connection lets it go (<see cref="HeldConnections"/>) or
+/// where it failed to connect or reached no node, so the next piece of work makes it anew. Its sessions are kept by where their work
 /// starts: the explorer's reads, which name their keyspace, in none; a console's runs, one at a time, in the keyspace they
 /// run in, a session a run's USE moved to another keyspace let go after that run.</summary>
 public static class CassandraClusters
@@ -83,8 +83,8 @@ public static class CassandraClusters
     }
 
     /// <summary>Lets go of connections' clusters, each shut down off the window's thread once the sessions it was making
-    /// have connected or failed: as a connection is closed, changed or forgotten, or its window lets it go.</summary>
-    public static void Close(IReadOnlyCollection<Guid> connections)
+    /// have connected or failed: as the last window holding each lets it go.</summary>
+    internal static void Close(IReadOnlyCollection<Guid> connections)
     {
         List<Held> closing = [];
         lock (Open)

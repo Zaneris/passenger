@@ -77,9 +77,15 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
     /// since the folder opened: their explorer's read, console or comparison, whether or not it answered.</summary>
     public bool PersonConnected(DatabaseSource source) => persons.Any(source.GoesAs);
 
-    /// <summary>Takes a connection the work in this flow opens as the person's own, where it is no agent's.</summary>
+    /// <summary>Holds what a connection keeps open between pieces of work (its tunnels, its Cassandra cluster) for this window,
+    /// from its work's start until the window lets the connection go (<see cref="HeldConnections"/>), so another window letting
+    /// go of it leaves this window's work its tunnel and cluster.</summary>
+    public void Hold(DatabaseSource source) => HeldConnections.Hold(this, source.Id);
+
+    /// <summary>Holds a connection the work in this flow opens, and takes it as the person's own where it is no agent's.</summary>
     private void Opening(DatabaseSource source)
     {
+        Hold(source);
         if (!ByAgent() && !PersonConnected(source))
         {
             persons.Add(source);
@@ -98,20 +104,16 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
     {
         UiThread.Check();
         lifetime.Cancel();
-        LetGoOf([.. Sources.Select(s => s.Id)]);
+        HeldConnections.LetGo(this, Sources.Select(s => s.Id), every: true);
         foreach (SqlConsole console in consoles.Values)
         {
             LetGo(console);
         }
     }
 
-    /// <summary>Lets go of what connections hold open between pieces of work, as each is closed, changed or forgotten, or the
-    /// window lets them go: their tunnels and their Cassandra clusters.</summary>
-    private static void LetGoOf(IReadOnlyCollection<Guid> connections)
-    {
-        SshTunnels.Close(connections);
-        CassandraClusters.Close(connections);
-    }
+    /// <summary>Lets go of what connections keep open between pieces of work for this window, as each is closed, changed or
+    /// forgotten: their tunnels and Cassandra clusters, once no other window holds them (<see cref="HeldConnections"/>).</summary>
+    private void LetGoOf(IReadOnlyCollection<Guid> connections) => HeldConnections.LetGo(this, connections);
 
     /// <summary>Closes a console's held connection, an open transaction rolled back as it closes.</summary>
     private static void LetGo(SqlConsole console)
@@ -127,7 +129,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
     {
         UiThread.Check();
         lifetime.Cancel();
-        LetGoOf([.. Sources.Select(s => s.Id)]);
+        HeldConnections.LetGo(this, Sources.Select(s => s.Id), every: true);
         lifetime = new CancellationTokenSource();
         session = next;
         kept = null;
@@ -196,6 +198,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         }
         if (!catalogs.TryGetValue(source.Id, out Task<SqlCatalog?>? catalog))
         {
+            Hold(source);
             CancellationToken cancel = lifetime.Token;
             catalog = catalogs[source.Id] = BackgroundWork.Run(async () =>
             {
@@ -441,6 +444,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         }
         using Working working = started;
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(working.Stopping, lifetime.Token);
+        Hold(source.Connection);
         string file = Path.GetFileName(choice.Path);
         bool ended = false;
         (long At, Func<RowExport, Task> Hold)? hold = null;
@@ -515,6 +519,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         }
         using Working working = started;
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(working.Stopping, lifetime.Token);
+        Hold(source);
         bool ended = false;
         Words said;
         bool done = false;

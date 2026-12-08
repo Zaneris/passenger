@@ -475,6 +475,7 @@ public sealed class DatabaseTableTab : IDatabaseTab
         using Working working = started;
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token, working.Stopping);
         operation = stop;
+        owner.Hold(Now);
         Follow();
         try
         {

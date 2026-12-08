@@ -2197,6 +2197,18 @@ public static class Ui
         return window;
     }
 
+    /// <summary>A person's window keeping its state in <paramref name="settings"/>, as each window on a folder keeps it there,
+    /// shown on a folder once its opening work has landed, without the C# language server.</summary>
+    public static Passenger.App.MainWindow Keeping(string folder, string settings)
+    {
+        Passenger.App.MainWindow window = new() { Width = 1200, Height = 800, StateFolder = settings, StartsLanguageServer = false };
+        window.Show();
+        window.KeepLayout();
+        window.OpenFolder(folder);
+        Settle();
+        return window;
+    }
+
     /// <summary>The row an offset is drawn on, counted from the file's first: its line's, below the rows above lines
     /// (signposts) and past the wraps and folds before it.</summary>
     public static int RowOf(CodeEditor editor, int offset) =>

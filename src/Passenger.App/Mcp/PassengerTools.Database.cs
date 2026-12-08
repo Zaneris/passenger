@@ -59,6 +59,7 @@ public sealed partial class PassengerTools
         string? folder = Session.Folder;
         Func<string, string> mask = said => ContainerSecrets.InSaid(said, folder);
         AgentCall.Say($"Reading {named.Name}");
+        controller.Hold(named);
         // Not held: the agent's answer, which its call waits for; nothing drawn changes.
         return sql is not null ? await BackgroundWork.Unheld(() => QueryAsync(reading, sql, Math.Clamp(rows, 1, MostRows), mask, cancel), cancel)
             : table is not null ? await BackgroundWork.Unheld(() => DescribeAsync(reading, table, mask, cancel), cancel)

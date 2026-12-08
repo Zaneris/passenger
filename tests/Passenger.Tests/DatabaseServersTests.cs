@@ -235,7 +235,10 @@ public sealed class DatabaseServersTests
                 _ => $"Server=db,1433;Initial Catalog=shop;User ID=sa;Password={Password}",
             };
             TestFolders.Write(folder, "appsettings.json", $$$"""{"ConnectionStrings":{"Shop":"{{{connection}}}","Behind":"{{{behindDb}}}","Target":"{{{target}}}"}}""");
-            MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+            // Kept, the folder's state lists a connection made by hand in each window on it by one id.
+            string state = TestFolders.Create("database-server-state");
+            MainWindow window = Ui.Keeping(folder, state);
+            Guid tunnelled = Guid.Empty;
             try
             {
                 window.ShowToolWindow(ToolWindowIds.Database);
@@ -517,6 +520,38 @@ public sealed class DatabaseServersTests
                 Assert.True(answer.Error is null, $"An agent's query through the tunnel failed: {answer.Error}");
                 Assert.Equal("coffee", answer.Sets[0].Rows[0][0]);
 
+                // A second window on the folder, its agent reading through the tunnel, closed mid-statement leaves this one the tunnel.
+                if (kind == DatabaseKind.Postgres)
+                {
+                    tunnelled = direct.Id;
+                    int tunnels = SshTunnels.Opened;
+                    MainWindow other = Ui.Keeping(folder, state);
+                    try
+                    {
+                        other.ShowToolWindow(ToolWindowIds.Database);
+                        Ui.WaitFor(() => other.Database.Discovered && !other.Database.Busy && other.Database.Find(direct.Id) is not null, () => other.Database.Said.English);
+                        object near = Ui.Await(new Passenger.App.Mcp.PassengerTools(other).Database(connection: "Direct", sql: "SELECT name FROM products WHERE id = 2"),
+                            "the second window's agent's query through the tunnel", TimeSpan.FromMinutes(1));
+                        Assert.Equal("coffee", Assert.Single(Assert.IsType<Passenger.App.Mcp.DatabaseQueryResult[]>(near)).Sets[0].Rows[0][0]);
+                        window.EditorArea.Activate(window.EditorArea.TabDocuments.Single(d => d.Name == "Direct.sql"));
+                        Replace(window, "SELECT pg_sleep(10)");
+                        Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");
+                        // Pumped, not settled: a settled wait would wait for the statement itself to end.
+                        Ui.PumpUntil(() => through.Running && Said(kind, connection, "SELECT COUNT(*) FROM pg_stat_activity WHERE query = 'SELECT pg_sleep(10)'") == "1",
+                            "SELECT pg_sleep(10) running on the server through the tunnel", TimeSpan.FromSeconds(30));
+                    }
+                    finally
+                    {
+                        other.Close();
+                    }
+                    Ui.WaitFor(() => !through.Running, () => through.Said.English, TimeSpan.FromMinutes(1));
+                    Assert.True(through.Results is [{ Error: null }], $"The statement running through the tunnel as the second window closed failed: {through.Said}");
+                    Run(window, "SELECT name FROM products WHERE id = 2");
+                    Assert.True(through.Results is [{ Error: null }] && through.Results[0].Sets[0].Cell(0, 0) == "coffee", $"The statement after the second window closed failed: {through.Said}");
+                    Assert.True(SshTunnels.Opened == tunnels && SshTunnels.Holds(direct.Id),
+                        $"The second window's close left {SshTunnels.Opened - tunnels} tunnels opened since and {(SshTunnels.Holds(direct.Id) ? "one" : "none")} open, where the first served both windows");
+                }
+
                 // A found connection takes a client certificate and a tunnel to "inner", ~/.ssh/config's bastion behind its jump host, its files untouched.
                 string written = File.ReadAllText(Path.Combine(folder, "appsettings.json"));
                 window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Behind"));
@@ -756,6 +791,7 @@ public sealed class DatabaseServersTests
             {
                 window.Close();
             }
+            Assert.False(SshTunnels.Holds(tunnelled), "The connection's tunnel was still open once the last window on it closed");
         }
         finally
         {
@@ -2026,7 +2062,8 @@ public sealed class DatabaseServersTests
     /// <summary>Cassandra in a container of the test's own, its heap held small: its connection found in the folder's settings
     /// by the driver's keys, its explorer down to a table's partition and clustering keys and its index, its rows in the
     /// grid in the table's order, edits refused as CQL's own, a filter among the first rows read saying so; a console of
-    /// CQL, completion of a table's columns, a read-only mark refusing an UPDATE, and an agent's read.</summary>
+    /// CQL, completion of a table's columns, a read-only mark refusing an UPDATE, and an agent's read; a connection made by
+    /// hand shared with a second window on the folder, whose close leaves it the cluster this window's queries run on.</summary>
     private static void CassandraCluster()
     {
         string name = $"ptest{Environment.ProcessId.ToString(CultureInfo.InvariantCulture)}dbcassandra";
@@ -2041,9 +2078,12 @@ public sealed class DatabaseServersTests
             TestFolders.Write(folder, "Shop.csproj", TestProjects.Console().With("  <ItemGroup>\n    <PackageReference Include=\"CassandraCSharpDriver\" Version=\"3.23.0\" />\n  </ItemGroup>\n"));
             TestFolders.Write(folder, "Program.cs", "System.Console.WriteLine(1);");
             TestFolders.Write(folder, "appsettings.json", $$$"""{"ConnectionStrings":{"Orders":"Contact Points=127.0.0.1;Port={{{port}}};Default Keyspace=shop"}}""");
-            MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+            // Kept, the folder's state lists a connection made by hand in each window on it by one id.
+            string state = TestFolders.Create("database-cassandra-state");
+            MainWindow window = Ui.Keeping(folder, state);
             int clusters = CassandraClusters.Made;
             Guid orders;
+            Guid kept = Guid.Empty;
             try
             {
                 window.ShowToolWindow(ToolWindowIds.Database);
@@ -2109,12 +2149,42 @@ public sealed class DatabaseServersTests
                 // One cluster, held for the connection, served the explorer, the tables' pages, the console, completion and the agent.
                 Assert.True(CassandraClusters.Made == clusters + 1 && CassandraClusters.Holds(orders),
                     $"The connection's work made {CassandraClusters.Made - clusters} clusters, {(CassandraClusters.Holds(orders) ? "one held" : "none held")}, where one held served it all");
+
+                // A second window on the folder, its agent reading on the cluster, closed mid-query leaves this one the cluster.
+                MadeByHand(window, DatabaseKind.Cassandra, "Kept", $"Contact Points=127.0.0.1;Port={port};Default Keyspace=shop");
+                kept = window.Database.Sources.Single(s => s.Name == "Kept").Id;
+                int made = CassandraClusters.Made;
+                MainWindow other = Ui.Keeping(folder, state);
+                try
+                {
+                    other.ShowToolWindow(ToolWindowIds.Database);
+                    Ui.WaitFor(() => other.Database.Discovered && !other.Database.Busy && other.Database.Find(kept) is not null, () => other.Database.Said.English);
+                    object near = Ui.Await(new Passenger.App.Mcp.PassengerTools(other).Database(connection: "Kept", sql: "SELECT name FROM orders WHERE customer = 'bob'"),
+                        "the second window's agent's read", TimeSpan.FromMinutes(1));
+                    Assert.Equal("milk", Assert.Single(Assert.IsType<Passenger.App.Mcp.DatabaseQueryResult[]>(near)).Sets[0].Rows[0][0]);
+                    window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Source.Id == kept));
+                    Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
+                    Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is { } opened && opened != console, "a console of the connection made by hand");
+                    Replace(window, "SELECT name FROM orders WHERE customer = 'ann'");
+                    Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");
+                }
+                finally
+                {
+                    other.Close();
+                }
+                SqlConsole shared = window.EditorArea.ActiveGroup.Console!.Console!;
+                Ui.WaitFor(() => !shared.Running && shared.Results.Count == 1, () => shared.Said.English, TimeSpan.FromMinutes(1));
+                Assert.True(shared.Results[0].Error is null, $"The query run as the second window closed failed: {shared.Said}");
+                Run(window, "SELECT qty FROM orders WHERE customer = 'bob'");
+                Assert.True(shared.Results is [{ Error: null }], $"The query after the second window closed failed: {shared.Said}");
+                Assert.True(CassandraClusters.Made == made && CassandraClusters.Holds(kept),
+                    $"The second window's close left {CassandraClusters.Made - made} clusters made since and {(CassandraClusters.Holds(kept) ? "one" : "none")} held, where its first served both windows");
             }
             finally
             {
                 window.Close();
             }
-            Assert.False(CassandraClusters.Holds(orders), "The connection's cluster was still held once its window closed");
+            Assert.False(CassandraClusters.Holds(orders) || CassandraClusters.Holds(kept), "A connection's cluster was still held once the last window on it closed");
         }
         finally
         {

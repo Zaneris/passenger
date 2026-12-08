@@ -1357,7 +1357,7 @@ public sealed class TerminalTests
         {
             string project = PathNames.Canonical(Debugging.Helpers.Debuggees.CopyTo("TerminalConsoleApp", folder));
             Restore.Run(folder);
-            MainWindow window = Keeping(folder, settings);
+            MainWindow window = Ui.Keeping(folder, settings);
             try
             {
                 window.SetConfigurations([new RunConfiguration { Name = "Keys", Project = project }], "Keys");
@@ -1385,7 +1385,7 @@ public sealed class TerminalTests
             {
                 window.Close();
             }
-            MainWindow again = Keeping(folder, settings);
+            MainWindow again = Ui.Keeping(folder, settings);
             try
             {
                 Assert.True(again.Configuration is { Name: "Keys", Console: ConsoleKind.Terminal }, "Run in the Terminal was not kept with the configuration once the folder opened again");
@@ -1400,18 +1400,6 @@ public sealed class TerminalTests
             TestFolders.Delete(folder);
             TestFolders.Delete(settings);
         }
-    }
-
-    /// <summary>A window keeping its state in <paramref name="settings"/> open on a folder, without the C# language server,
-    /// which a run asks nothing of.</summary>
-    private static MainWindow Keeping(string folder, string settings)
-    {
-        MainWindow window = new() { Width = 1200, Height = 800, StateFolder = settings, StartsLanguageServer = false };
-        window.Show();
-        window.KeepLayout();
-        window.OpenFolder(folder);
-        Ui.Settle();
-        return window;
     }
 
     /// <summary>Stop ends a program running in the terminal and the program it started, and its tab says it was ended.</summary>

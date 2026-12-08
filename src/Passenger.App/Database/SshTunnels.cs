@@ -147,10 +147,10 @@ public static class SshFiles
 
 /// <summary>The SSH tunnels connections reach their servers through: one forward a connection and server, from a port of
 /// loopback's to the server as the last host reaches it, through each host ProxyJump names first, opened as a connection
-/// first needs it and kept until the window lets the connection go. Each host is trusted by the key the person trusted for
+/// first needs it and kept until the last window holding the connection lets it go (<see cref="HeldConnections"/>). Each host is trusted by the key the person trusted for
 /// it or the key ssh's known hosts know, and is signed in to with the agent's keys, key files and, on the tunnel's own
 /// host, its password. A tunnel that cannot open is an <see cref="IOException"/> saying why, as a connection's own failure is.</summary>
-internal static class SshTunnels
+public static class SshTunnels
 {
     private sealed record Key(Guid Connection, SshTunnel Tunnel, string Host, int Port);
 
@@ -296,8 +296,22 @@ internal static class SshTunnels
     private static readonly SemaphoreSlim Opening = new(1, 1);
     private static readonly Dictionary<Key, Forward> Open = [];
 
+    private static int opened;
+
+    /// <summary>How many tunnels this process has opened: one for each connection and server kept, and one more each time it was let go.</summary>
+    public static int Opened => Volatile.Read(ref opened);
+
+    /// <summary>Whether a tunnel of a connection's is open.</summary>
+    public static bool Holds(Guid connection)
+    {
+        lock (Open)
+        {
+            return Open.Keys.Any(k => k.Connection == connection);
+        }
+    }
+
     /// <summary>The loopback port a connection's server is reached at through its tunnel, opening the tunnel where none is open.</summary>
-    public static async Task<int> PortAsync(DatabaseSource source, SshTunnel tunnel, string host, int port, CancellationToken cancel)
+    internal static async Task<int> PortAsync(DatabaseSource source, SshTunnel tunnel, string host, int port, CancellationToken cancel)
     {
         Key key = new(source.Id, tunnel, host, port);
         await Opening.WaitAsync(cancel);
@@ -314,12 +328,13 @@ internal static class SshTunnels
             }
             kept?.Close();
             string? secret = SystemCredentials.Read(DatabaseController.CredentialService, source.TunnelAccount);
-            Forward opened = await RouteAsync(tunnel, secret, (host, port), cancel);
+            Forward route = await RouteAsync(tunnel, secret, (host, port), cancel);
             lock (Open)
             {
-                Open[key] = opened;
+                Open[key] = route;
             }
-            return (int)opened.Bound;
+            Interlocked.Increment(ref opened);
+            return (int)route.Bound;
         }
         finally
         {
@@ -327,8 +342,8 @@ internal static class SshTunnels
         }
     }
 
-    /// <summary>Closes a connection's tunnels, as its window lets it go or it changes.</summary>
-    public static void Close(IReadOnlyCollection<Guid> connections)
+    /// <summary>Closes connections' tunnels, as the last window holding each lets it go.</summary>
+    internal static void Close(IReadOnlyCollection<Guid> connections)
     {
         List<Forward> closing = [];
         lock (Open)
@@ -348,11 +363,11 @@ internal static class SshTunnels
 
     /// <summary>Opens a tunnel's hosts and signs in to each, then lets them go: an <see cref="SshHostKeyException"/> names
     /// the first host whose key is not trusted, for the person to trust before the tunnel is kept.</summary>
-    public static async Task CheckAsync(SshTunnel tunnel, string? secret, CancellationToken cancel) =>
+    internal static async Task CheckAsync(SshTunnel tunnel, string? secret, CancellationToken cancel) =>
         (await RouteAsync(tunnel, secret, null, cancel)).Close();
 
     /// <summary>The hosts a tunnel goes through, each as ssh's configuration names it: ProxyJump's in order, then its own.</summary>
-    public static IReadOnlyList<SshHost> Hops(SshTunnel tunnel)
+    internal static IReadOnlyList<SshHost> Hops(SshTunnel tunnel)
     {
         SshHost last = SshFiles.Resolve(tunnel.Host);
         last = last with { Port = tunnel.Port > 0 ? tunnel.Port : last.Port, User = tunnel.User is { Length: > 0 } named ? named : last.User };
