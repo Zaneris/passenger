@@ -127,8 +127,8 @@ public sealed class MarkdownPreviewTests
             A_READMEs_layouts_show_its_editor_its_preview_or_both_turn_the_split_and_open_as_last_left);
     }
 
-    /// <summary>A README's headings nest by level in Structure and lead to their lines, and a typing pause in a long
-    /// file reads again only what it reached.</summary>
+    /// <summary>A README's headings nest by level in Structure and lead to their lines, a typing pause in a long
+    /// file reads again only what it reached, and a paragraph of many code spans is drawn at the cost of its words.</summary>
     [AvaloniaFact]
     public void A_readmes_structure_and_long_previews_follow_their_editor()
     {
@@ -137,6 +137,9 @@ public sealed class MarkdownPreviewTests
         OpenWindows.CloseAll();
         Flow.Step(nameof(A_typing_pause_in_a_long_file_reads_again_only_the_lines_around_what_was_typed),
             A_typing_pause_in_a_long_file_reads_again_only_the_lines_around_what_was_typed);
+        OpenWindows.CloseAll();
+        Flow.Step(nameof(A_paragraph_of_many_code_spans_is_drawn_at_the_cost_of_its_words_not_their_square),
+            A_paragraph_of_many_code_spans_is_drawn_at_the_cost_of_its_words_not_their_square);
     }
 
     private void A_README_shows_each_kind_of_block_beside_its_editor_follows_typing_and_scrolling_and_opens_its_links()
@@ -432,6 +435,39 @@ public sealed class MarkdownPreviewTests
         Assert.True(preview.LinesRead < 50,
             $"A pause in typing in one heading of a {lines.Length}-line file read {preview.LinesRead} lines again, so a long file costs every pause its whole text");
         window.Close();
+    }
+
+    /// <summary>A paragraph of 1,600 code spans (a rule's, a changelog's) shows at a few times what one of 400 allocates on
+    /// the window's thread, as its words are four times as many: each span added to a block already on its way to the page
+    /// had the block's whole text read again, sixteen times the cost for four times the spans. A file shown before them
+    /// takes what a first preview makes once.</summary>
+    private void A_paragraph_of_many_code_spans_is_drawn_at_the_cost_of_its_words_not_their_square()
+    {
+        string folder = TestFolders.Create("markdown-spans-");
+        File.WriteAllText(Path.Combine(folder, "FIRST.md"), "# First\n\nA line.\n");
+        File.WriteAllText(Path.Combine(folder, "FEW.md"), "# Few\n\n" + Spans(400) + "\n");
+        File.WriteAllText(Path.Combine(folder, "MANY.md"), "# Many\n\n" + Spans(1600) + "\n");
+        MainWindow window = Ui.OpenFolder(folder, width: 1200, height: 800, languageServer: false);
+        Drawn("FIRST.md", "A line.");
+        long few = Drawn("FEW.md", "code399");
+        long many = Drawn("MANY.md", "code1599");
+        TestContext.Current.TestOutputHelper?.WriteLine($"A paragraph of 400 code spans allocated {few / 1024} KB on the window's thread to show, one of 1,600 {many / 1024} KB");
+        Assert.True(many < few * 8,
+            $"A paragraph of 1,600 code spans allocated {many / 1024} KB on the window's thread to show, against {few / 1024} KB for one of 400: each span read the block's whole text again");
+        window.Close();
+
+        static string Spans(int count) => string.Concat(Enumerable.Range(0, count).Select(i => $"word{i} `code{i}` "));
+
+        long Drawn(string name, string last)
+        {
+            Ui.Settle();
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            Assert.Null(window.OpenFile(name));
+            Ui.Settle();
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.Contains(last, Shown(window.EditorArea.ActiveGroup).Text, StringComparison.Ordinal);
+            return allocated;
+        }
     }
 
     /// <summary>A changelog of about a size, as a long project's grows: each version a heading, its fixes in a list, and now
