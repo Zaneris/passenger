@@ -13,6 +13,7 @@ public static class Program
 {
     public static int Main(string[] args)
     {
+        HelperTemporary.Take();
         Console.InputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
         Replies replies = new(StandardOutput.Take(HostLog.Heard, HostLog.Write));
         string folder = args is ["--folder", { } given] ? given : Environment.CurrentDirectory;

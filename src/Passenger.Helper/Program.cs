@@ -10,11 +10,13 @@ namespace Passenger.Helper;
 /// library from what its .deps.json names, with its runtimeconfig's properties, its folder as the base directory and itself
 /// as the entry assembly, and its Main is run with the arguments after it. This program's own .deps.json names the runtime
 /// alone, so nothing of Passenger's is within a helper's reach. The runtime's own settings (the collector's kind, the
-/// thread pool's) are the ones it started with: a helper is given those through its environment.</summary>
+/// thread pool's) are the ones it started with: a helper is given those through its environment, and a temporary folder of
+/// its own by name, taken before it is loaded (<see cref="HelperTemporary"/>).</summary>
 public static class Program
 {
     public static int Main(string[] args)
     {
+        HelperTemporary.Take();
         if (args is not [{ Length: > 0 } named, ..])
         {
             Console.Error.WriteLine("passenger-helper: name a helper's assembly, then its arguments");

@@ -12,7 +12,8 @@ using Passenger.Workspace;
 namespace Passenger.Tests;
 
 /// <summary>Passenger on a machine whose .NET is none of its own: with none found, by Passenger's search or on the PATH
-/// its helpers are given, Roslyn's server still starts and colours a lone C# file; with only the .NET 8 SDK, a .NET 8
+/// its helpers are given, Roslyn's server still starts and colours a lone C# file, its runtime's diagnostic port where
+/// the profiler reads its counters though its temporary folder is its own; with only the .NET 8 SDK, a .NET 8
 /// project loads, completes, builds, runs and debugs, Passenger's helpers running on the runtime Passenger runs on; an x64
 /// Passenger the system translates, with no SDK it loads, offers Passenger for this computer and installs no SDK. It
 /// changes what Passenger finds and the process's PATH and DOTNET_ROOT, so it runs alone.</summary>
@@ -61,6 +62,7 @@ public sealed class MachineDotnetTests : IDisposable
     public void The_language_server_and_a_translated_Passenger_need_only_the_dotnet_they_can_load()
     {
         Flow.StepApart<MachineDotnetTests>("with no dotnet found the language server starts and colours a lone cs file", t => t.With_no_dotnet_found_the_language_server_starts_and_colours_a_lone_cs_file());
+        Flow.StepApart<MachineDotnetTests>("the language server's runtime keeps its diagnostic port where the profiler reads its counters", t => t.The_language_servers_runtime_keeps_its_diagnostic_port_where_the_profiler_reads_its_counters());
         Flow.StepApart<MachineDotnetTests>("a translated passenger whose only sdk is the systems own says in the window that it needs an x64 one", t => t.A_translated_passenger_whose_only_sdk_is_the_systems_own_says_in_the_window_that_it_needs_an_x64_one());
         Flow.StepApart<MachineDotnetTests>("a translated passenger whose x64 dotnet holds a runtime alone beside the systems own sdk offers this computers download", t => t.A_translated_passenger_whose_x64_dotnet_holds_a_runtime_alone_beside_the_systems_own_sdk_offers_this_computers_download());
         Flow.StepApart<MachineDotnetTests>("a translated passenger with no dotnet offers this computers download and installs no sdk it cannot load", t => t.A_translated_passenger_with_no_dotnet_offers_this_computers_download_and_installs_no_sdk_it_cannot_load());
@@ -76,6 +78,43 @@ public sealed class MachineDotnetTests : IDisposable
         int server = window.CSharpService!.Session!.Server.ProcessId;
         Ui.WaitFor(() => Ui.IdeLog().Contains($"(process {server}) gave an open file its colours", StringComparison.Ordinal), "the lone file's colours from the server");
         window.Close();
+    }
+
+    /// <summary>The server's temporary folder is its own, a path too long for a socket's beside macOS's own: its runtime's
+    /// diagnostic socket is made where the temporary folder it started with says, as every .NET program's, and the
+    /// profiler's session there hears the runtime's counters.</summary>
+    private void The_language_servers_runtime_keeps_its_diagnostic_port_where_the_profiler_reads_its_counters()
+    {
+        TestFolders.Write(folder, "Hello.cs", "var greeting = \"hi\";\n\n");
+        MainWindow window = Ui.OpenFolder(folder);
+        try
+        {
+            window.OpenFile("Hello.cs");
+            Ui.WaitFor(() => window.CSharpService is { IsReady: true }, () => $"the language server to start ({window.CSharpService?.State})", TimeSpan.FromMinutes(2));
+            int server = window.CSharpService!.Session!.Server.ProcessId;
+            if (!OperatingSystem.IsWindows())
+            {
+                string? socket = RuntimeFiles.Of(server)?.Socket;
+                Assert.True(socket is not null && File.Exists(socket) && PathNames.Same(Path.GetDirectoryName(socket)!, Path.TrimEndingDirectorySeparator(Path.GetTempPath())),
+                    $"The language server's runtime (process {server}) made no diagnostic socket in the temporary folder it started with, {Path.GetTempPath()}, "
+                    + $"where the diagnostics tools look for it ({socket ?? "unread"}): nothing can profile or count it");
+            }
+            int heard = 0;
+            Passenger.Profiler.MetricsHeard counters = new(readings => Interlocked.Add(ref heard, readings.Count), _ => { }, _ => { });
+            Passenger.Profiler.LiveMetrics live = Ui.Await(Passenger.Profiler.LiveMetrics.AttachAsync(server, ["System.Runtime"], counters), "the profiler's session at the language server's diagnostic port");
+            try
+            {
+                Ui.WaitFor(() => Volatile.Read(ref heard) > 0, "the language server's runtime counters at its diagnostic port");
+            }
+            finally
+            {
+                Ui.Await(live.DisposeAsync().AsTask(), "the profiler's session to end");
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [AvaloniaFact]

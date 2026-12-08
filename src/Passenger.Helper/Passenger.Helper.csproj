@@ -9,6 +9,8 @@
     <OutputType>Exe</OutputType>
     <AssemblyName>passenger-helper</AssemblyName>
     <RootNamespace>Passenger.Helper</RootNamespace>
+    <!-- The calls into libc that OwnEnvironment makes are generated as unsafe code. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <SelfContained Condition="'$(RuntimeIdentifier)' != ''">true</SelfContained>
     <RuntimeIdentifiers>$(RuntimeIdentifiers);win-x86</RuntimeIdentifiers>
   </PropertyGroup>
@@ -19,6 +21,9 @@
     <Compile Include="../Passenger.Core/FrameworkNames.cs" Link="FrameworkNames.cs" />
     <Compile Include="../Passenger.Core/JsonMembers.cs" Link="JsonMembers.cs" />
     <Compile Include="../Passenger.Core/LenientJson.cs" Link="LenientJson.cs" />
+    <!-- A helper's own temporary folder, taken as it starts. -->
+    <Compile Include="../Passenger.Core/HelperTemporary.cs" Link="HelperTemporary.cs" />
+    <Compile Include="../Passenger.Core/OwnEnvironment.cs" Link="OwnEnvironment.cs" />
   </ItemGroup>
 
   <!-- The x86 runtime and apphost the 32-bit host is built on, downloaded by a restore for no system on Windows, which

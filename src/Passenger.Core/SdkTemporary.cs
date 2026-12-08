@@ -39,10 +39,19 @@ public static class SdkTemporary
     /// shared with theirs; as it was before <see cref="State"/> is given, or where the folder cannot be the user's own.</summary>
     public static ProcessStartInfo Give(ProcessStartInfo start) => Own() is { } folder ? Give(start, folder) : start;
 
-    /// <summary><see cref="Give(ProcessStartInfo)"/> of a given folder.</summary>
-    internal static ProcessStartInfo Give(ProcessStartInfo start, string folder)
+    /// <summary><see cref="Give(ProcessStartInfo)"/> for the project host, which takes the folder as it starts
+    /// (<see cref="HelperTemporary"/>), its runtime's diagnostic socket staying within reach.</summary>
+    public static ProcessStartInfo GiveHost(ProcessStartInfo start) => Own() is { } folder ? Give(start, folder, taken: true) : start;
+
+    /// <summary><see cref="Give(ProcessStartInfo)"/> of a given folder, <paramref name="taken"/> by the program itself.</summary>
+    internal static ProcessStartInfo Give(ProcessStartInfo start, string folder, bool taken = false)
     {
         NuGetScratch.Give(start);
+        if (taken)
+        {
+            HelperTemporary.Give(start, folder);
+            return start;
+        }
         foreach (string variable in UserTemporary.Variables)
         {
             start.Environment[variable] = folder;
