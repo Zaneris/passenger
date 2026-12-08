@@ -2267,14 +2267,14 @@
         <target state="translated" state-qualifier="leveraged-mt">Codex’in kendi süre sınırı uzun bir derlemeyi veya test çalıştırmasını yarıda keser; bu nedenle &lt;code&gt;~/.codex/config.toml&lt;/code&gt; içinde bir çağrıya 30 dakika verin ya da Passenger’ı oraya bütünüyle ekleyin:</target>
         <note>agents: p 27</note>
       </trans-unit>
-      <trans-unit id="4d8ef99b78a0">
-        <source>Codex desktop app</source>
-        <target state="translated" state-qualifier="leveraged-mt">Codex masaüstü uygulaması</target>
+      <trans-unit id="60275043cb74">
+        <source>Codex in the ChatGPT desktop app</source>
+        <target state="translated" state-qualifier="leveraged-mt">ChatGPT masaüstü uygulamasında Codex</target>
         <note>agents: summary 3</note>
       </trans-unit>
-      <trans-unit id="99e1447b0da5">
-        <source>In Settings | MCP servers, choose Add server, name it &lt;code&gt;passenger&lt;/code&gt;, choose STDIO, give Passenger's path as the command and &lt;code&gt;--mcp-attach&lt;/code&gt; as its argument, then save and choose Restart. The app and the Codex CLI share their settings, so adding it in one adds it to both.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Settings | MCP servers’da Add server’ı seçin, adını &lt;code&gt;passenger&lt;/code&gt; koyun, STDIO’yu seçin, komut olarak Passenger’ın yolunu ve bağımsız değişkeni olarak &lt;code&gt;--mcp-attach&lt;/code&gt; verin, ardından kaydedip Restart’ı seçin. Uygulama ve Codex CLI ayarlarını paylaşır, bu nedenle birine eklemek ikisine de ekler.</target>
+      <trans-unit id="472e8f43c701">
+        <source>In the app's Settings | MCP servers, choose Add server, name it &lt;code&gt;passenger&lt;/code&gt;, choose STDIO, give Passenger's path as the command and &lt;code&gt;--mcp-attach&lt;/code&gt; as its argument, then save the server and choose Restart. The app, the Codex CLI and the Codex IDE extension share this configuration, so adding it in one adds it to all three.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Uygulamanın Settings | MCP servers bölümünde Add server’ı seçin, adını &lt;code&gt;passenger&lt;/code&gt; koyun, STDIO’yu seçin, komut olarak Passenger’ın yolunu ve bağımsız değişkeni olarak &lt;code&gt;--mcp-attach&lt;/code&gt; verin, ardından sunucuyu kaydedip Restart’ı seçin. Uygulama, Codex CLI ve Codex IDE uzantısı bu yapılandırmayı paylaşır, bu nedenle birine eklemek üçüne de ekler.</target>
         <note>agents: p 28</note>
       </trans-unit>
       <trans-unit id="f05e70185b3b">

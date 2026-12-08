@@ -109,6 +109,7 @@ public sealed class AgentSetupTests
             Assert.True(codex["command"].GetString() == path && codex["args"].EnumerateArray().Select(a => a.GetString()).SequenceEqual(["--mcp-attach"]),
                 $"Codex starts {codex["command"]} {codex["args"]}, not Passenger at {path} with --mcp-attach:\n{setup.CodexToml}");
             Assert.Equal(1800, codex["tool_timeout_sec"].GetInt32());
+            Assert.True(setup.ChatGptDesktop == path, $"The ChatGPT desktop app's Add server is given {setup.ChatGptDesktop} as its command, not Passenger at {path} as it stands");
         }, path => path);
 
     /// <summary>A TOML table's keys and values as the setup writes them: a [table] header, then key = value lines, each

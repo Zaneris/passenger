@@ -12,7 +12,7 @@
           "twitter:image:alt"],
  "joined": {"h1": 12, "h2": 17, "h3": 25},
  "names": ["Passenger", "GitHub", "X (@Zaneris)", "Godot", "Linux", "macOS", "Windows", "NuGet", "Git", "GDScript", "XAML",
-           "WinUI", "OpenCode", "Claude Code", "Codex", "Cursor", "VS Code", "Zed", "Copilot", "Antigravity", "Grok Build", "T3 Code",
+           "WinUI", "OpenCode", "Claude Code", "Codex", "ChatGPT", "Cursor", "VS Code", "Zed", "Copilot", "Antigravity", "Grok Build", "T3 Code",
            "Pi", "Aspire", "MAUI", "Avalonia",
            "WPF", "Blazor", "Docker", "Podman", "Reqnroll", "SpecFlow", "Apple Silicon", "Intel", "Arm64", "x64", ".NET", "C#",
            "Vim", "JetBrains", "Rider", "Visual Studio"],

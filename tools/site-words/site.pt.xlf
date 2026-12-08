@@ -2267,14 +2267,14 @@
         <target state="translated" state-qualifier="leveraged-mt">O limite de tempo próprio do Codex interromperia um build ou uma execução de testes longa, então dê 30 minutos a uma chamada em &lt;code&gt;~/.codex/config.toml&lt;/code&gt;, ou adicione o Passenger ali por inteiro:</target>
         <note>agents: p 27</note>
       </trans-unit>
-      <trans-unit id="4d8ef99b78a0">
-        <source>Codex desktop app</source>
-        <target state="translated" state-qualifier="leveraged-mt">Aplicativo para desktop do Codex</target>
+      <trans-unit id="60275043cb74">
+        <source>Codex in the ChatGPT desktop app</source>
+        <target state="translated" state-qualifier="leveraged-mt">Codex no aplicativo para desktop do ChatGPT</target>
         <note>agents: summary 3</note>
       </trans-unit>
-      <trans-unit id="99e1447b0da5">
-        <source>In Settings | MCP servers, choose Add server, name it &lt;code&gt;passenger&lt;/code&gt;, choose STDIO, give Passenger's path as the command and &lt;code&gt;--mcp-attach&lt;/code&gt; as its argument, then save and choose Restart. The app and the Codex CLI share their settings, so adding it in one adds it to both.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Em Settings | MCP servers, escolha Add server, dê o nome &lt;code&gt;passenger&lt;/code&gt;, escolha STDIO, informe o caminho do Passenger como comando e &lt;code&gt;--mcp-attach&lt;/code&gt; como argumento, salve e escolha Restart. O aplicativo e o Codex CLI compartilham as configurações, então adicionar em um adiciona nos dois.</target>
+      <trans-unit id="472e8f43c701">
+        <source>In the app's Settings | MCP servers, choose Add server, name it &lt;code&gt;passenger&lt;/code&gt;, choose STDIO, give Passenger's path as the command and &lt;code&gt;--mcp-attach&lt;/code&gt; as its argument, then save the server and choose Restart. The app, the Codex CLI and the Codex IDE extension share this configuration, so adding it in one adds it to all three.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Em Settings | MCP servers do aplicativo, escolha Add server, dê o nome &lt;code&gt;passenger&lt;/code&gt;, escolha STDIO, informe o caminho do Passenger como comando e &lt;code&gt;--mcp-attach&lt;/code&gt; como argumento, salve o servidor e escolha Restart. O aplicativo, o Codex CLI e a extensão do Codex para IDE compartilham essa configuração, então adicionar em um adiciona nos três.</target>
         <note>agents: p 28</note>
       </trans-unit>
       <trans-unit id="f05e70185b3b">

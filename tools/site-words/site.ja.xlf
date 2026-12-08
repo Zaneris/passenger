@@ -2267,14 +2267,14 @@
         <target state="translated" state-qualifier="leveraged-mt">Codex 自身の制限時間では、時間のかかるビルドやテストの実行が打ち切られます。&lt;code&gt;~/.codex/config.toml&lt;/code&gt; で呼び出しに 30 分を与えるか、Passenger をそこにまとめて追加してください:</target>
         <note>agents: p 27</note>
       </trans-unit>
-      <trans-unit id="4d8ef99b78a0">
-        <source>Codex desktop app</source>
-        <target state="translated" state-qualifier="leveraged-mt">Codex デスクトップ アプリ</target>
+      <trans-unit id="60275043cb74">
+        <source>Codex in the ChatGPT desktop app</source>
+        <target state="translated" state-qualifier="leveraged-mt">ChatGPT デスクトップ アプリの Codex</target>
         <note>agents: summary 3</note>
       </trans-unit>
-      <trans-unit id="99e1447b0da5">
-        <source>In Settings | MCP servers, choose Add server, name it &lt;code&gt;passenger&lt;/code&gt;, choose STDIO, give Passenger's path as the command and &lt;code&gt;--mcp-attach&lt;/code&gt; as its argument, then save and choose Restart. The app and the Codex CLI share their settings, so adding it in one adds it to both.</source>
-        <target state="translated" state-qualifier="leveraged-mt">[Settings] の [MCP servers] で [Add server] を選び、名前を &lt;code&gt;passenger&lt;/code&gt; にして STDIO を選び、コマンドに Passenger のパスを、引数に &lt;code&gt;--mcp-attach&lt;/code&gt; を指定してから、保存して [Restart] を選びます。アプリと Codex CLI は設定を共有するため、一方で追加すると両方に追加されます。</target>
+      <trans-unit id="472e8f43c701">
+        <source>In the app's Settings | MCP servers, choose Add server, name it &lt;code&gt;passenger&lt;/code&gt;, choose STDIO, give Passenger's path as the command and &lt;code&gt;--mcp-attach&lt;/code&gt; as its argument, then save the server and choose Restart. The app, the Codex CLI and the Codex IDE extension share this configuration, so adding it in one adds it to all three.</source>
+        <target state="translated" state-qualifier="leveraged-mt">アプリの [Settings] の [MCP servers] で [Add server] を選び、名前を &lt;code&gt;passenger&lt;/code&gt; にして STDIO を選び、コマンドに Passenger のパスを、引数に &lt;code&gt;--mcp-attach&lt;/code&gt; を指定してから、サーバーを保存して [Restart] を選びます。アプリ、Codex CLI、Codex IDE 拡張機能はこの構成を共有するため、いずれかで追加するとすべてに追加されます。</target>
         <note>agents: p 28</note>
       </trans-unit>
       <trans-unit id="f05e70185b3b">

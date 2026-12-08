@@ -105,10 +105,11 @@ args = ["--mcp-attach"]
 tool_timeout_sec = 1800</pre>
                 </details>
                 <details class="client">
-                    <summary>Codex desktop app</summary>
-                    <p>In Settings | MCP servers, choose Add server, name it <code>passenger</code>, choose STDIO, give
-                        Passenger's path as the command and <code>--mcp-attach</code> as its argument, then save and choose
-                        Restart. The app and the Codex CLI share their settings, so adding it in one adds it to both.</p>
+                    <summary>Codex in the ChatGPT desktop app</summary>
+                    <p>In the app's Settings | MCP servers, choose Add server, name it <code>passenger</code>, choose STDIO,
+                        give Passenger's path as the command and <code>--mcp-attach</code> as its argument, then save the
+                        server and choose Restart. The app, the Codex CLI and the Codex IDE extension share this
+                        configuration, so adding it in one adds it to all three.</p>
                     <p>Give a call 30 minutes in <code>~/.codex/config.toml</code>, as for the CLI.</p>
                 </details>
                 <details class="client" id="copilot">

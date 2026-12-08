@@ -3213,8 +3213,8 @@
         <note>Settings' search: the words that find the .mcp.json setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="CodexNote">
-        <source>Run it in {shell}, then give a call more time in config.toml, as below: Codex's own limit would cut off a long build or test run. The Codex app shares the CLI's settings.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{shell} で実行し、下のように config.toml で呼び出しにより長い時間を与えます。Codex 自身の制限時間では、時間のかかるビルドやテストの実行が打ち切られます。Codex アプリは CLI の設定を共有します。</target>
+        <source>Run it in {shell}, then give a call more time in config.toml, as below: Codex's own limit would cut off a long build or test run.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{shell} で実行し、下のように config.toml で呼び出しにより長い時間を与えます。Codex 自身の制限時間では、時間のかかるビルドやテストの実行が打ち切られます。</target>
         <note>Settings | Agents | Codex: the note over its command, {shell} the shell it is written for or RunInTerminal.</note>
       </trans-unit>
       <trans-unit id="CodexWords">
@@ -3228,14 +3228,29 @@
         <note>Settings | Agents: the heading of the setup for Codex's config.toml.</note>
       </trans-unit>
       <trans-unit id="CodexTomlNote">
-        <source>Or in ~/.codex/config.toml, where tool_timeout_sec gives a call 30 minutes.</source>
-        <target state="translated" state-qualifier="leveraged-mt">または ~/.codex/config.toml に記述します。tool_timeout_sec が呼び出しに 30 分を与えます。</target>
+        <source>Or in ~/.codex/config.toml, which the Codex CLI, the ChatGPT desktop app and the Codex IDE extension share: tool_timeout_sec gives a call 30 minutes.</source>
+        <target state="translated" state-qualifier="leveraged-mt">または ~/.codex/config.toml に記述します。Codex CLI、ChatGPT デスクトップ アプリ、Codex IDE 拡張機能がこのファイルを共有し、tool_timeout_sec が呼び出しに 30 分を与えます。</target>
         <note>Settings | Agents | Codex's config.toml: the note over its text.</note>
       </trans-unit>
       <trans-unit id="CodexTomlWords">
-        <source>toml file openai</source>
-        <target state="translated" state-qualifier="leveraged-mt">TOML ファイル OpenAI</target>
+        <source>toml file openai chatgpt</source>
+        <target state="translated" state-qualifier="leveraged-mt">TOML ファイル OpenAI chatgpt</target>
         <note>Settings' search: the words that find the config.toml setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
+      </trans-unit>
+      <trans-unit id="ChatGptDesktopTitle">
+        <source>Codex in the ChatGPT desktop app</source>
+        <target state="translated" state-qualifier="leveraged-mt">ChatGPT デスクトップ アプリの Codex</target>
+        <note>Settings | Agents: the heading of the setup for Codex in OpenAI's ChatGPT desktop app, as OpenAI names the app.</note>
+      </trans-unit>
+      <trans-unit id="ChatGptDesktopNote">
+        <source>In the app's Settings, MCP servers, choose Add server, name it passenger, choose STDIO and give this path as the command, with --mcp-attach as its argument. Save the server, choose Restart, then give a call more time in config.toml, as above.</source>
+        <target state="translated" state-qualifier="leveraged-mt">アプリの Settings、MCP servers で Add server を選び、名前を passenger にして STDIO を選び、コマンドにこのパスを、引数に --mcp-attach を指定します。サーバーを保存して Restart を選び、上のように config.toml で呼び出しにより長い時間を与えます。</target>
+        <note>Settings | Agents | Codex in the ChatGPT desktop app: the note over Passenger's path. Settings, MCP servers, Add server, STDIO and Restart are the app's own words, kept as it shows them; passenger is the server's name, typed as written.</note>
+      </trans-unit>
+      <trans-unit id="ChatGptDesktopWords">
+        <source>chatgpt openai desktop app stdio restart</source>
+        <target state="translated" state-qualifier="leveraged-mt">chatgpt openai デスクトップ アプリ 再起動</target>
+        <note>Settings' search: the words that find the ChatGPT desktop app's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="ClaudeDesktopNoteNoFolder">
         <source>In Claude's Settings, Developer, Edit Config, then restart Claude. It starts its servers in no folder of yours, so put the folder to work in where {placeholder} is.</source>

@@ -52,9 +52,14 @@ public sealed record AgentSetup(string Executable, string? Folder, ShellKind She
     /// own limit (a minute, by its documentation) would cut off a long build or test run.</summary>
     public const int CodexToolTimeout = 1800;
 
-    /// <summary>Codex's ~/.codex/config.toml entry, which the Codex app shares, with its time limit for a call.</summary>
+    /// <summary>Codex's ~/.codex/config.toml entry, which its CLI, the ChatGPT desktop app and its IDE extension share,
+    /// with its time limit for a call.</summary>
     public string CodexToml =>
         $"[mcp_servers.passenger]\ncommand = {Quoted(Executable)}\nargs = [\"--mcp-attach\"]\ntool_timeout_sec = {CodexToolTimeout}";
+
+    /// <summary>The command the ChatGPT desktop app's Add server takes for an STDIO server: this executable as it stands,
+    /// --mcp-attach given there as its argument.</summary>
+    public string ChatGptDesktop => Executable;
 
     /// <summary>GitHub Copilot's time limit for a call, in milliseconds, which a call telling its progress may run ten
     /// times: 10 minutes, and 100 for a long build or test run, its own 30 s cutting off a build.</summary>

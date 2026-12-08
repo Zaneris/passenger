@@ -395,8 +395,8 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
             dialog.Page = SettingsDialog.AgentsPage;
             Ui.Settle();
             Dictionary<string, string> setups = dialog.AgentSetups.ToDictionary(s => s.Heading, s => s.Text);
-            Assert.Equal(["Claude Code", "A repository's .mcp.json", "Claude Desktop", "Codex", "Codex's config.toml", "GitHub Copilot", "GitHub Copilot CLI", "Antigravity",
-                "Grok Build", "Grok Build in a terminal", "OpenCode", "OpenCode 2", "Pi", "T3 Code"], dialog.AgentSetups.Select(s => s.Heading));
+            Assert.Equal(["Claude Code", "A repository's .mcp.json", "Claude Desktop", "Codex", "Codex's config.toml", "Codex in the ChatGPT desktop app", "GitHub Copilot",
+                "GitHub Copilot CLI", "Antigravity", "Grok Build", "Grok Build in a terminal", "OpenCode", "OpenCode 2", "Pi", "T3 Code"], dialog.AgentSetups.Select(s => s.Heading));
 
             string claude = setups["Claude Code"];
             Assert.StartsWith("claude mcp add passenger -- ", claude, StringComparison.Ordinal);
@@ -408,6 +408,7 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
             Assert.Equal($"grok mcp add passenger -- {passenger} --mcp-attach", setups["Grok Build in a terminal"]);
             Assert.Equal($"pi mcp add passenger --exposure direct -- {passenger} --mcp-attach", setups["Pi"]);
             Assert.Equal($"[mcp_servers.passenger]\ncommand = {JsonSerializer.Serialize(passenger)}\nargs = [\"--mcp-attach\"]\ntool_timeout_sec = 1800", setups["Codex's config.toml"]);
+            Assert.Equal(passenger, setups["Codex in the ChatGPT desktop app"]);
             foreach ((string heading, string[] arguments) in new (string, string[])[]
             {
                 ("A repository's .mcp.json", ["--mcp-attach"]), ("Claude Desktop", ["--mcp-attach", PathNames.Canonical(project)]), ("GitHub Copilot", ["--mcp-attach"]),
