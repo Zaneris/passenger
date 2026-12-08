@@ -3,7 +3,8 @@ using Passenger.Tests.Debugging.Helpers;
 
 namespace Passenger.Tests;
 
-/// <summary>How a test points at the window, each the one way the rig gives (Rig.cs), read from the tests' code as written.</summary>
+/// <summary>How a test points at the window and has a stand-in record its calls, each the one way the rig gives (Rig.cs),
+/// read from the tests' code as written.</summary>
 [Collection(Beside.Name)]
 [SameOnEverySystem]
 public sealed class RigRulesTests
@@ -19,16 +20,9 @@ public sealed class RigRulesTests
         Regex moved = new(@"MouseMove\(\s*(\w+)\s*[,)]");
         List<string> found = [];
         int read = 0;
-        string folder = Path.Combine(Debuggees.Root, "tests", "Passenger.Tests");
-        foreach (string file in Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        foreach ((string relative, string text) in TestsCode().Where(file => !file.Relative.EndsWith("/Rig.cs", StringComparison.Ordinal)))
         {
-            string relative = Path.GetRelativePath(Debuggees.Root, file).Replace('\\', '/');
-            if (relative.Contains("/obj/", StringComparison.Ordinal) || relative.Contains("/bin/", StringComparison.Ordinal) || relative.EndsWith("/Rig.cs", StringComparison.Ordinal))
-            {
-                continue;
-            }
             read++;
-            string text = File.ReadAllText(file);
             Dictionary<string, int> fromText = [];
             int at = 0;
             foreach (string statement in text.Split(';'))
@@ -96,5 +90,51 @@ public sealed class RigRulesTests
 
         // The lines of white space and comments a statement begins with, before its code.
         static int Leading(string statement) => statement.AsSpan(0, statement.Length - statement.TrimStart().Length).Count('\n');
+    }
+
+    /// <summary>A stand-in's .cmd adds a line to a file only through TestFolders.RecordsCmd: cmd's own append refuses a file
+    /// another call of the stand-in holds open and goes on without the line, so a record written with it loses a call made
+    /// at the same moment as another, and its test waits for a call that was made.</summary>
+    [Fact]
+    public void A_stand_ins_cmd_adds_to_a_record_only_through_TestFolders_RecordsCmd()
+    {
+        Regex ofCmd = new(@"@echo off|\.(?:cmd|bat)\\?""|%\*|%~|%%[A-Za-z]");
+        Regex appended = new(@">>\s*(?:\\?""|'|%|\{)");
+        Assert.True(Appends("File.WriteAllText(batch, $\"@echo off\\r\\necho %* >> \\\"{asked}\\\"\\r\\n\")"), "The rule no longer knows a .cmd's own append when it reads one");
+        List<string> found = [];
+        int read = 0;
+        foreach ((string relative, string text) in TestsCode())
+        {
+            read++;
+            int at = 0;
+            foreach (string statement in text.Split(';'))
+            {
+                // The rig's own writer of the line is the one place that holds it.
+                if (Appends(statement) && !statement.Contains("string RecordsCmd(", StringComparison.Ordinal))
+                {
+                    found.Add($"{relative}:{text.AsSpan(0, at + appended.Match(statement).Index).Count('\n') + 1}");
+                }
+                at += statement.Length + 1;
+            }
+        }
+        Assert.True(read > 300, $"Only {read} files of the tests were read: the rule no longer finds them");
+        Assert.True(found.Count == 0, "A stand-in's .cmd adds to a file with cmd's own >>, which cmd refuses while another call of it holds the file, "
+            + $"so a call made beside another is never recorded: write the line with TestFolders.RecordsCmd(record):\n{string.Join('\n', found)}");
+
+        bool Appends(string statement) => ofCmd.IsMatch(statement) && appended.IsMatch(statement);
+    }
+
+    /// <summary>The tests' own C# but this file, whose rules name what they refuse, each by its path from the repository's root.</summary>
+    private static IEnumerable<(string Relative, string Text)> TestsCode()
+    {
+        string folder = Path.Combine(Debuggees.Root, "tests", "Passenger.Tests");
+        foreach (string file in Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        {
+            string relative = Path.GetRelativePath(Debuggees.Root, file).Replace('\\', '/');
+            if (!relative.Contains("/obj/", StringComparison.Ordinal) && !relative.Contains("/bin/", StringComparison.Ordinal) && !relative.EndsWith("/RigRulesTests.cs", StringComparison.Ordinal))
+            {
+                yield return (relative, File.ReadAllText(file));
+            }
+        }
     }
 }

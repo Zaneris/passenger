@@ -1964,12 +1964,12 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         if (OperatingSystem.IsWindows())
         {
             browser = Path.Combine(Folder, "browser.cmd");
-            File.WriteAllText(browser, $"@echo off\r\necho %* >> \"{sent}\"\r\n");
+            File.WriteAllText(browser, $"@echo off\r\n{TestFolders.RecordsCmd(sent)}\r\n");
         }
         else
         {
             browser = Path.Combine(Folder, "browser");
-            File.WriteAllText(browser, $"#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{sent}'\n");
+            File.WriteAllText(browser, $"#!/bin/sh\n{TestFolders.RecordsSh(sent)}\n");
             File.SetUnixFileMode(browser, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         }
         System.Text.Json.Nodes.JsonObject profiles = new()

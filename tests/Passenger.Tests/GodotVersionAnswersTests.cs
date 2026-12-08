@@ -37,11 +37,11 @@ public sealed class GodotVersionAnswersTests
         if (OperatingSystem.IsWindows())
         {
             string batch = Path.Combine(folder, "godot.cmd");
-            File.WriteAllText(batch, $"@echo off\r\necho.>>\"{asked}\"\r\nif not exist \"{ready}\" (\r\n  echo not ready 1>&2\r\n  exit /b 1\r\n)\r\necho {Answer}\r\n");
+            File.WriteAllText(batch, $"@echo off\r\n{TestFolders.RecordsCmd(asked, said: string.Empty)}\r\nif not exist \"{ready}\" (\r\n  echo not ready 1>&2\r\n  exit /b 1\r\n)\r\necho {Answer}\r\n");
             return batch;
         }
         string script = Path.Combine(folder, "godot");
-        File.WriteAllText(script, $"#!/bin/sh\necho >> '{asked}'\n[ -e '{ready}' ] || {{ echo 'not ready' >&2; exit 1; }}\necho {Answer}\n");
+        File.WriteAllText(script, $"#!/bin/sh\n{TestFolders.RecordsSh(asked, said: "''")}\n[ -e '{ready}' ] || {{ echo 'not ready' >&2; exit 1; }}\necho {Answer}\n");
         File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         return script;
     }

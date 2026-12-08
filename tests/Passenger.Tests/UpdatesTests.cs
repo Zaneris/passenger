@@ -1632,7 +1632,7 @@ public sealed class UpdatesTests : McpRig, IClassFixture<UpdatesTests.DiskImages
         string asked = Path.Combine(copy.Root, "asked.txt");
         string refused = Path.Combine(copy.Root, "refused");
         string update = TestFolders.Write(copy.Root, "Update.cmd",
-            $"@echo off\r\necho %*>>\"{asked}\"\r\nif \"%~1\"==\"start\" exit /b 0\r\nif exist \"{refused}\" exit /b 0\r\necho refused>\"{refused}\"\r\nexit /b 1\r\n");
+            $"@echo off\r\n{TestFolders.RecordsCmd(asked)}\r\nif \"%~1\"==\"start\" exit /b 0\r\nif exist \"{refused}\" exit /b 0\r\necho refused>\"{refused}\"\r\nexit /b 1\r\n");
         string newer = Bumped(1, 0);
         github.Answer = Release($"v{newer}", files: copy.Update(newer));
         Updater updater = copy.Updater(null, update);

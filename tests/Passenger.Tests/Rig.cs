@@ -1111,6 +1111,19 @@ public static class TestFolders
         return program;
     }
 
+    /// <summary>The lines of a stand-in's .cmd that write one line at the end of <paramref name="record"/>, the record of its
+    /// calls: <paramref name="said"/> in cmd's words, the call's arguments where none is given, nothing for an empty line.
+    /// cmd's append refuses a file another call holds open and goes on without the line, so it is written until it lands,
+    /// its refusals unsaid, the redirection first so an argument ending in a digit is never read as a handle. A second
+    /// record of one script takes a <paramref name="label"/> of its own.</summary>
+    public static string RecordsCmd(string record, string said = "%*", string label = "record") =>
+        $":{label}\r\n(>>\"{record}\" echo{(said.Length == 0 ? "." : $" {said}")}) 2>nul || goto {label}";
+
+    /// <summary>The line of a stand-in's shell script that writes one line at the end of <paramref name="record"/> (as the
+    /// shell names it between double quotes), the record of its calls: <paramref name="said"/> in the shell's words, the
+    /// call's arguments where none is given, in one write, which no call beside it splits or loses.</summary>
+    public static string RecordsSh(string record, string said = "\"$*\"") => $"printf '%s\\n' {said} >> \"{record}\"";
+
     /// <summary>Many files of a test's folder written as <see cref="Write"/> writes each, several at once: Windows scans a
     /// file as it is made, which a test of a thousand files written one after another waits out a thousand times.</summary>
     public static void WriteAll(string folder, IEnumerable<(string Relative, string Text)> files) =>
