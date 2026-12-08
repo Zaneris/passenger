@@ -1,5 +1,6 @@
 using System.Reflection;
 using Passenger.App;
+using Passenger.App.Web;
 using Xunit.v3;
 
 namespace Passenger.Tests;
@@ -31,18 +32,32 @@ public sealed class SameOnEverySystemAttribute : Attribute, ITraitAttribute
     }
 
     /// <summary>The programs counted as alike everywhere, by a word of their command lines: the C# language server, the
-    /// project host, the language servers carried under web/, and git's look for the folder's repository.</summary>
-    private static readonly string[] Alike = ["Microsoft.CodeAnalysis.LanguageServer", "Passenger.Host", "rev-parse --show-toplevel",
-        $"{Path.DirectorySeparatorChar}web{Path.DirectorySeparatorChar}"];
+    /// project host and git's look for the folder's repository.</summary>
+    private static readonly string[] Alike = ["Microsoft.CodeAnalysis.LanguageServer", "Passenger.Host", "rev-parse --show-toplevel"];
 
     /// <summary>The .NET CLI's questions counted as alike everywhere, by their first word: the SDK a folder takes, the SDKs
     /// installed and its read of a file-based program.</summary>
     private static readonly string[] AskedOfDotnet = ["--version", "--list-sdks", "run-api"];
 
     /// <summary>What a program the IDE started in a followed window's folder (<see cref="OpenWindows.Following"/>) ran that
-    /// another system could do otherwise: null for one of <see cref="Alike"/> or <see cref="AskedOfDotnet"/>.</summary>
+    /// another system could do otherwise: null for one of <see cref="Alike"/> or <see cref="AskedOfDotnet"/>, and for a web
+    /// language server Passenger carries (<see cref="IsCarriedWebServer"/>).</summary>
     public static string? Started(Passenger.Core.ChildStart start) =>
-        Alike.Any(word => start.Command.Contains(word, StringComparison.Ordinal)) || IsAskedOfDotnet(start) ? null : $"a program it started: {start.Command}";
+        Alike.Any(word => start.Command.Contains(word, StringComparison.Ordinal)) || IsAskedOfDotnet(start) || IsCarriedWebServer(start)
+            ? null : $"a program it started: {start.Command}";
+
+    /// <summary>Whether a start is of a web language server Passenger carries, wherever the run unpacked its packages: the
+    /// files its command line names (each word that is a full path) are all Passenger's own, a script of the servers'
+    /// packages among them (<see cref="WebServerPackages.Modules"/>, in the folder the rig names by
+    /// <see cref="WebServerPackages.CacheVariable"/>), the rest carried beside the app, as a server's preload is. A program
+    /// of Node's from anywhere else, or given a file from anywhere else, is the test's own.</summary>
+    public static bool IsCarriedWebServer(Passenger.Core.ChildStart start)
+    {
+        string[] files = [.. (start.Start?.ArgumentList.AsEnumerable() ?? []).Where(Path.IsPathFullyQualified)];
+        return files.Any(Packaged) && files.All(file => Packaged(file) || Passenger.Core.PathNames.IsUnder(file, WebLanguages.Carried));
+
+        static bool Packaged(string file) => Passenger.Core.PathNames.IsUnder(file, WebServerPackages.Modules);
+    }
 
     /// <summary>Whether a start is a question of <see cref="AskedOfDotnet"/>, its program known by its file's name, which
     /// is dotnet.exe on Windows.</summary>
