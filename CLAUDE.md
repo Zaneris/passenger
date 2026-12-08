@@ -869,7 +869,7 @@ CI failure's cause.
 Git configuration (no ssh-agent; its own GnuPG home and keys), NuGet's home on macOS and Linux, MSBuild's node salt,
 container labels, user secrets, dotnet new's templates, Aspire's HOME and CLI, Godot's user folders
 (`PASSENGER_GODOT_HOME`); `PersonsGodot` fails a run that writes the person's Godot folders. Its themes come from the tests' copy (`PASSENGER_THEMES`). It never reaches nuget.org
-(local feeds, the run folder's feedless nuget.config `TestRun.Feedless`, the restore-only `tests/*Graphs`, which name
+(local feeds, the run folder's feedless nuget.config `TestRun.Feedless`, which names the run's package folder too (`TestRun.Packages`: a given `NUGET_PACKAGES`, taken out of the run's environment so a test folder's own `globalPackagesFolder` wins, else the person's default, worked out by hand, as NuGet keeps the home it first read for the process's life; NuGetIsolationTests), the restore-only `tests/*Graphs`, which name
 every package their test apps resolve, at its version: a CI cache restored by key prefix hides one missing; a .NET before the SDK's own that the tests name is one `tests/FrameworkGraphs` restores the packs of, RigRulesTests), GitHub
 (`PASSENGER_RELEASES` dead), Open VSX (`PASSENGER_OPEN_VSX` dead), registries (`PASSENGER_BUILDKIT_CHECKS=off`), Docker Hub, symbol servers (`PASSENGER_SYMBOLS=none`), Discord, the
 person's Passenger (`PASSENGER_START=headless`), or a host a browser asks of its own accord (`PASSENGER_BROWSER_PROXY`).
@@ -912,7 +912,7 @@ frames sets aside the caret's blinks.
 **What a test needs, or skips saying why without:** a Linux container engine (label everything with `Docker.RunLabel`,
 remove dead runs' leftovers, never prune or start or stop Docker Desktop, pull nothing large: a test needing an image
 the engine lacks names it and skips), Node.js (web languages), Postgres's image, `PassengerAspireRuntime=true` (real
-AppHosts, about 900 MB), Windows (WPF's preview and inspector, data breakpoints on x64). A new SDK fails WpfXamlTests
+AppHosts, about 900 MB), Windows (WPF's preview and inspector, data breakpoints on x64; an x86 .NET named by `DOTNET_ROOT_X86` for the 32-bit designer step, which CI's Windows x64 jobs install). A new SDK fails WpfXamlTests
 naming the `WindowsDesktopRefVersion` to pin.
 
 **Debuggees** (`tests/Debuggees`): tests find their lines by code (`Debuggees.Line`), so changing a line's code means
