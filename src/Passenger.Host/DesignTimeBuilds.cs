@@ -220,6 +220,8 @@ internal static class DesignTimeBuilds
             List<RoslynProjectFileInfo> infos = [];
             List<BuildDiagnostic> said = [];
             List<EvaluatedItem> made = [];
+            // The project file's own folder: a project MSBuild built on another node comes back with none.
+            string directory = Path.GetDirectoryName(path)! + Path.DirectorySeparatorChar;
             // A restore arriving during a build must invalidate it, rather than look like an input it read.
             IReadOnlyList<Stamp> restored = [.. each
                 .Select(p => p.GetPropertyValue(CarriedProperties.ProjectAssetsFile) is { Length: > 0 } asset ? Path.GetFullPath(asset, p.DirectoryPath) : null)
@@ -231,14 +233,14 @@ internal static class DesignTimeBuilds
                 (ProjectInstance instance, IReadOnlyList<BuildDiagnostic> logged, string? ended) = await BuildAsync(path, project, diagnostics, cancel).ConfigureAwait(false);
                 said.AddRange(logged.Where(d => !said.Contains(d)));
                 // A .resx whose class the build wrote has it written again as it changes.
-                looked.AddRange(StronglyTyped(instance).Select(r => Stamps.File(r.GetMetadataValue(MSBuildNames.FullPath))));
-                RoslynProjectFileInfo info = AsUnityCompiles(AsPostProcessed(Read(language, path, instance, globs), instance), instance, looked);
+                looked.AddRange(StronglyTyped(instance).Select(r => Stamps.File(PathOf(r, directory))));
+                RoslynProjectFileInfo info = AsUnityCompiles(AsPostProcessed(Read(language, path, directory, instance, globs), instance), instance, looked);
                 if (info.CommandLineArgs.Length == 0 && !logged.Any(d => d.Error))
                 {
                     return new BuiltProject(path, RawJson.EmptyArray, [file], $"{Path.GetFileName(path)}{(info.TargetFramework is { } framework ? $" ({framework})" : string.Empty)}: {Unexplained(ended)}");
                 }
                 infos.Add(info);
-                made.AddRange(Made(project, instance).Where(m => !made.Any(known => PathNames.Same(known.Path, m.Path))));
+                made.AddRange(Made(project, instance, directory).Where(m => !made.Any(known => PathNames.Same(known.Path, m.Path))));
             }
             IReadOnlyList<Stamp> heads = [.. Evaluation.IncludedHeads(path, infos.SelectMany(i => i.Documents).Select(d => new EvaluatedItem(MSBuildNames.Compile, d.FilePath)))];
             IReadOnlyList<Stamp> inputs = Evaluation.Inputs(file, loaded, Evaluation.OutsideRoots(outer), [.. restored, .. looked, .. heads]);
@@ -324,16 +326,16 @@ internal static class DesignTimeBuilds
     /// usings and assembly attributes, XAML's code, a .resx's class): the Compile items the built project has that its
     /// evaluation had not, each naming as its DependentUpon the file of the project's it is made from, where the build's
     /// items say (<see cref="MadeFrom"/>).</summary>
-    private static IEnumerable<EvaluatedItem> Made(Project evaluated, ProjectInstance built)
+    private static IEnumerable<EvaluatedItem> Made(Project evaluated, ProjectInstance built, string directory)
     {
         string[] outputs = [.. ((string[])[MSBuildNames.IntermediateOutputPath, MSBuildNames.BaseIntermediateOutputPath]).Select(built.GetPropertyValue)
-            .Where(output => output.Length > 0).Select(output => Path.TrimEndingDirectorySeparator(Path.GetFullPath(BuildReads.Separated(output), built.Directory)))];
+            .Where(output => output.Length > 0).Select(output => Path.TrimEndingDirectorySeparator(Path.GetFullPath(BuildReads.Separated(output), directory)))];
         HashSet<string> written = new(evaluated.GetItems(MSBuildNames.Compile).Select(i => i.GetMetadataValue(MSBuildNames.FullPath)), PathNames.Comparer);
-        Dictionary<string, string> from = MadeFrom(built);
+        Dictionary<string, string> from = MadeFrom(built, directory);
         foreach (ProjectItemInstance item in built.GetItems(MSBuildNames.Compile))
         {
-            string full = item.GetMetadataValue(MSBuildNames.FullPath);
-            if (full.Length > 0 && !written.Contains(full) && outputs.Any(output => PathNames.IsUnder(full, output))
+            string full = PathOf(item, directory);
+            if (!written.Contains(full) && outputs.Any(output => PathNames.IsUnder(full, output))
                 && !Path.GetFileName(full).StartsWith(TemporaryCode, StringComparison.Ordinal))
             {
                 string? source = from.GetValueOrDefault(Path.ChangeExtension(full, null));
@@ -345,21 +347,21 @@ internal static class DesignTimeBuilds
     /// <summary>The file each piece of made code comes from, by the code's path without its extension: a .resx's class, named
     /// as its item names it, else after the resources file MSBuild makes of the .resx; and XAML's code, at its page's place
     /// under the intermediate output (.g, and .g.i at design time).</summary>
-    private static Dictionary<string, string> MadeFrom(ProjectInstance built)
+    private static Dictionary<string, string> MadeFrom(ProjectInstance built, string directory)
     {
-        string intermediate = Path.GetFullPath(BuildReads.Separated(built.GetPropertyValue(MSBuildNames.IntermediateOutputPath)), built.Directory);
+        string intermediate = Path.GetFullPath(BuildReads.Separated(built.GetPropertyValue(MSBuildNames.IntermediateOutputPath)), directory);
         Dictionary<string, string> from = new(PathNames.Comparer);
         foreach (ProjectItemInstance resource in StronglyTyped(built))
         {
             string named = resource.GetMetadataValue(MSBuildNames.StronglyTypedFileName);
-            from.TryAdd(named.Length > 0 ? Path.ChangeExtension(Path.GetFullPath(BuildReads.Separated(named), built.Directory), null)
-                : Path.Combine(intermediate, resource.GetMetadataValue(MSBuildNames.ManifestResourceName)), resource.GetMetadataValue(MSBuildNames.FullPath));
+            from.TryAdd(named.Length > 0 ? Path.ChangeExtension(Path.GetFullPath(BuildReads.Separated(named), directory), null)
+                : Path.Combine(intermediate, resource.GetMetadataValue(MSBuildNames.ManifestResourceName)), PathOf(resource, directory));
         }
         foreach (ProjectItemInstance page in built.GetItems(MSBuildNames.Page).Concat(built.GetItems(MSBuildNames.ApplicationDefinition)))
         {
-            string full = page.GetMetadataValue(MSBuildNames.FullPath);
+            string full = PathOf(page, directory);
             string place = page.GetMetadataValue(MSBuildNames.Link) is { Length: > 0 } link ? BuildReads.Separated(link)
-                : PathNames.IsUnder(full, built.Directory) ? Path.GetRelativePath(built.Directory, full)
+                : PathNames.IsUnder(full, directory) ? Path.GetRelativePath(directory, full)
                 : Path.GetFileName(full);
             string code = Path.Combine(intermediate, Path.ChangeExtension(place, null));
             from.TryAdd(code + ".g", full);
@@ -421,9 +423,8 @@ internal static class DesignTimeBuilds
     }
 
     /// <summary>A built project read into the ProjectFileInfo the server takes.</summary>
-    private static RoslynProjectFileInfo Read(string language, string path, ProjectInstance instance, FileGlobs[] globs)
+    private static RoslynProjectFileInfo Read(string language, string path, string directory, ProjectInstance instance, FileGlobs[] globs)
     {
-        string directory = Path.GetDirectoryName(path)! + Path.DirectorySeparatorChar;
         string? Absolute(string? value) => string.IsNullOrWhiteSpace(value) ? null : Path.GetFullPath(Path.Combine(directory, value));
         string? Property(string name) => instance.GetProperty(name)?.EvaluatedValue is { Length: > 0 } value ? value : null;
         string[] arguments = [.. instance.GetItems(language == "C#" ? "CscCommandLineArgs" : "VbcCommandLineArgs").Select(i => i.EvaluatedInclude)];
@@ -450,7 +451,7 @@ internal static class DesignTimeBuilds
                 Aliases(r), !r.GetMetadataValue(MSBuildNames.ReferenceOutputAssembly).Equals("false", StringComparison.OrdinalIgnoreCase)))],
             PackageReferences = [.. instance.GetItems(MSBuildNames.PackageReference).Select(p => new PackageReferenceItem(p.EvaluatedInclude, p.GetMetadataValue(MSBuildNames.Version))).Distinct()],
             ProjectCapabilities = [.. instance.GetItems(MSBuildNames.ProjectCapability).Select(c => c.EvaluatedInclude)],
-            ContentFilePaths = [.. instance.GetItems(MSBuildNames.Content).Select(c => c.GetMetadataValue(MSBuildNames.FullPath))],
+            ContentFilePaths = [.. instance.GetItems(MSBuildNames.Content).Select(c => PathOf(c, directory))],
             CodePage = int.TryParse(Property("CodePage"), out int page) && page > 0 ? page : 0,
             ChecksumAlgorithm = Property("ChecksumAlgorithm") ?? Property("PdbChecksumAlgorithm"),
             FileGlobs = globs,
@@ -468,7 +469,7 @@ internal static class DesignTimeBuilds
     private static DocumentFileInfo Document(ProjectItemInstance item, string directory)
     {
         string spec = item.EvaluatedInclude;
-        string full = Path.GetFullPath(Path.Combine(directory, spec));
+        string full = PathOf(item, directory);
         string link = item.GetMetadataValue(MSBuildNames.Link);
         string logical = link.Length > 0 ? link
             : !Path.IsPathRooted(spec) ? spec
@@ -478,6 +479,11 @@ internal static class DesignTimeBuilds
         string[] folders = folder is { Length: > 0 } ? folder.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries) : [];
         return new DocumentFileInfo(full, logical, link.Length > 0, false, folders);
     }
+
+    /// <summary>Where an item of a built project lies, from the project's folder as its FullPath is in the host: a project
+    /// MSBuild built on another node comes back with no folder, its items' FullPath then read from wherever the host's
+    /// process stands, another project's folder while MSBuild builds that one in the host.</summary>
+    private static string PathOf(ProjectItemInstance item, string directory) => Path.GetFullPath(Path.Combine(directory, BuildReads.Separated(item.EvaluatedInclude)));
 
     private static string Full(string glob) => Path.GetFullPath(glob);
 
