@@ -306,7 +306,8 @@ public sealed class Words : IEquatable<Words>
     }
 
     /// <summary>The culture's own set of the resource's words, without its parents', kept once looked for.</summary>
-    private ResourceSet? Set(CultureInfo culture) => Sets.GetOrAdd((resources!, culture.Name), key => key.Resources.GetResourceSet(culture, true, false));
+    private ResourceSet? Set(CultureInfo culture) =>
+        Sets.GetOrAdd((resources!, culture.Name), static (key, culture) => key.Resources.GetResourceSet(culture, true, false), culture);
 
     private static MessagePattern? Parsed(string text) => Patterns.GetOrAdd(text, read =>
     {
@@ -321,8 +322,9 @@ public sealed class Words : IEquatable<Words>
     });
 
     /// <summary>Whether a translation names the English's arguments, no more and no fewer.</summary>
-    private bool Fit(CultureInfo culture, MessagePattern english, MessagePattern translated) => Fits.GetOrAdd((resources!, name, culture.Name), _ =>
-        english.Arguments.Select(a => a.Name).Order(StringComparer.Ordinal).SequenceEqual(translated.Arguments.Select(a => a.Name).Order(StringComparer.Ordinal)));
+    private bool Fit(CultureInfo culture, MessagePattern english, MessagePattern translated) => Fits.GetOrAdd((resources!, name, culture.Name), static (_, read) =>
+        read.English.Arguments.Select(a => a.Name).Order(StringComparer.Ordinal).SequenceEqual(read.Translated.Arguments.Select(a => a.Name).Order(StringComparer.Ordinal)),
+        (English: english, Translated: translated));
 
     private void Write(StringBuilder said, IReadOnlyList<MessagePart> parts, UiLanguage language, CultureInfo written, string? count)
     {

@@ -27,6 +27,9 @@ internal static partial class Xlib
         [FieldOffset(88)] public nint Data4;
     }
 
+    [LibraryImport(Library, EntryPoint = "XInitThreads")]
+    public static partial int InitThreads();
+
     [LibraryImport(Library, EntryPoint = "XOpenDisplay")]
     public static partial nint OpenDisplay(nint name);
 

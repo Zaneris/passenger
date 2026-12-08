@@ -87,15 +87,16 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     }
 
     /// <summary>A completion list as the window keeps it: its first rows laid out as the window opened, narrowed off
-    /// the window's thread laying out only the rows that came or went, a statement's in-scope rows before the types of
-    /// namespaces not imported which join them, its whole list narrowed here asking the server nothing, and one of more
-    /// than 10,000 in the server's order.</summary>
+    /// the window's thread laying out only the rows that came or went, held to the rows a short editor has room for, a
+    /// statement's in-scope rows before the types of namespaces not imported which join them, its whole list narrowed
+    /// here asking the server nothing, and one of more than 10,000 in the server's order.</summary>
     [AvaloniaFact]
     public void A_completion_list_is_laid_out_ahead_narrowed_off_the_window_and_comes_in_its_parts_in_the_servers_order()
     {
         Flow.StepApart("a window's first completion list shows in the rows laid out as the window opened", () => new CodeAssistTests(project), t => t.A_windows_first_completion_list_shows_in_the_rows_laid_out_as_the_window_opened());
         Flow.StepApart("typing into a completion list narrows it off the window's thread, in the rows it shows", () => new CodeAssistTests(project), t => t.Typing_into_a_completion_list_narrows_it_off_the_UI_thread_in_the_rows_it_shows());
         Flow.StepApart("a key that changes how many rows the completion list shows lays out only the rows that came or went", () => new CodeAssistTests(project), t => t.A_key_that_changes_how_many_rows_the_completion_list_shows_lays_out_only_the_rows_that_came_or_went());
+        Flow.StepApart("a list with no room for its ten rows under or over its line shows those that fit, the row chosen among them", () => new CodeAssistTests(project), t => t.A_completion_list_with_no_room_for_its_ten_rows_shows_those_that_fit_the_row_chosen_among_them());
         Flow.StepApart("a statement's first rows show before the types of namespaces not imported, which join them leaving the choice", () => new CodeAssistTests(project), t => t.A_statements_first_rows_show_before_the_types_of_namespaces_not_imported_which_join_them_leaving_the_choice());
         Flow.StepApart("a statement's whole list narrows here as its name is typed, asking the server nothing", () => new CodeAssistTests(project), t => t.A_statements_whole_list_narrows_here_as_its_name_is_typed_asking_the_server_nothing());
         Flow.StepApart("a statement's list of more than ten thousand lists the names found alike in the server's order", () => new CodeAssistTests(project), t => t.A_statements_list_of_more_than_ten_thousand_lists_the_names_found_alike_in_the_servers_order());
@@ -104,8 +105,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// <summary>What the window says of the code around the caret: the status bar's path, a hover card and File
     /// Structure, once the server has the file; the structure and syntax tree windows following the editor; Go to Symbol's generated
     /// declarations; parameter info's overloads, those the arguments no longer fit set back, its card off the line typed; documentation as its tags
-    /// write it in every card; a hover's signature with the attributes declared on what it names; and the peeks at the
-    /// caret.</summary>
+    /// write it in every card, a long one's scrolling inside the editor; a hover's signature with the attributes declared
+    /// on what it names; and the peeks at the caret.</summary>
     [AvaloniaFact]
     public void The_code_around_the_caret_is_named_and_its_overloads_shown_as_the_server_has_it()
     {
@@ -119,6 +120,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Flow.StepApart("Go to Symbol lists a generated method's own declaration alone, and what only a generator wrote after", () => new CodeAssistTests(project), t => t.Go_to_Symbol_lists_a_generated_methods_own_declaration_alone_and_what_only_a_generator_wrote_after());
         Flow.StepApart("parameter info shows every overload, setting back those the arguments no longer fit", () => new CodeAssistTests(project), t => t.Parameter_info_shows_every_overload_setting_back_those_the_arguments_no_longer_fit());
         Flow.StepApart("parameter info typed mid-editor stands off the line typed, its parameter strong", () => new CodeAssistTests(project), t => t.Parameter_info_typed_mid_editor_stands_off_the_line_typed_its_parameter_strong());
+        Flow.StepApart("Quick Documentation of a long description stands inside the editor, its words scrolling", () => new CodeAssistTests(project), t => t.Quick_documentation_of_a_long_description_stands_inside_the_editor_its_words_scrolling());
         Flow.StepApart("the peeks show an interface member's implementation, the caret line's problem, an expression's type and the file's folders", () => new CodeAssistTests(project), t => t.The_peeks_show_an_interface_members_implementation_the_caret_lines_problem_an_expressions_type_and_the_files_folders());
         Flow.StepApart("paste from history pastes a line copied before the one the clipboard holds now", () => new CodeAssistTests(project), t => t.Paste_from_history_pastes_a_line_copied_before_the_one_the_clipboard_holds_now());
         Flow.StepApart("copy reference names the symbol at the caret whole and elsewhere the file's place", () => new CodeAssistTests(project), t => t.Copy_reference_names_the_symbol_at_the_caret_whole_and_elsewhere_the_files_place());
@@ -1162,8 +1164,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         window.KeyTextInput("other,");
         Ui.WaitFor(() => Strong() is ["bool forceReadableName = false"], () => $"forceReadableName strong after a comma, not {string.Join(", ", Strong())}");
         window.KeyTextInput(" @internal: ");
-        Ui.Run(window, AppActions.ParameterInfo);
-        Ui.WaitFor(() => Strong() is ["InternalMode @internal = InternalMode.Disabled"], () => $"internal strong as its name is typed, not {string.Join(", ", Strong())}");
+        Ui.WaitFor(() => Strong() is ["InternalMode @internal = InternalMode.Disabled"],
+            () => $"internal strong once its name and colon are typed, with no bracket or comma to ask again at, not {string.Join(", ", Strong())}");
         AssertOffTheLine("AddChild's card at a named argument");
         window.KeyTextInput("InternalMode.Front);");
         Ui.WaitFor(() => window.Assist.SignatureCard is null, () => $"the card gone once AddChild's call closed, not {window.Assist.SignatureText}");
@@ -1205,6 +1207,35 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                     $"{what}: its signature at {shown} is cut short or scrolled in the card at {at}");
             }
         }
+    }
+
+    /// <summary>Quick Documentation of a member documented at length stands inside the editor's rows and clear of the line
+    /// it is of, its words scrolling in the card to their end where they are taller than the room.</summary>
+    private void Quick_documentation_of_a_long_description_stands_inside_the_editor_its_words_scrolling()
+    {
+        MainWindow window = project.Open("Scenes.cs", height: 500);
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Ui.PlaceAfter(editor, "public void AddCh");
+        editor.Focus();
+        Ui.Run(window, AppActions.QuickDocumentation);
+        Ui.WaitFor(() => window.Assist.HoverCard is not null, "AddChild's card at Quick Documentation");
+        Ui.Settle();
+        Border card = window.Assist.HoverCard!;
+        Rect at = new(card.TranslatePoint(default, window)!.Value, card.Bounds.Size);
+        Rect room = new(editor.TranslatePoint(default, window)!.Value, editor.Bounds.Size);
+        double line = editor.TranslatePoint(editor.PointOf(editor.Selections.Primary.Caret), window)!.Value.Y;
+        Assert.True(room.Inflate(0.5).Contains(at) && (at.Bottom <= line + 0.5 || at.Top >= line + editor.LineHeight - 0.5),
+            $"AddChild's card of many paragraphs lies at {at}, past the editor's rows at {room} or over its own line at {line:0.#}: its last words are cut off");
+        ScrollViewer words = Assert.Single(card.GetVisualDescendants().OfType<ScrollViewer>(), s => s.Content is StackPanel);
+        Assert.True(words.Extent.Height > words.Viewport.Height + 1,
+            $"The card's words show whole ({words.Extent.Height:0.#} in {words.Viewport.Height:0.#}), so the room was not short for them");
+        words.Offset = new Vector(0, words.Extent.Height);
+        Ui.Settle();
+        Control last = card.GetVisualDescendants().OfType<TextBlock>().Last(t => t.IsEffectivelyVisible && t.Bounds.Height > 0);
+        Rect end = new(last.TranslatePoint(default, window)!.Value, last.Bounds.Size);
+        Assert.True(end.Bottom <= at.Bottom + 0.5 && end.Bottom > at.Top, $"Scrolled to its end, the card at {at} shows its last words at {end}, not inside it");
+        Ui.Press(window, "ESCAPE");
+        window.Close();
     }
 
     /// <summary>The keys an action runs from where it is pressed, as the keymap in force has them.</summary>
@@ -4504,6 +4535,51 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 $"Narrowed by '{typed}' the list shows {window.Assist.CompletionLabels.Count} rows, not {rows}");
             Ui.Settle();
             return cost;
+        }
+    }
+
+    /// <summary>A completion list with room for fewer than its ten rows under its line and over it shows the rows the
+    /// larger room has, inside the editor and clear of the line typed, and Down past them scrolls it, the row chosen
+    /// still in sight.</summary>
+    private void A_completion_list_with_no_room_for_its_ten_rows_shows_those_that_fit_the_row_chosen_among_them()
+    {
+        MainWindow window = project.Open("Scenes.cs", height: 500);
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Ui.PlaceAfter(editor, "// Typed here.");
+        editor.ScrollTo(new Vector(0, editor.ScrollOffset.Y + editor.PointOf(editor.Selections.Primary.Caret).Y - (editor.Bounds.Height / 2)));
+        editor.Focus();
+        Ui.Press(window, "ENTER");
+        window.KeyTextInput("b");
+        Ui.Settle();
+        window.KeyTextInput("efore");
+        Ui.WaitFor(() => window.Assist.CompletionNarrowedBy == "before" && window.Assist.CompletionLabels.Count >= 30,
+            () => $"the thirty locals named before, where the list shows {window.Assist.CompletionLabels.Count} narrowed by {window.Assist.CompletionNarrowedBy}");
+        Ui.Settle();
+        InSight("as it opens");
+        int rows = window.Assist.CompletionRowControls.Count;
+        Assert.True(rows is >= 3 and < 10, $"The list shows {rows} rows mid-editor in a window 500 high, so the room was not short for its ten");
+        for (int i = 0; i < 12; i++)
+        {
+            Ui.Press(window, "DOWN");
+        }
+        Ui.Settle();
+        InSight("its thirteenth row chosen");
+        Ui.Press(window, "ESCAPE");
+        window.Close();
+
+        // The list inside the editor's rows and clear of the line typed, the row chosen one of those it shows.
+        void InSight(string when)
+        {
+            Rect list = window.Assist.CompletionPlace!.Value;
+            Rect room = new(editor.TranslatePoint(default, window)!.Value, editor.Bounds.Size);
+            double line = editor.TranslatePoint(editor.PointOf(editor.Selections.Primary.Caret), window)!.Value.Y;
+            Assert.True(room.Inflate(0.5).Contains(list) && (list.Bottom <= line + 0.5 || list.Top >= line + editor.LineHeight - 0.5),
+                $"The completion list {when} lies at {list}, past the editor's rows at {room} or over the line typed at {line:0.#}: its last rows are cut off");
+            string chosen = window.Assist.CompletionChosen!;
+            Control? row = window.Assist.CompletionRowControls.FirstOrDefault(r => r.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == chosen));
+            Rect? at = row is null ? null : new Rect(row.TranslatePoint(default, window)!.Value, row.Bounds.Size);
+            Assert.True(at is { } stands && list.Inflate(0.5).Contains(stands),
+                $"{when}, the row chosen, {chosen}, {(at is null ? "is none of the rows the list shows" : $"lies at {at}, outside the list at {list}")}: the person cannot see what Enter would write");
         }
     }
 

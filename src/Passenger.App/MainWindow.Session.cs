@@ -219,7 +219,7 @@ public partial class MainWindow
         // Begun, the folder is the session's: kept as opening, a Close Solution after would leave the window holding it.
         opening = null;
         WorkspaceModel? withSolution = WorkspaceModel.ReadSolution(folder, named, out UnreadSolution? unread);
-        State.ProjectState? kept = keepsWorkspace ? Hold(folder) : null;
+        State.ProjectState? kept = keepsWorkspace || keepsCaches ? Hold(folder) : null;
         // The projects as MSBuild last evaluated them, from the folder's cache, before any is evaluated again.
         ProjectSession opened = ProjectSession.Open(Setup(), folder, named, withSolution, unread, kept);
         // The head start is this first folder's: one opened later, this one again too, is read and evaluated afresh.
@@ -461,6 +461,8 @@ public partial class MainWindow
                 IdeErrors.Observe(nuget.RefreshAsync());
             }
         });
+        // The code a project's builds made shows in its rows, and the Explorer's filter takes it, as its builds land.
+        next.ProjectsBuilt += (_, built) => WhileBound(next, () => Explorer.UpdateProjects(next.Workspace!, built));
         next.NodeFiles.Changed += (_, _) => WhileBound(next, () => Explorer.ShowPackages(next.NodeFiles.Packages));
         Explorer.ShowPackages(next.NodeFiles.Packages);
         next.Configurations.Changed += (_, _) => WhileBound(next, () =>

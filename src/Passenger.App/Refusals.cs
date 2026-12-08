@@ -15,6 +15,16 @@ namespace Passenger.App;
 /// here choose among them or give them what they name.</summary>
 public static partial class Refusals
 {
+    /// <summary>A preview's action asked of a file of no kind it takes, naming the kinds it takes: one kind's own action
+    /// its kind, a layout of any file with a preview each of them.</summary>
+    public static Words PreviewIsFor(params IReadOnlyList<State.PaneKind> kinds) => PreviewIsForKinds(Plural.Listed([.. kinds.Select(kind => kind switch
+    {
+        State.PaneKind.Markdown => PreviewedMarkdown,
+        State.PaneKind.Svg => PreviewedSvg,
+        State.PaneKind.Html => PreviewedHtml,
+        _ => PreviewedXaml,
+    })]));
+
     /// <summary>The window's scale is at the end of Settings' Display scale, for Zoom In and Zoom Out.</summary>
     public static Words ZoomedAsFarAsItGoes(bool up) => up ? WindowAsLargeAsItGoes : WindowAsSmallAsItGoes;
 
@@ -324,6 +334,14 @@ public static partial class Refusals
     /// <summary>A file or <paramref name="folder"/> of a NuGet package folder, every project's copy of that version, which no
     /// restore writes again.</summary>
     public static Words OfPackage(string name, string package, bool folder = false) => NamedOfPackage(name, FileOrFolder(folder), package);
+
+    /// <summary>Code a build wrote for its project to compile (<see cref="Workspace.BuiltCode"/>), which the next build writes
+    /// again whatever is changed in it.</summary>
+    public static Words OfBuild(string name) => NamedGeneratedByBuild(name);
+
+    /// <summary>A change across the solution (a rename's, a refactoring's) that reaches code a build wrote while its tab, read-only,
+    /// is open: closed, the change writes the file.</summary>
+    public static Words BuiltCodeOpen(string name) => GeneratedByBuildOpen(name);
 
     /// <summary>What a file or <paramref name="folder"/> of a NuGet package folder is (<see cref="OfPackage"/>), said after
     /// its name where a list of files left as they were names each.</summary>

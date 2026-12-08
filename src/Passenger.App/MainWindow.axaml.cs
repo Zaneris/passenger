@@ -974,11 +974,10 @@ public partial class MainWindow : IdeWindow
         {
             find.Alone = findSettings.UsagesAlone;
         }
-        Editors.MarkdownLayout = store.Previews.Value.MarkdownLayout;
-        Editors.FormLayout = store.Previews.Value.FormLayoutOrDefault;
-        Editors.ShowsSvgPreview = store.Previews.Value.Svg;
-        Editors.ShowsHtmlPreview = store.Previews.Value.Html;
-        ShowPreviews(store.Previews.Value.Xaml);
+        foreach (State.PaneKind kind in Enum.GetValues<State.PaneKind>())
+        {
+            Editors.SetLayout(kind, store.Previews.Value.Of(kind));
+        }
         liveTree!.KeepSplits(store.LiveTree.Value, kept => state?.LiveTree.Set(kept));
         assist.RenameSettings = store.Refactorings.Value;
         assist.RenameSettingsChanged += (_, _) => state?.Refactorings.Set(assist.RenameSettings);
@@ -986,6 +985,13 @@ public partial class MainWindow : IdeWindow
         RestoreWorkspace();
         ShowRecent();
     }
+
+    /// <summary>A window nobody sees, on a state of its own (<see cref="State.StateStore.NamedApart"/>), keeps there the
+    /// caches its folders' openings take up, as a person's window does: the projects as MSBuild last evaluated and built them
+    /// at design time. It keeps none of the person's choices: its settings, layout and editors are its own.</summary>
+    public void KeepCaches() => keepsCaches = true;
+
+    private bool keepsCaches;
 
     /// <summary>The folder this window keeps its state and its folders' snapshots in: the store's own unless one is
     /// named, which leaves the environment the programs it starts inherit as it was.</summary>
@@ -1010,7 +1016,7 @@ public partial class MainWindow : IdeWindow
     public bool Unseen { get; init; } = PassengerApp.ShowsNoWindow;
 
     /// <summary>The store of the window a person uses, the process's for its state folder, taken the first time it keeps
-    /// something; null in a headless one.</summary>
+    /// something; null in a headless one but one keeping its folders' caches (<see cref="KeepCaches"/>).</summary>
     private State.StateStore? state;
 
     /// <summary>The folder whose documents the window holds in the store, open or being opened, and those documents.</summary>

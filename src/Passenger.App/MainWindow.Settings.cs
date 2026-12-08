@@ -80,7 +80,7 @@ public partial class MainWindow
     /// person's own reach no Passenger they don't see. The command line's theme stands.</summary>
     public void OpenOnNamedSettings(LaunchOptions launch, AppSettings? named)
     {
-        listsOnNamedState = State.StateStore.Named is { } kept && !State.StateStore.IsPersons(kept);
+        listsOnNamedState = State.StateStore.NamedApart is not null;
         if (named is not null)
         {
             OpenOnSettings(named);

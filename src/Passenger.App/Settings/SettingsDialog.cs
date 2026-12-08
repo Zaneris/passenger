@@ -194,6 +194,10 @@ public sealed partial class SettingsDialog : IdeWindow
     /// <summary>The page's room at its right: its gutter, where its scroll bar shows over the page, clear of what it shows.</summary>
     private const double Gutter = Gaps.Page;
 
+    /// <summary>The room every page keeps above its heading and, once scrolled to its end, under its last row, above the
+    /// footer's bar.</summary>
+    public const double Edge = Gaps.Group;
+
     /// <summary>The search field's room in the pages' column, the pages' bands as wide as it below.</summary>
     private static readonly Thickness PagesInset = new(Gaps.Normal);
 
@@ -238,7 +242,7 @@ public sealed partial class SettingsDialog : IdeWindow
         pages.SelectionChanged += (_, _) => ShowPage();
         heading = new TextBlock { Classes = { StyleClasses.PageTitle }, Margin = new Thickness(0, 0, Gutter, Gaps.Wide) };
         // The scroll bar shows over the scrolled page's right, so the gutter is inside it: the bar stands there, beside the rows.
-        body = new StackPanel { Spacing = Gaps.Wide, Margin = new Thickness(0, 0, Gutter, 0) };
+        body = new StackPanel { Spacing = Gaps.Wide, Margin = new Thickness(0, 0, Gutter, Edge) };
         nothing = new EmptyState(SharedWords.NothingMatches) { IsVisible = false };
 
         ok.Click += (_, _) => Ok();
@@ -250,12 +254,12 @@ public sealed partial class SettingsDialog : IdeWindow
         left.Children.Add(new Panel { Children = { pages, nothing } });
         Border leftPane = new() { BorderThickness = Hairlines.After, Child = left };
         leftPane.Bind(Border.BorderBrushProperty, leftPane.GetResourceObservable(TokenKeys.Divider));
-        DockPanel right = new() { Margin = new Thickness(Gaps.Page, Gaps.Group, 0, 0) };
+        DockPanel right = new() { Margin = new Thickness(Gaps.Page, Edge, 0, 0) };
         DockPanel.SetDock(heading, Dock.Top);
         DockPanel.SetDock(pageTop, Dock.Top);
         right.Children.Add(heading);
         right.Children.Add(pageTop);
-        right.Children.Add(new ScrollViewer { Content = body });
+        right.Children.Add(Rows = new ScrollViewer { Content = body });
         DockPanel.SetDock(leftPane, Dock.Left);
         Content = DialogFooter.Page(new DockPanel { Children = { leftPane, right } }, DialogFooter.OkCancel(ok, () => Close(false), more: applyButton));
         Filter();
@@ -270,6 +274,9 @@ public sealed partial class SettingsDialog : IdeWindow
 
     /// <summary>The settings as the options now stand.</summary>
     public AppSettings Working { get; private set; }
+
+    /// <summary>The chosen page's rows, scrolled under its heading: a panel of them, one under another.</summary>
+    public ScrollViewer Rows { get; }
 
     /// <summary>The Live Templates page, made as it is first shown or asked for.</summary>
     public LiveTemplatesPane Templates =>

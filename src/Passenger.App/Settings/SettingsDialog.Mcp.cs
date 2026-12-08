@@ -70,6 +70,7 @@ public sealed partial class SettingsDialog
             SettingsWords.ClaudeDesktopWords);
         Setup(Words.Verbatim("Codex"), setup.Codex, SettingsWords.CodexNote(runIn), SettingsWords.CodexWords);
         Setup(SettingsWords.CodexTomlTitle, setup.CodexToml, SettingsWords.CodexTomlNote, SettingsWords.CodexTomlWords);
+        Setup(SettingsWords.ChatGptDesktopTitle, setup.ChatGptDesktop, SettingsWords.ChatGptDesktopNote, SettingsWords.ChatGptDesktopWords);
         Setup(Words.Verbatim("GitHub Copilot"), setup.Copilot, SettingsWords.CopilotNote, SettingsWords.CopilotWords);
         Setup(Words.Verbatim("GitHub Copilot CLI"), setup.CopilotCli, SettingsWords.CopilotCliNote(runIn), SettingsWords.CopilotCliWords);
         Setup(Words.Verbatim("Antigravity"), setup.Antigravity, SettingsWords.AntigravityNote, SettingsWords.AntigravityWords);

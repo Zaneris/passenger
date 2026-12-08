@@ -201,8 +201,8 @@ args = ["--mcp-attach"]
 tool_timeout_sec = 1800</pre>
                 </details>
                 <details class="client">
-                    <summary>Codex 桌面应用</summary>
-                    <p>在 Settings | MCP servers 中选择 Add server，命名为 <code>passenger</code>，选择 STDIO，把 Passenger 的路径填为命令、<code>--mcp-attach</code> 填为参数，然后保存并选择 Restart。该应用和 Codex CLI 共享设置，所以在其中一个添加，两边都会生效。</p>
+                    <summary>ChatGPT 桌面应用中的 Codex</summary>
+                    <p>在该应用的 Settings | MCP servers 中选择 Add server，命名为 <code>passenger</code>，选择 STDIO，把 Passenger 的路径填为命令、<code>--mcp-attach</code> 填为参数，然后保存服务器并选择 Restart。该应用、Codex CLI 和 Codex IDE 扩展共享这份配置，所以在其中一个添加，三者都会生效。</p>
                     <p>与 CLI 一样，在 <code>~/.codex/config.toml</code> 中给每次调用 30 分钟。</p>
                 </details>
                 <details class="client" id="copilot">

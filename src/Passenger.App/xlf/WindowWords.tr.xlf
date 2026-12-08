@@ -768,26 +768,6 @@ Durdur, Passenger’ın başlattığı her şeyi kapattığı gibi onları {leav
         <target state="translated" state-qualifier="leveraged-mt">{project} projesinin secrets.json dosyası açık ve projenin dosyalarının dışında tutuluyor</target>
         <note>What Manage User Secrets came to.</note>
       </trans-unit>
-      <trans-unit id="SvgOnly">
-        <source>The picture is for SVG files</source>
-        <target state="translated" state-qualifier="leveraged-mt">Resim SVG dosyaları içindir</target>
-        <note>Why SVG Preview is greyed: the file shown is no SVG file.</note>
-      </trans-unit>
-      <trans-unit id="HtmlOnly">
-        <source>The preview is for HTML files</source>
-        <target state="translated" state-qualifier="leveraged-mt">Önizleme HTML dosyaları içindir</target>
-        <note>Why HTML Preview is greyed: the file shown is no HTML file.</note>
-      </trans-unit>
-      <trans-unit id="MarkdownOnly">
-        <source>The preview is for Markdown files</source>
-        <target state="translated" state-qualifier="leveraged-mt">Önizleme Markdown dosyaları içindir</target>
-        <note>Why the Markdown preview's actions are greyed: the file shown is no Markdown file.</note>
-      </trans-unit>
-      <trans-unit id="XamlPreviewOnly">
-        <source>The previewer is for the XAML of an Avalonia, WPF or .NET MAUI project</source>
-        <target state="translated" state-qualifier="leveraged-mt">Önizleyici bir Avalonia, WPF veya .NET MAUI projesinin XAML’i içindir</target>
-        <note>Why XAML Preview and Build for Preview are greyed: the file shown is no XAML of a project Passenger previews.</note>
-      </trans-unit>
       <trans-unit id="BuildingForNoPlatform">
         <source>Building {project} for no platform, which its preview draws…</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} projesi, önizlemesinin çizdiği gibi hiçbir platform için derlenmeden derleniyor…</target>

@@ -61,7 +61,7 @@ public sealed class ContainerPublishTests : IClassFixture<StandInAppHost>, IDisp
         string image = $"ptest{Environment.ProcessId.ToString(CultureInfo.InvariantCulture)}publish";
         string engines = TestFolders.Create("other-engine-");
         string asked = Path.Combine(engines, "asked.txt");
-        TestFolders.StandIn(engines, "container", $"echo %* >> \"{asked}\"", $"echo \"$*\" >> '{asked}'");
+        TestFolders.StandIn(engines, "container", TestFolders.RecordsCmd(asked), TestFolders.RecordsSh(asked));
         string? path = Environment.GetEnvironmentVariable("PATH");
         Environment.SetEnvironmentVariable("PATH", engines + Path.PathSeparator + path);
         MainWindow window = Ui.OpenFolder(folder, languageServer: false);

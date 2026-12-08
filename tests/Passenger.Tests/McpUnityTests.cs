@@ -207,15 +207,8 @@ public sealed class McpUnityTests : McpRig
             Directory.CreateDirectory(Path.Combine(project, UnityProject.Assets));
             TestFolders.Write(project, UnityProject.VersionFile, "m_EditorVersion: 7000.0.0a22\n");
             // Where the engines' plugins look for the person's state with this home, as an editor started with no PASSENGER_SETTINGS does.
-            string persons = OperatingSystem.IsWindows() ? Path.Combine(home, "AppData", "Local", "Passenger")
-                : OperatingSystem.IsMacOS() ? Path.Combine(home, "Library", "Application Support", "Passenger") : Path.Combine(home, ".local", "share", "Passenger");
-            await using McpClient client = await Start(["--mcp", project], languageServer: false, environment: new()
-            {
-                ["HOME"] = home,
-                ["XDG_DATA_HOME"] = Path.Combine(home, ".local", "share"),
-                ["LOCALAPPDATA"] = Path.Combine(home, "AppData", "Local"),
-                [StateStore.Variable] = persons,
-            });
+            (string persons, Dictionary<string, string?> asPersons) = PersonsStateIn(home);
+            await using McpClient client = await Start(["--mcp", project], languageServer: false, environment: asPersons);
             string workspace = string.Empty;
             await Until(async () => (workspace = Text(await Call(client, McpTools.Workspace))).Contains(App.Run.RunConfiguration.UnityEditorName, StringComparison.Ordinal),
                 $"the agent's Passenger to read the Unity project: {workspace}");

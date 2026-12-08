@@ -25,8 +25,8 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>An agent's IDE tools as one flow, each step one test's check in an instance of its own: a label put
     /// while another holds Local History, an action waiting for its file's grammar and for its work, thousands of
     /// warnings answered errors first, settings and what .editorconfig sets over them, a named state's settings kept
-    /// its own, find, revert, problems and the build, a scope inside node_modules or bin, a picture of the window, and
-    /// a Razor component's errors.</summary>
+    /// its own and its folder's evaluations and builds taken up by the next start, find, revert, problems and the build, a
+    /// scope inside node_modules or bin, a picture of the window standing still, and a Razor component's errors.</summary>
     [Fact]
     public async Task An_agents_IDE_tools_answer_settings_problems_finds_history_and_pictures_as_the_window_holds_them()
     {
@@ -35,6 +35,8 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
         await Flow.StepApartAsync("problems of thousands of warnings answer within the limit errors first and a path or severity reaches the rest", () => new McpIdeTests(restored), t => t.Problems_of_thousands_of_warnings_answer_within_the_limit_errors_first_and_a_path_or_severity_reaches_the_rest());
         await Flow.StepApartAsync("settings say what the folders editorconfig files set over each setting", () => new McpIdeTests(restored), t => t.Settings_say_what_the_folders_editorconfig_files_set_over_each_setting());
         await Flow.StepApartAsync("an agents passenger opens on the settings kept in its named state and keeps its changes its own", () => new McpIdeTests(restored), t => t.An_agents_passenger_opens_on_the_settings_kept_in_its_named_state_and_keeps_its_changes_its_own());
+        await Flow.StepApartAsync("an agents passenger started again on its named state takes up the evaluations and builds its first start kept and makes a changed projects again", () => new McpIdeTests(restored), t => t.An_agents_passenger_started_again_on_its_named_state_takes_up_the_evaluations_and_builds_its_first_start_kept());
+        await Flow.StepApartAsync("an agents passenger with no state of its own takes up what the persons state keeps of the folder and writes nothing there", () => new McpIdeTests(restored), t => t.An_agents_passenger_with_no_state_of_its_own_takes_up_what_the_persons_state_keeps_of_the_folder_and_writes_nothing_there());
         await Flow.StepApartAsync("an agent finds text in the windows scopes reverts a file through local history and reads problems and the build window", () => new McpIdeTests(restored), t => t.An_agent_finds_text_in_the_windows_scopes_reverts_a_file_through_local_history_and_reads_problems_and_the_build_window());
         await Flow.StepApartAsync("an agents directory scope inside node modules or bin finds and replaces what its files hold", () => new McpIdeTests(restored), t => t.An_agents_directory_scope_inside_node_modules_or_bin_finds_and_replaces_what_its_files_hold());
         await Flow.StepApartAsync("an agents ide action waits for its work and answers what it came to asking nobody", () => new McpIdeTests(restored), t => t.An_agents_ide_action_waits_for_its_work_and_answers_what_it_came_to_asking_nobody());
@@ -185,6 +187,101 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
         // Ended, it has written all it would keep.
         Assert.True(LastPassenger().WaitForExit(TimeSpan.FromMinutes(1).Scaled()), "The agent's Passenger did not end with its session");
         Assert.Equal(kept, File.ReadAllText(file));
+    }
+
+    /// <summary>An agent's Passenger started again on the state PASSENGER_SETTINGS names takes up the evaluations and
+    /// design-time builds its first start kept there of the folder, as a person's window does, evaluating and building
+    /// none of its projects again, and answers from them; the settings stay unwritten. Started once more after the
+    /// project file changed, it takes neither as kept: the project is evaluated and built at design time again.</summary>
+    private async Task An_agents_passenger_started_again_on_its_named_state_takes_up_the_evaluations_and_builds_its_first_start_kept()
+    {
+        await TakeFolderAsync();
+        string log = Path.Combine(OwnState, "logs", "passenger.log");
+        await SaidFindingTwiceAsync(log);
+        Assert.True(Caches(OwnState).All(File.Exists), $"The agent's first Passenger kept no evaluations or design-time builds of its folder: {string.Join(", ", Caches(OwnState))}");
+
+        string[] said = await SaidFindingTwiceAsync(log);
+        Assert.True(TookAsKept(said), $"The agent's second Passenger did not take up what its first kept:\n  {Ahead(said)}");
+        Assert.False(File.Exists(Path.Combine(OwnState, global::Passenger.App.State.StateStore.SettingsFile)), "An agent's Passenger keeping its folder's caches wrote settings.json");
+
+        string project = Path.Combine(Folder, "Sum.csproj");
+        File.WriteAllText(project, File.ReadAllText(project).With("  <PropertyGroup>\n    <RootNamespace>Summed</RootNamespace>\n  </PropertyGroup>\n"));
+        said = await SaidFindingTwiceAsync(log);
+        Assert.True(said.Any(l => l.Contains($"evaluated 1 projects of {PathNames.Canonical(Folder)} ahead of its window", StringComparison.Ordinal))
+            && said.Any(l => l.Contains($"built 1 projects of {PathNames.Canonical(Folder)} at design time ahead of its window", StringComparison.Ordinal)),
+            $"The agent's third Passenger took a project changed since as its start before evaluated and built it, so it answers from what the project was:\n  {Ahead(said)}");
+    }
+
+    /// <summary>An agent's Passenger with no state of its own, its state the person's (here the test's own, where the
+    /// environment's folders say the person's is), takes up the evaluations and design-time builds that state keeps of the
+    /// folder, evaluating and building none of its projects again, and writes nothing there: the caches, the person's
+    /// settings, layout and the folder's workspace are as they were, to the byte and the moment written.</summary>
+    private async Task An_agents_passenger_with_no_state_of_its_own_takes_up_what_the_persons_state_keeps_of_the_folder_and_writes_nothing_there()
+    {
+        await TakeFolderAsync();
+        string home = PathNames.Canonical(TestFolders.Create("persons-home-"));
+        DeleteAtEnd(home);
+        (string persons, Dictionary<string, string?> asPersons) = PersonsStateIn(home);
+        DeleteAtEnd(McpHost.SocketFolderFor(persons));
+        string log = Path.Combine(persons, "logs", "passenger.log");
+        // Kept as a person's window keeps them, by a Passenger whose environment does not say this state is the person's.
+        await SaidFindingTwiceAsync(log, new() { [global::Passenger.App.State.StateStore.Variable] = persons });
+        Assert.True(Caches(persons).All(File.Exists), $"The Passenger standing in for the person's window kept no evaluations or design-time builds: {string.Join(", ", Caches(persons))}");
+        string[] choices = [Path.Combine(persons, global::Passenger.App.State.StateStore.SettingsFile), Path.Combine(persons, "layout.json"), Path.Combine(Path.GetDirectoryName(Caches(persons)[0])!, "workspace.json")];
+        File.WriteAllText(choices[0], new System.Text.Json.Nodes.JsonObject { ["version"] = global::Passenger.App.Settings.AppSettings.Upgrades.Count, ["editorFontSize"] = 15 }.ToJsonString());
+        File.WriteAllText(choices[1], "{\"version\":1}");
+        File.WriteAllText(choices[2], "{\"version\":1}");
+        Dictionary<string, string> before = Written([.. Caches(persons), .. choices]);
+
+        string[] said = await SaidFindingTwiceAsync(log, asPersons);
+
+        Assert.True(TookAsKept(said), $"An agent's Passenger with no state of its own did not take up what the person's state keeps of the folder:\n  {Ahead(said)}");
+        Dictionary<string, string> after = Written([.. Caches(persons), .. choices]);
+        string[] changed = [.. before.Where(file => after[file.Key] != file.Value).Select(file => $"{file.Key} ({file.Value}, now {after[file.Key]})")];
+        Assert.True(changed.Length == 0, $"An agent's Passenger with no state of its own wrote in the person's state: {string.Join("; ", changed)}");
+        string[] aside = [.. Directory.EnumerateFiles(persons, "*.bad", SearchOption.AllDirectories)];
+        Assert.True(aside.Length == 0, $"An agent's Passenger with no state of its own set a file of the person's state aside: {string.Join(", ", aside)}");
+    }
+
+    /// <summary>The files a state keeps the test's folder's evaluations and design-time builds in.</summary>
+    private string[] Caches(string state)
+    {
+        string kept = global::Passenger.App.State.ProjectState.FolderOf(state, PathNames.Canonical(Folder));
+        return [Path.Combine(kept, "projectModels.json"), Path.Combine(kept, "projectBuilds.json")];
+    }
+
+    /// <summary>Each file's size, SHA-256 and the moment it was last written, by its path.</summary>
+    private static Dictionary<string, string> Written(string[] files) => files.ToDictionary(file => file, file =>
+        $"{new FileInfo(file).Length} bytes, {Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(file)))[..12]}, written {File.GetLastWriteTimeUtc(file):O}");
+
+    /// <summary>Whether a log's lines say the opening begun ahead took the folder's projects as evaluated and built before.</summary>
+    private bool TookAsKept(string[] said) =>
+        said.Any(l => l.Contains($"Took the projects of {PathNames.Canonical(Folder)} as evaluated before", StringComparison.Ordinal))
+        && said.Any(l => l.Contains($"Took the projects of {PathNames.Canonical(Folder)} as built at design time before", StringComparison.Ordinal));
+
+    /// <summary>What the log of an agent's Passenger said from its start on the folder to its answer to find_symbol for Twice;
+    /// the Passenger then ended, with all it would keep written.</summary>
+    private async Task<string[]> SaidFindingTwiceAsync(string log, Dictionary<string, string?>? environment = null)
+    {
+        int before = File.Exists(log) ? LogLines(log).Length : 0;
+        string[] said;
+        await using (McpClient client = await Start(["--mcp", Folder], environment: environment))
+        {
+            Assert.Contains("Twice", Text(await Call(client, McpTools.FindSymbol, new() { ["query"] = "Twice" })), StringComparison.Ordinal);
+            said = [.. LogLines(log).Skip(before)];
+        }
+        Assert.True(LastPassenger().WaitForExit(TimeSpan.FromMinutes(1).Scaled()), "The agent's Passenger did not end with its session");
+        return said;
+    }
+
+    /// <summary>What a log's lines say of the opening begun ahead of the window.</summary>
+    private static string Ahead(string[] said) => string.Join("\n  ", said.Where(l => l.Contains("ahead of its window", StringComparison.Ordinal)));
+
+    /// <summary>The lines of a Passenger's log, read while it may still be writing it.</summary>
+    private static string[] LogLines(string log)
+    {
+        using StreamReader reader = new(new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+        return reader.ReadToEnd().Split('\n');
     }
 
     /// <summary>An agent's Passenger on a new state finds text in each scope, reverts a file through Local History and reads
@@ -457,7 +554,8 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
 
     /// <summary>An agent's picture of Passenger's own window at 2 pixels a unit shows the code and the active tab's name as
     /// at 1, where at any scale but 1 the editor's text and the tab's title and icons were left out: drawn after a clip of
-    /// their own, they were scaled twice over, off the picture.</summary>
+    /// their own, they were scaled twice over, off the picture. Nothing in the window, which nobody sees, moves by itself:
+    /// its working ring stands still and its caret stays drawn, whatever the run's stand-in for the system's motion asks.</summary>
     private async Task An_agents_picture_of_passengers_window_at_any_scale_shows_the_code_and_the_active_tabs_name()
     {
         string folder = TestFolders.Create("mcp-picture-");
@@ -466,6 +564,12 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
             string.Concat(Enumerable.Range(0, 40).Select(i => $"public static class Shown{i} {{ public static int Value => {i} * 1024 + {i}; }}\n")));
         await using McpClient client = await Start(["--mcp", folder], languageServer: false);
         await Call(client, McpTools.Open, new() { ["path"] = "Shown.cs" });
+        JsonElement ring = (await Call(client, McpTools.AppDetails, new() { ["app"] = "ide", ["control"] = "#StatusWorking", ["properties"] = nameof(WorkingRing.Turns) })).GetProperty("properties");
+        Assert.True(string.Equals(Set(ring, nameof(WorkingRing.Turns)), "false", StringComparison.OrdinalIgnoreCase),
+            $"The working ring of an agent's Passenger, which nobody sees, turns by itself, each turn a frame drawn for nobody: {ring}");
+        JsonElement editor = (await Call(client, McpTools.AppDetails, new() { ["app"] = "ide", ["control"] = "CodeEditor", ["properties"] = nameof(Passenger.Editor.CodeEditor.CaretBlink) })).GetProperty("properties");
+        Assert.True(Set(editor, nameof(Passenger.Editor.CodeEditor.CaretBlink)) == CaretBlink.Steady.ToString(),
+            $"The caret of an agent's Passenger, which nobody sees, blinks, each blink a frame drawn for nobody: {editor}");
         foreach (string control in (string[])["CodeEditor", "Border.tab.active"])
         {
             int once = Edges(await PictureAsync(client, control, 1));
@@ -473,6 +577,10 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
             Assert.True(once > 50 && twice >= once, $"{control} drawn at scale 2 has {twice} edges of glyphs, at scale 1 {once}: what it shows was left out");
         }
     }
+
+    /// <summary>The value app_details lists a property as set to, or null where it lists none of that name.</summary>
+    private static string? Set(JsonElement properties, string name) =>
+        properties.EnumerateArray().FirstOrDefault(p => p.GetProperty("name").GetString() == name) is { ValueKind: JsonValueKind.Object } set ? set.GetProperty("value").GetString() : null;
 
     private async Task<byte[]> PictureAsync(McpClient client, string control, double scale)
     {

@@ -368,6 +368,9 @@ public static class AppActions
         ["app.aspire.runWithoutDebugger"] = ServiceRun,
         ["app.aspire.profile"] = ServiceProfile,
         ["app.open"] = OpenSolution,
+        ["app.editor.markdownEditorOnly"] = EditorOnly,
+        ["app.editor.markdownEditorAndPreview"] = EditorAndPreview,
+        ["app.editor.markdownPreviewOnly"] = PreviewOnly,
     };
 
     /// <summary>An action's id now, for one it had before (<see cref="Formerly"/>), else the id itself.</summary>
@@ -867,7 +870,8 @@ public static class AppActions
     public const string DecreaseFontSize = "app.editor.decreaseFontSize";
     public const string ResetFontSize = "app.editor.resetFontSize";
 
-    // The XAML previewer beside the editor, under View: no action of Rider's keymaps.
+    // The XAML previewer beside the editor, under View: no action of Rider's keymaps; a XAML file shown takes the Markdown
+    // preview's keys for it (KeysIn).
     public const string XamlPreview = "app.editor.xamlPreview";
 
     /// <summary>The XAML file's project built for what its preview draws alone: no key of Rider's.</summary>
@@ -878,11 +882,13 @@ public static class AppActions
     // VSCode keymaps give it Ctrl+K, V (Cmd+K, V on macOS).
     public const string MarkdownPreview = "app.editor.markdownPreview";
 
-    // A Markdown file's layouts, on its tab strip: IntelliJ's TextEditorWithPreview.Layout actions. Only the VSCode keymaps
-    // give any keys, Preview Only's Ctrl+Shift+V (Cmd+Shift+V on macOS); Editor and Preview's are the toggle's above.
-    public const string MarkdownEditorOnly = "app.editor.markdownEditorOnly";
-    public const string MarkdownEditorAndPreview = "app.editor.markdownEditorAndPreview";
-    public const string MarkdownPreviewOnly = "app.editor.markdownPreviewOnly";
+    // The layouts of a file with a preview (a Markdown, SVG, HTML or previewed XAML file), on its tab strip: IntelliJ's
+    // TextEditorWithPreview.Layout actions. Only the VSCode keymaps give any keys, Preview Only's Ctrl+Shift+V (Cmd+Shift+V
+    // on macOS); Editor and Preview's are the Markdown toggle's above, which each other kind's toggle takes for its own
+    // files (KeysIn). The ids they had while they were a Markdown file's alone still name them (Formerly).
+    public const string EditorOnly = "app.editor.editorOnly";
+    public const string EditorAndPreview = "app.editor.editorAndPreview";
+    public const string PreviewOnly = "app.editor.previewOnly";
 
     // A Windows Forms form's layouts, on its file's tab strip, View Designer under View too: Rider's OpenWinFormsCodeAction
     // and OpenWinFormsDesignerAction, F7 and Shift+F7 in its Visual Studio and Visual Studio OSX keymaps, where Shift+F7 is
@@ -903,10 +909,10 @@ public static class AppActions
     public const string ShowToolbox = "app.showToolbox";
     public const string ShowProperties = "app.showProperties";
 
-    // An SVG file's picture beside its editor, under View and on the editor's tab strip: no keymap gives it keys.
+    // An SVG file's picture beside its editor, under View: an SVG shown takes the Markdown preview's keys for it (KeysIn).
     public const string SvgPreview = "app.editor.svgPreview";
 
-    // An HTML file's page beside its editor, under View and on the editor's tab strip: no keymap gives it keys.
+    // An HTML file's page beside its editor, under View: an HTML file shown takes the Markdown preview's keys for it (KeysIn).
     public const string HtmlPreview = "app.editor.htmlPreview";
 
     // Rider's Close Solution (CloseProject) and Restore Default Layout (RiderRestoreDefaultLayout, in Window > Layout
@@ -1110,6 +1116,7 @@ public static class AppActions
         NextOverload when Preset is not (KeymapPreset.VSCode or KeymapPreset.Emacs) => OverloadKeys(down: true),
         PreviousOverload when Preset is not (KeymapPreset.VSCode or KeymapPreset.Emacs) => OverloadKeys(down: false),
         FormDesignOnly when Preset == KeymapPreset.VisualStudio => SmartStepInto,
+        SvgPreview or HtmlPreview or XamlPreview => MarkdownPreview,
         MarkObject => ToggleBookmark,
         _ => id,
     };
@@ -1803,7 +1810,7 @@ public static class AppActions
                 .Bind(MoveToOppositeGroup, "meta control RIGHT")
                 .Bind(OpenInNewWindow, "meta K , O")
                 .Bind(MarkdownPreview, "meta K , V")
-                .Bind(MarkdownPreviewOnly, "meta shift V")
+                .Bind(PreviewOnly, "meta shift V")
                 .Bind(ReopenClosedTab, "meta shift T")
                 .Bind(PinTab, "meta K , shift ENTER")
                 .Bind(CloseOtherTabs, "meta alt T", "meta K , U")
@@ -1937,7 +1944,7 @@ public static class AppActions
             .Bind(MoveToOppositeGroup, "control alt RIGHT")
             .Bind(OpenInNewWindow, "control K , O")
             .Bind(MarkdownPreview, "control K , V")
-            .Bind(MarkdownPreviewOnly, "control shift V")
+            .Bind(PreviewOnly, "control shift V")
             .Bind(ReopenClosedTab, "control shift T")
             .Bind(PinTab, "control K , shift ENTER")
             .Bind(CloseOtherTabs, "control K , U")

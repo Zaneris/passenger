@@ -2267,14 +2267,14 @@
         <target state="translated" state-qualifier="leveraged-mt">Codex 自己的时间限制会中断耗时较长的生成或测试运行，所以要在 &lt;code&gt;~/.codex/config.toml&lt;/code&gt; 中给每次调用 30 分钟，或者直接把 Passenger 整个写在那里：</target>
         <note>agents: p 27</note>
       </trans-unit>
-      <trans-unit id="4d8ef99b78a0">
-        <source>Codex desktop app</source>
-        <target state="translated" state-qualifier="leveraged-mt">Codex 桌面应用</target>
+      <trans-unit id="60275043cb74">
+        <source>Codex in the ChatGPT desktop app</source>
+        <target state="translated" state-qualifier="leveraged-mt">ChatGPT 桌面应用中的 Codex</target>
         <note>agents: summary 3</note>
       </trans-unit>
-      <trans-unit id="99e1447b0da5">
-        <source>In Settings | MCP servers, choose Add server, name it &lt;code&gt;passenger&lt;/code&gt;, choose STDIO, give Passenger's path as the command and &lt;code&gt;--mcp-attach&lt;/code&gt; as its argument, then save and choose Restart. The app and the Codex CLI share their settings, so adding it in one adds it to both.</source>
-        <target state="translated" state-qualifier="leveraged-mt">在 Settings | MCP servers 中选择 Add server，命名为 &lt;code&gt;passenger&lt;/code&gt;，选择 STDIO，把 Passenger 的路径填为命令、&lt;code&gt;--mcp-attach&lt;/code&gt; 填为参数，然后保存并选择 Restart。该应用和 Codex CLI 共享设置，所以在其中一个添加，两边都会生效。</target>
+      <trans-unit id="472e8f43c701">
+        <source>In the app's Settings | MCP servers, choose Add server, name it &lt;code&gt;passenger&lt;/code&gt;, choose STDIO, give Passenger's path as the command and &lt;code&gt;--mcp-attach&lt;/code&gt; as its argument, then save the server and choose Restart. The app, the Codex CLI and the Codex IDE extension share this configuration, so adding it in one adds it to all three.</source>
+        <target state="translated" state-qualifier="leveraged-mt">在该应用的 Settings | MCP servers 中选择 Add server，命名为 &lt;code&gt;passenger&lt;/code&gt;，选择 STDIO，把 Passenger 的路径填为命令、&lt;code&gt;--mcp-attach&lt;/code&gt; 填为参数，然后保存服务器并选择 Restart。该应用、Codex CLI 和 Codex IDE 扩展共享这份配置，所以在其中一个添加，三者都会生效。</target>
         <note>agents: p 28</note>
       </trans-unit>
       <trans-unit id="f05e70185b3b">

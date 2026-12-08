@@ -497,7 +497,7 @@ public sealed class McpDebuggingTests : McpRig, IClassFixture<RestoredFolders>
         Process passenger = LastPassenger();
         string? own = DotnetProcesses.RuntimeFolder(passenger.Id);
         Assert.True(own is not null, $"Passenger's own runtime (process {passenger.Id}) could not be read.{Said()}");
-        // As the system lists what it started: no debugger lists Roslyn's server on Linux, its runtime's pipes in its own TMPDIR.
+        // As the system lists what it started, whatever a debugger could attach to.
         IReadOnlyList<DotnetProcess> under = [.. Processes.Descendants(passenger.Id).Select(DotnetProcesses.Describe).OfType<DotnetProcess>()];
         foreach ((string helper, string assembly) in new[]
         {

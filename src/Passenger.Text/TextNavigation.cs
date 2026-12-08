@@ -224,11 +224,18 @@ public static class TextNavigation
     /// <summary>Where a line's leading spaces and tabs end, read no further than they go.</summary>
     public static int IndentEnd(TextSnapshot text, LineSpan line)
     {
-        LineReader content = new(text, line);
+        Span<char> block = stackalloc char[64];
         int i = line.Start;
-        while (i < line.End && content[i] is ' ' or '\t')
+        while (i < line.End)
         {
-            i++;
+            Span<char> read = block[..Math.Min(block.Length, line.End - i)];
+            text.CopyTo(i, read);
+            int code = read.IndexOfAnyExcept(' ', '\t');
+            if (code >= 0)
+            {
+                return i + code;
+            }
+            i += read.Length;
         }
         return i;
     }

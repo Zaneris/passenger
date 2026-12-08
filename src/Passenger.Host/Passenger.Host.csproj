@@ -58,6 +58,9 @@
     <!-- A parallel loop's threads of its own, so the host's other requests never wait for an evaluation's loop to end. -->
     <Compile Include="../Passenger.Core/ApartScheduler.cs" Link="ApartScheduler.cs" />
     <Compile Include="../Passenger.Core/ApartThreads.cs" Link="ApartThreads.cs" />
+    <!-- The host's own temporary folder, taken as it starts. -->
+    <Compile Include="../Passenger.Core/HelperTemporary.cs" Link="HelperTemporary.cs" />
+    <Compile Include="../Passenger.Core/OwnEnvironment.cs" Link="OwnEnvironment.cs" />
   </ItemGroup>
 
   <!-- MSBuild's own dependencies come from the SDK with it: copied here, an older one would be loaded in their place. -->

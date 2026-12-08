@@ -1,5 +1,3 @@
-using System.Text;
-
 namespace Passenger.Text;
 
 /// <summary>An immutable B-tree of text. Leaves hold up to <see cref="MaxLeaf"/> characters and
@@ -214,19 +212,6 @@ internal static class Rope
             node = next;
         }
         return breaks + ((RopeLeaf)node).Text.AsSpan(0, offset).Count('\n');
-    }
-
-    public static void AppendTo(RopeNode node, StringBuilder builder)
-    {
-        if (node is RopeLeaf leaf)
-        {
-            builder.Append(leaf.Text);
-            return;
-        }
-        foreach (RopeNode child in ((RopeBranch)node).Children)
-        {
-            AppendTo(child, builder);
-        }
     }
 
     /// <summary>Replaces [start, end) within <paramref name="node"/> and adds what stands in its place

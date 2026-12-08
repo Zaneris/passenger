@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Passenger.App.Web;
 
 namespace Passenger.Tests;
 
@@ -148,6 +149,47 @@ public sealed partial class SameOnEverySystemRulesTests
         TestContext.Current.TestOutputHelper?.WriteLine($"Marked [SameOnEverySystem]:\n{string.Join('\n', marked.Select(type => type.Name))}");
         Assert.True(broken.Count == 0, "A class marked [SameOnEverySystem] runs on one system alone, yet runs what another system may do otherwise, "
             + "so a fault there would go unseen: take the mark off, or keep the class to what behaves the same everywhere:\n" + string.Join('\n', broken));
+    }
+
+    /// <summary>The mark counts the web language servers Passenger carries alike wherever the run unpacked them, and nothing
+    /// else of Node's: each server's script, as WebLanguages starts it, is in the packages of the folder the rig names
+    /// (WebServerPackages.CacheVariable), which the mark knows by that folder, with a preload carried beside the app too;
+    /// the same packages in another folder, another program given one of their scripts and a server given a project's own
+    /// file each break it, named. So a move of the servers fails here, once, not in each marked class.</summary>
+    [Fact]
+    public void The_mark_knows_the_web_language_servers_Passenger_carries_by_the_folder_the_rig_names()
+    {
+        string named = WebServerPackages.Named ?? throw new Xunit.Sdk.XunitException(
+            $"The rig names no folder for the run's web language servers ({WebServerPackages.CacheVariable}), so each Passenger a test starts would unpack its own");
+        Assert.True(Passenger.Core.PathNames.IsUnder(named, TestRun.Root), $"The rig names {named} for the run's web language servers, outside the run's own folder, {TestRun.Root}");
+        string modules = WebServerPackages.Modules;
+        Assert.True(Passenger.Core.PathNames.IsUnder(modules, Passenger.Core.PathNames.Canonical(named)), $"The servers' packages are unpacked into {modules}, outside the folder the rig names, {named}");
+        MethodInfo script = typeof(WebLanguages).GetMethod("Script", BindingFlags.NonPublic | BindingFlags.Static, [typeof(WebServerKind)])
+            ?? throw new Xunit.Sdk.XunitException("WebLanguages has no Script(WebServerKind) any more, so the rule no longer reads what each server starts from");
+        string[] scripts = [.. Enum.GetValues<WebServerKind>().Select(kind => (string)script.Invoke(null, [kind])!).Distinct(StringComparer.Ordinal)];
+        string elsewhere = Path.Combine(Path.GetPathRoot(modules)!, "elsewhere", "web", "node_modules");
+        Cases.All(
+            ("each server's script, as WebLanguages starts it, is counted alike", () =>
+            {
+                string[] unknown = [.. scripts.Where(server => Ran(server, "--stdio") is not null)];
+                Assert.True(scripts.Length > 3 && unknown.Length == 0, $"The mark takes {scripts.Length} servers' scripts, {string.Join(", ", unknown)} among them, for programs of the "
+                    + $"tests' own, where the IDE starts each from the packages in {modules}: every marked class that opens such a file would fail on a machine with Node.js");
+            }),
+            ("a server started with a preload carried beside the app is counted alike", () =>
+                Assert.Null(Ran("--require", DockerHubTags.Preload, scripts[0], "--stdio"))),
+            ("the same packages unpacked in another folder, web in its path, break the mark, named", () =>
+            {
+                string other = Path.Combine(elsewhere, Path.GetRelativePath(modules, scripts[0]));
+                Assert.Equal($"a program it started: node {other} --stdio", Ran(other, "--stdio"));
+            }),
+            ("another program given one of the servers' scripts breaks the mark", () =>
+                Assert.NotNull(Ran(Path.Combine(elsewhere, "tool.js"), scripts[0]))),
+            ("a server given a project's own file breaks the mark", () =>
+                Assert.NotNull(Ran("--require", Path.Combine(elsewhere, ".pnp.cjs"), scripts[0], "--stdio"))));
+
+        // What the mark says of Node started with these words in a window's folder: null where it counts it alike.
+        static string? Ran(params string[] words) => SameOnEverySystemAttribute.Started(
+            new Passenger.Core.ChildStart(1, $"node {string.Join(' ', words)}", TestRun.Root) { Start = new System.Diagnostics.ProcessStartInfo("node", words) });
     }
 
     /// <summary>Why a marked class breaks its rule, a line each, the way to each call said; none where it keeps it.</summary>

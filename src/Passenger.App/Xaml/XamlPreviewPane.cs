@@ -62,6 +62,8 @@ public sealed class XamlPreviewPane : DockPanel
     {
         this.preview = preview;
         this.titleOf = titleOf;
+        // Alone in its editor's place it holds the keys, so the keymap's run from it.
+        Focusable = true;
         sizes = new ToolDropDown
         {
             VerticalAlignment = VerticalAlignment.Center,

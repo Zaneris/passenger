@@ -41,8 +41,8 @@ public sealed class MauiPreviewTests
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
         EditorGroup group = window.EditorArea.ActiveGroup;
-        Assert.True(group.PreviewToggle.IsVisible && ActionTips.Of(group.PreviewToggle) == "XAML Preview",
-            $"The MAUI page's tab strip offers no XAML Preview toggle (shown {group.PreviewToggle.IsVisible}, tip {ActionTips.Of(group.PreviewToggle)})");
+        Assert.True(Ui.Layout(group, AppActions.EditorAndPreview).IsVisible && Ui.Layout(group, AppActions.EditorOnly).IsChecked == true,
+            "The MAUI page's tab strip offers no layouts of its preview, or shows one before it is turned on");
         Ui.Run(window, AppActions.Build);
         Ui.Settle();
         Ui.PlaceAfter(editor, "<Butt");

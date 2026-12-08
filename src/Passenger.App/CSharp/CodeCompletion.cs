@@ -125,7 +125,9 @@ internal sealed partial class CodeCompletion
     public IReadOnlyList<Control> RowsLaidOut => RowViews(shownOnly: false);
 
     private Control[] RowViews(bool shownOnly) =>
-        [.. completion.List.GetRealizedContainers().OfType<ListBoxItem>().Where(row => !shownOnly || row.IsVisible).Select(row => row.Presenter?.Child).OfType<Control>()];
+        [.. completion.List.GetRealizedContainers().OfType<ListBoxItem>()
+            .Where(row => !shownOnly || (row.IsVisible && completion.List.IndexFromContainer(row) < completion.RowsShown))
+            .Select(row => row.Presenter?.Child).OfType<Control>()];
 
     /// <summary>The keys the open list takes before the editor does (Up, Down, Enter, Tab, Escape, its filters' keys while
     /// it shows them), and Tab's template after its abbreviation.</summary>

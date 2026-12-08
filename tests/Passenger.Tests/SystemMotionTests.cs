@@ -4,6 +4,8 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Rendering.Composition;
+using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Settings;
 using Passenger.Core;
@@ -16,9 +18,9 @@ namespace Passenger.Tests;
 /// what every window does: a caret the system keeps steady stays drawn in the editor and the terminal, and a field's never
 /// blinks; one blinking at a rate blinks at it; with less motion a touch's fling stops where the finger leaves it, the
 /// working ring stands still and the editor lands a fling and a page in the frame they come in; and a window coming in
-/// front reads the system again, as it reads the system's own on each system. Settings' caret width draws the editor's and
-/// terminal's carets that broad, and its wait for a shortcut's second key holds the first that long. Blinks and waits are
-/// counted over time, so run alone.</summary>
+/// front reads the system again, as it reads the system's own on each system; a window standing still as one nobody sees
+/// does draws no frame at rest. Settings' caret width draws the editor's and terminal's carets that broad, and its wait for
+/// a shortcut's second key holds the first that long. Blinks, frames and waits are counted over time, so run alone.</summary>
 [Collection(Alone.Name)]
 public sealed class SystemMotionTests
 {
@@ -46,14 +48,15 @@ public sealed class SystemMotionTests
     }
 
     /// <summary>With less motion asked a fling stops where the finger lets go, the working ring stands still and the
-    /// editor lands a fling or a page at once, and a longer wait holds a chord's first key, as one flow, each step in
-    /// an instance of its own.</summary>
+    /// editor lands a fling or a page at once, a window standing still as one nobody sees does draws no frame at rest, and
+    /// a longer wait holds a chord's first key, as one flow, each step in an instance of its own.</summary>
     [AvaloniaFact]
     public void With_less_motion_nothing_moves_by_itself_and_a_chord_waits_longer()
     {
         Flow.StepApart<SystemMotionTests>("with less motion a touchs fling stops where the finger lets go", t => t.With_less_motion_a_touchs_fling_stops_where_the_finger_lets_go());
         Flow.StepApart<SystemMotionTests>("with less motion the working ring stands still", t => t.With_less_motion_the_working_ring_stands_still());
         Flow.StepApart<SystemMotionTests>("with less motion the editor lands a fling and a page in the frame they come in", t => t.With_less_motion_the_editor_lands_a_fling_and_a_page_in_the_frame_they_come_in());
+        Flow.StepApart<SystemMotionTests>("a window standing still as one nobody sees draws no frame at rest and its picture whole", t => t.A_window_standing_still_as_one_nobody_sees_draws_no_frame_at_rest_and_its_picture_whole());
         Flow.StepApart<SystemMotionTests>("a longer wait for a shortcuts second key holds its first past two seconds", t => t.A_longer_wait_for_a_shortcuts_second_key_holds_its_first_past_two_seconds());
     }
 
@@ -221,6 +224,72 @@ public sealed class SystemMotionTests
         Ui.Draw();
         Assert.True(flung.Y > paged.Y && editor.ScrollOffset == flung, $"A fling from {paged.Y:0} stood at {flung.Y:0} in its frame and at {editor.ScrollOffset.Y:0} after");
         rig.Window.Close();
+    }
+
+    /// <summary>The window of a Passenger whose windows nobody sees (an agent's own), standing still as such a Passenger does
+    /// (<see cref="MotionAsked.Unseen"/>), draws no frame at rest while its work's ring would turn and its editor's caret
+    /// blink, where with full motion they drew frame after frame; the picture asked of it then shows both, whole.</summary>
+    private void A_window_standing_still_as_one_nobody_sees_draws_no_frame_at_rest_and_its_picture_whole()
+    {
+        string folder = TestFolders.Create("motion-");
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "One.cs"), "class One { }\n");
+            MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+            window.OpenFile(Path.Combine(folder, "One.cs"));
+            Ui.Settle();
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            // At the line's end, so no glyph stands beside the caret.
+            Ui.Press(window, "END");
+            using Working work = window.Actions.Work.Begin("test.packing", "Packing") ?? throw new Xunit.Sdk.XunitException("The work did not begin");
+            WorkingRing ring = window.GetVisualDescendants().OfType<WorkingRing>().Single(r => r.Name == "StatusWorking");
+            Ui.Settle();
+            Assert.True(ring.IsEffectivelyVisible && ring.Turning, "The status bar's ring does not turn while work is under way with full motion");
+            using DrawnFrames frames = new(window);
+            Ui.Hold(TimeSpan.FromSeconds(1), "a second of the ring's turns and the caret's blinks");
+            int moving = frames.Count;
+            Assert.True(moving > 1, $"With full motion a second of the ring's turns and the caret's blinks drew {moving} frames, so none standing still proves nothing");
+
+            using (SystemMotion.StandIn(MotionAsked.Unseen))
+            {
+                Ui.Settle();
+                int still = frames.Count;
+                Ui.Hold(TimeSpan.FromSeconds(1), "a second the ring would turn and the caret blink in");
+                Assert.True(frames.Count == still, $"Standing still, the window drew {frames.Count - still} frames in a second at rest, where full motion drew {moving}");
+                Assert.True(CaretDrawn(window, editor), "The picture of the window standing still has no caret");
+                double radius = ring.Bounds.Width / 2 - WorkingRing.Stroke;
+                Point centre = ring.TranslatePoint(new Point(ring.Bounds.Width / 2, ring.Bounds.Height / 2), window)!.Value;
+                Assert.True(Ui.Pixel(window, centre + new Point(radius, 0)) != Ui.Pixel(window, centre), "The picture of the window standing still has no ring where its work is under way");
+            }
+            window.Close();
+        }
+        finally
+        {
+            TestFolders.Delete(folder);
+        }
+    }
+
+    /// <summary>The frames the compositor draws of a window: a visual of the window's size over it, which every frame drawn
+    /// draws, whatever part of the window changed.</summary>
+    private sealed class DrawnFrames : CompositionCustomVisualHandler, IDisposable
+    {
+        private readonly Visual over;
+        private int count;
+
+        public DrawnFrames(Visual over)
+        {
+            this.over = over;
+            CompositionVisual visual = ElementComposition.GetElementVisual(over) ?? throw new InvalidOperationException("The window has no composition visual");
+            CompositionCustomVisual counter = visual.Compositor.CreateCustomVisual(this);
+            counter.Size = new Vector(over.Bounds.Width, over.Bounds.Height);
+            ElementComposition.SetElementChildVisual(over, counter);
+        }
+
+        public int Count => Volatile.Read(ref count);
+
+        public override void OnRender(ImmediateDrawingContext drawingContext) => Interlocked.Increment(ref count);
+
+        public void Dispose() => ElementComposition.SetElementChildVisual(over, null);
     }
 
     private void A_window_coming_in_front_reads_the_system_again()

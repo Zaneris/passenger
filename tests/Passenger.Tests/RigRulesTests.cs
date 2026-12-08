@@ -1,9 +1,11 @@
+using System.Reflection;
 using System.Text.RegularExpressions;
 using Passenger.Tests.Debugging.Helpers;
 
 namespace Passenger.Tests;
 
-/// <summary>How a test points at the window, each the one way the rig gives (Rig.cs), read from the tests' code as written.</summary>
+/// <summary>How a test points at the window, has a stand-in record its calls and names the .NET its projects target, each
+/// the one way the rig gives (Rig.cs, tests/FrameworkGraphs), read from the tests' code as written.</summary>
 [Collection(Beside.Name)]
 [SameOnEverySystem]
 public sealed class RigRulesTests
@@ -19,16 +21,9 @@ public sealed class RigRulesTests
         Regex moved = new(@"MouseMove\(\s*(\w+)\s*[,)]");
         List<string> found = [];
         int read = 0;
-        string folder = Path.Combine(Debuggees.Root, "tests", "Passenger.Tests");
-        foreach (string file in Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        foreach ((string relative, string text) in TestsCode().Where(file => !file.Relative.EndsWith("/Rig.cs", StringComparison.Ordinal)))
         {
-            string relative = Path.GetRelativePath(Debuggees.Root, file).Replace('\\', '/');
-            if (relative.Contains("/obj/", StringComparison.Ordinal) || relative.Contains("/bin/", StringComparison.Ordinal) || relative.EndsWith("/Rig.cs", StringComparison.Ordinal))
-            {
-                continue;
-            }
             read++;
-            string text = File.ReadAllText(file);
             Dictionary<string, int> fromText = [];
             int at = 0;
             foreach (string statement in text.Split(';'))
@@ -96,5 +91,91 @@ public sealed class RigRulesTests
 
         // The lines of white space and comments a statement begins with, before its code.
         static int Leading(string statement) => statement.AsSpan(0, statement.Length - statement.TrimStart().Length).Count('\n');
+    }
+
+    /// <summary>A stand-in's .cmd adds a line to a file only through TestFolders.RecordsCmd: cmd's own append refuses a file
+    /// another call of the stand-in holds open and goes on without the line, so a record written with it loses a call made
+    /// at the same moment as another, and its test waits for a call that was made.</summary>
+    [Fact]
+    public void A_stand_ins_cmd_adds_to_a_record_only_through_TestFolders_RecordsCmd()
+    {
+        Regex ofCmd = new(@"@echo off|\.(?:cmd|bat)\\?""|%\*|%~|%%[A-Za-z]");
+        Regex appended = new(@">>\s*(?:\\?""|'|%|\{)");
+        Assert.True(Appends("File.WriteAllText(batch, $\"@echo off\\r\\necho %* >> \\\"{asked}\\\"\\r\\n\")"), "The rule no longer knows a .cmd's own append when it reads one");
+        List<string> found = [];
+        int read = 0;
+        foreach ((string relative, string text) in TestsCode())
+        {
+            read++;
+            int at = 0;
+            foreach (string statement in text.Split(';'))
+            {
+                // The rig's own writer of the line is the one place that holds it.
+                if (Appends(statement) && !statement.Contains("string RecordsCmd(", StringComparison.Ordinal))
+                {
+                    found.Add($"{relative}:{text.AsSpan(0, at + appended.Match(statement).Index).Count('\n') + 1}");
+                }
+                at += statement.Length + 1;
+            }
+        }
+        Assert.True(read > 300, $"Only {read} files of the tests were read: the rule no longer finds them");
+        Assert.True(found.Count == 0, "A stand-in's .cmd adds to a file with cmd's own >>, which cmd refuses while another call of it holds the file, "
+            + $"so a call made beside another is never recorded: write the line with TestFolders.RecordsCmd(record):\n{string.Join('\n', found)}");
+
+        bool Appends(string statement) => ofCmd.IsMatch(statement) && appended.IsMatch(statement);
+    }
+
+    /// <summary>Every .NET a test's code names is the SDK's own, whose packs the SDK carries, or one FrameworkGraphs.Programs
+    /// targets, whose packs the solution's restore downloads: a test folder's restore names no feed, so a project of any
+    /// other .NET restores only where an earlier restore left its packs in the package cache, and fails on a machine whose
+    /// cache is new. A package's folder of a framework's name (lib/net8.0) is no project's target.</summary>
+    [Fact]
+    public void Every_dotnet_a_tests_code_names_is_the_SDKs_own_or_one_whose_packs_a_graph_restores()
+    {
+        string graph = Path.Combine(Debuggees.Root, "tests", "FrameworkGraphs", "Programs", "FrameworkGraphs.Programs.csproj");
+        string program = File.ReadAllText(graph);
+        string[] restored = Regex.Match(program, "<TargetFrameworks>([^<]+)</TargetFrameworks>").Groups[1].Value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        Assert.True(restored.Length > 0, $"{graph} names no TargetFrameworks, so the rule no longer reads what it restores");
+        // What a project of a .NET takes of it: its reference pack, ASP.NET Core's where it is a web project, and this machine's apphost where it is a program.
+        Assert.True(program.Contains("Sdk=\"Microsoft.NET.Sdk.Web\"", StringComparison.Ordinal),
+            $"{graph} is no web project, so Microsoft.AspNetCore.App.Ref of {string.Join(", ", restored)} is restored by no graph, and a web project a test writes for one restores only where the package cache holds it");
+        Assert.True(program.Contains("<OutputType>Exe</OutputType>", StringComparison.Ordinal),
+            $"{graph} is no program, so the apphost (Microsoft.NETCore.App.Host) of {string.Join(", ", restored)} is restored by no graph, and a program a test writes for one restores only where the package cache holds it");
+        string own = typeof(RigRulesTests).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Single(value => value.Key == "TargetFramework").Value!;
+        Assert.True(restored.Contains(TestProjects.Framework), $"{TestProjects.Framework}, which every project a test writes targets, is none of those {graph} restores the packs of ({string.Join(", ", restored)})");
+        Regex named = new(@"(?<![\w./\\])net(?:coreapp)?\d+\.\d+(?![\w.])");
+        Dictionary<string, List<string>> found = new(StringComparer.Ordinal);
+        int read = 0;
+        foreach ((string relative, string text) in TestsCode())
+        {
+            read++;
+            foreach (Match framework in named.Matches(text))
+            {
+                if (framework.Value != own && !restored.Contains(framework.Value))
+                {
+                    found.TryAdd(framework.Value, []);
+                    found[framework.Value].Add($"{relative}:{text.AsSpan(0, framework.Index).Count('\n') + 1}");
+                }
+            }
+        }
+        Assert.True(read > 300, $"Only {read} files of the tests were read: the rule no longer finds them");
+        Assert.True(found.Count == 0, $"A test's code names a .NET that is neither the SDK's own ({own}) nor one tests/FrameworkGraphs restores the packs of "
+            + $"({string.Join(", ", restored)}): its reference packs and apphost are named by no graph, so a project of it restores only from a package cache "
+            + "that already holds them. Target TestProjects.Framework, or add it to FrameworkGraphs.Programs' TargetFrameworks and its lock file:\n"
+            + string.Join('\n', found.OrderBy(f => f.Key, StringComparer.Ordinal).Select(f => $"  {f.Key}: {string.Join(", ", f.Value)}")));
+    }
+
+    /// <summary>The tests' own C# but this file, whose rules name what they refuse, each by its path from the repository's root.</summary>
+    private static IEnumerable<(string Relative, string Text)> TestsCode()
+    {
+        string folder = Path.Combine(Debuggees.Root, "tests", "Passenger.Tests");
+        foreach (string file in Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        {
+            string relative = Path.GetRelativePath(Debuggees.Root, file).Replace('\\', '/');
+            if (!relative.Contains("/obj/", StringComparison.Ordinal) && !relative.Contains("/bin/", StringComparison.Ordinal) && !relative.EndsWith("/RigRulesTests.cs", StringComparison.Ordinal))
+            {
+                yield return (relative, File.ReadAllText(file));
+            }
+        }
     }
 }

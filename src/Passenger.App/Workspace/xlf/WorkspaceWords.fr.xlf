@@ -198,6 +198,11 @@ Le prochain enregistrement le passe en {asked}, comme le demande le .editorconfi
         <target state="translated" state-qualifier="leveraged-mt">Du code qu’un générateur de source a produit, tel que l’a le serveur de langage C#, en lecture seule</target>
         <note>The banner over a read-only file: what it is and where it came from.</note>
       </trans-unit>
+      <trans-unit id="OriginBuilt">
+        <source>Code the project's build generated, which the next build writes again, read-only</source>
+        <target state="translated" state-qualifier="leveraged-mt">Du code que la génération du projet a produit, et que la prochaine génération réécrit, en lecture seule</target>
+        <note>The banner over a read-only file: what it is and where it came from. A file under obj the build wrote for the project to compile (its global usings, a .resx's class, XAML's code).</note>
+      </trans-unit>
       <trans-unit id="OriginStylesheet">
         <source>A stylesheet a page links on the web, as it was downloaded, read-only</source>
         <target state="translated" state-qualifier="leveraged-mt">Une feuille de style qu’une page lie sur le web, telle que téléchargée, en lecture seule</target>

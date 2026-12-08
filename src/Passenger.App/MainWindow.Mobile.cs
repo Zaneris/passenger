@@ -409,6 +409,11 @@ public partial class MainWindow
     /// where Show Context Actions and an agent's code_actions find them.</summary>
     private IReadOnlyList<CSharp.EditorFix> MobileFixes(OpenDocument file, int offset)
     {
+        // Any other file's text is never copied to find it has none.
+        if (!MobileWant.Trimmed.Any(h => PathNames.Same(h.Project, file.Path)) && !MobileWant.Heads.Any(h => h.Makes && h.Files.Any(f => PathNames.Same(f, file.Path))))
+        {
+            return [];
+        }
         string text = file.Text.Snapshot.ToString();
         int line = TextNavigation.LineStart(text, offset);
         List<CSharp.EditorFix> fixes = [];

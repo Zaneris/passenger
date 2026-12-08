@@ -1,0 +1,17 @@
+<Project>
+  <!-- The debuggees' symbols map their sources to the repository's address at the built commit in every clone: the SDK
+       maps them only where the clone's remote is a host it knows (GitHub's), and a clone of a clone, as a VM's is, has a
+       folder for its remote, so its symbols would carry no Source Link and the debugger would name no assembly in a
+       frame's source, where the tests expect what a GitHub clone's build gives. Read after the SDK's Source Link targets
+       (AfterMicrosoftNETSdkTargets), so this fills only a root no provider mapped. -->
+  <PropertyGroup>
+    <SourceLinkUrlInitializerTargets>$(SourceLinkUrlInitializerTargets);MapDebuggeesSources</SourceLinkUrlInitializerTargets>
+  </PropertyGroup>
+  <Target Name="MapDebuggeesSources">
+    <ItemGroup>
+      <SourceRoot Condition="'%(SourceRoot.SourceControl)' == 'git' and '%(SourceRoot.NestedRoot)' == '' and '%(SourceRoot.SourceLinkUrl)' == ''">
+        <SourceLinkUrl>https://raw.githubusercontent.com/Zaneris/passenger/%(SourceRoot.RevisionId)/*</SourceLinkUrl>
+      </SourceRoot>
+    </ItemGroup>
+  </Target>
+</Project>

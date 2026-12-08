@@ -293,6 +293,69 @@ public sealed class ProjectSession : IAsyncDisposable
             Layers = () => Layers,
         };
         DesignTimeBuilds = new ProjectBuilds(LoadOrderAsync, () => Workspace);
+        Models.MadeBy = project => madeTaken.GetValueOrDefault(project) ?? [];
+        madeLanded = new Passenger.Editor.Debounce(MadeLanding, () =>
+        {
+            TakeMade();
+            return Task.CompletedTask;
+        });
+        DesignTimeBuilds.MadeChanged += madeLanded.Restart;
+    }
+
+    /// <summary>How long the design-time builds landing pause before the projects take what they made, a round's once.</summary>
+    private static readonly TimeSpan MadeLanding = TimeSpan.FromMilliseconds(200);
+
+    /// <summary>Takes what the design-time builds made into the projects once their landing pauses (<see cref="TakeMade"/>).</summary>
+    private readonly Passenger.Editor.Debounce madeLanded;
+
+    /// <summary>The projects whose builds at design time made other code than their models held, which hold it from now on:
+    /// what the Solution view shows of it and the searches take.</summary>
+    public event EventHandler<IReadOnlyList<ProjectModel>>? ProjectsBuilt;
+
+    /// <summary>The code each project's builds made as its model last took it (<see cref="TakeMade"/>), by its path: what an
+    /// evaluation taken in meanwhile gives its model too, so the window is told of every change of it.</summary>
+    private readonly Dictionary<string, IReadOnlyList<Passenger.Host.EvaluatedItem>> madeTaken = new(StringComparer.Ordinal);
+
+    /// <summary>The design-time builds known changed: each project whose builds made other code than its model holds takes
+    /// it, an open file of it is read-only from now on, and the window hears whose changed.</summary>
+    private void TakeMade()
+    {
+        if (IsEnded || workspace is not { } before)
+        {
+            return;
+        }
+        Dictionary<string, ProjectModel> changed = new(StringComparer.Ordinal);
+        foreach (ProjectModel project in before.Projects)
+        {
+            IReadOnlyList<Passenger.Host.EvaluatedItem> built = DesignTimeBuilds.MadeBy(project.Path);
+            if (!built.SequenceEqual(madeTaken.GetValueOrDefault(project.Path) ?? []))
+            {
+                madeTaken[project.Path] = built;
+                changed[project.Path] = project with { Made = built };
+            }
+        }
+        foreach (string gone in madeTaken.Keys.Except(before.Projects.Select(project => project.Path), StringComparer.Ordinal).ToList())
+        {
+            madeTaken.Remove(gone);
+        }
+        FollowMade(madeTaken.Values.SelectMany(made => made).Select(made => made.Path));
+        if (changed.Count > 0)
+        {
+            workspace = before.WithProjects(project => changed.GetValueOrDefault(project.Path, project));
+            ProjectsBuilt?.Invoke(this, [.. changed.Values]);
+        }
+    }
+
+    /// <summary>The files its projects' builds made, in place of those named before, the open ones read-only as they say now.</summary>
+    private void FollowMade(IEnumerable<string> made)
+    {
+        if (BuiltCode.Learn(this, made))
+        {
+            foreach (OpenDocument document in setup.Editors.Documents)
+            {
+                document.FollowWhereItLies();
+            }
+        }
     }
 
     /// <summary>A window's session with no folder open: files may still be open, alone.</summary>
@@ -605,7 +668,7 @@ public sealed class ProjectSession : IAsyncDisposable
         {
             foreach (OpenDocument document in setup.Editors.Documents)
             {
-                document.FollowPackageFolders();
+                document.FollowWhereItLies();
             }
         }
         IReadOnlyDictionary<string, ProjectEvaluation> was = evaluations;
@@ -2448,6 +2511,8 @@ public sealed class ProjectSession : IAsyncDisposable
         reached?.Dispose();
         Models.Close();
         DesignTimeBuilds.Close();
+        madeLanded.Stop();
+        FollowMade([]);
         Watcher?.Dispose();
         Secrets.Dispose();
         LocalHistory?.Release();

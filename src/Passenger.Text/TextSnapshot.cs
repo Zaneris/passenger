@@ -48,6 +48,56 @@ public sealed class TextSnapshot
         Rope.CopyTo(root, start, destination);
     }
 
+    /// <summary>How many characters this text and another begin alike with, and how many of the rest they end alike with:
+    /// read a block at a time, so what a change left as it was is told without a copy of either.</summary>
+    public (int Start, int End) AlikeWith(TextSnapshot other)
+    {
+        const int Block = 4096;
+        char[] first = ArrayPool<char>.Shared.Rent(Block);
+        char[] second = ArrayPool<char>.Shared.Rent(Block);
+        try
+        {
+            int most = Math.Min(Length, other.Length);
+            int start = 0;
+            for (int read = Block; start < most && read == Block;)
+            {
+                Span<char> a = first.AsSpan(0, Math.Min(Block, most - start));
+                Span<char> b = second.AsSpan(0, a.Length);
+                CopyTo(start, a);
+                other.CopyTo(start, b);
+                read = a.Length == Block && a.SequenceEqual(b) ? Block : a.CommonPrefixLength(b);
+                start += read;
+            }
+            int end = 0;
+            for (int read = Block; end < most - start && read == Block;)
+            {
+                Span<char> a = first.AsSpan(0, Math.Min(Block, most - start - end));
+                Span<char> b = second.AsSpan(0, a.Length);
+                CopyTo(Length - end - a.Length, a);
+                other.CopyTo(other.Length - end - a.Length, b);
+                read = a.Length == Block && a.SequenceEqual(b) ? Block : EndAlike(a, b);
+                end += read;
+            }
+            return (start, end);
+        }
+        finally
+        {
+            ArrayPool<char>.Shared.Return(first);
+            ArrayPool<char>.Shared.Return(second);
+        }
+    }
+
+    /// <summary>How many characters two stretches of one length end alike with.</summary>
+    private static int EndAlike(ReadOnlySpan<char> a, ReadOnlySpan<char> b)
+    {
+        int alike = 0;
+        while (alike < a.Length && a[^(alike + 1)] == b[^(alike + 1)])
+        {
+            alike++;
+        }
+        return alike;
+    }
+
     /// <summary>The text of a range as the rope holds it, one slice per leaf, with no copy.</summary>
     public void VisitChunks(int start, int length, Action<ReadOnlyMemory<char>> visit)
     {
@@ -197,12 +247,7 @@ public sealed class TextSnapshot
         return new TextSnapshot(node);
     }
 
-    public override string ToString()
-    {
-        StringBuilder builder = new(Length);
-        Rope.AppendTo(root, builder);
-        return builder.ToString();
-    }
+    public override string ToString() => GetText(0, Length);
 
     private void CheckRange(int start, int length)
     {

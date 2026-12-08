@@ -36,7 +36,10 @@ public partial class MainWindow
             find.AloneChanged += (_, _) =>
             {
                 findSettings = findSettings with { UsagesAlone = find.Alone };
-                state?.Find.Set(findSettings);
+                if (keepsWorkspace)
+                {
+                    state?.Find.Set(findSettings);
+                }
             };
             return find;
         }, Docking.ToolAnchor.BottomLeft)

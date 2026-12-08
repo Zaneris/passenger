@@ -99,8 +99,9 @@ jobs:
           echo "::warning title=Untranslated words::Words Passenger carries are unfinished in a language it carries, each named above, which a published release refuses"
 
       # The version's release notes translated in each language Passenger carries (tools/words.py --notes), What's New's in
-      # that language, before any build: a release published with one missing, still the stand-in or an agent's unmarked
-      # fails here naming each, as its Notes step would again (tools/release-notes.sh); a dry run warns.
+      # that language, before any build: a release published with one missing, still the stand-in, an agent's unmarked or
+      # translated from an English that changed since fails here naming each, as its Notes step would again
+      # (tools/release-notes.sh); a dry run warns.
       - name: Every language's notes
         env:
           PUBLISH: ${{ steps.version.outputs.publish }}

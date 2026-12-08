@@ -4,7 +4,7 @@
        leave out what Avalonia marks [PrivateApi]. A hook calls only what that Avalonia has, which every later 12.x keeps,
        so it runs in an app on any of them. -->
   <PropertyGroup>
-    <OldestAvalonia>$(NuGetPackageRoot)avalonia/$(AvaloniaOldestVersion)/lib/net8.0/</OldestAvalonia>
+    <OldestAvalonia>$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))avalonia/$(AvaloniaOldestVersion)/lib/net8.0/</OldestAvalonia>
   </PropertyGroup>
   <ItemGroup>
     <PackageDownload Include="Avalonia" Version="[$(AvaloniaOldestVersion)]" />

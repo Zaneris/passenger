@@ -146,6 +146,13 @@ internal static class Program
         {
             return 2;
         }
+        // A window's display may be out of reach on Linux, where Avalonia's X11 platform would end the start on an exception.
+        if (ShowsWindow(options) && XDisplay.Lack() is { } lack)
+        {
+            input?.Dispose();
+            SayNotStarted(lack.Said);
+            return 2;
+        }
         Core.ShellEnvironment.Load();
         if (options.Mcp != McpMode.Attach && options.Screenshot is null)
         {
@@ -187,6 +194,11 @@ internal static class Program
         PassengerApp.End();
         return code;
     }
+
+    /// <summary>Whether the start shows a person its window, as <see cref="Start"/> goes on to decide it: none for an agent
+    /// (<c>--mcp</c>, <c>--mcp-attach</c>), a window nobody sees (<c>--headless</c>, a test run's launch) or a screenshot.</summary>
+    private static bool ShowsWindow(LaunchOptions options) =>
+        options.Mcp == McpMode.None && !options.Headless && options.Screenshot is null && !Mcp.McpProxy.StartsHeadless;
 
     /// <summary>Works in the person's home folder from here on, the command line's paths read whole: a program started by
     /// its bare name (Avalonia's xdg-open) is looked for in the working folder before the PATH, and the folder Passenger
@@ -280,8 +292,8 @@ internal static class Program
         }
     }
 
-    /// <summary>Says why what the command line asked to start did not: in the log in English, on standard error in the
-    /// terminal's language.</summary>
+    /// <summary>Says why what the command line asked to start did not, a configuration or Passenger's own window: in the log
+    /// in English, on standard error in the terminal's language.</summary>
     public static void SayNotStarted(Words why)
     {
         IdeErrors.Write($"Launch: {why.English}");

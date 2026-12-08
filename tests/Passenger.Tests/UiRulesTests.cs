@@ -4840,57 +4840,19 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             + $"SettingsDialog.PlaceOfPage and the dialog's constant for it, one of {string.Join(", ", pages)}:\n{string.Join("\n", found)}");
     }
 
-    /// <summary>No editor of a Settings row, nothing it holds and no note under it is given a width of its own, a field by
-    /// a style either: each narrows with the page by its most width, one of the row's (OptionRow.EditorWidth, a number
-    /// box's OptionRow.NumberWidth), a field and what follows it through NarrowingField, a drop-down at the form's most the
-    /// theme gives (FormDropDown). The theme explorer is passed over: it lays itself under the theme picker's row at the
-    /// widths that row took.</summary>
+    /// <summary>Settings' pages lay their rows out one way, in one dialog: no editor or note holds a width of its own, and
+    /// every page ends the same room above the footer's bar.</summary>
     [AvaloniaFact]
-    public void No_settings_editor_or_note_is_given_a_width_of_its_own_each_narrowing_by_the_rows_most()
+    public void Settings_rows_narrow_by_the_rows_most_and_every_page_ends_the_same_room_above_the_footer()
     {
         MainWindow window = Open(1400, 880);
         SettingsDialog? settings = null;
         try
         {
-            settings = window.ShowSettings();
+            SettingsDialog shown = settings = window.ShowSettings();
             Ui.Settle();
-            double[] mosts = [OptionRow.EditorWidth, OptionRow.NumberWidth];
-            double dropDown = (double)window.FindResource(TokenKeys.DropDownWidth)!;
-            List<string> held = [];
-            int rows = 0;
-            foreach (string page in settings.Pages.ToList())
-            {
-                settings.Page = page;
-                Ui.Settle();
-                foreach (OptionRow row in settings.GetVisualDescendants().OfType<OptionRow>())
-                {
-                    rows++;
-                    IEnumerable<Control> parts = row.Editor.GetSelfAndLogicalDescendants().OfType<Control>()
-                        .Where(c => !c.GetSelfAndLogicalAncestors().OfType<ThemeExplorer>().Any());
-                    foreach (Control part in row.Note is null ? parts : parts.Append(row.Note))
-                    {
-                        string what = $"{page}, {row.Label.Text}: a {part.GetType().Name}";
-                        // A field held to a width by a style (as every form's drop-down was) stands past a page narrower than it.
-                        if (double.IsFinite(part.Width) && (part is ComboBox or TextBox or NumericUpDown
-                            || Avalonia.Diagnostics.AvaloniaObjectExtensions.GetDiagnostic(part, Layoutable.WidthProperty).Priority == Avalonia.Data.BindingPriority.LocalValue))
-                        {
-                            held.Add($"{what} given a Width of {part.Width:0}");
-                        }
-                        if (double.IsFinite(part.MaxWidth) && !mosts.Contains(part.MaxWidth) && !(part is FormDropDown && part.MaxWidth == dropDown))
-                        {
-                            held.Add($"{what} given a MaxWidth of {part.MaxWidth:0}");
-                        }
-                        if (part is NarrowingField { Most: var most } && double.IsFinite(most) && !mosts.Contains(most) && most != dropDown)
-                        {
-                            held.Add($"{what} whose field is given a most of {most:0}");
-                        }
-                    }
-                }
-            }
-            Assert.True(rows >= 100, $"Only {rows} rows of Settings were found: the search no longer reads them");
-            Assert.True(held.Count == 0, $"These parts of Settings' rows hold widths of their own, so they stand at widths their neighbours don't and "
-                + $"never narrow with the page: give each a MaxWidth of OptionRow.EditorWidth (a number box OptionRow.NumberWidth), or a field "
-                + $"and its button a NarrowingField:\n{string.Join("\n", held.Distinct().Take(60))}");
+            Flow.Step("No settings editor or note is given a width of its own, each narrowing by the row's most", () => No_settings_editor_or_note_holds_a_width_of_its_own(window, shown));
+            Flow.Step("Every page of Settings scrolled to its end keeps the same room above the footer", () => Every_settings_page_ends_the_same_room_above_the_footer(shown));
         }
         finally
         {
@@ -4898,6 +4860,88 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             Ui.Settle();
             window.Close();
         }
+    }
+
+    /// <summary>Every page of Settings, scrolled to its end, keeps the one room between its last row and the footer's bar
+    /// (SettingsDialog.Edge), whatever the row is: an option's, a setup the dialog builds, a table or a page's own list.
+    /// The dialog stands at its least height, so every page of more than a few rows scrolls.</summary>
+    private static void Every_settings_page_ends_the_same_room_above_the_footer(SettingsDialog settings)
+    {
+        settings.Height = settings.MinHeight;
+        Ui.Settle();
+        ScrollViewer rows = settings.Rows;
+        List<string> scrolled = [];
+        List<string> off = [];
+        foreach (string page in settings.Pages.ToList())
+        {
+            settings.Page = page;
+            Ui.Settle();
+            rows.Offset = new Vector(0, Math.Max(0, rows.Extent.Height - rows.Viewport.Height));
+            Ui.Settle();
+            Control last = ((Panel)rows.Content!).Children.Last(row => row.IsVisible);
+            double room = rows.Bounds.Height - last.TranslatePoint(new Point(0, last.Bounds.Height), rows)!.Value.Y;
+            bool scrolls = rows.Extent.Height > rows.Viewport.Height + 0.5;
+            if (scrolls)
+            {
+                scrolled.Add(page);
+            }
+            // A page with room to spare ends further from the bar; one that scrolls ends exactly the page's room above it.
+            if (scrolls ? Math.Abs(room - SettingsDialog.Edge) > 0.5 : room < SettingsDialog.Edge - 0.5)
+            {
+                off.Add($"{page}: {room:0.#} under its last row, a {last.GetType().Name}");
+            }
+        }
+        Assert.True(scrolled.Count >= 10 && scrolled.Contains(SettingsDialog.AgentsPage) && scrolled.Contains(SettingsDialog.KeymapPage),
+            $"Only {scrolled.Count} pages of Settings scroll in a dialog {settings.Bounds.Height:0} high ({string.Join(", ", scrolled)}), so their ends are not looked at");
+        Assert.True(off.Count == 0, $"These pages of Settings, scrolled to their end, keep another room than {SettingsDialog.Edge:0} between their last row and the "
+            + $"footer's bar, so a row stands flush against the bar, or further from it than the other pages' do: every page's rows go in the dialog's "
+            + $"one panel (SettingsDialog.Rows), whose margin keeps the room:\n{string.Join("\n", off)}");
+    }
+
+    /// <summary>No editor of a Settings row, nothing it holds and no note under it is given a width of its own, a field by
+    /// a style either: each narrows with the page by its most width, one of the row's (OptionRow.EditorWidth, a number
+    /// box's OptionRow.NumberWidth), a field and what follows it through NarrowingField, a drop-down at the form's most the
+    /// theme gives (FormDropDown). The theme explorer is passed over: it lays itself under the theme picker's row at the
+    /// widths that row took.</summary>
+    private static void No_settings_editor_or_note_holds_a_width_of_its_own(MainWindow window, SettingsDialog settings)
+    {
+        double[] mosts = [OptionRow.EditorWidth, OptionRow.NumberWidth];
+        double dropDown = (double)window.FindResource(TokenKeys.DropDownWidth)!;
+        List<string> held = [];
+        int rows = 0;
+        foreach (string page in settings.Pages.ToList())
+        {
+            settings.Page = page;
+            Ui.Settle();
+            foreach (OptionRow row in settings.GetVisualDescendants().OfType<OptionRow>())
+            {
+                rows++;
+                IEnumerable<Control> parts = row.Editor.GetSelfAndLogicalDescendants().OfType<Control>()
+                    .Where(c => !c.GetSelfAndLogicalAncestors().OfType<ThemeExplorer>().Any());
+                foreach (Control part in row.Note is null ? parts : parts.Append(row.Note))
+                {
+                    string what = $"{page}, {row.Label.Text}: a {part.GetType().Name}";
+                    // A field held to a width by a style (as every form's drop-down was) stands past a page narrower than it.
+                    if (double.IsFinite(part.Width) && (part is ComboBox or TextBox or NumericUpDown
+                        || Avalonia.Diagnostics.AvaloniaObjectExtensions.GetDiagnostic(part, Layoutable.WidthProperty).Priority == Avalonia.Data.BindingPriority.LocalValue))
+                    {
+                        held.Add($"{what} given a Width of {part.Width:0}");
+                    }
+                    if (double.IsFinite(part.MaxWidth) && !mosts.Contains(part.MaxWidth) && !(part is FormDropDown && part.MaxWidth == dropDown))
+                    {
+                        held.Add($"{what} given a MaxWidth of {part.MaxWidth:0}");
+                    }
+                    if (part is NarrowingField { Most: var most } && double.IsFinite(most) && !mosts.Contains(most) && most != dropDown)
+                    {
+                        held.Add($"{what} whose field is given a most of {most:0}");
+                    }
+                }
+            }
+        }
+        Assert.True(rows >= 100, $"Only {rows} rows of Settings were found: the search no longer reads them");
+        Assert.True(held.Count == 0, $"These parts of Settings' rows hold widths of their own, so they stand at widths their neighbours don't and "
+            + $"never narrow with the page: give each a MaxWidth of OptionRow.EditorWidth (a number box OptionRow.NumberWidth), or a field "
+            + $"and its button a NarrowingField:\n{string.Join("\n", held.Distinct().Take(60))}");
     }
 
     /// <summary>Every list's rows, a drop-down's choices and a strip's tabs are made once by ReusedRows and handed each item

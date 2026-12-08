@@ -123,6 +123,26 @@ public sealed class StateDocument<T> where T : class, IStateDocument<T>, new()
         return isKept ? found : null;
     }
 
+    /// <summary>The value the file at a path keeps, read and clamped now on any thread by a reader that writes nothing where
+    /// the file is (a state another Passenger keeps): held by the file's lock only where one was made, for the read alone,
+    /// and a file that does not read left where it is, said in the log alone. Null where none is kept.</summary>
+    public static T? KeptUnwritten(string path)
+    {
+        if (!File.Exists(path))
+        {
+            return null;
+        }
+        try
+        {
+            return StateFile.Read<T>(path: null, Upgraded(StateFile.ReadHeld(path, makesLock: false)).Document).Clamped();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException || StateFile.DoesNotRead(error))
+        {
+            StateFile.Log($"{path} did not read ({error.Message}): nothing is taken from it, and it is left as it is");
+            return null;
+        }
+    }
+
     /// <summary>Keeps a value, written a moment later, or as Passenger ends where that comes first, unless it is the one
     /// kept already and written, or being tried again.</summary>
     public void Set(T next)
@@ -513,17 +533,21 @@ internal static class StateFile
 
     /// <summary>A file held against every other Passenger on the same state while this one reads, merges and replaces it, so
     /// each change starts from the other's: a lock file beside it (its path and ".lock"), open sharing nothing, waited for
-    /// up to <paramref name="limit"/>, past which the refusal is thrown.</summary>
-    public static FileStream Hold(string path, TimeSpan limit)
+    /// up to <paramref name="limit"/>, past which the refusal is thrown; made where there is none, unless
+    /// <paramref name="makesLock"/> is false, a reader's that writes nothing there.</summary>
+    public static FileStream Hold(string path, TimeSpan limit, bool makesLock = true)
     {
         string held = path + ".lock";
-        Directory.CreateDirectory(Path.GetDirectoryName(held)!);
+        if (makesLock)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(held)!);
+        }
         long began = Stopwatch.GetTimestamp();
         while (true)
         {
             try
             {
-                return new FileStream(held, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+                return new FileStream(held, makesLock ? FileMode.OpenOrCreate : FileMode.Open, FileAccess.ReadWrite, FileShare.None);
             }
             catch (IOException) when (Stopwatch.GetElapsedTime(began) < limit)
             {
@@ -546,13 +570,14 @@ internal static class StateFile
     /// <summary>A document's file read whole under its <see cref="Hold"/>, so the read is never in the way of another
     /// Passenger's write (Windows refuses a move over a file a program has open sharing no deletion, as this read does, and
     /// any move where the file system has no POSIX semantics); read without it where it is not had in time, or where its
-    /// lock file cannot be made (a folder closed to writes, which no Passenger writes).</summary>
-    public static string ReadHeld(string path)
+    /// lock file cannot be made (a folder closed to writes, which no Passenger writes), or is not there for a reader that
+    /// makes none (<paramref name="makesLock"/> false), as no Passenger that locks has written the file.</summary>
+    public static string ReadHeld(string path, bool makesLock = true)
     {
         FileStream? held = null;
         try
         {
-            held = Hold(path, HeldFor);
+            held = makesLock || File.Exists(path + ".lock") ? Hold(path, HeldFor, makesLock) : null;
         }
         catch (IOException refused)
         {

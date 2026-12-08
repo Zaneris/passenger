@@ -81,6 +81,33 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
         await Until(() => !Processes.IsRunning(started), "the Passenger the agent started to end with its session");
     }
 
+    /// <summary>On Linux an agent's call with no window to join, where its environment gives no display (an agent's client
+    /// handing its servers none), is refused at once, saying what Passenger looked for and what gives it a window, and
+    /// starts no Passenger: one started there ended on Avalonia's exception unseen, kept as a crash, while the call waited
+    /// out its two minutes.</summary>
+    [Fact]
+    public async Task An_agents_call_with_no_window_to_join_and_no_display_to_open_one_on_is_refused_saying_so_and_starts_no_Passenger()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "a window's display comes from the environment on Linux alone");
+        string state = TestFolders.Create("mcp-no-display-");
+        DeleteAtEnd(state);
+        DeleteAtEnd(McpHost.SocketFolderFor(state));
+        string notes = Plain("mcp-no-display-notes-");
+        // A person's own agent, whose call starts the app itself, never the run's headless stand-in: with no display, it starts none.
+        Process proxy = StartPassenger(["--mcp-attach"], notes,
+            new() { [StateStore.Variable] = state, [McpProxy.StartVariable] = null, [NoDisplay.X11] = null, [NoDisplay.Wayland] = null });
+        await using McpClient client = await Connect(proxy, ["--mcp-attach"]);
+
+        CallToolResult refused = await Result(client, McpTools.Workspace);
+
+        string said = Text(refused);
+        Assert.True(refused.IsError == true
+            && said.Contains($"Passenger was not started on {PathNames.Canonical(notes)}: Passenger has no display to open its window on, as DISPLAY is not set", StringComparison.Ordinal)
+            && said.Contains("--mcp FOLDER", StringComparison.Ordinal),
+            $"An agent's call with no window to join and no display was to be refused saying DISPLAY is not set and what gives the agent a Passenger; it was answered: {said}");
+        Assert.True(Started(proxy).Length == 0, $"The call started a Passenger with no display to open its window on: {string.Join("; ", Started(proxy).Select(Processes.Describe))}");
+    }
+
     /// <summary>An agent's client that asks the system to end its server 20 ms after closing the server's input (OpenCode
     /// 1's end) has it end cleanly: exit code 0, and the headless Passenger it started ended with it and its socket taken
     /// away.</summary>
@@ -395,8 +422,8 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
             dialog.Page = SettingsDialog.AgentsPage;
             Ui.Settle();
             Dictionary<string, string> setups = dialog.AgentSetups.ToDictionary(s => s.Heading, s => s.Text);
-            Assert.Equal(["Claude Code", "A repository's .mcp.json", "Claude Desktop", "Codex", "Codex's config.toml", "GitHub Copilot", "GitHub Copilot CLI", "Antigravity",
-                "Grok Build", "Grok Build in a terminal", "OpenCode", "OpenCode 2", "Pi", "T3 Code"], dialog.AgentSetups.Select(s => s.Heading));
+            Assert.Equal(["Claude Code", "A repository's .mcp.json", "Claude Desktop", "Codex", "Codex's config.toml", "Codex in the ChatGPT desktop app", "GitHub Copilot",
+                "GitHub Copilot CLI", "Antigravity", "Grok Build", "Grok Build in a terminal", "OpenCode", "OpenCode 2", "Pi", "T3 Code"], dialog.AgentSetups.Select(s => s.Heading));
 
             string claude = setups["Claude Code"];
             Assert.StartsWith("claude mcp add passenger -- ", claude, StringComparison.Ordinal);
@@ -408,6 +435,7 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
             Assert.Equal($"grok mcp add passenger -- {passenger} --mcp-attach", setups["Grok Build in a terminal"]);
             Assert.Equal($"pi mcp add passenger --exposure direct -- {passenger} --mcp-attach", setups["Pi"]);
             Assert.Equal($"[mcp_servers.passenger]\ncommand = {JsonSerializer.Serialize(passenger)}\nargs = [\"--mcp-attach\"]\ntool_timeout_sec = 1800", setups["Codex's config.toml"]);
+            Assert.Equal(passenger, setups["Codex in the ChatGPT desktop app"]);
             foreach ((string heading, string[] arguments) in new (string, string[])[]
             {
                 ("A repository's .mcp.json", ["--mcp-attach"]), ("Claude Desktop", ["--mcp-attach", PathNames.Canonical(project)]), ("GitHub Copilot", ["--mcp-attach"]),

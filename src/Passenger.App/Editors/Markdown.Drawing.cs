@@ -230,11 +230,14 @@ public sealed class MarkdownText : SelectableWords
     private readonly StringBuilder shown = new();
     private readonly MarkdownPage page;
 
+    /// <summary>The runs as they are made, given to the block together: each one added to the block's own would have its
+    /// whole text read again to hold its selection in it, a paragraph's cost the square of its runs.</summary>
+    private readonly Avalonia.Controls.Documents.InlineCollection runs = [];
+
     private MarkdownText(MarkdownPage page)
     {
         this.page = page;
         TextWrapping = TextWrapping.Wrap;
-        Inlines ??= [];
         Follow = link => page.Follow((Uri)link.Target);
     }
 
@@ -248,6 +251,7 @@ public sealed class MarkdownText : SelectableWords
     {
         MarkdownText block = new(page) { Classes = { kind } };
         block.Add(parts, bold: false, italic: false, link: null);
+        block.Inlines = block.runs;
         block.WordLinks = block.links;
         return block;
     }
@@ -271,9 +275,9 @@ public sealed class MarkdownText : SelectableWords
                     Add(emphasis.Parts, bold, italic: true, link);
                     break;
                 case Markdown.Underline underlined:
-                    int first = Inlines!.Count;
+                    int first = runs.Count;
                     Add(underlined.Parts, bold, italic, link);
-                    foreach (Avalonia.Controls.Documents.Run run in Inlines.Skip(first).OfType<Avalonia.Controls.Documents.Run>())
+                    foreach (Avalonia.Controls.Documents.Run run in runs.Skip(first).OfType<Avalonia.Controls.Documents.Run>())
                     {
                         run.TextDecorations = Avalonia.Media.TextDecorations.Underline;
                     }
@@ -323,7 +327,7 @@ public sealed class MarkdownText : SelectableWords
         {
             run.Bind(TextElement.ForegroundProperty, this.GetResourceObservable(TokenKeys.TextMuted));
         }
-        Inlines!.Add(run);
+        runs.Add(run);
         shown.Append(text);
     }
 

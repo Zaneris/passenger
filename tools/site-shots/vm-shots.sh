@@ -109,20 +109,16 @@ built
 step stop
 step prepare -Folder "$folder" ${with_node[@]+"${with_node[@]}"} || exit 1
 
-# The scene's own steps once its window is placed, each waiting out what tells the desktop nothing as it finishes: first
-# the folder trusted from its banner's Trust Folder and the question's Trust, as its person does at its first opening.
+# The scene's own steps once its window is placed, each waiting out what tells the desktop nothing as it finishes; the
+# folder opens trusted, as its state says its person answered at an earlier opening.
 steps() {
-    sleep 15
-    step click -At 2235,107 || return 1
-    sleep 3
-    step click -At 1062,964 || return 1
     case $scene in
         html-preview)
             # The preview's page is drawn by the system's web view once the HTML server runs.
-            sleep 20 ;;
+            sleep 35 ;;
         winforms)
             # The designer draws as the project loads; then Water now is chosen, its properties beside it.
-            sleep 45
+            sleep 60
             step click -At 1328,1107 || return 1
             sleep 5 ;;
     esac

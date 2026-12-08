@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The site's pages, each at a phone's width</title>
+</head>
+<body>
+<script>
+// tools/site.py's measure of each page at each width it asks: the page in a frame that wide, every <details> open, and
+// whether it scrolls sideways, with what passes the frame's right edge: an element's box, or a line of its words. What
+// an element that itself fits cuts off or scrolls (a <pre>'s long line, the top bar's links with no room) is left out.
+(async () => {
+    const asked = await (await fetch("/__asked")).json();
+    const jobs = asked.pages.flatMap(page => asked.widths.map(width => [page, width]));
+    const found = [];
+
+    function named(element) {
+        const classes = typeof element.className === "string" ? element.className.trim().split(/\s+/).filter(Boolean) : [];
+        return element.tagName.toLowerCase() + (element.id ? `#${element.id}` : "") + classes.map(name => `.${name}`).join("");
+    }
+
+    function path(element) {
+        const parts = [];
+        for (let at = element; at && at.tagName !== "BODY" && parts.length < 3; at = at.parentElement) {
+            parts.unshift(named(at));
+        }
+        return parts.join(" > ");
+    }
+
+    function words(text) {
+        const said = text.trim().replace(/\s+/g, " ");
+        return said.length > 48 ? `${said.slice(0, 48)}…` : said;
+    }
+
+    async function measure(page, width) {
+        const frame = document.createElement("iframe");
+        frame.style.cssText = `border:0;display:block;width:${width}px;height:700px`;
+        frame.src = page;
+        document.body.append(frame);
+        await new Promise(loaded => frame.addEventListener("load", loaded, { once: true }));
+        const view = frame.contentWindow;
+        const made = view.document;
+        const { documentElement: root, body, fonts } = made;
+        await fonts.ready;
+        for (const details of made.querySelectorAll("details")) {
+            details.open = true;
+        }
+        const shown = element => element.checkVisibility({ visibilityProperty: true, contentVisibilityAuto: true });
+        const past = box => box.width > 0 && box.height > 0 && box.right > width + 0.5;
+        const cut = node => {
+            for (let at = node.parentElement; at && at !== body; at = at.parentElement) {
+                if (view.getComputedStyle(at).overflowX !== "visible" && at.getBoundingClientRect().right <= width + 0.5) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        const boxes = new Set([...body.querySelectorAll("*")].filter(element => shown(element) && past(element.getBoundingClientRect()) && !cut(element)));
+        const over = [];
+        for (const element of boxes) {
+            if (![...element.children].some(child => boxes.has(child))) {
+                over.push({ what: path(element), words: words(element.textContent), right: Math.round(element.getBoundingClientRect().right) });
+            }
+        }
+        const walker = made.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+        const range = made.createRange();
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const holder = node.parentElement;
+            if (!node.data.trim() || boxes.has(holder) || !shown(holder)) {
+                continue;
+            }
+            range.selectNodeContents(node);
+            const line = [...range.getClientRects()].find(past);
+            if (line && !cut(node)) {
+                over.push({ what: `a line of ${path(holder)}`, words: words(node.data), right: Math.round(line.right) });
+            }
+        }
+        const measured = { page, width, frame: root.clientWidth, wide: Math.max(root.scrollWidth, body.scrollWidth), over };
+        frame.remove();
+        return measured;
+    }
+
+    let next = 0;
+    async function work() {
+        while (next < jobs.length) {
+            const [page, width] = jobs[next++];
+            try {
+                found.push(await measure(page, width));
+            } catch (error) {
+                found.push({ page, width, failed: String(error) });
+            }
+        }
+    }
+    await Promise.all(Array.from({ length: asked.together }, work));
+    await fetch("/__measured", { method: "POST", body: JSON.stringify(found) });
+})();
+</script>
+</body>
+</html>

@@ -707,9 +707,9 @@ internal interface IDocumentHost
     PushPace Pushes { get; }
 }
 
-/// <summary>One document as the server knows it: opened with its text, then sent every change as it
-/// happens (an LSP incremental sync), closed when the editor lets go. Each request is made against
-/// the document as it is now, and reports which version it answered for, so a late answer can be
+/// <summary>One document as the server knows it: opened with its text, which is copied and written off the thread that
+/// opens it, then sent every change as it happens (an LSP incremental sync), closed when the editor lets go. Each request
+/// is made against the document as it is now, and reports which version it answered for, so a late answer can be
 /// recognised and dropped. One the server makes itself is only asked about (<see cref="RoslynSession.Unopened"/>).</summary>
 public sealed class LspDocument : IDisposable
 {
@@ -751,9 +751,11 @@ public sealed class LspDocument : IDisposable
         closed = !opened;
         if (opened)
         {
-            Sent(text.Version, changed: true);
-            session.Server.Notify(LspMethods.DidOpen,
-                new DidOpenTextDocumentParams(new TextDocumentItem(uri, LanguageId, text.Version, text.Snapshot.ToString())));
+            int version = text.Version;
+            TextSnapshot snapshot = text.Snapshot;
+            Sent(version, changed: true);
+            // The text as it stands, copied and written off this thread: every change and question after it goes after it.
+            session.Server.NotifyApart(LspMethods.DidOpen, () => new DidOpenTextDocumentParams(new TextDocumentItem(uri, LanguageId, version, snapshot.ToString())));
             text.Changed += OnChanged;
         }
     }

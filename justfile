@@ -184,17 +184,21 @@ unicode-widths:
 unicode-identifiers:
     python3 -I tools/unicode-identifiers.py
 
+# Rewrite the table of how each letter of a cursive script joins its neighbours, by which the terminal places the kashidas
+# that widen an Arabic word, from the Unicode Character Database (tools/unicode-joining.py).
+unicode-joining:
+    python3 -I tools/unicode-joining.py
+
 # Rewrite each language's plural rules, the script each language is likely written in, and how each language Passenger
 # carries joins a list and writes a while's and a size's units, from the Unicode CLDR (tools/cldr.py).
 cldr:
     python3 -I tools/cldr.py
 
-# Bring every translation (xlf/Name.<culture>.xlf beside each .resx) in step with its English, marking a translation
-# older than its English for review, write the desktop's words into tools/linux and tools/mac, and count what each
-# language lacks (tools/words.py); --check writes nothing and fails naming each word unfinished, each a commit an agent
-# made marked a person's review, and each desktop file out of step, as a release does; --notes X.Y.Z fails naming each
-# language whose release notes of X.Y.Z are missing, the stand-in or an agent's unmarked, as a release of X.Y.Z does:
-# just words [--add LANGUAGE | --check | --notes X.Y.Z]
+# Bring every translation (xlf/Name.<culture>.xlf beside each .resx) in step with its English, write the desktop's words
+# into tools/linux and tools/mac, and count what each language lacks (tools/words.py); --check writes nothing and fails
+# as a release does, naming each word unfinished, review an agent's commit marked and desktop file out of step; --notes
+# X.Y.Z fails as X.Y.Z's release does, naming each language whose notes are unfinished or of an earlier English, --stamp
+# saying the languages named follow it: just words [--add LANGUAGE | --check | --notes X.Y.Z [--stamp LANGUAGE...]]
 words *args:
     python3 -I tools/words.py {{args}}
 
@@ -228,10 +232,11 @@ godot-sweep *args:
 site-shots *scenes:
     tools/site-shots/shots.sh {{scenes}}
 
-# passenger-ide.net built into site/ (tools/site.py) from site-src's Astro pages and Svelte components, in each language
-# from tools/site-words/site.<lang>.xlf, brought in step first; the build's packages restored locked by npm ci on the
-# machine's Node.js; --check writes nothing and fails naming each file of site/ the build makes otherwise, each unit or
-# card out of step, any script but the site's own and each link that leads nowhere: just site [--check]
+# passenger-ide.net built into site/ (tools/site.py) from site-src, in each language from tools/site-words/site.<lang>.xlf,
+# brought in step first, its packages restored locked by npm ci; --check writes nothing and fails naming each file of
+# site/ the build makes otherwise, each unit or card out of step, any script but the site's own, each link leading
+# nowhere and each page wider than a phone's screen (Chrome, 320, 360 and 390 wide, macOS); --widths measures site/ as
+# it stands, at those widths or the ones given, building nothing: just site [--check | --widths [WIDTH...]]
 site *args:
     python3 -I tools/site.py {{args}}
 

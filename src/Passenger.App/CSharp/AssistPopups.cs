@@ -26,12 +26,18 @@ namespace Passenger.App.CSharp;
 /// any words to read are (<see cref="SelectableWords"/>), taking the keys only once the person moves into it. A paused
 /// program's value with members is its row of the stop's values (<see cref="AddValues"/>), up to the popups' Wide. A
 /// screen reader meets it as a tooltip called by what it is for (Parameter Info).</summary>
-internal class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
+internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
 {
     /// <summary>The most rows of a value the card shows before it scrolls.</summary>
     private const int MostRows = 16;
 
+    /// <summary>The least of its parts the card shows as it gives way in height: a few lines of words.</summary>
+    private const double LeastParts = ListRow.Height * 3;
+
     private readonly StackPanel parts = new() { Spacing = Gaps.Small };
+
+    /// <summary>What scrolls the card's parts once it was held lower than they are tall; null until then.</summary>
+    private ScrollViewer? lowered;
     private readonly MarkdownPage documentationPage;
 
     /// <summary>The card's own parts, which <see cref="Clear"/> empties.</summary>
@@ -120,6 +126,7 @@ internal class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
         Values = null;
         fitted = 0;
         MaxWidth = PopupFrame.Medium;
+        lowered?.MaxHeight = double.PositiveInfinity;
     }
 
     /// <summary>Whether the person is using it: it has the keys, the menu of its words or of a value's rows is open, or a
@@ -130,6 +137,28 @@ internal class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
     /// <summary>Held to a room narrower than it would be, its words wrapping to it; as wide as it takes of itself, up to
     /// <see cref="Widest"/>, in a wider one.</summary>
     public void Within(double room) => MaxWidth = Math.Min(Widest, Math.Max(0, room));
+
+    /// <summary>Held to a room lower than its parts are tall, they scroll in it from their top, down to
+    /// <see cref="LeastParts"/>; as tall as they are in a taller one. A value's rows scroll by themselves
+    /// (<see cref="AddValues"/>).</summary>
+    public virtual void WithinHeight(double room)
+    {
+        if (!double.IsFinite(room) || Values is not null)
+        {
+            lowered?.MaxHeight = double.PositiveInfinity;
+            return;
+        }
+        Measure(Size.Infinity);
+        double around = DesiredSize.Height - ((Control?)lowered ?? parts).DesiredSize.Height;
+        if (lowered is null)
+        {
+            lowered = PopupFrame.Scrolled();
+            Child = lowered;
+            lowered.Content = parts;
+        }
+        lowered.Offset = default;
+        lowered.MaxHeight = Math.Max(LeastParts, Math.Floor(room - around));
+    }
 
     /// <summary>A value's rows, which open in the card: it takes the pointer and the keys, a width of the popups'
     /// (<see cref="PopupFrame.Fitting"/>), growing as rows open, and scrolls past <see cref="MostRows"/> rows or the room it is given,
@@ -397,7 +426,7 @@ internal class InfoCard : Border, IHoverCard, IHeldToEditor, IHeardPopup
 /// <summary>Parameter Info's card: a card as every other (<see cref="InfoCard"/>), whose signature stays whole while what
 /// lies under it (<see cref="Below"/>) gives way in height, scrolled, where the room under and over the line is short, so
 /// the card never stands over the line typed (<see cref="PopupPlacement"/>).</summary>
-internal sealed class SignatureCard(Words called, Action<Uri> browse) : InfoCard(called, browse), IGivesWayInHeight
+internal sealed class SignatureCard(Words called, Action<Uri> browse) : InfoCard(called, browse)
 {
     /// <summary>The least of what lies under the signature the card shows as it gives way: a few lines of words.</summary>
     private const double LeastBelow = ListRow.Height * 2;
@@ -420,7 +449,7 @@ internal sealed class SignatureCard(Words called, Action<Uri> browse) : InfoCard
 
     /// <summary>Held to a room lower than it would be, what lies under the signature scrolled, down to
     /// <see cref="LeastBelow"/>; as tall as it is of itself in a taller one.</summary>
-    public void WithinHeight(double room)
+    public override void WithinHeight(double room)
     {
         scroller.MaxHeight = double.PositiveInfinity;
         if (double.IsFinite(room) && scroller.Parent is not null)
@@ -468,17 +497,30 @@ internal sealed class CompletionSlot : System.ComponentModel.INotifyPropertyChan
 /// bar and the wheel. Its ten places (<see cref="CompletionSlot"/>) are made once, each with its container and controls,
 /// and handed the rows they show now: a key that narrows the list, a move past its edge and a scroll change the words in
 /// the places' controls, and a list of fewer rows hides the places it leaves, so a key lays out only the rows it changed,
-/// and no container is ever let go of, to be attached and styled again.</summary>
-internal sealed class CompletionPopup : Border, IHeardPopup
+/// and no container is ever let go of, to be attached and styled again. Where neither the room under its line nor over
+/// it has ten rows, it shows as many as the larger has (<see cref="WithinHeight"/>).</summary>
+internal sealed class CompletionPopup : Border, IHeardPopup, IGivesWayInHeight
 {
-    /// <summary>How many rows the list shows at once.</summary>
-    private const int Shown = 10;
+    /// <summary>How many places the list has, the most rows it shows at once.</summary>
+    private const int Places = 10;
+
+    /// <summary>The fewest rows the list shows as it gives way in height.</summary>
+    private const int Least = 3;
 
     /// <summary>How far a turn of the wheel by one notch scrolls, as a scroll viewer scrolls.</summary>
     private const double WheelStep = 50;
 
-    private readonly CompletionSlot[] slots = [.. Enumerable.Range(0, Shown).Select(_ => new CompletionSlot())];
+    private readonly CompletionSlot[] slots = [.. Enumerable.Range(0, Places).Select(_ => new CompletionSlot())];
     private readonly ScrollBar bar;
+
+    /// <summary>The list and its bar, cut after the rows shown where the list is held lower than its places.</summary>
+    private readonly Panel held;
+
+    /// <summary>How many rows the list shows at once: every place, or those the room it is held to has.</summary>
+    private int shown = Places;
+
+    /// <summary>The row first shown as the list was last let be as tall as it is of itself, to stand there held again.</summary>
+    private int stood;
 
     private IReadOnlyList<CompletionRow> rows = [];
 
@@ -534,8 +576,8 @@ internal sealed class CompletionPopup : Border, IHeardPopup
             HorizontalAlignment = HorizontalAlignment.Right,
             Minimum = 0,
             SmallChange = 1,
-            LargeChange = Shown,
-            ViewportSize = Shown,
+            LargeChange = Places,
+            ViewportSize = Places,
             IsVisible = false,
         };
         bar.ValueChanged += (_, e) =>
@@ -549,7 +591,8 @@ internal sealed class CompletionPopup : Border, IHeardPopup
         AddHandler(PointerWheelChangedEvent, OnWheel, RoutingStrategies.Tunnel);
         Filters.Margin = new Thickness(Gaps.Normal, Gaps.Hair, Gaps.Normal, 0);
         DockPanel.SetDock(Filters, Dock.Bottom);
-        Child = new DockPanel { Children = { Filters, new Panel { Children = { List, bar } } } };
+        held = new Panel { ClipToBounds = true, Children = { List, bar } };
+        Child = new DockPanel { Children = { Filters, held } };
     }
 
     public ListBox List { get; }
@@ -572,6 +615,42 @@ internal sealed class CompletionPopup : Border, IHeardPopup
         MaxWidth = Math.Min(PopupFrame.Wide, Math.Max(0, room));
     }
 
+    /// <summary>How many rows the list shows at once, as it is held.</summary>
+    public int RowsShown => shown;
+
+    /// <summary>Held to a room lower than its rows and what lies round them, it shows the rows that room has, down to
+    /// <see cref="Least"/>, the one chosen among them; every place in a taller one.</summary>
+    public void WithinHeight(double room)
+    {
+        int fits = Places;
+        int filled = Math.Min(Places, rows.Count - top);
+        if (double.IsFinite(room) && filled > 0 && held.DesiredSize.Height > 0)
+        {
+            double row = held.DesiredSize.Height / filled;
+            fits = Math.Clamp((int)Math.Floor((room - (DesiredSize.Height - held.DesiredSize.Height)) / row), Least, Places);
+            held.MaxHeight = fits < Places ? fits * row : double.PositiveInfinity;
+        }
+        else
+        {
+            held.MaxHeight = double.PositiveInfinity;
+        }
+        if (fits == Places)
+        {
+            stood = top;
+        }
+        if (fits == shown)
+        {
+            return;
+        }
+        shown = fits;
+        // Held again as it stood, unless the row chosen is no longer among the rows there.
+        if (fits < Places && chosen >= stood && chosen < stood + fits)
+        {
+            top = stood;
+        }
+        Place();
+    }
+
     /// <summary>The selection moved to another item (<see cref="Lsp.CompletionItem.Same"/>): another row chosen, or the row
     /// chosen showing another item; never the same item a list answered again lists anew.</summary>
     public event EventHandler? SelectedChanged;
@@ -592,7 +671,7 @@ internal sealed class CompletionPopup : Border, IHeardPopup
     public void Show(IReadOnlyList<CompletionRow> rows, bool sameName = false)
     {
         Lsp.CompletionItem? stays = sameName ? Selected?.Item : null;
-        Lsp.CompletionItem? first = sameName && chosen >= 0 && (chosen < top || chosen >= top + Shown) && top < this.rows.Count ? this.rows[top].Item : null;
+        Lsp.CompletionItem? first = sameName && chosen >= 0 && (chosen < top || chosen >= top + shown) && top < this.rows.Count ? this.rows[top].Item : null;
         this.rows = rows;
         chosen = rows.Count > 0 ? 0 : -1;
         if (stays is not null && IndexOf(stays) is >= 0 and int kept)
@@ -664,9 +743,9 @@ internal sealed class CompletionPopup : Border, IHeardPopup
         {
             top = chosen;
         }
-        else if (chosen >= top + Shown)
+        else if (chosen >= top + shown)
         {
-            top = chosen - Shown + 1;
+            top = chosen - shown + 1;
         }
         ScrollTo(top, fromBar: false);
     }
@@ -676,23 +755,25 @@ internal sealed class CompletionPopup : Border, IHeardPopup
     /// its thumb then where the pointer holds it.</summary>
     private void ScrollTo(int first, bool fromBar)
     {
-        top = Math.Clamp(first, 0, Math.Max(0, rows.Count - Shown));
+        top = Math.Clamp(first, 0, Math.Max(0, rows.Count - shown));
         placing = true;
         try
         {
-            for (int i = 0; i < Shown; i++)
+            for (int i = 0; i < Places; i++)
             {
                 CompletionRow? row = top + i < rows.Count ? rows[top + i] : null;
                 slots[i].Row = row;
                 List.ContainerFromIndex(i)?.IsVisible = row is not null;
             }
-            int selected = chosen >= top && chosen < top + Shown ? chosen - top : -1;
+            int selected = chosen >= top && chosen < top + shown ? chosen - top : -1;
             if (List.SelectedIndex != selected)
             {
                 List.SelectedIndex = selected;
             }
-            bar.IsVisible = rows.Count > Shown;
-            bar.Maximum = Math.Max(0, rows.Count - Shown);
+            bar.IsVisible = rows.Count > shown;
+            bar.Maximum = Math.Max(0, rows.Count - shown);
+            bar.LargeChange = shown;
+            bar.ViewportSize = shown;
             if (!fromBar)
             {
                 bar.Value = top;
@@ -710,7 +791,7 @@ internal sealed class CompletionPopup : Border, IHeardPopup
     private void OnWheel(object? sender, PointerWheelEventArgs e)
     {
         e.Handled = true;
-        if (rows.Count <= Shown)
+        if (rows.Count <= shown)
         {
             return;
         }

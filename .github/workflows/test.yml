@@ -102,11 +102,37 @@ jobs:
         with:
           fetch-depth: 0
 
+      # A 32-bit .NET of global.json's SDK, whose Desktop Runtime the designer of a form built for x86 runs on
+      # (WinFormsDesignerTests): beside the runner's own, before it is set up, so the runner's stays the one on the PATH.
+      # A failure here only has that step skip, saying why.
+      - name: A 32-bit .NET for the x86 designer
+        if: runner.os == 'Windows' && runner.arch == 'X64'
+        continue-on-error: true
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet-x86
+        with:
+          global-json-file: global.json
+          architecture: x86
+          skip-lts-prepass: true
+
       # The SDK global.json names exactly, and .NET 10 for the debuggees and the tests' projects.
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
           dotnet-version: 10.0.x
+
+      # setup-dotnet puts another processor's .NET in a folder beneath the one given; an x86 apphost and the IDE read
+      # DOTNET_ROOT_X86 first. Its runtimes are listed, for a step that still skips.
+      - name: Name the 32-bit .NET
+        if: runner.os == 'Windows' && runner.arch == 'X64'
+        continue-on-error: true
+        run: |
+          for root in "$RUNNER_TEMP/dotnet-x86/x86" "$RUNNER_TEMP/dotnet-x86"; do
+            [ ! -f "$root/dotnet.exe" ] || break
+          done
+          "$root/dotnet.exe" --list-runtimes
+          echo "DOTNET_ROOT_X86=$(cygpath -w "$root")" >> "$GITHUB_ENV"
 
       # macOS's runners of one label come as more than one machine (7 GB and 14 GB of memory, a job's tests taking a third
       # longer on the smaller), which the log names, so a job's time is read against the machine it had.
@@ -484,14 +510,11 @@ jobs:
         if: matrix.lane == 'gate' && steps.report-deal.outcome == 'success'
         run: echo "TESTS_BEGAN=$(date +%s)" >> "$GITHUB_ENV"
 
-      # The hand's runs of dotnet test as the deal wrote them (with several processes, the window and Beside classes in
-      # them at once, then the Alone classes in one), what each prints kept beside the results as it comes, so a shard stopped
-      # partway leaves what it ran. A test hung for 10 minutes is stopped and named, rather than holding the job to its
-      # timeout, and what it left is kept in the results' hangs/: the report the test host writes a minute before (the
-      # tests running, what the IDE stood on, its log's end, the threads of each .NET program under it), and blame's mini
-      # dumps of the test host and the programs under it, but on macOS, where blame dumps each whole (about 7 GB) and the
-      # host ends itself once its report is written. Each class's time and how low the free memory fell go in the job's
-      # summary; the failed tests are listed last, as annotations (warnings in the report lane) and in the job's summary.
+      # The hand's runs of dotnet test as the deal wrote them (the window and Beside classes of several processes at once,
+      # then the Alone classes in one), what each prints kept beside the results as it comes, so a shard stopped partway
+      # leaves what it ran. A test hung for 10 minutes is stopped and named, what it left kept in the results' hangs/: the
+      # test host's report of a minute before and blame's mini dumps, none on macOS, where blame dumps each program whole.
+      # Each class's time, how low the free memory fell and the failed tests, as annotations too, go in the job's summary.
       - name: Test
         shell: pwsh
         timeout-minutes: ${{ fromJSON(env.TEST_MINUTES) }}

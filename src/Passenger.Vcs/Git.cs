@@ -1665,45 +1665,60 @@ public sealed partial class Git
         {
             return null;
         }
-        Dictionary<string, (string Author, DateTimeOffset Time, string Summary)> commits = [];
-        List<BlameLine> lines = [];
-        string? hash = null;
+        return await BackgroundWork.Run(() => BlameLines(output));
+    }
+
+    /// <summary>The lines <c>git blame --porcelain</c> tells of, one for each line of the file: read from its bytes as they
+    /// come, a commit's fields made strings the first time it is named and one <see cref="BlameLine"/> shared by every line
+    /// it wrote, so a long file costs a reference a line. A line's own text (after its tab) is in the file's encoding, and
+    /// passed over; git's own fields are UTF-8.</summary>
+    internal static IReadOnlyList<BlameLine> BlameLines(ReadOnlySpan<byte> porcelain)
+    {
+        Dictionary<string, BlameLine> commits = new(StringComparer.Ordinal);
+        Dictionary<string, BlameLine>.AlternateLookup<ReadOnlySpan<char>> named = commits.GetAlternateLookup<ReadOnlySpan<char>>();
+        List<BlameLine> lines = new(porcelain.Count((byte)'\n') / 2);
+        Span<char> hash = stackalloc char[64];
+        int hashLength = 0;
         (string Author, long Time, string Summary) reading = (string.Empty, 0, string.Empty);
-        // A line's own text (after its tab) is in the file's encoding, and passed over; git's own fields are UTF-8.
-        foreach (string line in Encoding.UTF8.GetString(output).Split('\n'))
+        while (!porcelain.IsEmpty)
         {
-            if (line.StartsWith('\t'))
+            int end = porcelain.IndexOf((byte)'\n');
+            ReadOnlySpan<byte> line = end < 0 ? porcelain : porcelain[..end];
+            porcelain = end < 0 ? default : porcelain[(end + 1)..];
+            if (line.StartsWith((byte)'\t'))
             {
                 // The line itself: the commit's fields are all read by now.
-                if (hash is not null)
+                if (hashLength > 0)
                 {
-                    if (!commits.TryGetValue(hash, out (string Author, DateTimeOffset Time, string Summary) commit))
+                    ReadOnlySpan<char> commit = hash[..hashLength];
+                    if (!named.TryGetValue(commit, out BlameLine? blamed))
                     {
-                        commits[hash] = commit = (reading.Author, DateTimeOffset.FromUnixTimeSeconds(reading.Time), reading.Summary);
+                        string whole = commit.ToString();
+                        commits[whole] = blamed = new BlameLine(whole, reading.Author, DateTimeOffset.FromUnixTimeSeconds(reading.Time), reading.Summary);
                     }
-                    lines.Add(new BlameLine(hash, commit.Author, commit.Time, commit.Summary));
+                    lines.Add(blamed);
                 }
                 continue;
             }
-            string[] words = line.Split(' ', 2);
-            if (GitHashes.IsWhole(words[0]))
+            int space = line.IndexOf((byte)' ');
+            ReadOnlySpan<byte> word = space < 0 ? line : line[..space];
+            ReadOnlySpan<byte> value = space < 0 ? default : line[(space + 1)..];
+            if (GitHashes.IsWhole(word))
             {
-                hash = words[0];
+                hashLength = Encoding.ASCII.GetChars(word, hash);
                 reading = (string.Empty, 0, string.Empty);
-                continue;
             }
-            string value = words.Length > 1 ? words[1] : string.Empty;
-            switch (words[0])
+            else if (word.SequenceEqual("author"u8))
             {
-                case "author":
-                    reading.Author = value;
-                    break;
-                case "author-time" when long.TryParse(value, System.Globalization.CultureInfo.InvariantCulture, out long seconds):
-                    reading.Time = seconds;
-                    break;
-                case "summary":
-                    reading.Summary = value;
-                    break;
+                reading.Author = Encoding.UTF8.GetString(value);
+            }
+            else if (word.SequenceEqual("author-time"u8) && System.Buffers.Text.Utf8Parser.TryParse(value, out long seconds, out int read) && read == value.Length)
+            {
+                reading.Time = seconds;
+            }
+            else if (word.SequenceEqual("summary"u8))
+            {
+                reading.Summary = Encoding.UTF8.GetString(value);
             }
         }
         return lines;
@@ -3262,7 +3277,7 @@ public sealed partial class Git
     private static async Task<byte[]> WholeAsync(Stream output)
     {
         using PooledBytes bytes = new();
-        await bytes.ReadToEndAsync(output);
+        await bytes.ReadToEndAsync(output).ConfigureAwait(false);
         return bytes.Written.ToArray();
     }
 

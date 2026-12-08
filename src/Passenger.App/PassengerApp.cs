@@ -77,6 +77,15 @@ public static class PassengerApp
     /// <summary>The process serves an agent alone (<c>--mcp</c>), as it starts.</summary>
     internal static void RunsForAgent() => ForAgent = true;
 
+    /// <summary>Whether this Passenger's windows run on their own with nobody to see them, seen only in the pictures asked of
+    /// them: an agent's own (<c>--mcp</c>) and a headless window (<c>--headless</c>). Nothing in them moves by itself
+    /// (<see cref="SystemMotion"/>), as every frame of a ring's turn or a caret's blink would be drawn for nobody. A
+    /// screenshot's window, which time passes over only as its steps ask, draws as the system's motion has it.</summary>
+    public static bool StandsStill { get; private set; }
+
+    /// <summary>The process's windows run on their own with nobody to see them (<see cref="StandsStill"/>), as it starts.</summary>
+    internal static void RunsUnwatched() => StandsStill = true;
+
     /// <summary>The process runs on the headless platform, as <c>--mcp</c>, <c>--headless</c> and a screenshot choose it
     /// before their window is made, and nothing it starts has a display to reach (<see cref="NoDisplay"/>). Nobody is here
     /// to ask whether a folder is trusted: whoever started it chose the folder, so every one is (<see cref="WorkspaceTrust"/>).</summary>

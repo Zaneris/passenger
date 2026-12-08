@@ -620,22 +620,6 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
     <value>{project}'s secrets.json is open, kept out of its files</value>
     <comment>What Manage User Secrets came to.</comment>
   </data>
-  <data name="SvgOnly" xml:space="preserve">
-    <value>The picture is for SVG files</value>
-    <comment>Why SVG Preview is greyed: the file shown is no SVG file.</comment>
-  </data>
-  <data name="HtmlOnly" xml:space="preserve">
-    <value>The preview is for HTML files</value>
-    <comment>Why HTML Preview is greyed: the file shown is no HTML file.</comment>
-  </data>
-  <data name="MarkdownOnly" xml:space="preserve">
-    <value>The preview is for Markdown files</value>
-    <comment>Why the Markdown preview's actions are greyed: the file shown is no Markdown file.</comment>
-  </data>
-  <data name="XamlPreviewOnly" xml:space="preserve">
-    <value>The previewer is for the XAML of an Avalonia, WPF or .NET MAUI project</value>
-    <comment>Why XAML Preview and Build for Preview are greyed: the file shown is no XAML of a project Passenger previews.</comment>
-  </data>
   <data name="BuildingForNoPlatform" xml:space="preserve">
     <value>Building {project} for no platform, which its preview draws…</value>
     <comment>Build for Preview's work on a .NET MAUI project of platforms alone, built for none, as its preview draws it.</comment>

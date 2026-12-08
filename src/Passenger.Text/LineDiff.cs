@@ -54,7 +54,7 @@ public static class LineDiff
         {
             return [new DiffHunk(prefix, n, prefix, m)];
         }
-        return new Comparison(before, after, mostEdits).Run(prefix, prefix + n, prefix, prefix + m);
+        return new Comparison(before, after, n, m, mostEdits).Run(prefix, prefix + n, prefix, prefix + m);
     }
 
     /// <summary>The lines a comparison sees, without their breaks ("\r\n" or "\n"). A break at the very end ends the last
@@ -334,13 +334,16 @@ public static class LineDiff
         private readonly int[] up;
         private readonly int offset;
 
-        public Comparison(string[] a, string[] b, int mostEdits)
+        /// <summary>A comparison of a stretch of <paramref name="lines"/> of <paramref name="a"/> with one of
+        /// <paramref name="otherLines"/> of <paramref name="b"/>, starting as far into each: its diagonals alone are held, so
+        /// a line changed in a long file costs its own comparing.</summary>
+        public Comparison(string[] a, string[] b, int lines, int otherLines, int mostEdits)
         {
             this.a = a;
             this.b = b;
-            down = new int[a.Length + b.Length + 3];
-            up = new int[a.Length + b.Length + 3];
-            offset = b.Length + 1;
+            down = new int[lines + otherLines + 3];
+            up = new int[lines + otherLines + 3];
+            offset = otherLines + 1;
             steps = (mostEdits + 1) / 2;
             limit = steps;
             mostWork = 8L * steps * steps;

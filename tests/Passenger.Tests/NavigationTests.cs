@@ -127,6 +127,18 @@ public sealed class NavigationTests : IDisposable
             $"A key in Go to File over 20,000 files allocated {many / 1024} KB on the UI thread, against {few / 1024} KB over 2,000: 8 bytes or more for each file more");
         Assert.True(manyFirst - fewFirst < 8 * 18_000,
             $"The first letter in Go to File over 20,000 files allocated {manyFirst / 1024} KB on the UI thread, against {fewFirst / 1024} KB over 2,000: every match was sorted");
+        // The rows standing show the next key's files: a list given new items takes each row out of the window and puts it back, styled anew.
+        ListBox listed = window.Popup!.GetVisualDescendants().OfType<ListBox>().Single();
+        Control[] rows = [.. listed.GetRealizedContainers()];
+        int putBack = 0;
+        foreach (Control row in rows)
+        {
+            row.AttachedToVisualTree += (_, _) => putBack++;
+        }
+        window.KeyTextInput("x");
+        Ui.Settle();
+        Assert.True(rows.Length > 1 && listed.ItemCount >= rows.Length && putBack == 0,
+            $"A key in Go to File put {putBack} of its {rows.Length} rows into the window again to show {listed.ItemCount} files: each key styles every row anew");
         Ui.Press(window, "ENTER");
         Assert.Matches(@"^Validator7x\d+\.cs$", window.EditorArea.Active?.Name ?? string.Empty);
         window.Close();

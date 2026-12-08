@@ -617,3 +617,4 @@ culture's own (the `{n, number}` arguments write it); never type a number's sepa
 | past stop | vergangener Halt |  | DebuggingWords, GoingOnFromLiveStop |
 | plot (a column across calls) | als Diagramm darstellen; im Diagramm |  | ToolWindowWords, PlotColumn |
 | while {stage} (a memory snapshot's stage) | the stage carries its own preposition (beim Lesen des Heap-Dumps …), the sentence none |  | ProfilerWords, TimedOutWhile |
+| display (X's, which a window opens on); desktop session; X forwarding | Display; Desktop-Sitzung; X-Weiterleitung |  | CommandLineWords, NoDisplaySet |

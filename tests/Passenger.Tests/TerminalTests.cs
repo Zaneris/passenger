@@ -32,10 +32,10 @@ namespace Passenger.Tests;
 public sealed class TerminalTests
 {
     /// <summary>A shell in the Terminal starts in the window's folder, takes commands and hides as it exits; a full-screen
-    /// program's screen gives the shell's back, a program's questions are answered, an emoji takes two columns, a Hindi or
-    /// Punjabi word its own, drawn joined, and an input method's text goes in as committed; the scrollback holds output,
-    /// which the Terminal's own Find searches, its place, a selection and a long line through a resize, a long log costing
-    /// per line and frame what a short one does, Clear Buffer leaves the prompt, and the cursor takes the shape set.</summary>
+    /// program's screen gives the shell's back, its questions are answered, an emoji takes two columns, a Hindi or Punjabi
+    /// word its own, drawn joined, Arabic and Hebrew in the order read, and an input method's text goes in as committed; the
+    /// scrollback holds output, which the Terminal's own Find searches, its place, a selection and a long line through a
+    /// resize, a long log costing a line and frame what a short one does, Clear Buffer leaves the prompt, the cursor its shape.</summary>
     [AvaloniaFact]
     public void A_shell_in_the_terminal_takes_commands_draws_what_programs_write_and_keeps_its_scrollback()
     {
@@ -54,6 +54,7 @@ public sealed class TerminalTests
         Flow.StepApart<TerminalTests>("copy on selection copies a finished drag only when enabled", t => t.Copy_on_selection_copies_a_finished_drag_only_when_enabled());
         Flow.StepApart<TerminalTests>("the terminal draws the configured cursor shape", t => t.The_terminal_draws_the_configured_cursor_shape(CursorShape.Bar, false, true, false));
         Flow.StepApart<TerminalTests>("a Hindi or Punjabi word is drawn with its letters joined on the columns the program counts", t => t.A_Hindi_or_Punjabi_word_is_drawn_with_its_letters_joined_on_the_columns_the_program_counts());
+        Flow.StepApart<TerminalTests>("Arabic and Hebrew among English are drawn in the order read with Arabic joined and pointed at where they are seen", t => t.Arabic_and_Hebrew_among_English_are_drawn_in_the_order_read_with_Arabic_joined_and_pointed_at_where_they_are_seen());
     }
 
     /// <summary>Keys reach a program in the terminal as xterm sends them in either cursor mode, Enter with each
@@ -103,37 +104,38 @@ public sealed class TerminalTests
     private void A_dotnet_program_a_command_in_the_terminal_starts_apart_leaves_no_socket_or_pipe_once_another_kills_it()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows' runtime pipes go with their process");
-        string folder = TestFolders.Create("terminal-apart-");
-        string own = Directory.CreateDirectory(Path.Combine(TestRun.Temporary, "own")).FullName;
-        try
+        InFolder("terminal-apart-", folder =>
         {
-            // Its parent ends at once; its child, in a session of its own holding none of its pipes, writes its id, waits, then execs the program with a TMPDIR not its own.
-            string apart = TestFolders.Write(folder, "apart.pl", "use POSIX;\nexit if fork;\nPOSIX::setsid();\n"
-                + "open(STDIN, '<', '/dev/null'); open(STDOUT, '>', '/dev/null'); open(STDERR, '>', '/dev/null');\n"
-                + "my ($to, $own) = (shift, shift);\nopen(my $f, '>', \"$to.new\") or die;\nprint $f $$;\nclose $f;\nrename(\"$to.new\", $to) or die;\n"
-                + "sleep 3;\n$ENV{TMPDIR} = $own;\nexec @ARGV or die;\n");
-            string written = Path.Combine(folder, "id");
-            (MainWindow window, TerminalSession shell) = Open(folder);
-            Run(window, $"perl '{apart}' '{written}' '{own}' '{Debugging.Helpers.Debuggees.Apphost("LoopingConsoleApp")}' asleep");
-            Ui.WaitFor(() => File.Exists(written), "the program the command started apart to write its id");
-            OwnProcess program = OwnProcess.Of(int.Parse(File.ReadAllText(written), CultureInfo.InvariantCulture));
-            // Read first as the wrapper, whose environment names another folder or none, then as the program it execs.
-            RuntimeFiles? read = null;
-            Ui.WaitFor(() => (read = RuntimeFiles.Of(program.Id)) is { } now && File.Exists(now.Socket),
-                () => $"the program's runtime to make its socket where its environment names it, not {read?.Socket ?? "nowhere"}");
-            RuntimeFiles files = read!;
-            Assert.True(Path.GetDirectoryName(files.Socket) == own, $"The program's runtime keeps its files in {Path.GetDirectoryName(files.Socket)}, not the temporary folder of its own {own}");
-            Ui.Hold(TimeSpan.FromSeconds(3), "the program running apart a while, as a dashboard runs while its AppHost does");
+            string own = Directory.CreateDirectory(Path.Combine(TestRun.Temporary, "own")).FullName;
+            try
+            {
+                // Its parent ends at once; its child, in a session of its own holding none of its pipes, writes its id, waits, then execs the program with a TMPDIR not its own.
+                string apart = TestFolders.Write(folder, "apart.pl", "use POSIX;\nexit if fork;\nPOSIX::setsid();\n"
+                    + "open(STDIN, '<', '/dev/null'); open(STDOUT, '>', '/dev/null'); open(STDERR, '>', '/dev/null');\n"
+                    + "my ($to, $own) = (shift, shift);\nopen(my $f, '>', \"$to.new\") or die;\nprint $f $$;\nclose $f;\nrename(\"$to.new\", $to) or die;\n"
+                    + "sleep 3;\n$ENV{TMPDIR} = $own;\nexec @ARGV or die;\n");
+                string written = Path.Combine(folder, "id");
+                (MainWindow window, TerminalSession shell) = Open(folder);
+                Run(window, $"perl '{apart}' '{written}' '{own}' '{Debugging.Helpers.Debuggees.Apphost("LoopingConsoleApp")}' asleep");
+                Ui.WaitFor(() => File.Exists(written), "the program the command started apart to write its id");
+                OwnProcess program = OwnProcess.Of(int.Parse(File.ReadAllText(written), CultureInfo.InvariantCulture));
+                // Read first as the wrapper, whose environment names another folder or none, then as the program it execs.
+                RuntimeFiles? read = null;
+                Ui.WaitFor(() => (read = RuntimeFiles.Of(program.Id)) is { } now && File.Exists(now.Socket),
+                    () => $"the program's runtime to make its socket where its environment names it, not {read?.Socket ?? "nowhere"}");
+                RuntimeFiles files = read!;
+                Assert.True(Path.GetDirectoryName(files.Socket) == own, $"The program's runtime keeps its files in {Path.GetDirectoryName(files.Socket)}, not the temporary folder of its own {own}");
+                Ui.Hold(TimeSpan.FromSeconds(3), "the program running apart a while, as a dashboard runs while its AppHost does");
 
-            program.Kill(alone: true, waited: true);
-            Ui.WaitFor(() => !files.Paths.Any(File.Exists), () => $"the files of the program started apart and killed by another to go; [{string.Join(", ", files.Paths.Where(File.Exists))}] are left");
-            window.Close();
-        }
-        finally
-        {
-            TestFolders.Delete(folder);
-            Directory.Delete(own, recursive: true);
-        }
+                program.Kill(alone: true, waited: true);
+                Ui.WaitFor(() => !files.Paths.Any(File.Exists), () => $"the files of the program started apart and killed by another to go; [{string.Join(", ", files.Paths.Where(File.Exists))}] are left");
+                window.Close();
+            }
+            finally
+            {
+                Directory.Delete(own, recursive: true);
+            }
+        });
     }
 
     /// <summary>On a Unix pseudo-terminal a program's reset gives the cursor back the shape the person set, and nothing
@@ -162,8 +164,7 @@ public sealed class TerminalTests
 
     private void The_terminal_draws_the_configured_cursor_shape(CursorShape style, bool centre, bool left, bool bottom)
     {
-        string folder = TestFolders.Create("terminal-");
-        try
+        InFolder(folder =>
         {
             (MainWindow window, TerminalSession shell) = Open(folder, OperatingSystem.IsWindows() ? "cmd.exe" : "/bin/sh");
             window.ApplySettings(window.Settings with { TerminalCursorStyle = style });
@@ -180,17 +181,12 @@ public sealed class TerminalTests
             Assert.Equal(left, Drawn(cell + new Point(1 - width / 2, 0)));
             Assert.Equal(bottom, Drawn(cell + new Point(0, height / 2 - 1)));
             window.Close();
-        }
-        finally
-        {
-            TestFolders.Delete(folder);
-        }
+        });
     }
 
     private void Copy_on_selection_copies_a_finished_drag_only_when_enabled()
     {
-        string folder = TestFolders.Create("terminal-");
-        try
+        InFolder(folder =>
         {
             (MainWindow window, TerminalSession shell) = Open(folder, OperatingSystem.IsWindows() ? "cmd.exe" : "/bin/sh");
             Run(window, "echo selection-marker");
@@ -239,18 +235,13 @@ public sealed class TerminalTests
                 WaitForScreen(window, shell, s => s.MouseTracking == MouseTracking.None, "the program to release the mouse");
             }
             window.Close();
-        }
-        finally
-        {
-            TestFolders.Delete(folder);
-        }
+        });
     }
 
     private void Programs_override_the_configured_cursor_and_reset_restores_it(string reset)
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "The program's cursor requests are written by sh's printf, which cmd.exe has none of");
-        string folder = TestFolders.Create("terminal-");
-        try
+        InFolder(folder =>
         {
             (MainWindow window, TerminalSession shell) = Open(folder, "/bin/sh");
             SettingsDialog dialog = SettingsTests.TerminalDialog(window);
@@ -271,78 +262,83 @@ public sealed class TerminalTests
             WaitForScreen(window, shell, s => s.CursorColumn > 0, "the prompt after the program resets the terminal");
             Assert.Equal(background, Ui.Pixel(window, CursorCentre(window)));
             window.Close();
-        }
-        finally
-        {
-            TestFolders.Delete(folder);
-        }
+        });
     }
 
     private void What_a_full_screen_program_draws_lands_where_it_puts_it_and_the_shells_screen_comes_back_after()
     {
-        (MainWindow window, TerminalSession shell) = Open(TestFolders.Create("terminal-"));
-        TerminalScreen screen = shell.Screen;
-        // Room for the program's twelve rows and the line it leaves the cursor on: the terminal given the frame.
-        window.Perform(AppActions.MaximizeToolWindow);
-        WaitForScreen(window, shell, s => s.Rows >= 13, "the terminal to take the frame");
-        Run(window, "echo before");
-        WaitForLine(shell, "before", "the line before the program");
+        InFolder(folder =>
+        {
+            (MainWindow window, TerminalSession shell) = Open(folder);
+            TerminalScreen screen = shell.Screen;
+            // Room for the program's twelve rows and the line it leaves the cursor on: the terminal given the frame.
+            window.Perform(AppActions.MaximizeToolWindow);
+            WaitForScreen(window, shell, s => s.Rows >= 13, "the terminal to take the frame");
+            Run(window, "echo before");
+            WaitForLine(shell, "before", "the line before the program");
 
-        string columns = screen.Columns.ToString(CultureInfo.InvariantCulture);
-        RunCase(window, "draw", columns);
-        WaitForScreen(window, shell, s => s.IsAlternate && s.Lines[11].Cells[0].Rune == '漢', "the program to draw its screen");
-        Assert.Equal(["1111111111", "22", "     33333", "!"], screen.Lines[..4].Select(l => l.Text()));
-        Assert.True(screen.Lines[4..9].Select(l => l.Text()).SequenceEqual(["top", "b", "c", "d", "bottom"]),
-            $"a line fed at the foot of a scroll region over rows 6 to 8 moved rows outside it:\n{Screen(shell)}");
-        Cell[] colours = screen.Lines[9].Cells;
-        Assert.Equal((1, CellFlags.Bold), (colours[0].Style.Fore, colours[0].Style.Flags));
-        Assert.Equal(208, colours[1].Style.Fore);
-        Assert.Equal(CellStyle.FromRgb(10, 20, 30), colours[2].Style.Fore);
-        Assert.Equal(CellStyle.FromRgb(40, 50, 60), colours[3].Style.Fore);
-        Assert.Equal((CellStyle.Default, 4), (colours[4].Style.Fore, colours[4].Style.Back));
-        Assert.Equal(CellStyle.Plain, colours[5].Style);
-        Assert.True(screen.Lines[10].Text().EndsWith("abcd", StringComparison.Ordinal) && screen.Lines[10].Wrapped,
-            $"abcd at the right edge reads \"{screen.Lines[10].Text()}\"");
-        Assert.True((screen.Lines[11].Cells[0].Width, screen.Lines[11].Cells[1].Width) == (2, 0),
-            "the wide character at the edge was split across the rows rather than taken whole to the next");
+            string columns = screen.Columns.ToString(CultureInfo.InvariantCulture);
+            RunCase(window, "draw", columns);
+            WaitForScreen(window, shell, s => s.IsAlternate && s.Lines[11].Cells[0].Rune == '漢', "the program to draw its screen");
+            Assert.Equal(["1111111111", "22", "     33333", "!"], screen.Lines[..4].Select(l => l.Text()));
+            Assert.True(screen.Lines[4..9].Select(l => l.Text()).SequenceEqual(["top", "b", "c", "d", "bottom"]),
+                $"a line fed at the foot of a scroll region over rows 6 to 8 moved rows outside it:\n{Screen(shell)}");
+            Cell[] colours = screen.Lines[9].Cells;
+            Assert.Equal((1, CellFlags.Bold), (colours[0].Style.Fore, colours[0].Style.Flags));
+            Assert.Equal(208, colours[1].Style.Fore);
+            Assert.Equal(CellStyle.FromRgb(10, 20, 30), colours[2].Style.Fore);
+            Assert.Equal(CellStyle.FromRgb(40, 50, 60), colours[3].Style.Fore);
+            Assert.Equal((CellStyle.Default, 4), (colours[4].Style.Fore, colours[4].Style.Back));
+            Assert.Equal(CellStyle.Plain, colours[5].Style);
+            Assert.True(screen.Lines[10].Text().EndsWith("abcd", StringComparison.Ordinal) && screen.Lines[10].Wrapped,
+                $"abcd at the right edge reads \"{screen.Lines[10].Text()}\"");
+            Assert.True((screen.Lines[11].Cells[0].Width, screen.Lines[11].Cells[1].Width) == (2, 0),
+                "the wide character at the edge was split across the rows rather than taken whole to the next");
 
-        Ui.Press(window, "ENTER");
-        WaitForScreen(window, shell, s => !s.IsAlternate && s.CursorColumn > 0 && s.Lines[s.CursorRow].Text().Trim().Length > 0, "the shell's screen back with its prompt");
-        Assert.Contains("before", Lines(screen));
-        Assert.Contains(Lines(screen), l => l.EndsWith($"draw {columns}", StringComparison.Ordinal));
-        Assert.DoesNotContain(Lines(screen), l => l is "1111111111" or "     33333" or "bottom");
-        window.Close();
+            Ui.Press(window, "ENTER");
+            WaitForScreen(window, shell, s => !s.IsAlternate && s.CursorColumn > 0 && s.Lines[s.CursorRow].Text().Trim().Length > 0, "the shell's screen back with its prompt");
+            Assert.Contains("before", Lines(screen));
+            Assert.Contains(Lines(screen), l => l.EndsWith($"draw {columns}", StringComparison.Ordinal));
+            Assert.DoesNotContain(Lines(screen), l => l is "1111111111" or "     33333" or "bottom");
+            window.Close();
+        });
     }
 
     private void A_programs_questions_about_the_terminal_are_answered()
     {
-        (MainWindow window, TerminalSession shell) = Open(TestFolders.Create("terminal-"));
-        // Where the cursor is, as a program asks before drawing, and what the terminal is, each answer read back.
-        RunCase(window, "ask");
-        WaitForLine(shell, "at 5;10 is ?62;22", "the program's answers");
-        window.Close();
+        InFolder(folder =>
+        {
+            (MainWindow window, TerminalSession shell) = Open(folder);
+            // Where the cursor is, as a program asks before drawing, and what the terminal is, each answer read back.
+            RunCase(window, "ask");
+            WaitForLine(shell, "at 5;10 is ?62;22", "the program's answers");
+            window.Close();
+        });
     }
 
     private void Keys_reach_a_program_as_xterm_sends_them_in_either_cursor_mode()
     {
-        (MainWindow window, TerminalSession shell) = Open(TestFolders.Create("terminal-"));
-        RunCase(window, "keys");
-        WaitForLine(shell, "keys?", "the program to wait for its keys");
-        foreach (string key in (string[])["UP", "control RIGHT", "DELETE", "shift TAB", "ENTER"])
+        InFolder(folder =>
         {
-            Ui.Press(window, key);
-        }
-        WaitForLine(shell, "^[[A^[[1;5C^[[3~^[[Z", "the keys as the program read them");
-        Ui.Press(window, "control C");
-        WaitForPromptBelow(window, shell, "^[[A^[[1;5C^[[3~^[[Z");
+            (MainWindow window, TerminalSession shell) = Open(folder);
+            RunCase(window, "keys");
+            WaitForLine(shell, "keys?", "the program to wait for its keys");
+            foreach (string key in (string[])["UP", "control RIGHT", "DELETE", "shift TAB", "ENTER"])
+            {
+                Ui.Press(window, key);
+            }
+            WaitForLine(shell, "^[[A^[[1;5C^[[3~^[[Z", "the keys as the program read them");
+            Ui.Press(window, "control C");
+            WaitForPromptBelow(window, shell, "^[[A^[[1;5C^[[3~^[[Z");
 
-        RunCase(window, "keys", "application");
-        WaitForScreen(window, shell, s => s.ApplicationCursorKeys && s.Lines.Count(l => l.Text() == "keys?") == 2, "the program to wait in the application cursor mode");
-        Ui.Press(window, "UP");
-        Ui.Press(window, "ENTER");
-        WaitForLine(shell, "^[OA", "Up as the program read it in the application cursor mode");
-        Ui.Press(window, "control C");
-        window.Close();
+            RunCase(window, "keys", "application");
+            WaitForScreen(window, shell, s => s.ApplicationCursorKeys && s.Lines.Count(l => l.Text() == "keys?") == 2, "the program to wait in the application cursor mode");
+            Ui.Press(window, "UP");
+            Ui.Press(window, "ENTER");
+            WaitForLine(shell, "^[OA", "Up as the program read it in the application cursor mode");
+            Ui.Press(window, "control C");
+            window.Close();
+        });
     }
 
     /// <summary>Enter held with each modifier, Enter alone and Ctrl+J reach a program in every keymap, no IDE shortcut taking
@@ -352,131 +348,136 @@ public sealed class TerminalTests
     /// does, and is told disambiguation alone is in force; its flags go when it pops them.</summary>
     private void Enter_with_each_modifier_and_Ctrl_J_reach_a_program_as_it_asked_for_them_in_every_keymap(KeymapPreset keymap)
     {
-        (MainWindow window, TerminalSession shell) = Open(TestFolders.Create("terminal-"));
-        try
+        InFolder(folder =>
         {
-            window.ApplySettings(window.Settings with { Keymap = keymap });
-            Ui.Settle();
-            Assert.True(window.TerminalPanel.View.IsFocused, $"Choosing the {keymap} keymap took the keys from the terminal");
-            string[] keys = ["shift ENTER", "control ENTER", "alt ENTER", "control shift ENTER", "alt shift ENTER", "control J", "ENTER"];
-            // Option on the Mac types rather than sends ESC, so xterm's Alt+Enter is Enter there.
-            string alt = OperatingSystem.IsMacOS() ? "" : "^[";
-
-            RunCase(window, "keyboard");
-            WaitForLine(shell, "keyboard?", "the program to wait for its keys");
-            Press(window, keys);
-            string legacy = $"^M^M{alt}^M^M{alt}^M^J^M";
-            WaitForScreen(window, shell, s => Lines(s).Contains(legacy), $"the keys as xterm sends them, {legacy}, read by a program that never asked for more");
-            WaitForPromptBelow(window, shell, legacy);
-
-            RunCase(window, "keyboard", "newline");
-            WaitForScreen(window, shell, s => Lines(s).Count(l => l == "keyboard?") == 2, "the program to wait for its keys in new line mode");
-            Press(window, keys);
-            string newLine = $"^M^J^M^J{alt}^M^J^M^J{alt}^M^J^J^M^J";
-            WaitForScreen(window, shell, s => Lines(s).Contains(newLine), $"the keys as xterm sends them in new line mode, each Return a carriage return and a line feed, {newLine}");
-            WaitForPromptBelow(window, shell, newLine);
-            int asked = 2;
-            if (OperatingSystem.IsWindows())
+            (MainWindow window, TerminalSession shell) = Open(folder);
+            try
             {
-                // ConPTY's host takes new line mode itself once the program sets DISABLE_NEWLINE_AUTO_RETURN, and adds a line feed of its own to a Return.
-                RunCase(window, "keyboard", "newline", "noautoreturn");
-                asked++;
-                WaitForScreen(window, shell, s => Lines(s).Count(l => l == "keyboard?") == asked, "the program to wait for its keys in new line mode, DISABLE_NEWLINE_AUTO_RETURN set");
+                window.ApplySettings(window.Settings with { Keymap = keymap });
+                Ui.Settle();
+                Assert.True(window.TerminalPanel.View.IsFocused, $"Choosing the {keymap} keymap took the keys from the terminal");
+                string[] keys = ["shift ENTER", "control ENTER", "alt ENTER", "control shift ENTER", "alt shift ENTER", "control J", "ENTER"];
+                // Option on the Mac types rather than sends ESC, so xterm's Alt+Enter is Enter there.
+                string alt = OperatingSystem.IsMacOS() ? "" : "^[";
+
+                RunCase(window, "keyboard");
+                WaitForLine(shell, "keyboard?", "the program to wait for its keys");
                 Press(window, keys);
-                WaitForScreen(window, shell, s => Lines(s).Count(l => l == newLine) == 2,
-                    $"the keys in new line mode with DISABLE_NEWLINE_AUTO_RETURN set read as without it, each Return one carriage return and line feed, {newLine}");
+                string legacy = $"^M^M{alt}^M^M{alt}^M^J^M";
+                WaitForScreen(window, shell, s => Lines(s).Contains(legacy), $"the keys as xterm sends them, {legacy}, read by a program that never asked for more");
+                WaitForPromptBelow(window, shell, legacy);
+
+                RunCase(window, "keyboard", "newline");
+                WaitForScreen(window, shell, s => Lines(s).Count(l => l == "keyboard?") == 2, "the program to wait for its keys in new line mode");
+                Press(window, keys);
+                string newLine = $"^M^J^M^J{alt}^M^J^M^J{alt}^M^J^J^M^J";
+                WaitForScreen(window, shell, s => Lines(s).Contains(newLine), $"the keys as xterm sends them in new line mode, each Return a carriage return and a line feed, {newLine}");
                 WaitForPromptBelow(window, shell, newLine);
+                int asked = 2;
+                if (OperatingSystem.IsWindows())
+                {
+                    // ConPTY's host takes new line mode itself once the program sets DISABLE_NEWLINE_AUTO_RETURN, and adds a line feed of its own to a Return.
+                    RunCase(window, "keyboard", "newline", "noautoreturn");
+                    asked++;
+                    WaitForScreen(window, shell, s => Lines(s).Count(l => l == "keyboard?") == asked, "the program to wait for its keys in new line mode, DISABLE_NEWLINE_AUTO_RETURN set");
+                    Press(window, keys);
+                    WaitForScreen(window, shell, s => Lines(s).Count(l => l == newLine) == 2,
+                        $"the keys in new line mode with DISABLE_NEWLINE_AUTO_RETURN set read as without it, each Return one carriage return and line feed, {newLine}");
+                    WaitForPromptBelow(window, shell, newLine);
+                }
+
+                RunCase(window, "keyboard", "5");
+                WaitForLine(shell, "flags 1", "the program told disambiguation alone is in force");
+                WaitForScreen(window, shell, s => s.KeyboardFlags == TerminalKeys.Disambiguate && Lines(s).Count(l => l == "keyboard?") == asked + 1,
+                    "the program to wait for its keys under the kitty keyboard protocol");
+                Press(window, keys);
+                string kitty = "^[[13;2u^[[13;5u^[[13;3u^[[13;6u^[[13;4u^[[106;5u^M";
+                WaitForScreen(window, shell, s => Lines(s).Contains(kitty), $"the keys as the kitty keyboard protocol sends them, {kitty}");
+                WaitForScreen(window, shell, s => s.KeyboardFlags == 0, "the program's flags to go as it pops them");
+                WaitForPromptBelow(window, shell, kitty);
+                Run(window, "echo after");
+                WaitForLine(shell, "after", "a command Enter runs once the program has ended");
             }
-
-            RunCase(window, "keyboard", "5");
-            WaitForLine(shell, "flags 1", "the program told disambiguation alone is in force");
-            WaitForScreen(window, shell, s => s.KeyboardFlags == TerminalKeys.Disambiguate && Lines(s).Count(l => l == "keyboard?") == asked + 1,
-                "the program to wait for its keys under the kitty keyboard protocol");
-            Press(window, keys);
-            string kitty = "^[[13;2u^[[13;5u^[[13;3u^[[13;6u^[[13;4u^[[106;5u^M";
-            WaitForScreen(window, shell, s => Lines(s).Contains(kitty), $"the keys as the kitty keyboard protocol sends them, {kitty}");
-            WaitForScreen(window, shell, s => s.KeyboardFlags == 0, "the program's flags to go as it pops them");
-            WaitForPromptBelow(window, shell, kitty);
-            Run(window, "echo after");
-            WaitForLine(shell, "after", "a command Enter runs once the program has ended");
-        }
-        finally
-        {
-            // The keymap in force is the process's; the next test starts on the platform's own.
-            window.ApplySettings(window.Settings with { Keymap = KeymapPreset.VisualStudio });
-            window.Close();
-        }
-
-        static void Press(MainWindow window, string[] keys)
-        {
-            foreach (string key in keys)
+            finally
             {
-                Ui.Press(window, key);
+                // The keymap in force is the process's; the next test starts on the platform's own.
+                window.ApplySettings(window.Settings with { Keymap = KeymapPreset.VisualStudio });
+                window.Close();
             }
-            window.KeyTextInput("q");
-        }
+
+            static void Press(MainWindow window, string[] keys)
+            {
+                foreach (string key in keys)
+                {
+                    Ui.Press(window, key);
+                }
+                window.KeyTextInput("q");
+            }
+        });
     }
 
     private void Output_past_the_screen_goes_to_the_scrollback_which_find_searches_and_clear_buffer_leaves_only_the_prompt_at_the_top()
     {
-        (MainWindow window, TerminalSession shell) = Open(TestFolders.Create("terminal-"));
-        TerminalScreen screen = shell.Screen;
-        RunCase(window, "long", (screen.Columns + 4).ToString(CultureInfo.InvariantCulture));
-        WaitForLine(shell, "200", "the program's lines");
-        // Cleared before the shell's prompt came, the screen would be left empty, the prompt coming after it.
-        WaitForPromptBelow(window, shell, "200");
-        Assert.True(screen.Scrollback.Count > 0 && screen.LineAt(screen.FirstLine).Text() != "1",
-            $"the program's first lines left nothing in the scrollback: it holds {screen.Scrollback.Count}");
-        string wrapped = new string('0', screen.Columns + 4) + "7";
-        Assert.Contains(wrapped, Lines(screen));
-
-        // #2786: Find in the Terminal searches its scrollback, the editors' Find over the file shown staying shut.
-        string notes = Path.Combine(window.Folder!, "notes.txt");
-        File.WriteAllText(notes, wrapped + "\n");
-        window.OpenFile(notes);
-        Ui.Settle();
-        Ui.Click(window.TerminalPanel.View);
-        Ui.WaitFor(() => window.TerminalPanel.View.IsFocused, "the keys back in the Terminal clicked");
-        if (OperatingSystem.IsMacOS())
+        InFolder(folder =>
         {
-            Ui.Press(window, Ui.Shortcut(AppActions.Find));
-        }
-        else
-        {
-            // Ctrl+F is the shell's off the Mac: Find comes from the Edit menu there.
-            Assert.Null(window.Actions.Run(AppActions.Find)?.Shown);
-        }
-        Passenger.App.Editors.FindBar find = window.TerminalPanel.Find;
-        Ui.WaitFor(() => find.IsVisible && find.IsKeyboardFocusWithin, "the Terminal's Find to open with the keys");
-        window.KeyTextInput(wrapped);
-        Ui.Settle();
-        TerminalView view = window.TerminalPanel.View;
-        Assert.True(find.CountText == "1/1" && view.CurrentMatch == 0, $"the Terminal's Find counted \"{find.CountText}\" of the line wrapped in its scrollback");
-        TerminalRange match = view.Matches[0];
-        Assert.True(match.FromLine < screen.ScreenTop && match.ToLine == match.FromLine + 1 && match.ToColumn == 4,
-            $"the match was placed at {match}, not over the scrollback's two rows the line wraps across");
-        Assert.True(view.TopLine <= match.FromLine && match.ToLine < view.TopLine + screen.Rows, $"the Terminal shows lines from {view.TopLine}, not the match at {match.FromLine}");
-        Assert.False(window.EditorArea.FindBar.IsVisible, "the editors' Find opened over notes.txt from the Terminal");
-        Ui.Press(window, "ESCAPE");
-        Ui.WaitFor(() => !find.IsVisible && view.IsFocused && view.Matches.Count == 0, "the Terminal's Find to close, the keys back in the Terminal");
+            (MainWindow window, TerminalSession shell) = Open(folder);
+            TerminalScreen screen = shell.Screen;
+            RunCase(window, "long", (screen.Columns + 4).ToString(CultureInfo.InvariantCulture));
+            WaitForLine(shell, "200", "the program's lines");
+            // Cleared before the shell's prompt came, the screen would be left empty, the prompt coming after it.
+            WaitForPromptBelow(window, shell, "200");
+            Assert.True(screen.Scrollback.Count > 0 && screen.LineAt(screen.FirstLine).Text() != "1",
+                $"the program's first lines left nothing in the scrollback: it holds {screen.Scrollback.Count}");
+            string wrapped = new string('0', screen.Columns + 4) + "7";
+            Assert.Contains(wrapped, Lines(screen));
 
-        // #2806: Replace greys in the Terminal, whose text its programs write, opening nothing; off the Mac its Ctrl+H is the shell's.
-        Ui.AskRefused(window, AppActions.Replace, Refusals.OutputReadOnly, view, pressed: OperatingSystem.IsMacOS(), "Edit", "Find");
-        Assert.False(find.IsVisible || window.EditorArea.FindBar.IsVisible, "Replace asked in the Terminal opened a find bar");
+            // #2786: Find in the Terminal searches its scrollback, the editors' Find over the file shown staying shut.
+            string notes = Path.Combine(window.Folder!, "notes.txt");
+            File.WriteAllText(notes, wrapped + "\n");
+            window.OpenFile(notes);
+            Ui.Settle();
+            Ui.Click(window.TerminalPanel.View);
+            Ui.WaitFor(() => window.TerminalPanel.View.IsFocused, "the keys back in the Terminal clicked");
+            if (OperatingSystem.IsMacOS())
+            {
+                Ui.Press(window, Ui.Shortcut(AppActions.Find));
+            }
+            else
+            {
+                // Ctrl+F is the shell's off the Mac: Find comes from the Edit menu there.
+                Assert.Null(window.Actions.Run(AppActions.Find)?.Shown);
+            }
+            Passenger.App.Editors.FindBar find = window.TerminalPanel.Find;
+            Ui.WaitFor(() => find.IsVisible && find.IsKeyboardFocusWithin, "the Terminal's Find to open with the keys");
+            window.KeyTextInput(wrapped);
+            Ui.Settle();
+            TerminalView view = window.TerminalPanel.View;
+            Assert.True(find.CountText == "1/1" && view.CurrentMatch == 0, $"the Terminal's Find counted \"{find.CountText}\" of the line wrapped in its scrollback");
+            TerminalRange match = view.Matches[0];
+            Assert.True(match.FromLine < screen.ScreenTop && match.ToLine == match.FromLine + 1 && match.ToColumn == 4,
+                $"the match was placed at {match}, not over the scrollback's two rows the line wraps across");
+            Assert.True(view.TopLine <= match.FromLine && match.ToLine < view.TopLine + screen.Rows, $"the Terminal shows lines from {view.TopLine}, not the match at {match.FromLine}");
+            Assert.False(window.EditorArea.FindBar.IsVisible, "the editors' Find opened over notes.txt from the Terminal");
+            Ui.Press(window, "ESCAPE");
+            Ui.WaitFor(() => !find.IsVisible && view.IsFocused && view.Matches.Count == 0, "the Terminal's Find to close, the keys back in the Terminal");
 
-        Ui.ChooseFromMenu(window.TerminalPanel.View, "Clear Buffer");
-        Assert.Empty(screen.Scrollback);
-        Assert.True(screen.CursorRow == 0 && screen.Lines[0].Text().Length > 0 && screen.Lines.Skip(1).All(l => l.Text().Length == 0),
-            $"after Clear Buffer the screen is not the prompt alone at its top:\n{Screen(shell)}");
-        Run(window, "echo after");
-        WaitForLine(shell, "after", "a command run after the clear");
-        window.Close();
+            // #2806: Replace greys in the Terminal, whose text its programs write, opening nothing; off the Mac its Ctrl+H is the shell's.
+            Ui.AskRefused(window, AppActions.Replace, Refusals.OutputReadOnly, view, pressed: OperatingSystem.IsMacOS(), "Edit", "Find");
+            Assert.False(find.IsVisible || window.EditorArea.FindBar.IsVisible, "Replace asked in the Terminal opened a find bar");
+
+            Ui.ChooseFromMenu(window.TerminalPanel.View, "Clear Buffer");
+            Assert.Empty(screen.Scrollback);
+            Assert.True(screen.CursorRow == 0 && screen.Lines[0].Text().Length > 0 && screen.Lines.Skip(1).All(l => l.Text().Length == 0),
+                $"after Clear Buffer the screen is not the prompt alone at its top:\n{Screen(shell)}");
+            Run(window, "echo after");
+            WaitForLine(shell, "after", "a command run after the clear");
+            window.Close();
+        });
     }
 
     private void A_terminal_shown_as_the_window_is_made_starts_its_shell_in_the_folder_the_window_starts_on()
     {
-        string folder = TestFolders.Create("terminal-");
-        try
+        InFolder(folder =>
         {
             MainWindow window = new() { Width = 1200, Height = 800 };
             // Shown before any folder is open, as a theme's layout or the person's kept one shows it.
@@ -495,11 +496,7 @@ public sealed class TerminalTests
                 () => $"the shell shown as the window was made started outside the folder it opened on:\n{Screen(shell)}");
             Assert.True(window.TerminalPanel.Tabs.Count == 1, $"{window.TerminalPanel.Tabs.Count} shells were started for the one window shown");
             window.Close();
-        }
-        finally
-        {
-            TestFolders.Delete(folder);
-        }
+        });
     }
 
     /// <summary>The person's window on the layout they left with the Terminal open, starting as it shows on a folder and a
@@ -532,8 +529,7 @@ public sealed class TerminalTests
     /// shows, and finds the file's editor with the keys once the Terminal's shell has started, and typed text in the file.</summary>
     private static void OpensWithTheKeysInTheFile(MainWindow window, bool startsAsItShows)
     {
-        string folder = TestFolders.Create("terminal-keys-");
-        try
+        InFolder("terminal-keys-", folder =>
         {
             string notes = Path.Combine(folder, "notes.txt");
             File.WriteAllText(notes, "written\n");
@@ -562,19 +558,14 @@ public sealed class TerminalTests
                 && !Screen(window.TerminalPanel.Active!).Contains("typed-into-the-file", StringComparison.Ordinal),
                 $"What was typed in the window {how} went to the shell rather than the file:\n{Screen(window.TerminalPanel.Active!)}");
             window.Close();
-        }
-        finally
-        {
-            TestFolders.Delete(folder);
-        }
+        });
     }
 
     /// <summary>The Terminal shown by a click on its stripe's button takes the keys from the file, as its action gives them,
     /// so what is typed next goes to its shell.</summary>
     private void The_terminal_shown_by_its_stripe_button_takes_the_keys_from_the_file()
     {
-        string folder = TestFolders.Create("terminal-");
-        try
+        InFolder(folder =>
         {
             string notes = Path.Combine(folder, "notes.txt");
             File.WriteAllText(notes, "written\n");
@@ -588,17 +579,12 @@ public sealed class TerminalTests
             Ui.WaitFor(() => window.TerminalPanel.Active is { IsRunning: true } shell && shell.Screen.CursorColumn > 0, "the Terminal's shell to prompt");
             Ui.WaitFor(() => window.TerminalPanel.View.IsFocused, "the keys to go to the Terminal its stripe's button showed");
             window.Close();
-        }
-        finally
-        {
-            TestFolders.Delete(folder);
-        }
+        });
     }
 
     private void The_terminal_window_runs_a_shell_that_takes_typed_commands_and_hides_when_it_exits()
     {
-        string folder = TestFolders.Create("terminal-");
-        try
+        InFolder(folder =>
         {
             MainWindow window = Ui.OpenFolder(folder);
             window.TerminalPanel.Shell = OperatingSystem.IsWindows() ? ("cmd.exe", []) : ("/bin/sh", []);
@@ -625,17 +611,12 @@ public sealed class TerminalTests
             Ui.WaitFor(() => window.TerminalPanel.Tabs.Count == 0, "the tab to close");
             Assert.False(window.DockHost.IsShown(ToolWindowIds.Terminal));
             window.Close();
-        }
-        finally
-        {
-            TestFolders.Delete(folder);
-        }
+        });
     }
 
     private void Every_tool_windows_shortcut_opens_it_while_the_terminal_has_the_keys()
     {
-        string folder = TestFolders.Create("terminal-");
-        try
+        InFolder(folder =>
         {
             (MainWindow window, TerminalSession _) = Open(folder);
             // Run, Git and Bookmarks by their one-key shortcuts (Alt+4, Alt+9 and Ctrl+`; Cmd+4, Cmd+9 and Ctrl+` on macOS).
@@ -664,11 +645,7 @@ public sealed class TerminalTests
                     $"{keys.Display().Shown}, pressed in the terminal, left the shell of tab {from + 1} of 2 shown rather than stepping to the {(step > 0 ? "next" : "previous")} one");
             }
             window.Close();
-        }
-        finally
-        {
-            TestFolders.Delete(folder);
-        }
+        });
     }
 
     [AvaloniaFact]
@@ -676,8 +653,7 @@ public sealed class TerminalTests
     {
         // zsh's line editor brackets pastes (as the Mac's own shell, it is always there on a Mac).
         Assert.SkipUnless(File.Exists("/bin/zsh"), "zsh, whose line editor asks for bracketed pastes, is not installed here");
-        string folder = TestFolders.Create("terminal-");
-        try
+        InFolder(folder =>
         {
             (MainWindow window, TerminalSession shell) = Open(folder, "/bin/zsh", "-f");
             Ui.WaitFor(() => shell.Screen.BracketedPaste, "zsh to ask for bracketed pastes");
@@ -694,19 +670,14 @@ public sealed class TerminalTests
             Ui.WaitFor(() => shell.Screen.ScreenText().Contains("checked-42", StringComparison.Ordinal), $"zsh's answer:\n{shell.Screen.ScreenText()}");
             Assert.False(File.Exists(Path.Combine(folder, "hacked")), "the paste ended its own bracket and ran the line after it");
             window.Close();
-        }
-        finally
-        {
-            TestFolders.Delete(folder);
-        }
+        });
     }
 
     /// <summary>A file whose name holds a command, dropped on the terminal's own shell (PowerShell on Windows, sh elsewhere),
     /// is read by the shell as its name: its name is echoed as it is, and the command never runs.</summary>
     private void A_file_dropped_on_the_terminal_whose_name_holds_a_command_is_read_as_its_name_and_nothing_runs()
     {
-        string folder = TestFolders.Create("terminal-");
-        try
+        InFolder(folder =>
         {
             string name = OperatingSystem.IsWindows() ? "$(New-Item ran) it's.txt" : "$(touch ran) it's.txt";
             string dropped = Path.Combine(folder, name);
@@ -719,11 +690,7 @@ public sealed class TerminalTests
             WaitForLine(shell, name, "the dropped file's name, read by the shell from its path as it is");
             Assert.False(File.Exists(Path.Combine(folder, "ran")), $"The command in the dropped file's name ran in {Path.GetFileName(shellProgram)}");
             window.Close();
-        }
-        finally
-        {
-            TestFolders.Delete(folder);
-        }
+        });
     }
 
     /// <summary>What an agent's --mcp-attach and a relay's session hand a Passenger they start, which it takes out of its
@@ -731,42 +698,43 @@ public sealed class TerminalTests
     /// own environment, before the start's check takes them.</summary>
     private void What_Passenger_takes_out_of_its_environment_as_it_starts_reaches_no_shell_in_its_terminal()
     {
-        string folder = TestFolders.Create("terminal-");
-        string session = Path.Combine(folder, "relay-session.json");
-        string[] takenOut = [Passenger.App.Mcp.McpProxy.StartedForVariable, Passenger.App.Mcp.McpProxy.SessionVariable];
-        try
+        InFolder(folder =>
         {
-            File.WriteAllText(session, """{"tools":"","carried":[],"begun":""}""");
-            OwnEnvironment.Set(takenOut[0], "agent");
-            OwnEnvironment.Set(takenOut[1], session);
-            Passenger.App.Mcp.McpProxy.CheckVariable();
-            Assert.False(File.Exists(session), "The start's check did not take the relay's session, so the test checks nothing");
+            string session = Path.Combine(folder, "relay-session.json");
+            string[] takenOut = [Passenger.App.Mcp.McpProxy.StartedForVariable, Passenger.App.Mcp.McpProxy.SessionVariable];
+            try
+            {
+                File.WriteAllText(session, """{"tools":"","carried":[],"begun":""}""");
+                OwnEnvironment.Set(takenOut[0], "agent");
+                OwnEnvironment.Set(takenOut[1], session);
+                Passenger.App.Mcp.McpProxy.CheckVariable();
+                Assert.False(File.Exists(session), "The start's check did not take the relay's session, so the test checks nothing");
 
-            (MainWindow window, TerminalSession shell) = Open(folder);
-            // Only these variables listed, so nothing else of the machine's environment reaches the screen.
-            Run(window, OperatingSystem.IsWindows()
-                ? $"set {takenOut[0]}& set {takenOut[1]}& set TERM_PROGRAM& echo listed-929"
-                : $"env | grep -e '^{takenOut[0]}=' -e '^{takenOut[1]}=' -e '^TERM_PROGRAM='; echo listed-929");
-            WaitForLine(shell, "listed-929", "the shell's environment listed");
-            List<string> listed = Lines(shell.Screen);
-            Assert.True(listed.Contains("TERM_PROGRAM=Passenger"), $"The shell's environment was not listed:\n{Screen(shell)}");
-            foreach (string variable in takenOut)
-            {
-                Assert.False(listed.Any(line => line.StartsWith(variable + "=", StringComparison.Ordinal)),
-                    $"{variable}, taken out as Passenger started, reached the Terminal's shell and every program run there:\n{Screen(shell)}");
+                (MainWindow window, TerminalSession shell) = Open(folder);
+                // Only these variables listed, so nothing else of the machine's environment reaches the screen.
+                Run(window, OperatingSystem.IsWindows()
+                    ? $"set {takenOut[0]}& set {takenOut[1]}& set TERM_PROGRAM& echo listed-929"
+                    : $"env | grep -e '^{takenOut[0]}=' -e '^{takenOut[1]}=' -e '^TERM_PROGRAM='; echo listed-929");
+                WaitForLine(shell, "listed-929", "the shell's environment listed");
+                List<string> listed = Lines(shell.Screen);
+                Assert.True(listed.Contains("TERM_PROGRAM=Passenger"), $"The shell's environment was not listed:\n{Screen(shell)}");
+                foreach (string variable in takenOut)
+                {
+                    Assert.False(listed.Any(line => line.StartsWith(variable + "=", StringComparison.Ordinal)),
+                        $"{variable}, taken out as Passenger started, reached the Terminal's shell and every program run there:\n{Screen(shell)}");
+                }
+                window.Close();
             }
-            window.Close();
-        }
-        finally
-        {
-            foreach (string variable in takenOut)
+            finally
             {
-                OwnEnvironment.Set(variable, null);
+                foreach (string variable in takenOut)
+                {
+                    OwnEnvironment.Set(variable, null);
+                }
+                // Read again with neither given, so later tests in this process run as a start no agent made.
+                Passenger.App.Mcp.McpProxy.CheckVariable();
             }
-            // Read again with neither given, so later tests in this process run as a start no agent made.
-            Passenger.App.Mcp.McpProxy.CheckVariable();
-            TestFolders.Delete(folder);
-        }
+        });
     }
 
     /// <summary>The variables of a tmux pane or screen window Passenger was started in, held as a parent's are, in the
@@ -775,71 +743,72 @@ public sealed class TerminalTests
     /// reaches its program.</summary>
     private void A_tmux_or_screen_Passenger_was_started_in_reaches_no_shell_or_run_in_its_terminal()
     {
-        string folder = TestFolders.Create("terminal-outer-");
-        Dictionary<string, string> outer = new()
+        InFolder("terminal-outer-", folder =>
         {
-            ["TMUX"] = "/tmp/tmux-501/default,4242,0",
-            ["TMUX_PANE"] = "%3",
-            ["STY"] = "4242.ttys001.host",
-            ["WINDOW"] = "0",
-        };
-        MainWindow? window = null;
-        try
-        {
-            foreach ((string variable, string value) in outer)
+            Dictionary<string, string> outer = new()
             {
-                OwnEnvironment.Set(variable, value);
-            }
-            string project = TestFolders.Write(folder, "Listed/Listed.csproj", TestProjects.Console());
-            window = Ui.OpenFolder(folder, languageServer: false);
-            TerminalSession shell = OpenTerminal(window, OperatingSystem.IsWindows() ? "cmd.exe" : "/bin/sh", []);
-            // Only these variables listed, so nothing else of the machine's environment reaches the screen.
-            Run(window, OperatingSystem.IsWindows()
-                ? "set TMUX& set STY& set WINDOW& set TERM_PROGRAM& echo listed-933"
-                : "env | grep -e '^TMUX' -e '^STY=' -e '^WINDOW=' -e '^TERM_PROGRAM='; echo listed-933");
-            WaitForLine(shell, "listed-933", "the shell's environment listed");
-            List<string> listed = Lines(shell.Screen);
-            Assert.True(listed.Contains("TERM_PROGRAM=Passenger"), $"The shell's environment was not listed:\n{Screen(shell)}");
-            foreach (string variable in outer.Keys)
+                ["TMUX"] = "/tmp/tmux-501/default,4242,0",
+                ["TMUX_PANE"] = "%3",
+                ["STY"] = "4242.ttys001.host",
+                ["WINDOW"] = "0",
+            };
+            MainWindow? window = null;
+            try
             {
-                Assert.False(listed.Any(line => line.StartsWith(variable + "=", StringComparison.Ordinal)),
-                    $"{variable}, the outer tmux's or screen's, reached the Terminal's shell, which takes itself for its pane:\n{Screen(shell)}");
-            }
+                foreach ((string variable, string value) in outer)
+                {
+                    OwnEnvironment.Set(variable, value);
+                }
+                string project = TestFolders.Write(folder, "Listed/Listed.csproj", TestProjects.Console());
+                window = Ui.OpenFolder(folder, languageServer: false);
+                TerminalSession shell = OpenTerminal(window, OperatingSystem.IsWindows() ? "cmd.exe" : "/bin/sh", []);
+                // Only these variables listed, so nothing else of the machine's environment reaches the screen.
+                Run(window, OperatingSystem.IsWindows()
+                    ? "set TMUX& set STY& set WINDOW& set TERM_PROGRAM& echo listed-933"
+                    : "env | grep -e '^TMUX' -e '^STY=' -e '^WINDOW=' -e '^TERM_PROGRAM='; echo listed-933");
+                WaitForLine(shell, "listed-933", "the shell's environment listed");
+                List<string> listed = Lines(shell.Screen);
+                Assert.True(listed.Contains("TERM_PROGRAM=Passenger"), $"The shell's environment was not listed:\n{Screen(shell)}");
+                foreach (string variable in outer.Keys)
+                {
+                    Assert.False(listed.Any(line => line.StartsWith(variable + "=", StringComparison.Ordinal)),
+                        $"{variable}, the outer tmux's or screen's, reached the Terminal's shell, which takes itself for its pane:\n{Screen(shell)}");
+                }
 
-            window.SetConfigurations([new RunConfiguration
-            {
-                Name = "Outer",
-                Project = PathNames.Canonical(project),
-                Program = OperatingSystem.IsWindows() ? "cmd.exe" : "/bin/sh",
-                Arguments = OperatingSystem.IsWindows()
-                    ? "/c \"set TMUX& set STY& set WINDOW& echo run-933\""
-                    : "-c \"env | grep -e '^TMUX' -e '^STY=' -e '^WINDOW='; echo run-933\"",
-                WorkingDirectory = folder,
-                Environment = { ["WINDOW"] = "given" },
-                BuildBeforeLaunch = false,
-                Console = ConsoleKind.Terminal,
-            }], "Outer");
-            Ui.Launched(window, window.RunAsync(), "the run to start", TimeSpan.FromMinutes(1));
-            TerminalSession program = Assert.IsType<TerminalRun>(window.RunInTerminal).Session;
-            WaitForLine(program, "run-933", "the program's environment listed");
-            listed = Lines(program.Screen);
-            Assert.True(listed.Contains("WINDOW=given"), $"What the run configuration gives WINDOW did not reach its program:\n{Screen(program)}");
-            foreach (string variable in outer.Keys)
-            {
-                Assert.False(listed.Any(line => line.StartsWith(variable + "=", StringComparison.Ordinal) && line != "WINDOW=given"),
-                    $"{variable}, the outer tmux's or screen's, reached a program run in the Terminal:\n{Screen(program)}");
+                window.SetConfigurations([new RunConfiguration
+                {
+                    Name = "Outer",
+                    Project = PathNames.Canonical(project),
+                    Program = OperatingSystem.IsWindows() ? "cmd.exe" : "/bin/sh",
+                    Arguments = OperatingSystem.IsWindows()
+                        ? "/c \"set TMUX& set STY& set WINDOW& echo run-933\""
+                        : "-c \"env | grep -e '^TMUX' -e '^STY=' -e '^WINDOW='; echo run-933\"",
+                    WorkingDirectory = folder,
+                    Environment = { ["WINDOW"] = "given" },
+                    BuildBeforeLaunch = false,
+                    Console = ConsoleKind.Terminal,
+                }], "Outer");
+                Ui.Launched(window, window.RunAsync(), "the run to start", TimeSpan.FromMinutes(1));
+                TerminalSession program = Assert.IsType<TerminalRun>(window.RunInTerminal).Session;
+                WaitForLine(program, "run-933", "the program's environment listed");
+                listed = Lines(program.Screen);
+                Assert.True(listed.Contains("WINDOW=given"), $"What the run configuration gives WINDOW did not reach its program:\n{Screen(program)}");
+                foreach (string variable in outer.Keys)
+                {
+                    Assert.False(listed.Any(line => line.StartsWith(variable + "=", StringComparison.Ordinal) && line != "WINDOW=given"),
+                        $"{variable}, the outer tmux's or screen's, reached a program run in the Terminal:\n{Screen(program)}");
+                }
             }
-        }
-        finally
-        {
-            // The Terminal's shell works in the folder until its window closes, which a test failing part-way leaves open.
-            window?.Close();
-            foreach (string variable in outer.Keys)
+            finally
             {
-                OwnEnvironment.Set(variable, null);
+                // The Terminal's shell works in the folder until its window closes, which a test failing part-way leaves open.
+                window?.Close();
+                foreach (string variable in outer.Keys)
+                {
+                    OwnEnvironment.Set(variable, null);
+                }
             }
-            TestFolders.Delete(folder);
-        }
+        });
     }
 
     /// <summary>A terminal's pseudo-terminal is its own: neither the shell of a terminal opened after it nor a program the
@@ -850,48 +819,49 @@ public sealed class TerminalTests
     private void Nothing_run_in_one_terminal_or_started_by_the_IDE_can_type_into_another_terminal()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "What types into the descriptors it holds is bash, writing to Unix ones");
-        string folder = TestFolders.Create("terminal-own-");
-        MainWindow? window = null;
-        try
+        InFolder("terminal-own-", folder =>
         {
-            (window, TerminalSession first) = Open(folder, "/bin/bash", "--norc", "--noprofile");
-            window.Perform(AppActions.NewTerminalSession);
-            Ui.WaitFor(() => window.TerminalPanel.Active is { IsRunning: true } active && active != first, "the second terminal's shell to start");
-            TerminalSession second = window.TerminalPanel.Active!;
-            Ui.WaitFor(() => window.TerminalPanel.View.IsFocused && second.Screen.CursorColumn > 0, "the second terminal's prompt");
-
-            Run(window, TypingIntoHeld("typed-from-the-second-terminal"));
-            long said = WaitForLine(second, line => line.StartsWith(HeldWord, StringComparison.Ordinal), "the second terminal's shell to type into what it holds");
-            string heldBySecond = second.Screen.LineAt(said).Text().Trim();
-            ChildResult started = Ui.AwaitPumped(Waiting.Apart(() => ChildProcesses.RunAsync(
-                ChildProcesses.Command("/bin/bash", ["-c", TypingIntoHeld("typed-from-a-program-the-IDE-started")], folder), limit: TimeSpan.FromSeconds(30))),
-                "a program the IDE starts to type into what it holds", TimeSpan.FromSeconds(40));
-            Assert.True(started.Succeeded, $"The program the IDE started failed: {started.Output}{started.Error}");
-
-            foreach ((TerminalSession shell, string which) in new[] { (first, "first"), (second, "second") })
+            MainWindow? window = null;
+            try
             {
-                Passenger.App.ToolWindows.TerminalTab tab = window.TerminalPanel.Tabs.Single(t => t.Session == shell);
-                Ui.Click(window.GetVisualDescendants().OfType<ToggleButton>().Single(b => b.DataContext == tab));
-                Ui.WaitFor(() => window.TerminalPanel.Active == shell && window.TerminalPanel.View.IsFocused, $"the keys to go to the {which} terminal");
-                Run(window, $"touch sentinel-{which}");
-                Ui.WaitFor(() => File.Exists(Path.Combine(folder, $"sentinel-{which}")), $"the {which} terminal to run what was typed into it");
-            }
-            Assert.False(File.Exists(Path.Combine(folder, "typed-from-the-second-terminal")),
-                $"The second terminal's shell held the first's pseudo-terminal, and what it wrote there ran in the first ({heldBySecond}):\n{Screen(first)}");
-            Assert.False(File.Exists(Path.Combine(folder, "typed-from-a-program-the-IDE-started")),
-                $"A program the IDE started held a terminal's pseudo-terminal, and what it wrote there ran in that terminal ({started.Output.Trim()}):\n"
-                + $"{Screen(first)}\n---\n{Screen(second)}");
-        }
-        finally
-        {
-            window?.Close();
-            TestFolders.Delete(folder);
-        }
+                (window, TerminalSession first) = Open(folder, "/bin/bash", "--norc", "--noprofile");
+                window.Perform(AppActions.NewTerminalSession);
+                Ui.WaitFor(() => window.TerminalPanel.Active is { IsRunning: true } active && active != first, "the second terminal's shell to start");
+                TerminalSession second = window.TerminalPanel.Active!;
+                Ui.WaitFor(() => window.TerminalPanel.View.IsFocused && second.Screen.CursorColumn > 0, "the second terminal's prompt");
 
-        // Builtins alone, opening nothing: a terminal above 2 is the shell's own (an interactive bash's 255) or another's.
-        static string TypingIntoHeld(string file) =>
-            $"n=3; held=; while [ $n -lt 1024 ]; do if [ -t $n ]; then held=\"$held $n\"; printf 'touch {file}\\r' >&$n; fi; n=$((n+1)); done; "
-            + $"echo; echo \"{HeldWord[..9]}\"\"{HeldWord[9..]}$held\"";
+                Run(window, TypingIntoHeld("typed-from-the-second-terminal"));
+                long said = WaitForLine(second, line => line.StartsWith(HeldWord, StringComparison.Ordinal), "the second terminal's shell to type into what it holds");
+                string heldBySecond = second.Screen.LineAt(said).Text().Trim();
+                ChildResult started = Ui.AwaitPumped(Waiting.Apart(() => ChildProcesses.RunAsync(
+                    ChildProcesses.Command("/bin/bash", ["-c", TypingIntoHeld("typed-from-a-program-the-IDE-started")], folder), limit: TimeSpan.FromSeconds(30))),
+                    "a program the IDE starts to type into what it holds", TimeSpan.FromSeconds(40));
+                Assert.True(started.Succeeded, $"The program the IDE started failed: {started.Output}{started.Error}");
+
+                foreach ((TerminalSession shell, string which) in new[] { (first, "first"), (second, "second") })
+                {
+                    Passenger.App.ToolWindows.TerminalTab tab = window.TerminalPanel.Tabs.Single(t => t.Session == shell);
+                    Ui.Click(window.GetVisualDescendants().OfType<ToggleButton>().Single(b => b.DataContext == tab));
+                    Ui.WaitFor(() => window.TerminalPanel.Active == shell && window.TerminalPanel.View.IsFocused, $"the keys to go to the {which} terminal");
+                    Run(window, $"touch sentinel-{which}");
+                    Ui.WaitFor(() => File.Exists(Path.Combine(folder, $"sentinel-{which}")), $"the {which} terminal to run what was typed into it");
+                }
+                Assert.False(File.Exists(Path.Combine(folder, "typed-from-the-second-terminal")),
+                    $"The second terminal's shell held the first's pseudo-terminal, and what it wrote there ran in the first ({heldBySecond}):\n{Screen(first)}");
+                Assert.False(File.Exists(Path.Combine(folder, "typed-from-a-program-the-IDE-started")),
+                    $"A program the IDE started held a terminal's pseudo-terminal, and what it wrote there ran in that terminal ({started.Output.Trim()}):\n"
+                    + $"{Screen(first)}\n---\n{Screen(second)}");
+            }
+            finally
+            {
+                window?.Close();
+            }
+
+            // Builtins alone, opening nothing: a terminal above 2 is the shell's own (an interactive bash's 255) or another's.
+            static string TypingIntoHeld(string file) =>
+                $"n=3; held=; while [ $n -lt 1024 ]; do if [ -t $n ]; then held=\"$held $n\"; printf 'touch {file}\\r' >&$n; fi; n=$((n+1)); done; "
+                + $"echo; echo \"{HeldWord[..9]}\"\"{HeldWord[9..]}$held\"";
+        });
     }
 
     /// <summary>What a shell typing into the terminals it holds says before their descriptors: split in two where it is typed,
@@ -900,8 +870,7 @@ public sealed class TerminalTests
 
     private void An_emoji_takes_the_two_columns_the_shell_counts_so_the_text_after_it_stays_in_place()
     {
-        string folder = TestFolders.Create("terminal-");
-        try
+        InFolder(folder =>
         {
             (MainWindow window, TerminalSession shell) = Open(folder);
             // A rocket (U+1F680), then a check mark (U+2705) and a lightning bolt (U+26A1), each two columns in zsh's count.
@@ -913,11 +882,7 @@ public sealed class TerminalTests
             Assert.True(marks.Text() == "\u2705\u26A1y" && marks.Cells[4].Rune == 'y',
                 $"y printed after a check mark and a lightning bolt stands in column {Array.FindIndex(marks.Cells, c => c.Rune == 'y')}, not 4");
             window.Close();
-        }
-        finally
-        {
-            TestFolders.Delete(folder);
-        }
+        });
     }
 
     /// <summary>A word in Devanagari or Gurmukhi, which the terminal's font lacks, keeps the columns wcwidth counts (the
@@ -933,8 +898,7 @@ public sealed class TerminalTests
                 Assert.Skip($"No installed face draws the script: {lacking.English}");
             }
         }
-        string folder = TestFolders.Create("terminal-");
-        try
+        InFolder(folder =>
         {
             (MainWindow window, TerminalSession shell) = Open(folder);
             TerminalView view = window.TerminalPanel.View;
@@ -948,37 +912,169 @@ public sealed class TerminalTests
             Drag(window, hindi, 0, hindi, 4);
             Assert.Equal("प्रोसेस", view.SelectedText);
 
-            Color background = ((ISolidColorBrush)view.FindResource(window.ActualThemeVariant, TokenKeys.Terminal_Background)!).Color;
-            Point first = view.PointOf(hindi, 0);
-            Size cell = new(view.PointOf(hindi, 1).X - first.X, view.PointOf(hindi + 1, 0).Y - first.Y);
-            // A cell's ink: how far each of its pixels stands from the ground, summed.
-            double Ink(long line, int column)
-            {
-                Point centre = view.PointOf(line, column);
-                List<Point> pixels = [];
-                for (double y = centre.Y - (cell.Height / 2) + 0.5; y < centre.Y + (cell.Height / 2); y++)
-                {
-                    for (double x = centre.X - (cell.Width / 2) + 0.5; x < centre.X + (cell.Width / 2); x++)
-                    {
-                        pixels.Add(view.TranslatePoint(new Point(x, y), window)!.Value);
-                    }
-                }
-                return Ui.Pixels(window, pixels).Sum(c => Math.Max(Math.Abs(c.R - background.R), Math.Max(Math.Abs(c.G - background.G), Math.Abs(c.B - background.B))));
-            }
             foreach ((long line, string pra) in (ReadOnlySpan<(long, string)>)[(hindi + 2, "प्र"), (hindi + 3, "ਪ੍ਰ")])
             {
-                double whole = Ink(line, 0) + Ink(line, 1);
-                double apart = Ink(line, 3) + Ink(line, 5);
+                double whole = Ink(window, line, 0) + Ink(window, line, 1);
+                double apart = Ink(window, line, 3) + Ink(window, line, 5);
                 Assert.True(whole < apart * 0.85,
                     $"{pra} is drawn as its letters apart, its virama shown and its ra whole (ink {whole:F0} against {apart:F0} drawn apart): its conjunct is broken across its columns");
             }
             Ui.Press(window, "ENTER");
             window.Close();
-        }
-        finally
+        });
+    }
+
+    /// <summary>The ink of a line's cell where it is drawn: how far each of its pixels stands from the terminal's ground, summed.</summary>
+    private static double Ink(MainWindow window, long line, int column) => Inks(window, line, column, 1).Sum(row => row.Sum());
+
+    /// <summary>The longest stroke drawn across the cells a line draws from a column on, in cells: the most pixels side by
+    /// side in one row of them inked at least a third as much as the most inked.</summary>
+    private static double LongestStroke(MainWindow window, long line, int column, int columns)
+    {
+        double[][] inks = Inks(window, line, column, columns);
+        double least = inks.Max(row => row.Max()) / 3;
+        int longest = 0;
+        foreach (double[] row in inks)
         {
-            TestFolders.Delete(folder);
+            int run = 0;
+            foreach (double ink in row)
+            {
+                run = least > 0 && ink >= least ? run + 1 : 0;
+                longest = Math.Max(longest, run);
+            }
         }
+        return longest / CellSize(window.TerminalPanel.View).Width;
+    }
+
+    /// <summary>Where the ink of the cells a line draws from a column on begins and ends, in cells from their left, and
+    /// whether it is one stroke between: every pixel across it inked somewhere at least a third as much as the most inked.</summary>
+    private static (double From, double To, bool Unbroken) Reach(MainWindow window, long line, int column, int columns)
+    {
+        double[][] inks = Inks(window, line, column, columns);
+        double least = inks.Max(row => row.Max()) / 3;
+        bool[] inked = [.. Enumerable.Range(0, inks[0].Length).Select(x => least > 0 && inks.Any(row => row[x] >= least))];
+        int first = Array.IndexOf(inked, true);
+        int last = Array.LastIndexOf(inked, true);
+        double cell = CellSize(window.TerminalPanel.View).Width;
+        return (first / cell, (last + 1) / cell, first >= 0 && !inked.AsSpan(first, last - first).Contains(false));
+    }
+
+    /// <summary>How far each pixel of the cells a line draws from a column on stands from the terminal's ground, row by
+    /// row from their top, each row from the leftmost of them as they are drawn.</summary>
+    private static double[][] Inks(MainWindow window, long line, int column, int columns)
+    {
+        TerminalView view = window.TerminalPanel.View;
+        Color background = ((ISolidColorBrush)view.FindResource(window.ActualThemeVariant, TokenKeys.Terminal_Background)!).Color;
+        Size cell = CellSize(view);
+        double left = Enumerable.Range(column, columns).Min(each => view.PointOf(line, each).X) - (cell.Width / 2);
+        double top = view.PointOf(line, column).Y - (cell.Height / 2);
+        int width = (int)Math.Round(cell.Width * columns);
+        List<Point> pixels = [];
+        for (double y = top + 0.5; y < top + cell.Height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                pixels.Add(view.TranslatePoint(new Point(left + x + 0.5, y), window)!.Value);
+            }
+        }
+        return [.. Ui.Pixels(window, pixels).Select(c => (double)Math.Max(Math.Abs(c.R - background.R), Math.Max(Math.Abs(c.G - background.G), Math.Abs(c.B - background.B)))).Chunk(width)];
+    }
+
+    /// <summary>A cell's size, from a line past the screen's last, whose cells stand in their columns whatever the rows hold.</summary>
+    private static Size CellSize(TerminalView view)
+    {
+        long past = view.Session!.Screen.ScreenTop + view.Session.Screen.Rows;
+        Point first = view.PointOf(past, 0);
+        return new Size(view.PointOf(past, 1).X - first.X, view.PointOf(past + 1, 0).Y - first.Y);
+    }
+
+    /// <summary>#2826: a row holding Hebrew or Arabic is drawn in the order read, each right-to-left word right to left
+    /// and a number in it left to right; an Arabic word is drawn joined, one unbroken stroke as wide as its cells (#2852),
+    /// and one of letters that join nothing with a letter in each cell; the cursor stands after the row's text and, on
+    /// a Hebrew word's first letter, at that word's right end; a drag over cells as they are seen chooses the letters
+    /// drawn there, filled where they stand, and copies them in the order written; a match is filled there too.</summary>
+    private void Arabic_and_Hebrew_among_English_are_drawn_in_the_order_read_with_Arabic_joined_and_pointed_at_where_they_are_seen()
+    {
+        foreach ((string script, int letter) in (ReadOnlySpan<(string, int)>)[("Arabic", 'ب'), ("Hebrew", 'ש')])
+        {
+            if (!FontManager.Current.TryMatchCharacter(letter, FontStyle.Normal, FontWeight.Normal, FontStretch.Normal, null, CultureInfo.InvariantCulture, out _))
+            {
+                Assert.Skip($"No installed face draws {script}'s letters");
+            }
+        }
+        const string Hebrew = "abc שלום עולם 123 xyz|";
+        const string Word = "تثبيت";
+        const string Mixed = $"run {Word} 12 מהר";
+        InFolder(folder =>
+        {
+            (MainWindow window, TerminalSession shell) = Open(folder);
+            window.ApplySettings(window.Settings with { TerminalCursorStyle = CursorShape.Block });
+            TerminalView view = window.TerminalPanel.View;
+            RunCase(window, "bidi");
+            long hebrew = WaitForLine(shell, Hebrew, "Hebrew among English printed");
+            TerminalScreen screen = shell.Screen;
+            WaitForScreen(window, shell, s => s.Lines[s.CursorRow].Text() == Mixed && s.CursorColumn == 16, "the program to wait after its last row");
+            long mixed = hebrew + 2;
+            string Seen(long line)
+            {
+                TerminalLine row = screen.LineAt(line);
+                return row.Order is { } order ? string.Concat(Enumerable.Range(0, row.Length).Select(place => row.TextOf(order.ColumnAt(place)))) : "the order written";
+            }
+            string Backwards(string text) => string.Concat(text.Reverse());
+            (string seenHebrew, string seenMixed) = (Seen(hebrew), Seen(mixed));
+            double joined = LongestStroke(window, hebrew + 1, 0, 5);
+            double alone = Enumerable.Range(0, 5).Max(letter => LongestStroke(window, hebrew + 1, 6 + (letter * 2), 1));
+            (double from, double to, bool unbroken) = Reach(window, hebrew + 1, 0, 5);
+            (double houseFrom, double houseTo, _) = Reach(window, hebrew + 1, 16, 3);
+            TestContext.Current.TestOutputHelper?.WriteLine($"{Word}'s longest stroke runs {joined:F2} cells, its longest letter's drawn alone {alone:F2}; "
+                + $"its ink reaches from {from:F2} to {to:F2} of its five cells{(unbroken ? "" : ", broken between")}.");
+
+            Size cell = CellSize(view);
+            Color ground = ((ISolidColorBrush)view.FindResource(window.ActualThemeVariant, TokenKeys.Terminal_Background)!).Color;
+            Color cursor = ((ISolidColorBrush)view.FindResource(window.ActualThemeVariant, TokenKeys.Terminal_Cursor)!).Color;
+            // A place of the row, counted from its left as a person sees it: its middle, and the colour at its corner, clear of any letter's ink.
+            long past = screen.ScreenTop + screen.Rows;
+            Point Middle(int place) => view.TranslatePoint(new Point(view.PointOf(past, place).X, view.PointOf(mixed, 0).Y), window)!.Value;
+            Color At(int place) => Ui.Pixel(window, Middle(place) - new Point((cell.Width / 2) - 1.5, (cell.Height / 2) - 1.5));
+            (Color after, Color inText) = (At(16), At(4));
+
+            Ui.Drag(window, Middle(11), Middle(12));
+            string chosen = view.SelectedText;
+            Color[] chosenFills = [At(11), At(12), At(7), At(8)];
+            view.ClearSelection();
+            view.ShowMatches([new TerminalRange(mixed, 13, mixed, 15)], -1, reveal: false);
+            Ui.Settle();
+            Color[] matchFills = [At(4), At(5), At(13), At(14)];
+            view.ShowMatches([], -1, reveal: false);
+
+            Ui.Press(window, "ENTER");
+            WaitForScreen(window, shell, s => s.CursorColumn == 13, "the program to move the cursor onto the Hebrew word's first letter");
+            (Color onLetter, Color atColumn) = (At(6), At(13));
+            // The program ends before anything is held against what was seen, so a failure leaves nothing running in the folder.
+            Ui.Press(window, "ENTER");
+            WaitForPromptBelow(window, shell, Mixed);
+
+            Assert.True(seenHebrew == $"abc 123 {Backwards("עולם")} {Backwards("שלום")} xyz|",
+                $"Hebrew among English is drawn as \"{seenHebrew}\": its words read left to right, or stand elsewhere than a person reads them");
+            Assert.True(seenMixed == $"run {Backwards("מהר")} 12 {Backwards(Word)}",
+                $"English, Arabic, a number and Hebrew are drawn as \"{seenMixed}\": the number is turned with the words, or the words are not turned");
+            Assert.True(joined > alone * 1.5,
+                $"{Word}'s longest stroke runs {joined:F2} cells where its longest letter's drawn alone runs {alone:F2}: its letters are drawn apart, each in the form it has alone, not joined");
+            Assert.True(from < 1.0 / 3 && to > 5 - (1.0 / 3) && unbroken,
+                $"{Word} is drawn from {from:F2} to {to:F2} of the five cells the program gave it{(unbroken ? "" : ", its stroke broken between")}: "
+                + "room is left beside it, so a line's words stand unevenly apart, or the kashidas widening it do not join its letters");
+            Assert.True(houseFrom < 0.5 && houseTo > 2.5,
+                $"دار, whose letters join nothing, is drawn from {houseFrom:F2} to {houseTo:F2} of its three cells: its letters stand together at one end, not one in each cell");
+            Assert.True(after == cursor && inText == ground, $"The cursor waiting after the row's text is not drawn after it at the 17th place ({after}), or is drawn in the text ({inText})");
+            Assert.True(chosen == "يت", $"A drag over the two leftmost letters of {Word} as drawn chose \"{chosen}\", not its last two letters as written");
+            Assert.True(chosenFills[0] != ground && chosenFills[1] != ground && chosenFills[2] == ground && chosenFills[3] == ground,
+                $"The letters chosen are filled elsewhere than where they are drawn: their places and then their columns' own hold {string.Join(", ", chosenFills)}");
+            Assert.True(matchFills[0] != ground && matchFills[1] != ground && matchFills[2] == ground && matchFills[3] == ground,
+                $"A match over the Hebrew word is filled elsewhere than where the word is drawn: its places and then its columns' own hold {string.Join(", ", matchFills)}");
+            Assert.True(onLetter == cursor && atColumn != cursor,
+                $"The cursor on the Hebrew word's first letter is not drawn at the word's right end, the 7th place ({onLetter}), but at its column's ({atColumn})");
+            window.Close();
+        });
     }
 
     /// <summary>Text an input method composes (kana here, as Chinese comes by Pinyin) is drawn at the cursor, underlined, two
@@ -988,8 +1084,7 @@ public sealed class TerminalTests
     /// composition took; a composition left as the keys go elsewhere is dropped.</summary>
     private void Text_an_input_method_composes_shows_at_the_cursor_and_reaches_the_program_only_as_it_is_committed()
     {
-        string folder = TestFolders.Create("terminal-");
-        try
+        InFolder(folder =>
         {
             (MainWindow window, TerminalSession shell) = Open(folder);
             TerminalView view = window.TerminalPanel.View;
@@ -1052,17 +1147,12 @@ public sealed class TerminalTests
                 $"日本| took other columns than the composition did: [{string.Join("|", Enumerable.Range(0, 6).Select(read.TextOf))}]");
             WaitForScreen(window, shell, s => s.KeyboardFlags == 0, "the program's flags to go as it pops them");
             window.Close();
-        }
-        finally
-        {
-            TestFolders.Delete(folder);
-        }
+        });
     }
 
     private void A_long_line_reads_whole_after_the_terminal_narrows_and_widens_again_and_the_prompt_keeps_its_cursor()
     {
-        string folder = TestFolders.Create("terminal-");
-        try
+        InFolder(folder =>
         {
             (MainWindow window, TerminalSession shell) = Open(folder);
             TerminalScreen screen = shell.Screen;
@@ -1099,17 +1189,12 @@ public sealed class TerminalTests
             RunCase(window, "size");
             WaitForLine(shell, $"{screen.Rows} {screen.Columns}", $"the program to count the terminal's {screen.Rows} rows and {screen.Columns} columns");
             window.Close();
-        }
-        finally
-        {
-            TestFolders.Delete(folder);
-        }
+        });
     }
 
     private void Scrolled_back_the_terminal_holds_its_place_as_output_arrives()
     {
-        string folder = TestFolders.Create("terminal-");
-        try
+        InFolder(folder =>
         {
             (MainWindow window, TerminalSession shell) = Open(folder);
             TerminalView view = window.TerminalPanel.View;
@@ -1136,17 +1221,12 @@ public sealed class TerminalTests
             Assert.True(shell.Screen.LineAt(view.TopLine).Text() == top,
                 $"scrolled back to \"{top}\", the view moved to \"{shell.Screen.LineAt(view.TopLine).Text()}\" as 100 lines arrived");
             window.Close();
-        }
-        finally
-        {
-            TestFolders.Delete(folder);
-        }
+        });
     }
 
     private void A_selection_stays_on_its_text_as_output_streams_past_the_scrollbacks_limit()
     {
-        string folder = TestFolders.Create("terminal-");
-        try
+        InFolder(folder =>
         {
             (MainWindow window, TerminalSession shell) = Open(folder);
             TerminalScreen screen = shell.Screen;
@@ -1167,11 +1247,7 @@ public sealed class TerminalTests
             Assert.True(Ui.Clipboard(window) == text,
                 $"the selection made on \"{text}\" copied \"{Ui.Clipboard(window)}\" once 100 more lines had dropped the oldest");
             window.Close();
-        }
-        finally
-        {
-            TestFolders.Delete(folder);
-        }
+        });
     }
 
     /// <summary>A log longer than the scrollback holds costs the window's thread nothing for each line past it: the line a
@@ -1190,8 +1266,8 @@ public sealed class TerminalTests
     /// <summary>What a log of some lines allocates on the UI thread from its start to its last line, the terminal hidden.</summary>
     private static long UiBytesForLog(int lines)
     {
-        string folder = TestFolders.Create("terminal-");
-        try
+        long allocated = 0;
+        InFolder(folder =>
         {
             (MainWindow window, TerminalSession shell) = Open(folder);
             RunCase(window, "log", "go", lines.ToString(CultureInfo.InvariantCulture));
@@ -1202,16 +1278,12 @@ public sealed class TerminalTests
             long before = GC.GetAllocatedBytesForCurrentThread();
             File.WriteAllText(Path.Combine(folder, "go"), string.Empty);
             Ui.WaitFor(() => Done(shell.Screen), $"the log's {lines} lines");
-            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            allocated = GC.GetAllocatedBytesForCurrentThread() - before;
             string last = $"line {lines:D7} of the build";
             Assert.True(Lines(shell.Screen).Any(l => l.StartsWith(last, StringComparison.Ordinal)), $"the log's last line, {last}, is not in the terminal:\n{Screen(shell)}");
             window.Close();
-            return allocated;
-        }
-        finally
-        {
-            TestFolders.Delete(folder);
-        }
+        });
+        return allocated;
 
         // Read from the cells, so the looks while the log comes allocate nothing of their own.
         static bool Done(TerminalScreen screen)
@@ -1233,8 +1305,7 @@ public sealed class TerminalTests
     /// shaping one of these takes tens; so does a full-screen program drawing its whole screen again with one row changed.</summary>
     private void A_log_in_colour_streaming_up_the_screen_costs_a_frame_what_one_changed_row_does()
     {
-        string folder = TestFolders.Create("terminal-");
-        try
+        InFolder(folder =>
         {
             (MainWindow window, TerminalSession shell) = Open(folder);
             window.Perform(AppActions.MaximizeToolWindow);
@@ -1251,11 +1322,7 @@ public sealed class TerminalTests
             Assert.True(redrawn < most,
                 $"Each frame of a screen of {rows} rows in colour drawn again with one row changed allocated {redrawn / 1024.0:N1} KB on the UI thread, where one with a row of an empty screen written again allocated {row / 1024.0:N1} KB: every row written was shaped again");
             window.Close();
-        }
-        finally
-        {
-            TestFolders.Delete(folder);
-        }
+        });
     }
 
     /// <summary>What a frame of the colours case allocates on the UI thread, the least of twenty, each drawing a line
@@ -1313,36 +1380,39 @@ public sealed class TerminalTests
     /// runs.</summary>
     private void A_program_run_in_the_terminal_reads_a_key_and_a_line_typed_there_and_draws_in_colour_where_it_puts_the_cursor()
     {
-        MainWindow window = RunWindow(TestFolders.Create("terminal-run-"), string.Empty);
-        Ui.Launched(window, window.RunAsync(), "the run to start", TimeSpan.FromMinutes(3));
-        TerminalRun run = Assert.IsType<TerminalRun>(window.RunInTerminal);
-        TerminalSession program = run.Session;
-        Assert.Equal("Keys", window.TerminalPanel.ActiveTab?.Name);
-        Assert.True(window.DockHost.IsShown(ToolWindowIds.Terminal), "The program runs in the terminal, which is not shown");
-        Assert.Equal("Running Keys", window.Status);
-        Assert.True(window.FindControl<Button>("StopButton")!.IsEnabled, "The toolbar's Stop could not be clicked while the program ran in the terminal");
+        InFolder("terminal-run-", folder =>
+        {
+            MainWindow window = RunWindow(folder, string.Empty);
+            Ui.Launched(window, window.RunAsync(), "the run to start", TimeSpan.FromMinutes(3));
+            TerminalRun run = Assert.IsType<TerminalRun>(window.RunInTerminal);
+            TerminalSession program = run.Session;
+            Assert.Equal("Keys", window.TerminalPanel.ActiveTab?.Name);
+            Assert.True(window.DockHost.IsShown(ToolWindowIds.Terminal), "The program runs in the terminal, which is not shown");
+            Assert.Equal("Running Keys", window.Status);
+            Assert.True(window.FindControl<Button>("StopButton")!.IsEnabled, "The toolbar's Stop could not be clicked while the program ran in the terminal");
 
-        WaitForScreen(window, program, s => s.Lines.Any(l => l.Text() == "key?"), "the program to ask for a key");
-        TerminalScreen screen = program.Screen;
-        Assert.True(screen.Lines[2].Text() == "    red at the third row's fifth column",
-            $"The program's line is not where it put the cursor, on a cleared screen:\n{Screen(program)}");
-        Assert.True((screen.Lines[2].Cells[4].Style.Fore, screen.Lines[2].Cells[8].Style.Fore) == (9, CellStyle.Default),
-            $"\"red\" is not in bright red with the rest of the line in the terminal's own colour: {screen.Lines[2].Cells[4].Style.Fore}, {screen.Lines[2].Cells[8].Style.Fore}");
+            WaitForScreen(window, program, s => s.Lines.Any(l => l.Text() == "key?"), "the program to ask for a key");
+            TerminalScreen screen = program.Screen;
+            Assert.True(screen.Lines[2].Text() == "    red at the third row's fifth column",
+                $"The program's line is not where it put the cursor, on a cleared screen:\n{Screen(program)}");
+            Assert.True((screen.Lines[2].Cells[4].Style.Fore, screen.Lines[2].Cells[8].Style.Fore) == (9, CellStyle.Default),
+                $"\"red\" is not in bright red with the rest of the line in the terminal's own colour: {screen.Lines[2].Cells[4].Style.Fore}, {screen.Lines[2].Cells[8].Style.Fore}");
 
-        Ui.WaitFor(() => window.TerminalPanel.View.IsFocused, "the keys to go to the program");
-        window.KeyTextInput("q");
-        // A key typed before ReadKey takes the terminal is echoed by the terminal's own line discipline, as anywhere.
-        WaitForLine(program, line => line is "key? key q" or "key? qkey q", "the key as the program read it");
-        window.KeyTextInput("hello");
-        Ui.Press(window, "ENTER");
-        WaitForLine(program, "line hello", "the line as the program read it");
+            Ui.WaitFor(() => window.TerminalPanel.View.IsFocused, "the keys to go to the program");
+            window.KeyTextInput("q");
+            // A key typed before ReadKey takes the terminal is echoed by the terminal's own line discipline, as anywhere.
+            WaitForLine(program, line => line is "key? key q" or "key? qkey q", "the key as the program read it");
+            window.KeyTextInput("hello");
+            Ui.Press(window, "ENTER");
+            WaitForLine(program, "line hello", "the line as the program read it");
 
-        Assert.Equal(3, Ui.Await(run.Ended, "the program's end"));
-        WaitForLine(program, "Process finished with exit code 3.", "its tab saying how it ended");
-        Assert.Equal("Keys ended with exit code 3", window.Status);
-        Assert.False(window.FindControl<Button>("StopButton")!.IsEnabled, "The toolbar's Stop could still be clicked once the program ended");
-        Assert.True(window.TerminalPanel.Tabs is [{ Name: "Keys", HasEnded: true }], "The ended program's tab was not kept to say how it ended");
-        window.Close();
+            Assert.Equal(3, Ui.Await(run.Ended, "the program's end"));
+            WaitForLine(program, "Process finished with exit code 3.", "its tab saying how it ended");
+            Assert.Equal("Keys ended with exit code 3", window.Status);
+            Assert.False(window.FindControl<Button>("StopButton")!.IsEnabled, "The toolbar's Stop could still be clicked once the program ended");
+            Assert.True(window.TerminalPanel.Tabs is [{ Name: "Keys", HasEnded: true }], "The ended program's tab was not kept to say how it ended");
+            window.Close();
+        });
     }
 
     /// <summary>A program needing a terminal that is run in the Run window has the Run window say so, read from the exception
@@ -1351,77 +1421,81 @@ public sealed class TerminalTests
     /// Terminal window, where it reads a key typed there.</summary>
     private void A_program_needing_a_terminal_in_the_Run_window_is_offered_one_and_reads_a_key_there()
     {
-        string folder = TestFolders.Create("terminal-need-");
-        string settings = TestFolders.Create("settings-");
-        try
+        InFolder("terminal-need-", folder =>
         {
-            string project = PathNames.Canonical(Debugging.Helpers.Debuggees.CopyTo("TerminalConsoleApp", folder));
-            Restore.Run(folder);
-            MainWindow window = Ui.Keeping(folder, settings);
+            string settings = TestFolders.Create("settings-");
             try
             {
-                window.SetConfigurations([new RunConfiguration { Name = "Keys", Project = project }], "Keys");
-                Ui.Launched(window, window.RunAsync(), "the run to start", TimeSpan.FromMinutes(3));
-                Assert.Null(window.RunInTerminal);
-                OutputView console = window.BottomPanel.Run;
-                Ui.WaitFor(() => window.RunEnd.IsCompleted, () => $"the program to end in the Run window; it shows:\n{console.Document.Snapshot}");
-                string call = OperatingSystem.IsWindows() ? "Console.Clear" : "Console.ReadKey";
-                Assert.True(console.Offered == $"Keys needs a terminal for {call}: the Run window gives it pipes",
-                    $"The Run window does not offer a terminal, saying {console.Offered ?? "nothing"}, where it shows:\n{console.Document.Snapshot}");
+                string project = PathNames.Canonical(Debugging.Helpers.Debuggees.CopyTo("TerminalConsoleApp", folder));
+                Restore.Run(folder);
+                MainWindow window = Ui.Keeping(folder, settings);
+                try
+                {
+                    window.SetConfigurations([new RunConfiguration { Name = "Keys", Project = project }], "Keys");
+                    Ui.Launched(window, window.RunAsync(), "the run to start", TimeSpan.FromMinutes(3));
+                    Assert.Null(window.RunInTerminal);
+                    OutputView console = window.BottomPanel.Run;
+                    Ui.WaitFor(() => window.RunEnd.IsCompleted, () => $"the program to end in the Run window; it shows:\n{console.Document.Snapshot}");
+                    string call = OperatingSystem.IsWindows() ? "Console.Clear" : "Console.ReadKey";
+                    Assert.True(console.Offered == $"Keys needs a terminal for {call}: the Run window gives it pipes",
+                        $"The Run window does not offer a terminal, saying {console.Offered ?? "nothing"}, where it shows:\n{console.Document.Snapshot}");
 
-                Ui.ClickButton(console, "Run in the Terminal");
-                Ui.WaitFor(() => window.RunInTerminal is { IsRunning: true }, () => $"the program to run in the terminal: {Ui.Said(window)}", TimeSpan.FromMinutes(2));
-                TerminalSession program = window.RunInTerminal!.Session;
-                Assert.Equal("Keys", window.TerminalPanel.ActiveTab?.Name);
-                WaitForScreen(window, program, s => s.Lines.Any(l => l.Text() == "key?"), "the program to ask for a key in the terminal");
-                Ui.WaitFor(() => window.TerminalPanel.View.IsFocused, "the keys to go to the program");
-                window.KeyTextInput("q");
-                WaitForLine(program, line => line is "key? key q" or "key? qkey q", "the key as the program read it");
-                Assert.Equal(ConsoleKind.Terminal, window.Configuration?.Console);
-                Ui.Run(window, AppActions.Stop);
-                Ui.WaitFor(() => window.RunInTerminal is { IsRunning: false }, "the program to end once stopped");
+                    Ui.ClickButton(console, "Run in the Terminal");
+                    Ui.WaitFor(() => window.RunInTerminal is { IsRunning: true }, () => $"the program to run in the terminal: {Ui.Said(window)}", TimeSpan.FromMinutes(2));
+                    TerminalSession program = window.RunInTerminal!.Session;
+                    Assert.Equal("Keys", window.TerminalPanel.ActiveTab?.Name);
+                    WaitForScreen(window, program, s => s.Lines.Any(l => l.Text() == "key?"), "the program to ask for a key in the terminal");
+                    Ui.WaitFor(() => window.TerminalPanel.View.IsFocused, "the keys to go to the program");
+                    window.KeyTextInput("q");
+                    WaitForLine(program, line => line is "key? key q" or "key? qkey q", "the key as the program read it");
+                    Assert.Equal(ConsoleKind.Terminal, window.Configuration?.Console);
+                    Ui.Run(window, AppActions.Stop);
+                    Ui.WaitFor(() => window.RunInTerminal is { IsRunning: false }, "the program to end once stopped");
+                }
+                finally
+                {
+                    window.Close();
+                }
+                MainWindow again = Ui.Keeping(folder, settings);
+                try
+                {
+                    Assert.True(again.Configuration is { Name: "Keys", Console: ConsoleKind.Terminal }, "Run in the Terminal was not kept with the configuration once the folder opened again");
+                }
+                finally
+                {
+                    again.Close();
+                }
             }
             finally
             {
-                window.Close();
+                TestFolders.Delete(settings);
             }
-            MainWindow again = Ui.Keeping(folder, settings);
-            try
-            {
-                Assert.True(again.Configuration is { Name: "Keys", Console: ConsoleKind.Terminal }, "Run in the Terminal was not kept with the configuration once the folder opened again");
-            }
-            finally
-            {
-                again.Close();
-            }
-        }
-        finally
-        {
-            TestFolders.Delete(folder);
-            TestFolders.Delete(settings);
-        }
+        });
     }
 
     /// <summary>Stop ends a program running in the terminal and the program it started, and its tab says it was ended.</summary>
     private void Stop_ends_a_program_running_in_the_terminal_and_what_it_started()
     {
-        MainWindow window = RunWindow(TestFolders.Create("terminal-stop-"), "child");
-        Ui.Launched(window, window.RunAsync(), "the run to start", TimeSpan.FromMinutes(3));
-        TerminalRun run = window.RunInTerminal!;
-        long at = WaitForLine(run.Session, l => l.StartsWith("child ", StringComparison.Ordinal), "the id of the program's child");
-        int child = int.Parse(run.Session.Screen.LineAt(at).Text()["child ".Length..], CultureInfo.InvariantCulture);
-        WaitForLine(run.Session, "key?", "the program waiting for a key");
-        Assert.True(Processes.IsRunning(child), "The program's child is not running");
+        InFolder("terminal-stop-", folder =>
+        {
+            MainWindow window = RunWindow(folder, "child");
+            Ui.Launched(window, window.RunAsync(), "the run to start", TimeSpan.FromMinutes(3));
+            TerminalRun run = window.RunInTerminal!;
+            long at = WaitForLine(run.Session, l => l.StartsWith("child ", StringComparison.Ordinal), "the id of the program's child");
+            int child = int.Parse(run.Session.Screen.LineAt(at).Text()["child ".Length..], CultureInfo.InvariantCulture);
+            WaitForLine(run.Session, "key?", "the program waiting for a key");
+            Assert.True(Processes.IsRunning(child), "The program's child is not running");
 
-        Ui.Run(window, AppActions.Stop);
-        Ui.WaitFor(() => run.Ended.IsCompleted, "the program's end");
-        Assert.True(Processes.Gone(run.ProcessId), $"Stop left the program running: {Processes.Describe(run.ProcessId)}");
-        Assert.True(Processes.Gone(child), $"Stop left the program's child running: {Processes.Describe(child)}");
-        // SIGKILL's, as a shell gives it, on macOS and Linux; Windows' is what TerminateProcess was given.
-        WaitForLine(run.Session, l => OperatingSystem.IsWindows() ? l.StartsWith("Process finished with exit code ", StringComparison.Ordinal) : l == "Process finished with exit code 137 (SIGKILL).",
-            "its tab saying it was ended");
-        Assert.False(window.IsRunning || window.FindControl<Button>("StopButton")!.IsEnabled, "The window says the stopped program still runs");
-        window.Close();
+            Ui.Run(window, AppActions.Stop);
+            Ui.WaitFor(() => run.Ended.IsCompleted, "the program's end");
+            Assert.True(Processes.Gone(run.ProcessId), $"Stop left the program running: {Processes.Describe(run.ProcessId)}");
+            Assert.True(Processes.Gone(child), $"Stop left the program's child running: {Processes.Describe(child)}");
+            // SIGKILL's, as a shell gives it, on macOS and Linux; Windows' is what TerminateProcess was given.
+            WaitForLine(run.Session, l => OperatingSystem.IsWindows() ? l.StartsWith("Process finished with exit code ", StringComparison.Ordinal) : l == "Process finished with exit code 137 (SIGKILL).",
+                "its tab saying it was ended");
+            Assert.False(window.IsRunning || window.FindControl<Button>("StopButton")!.IsEnabled, "The window says the stopped program still runs");
+            window.Close();
+        });
     }
 
     /// <summary>A variable a run in the terminal takes away never reaches its program, though Passenger's environment holds
@@ -1429,51 +1503,52 @@ public sealed class TerminalTests
     /// the run configuration gives no value. What the configuration sets reaches it.</summary>
     private void A_variable_a_run_in_the_terminal_takes_away_never_reaches_its_program()
     {
-        string folder = TestFolders.Create("terminal-unset-");
-        // GIT_PREFIX: of a git hook's variables, the one git itself never reads, should anything else started meanwhile get it.
-        string[] takenAway = [GitVariables.Prefix, "PASSENGER_RUN_TAKEN_AWAY"];
-        try
+        InFolder("terminal-unset-", folder =>
         {
-            foreach (string variable in takenAway)
+            // GIT_PREFIX: of a git hook's variables, the one git itself never reads, should anything else started meanwhile get it.
+            string[] takenAway = [GitVariables.Prefix, "PASSENGER_RUN_TAKEN_AWAY"];
+            try
             {
-                OwnEnvironment.Set(variable, "inherited");
+                foreach (string variable in takenAway)
+                {
+                    OwnEnvironment.Set(variable, "inherited");
+                }
+                string project = TestFolders.Write(folder, "Listed/Listed.csproj", TestProjects.Console());
+                MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+                // Only these variables listed, so nothing else of the machine's environment reaches the screen.
+                window.SetConfigurations([new RunConfiguration
+                {
+                    Name = "Variables",
+                    Project = PathNames.Canonical(project),
+                    Program = OperatingSystem.IsWindows() ? "cmd.exe" : "/bin/sh",
+                    Arguments = OperatingSystem.IsWindows()
+                        ? "/c \"set GIT_PREFIX& set PASSENGER_RUN_& echo listed-932\""
+                        : "-c \"env | grep -e '^GIT_PREFIX=' -e '^PASSENGER_RUN_'; echo listed-932\"",
+                    WorkingDirectory = folder,
+                    Environment = { [takenAway[1]] = string.Empty, ["PASSENGER_RUN_GIVEN"] = "given" },
+                    BuildBeforeLaunch = false,
+                    Console = ConsoleKind.Terminal,
+                }], "Variables");
+                Ui.Launched(window, window.RunAsync(), "the run to start", TimeSpan.FromMinutes(1));
+                TerminalSession program = Assert.IsType<TerminalRun>(window.RunInTerminal).Session;
+                WaitForLine(program, "listed-932", "the program's environment listed");
+                List<string> listed = Lines(program.Screen);
+                Assert.True(listed.Contains("PASSENGER_RUN_GIVEN=given"), $"The program's environment was not listed:\n{Screen(program)}");
+                foreach (string variable in takenAway)
+                {
+                    Assert.False(listed.Any(line => line.StartsWith(variable + "=", StringComparison.Ordinal)),
+                        $"{variable}, which the run takes away, reached the program it runs in the terminal:\n{Screen(program)}");
+                }
+                window.Close();
             }
-            string project = TestFolders.Write(folder, "Listed/Listed.csproj", TestProjects.Console());
-            MainWindow window = Ui.OpenFolder(folder, languageServer: false);
-            // Only these variables listed, so nothing else of the machine's environment reaches the screen.
-            window.SetConfigurations([new RunConfiguration
+            finally
             {
-                Name = "Variables",
-                Project = PathNames.Canonical(project),
-                Program = OperatingSystem.IsWindows() ? "cmd.exe" : "/bin/sh",
-                Arguments = OperatingSystem.IsWindows()
-                    ? "/c \"set GIT_PREFIX& set PASSENGER_RUN_& echo listed-932\""
-                    : "-c \"env | grep -e '^GIT_PREFIX=' -e '^PASSENGER_RUN_'; echo listed-932\"",
-                WorkingDirectory = folder,
-                Environment = { [takenAway[1]] = string.Empty, ["PASSENGER_RUN_GIVEN"] = "given" },
-                BuildBeforeLaunch = false,
-                Console = ConsoleKind.Terminal,
-            }], "Variables");
-            Ui.Launched(window, window.RunAsync(), "the run to start", TimeSpan.FromMinutes(1));
-            TerminalSession program = Assert.IsType<TerminalRun>(window.RunInTerminal).Session;
-            WaitForLine(program, "listed-932", "the program's environment listed");
-            List<string> listed = Lines(program.Screen);
-            Assert.True(listed.Contains("PASSENGER_RUN_GIVEN=given"), $"The program's environment was not listed:\n{Screen(program)}");
-            foreach (string variable in takenAway)
-            {
-                Assert.False(listed.Any(line => line.StartsWith(variable + "=", StringComparison.Ordinal)),
-                    $"{variable}, which the run takes away, reached the program it runs in the terminal:\n{Screen(program)}");
+                foreach (string variable in takenAway)
+                {
+                    OwnEnvironment.Set(variable, null);
+                }
             }
-            window.Close();
-        }
-        finally
-        {
-            foreach (string variable in takenAway)
-            {
-                OwnEnvironment.Set(variable, null);
-            }
-            TestFolders.Delete(folder);
-        }
+        });
     }
 
     /// <summary>A program run in the terminal that writes a line and ends at once, as echo does within a millisecond of its
@@ -1482,8 +1557,7 @@ public sealed class TerminalTests
     {
         const int Runs = 300;
         const string Said = "said-at-once";
-        string folder = TestFolders.Create("terminal-at-once-");
-        try
+        InFolder("terminal-at-once-", folder =>
         {
             string project = TestFolders.Write(folder, "Says/Says.csproj", TestProjects.Console());
             TestFolders.Write(folder, "Says/Program.cs", "return 0;\n");
@@ -1515,11 +1589,7 @@ public sealed class TerminalTests
             Assert.True(lost.Count == 0, $"{lost.Count} of {Runs} runs lost the line the program wrote (runs {string.Join(", ", lost)}); "
                 + $"the first's tab shows only:\n{firstLost}");
             window.Close();
-        }
-        finally
-        {
-            TestFolders.Delete(folder);
-        }
+        });
     }
 
     /// <summary>On macOS a run in the terminal that takes a variable away (the outer tmux's) still hands its program the
@@ -1529,49 +1599,50 @@ public sealed class TerminalTests
     public void A_run_in_the_terminal_that_takes_a_variable_away_keeps_the_loaders_variables_on_macOS()
     {
         Assert.SkipUnless(OperatingSystem.IsMacOS(), "Only macOS's loader takes its variables out of what a program it guards runs");
-        string folder = TestFolders.Create("terminal-loader-");
-        // Folders searched before the loader's own, each empty, so every library loads as it would without them.
-        string inherited = $"{Path.Combine(folder, "inherited")}:/usr/local/lib:/usr/lib";
-        string given = Path.Combine(folder, "given");
-        string carried = TerminalSession.KeptPrefix + "DYLD_LIBRARY_PATH";
-        try
+        InFolder("terminal-loader-", folder =>
         {
-            OwnEnvironment.Set("TMUX", "/tmp/tmux-501/default,4242,0");
-            OwnEnvironment.Set("DYLD_FALLBACK_LIBRARY_PATH", inherited);
-            string project = TestFolders.Write(folder, "Listed/Listed.csproj", TestProjects.Console());
-            MainWindow window = Ui.OpenFolder(folder, languageServer: false);
-            window.SetConfigurations([new RunConfiguration
+            // Folders searched before the loader's own, each empty, so every library loads as it would without them.
+            string inherited = $"{Path.Combine(folder, "inherited")}:/usr/local/lib:/usr/lib";
+            string given = Path.Combine(folder, "given");
+            string carried = TerminalSession.KeptPrefix + "DYLD_LIBRARY_PATH";
+            try
             {
-                Name = "Loader",
-                Project = PathNames.Canonical(project),
-                // .NET's host keeps the loader's variables, where the system's own programs lose them.
-                Program = Dotnet.Host(),
-                Arguments = $"\"{Debugging.Helpers.Debuggees.Program("TerminalCases")}\" variables DYLD_FALLBACK_LIBRARY_PATH DYLD_LIBRARY_PATH TMUX {carried}",
-                WorkingDirectory = folder,
-                Environment = { ["DYLD_LIBRARY_PATH"] = given },
-                BuildBeforeLaunch = false,
-                Console = ConsoleKind.Terminal,
-            }], "Loader");
-            Ui.Launched(window, window.RunAsync(), "the run to start", TimeSpan.FromMinutes(1));
-            TerminalSession program = Assert.IsType<TerminalRun>(window.RunInTerminal).Session;
-            WaitForLine(program, "listed", "the program's variables listed");
-            List<string> listed = Lines(program.Screen);
-            Assert.False(listed.Any(line => line.StartsWith("TMUX=", StringComparison.Ordinal)),
-                $"The outer tmux's TMUX reached the program, so its run took nothing away through env:\n{Screen(program)}");
-            Assert.True(listed.Contains($"DYLD_FALLBACK_LIBRARY_PATH={inherited}"),
-                $"DYLD_FALLBACK_LIBRARY_PATH, which Passenger inherited, never reached the program run in the terminal:\n{Screen(program)}");
-            Assert.True(listed.Contains($"DYLD_LIBRARY_PATH={given}"),
-                $"DYLD_LIBRARY_PATH, which the run configuration gives, never reached the program run in the terminal:\n{Screen(program)}");
-            Assert.False(listed.Any(line => line.StartsWith(carried + "=", StringComparison.Ordinal)),
-                $"What carried DYLD_LIBRARY_PATH past env reached the program too:\n{Screen(program)}");
-            window.Close();
-        }
-        finally
-        {
-            OwnEnvironment.Set("TMUX", null);
-            OwnEnvironment.Set("DYLD_FALLBACK_LIBRARY_PATH", null);
-            TestFolders.Delete(folder);
-        }
+                OwnEnvironment.Set("TMUX", "/tmp/tmux-501/default,4242,0");
+                OwnEnvironment.Set("DYLD_FALLBACK_LIBRARY_PATH", inherited);
+                string project = TestFolders.Write(folder, "Listed/Listed.csproj", TestProjects.Console());
+                MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+                window.SetConfigurations([new RunConfiguration
+                {
+                    Name = "Loader",
+                    Project = PathNames.Canonical(project),
+                    // .NET's host keeps the loader's variables, where the system's own programs lose them.
+                    Program = Dotnet.Host(),
+                    Arguments = $"\"{Debugging.Helpers.Debuggees.Program("TerminalCases")}\" variables DYLD_FALLBACK_LIBRARY_PATH DYLD_LIBRARY_PATH TMUX {carried}",
+                    WorkingDirectory = folder,
+                    Environment = { ["DYLD_LIBRARY_PATH"] = given },
+                    BuildBeforeLaunch = false,
+                    Console = ConsoleKind.Terminal,
+                }], "Loader");
+                Ui.Launched(window, window.RunAsync(), "the run to start", TimeSpan.FromMinutes(1));
+                TerminalSession program = Assert.IsType<TerminalRun>(window.RunInTerminal).Session;
+                WaitForLine(program, "listed", "the program's variables listed");
+                List<string> listed = Lines(program.Screen);
+                Assert.False(listed.Any(line => line.StartsWith("TMUX=", StringComparison.Ordinal)),
+                    $"The outer tmux's TMUX reached the program, so its run took nothing away through env:\n{Screen(program)}");
+                Assert.True(listed.Contains($"DYLD_FALLBACK_LIBRARY_PATH={inherited}"),
+                    $"DYLD_FALLBACK_LIBRARY_PATH, which Passenger inherited, never reached the program run in the terminal:\n{Screen(program)}");
+                Assert.True(listed.Contains($"DYLD_LIBRARY_PATH={given}"),
+                    $"DYLD_LIBRARY_PATH, which the run configuration gives, never reached the program run in the terminal:\n{Screen(program)}");
+                Assert.False(listed.Any(line => line.StartsWith(carried + "=", StringComparison.Ordinal)),
+                    $"What carried DYLD_LIBRARY_PATH past env reached the program too:\n{Screen(program)}");
+                window.Close();
+            }
+            finally
+            {
+                OwnEnvironment.Set("TMUX", null);
+                OwnEnvironment.Set("DYLD_FALLBACK_LIBRARY_PATH", null);
+            }
+        });
     }
 
     /// <summary>The terminal's links: an address is a link a click opens (a drag from it selects instead) and so does
@@ -1579,76 +1650,78 @@ public sealed class TerminalTests
     /// it, and Cmd+click opens it at its line.</summary>
     private void An_address_in_the_terminal_opens_with_a_click_or_cmd_click_and_a_files_path_with_cmd_click(bool copyOnSelection)
     {
-        string folder = TestFolders.Create("terminal-");
-        File.WriteAllText(Path.Combine(folder, "notes.txt"), "first\nsecond\nthird\n");
-        (MainWindow window, TerminalSession shell) = Open(folder);
-        window.ApplySettings(window.Settings with { TerminalCopyOnSelection = copyOnSelection });
-        Copy(window, "clipboard kept");
-        TerminalView view = window.TerminalPanel.View;
-        RawInputModifiers command = OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control;
-        Run(window, "echo see https://example.com/terminal/docs. now");
-        long line = WaitForLine(shell, "see https://example.com/terminal/docs. now", "the address");
-        // A full screen scrolls as the shell's prompt comes: the pointer goes to a line once the prompt is below it.
-        WaitForPromptBelow(window, shell, "see https://example.com/terminal/docs. now");
-        Point at = view.TranslatePoint(view.PointOf(line, 10), window)!.Value;
-        window.MouseMove(at);
-        Ui.Settle();
-        Assert.Equal((line, 4, line, 36, false), view.HoveredLink is { } link ? (link.FromLine, link.FromColumn, link.ToLine, link.ToColumn, link.Hidden) : default);
+        InFolder(folder =>
+        {
+            File.WriteAllText(Path.Combine(folder, "notes.txt"), "first\nsecond\nthird\n");
+            (MainWindow window, TerminalSession shell) = Open(folder);
+            window.ApplySettings(window.Settings with { TerminalCopyOnSelection = copyOnSelection });
+            Copy(window, "clipboard kept");
+            TerminalView view = window.TerminalPanel.View;
+            RawInputModifiers command = OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control;
+            Run(window, "echo see https://example.com/terminal/docs. now");
+            long line = WaitForLine(shell, "see https://example.com/terminal/docs. now", "the address");
+            // A full screen scrolls as the shell's prompt comes: the pointer goes to a line once the prompt is below it.
+            WaitForPromptBelow(window, shell, "see https://example.com/terminal/docs. now");
+            Point at = view.TranslatePoint(view.PointOf(line, 10), window)!.Value;
+            window.MouseMove(at);
+            Ui.Settle();
+            Assert.Equal((line, 4, line, 36, false), view.HoveredLink is { } link ? (link.FromLine, link.FromColumn, link.ToLine, link.ToColumn, link.Hidden) : default);
 
-        Drag(window, line, 12, line, 22);
-        Assert.Equal("example.com", view.SelectedText);
-        Assert.Equal(copyOnSelection ? "example.com" : "clipboard kept", Ui.Clipboard(window));
-        Assert.Empty(window.Browsed);
-        window.MouseMove(at);
-        window.MouseDown(at, MouseButton.Left);
-        window.MouseUp(at, MouseButton.Left);
-        Ui.Settle();
-        Assert.Equal(["https://example.com/terminal/docs"], window.Browsed.Select(u => u.AbsoluteUri));
-        window.MouseDown(at, MouseButton.Left, command);
-        window.MouseUp(at, MouseButton.Left, command);
-        Ui.Settle();
-        Assert.Equal(2, window.Browsed.Count);
+            Drag(window, line, 12, line, 22);
+            Assert.Equal("example.com", view.SelectedText);
+            Assert.Equal(copyOnSelection ? "example.com" : "clipboard kept", Ui.Clipboard(window));
+            Assert.Empty(window.Browsed);
+            window.MouseMove(at);
+            window.MouseDown(at, MouseButton.Left);
+            window.MouseUp(at, MouseButton.Left);
+            Ui.Settle();
+            Assert.Equal(["https://example.com/terminal/docs"], window.Browsed.Select(u => u.AbsoluteUri));
+            window.MouseDown(at, MouseButton.Left, command);
+            window.MouseUp(at, MouseButton.Left, command);
+            Ui.Settle();
+            Assert.Equal(2, window.Browsed.Count);
 
-        string longer = "https://example.com/" + new string('w', shell.Screen.Columns);
-        Run(window, $"echo {longer}");
-        long first = WaitForLine(shell, longer[..shell.Screen.Columns], "the long address's first row");
-        WaitForPromptBelow(window, shell, longer[..shell.Screen.Columns]);
-        Point wrapped = view.TranslatePoint(view.PointOf(first + 1, 3), window)!.Value;
-        window.MouseMove(wrapped, command);
-        Ui.Settle();
-        Assert.Equal((first, 0, first + 1, 19), view.HoveredLink is { } both ? (both.FromLine, both.FromColumn, both.ToLine, both.ToColumn) : default);
-        window.MouseDown(wrapped, MouseButton.Left, command);
-        window.MouseUp(wrapped, MouseButton.Left, command);
-        Ui.Settle();
-        Assert.Equal(longer, window.Browsed[^1].AbsoluteUri);
+            string longer = "https://example.com/" + new string('w', shell.Screen.Columns);
+            Run(window, $"echo {longer}");
+            long first = WaitForLine(shell, longer[..shell.Screen.Columns], "the long address's first row");
+            WaitForPromptBelow(window, shell, longer[..shell.Screen.Columns]);
+            Point wrapped = view.TranslatePoint(view.PointOf(first + 1, 3), window)!.Value;
+            window.MouseMove(wrapped, command);
+            Ui.Settle();
+            Assert.Equal((first, 0, first + 1, 19), view.HoveredLink is { } both ? (both.FromLine, both.FromColumn, both.ToLine, both.ToColumn) : default);
+            window.MouseDown(wrapped, MouseButton.Left, command);
+            window.MouseUp(wrapped, MouseButton.Left, command);
+            Ui.Settle();
+            Assert.Equal(longer, window.Browsed[^1].AbsoluteUri);
 
-        Run(window, "echo written to notes.txt:2 just now");
-        long named = WaitForLine(shell, "written to notes.txt:2 just now", "the file's name");
-        WaitForPromptBelow(window, shell, "written to notes.txt:2 just now");
-        Point file = view.TranslatePoint(view.PointOf(named, 13), window)!.Value;
-        window.MouseMove(file);
-        Ui.Settle();
-        Assert.Equal((named, 11, named, 21, true), view.HoveredLink is { } path ? (path.FromLine, path.FromColumn, path.ToLine, path.ToColumn, path.Hidden) : default);
-        window.MouseDown(file, MouseButton.Left);
-        window.MouseUp(file, MouseButton.Left);
-        Ui.Settle();
-        Assert.Null(window.EditorArea.Active);
-        window.MouseMove(file, command);
-        window.MouseDown(file, MouseButton.Left, command);
-        window.MouseUp(file, MouseButton.Left, command);
-        Ui.Settle();
-        Assert.Equal(PathNames.Canonical(Path.Combine(folder, "notes.txt")), window.EditorArea.Active?.Path);
-        Assert.Equal(1, window.EditorArea.CodeEditor.CaretPosition.Line);
-        Assert.Equal(3, window.Browsed.Count);
-        Assert.Equal(copyOnSelection ? "example.com" : "clipboard kept", Ui.Clipboard(window));
-        window.TerminalPanel.FocusView();
-        Ui.Settle();
-        Run(window, "echo https://example.com/double-click");
-        long doubleClick = WaitForLine(shell, "https://example.com/double-click", "the address to double-click");
-        WaitForPromptBelow(window, shell, "https://example.com/double-click");
-        Ui.DoubleClick(view, view.PointOf(doubleClick, 13));
-        Assert.Equal(copyOnSelection ? "example.com" : "clipboard kept", Ui.Clipboard(window));
-        window.Close();
+            Run(window, "echo written to notes.txt:2 just now");
+            long named = WaitForLine(shell, "written to notes.txt:2 just now", "the file's name");
+            WaitForPromptBelow(window, shell, "written to notes.txt:2 just now");
+            Point file = view.TranslatePoint(view.PointOf(named, 13), window)!.Value;
+            window.MouseMove(file);
+            Ui.Settle();
+            Assert.Equal((named, 11, named, 21, true), view.HoveredLink is { } path ? (path.FromLine, path.FromColumn, path.ToLine, path.ToColumn, path.Hidden) : default);
+            window.MouseDown(file, MouseButton.Left);
+            window.MouseUp(file, MouseButton.Left);
+            Ui.Settle();
+            Assert.Null(window.EditorArea.Active);
+            window.MouseMove(file, command);
+            window.MouseDown(file, MouseButton.Left, command);
+            window.MouseUp(file, MouseButton.Left, command);
+            Ui.Settle();
+            Assert.Equal(PathNames.Canonical(Path.Combine(folder, "notes.txt")), window.EditorArea.Active?.Path);
+            Assert.Equal(1, window.EditorArea.CodeEditor.CaretPosition.Line);
+            Assert.Equal(3, window.Browsed.Count);
+            Assert.Equal(copyOnSelection ? "example.com" : "clipboard kept", Ui.Clipboard(window));
+            window.TerminalPanel.FocusView();
+            Ui.Settle();
+            Run(window, "echo https://example.com/double-click");
+            long doubleClick = WaitForLine(shell, "https://example.com/double-click", "the address to double-click");
+            WaitForPromptBelow(window, shell, "https://example.com/double-click");
+            Ui.DoubleClick(view, view.PointOf(doubleClick, 13));
+            Assert.Equal(copyOnSelection ? "example.com" : "clipboard kept", Ui.Clipboard(window));
+            window.Close();
+        });
     }
 
     /// <summary>Words a program links (OSC 8, as Spectre.Console's link markup writes them) are a link a click opens: each
@@ -1656,38 +1729,41 @@ public sealed class TerminalTests
     /// linked to an address a click opens nothing for, and the words between, stay text.</summary>
     private void Words_a_program_links_to_a_web_address_are_a_link_a_click_opens()
     {
-        (MainWindow window, TerminalSession shell) = Open(TestFolders.Create("terminal-"));
-        TerminalView view = window.TerminalPanel.View;
-        const string Written = "see the docs or this not mail end";
-        RunCase(window, "links");
-        long line = WaitForLine(shell, Written, "the program's linked words");
-        WaitForPromptBelow(window, shell, Written);
-        TerminalLink? Over(int column)
+        InFolder(folder =>
         {
-            window.MouseMove(view.TranslatePoint(view.PointOf(line, column), window)!.Value);
-            Ui.Settle();
-            return view.HoveredLink;
-        }
-        void Click(int column)
-        {
-            Point at = view.TranslatePoint(view.PointOf(line, column), window)!.Value;
-            window.MouseMove(at);
-            window.MouseDown(at, MouseButton.Left);
-            window.MouseUp(at, MouseButton.Left);
-            Ui.Settle();
-        }
+            (MainWindow window, TerminalSession shell) = Open(folder);
+            TerminalView view = window.TerminalPanel.View;
+            const string Written = "see the docs or this not mail end";
+            RunCase(window, "links");
+            long line = WaitForLine(shell, Written, "the program's linked words");
+            WaitForPromptBelow(window, shell, Written);
+            TerminalLink? Over(int column)
+            {
+                window.MouseMove(view.TranslatePoint(view.PointOf(line, column), window)!.Value);
+                Ui.Settle();
+                return view.HoveredLink;
+            }
+            void Click(int column)
+            {
+                Point at = view.TranslatePoint(view.PointOf(line, column), window)!.Value;
+                window.MouseMove(at);
+                window.MouseDown(at, MouseButton.Left);
+                window.MouseUp(at, MouseButton.Left);
+                Ui.Settle();
+            }
 
-        Assert.Equal((line, 4, line, 11, false), Over(6) is { } docs ? (docs.FromLine, docs.FromColumn, docs.ToLine, docs.ToColumn, docs.Hidden) : default);
-        Click(6);
-        Assert.Equal(["https://example.com/spectre"], window.Browsed.Select(u => u.AbsoluteUri));
-        Assert.Equal((line, 16, line, 19), Over(17) is { } other ? (other.FromLine, other.FromColumn, other.ToLine, other.ToColumn) : default);
-        Click(17);
-        Assert.Equal("https://example.com/other", window.Browsed[^1].AbsoluteUri);
-        Assert.True(Over(26) is null, "Words linked to a mail address are a link, which a click would hand the system to open");
-        Assert.True(Over(13) is null, "The words between two links are a link");
-        Click(13);
-        Assert.Equal(2, window.Browsed.Count);
-        window.Close();
+            Assert.Equal((line, 4, line, 11, false), Over(6) is { } docs ? (docs.FromLine, docs.FromColumn, docs.ToLine, docs.ToColumn, docs.Hidden) : default);
+            Click(6);
+            Assert.Equal(["https://example.com/spectre"], window.Browsed.Select(u => u.AbsoluteUri));
+            Assert.Equal((line, 16, line, 19), Over(17) is { } other ? (other.FromLine, other.FromColumn, other.ToLine, other.ToColumn) : default);
+            Click(17);
+            Assert.Equal("https://example.com/other", window.Browsed[^1].AbsoluteUri);
+            Assert.True(Over(26) is null, "Words linked to a mail address are a link, which a click would hand the system to open");
+            Assert.True(Over(13) is null, "The words between two links are a link");
+            Click(13);
+            Assert.Equal(2, window.Browsed.Count);
+            window.Close();
+        });
     }
 
     /// <summary>Words a program links to a file address are a link only for a path on this machine, which a click opens
@@ -1696,42 +1772,44 @@ public sealed class TerminalTests
     /// status bar, nothing opened.</summary>
     private void Words_a_program_links_to_a_file_are_a_link_only_on_this_machine_and_a_click_asks_the_disk()
     {
-        string folder = TestFolders.Create("terminal-");
-        string notes = Path.Combine(folder, "notes.txt");
-        File.WriteAllText(notes, "first\nsecond\n");
-        string missing = Path.Combine(folder, "lost.txt");
-        (MainWindow window, TerminalSession shell) = Open(folder);
-        TerminalView view = window.TerminalPanel.View;
-        const string Written = "far host unc shape esc path here notes gone lost";
-        RunCase(window, "file-links", notes, missing);
-        long line = WaitForLine(shell, Written, "the program's linked words");
-        WaitForPromptBelow(window, shell, Written);
-        TerminalLink? Over(int column)
+        InFolder(folder =>
         {
-            window.MouseMove(view.TranslatePoint(view.PointOf(line, column), window)!.Value);
-            Ui.Settle();
-            return view.HoveredLink;
-        }
-        void Click(int column)
-        {
-            Point at = view.TranslatePoint(view.PointOf(line, column), window)!.Value;
-            window.MouseMove(at);
-            window.MouseDown(at, MouseButton.Left);
-            window.MouseUp(at, MouseButton.Left);
-            Ui.Settle();
-        }
+            string notes = Path.Combine(folder, "notes.txt");
+            File.WriteAllText(notes, "first\nsecond\n");
+            string missing = Path.Combine(folder, "lost.txt");
+            (MainWindow window, TerminalSession shell) = Open(folder);
+            TerminalView view = window.TerminalPanel.View;
+            const string Written = "far host unc shape esc path here notes gone lost";
+            RunCase(window, "file-links", notes, missing);
+            long line = WaitForLine(shell, Written, "the program's linked words");
+            WaitForPromptBelow(window, shell, Written);
+            TerminalLink? Over(int column)
+            {
+                window.MouseMove(view.TranslatePoint(view.PointOf(line, column), window)!.Value);
+                Ui.Settle();
+                return view.HoveredLink;
+            }
+            void Click(int column)
+            {
+                Point at = view.TranslatePoint(view.PointOf(line, column), window)!.Value;
+                window.MouseMove(at);
+                window.MouseDown(at, MouseButton.Left);
+                window.MouseUp(at, MouseButton.Left);
+                Ui.Settle();
+            }
 
-        Assert.True(Over(5) is null, "Words linked to another host's file are a link, so drawing them asks that host for it");
-        Assert.True(Over(14) is null, "Words linked to a share's path by four slashes are a link, so drawing them asks the share for it");
-        Assert.True(Over(24) is null, "Words linked to a share's path by escaped backslashes are a link, so drawing them asks the share for it");
-        Assert.Equal((line, 33, line, 37), Over(34) is { } here ? (here.FromLine, here.FromColumn, here.ToLine, here.ToColumn) : default);
-        Assert.Equal((line, 44, line, 47), Over(45) is { } gone ? (gone.FromLine, gone.FromColumn, gone.ToLine, gone.ToColumn) : default);
-        Click(45);
-        Assert.Equal($"The program's link names {missing}, which is not there", window.Status);
-        Assert.Null(window.EditorArea.Active);
-        Click(34);
-        Assert.Equal(PathNames.Canonical(notes), window.EditorArea.Active?.Path);
-        window.Close();
+            Assert.True(Over(5) is null, "Words linked to another host's file are a link, so drawing them asks that host for it");
+            Assert.True(Over(14) is null, "Words linked to a share's path by four slashes are a link, so drawing them asks the share for it");
+            Assert.True(Over(24) is null, "Words linked to a share's path by escaped backslashes are a link, so drawing them asks the share for it");
+            Assert.Equal((line, 33, line, 37), Over(34) is { } here ? (here.FromLine, here.FromColumn, here.ToLine, here.ToColumn) : default);
+            Assert.Equal((line, 44, line, 47), Over(45) is { } gone ? (gone.FromLine, gone.FromColumn, gone.ToLine, gone.ToColumn) : default);
+            Click(45);
+            Assert.Equal($"The program's link names {missing}, which is not there", window.Status);
+            Assert.Null(window.EditorArea.Active);
+            Click(34);
+            Assert.Equal(PathNames.Canonical(notes), window.EditorArea.Active?.Path);
+            window.Close();
+        });
     }
 
     /// <summary>What a program's link opens is told from its address alone, the disk asked nothing, so a link to a file
@@ -1772,61 +1850,63 @@ public sealed class TerminalTests
     /// thread, has answered, and a click opens it at its line.</summary>
     private void A_path_naming_another_machine_in_the_terminal_or_a_console_is_never_asked_of_the_disk()
     {
-        string folder = TestFolders.Create("terminal-");
-        Directory.CreateDirectory(Path.Combine(folder, "src"));
-        string program = Path.Combine(folder, "src", "Program.cs");
-        File.WriteAllText(program, "first\nsecond\n");
-        (MainWindow window, TerminalSession shell) = Open(folder);
-        TerminalView view = window.TerminalPanel.View;
-        RunCase(window, "found-paths");
-        long line = WaitForLine(shell, FoundPathLines[^1], "the frame in the folder's file");
-        WaitForPromptBelow(window, shell, FoundPathLines[^1]);
-        Ui.Settle();
-        Held(window.TerminalLinks!, "the terminal");
-
-        Point at = view.TranslatePoint(view.PointOf(line, FoundPathLines[^1].IndexOf("src/", StringComparison.Ordinal) + 2), window)!.Value;
-        window.MouseMove(at);
-        Ui.Settle();
-        Assert.True(view.HoveredLink is { Hidden: false }, "The pointer rests on the frame in the folder's file, but it is no link");
-        window.MouseDown(at, MouseButton.Left);
-        window.MouseUp(at, MouseButton.Left);
-        Ui.Settle();
-        Assert.Equal(PathNames.Canonical(program), window.EditorArea.Active?.Path);
-        Assert.Equal(1, window.EditorArea.CodeEditor.CaretPosition.Line);
-
-        Ui.Run(window, AppActions.ShowRun);
-        OutputView run = window.BottomPanel.Run;
-        run.Append(string.Concat(FoundPathLines.Select(said => said + "\n")));
-        Ui.Settle();
-        Held(run.Links, "the Run window");
-        Assert.True(window.Perform(AppActions.CloseAllTabs));
-        Ui.Settle();
-        Assert.Null(window.EditorArea.Active);
-        Ui.ClickLink(run, FoundPathLines[^1]);
-        Assert.Equal(PathNames.Canonical(program), window.EditorArea.Active?.Path);
-
-        string other = Path.Combine(folder, "src", "Other.cs");
-        File.WriteAllText(other, "first\n");
-        const string Later = "   at Shop.Later() in src/Other.cs:line 1";
-        int resolved = PathNames.ResolvedOnThisThread;
-        Assert.Empty(run.Links.In(Later));
-        Assert.True(resolved == PathNames.ResolvedOnThisThread, "Reading a line's links asked the disk on the window's thread, which a slow disk would hold");
-        Assert.Contains(Ui.LinksIn(run.Links, Later), l => l.Target is FileLink { Path: var linked } && PathNames.Same(linked, PathNames.Canonical(other)));
-        window.Close();
-
-        void Held(ConsoleLinks links, string where)
+        InFolder(folder =>
         {
-            foreach (string said in FoundPathLines[..^1])
+            Directory.CreateDirectory(Path.Combine(folder, "src"));
+            string program = Path.Combine(folder, "src", "Program.cs");
+            File.WriteAllText(program, "first\nsecond\n");
+            (MainWindow window, TerminalSession shell) = Open(folder);
+            TerminalView view = window.TerminalPanel.View;
+            RunCase(window, "found-paths");
+            long line = WaitForLine(shell, FoundPathLines[^1], "the frame in the folder's file");
+            WaitForPromptBelow(window, shell, FoundPathLines[^1]);
+            Ui.Settle();
+            Held(window.TerminalLinks!, "the terminal");
+
+            Point at = view.TranslatePoint(view.PointOf(line, FoundPathLines[^1].IndexOf("src/", StringComparison.Ordinal) + 2), window)!.Value;
+            window.MouseMove(at);
+            Ui.Settle();
+            Assert.True(view.HoveredLink is { Hidden: false }, "The pointer rests on the frame in the folder's file, but it is no link");
+            window.MouseDown(at, MouseButton.Left);
+            window.MouseUp(at, MouseButton.Left);
+            Ui.Settle();
+            Assert.Equal(PathNames.Canonical(program), window.EditorArea.Active?.Path);
+            Assert.Equal(1, window.EditorArea.CodeEditor.CaretPosition.Line);
+
+            Ui.Run(window, AppActions.ShowRun);
+            OutputView run = window.BottomPanel.Run;
+            run.Append(string.Concat(FoundPathLines.Select(said => said + "\n")));
+            Ui.Settle();
+            Held(run.Links, "the Run window");
+            Assert.True(window.Perform(AppActions.CloseAllTabs));
+            Ui.Settle();
+            Assert.Null(window.EditorArea.Active);
+            Ui.ClickLink(run, FoundPathLines[^1]);
+            Assert.Equal(PathNames.Canonical(program), window.EditorArea.Active?.Path);
+
+            string other = Path.Combine(folder, "src", "Other.cs");
+            File.WriteAllText(other, "first\n");
+            const string Later = "   at Shop.Later() in src/Other.cs:line 1";
+            int resolved = PathNames.ResolvedOnThisThread;
+            Assert.Empty(run.Links.In(Later));
+            Assert.True(resolved == PathNames.ResolvedOnThisThread, "Reading a line's links asked the disk on the window's thread, which a slow disk would hold");
+            Assert.Contains(Ui.LinksIn(run.Links, Later), l => l.Target is FileLink { Path: var linked } && PathNames.Same(linked, PathNames.Canonical(other)));
+            window.Close();
+
+            void Held(ConsoleLinks links, string where)
             {
-                Assert.True(Ui.LinksIn(links, said) is not { Length: > 0 } found || found.All(l => l.Target is WebLink),
-                    $"{where} links {said}, which names another machine");
+                foreach (string said in FoundPathLines[..^1])
+                {
+                    Assert.True(Ui.LinksIn(links, said) is not { Length: > 0 } found || found.All(l => l.Target is WebLink),
+                        $"{where} links {said}, which names another machine");
+                }
+                Assert.Contains(Ui.LinksIn(links, FoundPathLines[^1]), l => l.Target is FileLink { Path: var linked, Position.Line: 1 } && PathNames.Same(linked, PathNames.Canonical(program)));
+                string[] reached = [.. links.Asked.Where(p => p.StartsWith(@"\\", StringComparison.Ordinal) || p.StartsWith("//", StringComparison.Ordinal)
+                    || p.StartsWith("/net/", StringComparison.OrdinalIgnoreCase))];
+                Assert.True(reached.Length == 0, $"Showing {where}'s lines asked the disk about {string.Join(", ", reached)}, which reaches another machine or mounts it");
+                Assert.Contains(links.Asked, p => PathNames.Same(PathNames.Canonical(p), PathNames.Canonical(program)));
             }
-            Assert.Contains(Ui.LinksIn(links, FoundPathLines[^1]), l => l.Target is FileLink { Path: var linked, Position.Line: 1 } && PathNames.Same(linked, PathNames.Canonical(program)));
-            string[] reached = [.. links.Asked.Where(p => p.StartsWith(@"\\", StringComparison.Ordinal) || p.StartsWith("//", StringComparison.Ordinal)
-                || p.StartsWith("/net/", StringComparison.OrdinalIgnoreCase))];
-            Assert.True(reached.Length == 0, $"Showing {where}'s lines asked the disk about {string.Join(", ", reached)}, which reaches another machine or mounts it");
-            Assert.Contains(links.Asked, p => PathNames.Same(PathNames.Canonical(p), PathNames.Canonical(program)));
-        }
+        });
     }
 
     /// <summary>A window over a folder of its own holding TerminalConsoleApp, restored, its configuration Keys running the
@@ -1977,6 +2057,35 @@ public sealed class TerminalTests
         Ui.Drag(window, from, to);
     }
 
+    /// <summary>A step in a test folder of its own, removed once it has ended. A step that fails has the windows it left
+    /// open closed first, which ends the terminal's shell and the program it runs in the folder, so the step's own
+    /// failure is the one reported: Windows removes no folder a program works in, and said that in its place.</summary>
+    internal static void InFolder(string prefix, Action<string> step)
+    {
+        string folder = TestFolders.Create(prefix);
+        try
+        {
+            step(folder);
+        }
+        catch
+        {
+            OpenWindows.CloseAll();
+            try
+            {
+                TestFolders.Delete(folder);
+            }
+            catch (IOException)
+            {
+                // The step's failure is the one to say: the run's end removes the folder, or names what holds it.
+            }
+            throw;
+        }
+        TestFolders.Delete(folder);
+    }
+
+    /// <inheritdoc cref="InFolder(string, Action{string})"/>
+    internal static void InFolder(Action<string> step) => InFolder("terminal-", step);
+
     /// <summary>The window over a folder, its Terminal open on the system's plain shell (cmd.exe on Windows, sh elsewhere).</summary>
     private static (MainWindow Window, TerminalSession Shell) Open(string folder) => Open(folder, OperatingSystem.IsWindows() ? "cmd.exe" : "/bin/sh");
 
@@ -2057,69 +2166,69 @@ public sealed class TerminalResponsivenessTests
     private void A_flood_of_output_leaves_the_window_taking_keys_and_Ctrl_C_stops_it()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "The flood is sh's seq, stopped by a Unix pseudo-terminal's own Ctrl+C, which ConPTY has none of");
-        string folder = TestFolders.Create("terminal-");
-        MainWindow? window = null;
-        try
+        TerminalTests.InFolder(folder =>
         {
-            // 500 MB of numbered lines, made as read: many times what the window takes before Ctrl+C, but not endless.
-            string lines = $"seq -f 'line %07.0f {new string('x', 86)}'";
-            (window, TerminalSession shell) = TerminalTests.Open(folder, "/bin/sh");
-            // The lines' glyphs drawn once first, whose first layout holds a slow machine's window for a second anyway.
-            window.KeyTextInput($"{lines} 0 2");
-            Ui.Press(window, "ENTER");
-            Ui.WaitFor(() => shell.Screen.ScreenText().Contains("line 0000002", StringComparison.Ordinal), "the first lines on the screen");
-            Ui.Settle();
-            window.KeyTextInput("clear");
-            Ui.Press(window, "ENTER");
-            Ui.WaitFor(() => !shell.Screen.ScreenText().Contains("xxxxxxxx", StringComparison.Ordinal), "the screen cleared");
-            window.KeyTextInput($"{lines} 0 4999999");
-            using (InputWait waits = new())
+            MainWindow? window = null;
+            try
             {
-                // Pressed and waited for without settling, which waits for all the IDE's background work, seq pouring on.
-                window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.None, null);
-                window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.None, null);
-                Ui.PumpUntil(() => shell.Screen.ScreenText().Contains("xxxxxxxx", StringComparison.Ordinal), "seq's lines to come onto the screen");
-                // Looks at the window's thread, each posted once the last is answered, as keys come: twenty answered as seq pours on.
-                Ui.Pumped(() => waits.Answered >= 20, TimeSpan.FromSeconds(20));
-                waits.Stop();
-                Assert.True(waits.Answered >= 20, $"the window answered {waits.Answered} of {waits.Posted} looks at its thread while seq's output poured in");
-            }
-
-            // The window falls behind a moment: seq waits for it, unread, so Ctrl+C finds it running.
-            long atCtrlC = -1;
-            window.AddHandler(InputElement.KeyDownEvent, (_, e) =>
-            {
-                if (e.Key == Key.C && e.KeyModifiers == KeyModifiers.Control)
+                // 500 MB of numbered lines, made as read: many times what the window takes before Ctrl+C, but not endless.
+                string lines = $"seq -f 'line %07.0f {new string('x', 86)}'";
+                (window, TerminalSession shell) = TerminalTests.Open(folder, "/bin/sh");
+                // The lines' glyphs drawn once first, whose first layout holds a slow machine's window for a second anyway.
+                window.KeyTextInput($"{lines} 0 2");
+                Ui.Press(window, "ENTER");
+                Ui.WaitFor(() => shell.Screen.ScreenText().Contains("line 0000002", StringComparison.Ordinal), "the first lines on the screen");
+                Ui.Settle();
+                window.KeyTextInput("clear");
+                Ui.Press(window, "ENTER");
+                Ui.WaitFor(() => !shell.Screen.ScreenText().Contains("xxxxxxxx", StringComparison.Ordinal), "the screen cleared");
+                window.KeyTextInput($"{lines} 0 4999999");
+                using (InputWait waits = new())
                 {
-                    atCtrlC = TerminalTests.LastLine(shell);
+                    // Pressed and waited for without settling, which waits for all the IDE's background work, seq pouring on.
+                    window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.None, null);
+                    window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.None, null);
+                    Ui.PumpUntil(() => shell.Screen.ScreenText().Contains("xxxxxxxx", StringComparison.Ordinal), "seq's lines to come onto the screen");
+                    // Looks at the window's thread, each posted once the last is answered, as keys come: twenty answered as seq pours on.
+                    Ui.Pumped(() => waits.Answered >= 20, TimeSpan.FromSeconds(20));
+                    waits.Stop();
+                    Assert.True(waits.Answered >= 20, $"the window answered {waits.Answered} of {waits.Posted} looks at its thread while seq's output poured in");
                 }
-            }, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
-            Ui.Stall(TimeSpan.FromSeconds(2), "the window behind on seq's output, as a heavy frame holds it");
-            Ui.Press(window, "control C");
-            window.KeyTextInput("echo after-$((6*7))");
-            Ui.Press(window, "ENTER");
-            Ui.WaitFor(() => shell.Screen.ScreenText().Contains("after-42", StringComparison.Ordinal),
-                $"the shell's answer after Ctrl+C:\n{shell.Screen.ScreenText()}", TimeSpan.FromSeconds(30));
-            long last = TerminalTests.LastLine(shell);
-            Assert.True(last < 4_999_999,
-                $"seq ran to the end of its 500 MB, line {atCtrlC} on the screen when Ctrl+C was pressed: Ctrl+C never stopped it");
-            Assert.True(last - atCtrlC < 40_000,
-                $"{(last - atCtrlC) / 10_000.0:F1} MB of seq's output came after Ctrl+C: it was read into memory while the window was behind");
-        }
-        finally
-        {
-            // seq's lines outlast a test failing part-way, and end with the window's shells.
-            window?.Close();
-            TestFolders.Delete(folder);
-        }
+
+                // The window falls behind a moment: seq waits for it, unread, so Ctrl+C finds it running.
+                long atCtrlC = -1;
+                window.AddHandler(InputElement.KeyDownEvent, (_, e) =>
+                {
+                    if (e.Key == Key.C && e.KeyModifiers == KeyModifiers.Control)
+                    {
+                        atCtrlC = TerminalTests.LastLine(shell);
+                    }
+                }, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
+                Ui.Stall(TimeSpan.FromSeconds(2), "the window behind on seq's output, as a heavy frame holds it");
+                Ui.Press(window, "control C");
+                window.KeyTextInput("echo after-$((6*7))");
+                Ui.Press(window, "ENTER");
+                Ui.WaitFor(() => shell.Screen.ScreenText().Contains("after-42", StringComparison.Ordinal),
+                    $"the shell's answer after Ctrl+C:\n{shell.Screen.ScreenText()}", TimeSpan.FromSeconds(30));
+                long last = TerminalTests.LastLine(shell);
+                Assert.True(last < 4_999_999,
+                    $"seq ran to the end of its 500 MB, line {atCtrlC} on the screen when Ctrl+C was pressed: Ctrl+C never stopped it");
+                Assert.True(last - atCtrlC < 40_000,
+                    $"{(last - atCtrlC) / 10_000.0:F1} MB of seq's output came after Ctrl+C: it was read into memory while the window was behind");
+            }
+            finally
+            {
+                // seq's lines outlast a test failing part-way, and end with the window's shells.
+                window?.Close();
+            }
+        });
     }
 
     private void A_paste_into_a_program_that_reads_nothing_leaves_the_window_taking_keys()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(),
             "A Unix pseudo-terminal's input queue holds a kilobyte or so, past which a write waits for the program; ConPTY's has no such limit to hold");
-        string folder = TestFolders.Create("terminal-");
-        try
+        TerminalTests.InFolder(folder =>
         {
             (MainWindow window, TerminalSession shell) = TerminalTests.Open(folder, "/bin/sh");
             // A loop that reads none of its input until the test lets it end.
@@ -2150,11 +2259,7 @@ public sealed class TerminalResponsivenessTests
             Ui.Press(window, "shift ESCAPE");
             Assert.False(window.DockHost.IsShown(ToolWindowIds.Terminal), "the terminal is still shown after Shift+Escape");
             window.Close();
-        }
-        finally
-        {
-            TestFolders.Delete(folder);
-        }
+        });
     }
 
     /// <summary>A terminal ended while its program writes on and has read none of a paste ends without holding the window:
@@ -2163,8 +2268,7 @@ public sealed class TerminalResponsivenessTests
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(),
             "A Unix pseudo-terminal's input queue holds a kilobyte or so, past which a write waits for the program; ConPTY's has no such limit to hold");
-        string folder = TestFolders.Create("terminal-");
-        try
+        TerminalTests.InFolder(folder =>
         {
             (MainWindow window, TerminalSession shell) = TerminalTests.Open(folder, "/bin/sh");
             int shellId = shell.ProcessId!.Value;
@@ -2183,11 +2287,7 @@ public sealed class TerminalResponsivenessTests
             Ui.WaitFor(() => !Processes.IsRunning(shellId) && !started.Any(Processes.IsRunning),
                 () => $"the shell and what it ran to end: {string.Join(", ", started.Prepend(shellId).Where(Processes.IsRunning).Select(Processes.Describe))}");
             window.Close();
-        }
-        finally
-        {
-            TestFolders.Delete(folder);
-        }
+        });
     }
 
     /// <summary>Types a command line that reads none of its input and waits for the shell's word that it runs, written only
@@ -2205,41 +2305,42 @@ public sealed class TerminalResponsivenessTests
     private void The_shell_echoes_what_is_typed_while_every_thread_of_the_pool_is_busy()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "The shell held to its answer is sh, a Unix one");
-        string folder = TestFolders.Create("terminal-");
-        using ManualResetEventSlim release = new();
-        try
+        TerminalTests.InFolder(folder =>
         {
-            (MainWindow window, TerminalSession shell) = TerminalTests.Open(folder, "/bin/sh");
-            // The pool's threads held, as builds and debuggers hold them, and more jobs waiting than it adds threads for soon.
-            ThreadPool.GetMinThreads(out int threads, out _);
-            int jobs = (threads * 4) + 32;
-            int taken = 0;
-            for (int i = 0; i < jobs; i++)
+            using ManualResetEventSlim release = new();
+            try
             {
-                ThreadPool.UnsafeQueueUserWorkItem(_ =>
+                (MainWindow window, TerminalSession shell) = TerminalTests.Open(folder, "/bin/sh");
+                // The pool's threads held, as builds and debuggers hold them, and more jobs waiting than it adds threads for soon.
+                ThreadPool.GetMinThreads(out int threads, out _);
+                int jobs = (threads * 4) + 32;
+                int taken = 0;
+                for (int i = 0; i < jobs; i++)
                 {
-                    Interlocked.Increment(ref taken);
-                    release.Wait(TimeSpan.FromSeconds(60));
-                }, null);
+                    ThreadPool.UnsafeQueueUserWorkItem(_ =>
+                    {
+                        Interlocked.Increment(ref taken);
+                        release.Wait(TimeSpan.FromSeconds(60));
+                    }, null);
+                }
+                Assert.True(Waiting.Until(() => Volatile.Read(ref taken) >= threads, TimeSpan.FromSeconds(10)), $"The pool took {Volatile.Read(ref taken)} of the {threads} jobs meant to hold its threads");
+                window.KeyTextInput("echo typed");
+                window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.None, null);
+                window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.None, null);
+                // Frames pumped by hand: settling waits for background work, which the busy pool would hold.
+                int takenAtEcho = -1;
+                Ui.Pumped(() => TerminalTests.Screen(shell).Contains("\ntyped", StringComparison.Ordinal) && (takenAtEcho = Volatile.Read(ref taken)) >= 0, TimeSpan.FromSeconds(60));
+                release.Set();
+                Assert.True(takenAtEcho >= 0, $"with the pool's {threads} threads busy, the shell never answered a command typed:\n{TerminalTests.Screen(shell)}");
+                // The pool takes its jobs in order, so terminal work queued on it would run only after all of the test's.
+                Assert.True(takenAtEcho < jobs,
+                    $"the shell's answer to a command typed came only once the pool had taken all {jobs} jobs queued before it: the terminal waited for the pool");
+                window.Close();
             }
-            Assert.True(Waiting.Until(() => Volatile.Read(ref taken) >= threads, TimeSpan.FromSeconds(10)), $"The pool took {Volatile.Read(ref taken)} of the {threads} jobs meant to hold its threads");
-            window.KeyTextInput("echo typed");
-            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.None, null);
-            window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.None, null);
-            // Frames pumped by hand: settling waits for background work, which the busy pool would hold.
-            int takenAtEcho = -1;
-            Ui.Pumped(() => TerminalTests.Screen(shell).Contains("\ntyped", StringComparison.Ordinal) && (takenAtEcho = Volatile.Read(ref taken)) >= 0, TimeSpan.FromSeconds(60));
-            release.Set();
-            Assert.True(takenAtEcho >= 0, $"with the pool's {threads} threads busy, the shell never answered a command typed:\n{TerminalTests.Screen(shell)}");
-            // The pool takes its jobs in order, so terminal work queued on it would run only after all of the test's.
-            Assert.True(takenAtEcho < jobs,
-                $"the shell's answer to a command typed came only once the pool had taken all {jobs} jobs queued before it: the terminal waited for the pool");
-            window.Close();
-        }
-        finally
-        {
-            release.Set();
-            TestFolders.Delete(folder);
-        }
+            finally
+            {
+                release.Set();
+            }
+        });
     }
 }

@@ -32,11 +32,11 @@
     <PackageReference Include="Avalonia.Markup.Xaml.Loader" GeneratePathProperty="true" ExcludeAssets="compile" Private="false" />
     <PackageReference Include="Avalonia.Headless" GeneratePathProperty="true" ExcludeAssets="compile" Private="false" />
     <PackageDownload Include="Avalonia.Markup.Xaml.Loader;Avalonia.Headless" Version="[$(AvaloniaCarriedVersions.Replace(';', '];['))]" />
-    <Reference Include="$(NuGetPackageRoot)avalonia.markup.xaml.loader/$(AvaloniaOldestVersion)/lib/net8.0/Avalonia.Markup.Xaml.Loader.dll" Private="false" />
-    <Reference Include="$(NuGetPackageRoot)avalonia.headless/$(AvaloniaOldestVersion)/lib/net8.0/Avalonia.Headless.dll" Private="false" />
+    <Reference Include="$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))avalonia.markup.xaml.loader/$(AvaloniaOldestVersion)/lib/net8.0/Avalonia.Markup.Xaml.Loader.dll" Private="false" />
+    <Reference Include="$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))avalonia.headless/$(AvaloniaOldestVersion)/lib/net8.0/Avalonia.Headless.dll" Private="false" />
     <!-- The headless platform's text shaping, which an app chose none of is given (Unseen.cs). -->
     <PackageDownload Include="Avalonia.HarfBuzz" Version="[$(AvaloniaOldestVersion)]" />
-    <Reference Include="$(NuGetPackageRoot)avalonia.harfbuzz/$(AvaloniaOldestVersion)/lib/net8.0/Avalonia.HarfBuzz.dll" Private="false" />
+    <Reference Include="$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))avalonia.harfbuzz/$(AvaloniaOldestVersion)/lib/net8.0/Avalonia.HarfBuzz.dll" Private="false" />
   </ItemGroup>
 
   <ItemGroup>
@@ -92,7 +92,7 @@
     <ItemGroup>
       <CarriedFile Include="$(PkgAvalonia_Markup_Xaml_Loader)/lib/net8.0/Avalonia.Markup.Xaml.Loader.dll;$(PkgAvalonia_Headless)/lib/net8.0/Avalonia.Headless.dll" Folder="" />
       <CarriedAvalonia Include="$(AvaloniaCarriedVersions)" />
-      <CarriedFile Include="$(NuGetPackageRoot)avalonia.markup.xaml.loader/%(CarriedAvalonia.Identity)/lib/net8.0/Avalonia.Markup.Xaml.Loader.dll;$(NuGetPackageRoot)avalonia.headless/%(CarriedAvalonia.Identity)/lib/net8.0/Avalonia.Headless.dll"
+      <CarriedFile Include="$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))avalonia.markup.xaml.loader/%(CarriedAvalonia.Identity)/lib/net8.0/Avalonia.Markup.Xaml.Loader.dll;$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))avalonia.headless/%(CarriedAvalonia.Identity)/lib/net8.0/Avalonia.Headless.dll"
                    Folder="avalonia/$([System.String]::Copy('%(CarriedAvalonia.Identity)').Replace('.', '-'))/" />
     </ItemGroup>
   </Target>

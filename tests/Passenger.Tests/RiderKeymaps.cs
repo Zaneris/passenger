@@ -232,7 +232,7 @@ internal static class RiderKeymaps
         ([AppActions.DatabaseRun], ["Console.Jdbc.Execute"]), ([AppActions.DatabaseHistory], ["Console.History.Browse"]),
         ([AppActions.DatabaseCommit], ["Console.Transaction.Commit"]),
         ([AppActions.MarkdownPreview], ["TextEditorWithPreview.Layout.EditorAndPreview"]),
-        ([AppActions.MarkdownPreviewOnly], ["TextEditorWithPreview.Layout.PreviewOnly"]),
+        ([AppActions.PreviewOnly], ["TextEditorWithPreview.Layout.PreviewOnly"]),
         ([AppActions.FormCodeOnly], ["SwitchDesignerToCode"]), ([AppActions.FormDesignOnly], ["SwitchCodeToDesigner", "OpenWinFormsDesignerAction"]),
         ([AppActions.MethodUp], ["MethodUp"]), ([AppActions.MethodDown], ["MethodDown"]),
         ([AppActions.NextUsage], ["GotoNextElementUnderCaretUsage"]), ([AppActions.PreviousUsage], ["GotoPrevElementUnderCaretUsage"]),

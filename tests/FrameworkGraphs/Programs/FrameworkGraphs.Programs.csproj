@@ -1,0 +1,13 @@
+<Project>
+  <!-- A web program at each .NET before the SDK's own that a project the tests write targets (RigRulesTests holds the
+       tests to this list): what the SDK downloads for one where the machine's .NET lacks it, .NET's and ASP.NET Core's
+       reference packs and this machine's apphost, each at the version the SDK names for that .NET. A program needs code
+       to build, so this one is restored alone: its Build does nothing. -->
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.Web" />
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.Web" />
+  <Target Name="Build" />
+</Project>

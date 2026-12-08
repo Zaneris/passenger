@@ -122,6 +122,15 @@ public sealed class DotnetFolderTests
         }
         Assert.True(given.Environment.TryGetValue(NuGetScratch.Variable, out string? scratch) && scratch == NuGetScratch.Shared(),
             $"An SDK's command given Passenger's own temporary folder has NuGet's scratch {scratch ?? "unset"}, where its restore would take extraction locks no other restore sees");
+        if (!OperatingSystem.IsWindows())
+        {
+            // The project host takes the folder as it starts: its runtime, started with this process's, makes a socket the diagnostics tools reach.
+            ProcessStartInfo host = SdkTemporary.Give(new ProcessStartInfo(Host), own, taken: true);
+            string? started = host.Environment.TryGetValue("TMPDIR", out string? with) ? with : null;
+            Assert.True(host.Environment.TryGetValue(HelperTemporary.Variable, out string? taken) && taken == own && started == Environment.GetEnvironmentVariable("TMPDIR"),
+                $"The project host given Passenger's own temporary folder starts with TMPDIR {started ?? "unset"} and is to take {taken ?? "none"}, not {own}: "
+                + "started in its own folder, whose path is too long for a socket's on macOS, its runtime opens no diagnostic port");
+        }
     }
 
     /// <summary>A trusted folder takes what the host reads there only where the nearest global.json over it, whose sdk.paths

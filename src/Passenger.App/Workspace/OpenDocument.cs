@@ -1446,23 +1446,26 @@ public sealed class OpenDocument : Observable
     /// <summary>Whether a file (a canonical path) is one a language server made from an assembly's metadata (<see cref="IsDecompiled"/>).</summary>
     public static bool Decompiled(string path) => MetadataAsSource.Holds(path);
 
-    /// <summary>Whether the editor shows it read-only, under a bar that says why: decompiled, the licence, notices or release
-    /// notes the app carries, a workbook, an asset preview, a diff's tab, a binary file shown as its bytes, an MSBuild file of the .NET
-    /// SDK or any file of a package as NuGet restored it, a copy of a container's file or of what the engine says of one, a
-    /// copy of a source generator's code, or a stylesheet a page links on the web as it was downloaded: those its path decides
-    /// read-only whether open or not (<see cref="ReadOnlyFiles"/>).</summary>
-    public bool IsReadOnly => Asset is not null || Diff is not null || Tool is not null || DatabaseTab is not null || IsWorkbook || IsBinary || ReadOnlyFiles.Holds(Path);
+    /// <summary>Whether the editor shows it read-only, under a bar that says why: decompiled, what the app carries, a workbook,
+    /// an asset preview, a diff's tab, a binary file shown as its bytes, an MSBuild file of the .NET SDK, a package's file as
+    /// NuGet restored it, or a copy made to be read, those its path decides read-only whether open or not
+    /// (<see cref="ReadOnlyFiles"/>); and code a build wrote for its project to compile (<see cref="BuiltCode"/>), read-only
+    /// in its tab alone, as a rename across the solution still reaches the file.</summary>
+    public bool IsReadOnly => Asset is not null || Diff is not null || Tool is not null || DatabaseTab is not null || IsWorkbook || IsBinary || ReadOnlyFiles.Holds(Path)
+        || BuiltCode.Holds(Path);
 
     /// <summary>Why every change of it is refused, in Refusals' words, while it is read-only (<see cref="IsReadOnly"/>); null
     /// while it is not. Its text read-only by where it lies is refused as every write of such a file is, open or not, a
     /// package's naming the package (<see cref="ReadOnlyFiles.Refused"/>); a tab holding none of its file's text as read-only.</summary>
-    public Words? ReadOnlyWhy => !IsReadOnly ? null : (HoldsText ? ReadOnlyFiles.Refused(Path, Name) : null) ?? Refusals.ReadOnly(Name);
+    public Words? ReadOnlyWhy => !IsReadOnly ? null
+        : (HoldsText ? ReadOnlyFiles.Refused(Path, Name) ?? (BuiltCode.Holds(Path) ? Refusals.OfBuild(Name) : null) : null) ?? Refusals.ReadOnly(Name);
 
     /// <summary>The text refuses every change while the file is read-only, whatever asks it: the one place that holds it so.</summary>
     private void FollowReadOnly() => Text.IsReadOnly = IsReadOnly;
 
-    /// <summary>Read-only as the package folders learned since it opened say, its editors and bar following.</summary>
-    internal void FollowPackageFolders()
+    /// <summary>Read-only as the package folders and the builds' code learned since it opened say, its editors and bar
+    /// following.</summary>
+    internal void FollowWhereItLies()
     {
         if (Text.IsReadOnly != IsReadOnly)
         {
@@ -1506,6 +1509,7 @@ public sealed class OpenDocument : Observable
         : Containers.ContainerFilesPane.IsCopy(Path) ? WorkspaceWords.OriginContainer
         : Endpoints.RequestLog.IsCommandCopy(Path) ? WorkspaceWords.OriginSql
         : CSharp.GeneratedCode.IsCopy(Path) ? WorkspaceWords.OriginGenerated
+        : BuiltCode.Holds(Path) ? WorkspaceWords.OriginBuilt
         : Web.RemoteStylesheets.IsCopy(Path) ? WorkspaceWords.OriginStylesheet
         : Database.DatabaseDdl.IsCopy(Path) ? WorkspaceWords.OriginDatabase
         : Path.Contains("SourceLink", StringComparison.OrdinalIgnoreCase) || Path.Contains("Embedded", StringComparison.OrdinalIgnoreCase)

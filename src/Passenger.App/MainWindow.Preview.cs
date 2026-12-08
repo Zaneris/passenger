@@ -1,5 +1,6 @@
 using Passenger.App.Editors;
 using Passenger.App.Run;
+using Passenger.App.State;
 using Passenger.App.Workspace;
 using Passenger.App.Xaml;
 using Passenger.Editor;
@@ -11,17 +12,19 @@ namespace Passenger.App;
 
 /// <summary>The XAML previewer beside the editor: View, XAML Preview shows each editor group's XAML file of an Avalonia,
 /// WPF or .NET MAUI project with its design view to its right, drawn from the project's last build by its framework's previewer
-/// and following the text as typing pauses. Where the previewer places the file's elements, a click on one
-/// selects its start tag in the editor and the element at the caret is outlined. A file's preview is kept while the file
-/// is open and the preview on, and ends as either goes; its previewer runs while the preview is shown, or was the last
-/// hidden. On or off is kept in the store's previews.json.</summary>
+/// and following the text as typing pauses; its layouts on the tab strip show the editor alone, both or the preview alone.
+/// Where the previewer places the file's elements, a click on one selects its start tag in the editor and the element at
+/// the caret is outlined. A file's preview is kept while the file is open and the preview on, and ends as either goes; its
+/// previewer runs while the preview is shown, or was the last hidden. The layout is kept in the store's previews.json.</summary>
 public partial class MainWindow
 {
     /// <summary>How long typing pauses before the previewer is sent the text.</summary>
     private static readonly TimeSpan PreviewSettle = TimeSpan.FromMilliseconds(400);
 
     private readonly Dictionary<OpenDocument, ShownPreview> previews = [];
-    private bool previewing;
+
+    /// <summary>Whether XAML files show their preview, beside their editor or alone.</summary>
+    private bool Previewing => Editors.LayoutOf(PaneKind.Xaml).View != PaneView.Editor;
 
     /// <summary>What the last MAUI page's preview was chosen to be drawn as, which each MAUI preview opened since starts as.</summary>
     private MauiLook mauiLook = MauiLook.AsBuilt;
@@ -34,23 +37,24 @@ public partial class MainWindow
 
     private void AddPreview()
     {
-        actions!.Add(new IdeAction(A.XamlPreview, ActionTitles.XamlPreview, ActionGroups.Editor, _ => TogglePreview())
+        AddPreviewToggle(A.XamlPreview, ActionTitles.XamlPreview, PaneKind.Xaml, 0, []);
+        actions!.Add(new IdeAction(A.BuildForPreview, ActionTitles.BuildForPreview, ActionGroups.Editor, context => IdeErrors.Observe(BuildForPreviewAsync(context.File!)))
         {
-            WhyNot = context => context.File is null ? Refusals.NoFile
-                : session.Xaml.For(context.File) is not { IsLibrary: false } ? WindowWords.XamlPreviewOnly : null,
-            IsChecked = _ => previewing,
-            Menus = [new MenuPlace("View", 4, 0)],
-        });
-        actions.Add(new IdeAction(A.BuildForPreview, ActionTitles.BuildForPreview, ActionGroups.Editor, context => IdeErrors.Observe(BuildForPreviewAsync(context.File!)))
-        {
-            WhyNot = context => context.File is null ? Refusals.NoFile
-                : session.Xaml.For(context.File) is not { IsLibrary: false } || ProjectModel.Owning(session.Projects, context.File.Path) is null ? WindowWords.XamlPreviewOnly
-                : Untrusted(),
+            WhyNot = context => WhyNotPreview(context, PaneKind.Xaml)
+                ?? (ProjectModel.Owning(session.Projects, context.File!.Path) is null ? Refusals.PreviewIsFor(PaneKind.Xaml) : Untrusted()),
             Words = ["preview", "build", "framework"],
         });
         Editors.HasXamlPreview = document => session.Xaml.For(document) is { IsLibrary: false };
+        Editors.XamlPaneOf = document => session.Xaml.For(document) is { IsLibrary: false } xaml ? PaneFor(document, xaml) : null;
         Editors.ActionAsked += (_, action) => Request(action);
-        Editors.ActiveChanged += (_, _) => FollowPreviews();
+        Editors.ActiveChanged += (_, _) => FollowPreviewers();
+        Editors.LayoutChanged += (_, changed) =>
+        {
+            if (changed.Kind == PaneKind.Xaml)
+            {
+                FollowXamlLayout();
+            }
+        };
         Editors.Closed += (_, document) => EndPreview(document);
         Editors.ForEachEditor(editor => editor.SelectionChanged += (_, _) => OutlineAtCaret(editor));
         Closed += (_, _) =>
@@ -84,47 +88,26 @@ public partial class MainWindow
         FollowPreviews();
     }
 
-    private void TogglePreview()
+    /// <summary>Another XAML layout chosen: with the editor alone no preview is kept, and the caret's element is followed
+    /// while one is shown.</summary>
+    private void FollowXamlLayout()
     {
-        ShowPreviews(!previewing);
-        if (keepsWorkspace && state is not null)
-        {
-            state.Previews.Set(state.Previews.Value with { Xaml = previewing });
-        }
-    }
-
-    /// <summary>Previews on or off: each group's XAML file shown beside its preview, or none.</summary>
-    private void ShowPreviews(bool on)
-    {
-        previewing = on;
-        Editors.ShowsXamlPreview = previewing;
-        if (!previewing)
+        if (!Previewing)
         {
             foreach (OpenDocument document in previews.Keys.ToList())
             {
                 EndPreview(document);
             }
         }
-        FollowPreviews();
+        FollowPreviewers();
         FollowXamlValues();
     }
 
-    /// <summary>Each editor group shows the preview of its XAML file while previews are on, and none otherwise; a Markdown
-    /// file's preview beside its editor is its group's own.</summary>
+    /// <summary>Each editor group shows its XAML file's preview as the session reads its XAML now (a file read since, or one
+    /// no longer the previewer's), and the previewers follow.</summary>
     private void FollowPreviews()
     {
-        foreach (EditorGroup group in Editors.Groups)
-        {
-            group.FollowPreviewToggle();
-            if (previewing && group.Active is { } shown && session.Xaml.For(shown) is { IsLibrary: false } document)
-            {
-                group.Side = PaneFor(shown, document);
-            }
-            else if (group.Side is XamlPreviewPane)
-            {
-                group.Side = null;
-            }
-        }
+        Editors.FollowSidePanes();
         FollowPreviewers();
     }
 
@@ -201,7 +184,8 @@ public partial class MainWindow
             return;
         }
         group.Editor.Selections = SelectionSet.Single(new Selection(element.Tag.End, element.Tag.Start));
-        group.Editor.Focus();
+        // The preview alone keeps the keys: the editor behind it takes the caret, which the Properties window follows.
+        group.FocusShown();
     }
 
     /// <summary>Build for XAML Preview: a XAML file's project built for what its preview draws alone, a multi-targeted one's

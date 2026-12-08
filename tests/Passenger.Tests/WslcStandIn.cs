@@ -80,9 +80,7 @@ internal sealed class WslcStandIn
         string here = OperatingSystem.IsWindows() ? "%~dp0" : "$here/";
         string cli = TestFolders.StandIn(folder, "wslc",
             string.Join("\r\n", (string[])[
-                // cmd's >> refuses a file another call holds open: written until it lands, its refusals unsaid.
-                ":record",
-                $"(echo %*>>\"{here}calls\") 2>nul || goto record",
+                TestFolders.RecordsCmd($"{here}calls"),
                 "set first=%~1",
                 "set second=%~2",
                 "set last=",
@@ -152,7 +150,7 @@ internal sealed class WslcStandIn
                 "here=$(dirname \"$0\")",
                 "line=",
                 "for word in \"$@\"; do case \"$word\" in *' '*|'') word=\"\\\"$word\\\"\" ;; esac; line=\"${line:+$line }$word\"; done",
-                "printf '%s\\n' \"$line\" >> \"$here/calls\"",
+                TestFolders.RecordsSh("$here/calls", "\"$line\""),
                 "last=; force=; for word in \"$@\"; do last=$word; case \"$word\" in -f|--force) force=1 ;; esac; done",
                 "case \"$1\" in --version|version) ;; *) [ -f \"$here/unregistered\" ] && { printf '%s\\n' 'Class not registered' '' 'Error code: REGDB_E_CLASSNOTREG' '" + Unexpected + "' >&2; exit 1; } ;; esac",
                 "case \"$1\" in container|system) shift ;; esac",

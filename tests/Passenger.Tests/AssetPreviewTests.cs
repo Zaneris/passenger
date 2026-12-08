@@ -198,10 +198,10 @@ public sealed class AssetPreviewTests : IDisposable
         Ui.WaitFor(() => At(20, 20) == Colors.Lime, () => $"the picture to follow the circle's colour typed, not {At(20, 20)}");
         Assert.Equal(new Size(160, 160), picture.DrawnSize);
 
-        Assert.True(group.PreviewToggle.IsVisible && group.PreviewToggle.IsChecked == true, "The tab strip's preview toggle should show the picture is on");
-        Ui.Click(group.PreviewToggle);
-        Assert.True(group.Svg is null && group.PreviewToggle.IsChecked == false, "The toggle left the SVG's picture beside it");
-        Ui.Click(group.PreviewToggle);
+        Assert.True(Ui.Layout(group, AppActions.EditorAndPreview) is { IsVisible: true, IsChecked: true }, "The tab strip's Editor and Preview should show the picture is on");
+        Ui.Click(Ui.Layout(group, AppActions.EditorOnly));
+        Assert.True(group.Svg is null && Ui.Layout(group, AppActions.EditorOnly).IsChecked == true, "Editor Only left the SVG's picture beside it");
+        Ui.Click(Ui.Layout(group, AppActions.EditorAndPreview));
         Assert.NotNull(group.Svg);
         window.Close();
     }

@@ -231,6 +231,10 @@ public sealed class VcsController : IDisposable
     /// however much of it differs.</summary>
     public long LargestComparison { get; private set; }
 
+    /// <summary>The memory the latest comparison took, in bytes allocated on its thread: after the first of a text, a
+    /// reference a line and the lines changed since the one before.</summary>
+    public long LastComparison { get; private set; }
+
     /// <summary>Raised after the whole tree was read again, as after a commit, a checkout or an update, when the
     /// history may have moved too (a save alone changes only the files).</summary>
     public event EventHandler? Refreshed;
@@ -3030,6 +3034,7 @@ public sealed class VcsController : IDisposable
             return (compared, GC.GetAllocatedBytesForCurrentThread() - before);
         });
         LargestComparison = Math.Max(LargestComparison, bytes);
+        LastComparison = bytes;
         return diff;
     }
 

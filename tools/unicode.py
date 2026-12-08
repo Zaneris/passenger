@@ -1,6 +1,6 @@
-"""What tools/unicode-widths.py and tools/unicode-identifiers.py share of reading the Unicode Character Database: its
-files fetched once into artifacts/unicode/<version>/ (tools/fetched.py), their rows, a row's code points, and runs of
-code points."""
+"""What tools/unicode-widths.py, tools/unicode-identifiers.py and tools/unicode-joining.py share of reading the Unicode
+Character Database: its files fetched once into artifacts/unicode/<version>/ (tools/fetched.py), their rows, a row's
+code points, and runs of code points."""
 import importlib.util
 import os
 

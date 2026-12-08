@@ -5,46 +5,31 @@ using A = Passenger.App.AppActions;
 
 namespace Passenger.App;
 
-/// <summary>A Markdown file's preview beside its editor (<see cref="MarkdownPreview"/>), an SVG's picture
-/// (<see cref="SvgPreview"/>) and an HTML file's page (<see cref="HtmlPreview"/>), each group's own: View, Markdown, SVG or
-/// HTML Preview and the preview toggle on a group's tab strip show or hide it for every file of its kind, a Markdown file's
-/// layouts on its tab strip showing its editor alone, both or its preview alone, the choice kept in the store's
-/// previews.json, so a file opens as the last one was left; a link to a file in a Markdown preview opens that file here.</summary>
+/// <summary>The previews beside the editor that each group makes itself: a Markdown file's (<see cref="MarkdownPreview"/>),
+/// an SVG's picture (<see cref="SvgPreview"/>) and an HTML file's page (<see cref="HtmlPreview"/>); and every preview's
+/// layouts, a previewed XAML file's too: Editor Only, Editor and Preview and Preview Only on a group's tab strip choose what
+/// every file of the kind shown shows, and View, Markdown, SVG, HTML or XAML Preview turns its kind's preview on or off,
+/// the choice kept in the store's previews.json, so a file opens as the last one was left; a link to a file in a Markdown
+/// preview opens that file here.</summary>
 public partial class MainWindow
 {
+    /// <summary>The kinds of file the layouts of a file with a preview take; a form's design has layouts of its own.</summary>
+    private static readonly PaneKind[] Previewed = [PaneKind.Markdown, PaneKind.Svg, PaneKind.Html, PaneKind.Xaml];
+
     private void AddMarkdownPreview()
     {
-        actions!.Add(new IdeAction(A.MarkdownPreview, ActionTitles.MarkdownPreview, ActionGroups.Editor, _ => Editors.ShowsMarkdownPreview = !Editors.ShowsMarkdownPreview)
+        AddPreviewToggle(A.MarkdownPreview, ActionTitles.MarkdownPreview, PaneKind.Markdown, 1, ["Preview Markdown"]);
+        AddPreviewLayout(A.EditorOnly, ActionTitles.EditorOnly, PaneView.Editor, ["Hide Preview", "Hide Markdown Preview"]);
+        AddPreviewLayout(A.EditorAndPreview, ActionTitles.EditorAndPreview, PaneView.Split,
+            ["Preview Beside the Editor", "Preview Under the Editor", "Turn Split", "Markdown Preview Beside the Editor", "Markdown Preview Under the Editor"]);
+        AddPreviewLayout(A.PreviewOnly, ActionTitles.PreviewOnly, PaneView.Preview, ["Preview Alone", "Markdown Preview Alone"]);
+        AddPreviewToggle(A.SvgPreview, ActionTitles.SvgPreview, PaneKind.Svg, 2, ["Preview SVG", "SVG Picture"]);
+        AddPreviewToggle(A.HtmlPreview, ActionTitles.HtmlPreview, PaneKind.Html, 3, ["Preview HTML", "Web Page Preview"]);
+        Editors.LayoutChanged += (_, changed) =>
         {
-            WhyNot = WhyNotMarkdown,
-            IsChecked = _ => Editors.ShowsMarkdownPreview,
-            Menus = [new MenuPlace("View", 4, 1)],
-            Words = ["Preview Markdown"],
-        });
-        AddMarkdownLayout(A.MarkdownEditorOnly, ActionTitles.MarkdownEditorOnly, PaneView.Editor, ["Hide Markdown Preview"]);
-        AddMarkdownLayout(A.MarkdownEditorAndPreview, ActionTitles.MarkdownEditorAndPreview, PaneView.Split,
-            ["Markdown Preview Beside the Editor", "Markdown Preview Under the Editor", "Turn Markdown Split"]);
-        AddMarkdownLayout(A.MarkdownPreviewOnly, ActionTitles.MarkdownPreviewOnly, PaneView.Preview, ["Markdown Preview Alone"]);
-        actions.Add(new IdeAction(A.SvgPreview, ActionTitles.SvgPreview, ActionGroups.Editor, _ => ToggleSvgPreview())
-        {
-            WhyNot = context => context.File is null ? Refusals.NoFile : !EditorArea.IsSvg(context.File) ? WindowWords.SvgOnly : null,
-            IsChecked = _ => Editors.ShowsSvgPreview,
-            Menus = [new MenuPlace("View", 4, 2)],
-            Words = ["Preview SVG", "SVG Picture"],
-        });
-        actions.Add(new IdeAction(A.HtmlPreview, ActionTitles.HtmlPreview, ActionGroups.Editor, _ => ToggleHtmlPreview())
-        {
-            WhyNot = context => context.File is null ? Refusals.NoFile
-                : context.File.Language != Languages.Language.Html ? WindowWords.HtmlOnly : null,
-            IsChecked = _ => Editors.ShowsHtmlPreview,
-            Menus = [new MenuPlace("View", 4, 3)],
-            Words = ["Preview HTML", "Web Page Preview"],
-        });
-        Editors.MarkdownLayoutChanged += (_, _) =>
-        {
-            if (keepsWorkspace && state is not null)
+            if (changed.Keep && keepsWorkspace && state is not null)
             {
-                state.Previews.Set(state.Previews.Value with { MarkdownLayout = Editors.MarkdownLayout });
+                state.Previews.Set(state.Previews.Value.With(changed.Kind, Editors.LayoutOf(changed.Kind)));
             }
         };
         Editors.Root = () => Folder;
@@ -52,24 +37,43 @@ public partial class MainWindow
         Editors.FileLinkClicked += (_, path) => OpenLinkedFile(path);
     }
 
-    private static Words? WhyNotMarkdown(ActionContext context) => context.File is null ? Refusals.NoFile
-        : context.File.Language != Languages.Language.Markdown ? WindowWords.MarkdownOnly : null;
+    /// <summary>Why a preview's action that takes some kinds of file is greyed: no file is shown, or one of another kind.</summary>
+    private Words? WhyNotPreview(ActionContext context, params IReadOnlyList<PaneKind> kinds) => context.File is null ? Refusals.NoFile
+        : Editors.KindOf(context.File) is { } kind && kinds.Contains(kind) ? null : Refusals.PreviewIsFor(kinds);
 
-    /// <summary>A Markdown file's layout as an action, checked while it is in force: Editor and Preview chosen while it is
-    /// turns the split, the preview under the editor or beside it, back to as the group's shape stands it.</summary>
-    private void AddMarkdownLayout(string id, Words title, PaneView view, IReadOnlyList<string> words) =>
+    /// <summary>A kind's preview turned on or off under View, checked while its files show it: on, beside its editor; a file of
+    /// another kind shown takes the Markdown preview's keys for its own kind's (<see cref="AppActions.KeysIn"/>).</summary>
+    private void AddPreviewToggle(string id, Words title, PaneKind kind, int order, IReadOnlyList<string> words) =>
         actions!.Add(new IdeAction(id, title, ActionGroups.Editor, _ =>
         {
-            PaneLayout layout = Editors.MarkdownLayout;
-            Editors.MarkdownLayout = view == PaneView.Split && layout.View == view
-                ? layout with { Stacked = Editors.ActiveGroup.TurnedSplit }
-                : layout with { View = view };
+            PaneLayout layout = Editors.LayoutOf(kind);
+            Editors.SetLayout(kind, layout with { View = layout.View == PaneView.Editor ? PaneView.Split : PaneView.Editor });
         })
         {
-            WhyNot = WhyNotMarkdown,
-            IsChecked = _ => Editors.MarkdownLayout.View == view,
+            WhyNot = context => WhyNotPreview(context, kind),
+            IsChecked = _ => Editors.LayoutOf(kind).View != PaneView.Editor,
+            Menus = [new MenuPlace("View", 4, order)],
+            Words = words,
+            KeysOf = () => AppActions.KeysIn(id) is var keys && keys != id ? keys : null,
+        });
+
+    /// <summary>A layout of the file shown's kind as an action, checked while it is in force.</summary>
+    private void AddPreviewLayout(string id, Words title, PaneView view, IReadOnlyList<string> words) =>
+        actions!.Add(new IdeAction(id, title, ActionGroups.Editor, context => ChooseLayout(Editors.KindOf(context.File!)!.Value, view))
+        {
+            WhyNot = context => WhyNotPreview(context, Previewed),
+            IsChecked = context => context.File is { } file && Editors.KindOf(file) is { } kind && Previewed.Contains(kind) && Editors.LayoutOf(kind).View == view,
             Words = words,
         });
+
+    /// <summary>A kind's layout chosen as its action or its button on the tab strip chooses it: the editor and the pane
+    /// chosen while they are shown turns the split, the pane under the editor or beside it, back to as the group's shape
+    /// stands it.</summary>
+    private void ChooseLayout(PaneKind kind, PaneView view)
+    {
+        PaneLayout layout = Editors.LayoutOf(kind);
+        Editors.SetLayout(kind, view == PaneView.Split && layout.View == view ? layout with { Stacked = Editors.ActiveGroup.TurnedSplit } : layout with { View = view });
+    }
 
     /// <summary>What .gitignore leaves out below a folder, as its repository's git says: none where it is in no repository
     /// or git is not installed, and the folder whole where git could not say, so nothing below it is served.</summary>
@@ -87,24 +91,6 @@ public partial class MainWindow
         {
             IdeErrors.Write($"The HTML preview serves nothing below {folder}, as git could not say what .gitignore leaves out: {error.Message}");
             return [folder];
-        }
-    }
-
-    private void ToggleHtmlPreview()
-    {
-        Editors.ShowsHtmlPreview = !Editors.ShowsHtmlPreview;
-        if (keepsWorkspace && state is not null)
-        {
-            state.Previews.Set(state.Previews.Value with { Html = Editors.ShowsHtmlPreview });
-        }
-    }
-
-    private void ToggleSvgPreview()
-    {
-        Editors.ShowsSvgPreview = !Editors.ShowsSvgPreview;
-        if (keepsWorkspace && state is not null)
-        {
-            state.Previews.Set(state.Previews.Value with { Svg = Editors.ShowsSvgPreview });
         }
     }
 

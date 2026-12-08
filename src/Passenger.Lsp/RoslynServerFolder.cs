@@ -81,15 +81,12 @@ public static class RoslynServerFolder
     /// <summary>A server's start given its temporary folder (<see cref="TemporaryOf"/>, else the one it would take) as the disk
     /// names it: the server holds the library code it writes there for Go to Declaration by the path it wrote it at, so the
     /// editor's file there, opened by its canonical path, is that code's document, not one of its Miscellaneous Files (macOS's
-    /// temporary folder lies through the link /var, a Windows one may be named in short names). Whether it is its own.</summary>
+    /// temporary folder lies through the link /var, a Windows one may be named in short names). Taken as the server starts
+    /// (<see cref="HelperTemporary"/>), so its runtime's diagnostic socket stays within reach. Whether it is its own.</summary>
     public static bool GiveTemporary(ProcessStartInfo start, string? stateCache)
     {
         string? own = stateCache is null ? null : TemporaryOf(stateCache);
-        string named = PathNames.Canonical(own ?? Path.GetTempPath());
-        foreach (string variable in UserTemporary.Variables)
-        {
-            start.Environment[variable] = named;
-        }
+        HelperTemporary.Give(start, PathNames.Canonical(own ?? Path.GetTempPath()));
         return own is not null;
     }
 

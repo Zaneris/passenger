@@ -31,11 +31,12 @@ public sealed class PooledBytes : IBufferWriter<byte>, IDisposable
         return array.AsSpan(count);
     }
 
-    /// <summary>Writes what a stream holds, read to its end, after what is written.</summary>
+    /// <summary>Writes what a stream holds, read to its end, after what is written: each read goes on where the last one
+    /// ended, never back on the thread that asked (a window's), which a long answer would hold read by read.</summary>
     public async Task ReadToEndAsync(Stream stream)
     {
         int read;
-        while ((read = await stream.ReadAsync(GetMemory())) > 0)
+        while ((read = await stream.ReadAsync(GetMemory()).ConfigureAwait(false)) > 0)
         {
             Advance(read);
         }

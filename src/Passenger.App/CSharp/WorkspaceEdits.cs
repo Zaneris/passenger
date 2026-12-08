@@ -418,7 +418,8 @@ public static class WorkspaceEdits
             }
             if (editors.Find(path) is { } open ? open.IsReadOnly : FileText.IsReadOnly(path))
             {
-                return Refusals.ReadOnly(Words.Verbatim(Path.GetFileName(path)));
+                // The build's own code is read-only in its tab alone: closed, the edit reaches it.
+                return BuiltCode.Holds(path) ? Refusals.BuiltCodeOpen(Path.GetFileName(path)) : Refusals.ReadOnly(Words.Verbatim(Path.GetFileName(path)));
             }
         }
         Dictionary<string, bool> there = [];

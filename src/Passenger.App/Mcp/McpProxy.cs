@@ -866,6 +866,13 @@ public sealed partial class McpProxy
         }
         if (await AppSocket.AskAsync(here, cancel) is null)
         {
+            // The window Passenger would open needs a display, which an agent's environment may lack: it would end at once, unseen.
+            if (!StartsHeadless && XDisplay.Lack() is { } lack)
+            {
+                throw new NotJoined($"Passenger was not started on {here}: {lack.Said.English}. A Passenger already running opens the folder when a call asks; "
+                    + "where the agent's client gives its servers no DISPLAY, name the session's in this server's environment. An agent's own Passenger, "
+                    + "which needs no display, is --mcp FOLDER.");
+            }
             call.Waits($"Starting Passenger on {here} and waiting for its window (at most {Durations.Said(StartLimit)})");
             await LaunchAsync(cancel);
         }

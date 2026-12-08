@@ -212,9 +212,9 @@ public sealed class StandInGodot
         if (OperatingSystem.IsWindows())
         {
             string batch = Path.Combine(folder, "godot.cmd");
-            // The redirection first, so an argument ending in a digit is never read as a handle.
+            // One write of the whole start, beside and moved into place, so none left unfinished is ever added to.
             File.WriteAllText(batch, $"@echo off\r\nif \"%~2\"==\"--version\" (\r\n  echo {Answer}\r\n  exit /b 0\r\n)\r\n"
-                + $"for %%a in (%*) do >>\"{kept}.part\" echo %%~a\r\nmove /y \"{kept}.part\" \"{kept}\" >nul\r\n");
+                + $"(for %%a in (%*) do echo %%~a) >\"{kept}.part\"\r\nmove /y \"{kept}.part\" \"{kept}\" >nul\r\n");
             return new StandInGodot(folder, batch);
         }
         string script = Path.Combine(folder, "godot");

@@ -768,26 +768,6 @@ Stop takes them down, {leaving, select, quit {as Passenger quits} window {as the
         <target state="translated" state-qualifier="leveraged-mt">Die secrets.json von {project} ist geöffnet, außerhalb seiner Dateien gehalten</target>
         <note>What Manage User Secrets came to.</note>
       </trans-unit>
-      <trans-unit id="SvgOnly">
-        <source>The picture is for SVG files</source>
-        <target state="translated" state-qualifier="leveraged-mt">Das Bild ist für SVG-Dateien</target>
-        <note>Why SVG Preview is greyed: the file shown is no SVG file.</note>
-      </trans-unit>
-      <trans-unit id="HtmlOnly">
-        <source>The preview is for HTML files</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Vorschau ist für HTML-Dateien</target>
-        <note>Why HTML Preview is greyed: the file shown is no HTML file.</note>
-      </trans-unit>
-      <trans-unit id="MarkdownOnly">
-        <source>The preview is for Markdown files</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Vorschau ist für Markdown-Dateien</target>
-        <note>Why the Markdown preview's actions are greyed: the file shown is no Markdown file.</note>
-      </trans-unit>
-      <trans-unit id="XamlPreviewOnly">
-        <source>The previewer is for the XAML of an Avalonia, WPF or .NET MAUI project</source>
-        <target state="translated" state-qualifier="leveraged-mt">Die Vorschau ist für den XAML-Code eines Avalonia-, WPF- oder .NET MAUI-Projekts</target>
-        <note>Why XAML Preview and Build for Preview are greyed: the file shown is no XAML of a project Passenger previews.</note>
-      </trans-unit>
       <trans-unit id="BuildingForNoPlatform">
         <source>Building {project} for no platform, which its preview draws…</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} wird für keine Plattform erstellt, wie seine Vorschau es darstellt…</target>

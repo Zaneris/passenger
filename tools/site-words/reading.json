@@ -1,5 +1,5 @@
 {
- "//": "How a page's words are read, by tools/site-words.py for the units and by the site's build (site-src) for each language's page: which elements hold words read whole, which never hold words to translate, which attributes are said, the names said as written in every language, and what the build writes into a page for each language, read again from no page.",
+ "//": "How a page's words are read, by tools/site-words.py for the units and by the site's build (site-src) for each language's page: which elements hold words read whole, which never hold words to translate, which attributes are said, the names said as written in every language, how many characters of a heading a no-break space between two words may join (joined; a wide character, Chinese's or Japanese's, counts two), a longer run's written as plain spaces by the build so it wraps on a phone's screen, and what the build writes into a page for each language, read again from no page.",
  "void": ["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"],
  "raw": ["script", "style"],
  "inline": ["a", "abbr", "b", "br", "cite", "code", "em", "i", "img", "kbd", "mark", "q", "s", "small", "span", "strong",
@@ -10,8 +10,9 @@
  "said": ["alt", "title", "aria-label", "placeholder"],
  "meta": ["description", "og:title", "og:description", "og:image:alt", "twitter:title", "twitter:description",
           "twitter:image:alt"],
+ "joined": {"h1": 12, "h2": 17, "h3": 25},
  "names": ["Passenger", "GitHub", "X (@Zaneris)", "Godot", "Linux", "macOS", "Windows", "NuGet", "Git", "GDScript", "XAML",
-           "WinUI", "OpenCode", "Claude Code", "Codex", "Cursor", "VS Code", "Zed", "Copilot", "Antigravity", "Grok Build", "T3 Code",
+           "WinUI", "OpenCode", "Claude Code", "Codex", "ChatGPT", "Cursor", "VS Code", "Zed", "Copilot", "Antigravity", "Grok Build", "T3 Code",
            "Pi", "Aspire", "MAUI", "Avalonia",
            "WPF", "Blazor", "Docker", "Podman", "Reqnroll", "SpecFlow", "Apple Silicon", "Intel", "Arm64", "x64", ".NET", "C#",
            "Vim", "JetBrains", "Rider", "Visual Studio"],

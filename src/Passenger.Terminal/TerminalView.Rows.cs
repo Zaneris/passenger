@@ -37,6 +37,9 @@ public sealed partial class TerminalView
 
     private CursorText? cursorText;
 
+    /// <summary>The stretches last asked for (<see cref="Stretches"/>).</summary>
+    private readonly List<(int From, int To)> stretches = [];
+
     public override void Render(DrawingContext context)
     {
         context.FillRectangle(background, new Rect(Bounds.Size));
@@ -57,9 +60,10 @@ public sealed partial class TerminalView
                 break;
             }
             double y = Pad + (row * cellHeight);
-            DrawMatches(context, line, y);
-            DrawLine(context, screen.LineAt(line), line, y, plain, range, screen.Columns);
-            DrawHiddenLink(context, line, y, screen.Columns);
+            TerminalLine shown = screen.LineAt(line);
+            DrawMatches(context, shown, line, y);
+            DrawLine(context, shown, line, y, plain, range, screen.Columns);
+            DrawHiddenLink(context, shown, line, y);
         }
         drawings.EndFrame();
         if (first != screen.ScreenTop)
@@ -80,6 +84,8 @@ public sealed partial class TerminalView
     private void ForgetDrawings()
     {
         drawings.Clear();
+        kashidas.Clear();
+        widensArabic = null;
         cursorText?.Text?.Dispose();
         cursorText = null;
         ForgetComposed();
@@ -128,7 +134,7 @@ public sealed partial class TerminalView
         {
             using (context.PushClip(new Rect(part.Area.X, y, part.Area.Width, part.Area.Height)))
             {
-                DrawNarrowed(context, part.Text!, at, part.Narrowed);
+                DrawNarrowed(context, part.Text!, at, part.Narrowed, part.Cut);
             }
         }
         else
@@ -146,9 +152,15 @@ public sealed partial class TerminalView
         }
     }
 
-    /// <summary>Shaped text drawn at a point, as narrow as <paramref name="narrowed"/> of its width (none at 0 or 1).</summary>
-    private static void DrawNarrowed(DrawingContext context, TextLine text, Point at, double narrowed)
+    /// <summary>Shaped text drawn at a point, as narrow as <paramref name="narrowed"/> of its width (none at 0 or 1), or
+    /// with a kashida of it cut short (<see cref="Cut"/>).</summary>
+    private static void DrawNarrowed(DrawingContext context, TextLine text, Point at, double narrowed, Cut cut)
     {
+        if (cut.By > 0)
+        {
+            DrawCut(context, text, at, cut);
+            return;
+        }
         if (narrowed is <= 0 or >= 1)
         {
             text.Draw(context, at);
@@ -175,10 +187,12 @@ public sealed partial class TerminalView
     /// <summary>A line cut into runs, each shaped: cells drawn alike in the terminal's font, every glyph of which is a
     /// column wide so it stays on the grid; a word of a script the terminal's font lacks shaped whole across its cells, so
     /// its letters join as they are written; a wide character, a letter with its marks or one another font draws alone,
-    /// fitted to its cells, an emoji with its skin tone or the emoji joined to it over theirs too.</summary>
+    /// fitted to its cells, an emoji with its skin tone or the emoji joined to it over theirs too. A run holds cells read
+    /// one way only, so it is drawn whole where the row's order (<see cref="TerminalLine.Order"/>) puts them.</summary>
     private void Shape(Drawn drawn, TerminalLine line, Typeface plain)
     {
         Cell[] cells = line.Cells;
+        CellOrder? order = line.Order;
         int column = 0;
         while (column < cells.Length)
         {
@@ -190,7 +204,7 @@ public sealed partial class TerminalView
             {
                 // A run of one element filling its cells' width is one rectangle, with no seam between them.
                 while (BlockElements.Spans(head.Rune) && end < cells.Length && cells[end].Rune == head.Rune && IsBlock(line, end) && cells[end].Style == head.Style
-                    && drawn.IsChosen(end) == chosen)
+                    && drawn.IsChosen(end) == chosen && SameWay(order, column, end))
                 {
                     end++;
                 }
@@ -212,7 +226,7 @@ public sealed partial class TerminalView
             if (!alone)
             {
                 while (end < cells.Length && InRun(line, end) && !IsBlock(line, end) && cells[end].Style == head.Style && drawn.IsChosen(end) == chosen
-                    && Linked(end) == isLink)
+                    && Linked(end) == isLink && SameWay(order, column, end))
                 {
                     end++;
                 }
@@ -225,12 +239,13 @@ public sealed partial class TerminalView
                 }
                 // A spacing mark (a Devanagari vowel sign) has a column of its own, but is shaped with the letter before it.
                 while (end < cells.Length && cells[end].Width == 1 && CharUnicodeInfo.GetUnicodeCategory(cells[end].Rune) == UnicodeCategory.SpacingCombiningMark
-                    && cells[end].Style == head.Style && drawn.IsChosen(end) == chosen)
+                    && cells[end].Style == head.Style && drawn.IsChosen(end) == chosen && SameWay(order, column, end))
                 {
                     end++;
                 }
                 // A skin tone or a joined emoji has the columns the shell counts, but is one glyph with the emoji before it.
-                for (int last = column; end < cells.Length && cells[end].Style == head.Style && drawn.IsChosen(end) == chosen && GoesOnEmoji(line, last, end);)
+                for (int last = column; end < cells.Length && cells[end].Style == head.Style && drawn.IsChosen(end) == chosen && SameWay(order, column, end)
+                    && GoesOnEmoji(line, last, end);)
                 {
                     last = end;
                     end = Math.Min(cells.Length, end + Math.Max(1, (int)cells[end].Width));
@@ -240,6 +255,9 @@ public sealed partial class TerminalView
             column = end;
         }
     }
+
+    /// <summary>Whether two of a row's cells are read the same way, as cells drawn in one run are.</summary>
+    private static bool SameWay(CellOrder? order, int one, int other) => order is null || order.Level(one) == order.Level(other);
 
     /// <summary>Whether the cell at a column goes on the emoji whose last part is at <paramref name="last"/> as one glyph: a
     /// skin tone after an emoji, or any character after a joiner the emoji's grapheme ends with (a woman, a laptop).</summary>
@@ -255,33 +273,49 @@ public sealed partial class TerminalView
         return before is [.., '\u200D'] || (cell.Rune is >= 0x1F3FB and <= 0x1F3FF && new Avalonia.Media.TextFormatting.Unicode.Codepoint((uint)line.Cells[last].Rune).IsEmoji);
     }
 
-    /// <summary>The cells, from and past the last, of the word holding a line's cell that is shaped whole across them: a
-    /// run of one script's letters the terminal's font lacks, in one style (<see cref="ScriptAcross"/>), whose letters
-    /// join and reorder across the cells a program counts them in (Devanagari's and Gurmukhi's conjuncts, a vowel sign
-    /// before its consonant); null for a cell of no such run.</summary>
+    /// <summary>The cells, from and past the last, of the run holding a line's cell that is shaped whole across them: one
+    /// script's letters the terminal's font lacks, in one style and read one way (<see cref="ScriptAcross"/>), which join
+    /// and reorder across the cells a program counts them in (Devanagari's conjuncts, Arabic's joining forms); of Arabic
+    /// that kashidas widen (<see cref="WidensArabic"/>) the letters <see cref="Kashidas.Run"/> shapes together, and a
+    /// Hebrew letter's own cell alone, as a letter that joins nothing keeps its cell; null for a cell of no such run.</summary>
     private (int From, int To)? Across(TerminalLine line, int column)
     {
         if (ScriptAcross(line, column) is not { } script)
         {
             return null;
         }
+        if (script == Script.Hebrew)
+        {
+            return (column, column + 1);
+        }
         Cell[] cells = line.Cells;
+        CellOrder? order = line.Order;
         int from = column;
         int to = column + 1;
-        while (from > 0 && cells[from - 1].Style == cells[column].Style && ScriptAcross(line, from - 1) == script)
+        while (from > 0 && cells[from - 1].Style == cells[column].Style && ScriptAcross(line, from - 1) == script && SameWay(order, column, from - 1))
         {
             from--;
         }
-        while (to < cells.Length && cells[to].Style == cells[column].Style && ScriptAcross(line, to) == script)
+        while (to < cells.Length && cells[to].Style == cells[column].Style && ScriptAcross(line, to) == script && SameWay(order, column, to))
         {
             to++;
         }
-        return (from, to);
+        if (script != Script.Arabic || !WidensArabic())
+        {
+            return (from, to);
+        }
+        Span<int> letters = to - from <= 256 ? stackalloc int[256] : new int[to - from];
+        for (int letter = from; letter < to; letter++)
+        {
+            letters[letter - from] = cells[letter].Rune;
+        }
+        (int first, int past) = Kashidas.Run(letters[..(to - from)], column - from);
+        return (from + first, from + past);
     }
 
     /// <summary>The script a line's cell is shaped in with its neighbours of that script: that of a column-wide letter
-    /// (its marks with it) the terminal's font lacks, written left to right; null for any other cell, which stays on its
-    /// own cells.</summary>
+    /// (its marks with it) the terminal's font lacks, Arabic for a kashida a program wrote between two; null for any
+    /// other cell, which stays on its own cells.</summary>
     private Script? ScriptAcross(TerminalLine line, int column)
     {
         Cell cell = line.Cells[column];
@@ -289,9 +323,8 @@ public sealed partial class TerminalView
         {
             return null;
         }
-        Codepoint point = new((uint)cell.Rune);
-        return point.Script is Script.Common or Script.Inherited or Script.Unknown || point.BiDiClass is BidiClass.RightToLeft or BidiClass.ArabicLetter
-            ? null : point.Script;
+        Script script = cell.Rune == Kashidas.Kashida ? Script.Arabic : new Codepoint((uint)cell.Rune).Script;
+        return script is Script.Common or Script.Inherited or Script.Unknown ? null : script;
     }
 
     /// <summary>A word shaped whole across its cells (<see cref="Across"/>) and fitted to them, over its cells' fill
@@ -307,7 +340,7 @@ public sealed partial class TerminalView
             {
                 stop++;
             }
-            if (Painted(style, start, stop, chosen, isLink) is (_, Rect area, { } fill))
+            if (Painted(line, style, start, stop, chosen, isLink) is (_, Rect area, { } fill))
             {
                 drawn.Parts.Add(new Part(area, fill));
             }
@@ -326,7 +359,7 @@ public sealed partial class TerminalView
     {
         Cell head = line.Cells[from];
         CellStyle style = head.Style;
-        (IBrush fore, Rect area, IBrush? fill) = Painted(style, from, to, chosen, isLink: false);
+        (IBrush fore, Rect area, IBrush? fill) = Painted(line, style, from, to, chosen, isLink: false);
         double x = area.X;
         if (fill is not null)
         {
@@ -344,7 +377,7 @@ public sealed partial class TerminalView
 
     /// <summary>A run of cells' text colour, place and fill: its style's colours, swapped where it is inverse, a link's colour
     /// for its text, and its background filled where chosen, inverse or given one.</summary>
-    private (IBrush Fore, Rect Area, IBrush? Fill) Painted(CellStyle style, int from, int to, bool chosen, bool isLink)
+    private (IBrush Fore, Rect Area, IBrush? Fill) Painted(TerminalLine line, CellStyle style, int from, int to, bool chosen, bool isLink)
     {
         bool inverse = style.Flags.HasFlag(CellFlags.Inverse);
         IBrush fore = isLink && !inverse ? link : Colour(style.Fore, foreground);
@@ -353,8 +386,32 @@ public sealed partial class TerminalView
         {
             (fore, back) = (back, fore);
         }
-        Rect area = new(Pad + (from * cellWidth), 0, (to - from) * cellWidth, cellHeight);
-        return (fore, area, chosen ? selection : style.Back != CellStyle.Default || inverse ? back : null);
+        return (fore, Area(line, from, to), chosen ? selection : style.Back != CellStyle.Default || inverse ? back : null);
+    }
+
+    /// <summary>Where a row's cells from one column to before another, read one way, are drawn from the row's top: side
+    /// by side from the leftmost's place as the row is ordered (<see cref="TerminalLine.Order"/>).</summary>
+    private Rect Area(TerminalLine line, int from, int to) =>
+        new(Pad + ((line.Order?.LeftOf(from, to) ?? from) * cellWidth), 0, (to - from) * cellWidth, cellHeight);
+
+    /// <summary>The stretches of places, counted from a row's left, its cells from one column to another (both in them)
+    /// are drawn in, left to right: one where the row is drawn in the order written. Read before the next call.</summary>
+    private List<(int From, int To)> Stretches(TerminalLine line, int from, int to)
+    {
+        stretches.Clear();
+        if (from > to)
+        {
+            return stretches;
+        }
+        if (line.Order is { } order)
+        {
+            order.Stretches(from, to, stretches);
+        }
+        else
+        {
+            stretches.Add((from, to));
+        }
+        return stretches;
     }
 
     private bool Linked(int column)
@@ -374,12 +431,13 @@ public sealed partial class TerminalView
     private void ShapeRun(Drawn drawn, TerminalLine line, int from, int to, Typeface plain, bool chosen, Fitting fitting, bool isLink, bool filled = false)
     {
         CellStyle style = line.Cells[from].Style;
-        (IBrush fore, Rect area, IBrush? fill) = Painted(style, from, to, chosen, isLink);
+        (IBrush fore, Rect area, IBrush? fill) = Painted(line, style, from, to, chosen, isLink);
         if (filled)
         {
             fill = null;
         }
         double x = area.X;
+        bool back = line.Order?.RightToLeft(from) == true;
         ReadOnlyMemory<char> text = drawn.Write(line, from, to);
         if (style.Flags.HasFlag(CellFlags.Hidden) || text.Span.Trim().IsEmpty)
         {
@@ -392,11 +450,12 @@ public sealed partial class TerminalView
         Typeface face = new(plain.FontFamily, style.Flags.HasFlag(CellFlags.Italic) ? FontStyle.Italic : FontStyle.Normal,
             style.Flags.HasFlag(CellFlags.Bold) ? FontWeight.Bold : FontWeight.Normal);
         double narrowed = 1;
+        Cut cut = default;
         (TextLine? shaped, Point at) = fitting switch
         {
-            Fitting.Across => Narrowed(text, area, face, fore, out narrowed),
-            Fitting.Alone => Fit(text, area, face, fore),
-            _ => Placed(Shape(text, face, FontSize, fore), x),
+            Fitting.Across => Narrowed(text, area, face, fore, out narrowed, out cut, back),
+            Fitting.Alone => Fit(text, area, face, fore, back),
+            _ => Placed(Shape(text, face, FontSize, fore, back), x),
         };
         Pen? under = isLink ? PenOf(linkUnderline) : style.Flags.HasFlag(CellFlags.Underline) ? PenOf(fore) : null;
         drawn.Parts.Add(new Part(area, fill)
@@ -405,6 +464,7 @@ public sealed partial class TerminalView
             At = at,
             Fitted = fitting != Fitting.OnGrid,
             Narrowed = narrowed,
+            Cut = cut,
             Dim = style.Flags.HasFlag(CellFlags.Dim),
             Under = under,
             UnderBy = isLink ? 2.5 : 2,
@@ -412,13 +472,16 @@ public sealed partial class TerminalView
         });
     }
 
-    /// <summary>A word shaped whole (<see cref="Across"/>) at the terminal's size, from its first cell on the terminal font's
-    /// baseline, so its letters stand as tall as the text beside it, made as narrow as its cells where it is wider
-    /// (<paramref name="narrowed"/>, of its width), so it never covers the next.</summary>
-    private (TextLine? Text, Point At) Narrowed(ReadOnlyMemory<char> text, Rect cells, Typeface face, IBrush brush, out double narrowed)
+    /// <summary>A run shaped whole (<see cref="Across"/>) at the terminal's size on its font's baseline, from its first
+    /// cell (its rightmost where it reads right to left, <paramref name="back"/>, a lone cell's letter in its middle);
+    /// made as narrow as its cells where it is wider (<paramref name="narrowed"/>, of its width), so it never covers
+    /// the next, and Arabic as wide as they are where it is narrower, by kashidas at its joins
+    /// (<see cref="Widened"/>), the last cut short by <paramref name="cut"/>.</summary>
+    private (TextLine? Text, Point At) Narrowed(ReadOnlyMemory<char> text, Rect cells, Typeface face, IBrush brush, out double narrowed, out Cut cut, bool back)
     {
-        TextLine? shaped = Shape(text, face, FontSize, brush);
+        TextLine? shaped = Shape(text, face, FontSize, brush, back);
         narrowed = 1;
+        cut = default;
         if (shaped is null)
         {
             return (null, default);
@@ -428,7 +491,16 @@ public sealed partial class TerminalView
         {
             narrowed = cells.Width / width;
         }
-        return (shaped, new Point(cells.X, cells.Y + baseline - shaped.Baseline));
+        else if (Widened(text, shaped, cells.Width, face, brush, back) is (TextLine wider, Cut trimmed))
+        {
+            shaped.Dispose();
+            shaped = wider;
+            cut = trimmed;
+            width = wider.WidthIncludingTrailingWhitespace - trimmed.By;
+        }
+        double room = Math.Max(0, cells.Width - width);
+        double x = !back ? cells.X : cells.Width > cellWidth * 1.5 ? cells.X + room : cells.X + (room / 2);
+        return (shaped, new Point(x, cells.Y + baseline - shaped.Baseline));
     }
 
     /// <summary>A run shaped at its column, centred in the row's height.</summary>
@@ -436,9 +508,9 @@ public sealed partial class TerminalView
 
     /// <summary>A grapheme shaped to be drawn within its cells: another font's glyph (an emoji's, a Han character's)
     /// made smaller when it is wider than they are, so it never covers the next, and centred in them.</summary>
-    private (TextLine? Text, Point At) Fit(ReadOnlyMemory<char> text, Rect cells, Typeface face, IBrush brush)
+    private (TextLine? Text, Point At) Fit(ReadOnlyMemory<char> text, Rect cells, Typeface face, IBrush brush, bool back = false)
     {
-        TextLine? shaped = Shape(text, face, FontSize, brush);
+        TextLine? shaped = Shape(text, face, FontSize, brush, back);
         if (shaped is null)
         {
             return (null, default);
@@ -448,7 +520,7 @@ public sealed partial class TerminalView
         {
             double scale = Math.Min(cells.Width / width, cells.Height * 1.25 / shaped.Height);
             shaped.Dispose();
-            shaped = Shape(text, face, FontSize * scale, brush);
+            shaped = Shape(text, face, FontSize * scale, brush, back);
             if (shaped is null)
             {
                 return (null, default);
@@ -458,10 +530,12 @@ public sealed partial class TerminalView
         return (shaped, new Point(cells.X + Math.Max(0, (cells.Width - width) / 2), cells.Y + ((cells.Height - shaped.Height) / 2)));
     }
 
-    private static TextLine? Shape(ReadOnlyMemory<char> text, Typeface face, double size, IBrush brush)
+    /// <summary>A run's text shaped as one line, laid right to left where it is read so (<paramref name="back"/>), which
+    /// turns its marks and brackets with it.</summary>
+    private static TextLine? Shape(ReadOnlyMemory<char> text, Typeface face, double size, IBrush brush, bool back = false)
     {
         GenericTextRunProperties run = new(face, size, foregroundBrush: brush, cultureInfo: CultureInfo.InvariantCulture);
-        return TextFormatter.Current.FormatLine(new RunText(text, run), 0, double.PositiveInfinity, new RowParagraph(run));
+        return TextFormatter.Current.FormatLine(new RunText(text, run), 0, double.PositiveInfinity, back ? new BackParagraph(run) : new RowParagraph(run));
     }
 
     private Pen PenOf(IBrush brush)
@@ -475,18 +549,21 @@ public sealed partial class TerminalView
 
     /// <summary>A hidden link under the pointer with no key held: underlined faintly in the text's colour, so a file
     /// path shows that a Cmd+click opens it.</summary>
-    private void DrawHiddenLink(DrawingContext context, long line, double y, int columns)
+    private void DrawHiddenLink(DrawingContext context, TerminalLine shown, long line, double y)
     {
         if (HoveredLink is not { Hidden: true } hovered || held.HasFlag(LinkKey) || line < hovered.FromLine || line > hovered.ToLine)
         {
             return;
         }
         int from = line == hovered.FromLine ? hovered.FromColumn : 0;
-        int to = line == hovered.ToLine ? hovered.ToColumn : columns - 1;
+        int to = line == hovered.ToLine ? hovered.ToColumn : shown.Cells.Length - 1;
         double under = y + cellHeight - 2.5;
         using (context.PushOpacity(ActualThemeVariant == Avalonia.Styling.ThemeVariant.Light ? 0.4 : 0.5))
         {
-            context.DrawLine(PenOf(foreground), new Point(Pad + (from * cellWidth), under), new Point(Pad + ((to + 1) * cellWidth), under));
+            foreach ((int first, int last) in Stretches(shown, from, to))
+            {
+                context.DrawLine(PenOf(foreground), new Point(Pad + (first * cellWidth), under), new Point(Pad + ((last + 1) * cellWidth), under));
+            }
         }
     }
 
@@ -495,7 +572,7 @@ public sealed partial class TerminalView
         int column = Math.Min(screen.CursorColumn, screen.Columns - 1);
         TerminalLine line = screen.Lines[screen.CursorRow];
         Cell cell = line.Cells[column];
-        double x = Pad + (column * cellWidth);
+        double x = Area(line, column, Math.Min(column + Math.Max(1, (int)cell.Width), line.Cells.Length)).X;
         double y = Pad + (screen.CursorRow * cellHeight);
         double width = cellWidth * Math.Max(1, (int)cell.Width);
         if (!IsFocused)
@@ -510,8 +587,9 @@ public sealed partial class TerminalView
         switch (screen.RequestedCursorShape ?? CursorStyle)
         {
             case CursorShape.Bar:
-                // On a whole unit, as the editor's caret is, so the line is as broad as set and as sharp.
-                context.FillRectangle(cursor, new Rect(Math.Round(x), y, Math.Min(CursorWidth, width), cellHeight));
+                // On a whole unit, as the editor's caret is, so the line is as broad as set and as sharp; before its character as it is read.
+                double bar = Math.Min(CursorWidth, width);
+                context.FillRectangle(cursor, new Rect(line.Order?.RightToLeft(column) == true ? Math.Round(x + width) - bar : Math.Round(x), y, bar, cellHeight));
                 break;
             case CursorShape.Underline:
                 double thickness = Math.Min(CursorWidth, cellHeight);
@@ -526,7 +604,7 @@ public sealed partial class TerminalView
                     {
                         using (context.PushClip(new Rect(x, y, width, cellHeight)))
                         {
-                            DrawNarrowed(context, text, new Point(shown.At.X, y + shown.At.Y), shown.Narrowed);
+                            DrawNarrowed(context, text, new Point(shown.At.X, y + shown.At.Y), shown.Narrowed, shown.Cut);
                         }
                     }
                 }
@@ -544,10 +622,12 @@ public sealed partial class TerminalView
         cursorText?.Text?.Dispose();
         // A letter of a word shaped whole is drawn as the word draws it, its part in the cursor's cell shown.
         double narrowed = 1;
+        Cut cut = default;
+        bool back = line.Order?.RightToLeft(column) == true;
         (TextLine? text, Point at) = Across(line, column) is (int from, int to)
-            ? Narrowed(line.Text(from, to).AsMemory(), new Rect(Pad + (from * cellWidth), 0, (to - from) * cellWidth, cellHeight), plain, background, out narrowed)
-            : Fit(line.TextOf(column).AsMemory(), cells, plain, background);
-        return cursorText = new CursorText(line, line.Writes, column, cells.Width, text, at, narrowed);
+            ? Narrowed(line.Text(from, to).AsMemory(), Area(line, from, to), plain, background, out narrowed, out cut, back)
+            : Fit(line.TextOf(column).AsMemory(), cells, plain, background, back);
+        return cursorText = new CursorText(line, line.Writes, column, cells.Width, text, at, narrowed, cut);
     }
 
     /// <summary>The links drawn as links on the rows shown, into <see cref="shownLinks"/>: every one not hidden, and the
@@ -751,6 +831,9 @@ public sealed partial class TerminalView
         /// <summary>How much narrower than shaped the text is drawn, to fit its cells (<see cref="Narrowed"/>): 1 for not.</summary>
         public double Narrowed { get; init; }
 
+        /// <summary>The slice left out of the text's last kashida, so it fills its cells (<see cref="Widened"/>): none by default.</summary>
+        public Cut Cut { get; init; }
+
         public bool Dim { get; init; }
         public Pen? Under { get; init; }
 
@@ -760,7 +843,7 @@ public sealed partial class TerminalView
         public Pen? Strike { get; init; }
     }
 
-    private sealed record CursorText(TerminalLine Line, long Writes, int Column, double Width, TextLine? Text, Point At, double Narrowed);
+    private sealed record CursorText(TerminalLine Line, long Writes, int Column, double Width, TextLine? Text, Point At, double Narrowed, Cut Cut);
 
     /// <summary>How a run's text is placed on its cells: in the terminal's font on the grid, a grapheme fitted to its cells
     /// alone, or a word shaped whole across them (<see cref="Across"/>).</summary>
@@ -925,7 +1008,7 @@ public sealed partial class TerminalView
     }
 
     /// <summary>A row's run: one line, left to right, unwrapped.</summary>
-    private sealed class RowParagraph(TextRunProperties run) : TextParagraphProperties
+    private class RowParagraph(TextRunProperties run) : TextParagraphProperties
     {
         public override FlowDirection FlowDirection => FlowDirection.LeftToRight;
         public override TextAlignment TextAlignment => TextAlignment.Left;
@@ -934,5 +1017,11 @@ public sealed partial class TerminalView
         public override TextRunProperties DefaultTextRunProperties => run;
         public override TextWrapping TextWrapping => TextWrapping.NoWrap;
         public override double Indent => 0;
+    }
+
+    /// <summary>A run read right to left: a class of its own, so a left-to-right run's paragraph holds no more than its run.</summary>
+    private sealed class BackParagraph(TextRunProperties run) : RowParagraph(run)
+    {
+        public override FlowDirection FlowDirection => FlowDirection.RightToLeft;
     }
 }

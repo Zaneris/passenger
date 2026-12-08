@@ -5,14 +5,23 @@ pages, the sitemap and the site's one script are made in artifacts/site/built an
 there by hand (style.css, the pictures, the icons, _headers, robots.txt).
     just site            # the pages built into site/, each language's units brought in step with the English first
     just site --check    # nothing written: fails naming each file of site/ the build makes otherwise, each unit or card
-                         # out of step or untranslated, any script but the site's own, and each link that leads nowhere"""
+                         # out of step or untranslated, a script not the site's own, a link to nowhere, a page too wide
+    just site --widths [WIDTH...]  # site/ as it stands, each page drawn by Chrome (macOS) 320, 360 and 390 wide or as
+                                   # given: fails naming each that scrolls sideways and what passes its edge
+A page too wide is one wider than a phone's screen at those three widths, which --check measures as --widths does."""
 import hashlib
+import http.server
 import importlib.util
+import json
+import mimetypes
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import threading
+import time
 from html import unescape
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -24,6 +33,13 @@ ORIGIN = "https://passenger-ide.net"
 MADE = re.compile(r"(?:[a-zA-Z-]+/)?[a-z0-9-]+\.html|sitemap\.xml|_astro/[^/]+")
 # The one script a page runs: the site's own, by its hashed name.
 OWN_SCRIPT = re.compile(r'<script src="/_astro/site\.[A-Za-z0-9_-]+\.js"></script>')
+# The phones every page is drawn as wide as: the narrowest still sold, and the two commonest widths.
+PHONES = (320, 360, 390)
+CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+# The page Chrome measures with (widths), and how long a page at a width may take, three minutes at least in all, before
+# the measure is given up.
+PROBE = os.path.join(ROOT, "tools", "site-widths.html")
+MEASURED_WITHIN = 0.5
 
 
 def site_words():
@@ -147,6 +163,96 @@ def links(files):
     return problems
 
 
+def widths(files, wanted=PHONES):
+    """Each page that scrolls sideways at a width, with the widest of what passes its edge: every page drawn that wide by
+    headless Chrome, from a server on this machine alone answering with these files and what site/ holds by hand."""
+    if not os.path.exists(CHROME):
+        sys.exit(f"site: the pages' widths are measured with Chrome, which is not at {CHROME}")
+    pages = sorted(path for path in files if path.endswith(".html"))
+    asked = json.dumps({"pages": [f"/{page}" for page in pages], "widths": list(wanted), "together": 4}).encode("utf-8")
+    measured = []
+    done = threading.Event()
+
+    class Served(http.server.BaseHTTPRequestHandler):
+        def answer(self, body, kind):
+            self.send_response(200)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def handle(self):
+            # A frame taken away as it loads, or Chrome ended, drops its requests half answered.
+            try:
+                super().handle()
+            except ConnectionError:
+                pass
+
+        def do_GET(self):
+            path = self.path.split("?")[0].lstrip("/")
+            if path == "__asked":
+                return self.answer(asked, "application/json")
+            if path == "__widths.html":
+                with open(PROBE, "rb") as file:
+                    return self.answer(file.read(), "text/html; charset=utf-8")
+            kind = mimetypes.guess_type(path)[0] or "application/octet-stream"
+            if path in files:
+                return self.answer(files[path], "text/html; charset=utf-8" if path.endswith(".html") else kind)
+            by_hand = os.path.realpath(os.path.join(SITE, path))
+            if by_hand.startswith(os.path.realpath(SITE) + os.sep) and os.path.isfile(by_hand):
+                with open(by_hand, "rb") as file:
+                    return self.answer(file.read(), kind)
+            self.send_error(404)
+
+        def do_POST(self):
+            measured.extend(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            self.send_response(204)
+            self.end_headers()
+            done.set()
+
+        def log_message(self, *arguments):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Served)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    os.makedirs(os.path.dirname(BUILT), exist_ok=True)
+    profile = tempfile.mkdtemp(prefix="chrome-", dir=os.path.dirname(BUILT))
+    chrome = subprocess.Popen([CHROME, "--headless=new", "--hide-scrollbars", "--no-first-run", "--no-default-browser-check",
+                               "--disable-updater-scheduler", "--use-mock-keychain", "--disable-background-networking",
+                               "--disable-component-update", "--disable-sync", "--no-pings", f"--user-data-dir={profile}",
+                               "--window-size=1600,900", f"http://127.0.0.1:{server.server_address[1]}/__widths.html"],
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    limit = max(180, MEASURED_WITHIN * len(pages) * len(wanted))
+    try:
+        answered = done.wait(limit)
+    finally:
+        chrome.terminate()
+        try:
+            chrome.wait(10)
+        except subprocess.TimeoutExpired:
+            chrome.kill()
+            chrome.wait()
+        server.shutdown()
+        server.server_close()
+        shutil.rmtree(profile, ignore_errors=True)
+    if not answered:
+        sys.exit(f"site: Chrome measured no page in {limit:.0f} s")
+    problems = []
+    for found in sorted(measured, key=lambda found: (found["page"], found["width"])):
+        where = f"site/{found['page'].lstrip('/')}, drawn {found['width']} wide,"
+        if "failed" in found:
+            problems.append(f"{where} could not be measured: {found['failed']}")
+        elif found["frame"] != found["width"]:
+            problems.append(f"{where} was laid out {found['frame']} wide")
+        elif found["wide"] > found["frame"] or found["over"]:
+            widest = sorted({(-over["right"], over["what"], over["words"]) for over in found["over"]})[:3]
+            past = "; ".join(f"{what} reaches {-right}" + (f" (\"{words}\")" if words else "") for right, what, words in widest)
+            problems.append(f"{where} scrolls sideways, {found['wide']} wide" + (f": {past}" if past else ""))
+    if len(measured) != len(pages) * len(wanted):
+        problems.append(f"Chrome measured {len(measured)} of {len(pages) * len(wanted)} pages and widths")
+    return problems
+
+
 def kept():
     """What site/ holds of the build's making, by path under it."""
     found = {}
@@ -197,6 +303,7 @@ def check():
     before = kept()
     problems = [f"site/{path} is not what the build makes (just site)" for path in sorted(files) if before.get(path) != files[path]]
     problems += [f"site/{path} is no longer made by the build (just site)" for path in sorted(set(before) - set(files))]
+    problems += widths(files)
     if problems:
         print(f"site: {len(problems)} problems:")
         for problem in problems:
@@ -205,7 +312,24 @@ def check():
     words = site_words().check()
     if problems or words:
         return 1
-    print(f"site: site/ holds the {pages} pages the build makes, each link leading somewhere, the site's script alone")
+    print(f"site: site/ holds the {pages} pages the build makes, each link leading somewhere, the site's script alone, "
+          f"none wider than a phone's screen ({', '.join(map(str, PHONES))})")
+    return 0
+
+
+def measure(wanted):
+    """site/'s pages as they stand, at each width: 1 naming each that scrolls sideways, else 0."""
+    began = time.monotonic()
+    files = kept()
+    problems = widths(files, wanted)
+    pages = sum(1 for path in files if path.endswith(".html"))
+    if problems:
+        print(f"site: {len(problems)} pages scroll sideways, each at the width named:")
+        for problem in problems:
+            print(f"  {problem}")
+        return 1
+    print(f"site: none of site/'s {pages} pages is wider than its screen at {', '.join(map(str, wanted))} "
+          f"({time.monotonic() - began:.0f} s)")
     return 0
 
 
@@ -215,7 +339,9 @@ def main():
         sys.exit(write())
     if arguments == ["--check"]:
         sys.exit(check())
-    sys.exit("just site [--check]")
+    if arguments[0] == "--widths" and all(re.fullmatch(r"[1-9][0-9]{2,3}", width) for width in arguments[1:]):
+        sys.exit(measure(tuple(int(width) for width in arguments[1:]) or PHONES))
+    sys.exit("just site [--check | --widths [WIDTH...]]")
 
 
 if __name__ == "__main__":

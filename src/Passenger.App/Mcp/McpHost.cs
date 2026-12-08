@@ -294,6 +294,7 @@ public static partial class McpHost
         // Before the head start, so nothing it starts finds a display.
         PassengerApp.RunsHeadless();
         PassengerApp.RunsForAgent();
+        PassengerApp.RunsUnwatched();
         // Standard output is the protocol's alone, standard error the agent may never read: the rest goes to the log.
         Stream output = IdeLog.TakeForProtocol();
         // The settings read first, so a trace they ask for has the language server begun ahead and the agent's first calls.
@@ -302,8 +303,9 @@ public static partial class McpHost
         {
             SettingsStore.LogsInForce(named);
         }
-        // The folder's opening begun now, on workers, while the window that takes it up is built.
-        HeadStart? ahead = HeadStart.Begin(launch, StartsLanguageServer);
+        // The folder's opening begun now, on workers, while its window is built, from what a state of its own kept, else the person's, read alone.
+        string? caches = StateStore.NamedApart;
+        HeadStart? ahead = HeadStart.Begin(launch, StartsLanguageServer, caches ?? StateStore.DefaultRoot, ours: caches is not null);
 
         using CancellationTokenSource done = new();
         TaskCompletionSource<PassengerTools> ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -335,6 +337,10 @@ public static partial class McpHost
         IdeErrors.Write($"Passenger {Product.Named} for an agent, with no window shown: its window built "
             + $"{Durations.Said(System.Diagnostics.Stopwatch.GetElapsedTime(Program.StartedAt))} after launch");
         window.OpenOnNamedSettings(launch, named);
+        if (caches is not null)
+        {
+            window.KeepCaches();
+        }
         window.SetRenderScaling(2);
         window.Show();
         window.Start(launch);
@@ -357,6 +363,7 @@ public static partial class McpHost
     {
         // Its starter reads nothing of its output or error: the console goes to the log.
         IdeLog.TakeConsole();
+        PassengerApp.RunsUnwatched();
         if (!Program.SetUpHeadless(launch))
         {
             return 2;

@@ -2581,7 +2581,7 @@
     <comment>Settings' search: the words that find the .mcp.json setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="CodexNote" xml:space="preserve">
-    <value>Run it in {shell}, then give a call more time in config.toml, as below: Codex's own limit would cut off a long build or test run. The Codex app shares the CLI's settings.</value>
+    <value>Run it in {shell}, then give a call more time in config.toml, as below: Codex's own limit would cut off a long build or test run.</value>
     <comment>Settings | Agents | Codex: the note over its command, {shell} the shell it is written for or RunInTerminal.</comment>
   </data>
   <data name="CodexWords" xml:space="preserve">
@@ -2593,12 +2593,24 @@
     <comment>Settings | Agents: the heading of the setup for Codex's config.toml.</comment>
   </data>
   <data name="CodexTomlNote" xml:space="preserve">
-    <value>Or in ~/.codex/config.toml, where tool_timeout_sec gives a call 30 minutes.</value>
+    <value>Or in ~/.codex/config.toml, which the Codex CLI, the ChatGPT desktop app and the Codex IDE extension share: tool_timeout_sec gives a call 30 minutes.</value>
     <comment>Settings | Agents | Codex's config.toml: the note over its text.</comment>
   </data>
   <data name="CodexTomlWords" xml:space="preserve">
-    <value>toml file openai</value>
+    <value>toml file openai chatgpt</value>
     <comment>Settings' search: the words that find the config.toml setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="ChatGptDesktopTitle" xml:space="preserve">
+    <value>Codex in the ChatGPT desktop app</value>
+    <comment>Settings | Agents: the heading of the setup for Codex in OpenAI's ChatGPT desktop app, as OpenAI names the app.</comment>
+  </data>
+  <data name="ChatGptDesktopNote" xml:space="preserve">
+    <value>In the app's Settings, MCP servers, choose Add server, name it passenger, choose STDIO and give this path as the command, with --mcp-attach as its argument. Save the server, choose Restart, then give a call more time in config.toml, as above.</value>
+    <comment>Settings | Agents | Codex in the ChatGPT desktop app: the note over Passenger's path. Settings, MCP servers, Add server, STDIO and Restart are the app's own words, kept as it shows them; passenger is the server's name, typed as written.</comment>
+  </data>
+  <data name="ChatGptDesktopWords" xml:space="preserve">
+    <value>chatgpt openai desktop app stdio restart</value>
+    <comment>Settings' search: the words that find the ChatGPT desktop app's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="ClaudeDesktopNoteNoFolder" xml:space="preserve">
     <value>In Claude's Settings, Developer, Edit Config, then restart Claude. It starts its servers in no folder of yours, so put the folder to work in where {placeholder} is.</value>

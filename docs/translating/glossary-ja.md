@@ -440,3 +440,4 @@ but keep each exact case the English has (`=0 {ファイルが見つかりませ
 | Input Map | インプット マップ |  | GodotWording, InputMapSection |
 | production (a connection) | 本番環境, 本番 (a tag) |  | DatabaseWords, ProductionTag |
 | Offset (the memory view's column) | Offset | yes | DebuggerWords, MemoryHeading: kept for the columns' alignment |
+| display (X's, which a window opens on); desktop session; X forwarding | ディスプレイ; デスクトップ セッション; X 転送 |  | CommandLineWords, NoDisplaySet |

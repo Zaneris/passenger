@@ -475,3 +475,4 @@ postposition after it. Where an argument's gender would change a verb, prefer a 
 | past stop | ਪਿਛਲਾ ਠਹਿਰਾਅ |  | DebuggingWords GoingOnFromLiveStop |
 | plot (a column across calls) | ਪਲੌਟ ਕਰਨਾ | translit | ToolWindowWords PlotColumn |
 | {stage} before ਦੌਰਾਨ | the stage in the oblique (ਪੜ੍ਹਨ, ਕਰਵਾਉਣ, ਦੇ ਡੰਪ) |  | ProfilerWords TimedOutWhile |
+| display (X's, which a window opens on); desktop session; X forwarding | ਡਿਸਪਲੇ; ਡੈਸਕਟਾਪ ਸੈਸ਼ਨ; X ਫਾਰਵਰਡਿੰਗ | translit | CommandLineWords, NoDisplaySet |
