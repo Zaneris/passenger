@@ -15,6 +15,8 @@ namespace Passenger.App;
 /// magnifier; a list's Sort and Filter goes inside at its end (<see cref="FilterMenu.Inside"/>).</summary>
 public static class SearchBox
 {
+    /// <summary>Whether a field Find's keys go to is a search (<see cref="Searching"/>) rather than a filter.</summary>
+    private static readonly AttachedProperty<bool> SearchesProperty = AvaloniaProperty.RegisterAttached<TextBox, bool>("Searches", typeof(SearchBox));
     /// <summary>The room a search takes in a tool window's bar (<see cref="ToolFlow"/>): this least beside the bar's other
     /// parts, up to this most of what its row leaves.</summary>
     public static readonly ToolLayout.Fills InBar = new(140, 260);
@@ -41,6 +43,21 @@ public static class SearchBox
         return box;
     }
 
+    /// <summary>A tool window's search, which finds rather than narrows a list (NuGet's packages on the feeds, Local History's
+    /// changes by a file's content or name), and which Find's keys give the keys to as they do a filter's: its placeholder
+    /// says what it searches with Find's keys after it, as a tip names an action's ("Search packages (⌘F)").</summary>
+    public static TextBox Searching(Words name)
+    {
+        TextBox box = Of(name);
+        box.SetValue(SearchesProperty, true);
+        ActionTips.SetWords(box, AppActions.Find, keys => ActionTips.Named(name, keys));
+        return box;
+    }
+
+    /// <summary>Whether a field Find's keys go to (<see cref="FindingIn"/>) is a search (<see cref="Searching"/>), whose
+    /// window has no text to replace, rather than a filter of its list.</summary>
+    public static bool Searches(TextBox box) => box.GetValue(SearchesProperty);
+
     /// <summary>A filter of Find's keys (<see cref="Finding"/>) named anew where it filters another list (the Timeline's
     /// calls or moments): its name and, while no key runs Find, its placeholder; the one writer of both.</summary>
     public static void Rename(TextBox filter, Words name)
@@ -49,10 +66,22 @@ public static class SearchBox
         ActionTips.SetWords(filter, AppActions.Find, keys => keys is null ? name : SharedWords.KeysToFilter(keys));
     }
 
-    /// <summary>The filter of Find's keys (<see cref="Finding"/>) showing in <paramref name="view"/> (a tool window's), whose
-    /// placeholder names those keys; null where none shows, so Find's keys go elsewhere.</summary>
-    public static TextBox? FindingIn(Visual view) => view.GetVisualDescendants().OfType<TextBox>()
-        .FirstOrDefault(box => ActionTips.ActionOf(box) == AppActions.Find && box.IsEffectivelyVisible && box.IsEffectivelyEnabled);
+    /// <summary>The filter or search of Find's keys (<see cref="Finding"/>, <see cref="Searching"/>) showing in
+    /// <paramref name="view"/> (a tool window's) that the part of it with the keys (<paramref name="keys"/>) is in, as a
+    /// side panel's is (the Git log's branches); else its first: null where none shows, so Find's keys go elsewhere.</summary>
+    public static TextBox? FindingIn(Visual view, Visual? keys = null)
+    {
+        List<TextBox> showing = [.. view.GetVisualDescendants().OfType<TextBox>()
+            .Where(box => ActionTips.ActionOf(box) == AppActions.Find && box.IsEffectivelyVisible && box.IsEffectivelyEnabled)];
+        for (Visual? part = showing.Count > 1 ? keys : null; part is not null && part != view; part = part.GetVisualParent())
+        {
+            if (showing.FirstOrDefault(box => box == part || part.IsVisualAncestorOf(box)) is { } near)
+            {
+                return near;
+            }
+        }
+        return showing.FirstOrDefault();
+    }
 
     /// <summary>Gives the filter of Find's keys the keys, its text chosen, so what is typed next filters anew.</summary>
     public static void TakeKeys(TextBox filter)

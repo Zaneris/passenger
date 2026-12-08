@@ -1422,6 +1422,11 @@ Godot 的无界面编辑器
         <target state="translated" state-qualifier="leveraged-mt">{window} 中没有可替换的内容：“查找”会筛选其列表</target>
         <note>Why Replace is greyed in a tool window ({window}, its title, such as Problems) whose Find puts the keys in the filter over its list, where no text can be changed.</note>
       </trans-unit>
+      <trans-unit id="SearchReplacesNothing">
+        <source>{window} has nothing to replace: Find goes to its search</source>
+        <target state="translated" state-qualifier="leveraged-mt">{window} 中没有可替换的内容：“查找”会转到其搜索框</target>
+        <note>Why Replace is greyed in a tool window ({window}, its title, such as NuGet or Local History) whose Find puts the keys in its search (for packages on the feeds, for a file's past versions), where no text can be changed.</note>
+      </trans-unit>
       <trans-unit id="InputFromStarter">
         <source>{name}'s Debug console takes no input: the debugger attached to it, so it reads its standard input {from}</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} 的调试控制台不接受输入：调试器是附加到它的，因此它的标准输入{from}</target>

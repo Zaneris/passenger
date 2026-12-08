@@ -151,7 +151,7 @@ public sealed class BranchesPanel : DockPanel
             ],
             _ => [],
         });
-        search = SearchBox.Of(ToolWindowWords.FilterBranches);
+        search = SearchBox.Finding(ToolWindowWords.FilterBranches);
         TypedText.Hear(search, Show);
         newBranch = ToolButtons.Of(IconKeys.Add, ActionTitles.NewBranch, () => Request(NewBranchRequested, WhyNotFrom));
         update = ToolButtons.Of(IconKeys.Update, ToolWindowWords.UpdateSelected, () =>

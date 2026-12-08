@@ -54,37 +54,61 @@ public sealed class FindTests : IDisposable
     }
 
     /// <summary>In a tool window whose Find filters its list (one it always did, the Explorer's shown only over a tree, and
-    /// the Git log's and DB Deck's, whose Find once went to the editors), Find gives the filter the keys and Replace,
-    /// with no text there to change, greys through its menu, its keys and an agent's ide_action, opening nothing and leaving
-    /// the keys in the filter.</summary>
+    /// the Git log's and DB Deck's, whose Find once went to the editors) or goes to its search (NuGet's, Local History's),
+    /// Find gives the keys to the filter or search of the part with them (the Git log's branches panel its own) and
+    /// Replace, with no text there to change, greys through its menu, its keys and an agent's ide_action, opening nothing
+    /// and leaving the keys there.</summary>
     [AvaloniaFact]
     public void Find_in_a_filtered_tool_window_takes_the_keys_to_its_filter_and_Replace_greys_there()
     {
-        File.WriteAllText(Path.Combine(folder, "Notes.txt"), "alpha beta\n");
+        string notes = Path.Combine(folder, "Notes.txt");
+        File.WriteAllText(notes, "alpha beta\n");
         TestGit.Init(folder);
         (MainWindow window, _) = Open("alpha beta\n");
         try
         {
-            Cases.Each([ToolWindowIds.Problems, ToolWindowIds.Tests, ToolWindowIds.Explorer, ToolWindowIds.Git, ToolWindowIds.Database], id =>
+            // Each row: the tool window, what puts the keys in the part Find is asked in, the field it gives them to there.
+            (string Where, string Window, Action<Control> Keys, Func<Control, TextBox> Field)[] rows =
+            [
+                ("Problems", ToolWindowIds.Problems, _ => { }, Filter),
+                ("Unit Tests", ToolWindowIds.Tests, _ => { }, Filter),
+                ("Explorer", ToolWindowIds.Explorer, _ => { }, Filter),
+                ("Git log", ToolWindowIds.Git, _ => { }, Filter),
+                ("Git branches", ToolWindowIds.Git, view => Ui.Click(Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(Branches(view)).OfType<ListBoxItem>().First()), view => Shown(Branches(view)).Single()),
+                ("DB Deck", ToolWindowIds.Database, _ => { }, Filter),
+                ("NuGet", ToolWindowIds.NuGet, _ => { }, view => Shown(view).Single(t => t.PlaceholderText?.StartsWith(Passenger.App.ToolWindows.ToolWindowWords.SearchPackages.Shown, StringComparison.Ordinal) == true)),
+                ("Local History", ToolWindowIds.LocalHistory, _ => { }, view => Shown(view).Single(t => t.PlaceholderText?.StartsWith(Passenger.App.History.HistoryWords.SearchByContent.Shown, StringComparison.Ordinal) == true)),
+            ];
+            Cases.Each(rows, row =>
             {
-                Passenger.App.Docking.ToolWindow tool = window.DockHost[id];
-                window.DockHost.Activate(id);
+                Passenger.App.Docking.ToolWindow tool = window.DockHost[row.Window];
+                if (row.Window == ToolWindowIds.LocalHistory)
+                {
+                    window.ShowLocalHistory(notes);
+                }
+                window.DockHost.Activate(row.Window);
                 Ui.Settle();
-                TextBox filter = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(tool.Content).OfType<TextBox>()
-                    .Single(t => t.IsEffectivelyVisible && t.PlaceholderText?.EndsWith("to filter", StringComparison.Ordinal) == true);
+                row.Keys(tool.Content);
+                TextBox field = row.Field(tool.Content);
                 Ui.Press(window, Ui.Shortcut(AppActions.Find));
-                Assert.True(filter.IsKeyboardFocusWithin, $"Find in {tool.Title.English} gave the keys to {window.FocusManager?.GetFocusedElement()?.GetType().Name}, not its filter");
+                Assert.True(field.IsKeyboardFocusWithin, $"Find in {row.Where} gave the keys to {window.FocusManager?.GetFocusedElement()?.GetType().Name}, not its own {field.PlaceholderText}");
 
-                Words why = Refusals.FilterReplacesNothing(tool.Title);
-                Ui.AskRefused(window, AppActions.Replace, why, filter, "Edit", "Find");
-                Assert.False(window.EditorArea.FindBar.IsVisible, $"Replace asked in {tool.Title.English} opened the editors' replace bar");
+                Words why = SearchBox.Searches(field) ? Refusals.SearchReplacesNothing(tool.Title) : Refusals.FilterReplacesNothing(tool.Title);
+                Ui.AskRefused(window, AppActions.Replace, why, field, "Edit", "Find");
+                Assert.False(window.EditorArea.FindBar.IsVisible, $"Replace asked in {row.Where} opened the editors' replace bar");
                 Assert.Equal(why.Shown, window.Status);
-            }, id => id);
+            }, row => row.Where);
         }
         finally
         {
             window.Close();
         }
+
+        static IEnumerable<TextBox> Shown(Control view) => Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view).OfType<TextBox>().Where(t => t.IsEffectivelyVisible);
+        static Passenger.App.ToolWindows.BranchesPanel Branches(Control view) => Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view).OfType<Passenger.App.ToolWindows.BranchesPanel>().Single();
+        // A window's filter of Find's keys, one a side panel holds (the Git log's branches) apart.
+        static TextBox Filter(Control view) => Shown(view).Single(t => t.PlaceholderText?.EndsWith("to filter", StringComparison.Ordinal) == true
+            && !Avalonia.VisualTree.VisualExtensions.GetVisualAncestors(t).OfType<Passenger.App.ToolWindows.BranchesPanel>().Any());
     }
 
     private void Typing_a_query_selects_the_nearest_match_and_enter_and_shift_enter_walk_them()

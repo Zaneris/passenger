@@ -1422,6 +1422,11 @@ Las bases de datos que designan sus archivos</target>
         <target state="translated" state-qualifier="leveraged-mt">{window} no tiene nada que reemplazar: Buscar filtra su lista</target>
         <note>Why Replace is greyed in a tool window ({window}, its title, such as Problems) whose Find puts the keys in the filter over its list, where no text can be changed.</note>
       </trans-unit>
+      <trans-unit id="SearchReplacesNothing">
+        <source>{window} has nothing to replace: Find goes to its search</source>
+        <target state="translated" state-qualifier="leveraged-mt">{window} no tiene nada que reemplazar: Buscar va al cuadro de búsqueda</target>
+        <note>Why Replace is greyed in a tool window ({window}, its title, such as NuGet or Local History) whose Find puts the keys in its search (for packages on the feeds, for a file's past versions), where no text can be changed.</note>
+      </trans-unit>
       <trans-unit id="InputFromStarter">
         <source>{name}'s Debug console takes no input: the debugger attached to it, so it reads its standard input {from}</source>
         <target state="translated" state-qualifier="leveraged-mt">La consola de depuración de {name} no admite entrada: el depurador se asoció a él, así que lee su entrada estándar {from}</target>

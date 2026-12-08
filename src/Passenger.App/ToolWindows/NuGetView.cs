@@ -152,7 +152,7 @@ public sealed partial class NuGetView : DockPanel
             }
         };
         model = folder;
-        search = SearchBox.Of(ToolWindowWords.SearchPackages);
+        search = SearchBox.Searching(ToolWindowWords.SearchPackages);
         chooser = new ToolDropDown { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Small, 0, Gaps.Normal, 0) };
         chooser[ShownWords.NameProperty] = ToolWindowWords.FeedsSearched;
         chooser[ShownWords.TipProperty] = ToolWindowWords.FeedsSearchedTip;

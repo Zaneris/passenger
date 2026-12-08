@@ -1422,6 +1422,11 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">{window} に置換できるものはありません: 検索は一覧をフィルターします</target>
         <note>Why Replace is greyed in a tool window ({window}, its title, such as Problems) whose Find puts the keys in the filter over its list, where no text can be changed.</note>
       </trans-unit>
+      <trans-unit id="SearchReplacesNothing">
+        <source>{window} has nothing to replace: Find goes to its search</source>
+        <target state="translated" state-qualifier="leveraged-mt">{window} に置換できるものはありません: 検索は検索ボックスに移動します</target>
+        <note>Why Replace is greyed in a tool window ({window}, its title, such as NuGet or Local History) whose Find puts the keys in its search (for packages on the feeds, for a file's past versions), where no text can be changed.</note>
+      </trans-unit>
       <trans-unit id="InputFromStarter">
         <source>{name}'s Debug console takes no input: the debugger attached to it, so it reads its standard input {from}</source>
         <target state="translated" state-qualifier="leveraged-mt">{name} のデバッグ コンソールは入力を受け付けません: デバッガーがアタッチしたため、標準入力は{from}読み込まれます</target>
