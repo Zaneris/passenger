@@ -620,7 +620,7 @@ public sealed class BranchesTests : IDisposable
         Assert.Equal(["Log", "Compare main and feature", "Compare feature and Working Tree"], window.GitWindow.Titles);
         WorkingTreeDiffView changes = Assert.IsType<WorkingTreeDiffView>(window.GitWindow.Shown);
         Assert.Equal(["Feature.cs Deleted", "Notes.txt Added", "Shop.cs Modified"], changes.Files.Select(f => $"{f.Name} {f.Kind}").Order());
-        Ui.Click(Ui.Row(changes.List, changes.Files.Single(f => f.Name == "Shop.cs")));
+        Ui.Click(Ui.Row(changes.List, changes.RowOf(changes.Files.Single(f => f.Name == "Shop.cs"))));
         Ui.Press(window, "ENTER");
         IDiffHost diff = OpenDiffs.Landed(window, "Shop.cs as feature has it beside the file");
         Assert.Equal(Shop, OpenDiffs.ViewOf(diff).Left.Document.Snapshot.ToString());
@@ -652,7 +652,7 @@ public sealed class BranchesTests : IDisposable
 
         // Diffs set to open as tabs: Shop.cs's opens beside the files, the Git window still listing the branch's.
         window.ApplySettings(window.Settings with { OpenDiffsIn = Passenger.App.Settings.DiffPlace.Tab });
-        Ui.Click(Ui.Row(changes.List, changes.Files.Single(f => f.Name == "Shop.cs")));
+        Ui.Click(Ui.Row(changes.List, changes.RowOf(changes.Files.Single(f => f.Name == "Shop.cs"))));
         Ui.Press(window, "ENTER");
         DiffTab tab = Assert.IsType<DiffTab>(OpenDiffs.Landed(window, "Shop.cs as feature has it, in a tab beside the file"));
         Assert.Equal("Shop.cs: feature and your version", tab.Document.Title);
@@ -665,7 +665,7 @@ public sealed class BranchesTests : IDisposable
 
         // Diffs set to open in windows: Shop.cs's opens in a window of its own over the IDE's, the list staying.
         window.ApplySettings(window.Settings with { OpenDiffsIn = Passenger.App.Settings.DiffPlace.Window });
-        Ui.Click(Ui.Row(changes.List, changes.Files.Single(f => f.Name == "Shop.cs")));
+        Ui.Click(Ui.Row(changes.List, changes.RowOf(changes.Files.Single(f => f.Name == "Shop.cs"))));
         Ui.Press(window, "ENTER");
         DiffWindow shown = Assert.IsType<DiffWindow>(OpenDiffs.Landed(window, "Shop.cs as feature has it, in a window of its own"));
         Assert.Same(shown, window.Frontmost);
@@ -717,7 +717,7 @@ public sealed class BranchesTests : IDisposable
         foreach ((string name, string text) in (ReadOnlySpan<(string, string)>)[("Notes.txt", "notes\n"), ("Added.cs", "class Added { }\n")])
         {
             Assert.Equal(Passenger.Vcs.ChangeKind.Added, changes.Files.Single(f => f.Name == name).Kind);
-            Ui.Click(Ui.Row(changes.List, changes.Files.Single(f => f.Name == name)));
+            Ui.Click(Ui.Row(changes.List, changes.RowOf(changes.Files.Single(f => f.Name == name))));
             Ui.Press(window, "ENTER");
             IDiffHost diff = OpenDiffs.Landed(window, $"{name}'s diff with feature, which has none of it");
             DiffView view = OpenDiffs.ViewOf(diff);
@@ -957,7 +957,7 @@ public sealed class BranchesTests : IDisposable
             Ui.Landed(() => changes.Files.Count == 3, "feature's three files");
 
             // The diff of Shop.cs, which no editor has open, edits the file: its arrow takes feature's int back.
-            Ui.Click(Ui.Row(changes.List, changes.Files.Single(f => f.Name == "Shop.cs")));
+            Ui.Click(Ui.Row(changes.List, changes.RowOf(changes.Files.Single(f => f.Name == "Shop.cs"))));
             Ui.Press(window, "ENTER");
             IDiffHost diff = OpenDiffs.Landed(window, "Shop.cs beside feature's");
             DiffView view = OpenDiffs.ViewOf(diff);
@@ -976,7 +976,7 @@ public sealed class BranchesTests : IDisposable
                 ("Feature.cs", "Feature.cs now has feature's version: Undo puts yours back"),
                 ("Added.cs", "Added.cs, which feature has not, went to the Trash: Undo puts yours back")])
             {
-                Ui.Click(Ui.Row(changes.List, changes.Files.Single(f => f.Name == name)));
+                Ui.Click(Ui.Row(changes.List, changes.RowOf(changes.Files.Single(f => f.Name == name))));
                 Ui.ChooseFromMenu(changes.List, "Get from 'feature'");
                 Ui.Landed(() => window.Status == said, $"{name} taken from feature, where the status bar says \"{window.Status}\"");
             }

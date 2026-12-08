@@ -1917,7 +1917,7 @@ public sealed partial class VcsTests : IDisposable
 
         foreach ((string name, string stashed, string now) in (ReadOnlySpan<(string, string, string)>)[("Shop.cs", longer, Original), ("Notes.txt", "a new file\n", "")])
         {
-            Ui.Click(Ui.Row(files.List, files.Files.Single(f => f.Name == name)));
+            Ui.Click(Ui.Row(files.List, files.RowOf(files.Files.Single(f => f.Name == name))));
             Ui.Press(window, "ENTER");
             IDiffHost diff = OpenDiffs.Landed(window, $"{name} as the stash has it beside the working tree's");
             DiffView view = OpenDiffs.ViewOf(diff);
@@ -2900,8 +2900,8 @@ public sealed partial class VcsTests : IDisposable
         Ui.Landed(() => log.Rows.Any(r => r.Commit.Subject == "Twice") && log.Rows.Any(r => r.Commit.Subject == "Notes"), "the log");
         log.Select(log.Rows.First(r => r.Commit.Subject == "Twice").Commit);
         Ui.Landed(() => log.Files.Count == 1, "the commit's file");
-        Avalonia.Controls.ListBox files = Find(log, log.Files);
-        files.SelectedItem = log.Files[0];
+        Avalonia.Controls.ListBox files = log.FileList.List;
+        files.SelectedItem = log.FileList.RowOf(log.Files[0]);
         window.OpenFile(Path.Combine(folder, "notes.md"));
         Ui.Settle();
         Ui.ChooseFromMenu(files, "Copy Path");

@@ -217,7 +217,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
     private readonly Button commit;
     private readonly Button commitAndPush;
     private readonly Button rollback;
-    private readonly Button groupBy;
+    private readonly GroupByButton groupBy;
 
     /// <summary>Whether the list was last filled grouped by directory.</summary>
     private bool grouped;
@@ -255,7 +255,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
     {
         vcs = git;
         rollback = ToolButtons.Of(IconKeys.Rollback, ToolWindowWords.Rollback, RollbackChosenOrSelected);
-        groupBy = ToolButtons.Of(IconKeys.GroupBy, ToolWindowWords.GroupBy, ShowGroupBy);
+        groupBy = new GroupByButton(() => vcs.GroupsByDirectory, action => ActionRequested?.Invoke(this, action));
         list = new TreeList
         {
             Classes = { StyleClasses.Tree },
@@ -435,7 +435,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
                         DiffRequested?.Invoke(this, row.Change.Path);
                     }
                 }),
-                groupBy,
+                groupBy.Button,
             },
         };
         pages.Add(false, ToolWindowWords.ChangesTab, name: "commitChangesTab");
@@ -615,21 +615,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
     }
 
     /// <summary>The Group By menu while it is open, for a test to choose in.</summary>
-    public ContextMenu? GroupByMenu { get; private set; }
-
-    /// <summary>Group By's menu: Directory, ticked while the files are listed under their folders.</summary>
-    private void ShowGroupBy()
-    {
-        GroupByMenu?.Close();
-        ContextMenu menu = new()
-        {
-            ItemsSource = (Control[])[ListMenus.Toggle(ToolWindowWords.ByDirectory, vcs.GroupsByDirectory, _ => ActionRequested?.Invoke(this, AppActions.GroupByDirectory), action: AppActions.GroupByDirectory)],
-            Placement = PlacementMode.BottomEdgeAlignedLeft,
-        };
-        GroupByMenu = menu;
-        menu.Closed += (_, _) => GroupByMenu = GroupByMenu == menu ? null : GroupByMenu;
-        menu.Open(groupBy);
-    }
+    public ContextMenu? GroupByMenu => groupBy.OpenMenu;
 
     /// <summary>Reads git's config for how commits are signed and says it: Sign with the key, checked as the config has it
     /// unless the person turned it over for this commit; off with no key to sign with. Sign-off as the folder keeps it.</summary>
@@ -1197,7 +1183,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
                 return;
             }
             int at = under.Count;
-            IReadOnlyList<ITreeRow> children = vcs.GroupsByDirectory ? Folders(name, FolderTree.Of(members, vcs.Repository), 1) : Flat(members);
+            IReadOnlyList<ITreeRow> children = vcs.GroupsByDirectory ? Folders(name, FolderTree<CommitRow>.Of(members, r => ChangedFileRow.Folder(vcs.Repository?.Relative(r.Change.Path) ?? r.Change.Path)), 1) : Flat(members);
             CommitGroup group = Kept(new CommitGroup(name, members, children));
             filled.Add(group);
             under.Insert(at, group);
@@ -1212,19 +1198,12 @@ public sealed class CommitView : DockPanel, IOwnKeys
             return members;
         }
 
-        // A folder holding one folder and no file is one row with it; folders come before files, each by name.
-        IReadOnlyList<ITreeRow> Folders(string key, FolderTree tree, int depth)
+        // Folders come before files, each by name.
+        IReadOnlyList<ITreeRow> Folders(string key, FolderTree<CommitRow> tree, int depth)
         {
             List<ITreeRow> children = [];
-            foreach ((string name, FolderTree folder) in tree.Folders)
+            foreach ((string shown, FolderTree<CommitRow> inner) in tree.Shown())
             {
-                string shown = name;
-                FolderTree inner = folder;
-                while (inner.Files.Count == 0 && inner.Folders.Count == 1)
-                {
-                    (string only, inner) = inner.Folders.First();
-                    shown += "/" + only;
-                }
                 string path = key + "/" + shown;
                 int at = under.Count;
                 IReadOnlyList<ITreeRow> below = Folders(path, inner, depth + 1);
@@ -1246,32 +1225,6 @@ public sealed class CommitView : DockPanel, IOwnKeys
             was.TryGetValue(made.Key, out CommitBranch? before) && before is T same && same.Depth == made.Depth && same.Name == made.Name
                 && same.Rows.SequenceEqual(made.Rows) && same.Children.SequenceEqual(made.Children)
                 ? same : made;
-    }
-
-    /// <summary>A group's files by their folders from the repository's top, each folder's names in ordinal order.</summary>
-    private sealed class FolderTree
-    {
-        public SortedDictionary<string, FolderTree> Folders { get; } = new(StringComparer.Ordinal);
-
-        public List<CommitRow> Files { get; } = [];
-
-        public IEnumerable<CommitRow> All() => Folders.Values.SelectMany(f => f.All()).Concat(Files);
-
-        public static FolderTree Of(IEnumerable<CommitRow> files, Git? repository)
-        {
-            FolderTree top = new();
-            foreach (CommitRow file in files)
-            {
-                FolderTree at = top;
-                string folder = ChangedFileRow.Folder(repository?.Relative(file.Change.Path) ?? file.Change.Path);
-                foreach (string name in folder.Split('/', StringSplitOptions.RemoveEmptyEntries))
-                {
-                    at = at.Folders.TryGetValue(name, out FolderTree? next) ? next : at.Folders[name] = new FolderTree();
-                }
-                at.Files.Add(file);
-            }
-            return top;
-        }
     }
 
     /// <summary>The group of the files git's index holds changes of, while it holds staged changes.</summary>
@@ -1399,22 +1352,12 @@ public sealed class CommitView : DockPanel, IOwnKeys
     {
         RowExpander toggle = RowExpander.Of<ITreeRow>(Toggle);
         CheckBox box = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Hair, 0) };
-        RowIcon folderIcon = new() { Margin = new Thickness(0, 0, Gaps.Small, 0) };
-        TextBlock branchName = new() { VerticalAlignment = VerticalAlignment.Center };
-        TextBlock count = new()
-        {
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(Gaps.Normal, 0, 0, 0),
-            Classes = { StyleClasses.Caption },
-        };
-        count.Classes.Add(StyleClasses.Muted);
         Button resolve = new() { Classes = { StyleClasses.Link }, [ShownWords.ContentProperty] = ToolWindowWords.Resolve, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
         resolve.Click += (_, _) => ResolveRequested?.Invoke(this, EventArgs.Empty);
-        ShrinkingRow.SetKeepsWidth(count, true);
-        ShrinkingRow.SetKeepsWidth(resolve, true);
-        ShrinkingRow branchLine = new() { Children = { folderIcon, branchName, count, resolve } };
+        FolderLine branchLine = new(resolve);
+        TextBlock branchName = branchLine.Name;
         ChangedFileRow shown = new() { Line = { Margin = default } };
-        Panel content = new() { Children = { branchLine, shown.Line } };
+        Panel content = new() { Children = { branchLine.Line, shown.Line } };
         DockPanel.SetDock(toggle, Dock.Left);
         DockPanel.SetDock(box, Dock.Left);
         DockPanel row = new() { Height = ListRow.Height, Children = { toggle, box, content } };
@@ -1450,8 +1393,7 @@ public sealed class CommitView : DockPanel, IOwnKeys
             row.Margin = ListRow.Indent(item.Depth);
             toggle.Expands = item.Expands;
             toggle.IsOpen = item.IsExpanded;
-            branchLine.IsVisible = item is CommitBranch;
-            shown.Line.IsVisible = item is CommitRow;
+            branchLine.ShowIn(row, shown, item is CommitBranch);
             bool boxed = false;
             if (item is CommitBranch branch)
             {
@@ -1460,17 +1402,16 @@ public sealed class CommitView : DockPanel, IOwnKeys
                 boxed = !conflicts && branch.CanChoose;
                 box.IsChecked = branch.IsChosen;
                 CommitFolder? folder = branch as CommitFolder;
-                folderIcon.IsVisible = folder is not null;
                 if (folder is not null)
                 {
-                    string last = folder.Name[(folder.Name.LastIndexOf('/') + 1)..];
-                    folderIcon.DataKey = Explorer.FileIcons.FolderKey(last, branch.IsExpanded);
-                    folderIcon.ForegroundKey = Explorer.FileIcons.FolderBrushKey(last);
+                    branchLine.ShowFolder(folder.Name, branch.IsExpanded, branch.Rows.Count);
                 }
-                ShownWords.Set(branchName, TextBlock.TextProperty, folder is not null ? Words.Verbatim(folder.Name) : GroupWords(((CommitGroup)branch).Name));
+                else
+                {
+                    branchLine.ShowGroup(GroupWords(((CommitGroup)branch).Name), branch.Rows.Count);
+                }
                 branchName.Classes.Set(StyleClasses.Strong, folder is null);
                 branchName.Resource(TextBlock.ForegroundProperty, ref nameColour, conflicts ? TokenKeys.Vcs_File_Conflicted : null);
-                ShownWords.Set(count, TextBlock.TextProperty, ToolWindowWords.FilesCounted(branch.Rows.Count));
                 resolve.IsVisible = conflicts;
             }
             else if (item is CommitRow file)

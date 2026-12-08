@@ -52,6 +52,9 @@ public sealed class ChangedFileRow
     /// <summary>The line, <see cref="Inset"/> from its list's edge (none where a box comes before it).</summary>
     public ShrinkingRow Line { get; }
 
+    /// <summary>The file's name, the words a screen reader names its row by.</summary>
+    public TextBlock Name => name;
+
     /// <summary>Shows a file by its path and how it changed, with <paramref name="where"/> in its folder's place: its folder
     /// (<see cref="Folder"/>), or why it is as it is.</summary>
     public void Show(string path, ChangeKind kind, string where)
