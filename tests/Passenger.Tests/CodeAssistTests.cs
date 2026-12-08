@@ -1163,8 +1163,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         window.KeyTextInput("other,");
         Ui.WaitFor(() => Strong() is ["bool forceReadableName = false"], () => $"forceReadableName strong after a comma, not {string.Join(", ", Strong())}");
         window.KeyTextInput(" @internal: ");
-        Ui.Run(window, AppActions.ParameterInfo);
-        Ui.WaitFor(() => Strong() is ["InternalMode @internal = InternalMode.Disabled"], () => $"internal strong as its name is typed, not {string.Join(", ", Strong())}");
+        Ui.WaitFor(() => Strong() is ["InternalMode @internal = InternalMode.Disabled"],
+            () => $"internal strong once its name and colon are typed, with no bracket or comma to ask again at, not {string.Join(", ", Strong())}");
         AssertOffTheLine("AddChild's card at a named argument");
         window.KeyTextInput("InternalMode.Front);");
         Ui.WaitFor(() => window.Assist.SignatureCard is null, () => $"the card gone once AddChild's call closed, not {window.Assist.SignatureText}");

@@ -54,8 +54,10 @@ internal sealed class ParameterInfo
     /// <summary>The card asked for again once the caret moved through the call rests a moment.</summary>
     private readonly Debounce following;
 
-    /// <summary>The text's version the caret was last seen moving in, so a caret moved alone is told from one moved by typing.</summary>
-    private int seen = -1;
+    /// <summary>The line the card was last placed at, and the parameter a language's own card last marked: an answer the
+    /// same on that line leaves the card as it stands.</summary>
+    private int placedAt = -1;
+    private int ownParameter = -1;
 
     public ParameterInfo(AssistContext context, PopupPlacement popups)
     {
@@ -66,14 +68,12 @@ internal sealed class ParameterInfo
         following = new Debounce(TimeSpan.FromMilliseconds(100), () => card.IsVisible ? Show() : Task.CompletedTask);
     }
 
-    /// <summary>The caret moved: moved alone while the card shows, the card follows it to the parameter it is at, or goes
-    /// once it is out of the call; a move by typing is the typed character's (<see cref="AfterTyped"/>).</summary>
+    /// <summary>The caret moved while the card shows, alone or with the text (a named argument typed or chosen from the
+    /// list, a comma taken back, a paste): once it rests the card follows it to the parameter it is at, or goes once it
+    /// is out of the call. A bracket or comma typed asks at once (<see cref="AfterTyped"/>).</summary>
     public void CaretMoved()
     {
-        int version = context.Editor.Document.Version;
-        bool typing = version != seen;
-        seen = version;
-        if (card.IsVisible && !typing)
+        if (card.IsVisible)
         {
             following.Restart();
         }
@@ -155,9 +155,16 @@ internal sealed class ParameterInfo
             if (signed is not null)
             {
                 answer = null;
+                // The same signature at the same parameter on the same line: the card stands as it is, where it is.
+                if (card.IsVisible && signed.Code.Length > 0 && told?.Signature == Said(signed) && ownParameter == signed.Parameter && placedAt == LineOf(caret))
+                {
+                    return;
+                }
                 card.IsVisible = signed.Code.Length > 0;
                 if (card.IsVisible)
                 {
+                    ownParameter = signed.Parameter;
+                    placedAt = LineOf(caret);
                     card.Clear();
                     card.AddOverload(signed.Code, null, signed.Language, fits: true, signed.Parameter);
                     if (signed.Below.Count > 0)
@@ -205,7 +212,14 @@ internal sealed class ParameterInfo
             // The overload stepped to stays chosen while the call's overloads are the same.
             stepped &= answer is { } before && before.Signatures.Select(s => s.Label).SequenceEqual(help.Signatures.Select(s => s.Label));
             int overload = stepped ? chosen : Math.Clamp(help.ActiveSignature ?? 0, 0, help.Signatures.Count - 1);
+            // The same answer on the same line: the card stands as it is, where it is, as the argument is typed.
+            if (card.IsVisible && overload == chosen && placedAt == LineOf(caret) && answer is { } standing && Same(standing, help))
+            {
+                answer = help;
+                return;
+            }
             answer = help;
+            placedAt = LineOf(caret);
             Draw(overload, served is not null ? Languages.Language.CSharp : context.Editors.Active is { } file && file.Text == document ? file.Language : null);
             popups.Place(card, caret, above: true);
         }
@@ -218,6 +232,19 @@ internal sealed class ParameterInfo
             // No signature shown; the next bracket or comma asks again.
         }
     }
+
+    /// <summary>The line an offset is on, of the text as it is now.</summary>
+    private int LineOf(int offset)
+    {
+        TextSnapshot text = context.Editor.Document.Snapshot;
+        return text.GetLineFromOffset(Math.Clamp(offset, 0, text.Length));
+    }
+
+    /// <summary>Whether two answers show the same card: the same overloads, each fitting or not and at the same parameter.</summary>
+    private static bool Same(SignatureHelp one, SignatureHelp other) =>
+        one.ActiveSignature == other.ActiveSignature && one.ActiveParameter == other.ActiveParameter && one.Signatures.Count == other.Signatures.Count
+        && one.Signatures.Zip(other.Signatures).All(pair => pair.First.Label == pair.Second.Label && pair.First.Fits == pair.Second.Fits
+            && pair.First.ActiveParameter == pair.Second.ActiveParameter);
 
     /// <summary>The server's last answer shown, and the overload chosen in it: the server's, or the one stepped to.</summary>
     private SignatureHelp? answer;
