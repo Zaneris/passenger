@@ -511,6 +511,8 @@ def put(tag, path):
         if match is None:
             sys.exit(f"{path}: \"{line[:60]}\" is no NUMBER<TAB>translation line")
         number, text = match.groups()
+        if len(number) > 9 or not 1 <= int(number) <= len(keys):
+            sys.exit(f"{path}: {number} numbers no unit of {tag}'s {len(keys)}, as just site-words todo {tag} numbers them")
         key = keys[int(number) - 1]
         unit = units[key]
         text = text.strip()
@@ -584,10 +586,13 @@ def card_of(language):
 
 
 def card_digest(text):
-    """What a card is drawn from: its page and the pictures it names."""
+    """What a card is drawn from: its page and the pictures it names, each a file of the repository's."""
     digest = hashlib.sha256(text.encode("utf-8"))
     for named_file in re.findall(r'src="\.\./\.\./([^"]+)"', text):
-        with open(os.path.join(ROOT, named_file), "rb") as file:
+        picture = os.path.realpath(os.path.join(ROOT, named_file))
+        if not picture.startswith(os.path.realpath(ROOT) + os.sep) or not os.path.isfile(picture):
+            sys.exit(f"site-words: a share card names the picture {named_file}, which is no file of the repository's")
+        with open(picture, "rb") as file:
             digest.update(file.read())
     return digest.hexdigest()[:16]
 
