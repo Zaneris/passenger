@@ -684,6 +684,8 @@ jobs:
           tools/package-pr.sh Homebrew/homebrew-cask "$cask" "passenger-ide-$VERSION" "passenger-ide $VERSION" \
             "passenger-ide $VERSION (new cask)" Casks/p "$RUNNER_TEMP/packages/homebrew/passenger-ide.rb"
 
+      # One open request of Passenger's at a time: an earlier version's still waiting for a moderator is closed, pointing
+      # at this version's, and a run again for this version moves its request's branch in one step, leaving it open.
       - name: WinGet
         if: ${{ !cancelled() && steps.files.outcome == 'success' }}
         env:
@@ -698,7 +700,7 @@ jobs:
           # The identifier the manifests are named by; winget-pkgs keeps them under its first letter, then a folder a part.
           id=$(basename "$RUNNER_TEMP"/packages/winget/*.installer.yaml .installer.yaml)
           package=manifests/$(printf %.1s "$id" | tr '[:upper:]' '[:lower:]')/$(echo "$id" | tr . /)
-          tools/package-pr.sh microsoft/winget-pkgs "$package" "$id-$VERSION" "New version: $id version $VERSION" \
+          REPLACES="$id-" tools/package-pr.sh microsoft/winget-pkgs "$package" "$id-$VERSION" "New version: $id version $VERSION" \
             "New package: $id version $VERSION" "$package/$VERSION" "$RUNNER_TEMP"/packages/winget/*.yaml
 
       # The AUR's host key as aur.archlinux.org publishes it (Ed25519, SHA256:RFzBCUItH9LZS0cKB5UE6ceAYhBD5C8GeOBip8Z11+4).
