@@ -32,14 +32,18 @@ internal sealed record ComplexityWord(string Name, int Nth, int Score);
 /// <summary>Signposts: a row above each C# type and member of a file shown, saying how many places use it, what implements,
 /// overrides or derives from it, and who changed it most (its file's one blame, <see cref="VcsController.BlameOf"/>), a word
 /// pressed to see them. Once anything is known of a file, a row stands for every declaration its parse finds, so the code
-/// never moves again as counts come; those on screen are counted in one request of the extension as typing and scrolling
-/// pause, a count kept by its declaration's name until counted again. A row's words are kept by its declaration and made
-/// again only where what they say changed, so a pause costs what an edit or an answer reached. A UI-thread object of the
-/// window's.</summary>
+/// never moves again as counts come; those on screen are counted by the extension as typing, scrolling and folding pause,
+/// a screen's worth a request (<see cref="AtOnce"/>), a count kept by its declaration's name until counted again. A row's
+/// words are kept by its declaration and made again only where what they say changed, so a pause costs what an edit or an
+/// answer reached. A UI-thread object of the window's.</summary>
 internal sealed class Signposts
 {
-    /// <summary>How many lines past those on screen are counted, so a short scroll finds them counted.</summary>
+    /// <summary>How many rows past those on screen are counted, so a short scroll finds them counted.</summary>
     private const int Beyond = 20;
+
+    /// <summary>How many declarations one request asks the server to count at most, a screen's worth: however many a screen
+    /// of folded code holds, the server is asked for them in turn, those nearest a caret first.</summary>
+    public const int AtOnce = 32;
 
     private readonly EditorArea editors;
     private readonly Func<CSharpService?> csharp;
@@ -65,6 +69,16 @@ internal sealed class Signposts
     /// <summary>The rows a pause sets in the place of a run of those standing.</summary>
     private readonly List<RowAbove> replacing = [];
 
+    /// <summary>The runs of lines an editor shows, as a pause reads them.</summary>
+    private readonly List<(int First, int Last)> sight = [];
+
+    /// <summary>The declarations in sight a pause has yet to count, each by its place among the file's and how many lines
+    /// it stands from the caret of an editor showing it.</summary>
+    private readonly List<(int Away, int Index)> uncounted = [];
+
+    /// <summary>The places among the file's declarations of those a request takes.</summary>
+    private readonly HashSet<int> taken = [];
+
     public Signposts(EditorArea editors, Func<CSharpService?> csharp, VcsController vcs, AppSettings settings)
     {
         this.editors = editors;
@@ -75,7 +89,11 @@ internal sealed class Signposts
         editors.Opened += (_, document) => Track(document);
         editors.Closed += (_, document) => Forget(document);
         editors.ActiveChanged += (_, _) => Soon();
-        editors.ForEachEditor(editor => editor.ScrollChanged += (_, _) => Soon());
+        editors.ForEachEditor(editor =>
+        {
+            editor.ScrollChanged += (_, _) => Soon();
+            editor.FoldsToggled += (_, _) => Soon();
+        });
         vcs.Blamed += OnBlamed;
         foreach (OpenDocument document in editors.Documents)
         {
@@ -285,7 +303,7 @@ internal sealed class Signposts
     }
 
     /// <summary>The rows of every C# file shown, from their parse as the text stands, then the counts of the declarations on
-    /// screen not yet counted for it, in one request each; a later pause cancels this one.</summary>
+    /// screen not yet counted for it, a request at a time; a later pause cancels this one.</summary>
     private async Task ShowAsync()
     {
         counting?.Cancel();
@@ -296,15 +314,15 @@ internal sealed class Signposts
         CancellationTokenSource mine = counting = new CancellationTokenSource();
         foreach ((OpenDocument document, Kept known) in kept.ToList())
         {
-            if (Shown(document) is not { } lines || mine.IsCancellationRequested)
+            if (!IsShown(document) || mine.IsCancellationRequested)
             {
                 continue;
             }
-            await ShowAsync(document, known, lines, mine.Token);
+            await ShowAsync(document, known, mine.Token);
         }
     }
 
-    private async Task ShowAsync(OpenDocument document, Kept known, (int First, int Last) lines, CancellationToken cancel)
+    private async Task ShowAsync(OpenDocument document, Kept known, CancellationToken cancel)
     {
         if (document.Syntax is not { } syntax)
         {
@@ -349,64 +367,93 @@ internal sealed class Signposts
             return;
         }
         int asking = generation;
-        List<Declared> asked = [];
-        Declared[] declared = known.Declarations;
-        for (int i = Sorted.FirstAtOrAfter(declared.AsSpan(), static d => d.Declaration.Line, lines.First - Beyond);
-            i < declared.Length && declared[i].Declaration.Line <= lines.Last + Beyond; i++)
+        // A request at a time, each for the declarations nearest a caret still to count, until none in sight is left.
+        while (asking == generation && NextToCount(document, known, asking) is { Count: > 0 } asked)
         {
-            if (!(known.Counts.TryGetValue(declared[i].Key, out Counted counted) && counted.Generation == asking))
+            IReadOnlyList<Passenger.Roslyn.Extension.SignpostCount> counts;
+            LanguageServer.NobodyWaits();
+            try
             {
-                asked.Add(declared[i]);
+                counts = await lsp.SignpostsAsync([.. asked.Select(a => a.Declaration.NameOffset)], settings.SignpostUsages, settings.SignpostInheriting, cancel: cancel);
             }
-        }
-        if (asked.Count == 0)
-        {
-            return;
-        }
-        IReadOnlyList<Passenger.Roslyn.Extension.SignpostCount> counts;
-        LanguageServer.NobodyWaits();
-        try
-        {
-            counts = await lsp.SignpostsAsync([.. asked.Select(a => a.Declaration.NameOffset)], settings.SignpostUsages, settings.SignpostInheriting, cancel: cancel);
-        }
-        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
-        {
-            return;
-        }
-        catch (LanguageServerFailed failed)
-        {
-            // Gone with the server, its start makes it ready again; made stale by a change the server took in, asked again.
-            if ((failed.Cancelled || failed.Outdated) && stale++ < AskedAgain)
+            catch (OperationCanceledException) when (cancel.IsCancellationRequested)
             {
-                Soon();
+                return;
             }
-            return;
+            catch (LanguageServerFailed failed)
+            {
+                // Gone with the server, its start makes it ready again; made stale by a change the server took in, asked again.
+                if ((failed.Cancelled || failed.Outdated) && stale++ < AskedAgain)
+                {
+                    Soon();
+                }
+                return;
+            }
+            if (cancel.IsCancellationRequested || version != document.Text.Version || !kept.ContainsKey(document) || counts.Count != asked.Count)
+            {
+                return;
+            }
+            stale = 0;
+            for (int i = 0; i < asked.Count; i++)
+            {
+                known.Counts[asked[i].Key] = new Counted(counts[i].Usages, counts[i].Inheriting, asking);
+            }
+            Set(document, known);
         }
-        if (cancel.IsCancellationRequested || version != document.Text.Version || !kept.ContainsKey(document) || counts.Count != asked.Count)
-        {
-            return;
-        }
-        stale = 0;
-        for (int i = 0; i < asked.Count; i++)
-        {
-            known.Counts[asked[i].Key] = new Counted(counts[i].Usages, counts[i].Inheriting, asking);
-        }
-        Set(document, known);
     }
 
-    /// <summary>The lines the editors showing a file show between them, or null where none does.</summary>
-    private (int First, int Last)? Shown(OpenDocument document)
+    /// <summary>The declarations a pause counts next: those on the rows the editors showing the file show, and a few rows
+    /// past them, not counted yet for <paramref name="asking"/>, the nearest a caret first, <see cref="AtOnce"/> at most.
+    /// A declaration a fold hides waits until it shows.</summary>
+    private List<Declared> NextToCount(OpenDocument document, Kept known, int asking)
     {
-        (int First, int Last)? shown = null;
+        Declared[] declared = known.Declarations;
+        uncounted.Clear();
+        foreach (EditorGroup group in editors.Groups)
+        {
+            if (group.Editor is not { IsVisible: true } editor || editor.Document != document.Text)
+            {
+                continue;
+            }
+            int caret = editor.CaretPosition.Line;
+            sight.Clear();
+            editor.AddLinesShown(Beyond, sight);
+            foreach ((int first, int last) in sight)
+            {
+                for (int i = Sorted.FirstAtOrAfter(declared.AsSpan(), static d => d.Declaration.Line, first); i < declared.Length && declared[i].Declaration.Line <= last; i++)
+                {
+                    if (!(known.Counts.TryGetValue(declared[i].Key, out Counted counted) && counted.Generation == asking))
+                    {
+                        uncounted.Add((Math.Abs(declared[i].Declaration.Line - caret), i));
+                    }
+                }
+            }
+        }
+        uncounted.Sort();
+        List<Declared> next = new(Math.Min(AtOnce, uncounted.Count));
+        taken.Clear();
+        foreach ((_, int index) in uncounted)
+        {
+            // A declaration two editors show is listed for each, and counted once, as near as its nearer caret.
+            if (next.Count < AtOnce && taken.Add(index))
+            {
+                next.Add(declared[index]);
+            }
+        }
+        return next;
+    }
+
+    /// <summary>Whether an editor in sight shows a file.</summary>
+    private bool IsShown(OpenDocument document)
+    {
         foreach (EditorGroup group in editors.Groups)
         {
             if (group.Editor is { IsVisible: true } editor && editor.Document == document.Text)
             {
-                (int first, int last) = editor.LinesShown;
-                shown = shown is { } before ? (Math.Min(before.First, first), Math.Max(before.Last, last)) : (first, last);
+                return true;
             }
         }
-        return shown;
+        return false;
     }
 
     /// <summary>A file's rows above its declarations, each with what is known of it, for the text as it was parsed. Each row's

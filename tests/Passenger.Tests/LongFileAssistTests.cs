@@ -1,4 +1,5 @@
 using System.Text;
+using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -42,6 +43,7 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
         Flow.StepApart("a key above thousands of hinted calls costs what it does above a few and wraps only its line", () => new LongFileAssistTests(project), t => t.A_key_above_thousands_of_hinted_calls_costs_what_it_does_above_a_few_and_wraps_only_its_line());
         Flow.StepApart("diagnostics landing among thousands of warnings cost what they do among a few", () => new LongFileAssistTests(project), t => t.Diagnostics_landing_among_thousands_of_warnings_cost_what_they_do_among_a_few());
         Flow.StepApart("a scroll step down the structure of four thousand members hands the rows other members, never making one again", () => new LongFileAssistTests(project), t => t.A_scroll_step_down_the_structure_of_four_thousand_members_hands_the_rows_other_members_never_making_one_again());
+        Flow.StepApart("Fold All in a file of a thousand members has its signposts ask the server for a screen's worth of declarations at a time", () => new LongFileAssistTests(project), t => t.Fold_All_in_a_file_of_a_thousand_members_has_its_signposts_ask_the_server_for_a_screens_worth_of_declarations_at_a_time());
     }
 
     /// <summary>Completion after a dot reads the file's syntax (the live templates that fit there, the postfix templates
@@ -513,6 +515,146 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
         return scrolled;
     }
 
+    /// <summary>The signposts ask the server to count a screen's worth of declarations a request, however many a screen of
+    /// folded code holds (#2846): Fold All in a file of a thousand members, where the rows left span the file, asks for none
+    /// but what stands, the class; with the class open again, a member a row down the screen, the members in sight are
+    /// counted in turn, those nearest the caret first, and every one in the end.</summary>
+    private void Fold_All_in_a_file_of_a_thousand_members_has_its_signposts_ask_the_server_for_a_screens_worth_of_declarations_at_a_time()
+    {
+        MainWindow window = project.Open("Folded.cs", height: 1300);
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        TextSnapshot text = editor.Document.Snapshot;
+        string Said(int line) => string.Join(" / ", editor.RowsAbove.Where(r => text.GetLineFromOffset(r.Offset) == line).SelectMany(r => r.Words).Select(w => w.Text));
+        bool Counted(int line) => Said(line).StartsWith("no usages", StringComparison.Ordinal);
+        // The members on the rows on screen, by their lines, while the class is open and each stands folded on a row.
+        int[] InSight() => [.. Enumerable.Range(editor.LinesShown.First, editor.LinesShown.Last - editor.LinesShown.First + 1)
+            .Where(line => text.GetLineText(line).StartsWith("    public static int Member", StringComparison.Ordinal))];
+        Ui.WaitFor(() => Counted(0) && Counted(2), () => $"Folded.cs's signposts counted: its class's says '{Said(0)}' and its first member's '{Said(2)}'");
+        Point over = editor.TranslatePoint(new Point(editor.Bounds.Width / 2, editor.Bounds.Height / 2), window)!.Value;
+        window.MouseWheel(over, new Vector(0, -60));
+        Ui.Settle();
+        Assert.True(editor.LinesShown.First > 100, $"The wheel left Folded.cs's line {editor.LinesShown.First + 1} at the top");
+
+        SignpostAsks asks = new(window.CSharpService!.Session!.Server);
+        try
+        {
+            editor.Focus();
+            Ui.Run(window, EditorActions.FoldAll);
+            Ui.Settle();
+            Assert.True(editor.RowsShown <= 4, $"Fold All left Folded.cs {editor.RowsShown} rows, where its class alone stands");
+            Assert.True(asks.Most <= MainWindow.SignpostsAtOnce,
+                $"Fold All in a file of {Project.FoldedMembers:N0} members had its signposts ask the server to count {asks.Most:N0} declarations in one request, "
+                + $"where one asks for {MainWindow.SignpostsAtOnce} at most: the server is held for as long as the whole file takes it");
+
+            // The class opened at the caret, its members a row each; then a scroll to members none of which is counted yet.
+            Ui.Run(window, EditorActions.Unfold);
+            Ui.Settle();
+            Assert.True(editor.RowsShown > Project.FoldedMembers && InSight() is [2, 6, ..], $"Unfold on the class's line left Folded.cs {editor.RowsShown} rows, its members on screen at lines {string.Join(", ", InSight().Take(4))}");
+            window.MouseWheel(over, new Vector(0, -100));
+            // A member is four lines, so the fifth below the last on screen stands within the rows counted past it.
+            int[] shown = InSight();
+            int below = shown[^1] + 20;
+            Assert.True(!Counted(shown[0]) && !Counted(below), $"The wheel brought Folded.cs's members from line {shown[0] + 1} on screen, the first saying '{Said(shown[0])}' already");
+            TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            Task second = asks.HoldOnce(() => Counted(shown[0]), release.Task);
+            try
+            {
+                Ui.AwaitPumped(second, "the signposts' next request for a screen of folded members, once the first on screen is counted");
+                Assert.True(!Counted(below),
+                    $"With the first of the {shown.Length} members on screen counted and the signposts' next request on its way, the fifth below the last says '{Said(below)}' already, "
+                    + "where the caret is above them all: those nearest it are counted first, the rest in turn");
+            }
+            finally
+            {
+                release.TrySetResult();
+            }
+            Ui.WaitFor(() => InSight().All(Counted) && Counted(below), () => $"every member on screen counted in the end: {InSight().Count(Counted)} of {InSight().Length} are, the fifth below them saying '{Said(below)}'");
+            Ui.Settle();
+            Assert.True(asks.Most <= MainWindow.SignpostsAtOnce && asks.Count >= 2,
+                $"A screen of folded members was counted in {asks.Count} requests, the largest for {asks.Most} declarations, where one asks for {MainWindow.SignpostsAtOnce} at most");
+        }
+        finally
+        {
+            asks.Dispose();
+        }
+        window.Close();
+    }
+
+    /// <summary>Hears each request for signposts' counts a server is sent, from when it is made until disposed: how many
+    /// there were and the most declarations one asked for; and holds one of them unsent for a test of what stands meanwhile.</summary>
+    private sealed class SignpostAsks : IDisposable
+    {
+        private readonly Passenger.Lsp.LanguageServer server;
+        private readonly Lock gate = new();
+        private readonly Task hearing;
+        private int count;
+        private int most;
+        private bool done;
+
+        public SignpostAsks(Passenger.Lsp.LanguageServer server)
+        {
+            this.server = server;
+            hearing = server.HoldNext(Passenger.Lsp.LspMethods.DispatchDocumentExtensionMessage, Hear, Task.CompletedTask);
+        }
+
+        public int Count
+        {
+            get
+            {
+                lock (gate)
+                {
+                    return count;
+                }
+            }
+        }
+
+        public int Most
+        {
+            get
+            {
+                lock (gate)
+                {
+                    return most;
+                }
+            }
+        }
+
+        /// <summary>Holds the first request made once <paramref name="when"/> holds, until <paramref name="until"/> ends; done
+        /// once it is held.</summary>
+        public Task HoldOnce(Func<bool> when, Task until) =>
+            server.HoldNext(Passenger.Lsp.LspMethods.DispatchDocumentExtensionMessage, parameters => Asked(parameters) is not null && when(), until);
+
+        public void Dispose()
+        {
+            lock (gate)
+            {
+                done = true;
+            }
+            UnawaitedWork.Dismiss(hearing);
+        }
+
+        /// <summary>Notes a request for counts; taken as the one it waited for, and so heard no more, only once disposed.</summary>
+        private bool Hear(object parameters)
+        {
+            int? asked = Asked(parameters);
+            lock (gate)
+            {
+                if (asked is int declarations && !done)
+                {
+                    count++;
+                    most = Math.Max(most, declarations);
+                }
+                return done;
+            }
+        }
+
+        /// <summary>How many declarations a message to the extension asks the signposts' counts of; null for any other.</summary>
+        private static int? Asked(object parameters) =>
+            parameters is Passenger.Lsp.RoslynExtension.DispatchExtensionMessageParams { MessageName: Passenger.Roslyn.Extension.Handlers.Signposts } message
+                ? System.Text.Json.JsonSerializer.Deserialize<Passenger.Roslyn.Extension.SignpostsAsked>(message.Message)!.At.Count
+                : null;
+    }
+
     /// <summary>A small console project on disk with two files of 20,000 lines and two of calls, restored once for every
     /// test, and the warm server they share on it, which loads and compiles the files once.</summary>
     public sealed class Project : SharedProject
@@ -523,6 +665,12 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
         public static readonly string Calls = Called("Calls", 4000, 4000);
 
         public static readonly string Few = Called("Few", 4000, 60);
+
+        /// <summary>How many members Folded.cs has.</summary>
+        public const int FoldedMembers = 1000;
+
+        /// <summary>Folded.cs: a thousand members of a body each and no line between them, so each folded is a row.</summary>
+        public static readonly string Folded = Bodied("Folded", FoldedMembers);
 
         /// <summary>Warned.cs: a method of four thousand locals each given a number and never read, a warning each; FewWarned.cs
         /// the same, but for the first forty, the rest of its four thousand lines adding to the total it returns.</summary>
@@ -556,6 +704,7 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
             File.WriteAllText(PathOf("Brief.cs"), Brief);
             File.WriteAllText(PathOf("Calls.cs"), Calls);
             File.WriteAllText(PathOf("Few.cs"), Few);
+            File.WriteAllText(PathOf("Folded.cs"), Folded);
             File.WriteAllText(PathOf("Warned.cs"), Warned);
             File.WriteAllText(PathOf("FewWarned.cs"), FewWarned);
             File.WriteAllText(PathOf("FewLocals.cs"), FewLocals);
@@ -579,6 +728,17 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
             for (int i = 0; i < calls; i++)
             {
                 text.Append(System.Globalization.CultureInfo.InvariantCulture, $"    public static int Call{i}() => {(i < hinted ? "Of(3, 4)" : "Of(width: 3, height: 4)")};\n");
+            }
+            return text.Append("}\n").ToString();
+        }
+
+        /// <summary>A class of <paramref name="members"/> methods, each a body of one statement, one after another.</summary>
+        private static string Bodied(string name, int members)
+        {
+            StringBuilder text = new($"static class {name}\n{{\n");
+            for (int i = 0; i < members; i++)
+            {
+                text.Append(System.Globalization.CultureInfo.InvariantCulture, $"    public static int Member{i}()\n    {{\n        return {i};\n    }}\n");
             }
             return text.Append("}\n").ToString();
         }

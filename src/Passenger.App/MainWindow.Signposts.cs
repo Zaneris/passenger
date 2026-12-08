@@ -12,6 +12,9 @@ public partial class MainWindow
     /// <summary>How many lines below its signpost a declaration's name is looked for: past its attributes.</summary>
     private const int SignpostReach = 24;
 
+    /// <summary>How many declarations the signposts ask the language server to count in one request at most.</summary>
+    public const int SignpostsAtOnce = Signposts.AtOnce;
+
     /// <summary>The signposts above the declarations of the C# files shown.</summary>
     private Signposts? signposts;
 
