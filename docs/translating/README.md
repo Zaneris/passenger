@@ -227,13 +227,29 @@ A person who speaks the language reads the notes, keeps or rewrites what they re
 commit, which makes the notes theirs: as with a unit, notes without the line count as a person's only where the commit
 that last changed them is no agent's.
 
-```sh
-just words --notes 0.5.2   # each language's notes of 0.5.2: fails naming each missing, still the stand-in, or an agent's unmarked
+Every translation, a machine's or a person's, also names the English it was translated from, in a line of its own that
+What's New never shows either: the SHA-256 of `docs/release-notes/X.Y.Z.md` as it stood (its line breaks read as LF).
+It comes after the machine's line and stays when that line is taken out:
+
+```markdown
+<!-- translated-from: sha256 a78ef65b…e570c6 of the English notes; this line stays through a person's review, and is written again once the notes follow a changed English (docs/translating/README.md). -->
 ```
 
-A release is refused while a language Passenger carries lacks the version's notes, or has them still the stand-in or
-written by an agent without the machine's line (release.yml, before any build, and `tools/release-notes.sh` with
-`PUBLISH=true`); it tells, never refusing, which languages' notes a machine made alone.
+`just words --notes X.Y.Z --stamp LANGUAGE...` writes it, naming the English as it stands: run it for a language once
+its notes say what the English says, never before. When the English is reworded after a translation was made, the
+check names each language whose notes are of the earlier English, and the `git diff` that shows what changed since;
+bring each language's notes in step with that change, then stamp it again.
+
+```sh
+just words --notes 0.5.2                 # each language's notes of 0.5.2: fails naming each missing, still the stand-in,
+                                         # an agent's unmarked, or translated from an English that changed since
+just words --notes 0.5.2 --stamp de fr   # German's and French's notes of 0.5.2 say what the English now says
+```
+
+A release is refused while a language Passenger carries lacks the version's notes, or has them still the stand-in,
+translated from an English that changed since, or written by an agent without the machine's line (release.yml, before
+any build, and `tools/release-notes.sh` with `PUBLISH=true`); it tells, never refusing, which languages' notes a machine
+made alone.
 
 ## Adding a language
 

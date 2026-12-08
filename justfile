@@ -189,12 +189,11 @@ unicode-identifiers:
 cldr:
     python3 -I tools/cldr.py
 
-# Bring every translation (xlf/Name.<culture>.xlf beside each .resx) in step with its English, marking a translation
-# older than its English for review, write the desktop's words into tools/linux and tools/mac, and count what each
-# language lacks (tools/words.py); --check writes nothing and fails naming each word unfinished, each a commit an agent
-# made marked a person's review, and each desktop file out of step, as a release does; --notes X.Y.Z fails naming each
-# language whose release notes of X.Y.Z are missing, the stand-in or an agent's unmarked, as a release of X.Y.Z does:
-# just words [--add LANGUAGE | --check | --notes X.Y.Z]
+# Bring every translation (xlf/Name.<culture>.xlf beside each .resx) in step with its English, write the desktop's words
+# into tools/linux and tools/mac, and count what each language lacks (tools/words.py); --check writes nothing and fails
+# as a release does, naming each word unfinished, review an agent's commit marked and desktop file out of step; --notes
+# X.Y.Z fails as X.Y.Z's release does, naming each language whose notes are unfinished or of an earlier English, --stamp
+# saying the languages named follow it: just words [--add LANGUAGE | --check | --notes X.Y.Z [--stamp LANGUAGE...]]
 words *args:
     python3 -I tools/words.py {{args}}
 
