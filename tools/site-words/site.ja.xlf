@@ -167,14 +167,14 @@
         <target state="translated" state-qualifier="leveraged-mt">ダウンロード</target>
         <note>index: a 11 (and 9 more pages)</note>
       </trans-unit>
-      <trans-unit id="d4fcb5aa96c1">
-        <source>New in 0.5.1</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.1 の新機能</target>
+      <trans-unit id="25f8032ee870">
+        <source>New in 0.5.2</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.2 の新機能</target>
         <note>index: span 1</note>
       </trans-unit>
-      <trans-unit id="a3c9e41826ec">
-        <source>Passenger in Japanese, the C# server in your language, and step back through main loops</source>
-        <target state="translated" state-qualifier="leveraged-mt">日本語対応の Passenger、お使いの言語で話す C# サーバー、メイン ループでのステップ バック</target>
+      <trans-unit id="2e370ca8f249">
+        <source>Your AI agents connected in one click, Passenger in Turkish, and Arabic and Hebrew in the Terminal</source>
+        <target state="translated" state-qualifier="leveraged-mt">AI エージェントを 1 回のクリックで接続、トルコ語の Passenger、ターミナルでのアラビア語とヘブライ語</target>
         <note>index: span 2</note>
       </trans-unit>
       <trans-unit id="135e912e8905">
@@ -1592,9 +1592,9 @@
         <target state="translated" state-qualifier="leveraged-mt">日々の作業に使えますか?</target>
         <note>index: summary 2</note>
       </trans-unit>
-      <trans-unit id="9cd0fe63675a">
-        <source>Passenger is young (0.5.1), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger はまだ若く (0.5.1)、その開発自体も毎日 Passenger を通じて行われています。その多くを書いているコーディング エージェントは、その MCP サーバーを通じて作業します。テストは IDE 全体を、本物のキー操作とクリックでウィンドウを操作して、macOS、Windows、Linux で検証し、リリースはその中核のテストが 3 つすべてで合格して初めて出荷されます。各リリースのノートには、できることと既知の制限が書かれているので、ご自身のプロジェクトに合うか判断できます。</target>
+      <trans-unit id="d206f1197120">
+        <source>Passenger is young (0.5.2), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger はまだ若く (0.5.2)、その開発自体も毎日 Passenger を通じて行われています。その多くを書いているコーディング エージェントは、その MCP サーバーを通じて作業します。テストは IDE 全体を、本物のキー操作とクリックでウィンドウを操作して、macOS、Windows、Linux で検証し、リリースはその中核のテストが 3 つすべてで合格して初めて出荷されます。各リリースのノートには、できることと既知の制限が書かれているので、ご自身のプロジェクトに合うか判断できます。</target>
         <note>index: p 121</note>
       </trans-unit>
       <trans-unit id="6707ed22cdf8">
@@ -2117,9 +2117,9 @@
         <target state="translated" state-qualifier="leveraged-mt">まだ対応していないもの</target>
         <note>accessibility: h2 5</note>
       </trans-unit>
-      <trans-unit id="5a005c42de4c">
-        <source>What a screen reader user still meets in 0.5.1. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
-        <target state="translated" state-qualifier="leveraged-mt">スクリーン リーダーのユーザーが 0.5.1 でまだ直面するもの。ほかに妨げになっているものがあれば、システムとスクリーン リーダーを明記して &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;Issue を作成&lt;/a&gt;してください。</target>
+      <trans-unit id="d6e2a54ccc76">
+        <source>What a screen reader user still meets in 0.5.2. If something else stands in your way, please &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;open an issue&lt;/a&gt; naming your system and screen reader.</source>
+        <target state="translated" state-qualifier="leveraged-mt">スクリーン リーダーのユーザーが 0.5.2 でまだ直面するもの。ほかに妨げになっているものがあれば、システムとスクリーン リーダーを明記して &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;Issue を作成&lt;/a&gt;してください。</target>
         <note>accessibility: p 13</note>
       </trans-unit>
       <trans-unit id="89ef1e8ad1a8">
@@ -2537,9 +2537,9 @@
         <target state="translated" state-qualifier="leveraged-mt">コンテナーは .NET サービスが実行されるもう 1 つの場所です。Passenger は Compose ファイル、Dockerfile、Aspire アプリのサービスを 1 つとして実行し、すべての .NET サービスをそのデバッガー、ホット リロード、プロファイラーの下に置きます。既存のファイル以外に設定は不要で、新しいサービスにはそれらのファイルを [新しいソリューション] が書き込みます。Windows、macOS、Linux で使える無料のオープンソースです。</target>
         <note>containers: p 2</note>
       </trans-unit>
-      <trans-unit id="6cf2e0c5ec67">
-        <source>What's new in 0.5.1</source>
-        <target state="translated" state-qualifier="leveraged-mt">0.5.1 の新機能</target>
+      <trans-unit id="9d98c0da5e04">
+        <source>What's new in 0.5.2</source>
+        <target state="translated" state-qualifier="leveraged-mt">0.5.2 の新機能</target>
         <note>containers: a 7 (and 4 more pages)</note>
       </trans-unit>
       <trans-unit id="1856076a1717">
