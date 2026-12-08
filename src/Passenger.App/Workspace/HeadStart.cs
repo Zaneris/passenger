@@ -163,7 +163,7 @@ public sealed class HeadStart
                     }
                 }
             }, each: ProjectModels.Each(read with { Build = build }));
-            IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Project host (process {host.ProcessId}) evaluated {Numbers.Said(stale.Count)} of the {Numbers.Said(projects.Count)} projects of {Folder} ahead of its window in {Numbers.Fixed(done.Seconds, 2)} s{(stale.Count < projects.Count ? ", the rest as evaluated before" : string.Empty)}"));
+            IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Project host (process {host.ProcessId}) evaluated {Numbers.Said(stale.Count)} projects of {Folder} ahead of its window in {Numbers.Fixed(done.Seconds, 2)} s{(stale.Count < projects.Count ? $", the other {Numbers.Said(projects.Count - stale.Count)} taken as evaluated before" : string.Empty)}"));
             lock (complete)
             {
                 return new ProjectModelCache { Sdk = host.Sdk, Configured = build?.Chosen.Key, Projects = new(complete, StringComparer.Ordinal) };
@@ -217,7 +217,7 @@ public sealed class HeadStart
                     }
                 }
             }, each: ProjectModels.Each(read with { Build = build }));
-            IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Project host (process {host.ProcessId}) built {Numbers.Said(done.Built)} of the {Numbers.Said(projects.Count)} projects of {Folder} at design time ahead of its window in {Numbers.Fixed(done.Seconds, 2)} s{(stale.Count < projects.Count ? ", the rest as built before" : string.Empty)}"));
+            IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Project host (process {host.ProcessId}) built {Numbers.Said(done.Built)} projects of {Folder} at design time ahead of its window in {Numbers.Fixed(done.Seconds, 2)} s{(stale.Count < projects.Count ? $", the other {Numbers.Said(projects.Count - stale.Count)} taken as built before" : string.Empty)}"));
             lock (built)
             {
                 return new ProjectBuildCache { Sdk = host.Sdk, Solution = read.Solution?.Path, Configured = build?.Chosen.Key, Projects = new(built, StringComparer.Ordinal) };
