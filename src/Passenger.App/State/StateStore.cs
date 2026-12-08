@@ -18,7 +18,8 @@ namespace Passenger.App.State;
 /// and each folder's under <c>workspaces/&lt;name&gt;-&lt;hash&gt;/</c>, held only while a window has the folder open. Only
 /// the windows a person uses keep one, all of a process's windows over the same folder sharing it (<see cref="Open"/>), so
 /// each document is held once and what one window keeps another reads at once; a headless IDE starts on the defaults,
-/// keeping only its folders' caches, and those only on a state of its own (<see cref="NamedApart"/>).</summary>
+/// keeping only its folders' caches, and those only on a state of its own (<see cref="NamedApart"/>): with none it reads
+/// the person's, and writes nothing there.</summary>
 public sealed class StateStore
 {
     /// <summary>The settings' file at the store's top.</summary>
@@ -128,7 +129,8 @@ public sealed class StateStore
         && !(ThisCopy.Data is { } data && PathNames.Same(folder, data)) ? folder : null;
 
     /// <summary>The folder PASSENGER_SETTINGS names where it is not the person's own (<see cref="IsPersons"/>): a state of an
-    /// agent's or a test's own, where a Passenger nobody sees keeps its folders' caches, never a change to its settings.</summary>
+    /// agent's or a test's own, where a Passenger nobody sees keeps its folders' caches, never a change to its settings;
+    /// null where its state is the person's, whose caches it reads alone.</summary>
     public static string? NamedApart => Named is { } named && !IsPersons(named) ? named : null;
 
     /// <summary>Makes a folder PASSENGER_SETTINGS names by a relative path the one it names from the folder Passenger was
@@ -326,11 +328,15 @@ public sealed class ProjectState
     /// <summary>The folder's projects as MSBuild last evaluated and built them at design time, as the store at
     /// <paramref name="root"/> keeps them now, each null where none is: read on any thread, holding none of the folder's
     /// documents, for the opening begun ahead of a window (<see cref="HeadStart"/>), which the window holds once
-    /// it opens the folder.</summary>
-    public static (ProjectModelCache? Evaluated, ProjectBuildCache? Built) CachesOf(string root, string folder)
+    /// it opens the folder; where the store is not this Passenger's to keep (<paramref name="ours"/> false, the person's),
+    /// read with nothing there written (<see cref="StateDocument{T}.KeptUnwritten"/>).</summary>
+    public static (ProjectModelCache? Evaluated, ProjectBuildCache? Built) CachesOf(string root, string folder, bool ours = true)
     {
         string kept = FolderOf(root, folder);
-        return (new StateDocument<ProjectModelCache>(Path.Combine(kept, ModelsFile)).KeptNow(), new StateDocument<ProjectBuildCache>(Path.Combine(kept, BuildsFile)).KeptNow());
+        string models = Path.Combine(kept, ModelsFile);
+        string builds = Path.Combine(kept, BuildsFile);
+        return ours ? (new StateDocument<ProjectModelCache>(models).KeptNow(), new StateDocument<ProjectBuildCache>(builds).KeptNow())
+            : (StateDocument<ProjectModelCache>.KeptUnwritten(models), StateDocument<ProjectBuildCache>.KeptUnwritten(builds));
     }
 
     /// <summary>The editors' splits, tabs and carets, the recent files and the projects unloaded.</summary>

@@ -12,12 +12,12 @@ namespace Passenger.App.Workspace;
 /// <summary>The opening of the folder a windowless Passenger's command line names, begun on workers as the process starts,
 /// while its window is still being built: the folder read for its solution and projects, the project host started, the
 /// projects evaluated and built at design time there (a Unity project's as Unity compiled them), and a C# language server
-/// started and loading them, the evaluations and builds a state of its own keeps of the folder taken as made where they
-/// still stand. The window's session takes each part up as it opens that folder, in place of beginning it (an evaluation or
-/// build as from a cache, its stamps checked, so what changed since is done again; the server only if it loads what the
-/// session would, given the session's options, everything it said meanwhile held for the session to hear), and
-/// <see cref="EndAsync"/> ends the server it did not take. A part that cannot be done is left to the session, which says
-/// why. Not a UI-thread object.</summary>
+/// started and loading them, the evaluations and builds its state keeps of the folder (the person's, where it has none of
+/// its own) taken as made where they still stand. The window's session takes each part up as it opens that folder, in
+/// place of beginning it (an evaluation or build as from a cache, its stamps checked, so what changed since is done again;
+/// the server only if it loads what the session would, given the session's options, everything it said meanwhile held for
+/// the session to hear), and <see cref="EndAsync"/> ends the server it did not take. A part that cannot be done is left to
+/// the session, which says why. Not a UI-thread object.</summary>
 public sealed class HeadStart
 {
     private readonly Lock gate = new();
@@ -33,7 +33,8 @@ public sealed class HeadStart
     /// before <see cref="Builds"/> ends.</summary>
     private DateTime buildsBegan;
 
-    /// <summary>What the store the window keeps the folder's caches in kept of it, read as the head start begins.</summary>
+    /// <summary>What the store kept of the folder (the one the window keeps its caches in, else the person's), read as the
+    /// head start begins.</summary>
     private Task<(ProjectModelCache? Evaluated, ProjectBuildCache? Built)> kept = Task.FromResult<(ProjectModelCache?, ProjectBuildCache?)>((null, null));
 
     private HeadStart(string folder, string? named)
@@ -62,9 +63,10 @@ public sealed class HeadStart
 
     /// <summary>Begins opening the folder or solution the command line names, with a C# language server when
     /// <paramref name="languageServer"/>, taking up the evaluations and builds of it the store at <paramref name="keptIn"/>
-    /// keeps (<see cref="State.ProjectState.CachesOf"/>); null when it names none, none that is there, or one not trusted
-    /// (<see cref="WorkspaceTrust"/>), whose code nothing runs before the session asks.</summary>
-    public static HeadStart? Begin(LaunchOptions launch, bool languageServer, string? keptIn = null)
+    /// keeps (<see cref="State.ProjectState.CachesOf"/>), read alone where the store is the person's (<paramref name="ours"/>
+    /// false); null when it names none, none that is there, or one not trusted (<see cref="WorkspaceTrust"/>), whose code
+    /// nothing runs before the session asks.</summary>
+    public static HeadStart? Begin(LaunchOptions launch, bool languageServer, string? keptIn = null, bool ours = true)
     {
         if ((launch.Workspace ?? launch.Folder) is not { } given)
         {
@@ -80,18 +82,18 @@ public sealed class HeadStart
         HeadStart head = new(folder, fileNamed ? full : null);
         IdeErrors.Write($"Opening {folder} as Passenger starts, ahead of its window: its projects read and evaluated"
             + (languageServer ? ", built at design time, and loaded by a C# language server started now" : string.Empty)
-            + (keptIn is null ? string.Empty : $", those kept in {keptIn} taken where they stand"));
-        head.Start(languageServer, keptIn);
+            + (keptIn is null ? string.Empty : $", those {(ours ? "kept" : "the person's state keeps")} in {keptIn} taken where they stand{(ours ? string.Empty : ", nothing written there")}"));
+        head.Start(languageServer, keptIn, ours);
         return head;
     }
 
-    private void Start(bool languageServer, string? keptIn)
+    private void Start(bool languageServer, string? keptIn, bool ours)
     {
         long began = Stopwatch.GetTimestamp();
         // Not held: nothing drawn waits for these, and the session that takes one up waits for it as its own.
         if (keptIn is not null)
         {
-            kept = BackgroundWork.Unheld(() => State.ProjectState.CachesOf(keptIn, Folder));
+            kept = BackgroundWork.Unheld(() => State.ProjectState.CachesOf(keptIn, Folder, ours));
         }
         Read = BackgroundWork.Unheld(() => WorkspaceModel.Read(Folder, Named));
         hosting = BackgroundWork.Unheld(HostAsync);

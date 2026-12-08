@@ -76,6 +76,22 @@ public abstract class McpRig : IDisposable
         File.WriteAllText(Path.Combine(OwnState, StateStore.SettingsFile), settings.ToJsonString());
     }
 
+    /// <summary>The person's own state as a Passenger given a home of the test's finds it, and the environment that gives it
+    /// that home: where Passenger and the engines' plugins keep the person's state with no PASSENGER_SETTINGS, which names
+    /// it here as it names every state of the run's, so the person's own is never read.</summary>
+    protected static (string State, Dictionary<string, string?> Environment) PersonsStateIn(string home)
+    {
+        string state = OperatingSystem.IsWindows() ? Path.Combine(home, "AppData", "Local", "Passenger")
+            : OperatingSystem.IsMacOS() ? Path.Combine(home, "Library", "Application Support", "Passenger") : Path.Combine(home, ".local", "share", "Passenger");
+        return (state, new()
+        {
+            ["HOME"] = home,
+            ["XDG_DATA_HOME"] = Path.Combine(home, ".local", "share"),
+            ["LOCALAPPDATA"] = Path.Combine(home, "AppData", "Local"),
+            [StateStore.Variable] = state,
+        });
+    }
+
     /// <summary>The Passenger the test started last.</summary>
     protected Process LastPassenger()
     {

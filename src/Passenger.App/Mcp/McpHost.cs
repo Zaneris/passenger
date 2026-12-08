@@ -303,9 +303,9 @@ public static partial class McpHost
         {
             SettingsStore.LogsInForce(named);
         }
-        // The folder's opening begun now, on workers, while its window is built: on a state of its own, from what a start before kept.
+        // The folder's opening begun now, on workers, while its window is built, from what a state of its own kept, else the person's, read alone.
         string? caches = StateStore.NamedApart;
-        HeadStart? ahead = HeadStart.Begin(launch, StartsLanguageServer, caches);
+        HeadStart? ahead = HeadStart.Begin(launch, StartsLanguageServer, caches ?? StateStore.DefaultRoot, ours: caches is not null);
 
         using CancellationTokenSource done = new();
         TaskCompletionSource<PassengerTools> ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
