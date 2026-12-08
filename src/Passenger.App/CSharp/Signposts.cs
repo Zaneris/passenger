@@ -321,9 +321,11 @@ internal sealed class Signposts
         {
             Declared[] declarations;
             Scored[]? complexity;
+            FileComplexity? scored;
+            FileComplexity? before = known.Scored;
             try
             {
-                (declarations, complexity) = await BackgroundWork.Run(() => Read(parsed, withComplexity, cancel), cancel);
+                (declarations, complexity, scored) = await BackgroundWork.Run(() => Read(parsed, withComplexity ? before : null, withComplexity, cancel), cancel);
             }
             catch (OperationCanceledException) when (cancel.IsCancellationRequested)
             {
@@ -337,6 +339,7 @@ internal sealed class Signposts
             known.Parsed = parsed;
             known.Declarations = declarations;
             known.Complexity = complexity;
+            known.Scored = scored;
             known.Version = version;
             RefreshComplexity(document, known);
         }
@@ -713,22 +716,25 @@ internal sealed class Signposts
     }
 
     /// <summary>A file's declarations, each with which of those of its name it is, and its functions' complexity in the order
-    /// of the rows they stand on, each told whether another shares its row: read off the window's thread.</summary>
-    private static (Declared[] Declarations, Scored[]? Complexity) Read(ParsedText parsed, bool withComplexity, CancellationToken cancel)
+    /// of the rows they stand on, each told whether another shares its row, scored beside those of the parse
+    /// <paramref name="before"/>: read off the window's thread.</summary>
+    private static (Declared[] Declarations, Scored[]? Complexity, FileComplexity? Scored) Read(ParsedText parsed, FileComplexity? before, bool withComplexity,
+        CancellationToken cancel)
     {
         Declared[] declarations = Numbered(SignpostDeclarations.Of(parsed), d => d.Name, (d, nth) => new Declared(d, nth));
         if (!withComplexity)
         {
-            return (declarations, null);
+            return (declarations, null, null);
         }
-        FunctionComplexity[] functions = [.. CognitiveComplexity.Of(parsed, cancel).OrderBy(f => f.RowOffset)];
-        return (declarations, Numbered(functions, f => f.Name, (f, nth) => new Scored(f, nth)));
+        FileComplexity scored = CognitiveComplexity.Of(parsed, before, cancel);
+        FunctionComplexity[] functions = [.. scored.Functions.OrderBy(f => f.RowOffset)];
+        return (declarations, Numbered(functions, f => f.Name, (f, nth) => new Scored(f, nth)), scored);
     }
 
     /// <summary>Each of <paramref name="items"/> made with which of the items of its name it is, counted in order from zero.</summary>
     private static TMade[] Numbered<TItem, TMade>(IReadOnlyList<TItem> items, Func<TItem, string> name, Func<TItem, int, TMade> make)
     {
-        Dictionary<string, int> seen = [];
+        Dictionary<string, int> seen = new(items.Count, StringComparer.Ordinal);
         TMade[] made = new TMade[items.Count];
         for (int i = 0; i < items.Count; i++)
         {
@@ -797,6 +803,9 @@ internal sealed class Signposts
         public EventHandler<DocumentChangedEventArgs> OnChanged { get; }
         public Declared[] Declarations { get; set; } = [];
         public Scored[]? Complexity { get; set; }
+
+        /// <summary>The functions' scores with the parse they were read from, which the next parse's are read beside.</summary>
+        public FileComplexity? Scored { get; set; }
         public (Anchor Place, string Name)? ExpandedComplexity { get; set; }
         public ParsedText? Parsed { get; set; }
         public int Version { get; set; } = -1;
