@@ -546,6 +546,7 @@ public sealed class DatabaseServersTests
                     }
                     Ui.WaitFor(() => !through.Running, () => through.Said.English, TimeSpan.FromMinutes(1));
                     Assert.True(through.Results is [{ Error: null }], $"The statement running through the tunnel as the second window closed failed: {through.Said}");
+                    window.EditorArea.CodeEditor.Focus();
                     Run(window, "SELECT name FROM products WHERE id = 2");
                     Assert.True(through.Results is [{ Error: null }] && through.Results[0].Sets[0].Cell(0, 0) == "coffee", $"The statement after the second window closed failed: {through.Said}");
                     Assert.True(SshTunnels.Opened == tunnels && SshTunnels.Holds(direct.Id),
@@ -2175,8 +2176,9 @@ public sealed class DatabaseServersTests
                 SqlConsole shared = window.EditorArea.ActiveGroup.Console!.Console!;
                 Ui.WaitFor(() => !shared.Running && shared.Results.Count == 1, () => shared.Said.English, TimeSpan.FromMinutes(1));
                 Assert.True(shared.Results[0].Error is null, $"The query run as the second window closed failed: {shared.Said}");
+                window.EditorArea.CodeEditor.Focus();
                 Run(window, "SELECT qty FROM orders WHERE customer = 'bob'");
-                Assert.True(shared.Results is [{ Error: null }], $"The query after the second window closed failed: {shared.Said}");
+                Assert.True(shared.Results is [{ Error: null }] && shared.Results[0].Sets[0].Cell(0, 0) == "1", $"The query after the second window closed failed: {shared.Said}");
                 Assert.True(CassandraClusters.Made == made && CassandraClusters.Holds(kept),
                     $"The second window's close left {CassandraClusters.Made - made} clusters made since and {(CassandraClusters.Holds(kept) ? "one" : "none")} held, where its first served both windows");
             }
