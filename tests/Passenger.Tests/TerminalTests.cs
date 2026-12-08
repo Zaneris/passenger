@@ -31,11 +31,11 @@ namespace Passenger.Tests;
 [AboutMacOS]
 public sealed class TerminalTests
 {
-    /// <summary>A shell in the Terminal starts in the window's folder, takes commands and hides as it exits; a full-
-    /// screen program's screen gives the shell's back, a program's questions are answered, an emoji takes two columns
-    /// and an input method's text goes in as committed; the scrollback holds output, which the Terminal's own Find
-    /// searches, its place, a selection and a long line through a resize, a long log costing per line and frame what a
-    /// short one does, Clear Buffer leaves the prompt, and the cursor takes the shape set.</summary>
+    /// <summary>A shell in the Terminal starts in the window's folder, takes commands and hides as it exits; a full-screen
+    /// program's screen gives the shell's back, a program's questions are answered, an emoji takes two columns, a Hindi or
+    /// Punjabi word its own, drawn joined, and an input method's text goes in as committed; the scrollback holds output,
+    /// which the Terminal's own Find searches, its place, a selection and a long line through a resize, a long log costing
+    /// per line and frame what a short one does, Clear Buffer leaves the prompt, and the cursor takes the shape set.</summary>
     [AvaloniaFact]
     public void A_shell_in_the_terminal_takes_commands_draws_what_programs_write_and_keeps_its_scrollback()
     {
@@ -53,6 +53,7 @@ public sealed class TerminalTests
         Flow.StepApart<TerminalTests>("a log in colour streaming up the screen costs a frame what one changed row does", t => t.A_log_in_colour_streaming_up_the_screen_costs_a_frame_what_one_changed_row_does());
         Flow.StepApart<TerminalTests>("copy on selection copies a finished drag only when enabled", t => t.Copy_on_selection_copies_a_finished_drag_only_when_enabled());
         Flow.StepApart<TerminalTests>("the terminal draws the configured cursor shape", t => t.The_terminal_draws_the_configured_cursor_shape(CursorShape.Bar, false, true, false));
+        Flow.StepApart<TerminalTests>("a Hindi or Punjabi word is drawn with its letters joined on the columns the program counts", t => t.A_Hindi_or_Punjabi_word_is_drawn_with_its_letters_joined_on_the_columns_the_program_counts());
     }
 
     /// <summary>Keys reach a program in the terminal as xterm sends them in either cursor mode, Enter with each
@@ -911,6 +912,67 @@ public sealed class TerminalTests
             TerminalLine marks = shell.Screen.LineAt(rocket + 1);
             Assert.True(marks.Text() == "\u2705\u26A1y" && marks.Cells[4].Rune == 'y',
                 $"y printed after a check mark and a lightning bolt stands in column {Array.FindIndex(marks.Cells, c => c.Rune == 'y')}, not 4");
+            window.Close();
+        }
+        finally
+        {
+            TestFolders.Delete(folder);
+        }
+    }
+
+    /// <summary>A word in Devanagari or Gurmukhi, which the terminal's font lacks, keeps the columns wcwidth counts (the
+    /// cursor after it, a selection over them its text) and is drawn whole across them, its conjuncts joined: pra, a pa,
+    /// a virama and a ra in two columns, inks far less than its pa with the virama and its ra drawn apart, as the virama
+    /// goes and the ra becomes a stroke under the pa, where a cell drawn alone inked the same either way.</summary>
+    private void A_Hindi_or_Punjabi_word_is_drawn_with_its_letters_joined_on_the_columns_the_program_counts()
+    {
+        foreach (string language in (string[])["hi", "pa"])
+        {
+            if (ScriptFonts.Lacking(UiLanguage.Of(language, LanguageSetting.Carried)!) is { } lacking)
+            {
+                Assert.Skip($"No installed face draws the script: {lacking.English}");
+            }
+        }
+        string folder = TestFolders.Create("terminal-");
+        try
+        {
+            (MainWindow window, TerminalSession shell) = Open(folder);
+            TerminalView view = window.TerminalPanel.View;
+            RunCase(window, "conjuncts");
+            long hindi = WaitForLine(shell, "प्रोसेस|", "Hindi's word printed");
+            TerminalScreen screen = shell.Screen;
+            WaitForScreen(window, shell, s => s.Lines[s.CursorRow].Text() == "प्रोसेस", "the program to wait after its word");
+            Assert.True(screen.LineAt(hindi).Cells[5].Rune == '|' && screen.LineAt(hindi + 1).Cells[4].Rune == '|' && screen.CursorColumn == 5,
+                $"प्रोसेस and ਪ੍ਰੋਸੈਸ took other columns than the five and four the program counts: | stands in {Array.FindIndex(screen.LineAt(hindi).Cells, c => c.Rune == '|')} "
+                + $"and {Array.FindIndex(screen.LineAt(hindi + 1).Cells, c => c.Rune == '|')}, the cursor after the word in {screen.CursorColumn}");
+            Drag(window, hindi, 0, hindi, 4);
+            Assert.Equal("प्रोसेस", view.SelectedText);
+
+            Color background = ((ISolidColorBrush)view.FindResource(window.ActualThemeVariant, TokenKeys.Terminal_Background)!).Color;
+            Point first = view.PointOf(hindi, 0);
+            Size cell = new(view.PointOf(hindi, 1).X - first.X, view.PointOf(hindi + 1, 0).Y - first.Y);
+            // A cell's ink: how far each of its pixels stands from the ground, summed.
+            double Ink(long line, int column)
+            {
+                Point centre = view.PointOf(line, column);
+                List<Point> pixels = [];
+                for (double y = centre.Y - (cell.Height / 2) + 0.5; y < centre.Y + (cell.Height / 2); y++)
+                {
+                    for (double x = centre.X - (cell.Width / 2) + 0.5; x < centre.X + (cell.Width / 2); x++)
+                    {
+                        pixels.Add(view.TranslatePoint(new Point(x, y), window)!.Value);
+                    }
+                }
+                return Ui.Pixels(window, pixels).Sum(c => Math.Max(Math.Abs(c.R - background.R), Math.Max(Math.Abs(c.G - background.G), Math.Abs(c.B - background.B))));
+            }
+            foreach ((long line, string pra) in (ReadOnlySpan<(long, string)>)[(hindi + 2, "प्र"), (hindi + 3, "ਪ੍ਰ")])
+            {
+                double whole = Ink(line, 0) + Ink(line, 1);
+                double apart = Ink(line, 3) + Ink(line, 5);
+                Assert.True(whole < apart * 0.85,
+                    $"{pra} is drawn as its letters apart, its virama shown and its ra whole (ink {whole:F0} against {apart:F0} drawn apart): its conjunct is broken across its columns");
+            }
+            Ui.Press(window, "ENTER");
             window.Close();
         }
         finally

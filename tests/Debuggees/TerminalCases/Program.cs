@@ -163,6 +163,12 @@ switch (args)
         // A rocket, then a check mark and a lightning bolt, each two columns wide.
         Write("\U0001F680x\n✅⚡y\n");
         break;
+    case ["conjuncts"]:
+        // Hindi's and Punjabi's "process", five and four columns as wcwidth counts them; each one's conjunct pra whole and
+        // its letters apart; then Hindi's again, the cursor waiting after it until a line is read.
+        Write("प्रोसेस|\nਪ੍ਰੋਸੈਸ|\nप्र|प् र\nਪ੍ਰ|ਪ੍ ਰ\nप्रोसेस");
+        Console.ReadLine();
+        break;
     case ["wait", string file, string from, string to]:
         // Lines that come once the test has made the file.
         while (!File.Exists(file))

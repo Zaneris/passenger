@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Fonts.Tables.Cmap;
+using Avalonia.Media.TextFormatting;
 using Avalonia.Threading;
 using Passenger.Core;
 using Passenger.Editor;
@@ -41,6 +42,9 @@ public sealed partial class TerminalView : Control
     private TerminalSession? session;
     private double cellWidth = 8;
     private double cellHeight = 16;
+
+    /// <summary>How far below a row's top the terminal's font has its baseline, as its runs are placed on the grid.</summary>
+    private double baseline = 12;
     private CharacterToGlyphMap? glyphs;
     private long? heldTop;
     private (long Line, int Column)? anchor;
@@ -405,6 +409,10 @@ public sealed partial class TerminalView : Control
         Typeface typeface = new(FontFamily);
         cellWidth = CodeEditor.MeasureFont(typeface, FontSize).CharWidth;
         cellHeight = Math.Ceiling(FontSize * 1.25);
+        using (TextLine? probe = Shape("M".AsMemory(), typeface, FontSize, Brushes.Transparent))
+        {
+            baseline = probe is null ? cellHeight : Placed(probe, 0).At.Y + probe.Baseline;
+        }
         glyphs = typeface.GlyphTypeface.CharacterToGlyphMap;
         ForgetDrawings();
     }
