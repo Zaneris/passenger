@@ -6,7 +6,8 @@ namespace Passenger.UnitTests.Vcs;
 /// it, a space it ends with kept, a path as git takes it, a backslash a letter of its name off Windows, why git did not
 /// start, why its output could not be read, a tag's name, a tag and a tag's push as git takes and writes them,
 /// worktrees as git lists them, remotes as git's config writes them, and a stretch's authors from a blame carried
-/// through the edits since, read as one copied line by line reads, a change costing the lines it reached.</summary>
+/// through the edits since, read as one copied line by line reads, a change costing the lines it reached, and a blame
+/// as git's porcelain writes it.</summary>
 public class GitTests
 {
     [Fact]
@@ -20,7 +21,50 @@ public class GitTests
         ("worktrees are read as git lists them and a new ones folder goes beside the main one named for its branch", Worktrees_are_read_as_git_lists_them_and_a_new_ones_folder_goes_beside_the_main_one_named_for_its_branch),
         ("remotes are read with their urls as gits config writes them and a name or url git takes no remote by is refused", Remotes_are_read_with_their_urls_as_gits_config_writes_them_and_a_name_or_url_git_takes_no_remote_by_is_refused),
         ("a stretchs authors are its committers from a blame carried through edits that marks the lines they touched not committed", A_stretchs_authors_are_its_committers_from_a_blame_carried_through_edits_that_marks_the_lines_they_touched_not_committed),
-        ("a blame carried through random changes reads as one copied line by line and a change costs the lines it reached", A_blame_carried_through_random_changes_reads_as_one_copied_line_by_line_and_a_change_costs_the_lines_it_reached));
+        ("a blame carried through random changes reads as one copied line by line and a change costs the lines it reached", A_blame_carried_through_random_changes_reads_as_one_copied_line_by_line_and_a_change_costs_the_lines_it_reached),
+        ("a blame is read from gits bytes a line of the file each its commits fields once at a reference a line", A_blame_is_read_from_gits_bytes_a_line_of_the_file_each_its_commits_fields_once_at_a_reference_a_line));
+
+    /// <summary>Git's <c>blame --porcelain</c> of 20,000 lines by three commits and some not committed yet reads as a line of
+    /// the file each: a commit's author, time and summary from the first time git names it, a line's own text passed over
+    /// whatever it holds, and the whole at a reference a line, where each line of git's output made strings (over 300 bytes a
+    /// line of the file).</summary>
+    private void A_blame_is_read_from_gits_bytes_a_line_of_the_file_each_its_commits_fields_once_at_a_reference_a_line()
+    {
+        const int Lines = 20_000;
+        (string Hash, string Author, long Time, string Summary)[] commits =
+        [
+            (new string('a', 40), "Ada Lovelace", 1_700_000_000, "The first: with a colon"),
+            (new string('b', 40), "Grace Höpper", 1_710_000_000, "summary of the second"),
+            (new string('0', 40), "Not Committed Yet", 1_720_000_000, "Version of file.cs from file.cs"),
+            (new string('c', 64), "Barbara", 1_730_000_000, string.Empty),
+        ];
+        System.Text.StringBuilder porcelain = new();
+        HashSet<int> named = [];
+        for (int line = 0; line < Lines; line++)
+        {
+            int by = (line / 7) % commits.Length;
+            porcelain.Append(System.Globalization.CultureInfo.InvariantCulture, $"{commits[by].Hash} {line + 1} {line + 1}{(line % 7 == 0 ? " 7" : string.Empty)}\n");
+            if (named.Add(by))
+            {
+                porcelain.Append(System.Globalization.CultureInfo.InvariantCulture, $"author {commits[by].Author}\nauthor-mail <someone@example.com>\nauthor-time {commits[by].Time}\nauthor-tz +0100\n"
+                    + $"committer {commits[by].Author}\ncommitter-time 1\nsummary {commits[by].Summary}\nfilename file.cs\n");
+            }
+            porcelain.Append(System.Globalization.CultureInfo.InvariantCulture, $"\t{(line % 5 == 0 ? "author Nobody" : $"    int value{line} = {line};")}\n");
+        }
+        byte[] bytes = System.Text.Encoding.UTF8.GetBytes(porcelain.ToString());
+        _ = Git.BlameLines(bytes.AsSpan(0, 4096));
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        IReadOnlyList<BlameLine> read = Git.BlameLines(bytes);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.Equal(Lines, read.Count);
+        for (int line = 0; line < Lines; line += 97)
+        {
+            (string hash, string author, long time, string summary) = commits[(line / 7) % commits.Length];
+            Assert.Equal(new BlameLine(hash, author, DateTimeOffset.FromUnixTimeSeconds(time), summary), read[line]);
+            Assert.Equal(hash[0] != '0', read[line].IsCommitted);
+        }
+        Assert.True(allocated < 16 * Lines, $"A blame of {Lines:N0} lines allocated {allocated / 1024} KB to read, {allocated / Lines} bytes a line: each line of git's answer was made a string");
+    }
 
     /// <summary>A blame carried through edits keeps each untouched line's commit where the line went, a line an edit touched
     /// or made not committed yet, taken in only as it is read; a stretch's authors are its committers, the one of most lines
