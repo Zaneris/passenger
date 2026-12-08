@@ -33,6 +33,9 @@ public sealed class AgentPlansTests : IDisposable
     private (AgentPlan? Plan, Words? Refused) Connect(string id, AgentMachine machine, AgentSetup setup, AgentScope scope = AgentScope.Everywhere, string? folder = null) =>
         AgentPlans.Connect(AgentStates.Of(Agent(id), machine, folder), machine, setup, scope, folder);
 
+    /// <summary>A path in the test's home as a person is shown it, from ~.</summary>
+    private string Shown(string path) => "~" + path[home.Length..];
+
     [Fact]
     public void Connecting_an_agent_runs_its_own_command_or_changes_its_file_and_only_Passengers_entry() => Cases.AllApart(() => new AgentPlansTests(),
         ("an agent with a command of its own that writes the whole setup is connected by it, run in the home", test =>
@@ -133,13 +136,25 @@ public sealed class AgentPlansTests : IDisposable
             AgentMachine machine = test.Machine("codex", "pi");
             Assert.Equal("Codex hasn't made its settings folder yet: start it once, then connect it", test.Connect("codex", machine, setup).Refused?.English);
             string broken = test.Write(Path.Combine(test.home, ".gemini", "config", "mcp_config.json"), "{ \"mcpServers\": [");
-            Assert.StartsWith($"{broken} is left as it is: it does not read as JSON", test.Connect("antigravity", machine, setup).Refused?.English);
+            Assert.StartsWith($"{test.Shown(broken)} is left as it is: it does not read as JSON", test.Connect("antigravity", machine, setup).Refused?.English);
             string inline = test.Write(Path.Combine(test.home, ".codex", "config.toml"), "[mcp_servers]\npassenger = { command = \"/x\" }\n");
-            Assert.Equal($"{inline} is left as it is: it names Passenger in an inline table or by dotted keys, which Passenger doesn't change", test.Connect("codex", machine, setup).Refused?.English);
+            Assert.Equal($"{test.Shown(inline)} is left as it is: it names Passenger in an inline table or by dotted keys, which Passenger doesn't change", test.Connect("codex", machine, setup).Refused?.English);
             string untold = test.Write(Path.Combine(test.home, ".config", "opencode", "opencode.json"), "{ \"model\": \"m\" }");
-            Assert.Equal($"Passenger can't tell which version of OpenCode reads {untold}: copy the setup for your version below", test.Connect("opencode", machine, setup).Refused?.English);
+            Assert.Equal($"Passenger can't tell which version of OpenCode reads {test.Shown(untold)}: copy the setup for your version below", test.Connect("opencode", machine, setup).Refused?.English);
             Assert.Equal("Claude Desktop works in one folder at a time: open the folder first", test.Connect("claude-desktop", machine, setup).Refused?.English);
             Assert.Equal("Only Pi's own command changes its settings, and pi isn't on the PATH", test.Connect("pi", test.Machine(), setup).Refused?.English);
+        }),
+        ("a path is shown from the open folder, from ~ in the person's home, and anywhere else whole", test =>
+        {
+            string home = OperatingSystem.IsWindows() ? "C:\\Users\\ada" : "/Users/ada";
+            AgentMachine machine = new(AgentSystem.MacOS, home, _ => null, _ => null);
+            string folder = Path.Combine(home, "src", "shop");
+            string outside = OperatingSystem.IsWindows() ? "D:\\Apps\\Passenger\\Passenger.exe" : "/Applications/Passenger.app/Contents/MacOS/Passenger";
+            Assert.Equal(Path.Combine("~", ".codex", "config.toml"), machine.Shown(Agent("codex").Everywhere[0].Path(machine), folder));
+            Assert.Equal(Path.Combine("~", "Library", "Application Support", "Claude", "claude_desktop_config.json"), machine.Shown(Agent("claude-desktop").Everywhere[0].Path(machine), null));
+            Assert.Equal(".mcp.json", machine.Shown(Path.Combine(folder, ".mcp.json"), folder));
+            Assert.Equal(Path.Combine("~", "src", "shop", ".mcp.json"), machine.Shown(Path.Combine(folder, ".mcp.json"), null));
+            Assert.Equal(outside, machine.Shown(outside, folder));
         }),
         ("a Windows path is written as JSON and TOML escape it and read back whole", test =>
         {

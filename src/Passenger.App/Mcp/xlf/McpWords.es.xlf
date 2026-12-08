@@ -358,9 +358,9 @@
         <note>The question Let Your AI Agents Use Passenger?: the choice beside an agent that connects it for the open folder alone, by a file in it.</note>
       </trans-unit>
       <trans-unit id="AgentsFoundChanges">
-        <source>Connect changes only this:</source>
-        <target state="translated" state-qualifier="leveraged-mt">Conectar solo cambia esto:</target>
-        <note>The question Let Your AI Agents Use Passenger?: said over the list of what Connect would do for each ticked agent (a command it runs, a file it writes). Connect is the button's words.</note>
+        <source>What Connect changes</source>
+        <target state="translated" state-qualifier="leveraged-mt">Qué cambia Conectar</target>
+        <note>The question Let Your AI Agents Use Passenger?: the link that opens and closes the list of what Connect would do for each ticked agent (a command it runs, a file it writes). Connect is the button's words.</note>
       </trans-unit>
       <trans-unit id="PlanRuns">
         <source>{agent}: runs {command}</source>

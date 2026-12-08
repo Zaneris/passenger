@@ -22,6 +22,9 @@ public sealed record AgentPlan(AgentSurface Surface, AgentScope Scope)
 
     public string? File { get; init; }
 
+    /// <summary>The file as the person is shown it (<see cref="AgentMachine.Shown"/>).</summary>
+    public string? FileShown { get; init; }
+
     public string? Text { get; init; }
 
     public string? Shown { get; init; }
@@ -52,7 +55,7 @@ public static class AgentPlans
         if (scope == AgentScope.Project)
         {
             return folder is null ? (null, null)
-                : InPlace(surface, scope, [.. surface.Project.Where(f => f.Entry is not null).Select(f => new Written(f.Shape, AgentStates.InFolder(folder, f), f.Entry!, f.Later))], setup, folder);
+                : InPlace(surface, scope, [.. surface.Project.Where(f => f.Entry is not null).Select(f => new Written(f.Shape, AgentStates.InFolder(folder, f), f.Entry!, f.Later))], machine, setup, folder);
         }
         if (surface.NamesFolder && setup.Folder is null)
         {
@@ -70,7 +73,7 @@ public static class AgentPlans
             return (runs, null);
         }
         Written[] files = [.. surface.Everywhere.Where(f => f.Entry is not null).Select(f => new Written(f.Shape, f.Path(machine), f.Entry!, f.Later))];
-        return files.Length == 0 && surface.Command is { } command ? (null, McpWords.AgentNeedsCommand(surface.Name, command)) : InPlace(surface, scope, files, setup, null);
+        return files.Length == 0 && surface.Command is { } command ? (null, McpWords.AgentNeedsCommand(surface.Name, command)) : InPlace(surface, scope, files, machine, setup, null);
     }
 
     /// <summary>The plan that takes Passenger's entry out where <paramref name="scope"/> has one; null with why where it is
@@ -97,14 +100,17 @@ public static class AgentPlans
         (string? text, bool unread) = Read(link.File);
         if (text is null)
         {
-            return (null, unread ? McpWords.AgentFileUnread(PathNames.Shown(link.File, folder), McpWords.FileNotRead) : null);
+            return (null, unread ? McpWords.AgentFileUnread(machine.Shown(link.File, folder), McpWords.FileNotRead) : null);
         }
         (string? changed, Words? problem) = AgentConfigs.Without(text, shape);
         if (changed is null)
         {
-            return (null, McpWords.AgentFileUnread(PathNames.Shown(link.File, folder), problem ?? McpWords.FileNotRead));
+            return (null, McpWords.AgentFileUnread(machine.Shown(link.File, folder), problem ?? McpWords.FileNotRead));
         }
-        AgentPlan plan = new(surface, scope) { File = link.File, Text = changed, Change = now => now is null ? (null, null) : AgentConfigs.Without(now, shape) };
+        AgentPlan plan = new(surface, scope)
+        {
+            File = link.File, FileShown = machine.Shown(link.File, folder), Text = changed, Change = now => now is null ? (null, null) : AgentConfigs.Without(now, shape),
+        };
         return (plan, null);
     }
 
@@ -113,7 +119,7 @@ public static class AgentPlans
 
     /// <summary>A file changed in place: the first of <paramref name="files"/> that is there, else the first, which is made
     /// only in a project's <paramref name="folder"/>, an agent's own folder being the agent's to make first.</summary>
-    private static (AgentPlan? Plan, Words? Refused) InPlace(AgentSurface surface, AgentScope scope, Written[] files, AgentSetup setup, string? folder)
+    private static (AgentPlan? Plan, Words? Refused) InPlace(AgentSurface surface, AgentScope scope, Written[] files, AgentMachine machine, AgentSetup setup, string? folder)
     {
         if (files.Length == 0)
         {
@@ -124,7 +130,7 @@ public static class AgentPlans
         {
             return (null, McpWords.AgentNotStarted(surface.Name));
         }
-        string shown = PathNames.Shown(file.Path, folder);
+        string shown = machine.Shown(file.Path, folder);
         (string? text, bool unread) = Read(file.Path);
         if (unread)
         {
@@ -145,7 +151,10 @@ public static class AgentPlans
         {
             return (null, McpWords.AgentFileUnread(shown, problem ?? McpWords.FileNotRead));
         }
-        AgentPlan plan = new(surface, scope) { File = file.Path, Text = changed, Shown = written, Change = now => AgentConfigs.With(now, file.Shape, written) };
+        AgentPlan plan = new(surface, scope)
+        {
+            File = file.Path, FileShown = shown, Text = changed, Shown = written, Change = now => AgentConfigs.With(now, file.Shape, written),
+        };
         return (plan, null);
     }
 

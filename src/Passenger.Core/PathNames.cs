@@ -210,6 +210,10 @@ public static partial class PathNames
         return Alike(path.AsSpan().TrimEnd(Separators), top) ? Path.GetFileName(top).ToString() : path;
     }
 
+    /// <summary>A path inside a home folder shown from ~ ("~/.config/app.json"), anywhere else whole.</summary>
+    public static string FromHome(string path, string home) =>
+        home.Length > 0 && IsUnder(path, home) ? string.Concat("~", path.AsSpan(home.AsSpan().TrimEnd(Separators).Length)) : path;
+
     /// <summary>The path a "~/" at the start of one names in the person's home folder ("~\" too on Windows), as git's
     /// config and a program's output write one; null for a path that does not start so.</summary>
     public static string? Expanded(string path) => path.Length >= 2 && path[0] == '~' && Separators.Contains(path[1])

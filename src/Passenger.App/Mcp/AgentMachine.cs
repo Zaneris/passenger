@@ -38,6 +38,11 @@ public sealed record AgentMachine(AgentSystem System, string Home, Func<string, 
             name => Environment.GetEnvironmentVariable(name) is { Length: > 0 } set ? set : null, Programs.Command);
     }
 
+    /// <summary>A path as the person is shown it: from the open folder where it lies in it, from ~ where it lies in this
+    /// home, anywhere else whole.</summary>
+    public string Shown(string path, string? folder) =>
+        folder is not null && PathNames.IsUnder(path, folder) ? PathNames.Shown(path, folder) : PathNames.FromHome(path, Home);
+
     /// <summary>A path below the home.</summary>
     public string InHome(params string[] parts) => Path.Combine([Home, .. parts]);
 

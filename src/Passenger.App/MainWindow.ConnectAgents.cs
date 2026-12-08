@@ -84,7 +84,7 @@ public partial class MainWindow
         {
             return;
         }
-        AgentsFoundDialog asking = new(offers, path => PathNames.Shown(path, Folder));
+        AgentsFoundDialog asking = new(offers);
         agentsOffered = asking;
         asking.Closed += (_, _) =>
         {

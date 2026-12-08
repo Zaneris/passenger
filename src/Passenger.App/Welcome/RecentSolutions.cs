@@ -115,9 +115,5 @@ public sealed record RecentRow(string Path, string Name, string Shown, bool Miss
         new(path, entry.Name, Home(path), !Directory.Exists(path) && !File.Exists(path));
 
     /// <summary>A path under the home folder, shown from ~.</summary>
-    public static string Home(string path)
-    {
-        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        return home.Length > 0 && Core.PathNames.IsUnder(path, home) ? "~" + path[home.TrimEnd('/', '\\').Length..] : path;
-    }
+    public static string Home(string path) => Core.PathNames.FromHome(path, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
 }

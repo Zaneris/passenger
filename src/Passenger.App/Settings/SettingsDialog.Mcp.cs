@@ -180,7 +180,7 @@ public sealed partial class SettingsDialog
         AgentState state = offer.State;
         // Where nothing can be done for an agent found, its line says why rather than only that it is not connected.
         Words? stuck = state is { Connected: false, Stale.Count: 0 } && offer is { Everywhere.Plan: null, Project.Plan: null } ? offer.Everywhere.Refused ?? offer.Project.Refused : null;
-        TextBlock said = MutedText.Wrapped(stuck ?? StateOf(state));
+        TextBlock said = MutedText.Wrapped(stuck ?? StateOf(offer));
         TextBlock name = new() { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = state.Surface.Name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         ToolFlow.SetFills(name, new ToolLayout.Fills(NameLeast));
         ToolFlow head = new() { Spacing = Gaps.Small, Children = { name } };
@@ -218,12 +218,12 @@ public sealed partial class SettingsDialog
 
     /// <summary>What an agent's settings say of Passenger: gone, unread, connected for every folder, one folder or this
     /// project, or not at all.</summary>
-    private static Words StateOf(AgentState state) =>
-        state.Stale is [{ } stale, ..] ? McpWords.AgentStale(stale.Program)
-        : state.Unread is [{ } unread, ..] && !state.Connected ? McpWords.AgentFileUnread(PathNames.Shown(unread, null), McpWords.FileNotRead)
-        : state.Everywhere is { Folder: { } folder } && state.Surface.NamesFolder ? McpWords.AgentOneFolder(PathNames.Shown(folder, null))
-        : state.Everywhere is not null ? McpWords.AgentEverywhere
-        : state.Project is not null ? McpWords.AgentThisProject
+    private static Words StateOf(AgentOffer offer) =>
+        offer.State.Stale is [{ } stale, ..] ? McpWords.AgentStale(offer.Machine.Shown(stale.Program, null))
+        : offer.State.Unread is [{ } unread, ..] && !offer.State.Connected ? McpWords.AgentFileUnread(offer.Machine.Shown(unread, null), McpWords.FileNotRead)
+        : offer.State.Everywhere is { Folder: { } folder } && offer.State.Surface.NamesFolder ? McpWords.AgentOneFolder(offer.Machine.Shown(folder, null))
+        : offer.State.Everywhere is not null ? McpWords.AgentEverywhere
+        : offer.State.Project is not null ? McpWords.AgentThisProject
         : McpWords.AgentFound;
 
     /// <summary>One agent's setup: its heading with Copy at the right, what to do with it, and the text to copy as code.</summary>

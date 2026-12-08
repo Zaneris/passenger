@@ -7,9 +7,10 @@ using Passenger.Core;
 
 namespace Passenger.App.Mcp;
 
-/// <summary>What was found of one agent with what can be done about it now: the plans that connect it for every folder and
-/// for the open project, and those that disconnect each, every one made before it is offered, or why it is refused.</summary>
-public sealed record AgentOffer(AgentState State, (AgentPlan? Plan, Words? Refused) Everywhere, (AgentPlan? Plan, Words? Refused) Project,
+/// <summary>What was found of one agent on a machine with what can be done about it now: the plans that connect it for
+/// every folder and for the open project, and those that disconnect each, every one made before it is offered, or why it
+/// is refused.</summary>
+public sealed record AgentOffer(AgentState State, AgentMachine Machine, (AgentPlan? Plan, Words? Refused) Everywhere, (AgentPlan? Plan, Words? Refused) Project,
     (AgentPlan? Plan, Words? Refused) LeaveEverywhere, (AgentPlan? Plan, Words? Refused) LeaveProject)
 {
     /// <summary>Whether the agent is installed, not connected, and one click connects it: what the window offers once.</summary>
@@ -37,7 +38,7 @@ public sealed class AgentConnector(Func<string?> folder, Func<AppSettings> setti
         return BackgroundWork.Run<IReadOnlyList<AgentOffer>>(() =>
         {
             AgentMachine machine = AgentMachine.Here();
-            return [.. AgentStates.Read(machine, open).Select(state => new AgentOffer(state,
+            return [.. AgentStates.Read(machine, open).Select(state => new AgentOffer(state, machine,
                 AgentPlans.Connect(state, machine, setup, AgentScope.Everywhere, open), AgentPlans.Connect(state, machine, setup, AgentScope.Project, open),
                 AgentPlans.Disconnect(state, machine, AgentScope.Everywhere, open), AgentPlans.Disconnect(state, machine, AgentScope.Project, open)))];
         });
@@ -49,9 +50,9 @@ public sealed class AgentConnector(Func<string?> folder, Func<AppSettings> setti
     {
         Words agent = offer.State.Surface.Name;
         Words does = plan.Commands.Count > 0 ? McpWords.ConnectRuns(agent)
-            : plan.InProject ? McpWords.ConnectWritesProject(PathNames.Shown(plan.File!, folder()))
-            : McpWords.ConnectWrites(PathNames.Shown(plan.File!, null));
-        Words text = offer.State.Stale is [{ } stale, ..] ? Words.Joined(" ", McpWords.ConnectStale(agent, stale.Program), does) : does;
+            : plan.InProject ? McpWords.ConnectWritesProject(plan.FileShown ?? string.Empty)
+            : McpWords.ConnectWrites(plan.FileShown ?? string.Empty);
+        Words text = offer.State.Stale is [{ } stale, ..] ? Words.Joined(" ", McpWords.ConnectStale(agent, offer.Machine.Shown(stale.Program, null)), does) : does;
         return await AskAsync(McpWords.ConnectAsked(agent), text, McpWords.Connect, Shown(plan), owner) ? await ApplyAsync(plan) : null;
     }
 
@@ -60,7 +61,7 @@ public sealed class AgentConnector(Func<string?> folder, Func<AppSettings> setti
     public async Task<Words?> DisconnectAsync(AgentOffer offer, AgentPlan plan, Window owner)
     {
         Words agent = offer.State.Surface.Name;
-        Words text = plan.Commands.Count > 0 ? McpWords.DisconnectRuns(agent) : McpWords.DisconnectWrites(PathNames.Shown(plan.File!, plan.InProject ? folder() : null));
+        Words text = plan.Commands.Count > 0 ? McpWords.DisconnectRuns(agent) : McpWords.DisconnectWrites(plan.FileShown ?? string.Empty);
         return await AskAsync(McpWords.DisconnectAsked(agent), text, McpWords.Disconnect, plan.Commands.Count > 0 ? Shown(plan) : null, owner) ? await ApplyAsync(plan) : null;
     }
 

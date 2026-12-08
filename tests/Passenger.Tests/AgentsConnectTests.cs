@@ -12,7 +12,7 @@ namespace Passenger.Tests;
 /// each agent's folder, file or command, never the person's: Settings' Agents page lists those found with what each holds
 /// of Passenger, Connect asks first showing what it writes or runs, writes Passenger's entry alone or runs the agent's own
 /// command, and Disconnect takes the entry out; a trusted folder with projects offers once the agents installed and not
-/// connected, which only the person answers, and Don't Ask Again holds for the state.</summary>
+/// connected, what Connect changes folded, which only the person answers, and Don't Ask Again holds for the state.</summary>
 public sealed class AgentsConnectTests
 {
     [AvaloniaFact]
@@ -53,7 +53,7 @@ public sealed class AgentsConnectTests
             int listed = dialog.AgentsListed;
             Ui.Click(dialog.AgentRows["codex"].Connect!, settle: false);
             ConfirmDialog asked = Asked(dialog);
-            Assert.True(Words(asked).Contains(PathNames.Shown(toml, null), StringComparison.Ordinal) && Code(asked) == setup.CodexToml,
+            Assert.True(Words(asked).Contains(Path.Combine("~", ".codex", "config.toml"), StringComparison.Ordinal) && Code(asked) == setup.CodexToml,
                 $"Connect was to show the file it changes and the entry it writes before writing it; it asked: {Words(asked)}\n{Code(asked)}");
             Assert.Equal(AgentConnector.PersonsAlone.Shown, AgentAsks.Input(() => Ui.ClickButton(asked, "Connect")));
             Assert.True(File.ReadAllText(toml) == had, "An agent's own input into the question connected an agent");
@@ -113,6 +113,11 @@ public sealed class AgentsConnectTests
         Assert.DoesNotContain(asked.GetVisualDescendants().OfType<Button>(), b => b.IsDefault);
         Assert.Equal(AgentConnector.PersonsAlone.Shown, AgentAsks.Input(() => Ui.Click(asked.Connect)));
         Assert.True(first.AgentsOffered == asked && !File.Exists(toml), "An agent's own input into the offer connected the agents");
+        Assert.False(asked.Changes.IsOpen, "The offer came with what Connect changes open, most of a screen tall");
+        Ui.Click(asked.Changes.Opener);
+        string[] changes = [.. asked.Changes.Rows.Children.OfType<TextBlock>().Select(line => line.Text ?? string.Empty)];
+        Assert.True(asked.Changes.IsOpen && changes.Contains($"Codex: writes Passenger's entry into {Path.Combine("~", ".codex", "config.toml")}") && changes.Any(line => line.StartsWith("Pi: runs ", StringComparison.Ordinal)),
+            $"What Connect changes, opened, was to say each agent's file from ~ or its command; it says:\n{string.Join("\n", changes)}");
         Ui.Click(asked.Boxes["pi"]);
         Ui.Click(asked.Connect);
         Ui.WaitFor(() => first.Status?.StartsWith("Connected Codex, T3 Code:", StringComparison.Ordinal) == true, () => $"the status to say Codex and T3 Code are connected; it says {first.Status}");

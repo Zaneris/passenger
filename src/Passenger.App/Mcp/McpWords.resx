@@ -297,8 +297,8 @@
     <comment>The question Let Your AI Agents Use Passenger?: the choice beside an agent that connects it for the open folder alone, by a file in it.</comment>
   </data>
   <data name="AgentsFoundChanges" xml:space="preserve">
-    <value>Connect changes only this:</value>
-    <comment>The question Let Your AI Agents Use Passenger?: said over the list of what Connect would do for each ticked agent (a command it runs, a file it writes). Connect is the button's words.</comment>
+    <value>What Connect changes</value>
+    <comment>The question Let Your AI Agents Use Passenger?: the link that opens and closes the list of what Connect would do for each ticked agent (a command it runs, a file it writes). Connect is the button's words.</comment>
   </data>
   <data name="PlanRuns" xml:space="preserve">
     <value>{agent}: runs {command}</value>
