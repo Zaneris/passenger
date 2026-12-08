@@ -1933,8 +1933,8 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     /// language.</summary>
     private static readonly string[] ShownAsWritten =
     [
-        "Passenger", "Claude Code", "Codex", "Claude Desktop", "OpenCode", "Compose", "Inter", "JetBrains Mono", "Debug", "Release", "Any CPU", "MIT License",
-        "Copyright", "English",
+        "Passenger", "Claude Code", "Codex", "Claude Desktop", "GitHub Copilot", "Antigravity", "Grok Build", "OpenCode", "Pi", "T3 Code", "Compose", "Inter",
+        "JetBrains Mono", "Debug", "Release", "Any CPU", "MIT License", "Copyright", "English",
     ];
 
     /// <summary>Every button that runs one of the window's actions, the toolbar's and every tool window's, names in its tip
