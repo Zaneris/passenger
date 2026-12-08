@@ -91,13 +91,11 @@
          TestFramesTests make resolve where the tests' own graph takes a newer one (Azure.Core's): downloaded for the tests'
          package cache, so their restore reaches no feed. -->
     <XunitAsyncInterfacesVersion>6.0.0</XunitAsyncInterfacesVersion>
-    <!-- The test frameworks the tests' own test projects take beside VSTest's SDK below, and what each depends on that no
-         other restore brings, downloaded for the tests' package cache so their restores reach no feed (tests/UnitTestGraphs):
-         xunit v2 and its VSTest adapter; MSTest on VSTest; NUnit and its adapter on VSTest and on the Testing Platform alone,
-         and NUnit 4.4.0 with adapter 5.2.0 on VSTest (the 5.x adapter's last line, whose reports stay held); MSTest's runner
-         and xunit v3 on the Testing Platform's second line (MSTestRunnerPlatformVersion, TestingPlatformTwoVersion); and
-         xunit v3's newest line (XunitAppVersion) as its template writes a project today, on the platform (mtp-v2) and on
-         VSTest (mtp-off, with the tests' own test SDK and adapter). -->
+    <!-- The test frameworks the tests' own test projects take beside VSTest's SDK below, with what each needs that no other
+         restore brings, for the tests' package cache (tests/UnitTestGraphs): xunit v2 and its VSTest adapter; MSTest on
+         VSTest; NUnit and its adapter on VSTest and on the Testing Platform alone, and NUnit 4.4.0 with adapter 5.2.0 on
+         VSTest (the 5.x adapter's last line); MSTest's runner and xunit v3 on the Testing Platform's second line; and xunit
+         v3's newest line (XunitAppVersion) as its template writes a project today, on the platform and on VSTest. -->
     <XunitTwoVersion>2.9.3</XunitTwoVersion>
     <XunitTwoAbstractionsVersion>2.0.3</XunitTwoAbstractionsVersion>
     <XunitTwoAnalyzersVersion>1.18.0</XunitTwoAnalyzersVersion>
@@ -195,8 +193,9 @@
     <!-- Reqnroll's own runtime, which the unit tests run in-process as the reference StepConversions is held to, at the
          version its port follows; Passenger never carries it. -->
     <PackageVersion Include="Reqnroll" Version="$(ReqnrollVersion)" />
-    <!-- VSTest's own client for the vstest.console the SDK ships: discovery, runs and debugging of tests; and its object
-         model, which the test hits' hook is compiled against as a test host's in-process data collector, at the client's. -->
+    <!-- VSTest's own client for the vstest.console the SDK ships, at the version of the one global.json's SDK carries,
+         newer VSTest or not: discovery, runs and debugging of tests; and its object model, which the test hits' hook is
+         compiled against as a test host's in-process data collector, at the client's. -->
     <PackageVersion Include="Microsoft.TestPlatform.ObjectModel" Version="18.12.0" />
     <PackageVersion Include="Microsoft.TestPlatform.TranslationLayer" Version="18.12.0" />
     <!-- The Windows install's hooks, at the version of the vpk tool that packs it (dotnet-tools.json). -->
@@ -299,6 +298,7 @@
     <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
     <!-- The analyzers' (src/Passenger.Analyzers): the last release, MIT where netstandard2.0's 1.1.0 is not. -->
     <PackageVersion Include="Microsoft.NETCore.Platforms" Version="7.0.4" />
+    <!-- The tests' own test SDK, at VSTest's client's version above, whose object model it shares. -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="xunit.v3" Version="3.2.2" />
