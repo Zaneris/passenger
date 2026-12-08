@@ -4,10 +4,10 @@
 # img2webp; godot-game, taken only when named, runs in a window on the screen (game.py), and html-preview and winforms,
 # named too, in the Windows VM (vm-shots.sh), as a game and a preview draw in no window nobody sees and Windows Forms
 # only on Windows; first-start, named as well (just first-start-shots), writes the app's own pictures, not the site's.
-# Each sample is copied to a folder of its own under TMPDIR and given a git history there; its tools' state stays under
-# artifacts/site-shots and Passenger's beside the copy, never the person's. SITE_SHOTS_FLAGS (--window-buttons by
-# default, so macOS's are in every main-window picture) is added to every capture's command line; SITE_SHOTS_REUSE=1
-# takes the pictures in the last run's copies without making them again, the services' made anew; SITE_SHOTS_THEMES=dark
+# Each sample is copied to a folder of this checkout's own under TMPDIR, given a git history there; its tools' state
+# stays under artifacts/site-shots, Passenger's in a folder of the run's own, never the person's. SITE_SHOTS_FLAGS
+# (--window-buttons by default, so macOS's are in every main-window picture) is added to every capture's command line;
+# SITE_SHOTS_REUSE=1 takes the pictures in the checkout's last copies, the services' made anew; SITE_SHOTS_THEMES=dark
 # (or light) takes one theme's. A step's point is in the window's logical units: half the picture's pixels.
 set -euo pipefail
 
@@ -91,7 +91,12 @@ export PASSENGER_SYSTEM_MOTION=full,blink=none
 
 # A canonical path, since MSBuild and Roslyn report resolved ones (macOS's TMPDIR is under the /var symbolic link).
 tmp=$(realpath "${TMPDIR:-/tmp}")
-folder="$tmp/passenger-site-shots/Greenhouse"
+# The samples' copies of this checkout, which SITE_SHOTS_REUSE takes again, apart from another checkout's runs.
+samples="$tmp/passenger-site-shots/$(printf %s "$repo" | shasum | cut -c1-12)"
+folder="$samples/Greenhouse"
+# What the run alone writes (each picture's state, the AppHost's home), short as macOS's socket paths ask, gone at its end.
+run=$(mktemp -d /private/tmp/pss.XXXXXX)
+trap 'rm -rf "$run"' EXIT
 
 # One commit of the sample's history, at a fixed time.
 history() {
@@ -142,10 +147,10 @@ if [[ -z ${SITE_SHOTS_REUSE:-} || ! -d "$folder/.git" ]]; then
 fi
 
 # The aspire and requests scenes' solution, services/ beside this script, copied beside the sample's copy.
-services="$tmp/passenger-site-shots/GreenhouseServices"
-# The AppHost's home and its Passenger's HOME, the run's own, short as macOS's socket paths ask, gone as the run ends.
-aspire_home=$(mktemp -d /private/tmp/pss-aspire.XXXXXX)
-trap 'rm -rf "$aspire_home"' EXIT
+services="$samples/GreenhouseServices"
+# The AppHost's home and its Passenger's HOME, the run's own.
+aspire_home="$run/aspire"
+mkdir -p "$aspire_home"
 # Aspire's home there too, so the CLI's bundle the AppHost's build unpacks never goes into the person's ~/.aspire.
 export ASPIRE_HOME="$aspire_home/.aspire"
 export ASPIRE_CLI_TELEMETRY_OPTOUT=1
@@ -190,7 +195,7 @@ EOF
 }
 
 # The Godot scenes' game (godot/), on the Godot found, its settings and user:// under artifacts/site-shots, run headless.
-game="$tmp/passenger-site-shots/GreenhouseGame"
+game="$samples/GreenhouseGame"
 game_prepared=
 export PASSENGER_GODOT_HOME="$work/godot-home"
 # The Godot .NET build the Godot scenes run on, exported as GODOT.
@@ -238,7 +243,7 @@ game_ready() {
 }
 
 # The gdscript, godot-shader and godot-tests scenes' game, with GUT 9.6.1 (MIT) at its commit.
-more_game="$tmp/passenger-site-shots/more/GreenhouseGame"
+more_game="$samples/more/GreenhouseGame"
 more_prepared=
 gut_commit=cf45f668709d988346e766afee916d4169a9283b
 # The game given godot-more/ (a script, a shader and GUT tests) and GUT's addon, in a copy of its own, so the other
@@ -279,7 +284,7 @@ more_ready() {
 }
 
 # The godot-game scene's game: Squash the Creeps (3D) with C#, of godot-demo-projects (MIT, its art too), at its commit.
-creeps="$tmp/passenger-site-shots/SquashTheCreeps"
+creeps="$samples/SquashTheCreeps"
 creeps_commit=b761b4cd5718a7118f2c95eb55f181d0a5f004f1
 # The game copied out of its clone, outside any repository as MSBuild asks, on the Godot found's GodotSharp and
 # nuget.org's reference packs, built and imported once.
@@ -288,7 +293,7 @@ creeps_ready() {
     if [[ -n ${SITE_SHOTS_REUSE:-} && -d "$creeps/.git" ]]; then
         return
     fi
-    local clone="$tmp/passenger-site-shots/clones/godot-demo-projects" version
+    local clone="$samples/clones/godot-demo-projects" version
     if [[ ! -f "$clone/mono/squash_the_creeps/project.godot" ]] \
         || [[ $(git -C "$clone" rev-parse HEAD) != "$creeps_commit" ]]; then
         rm -rf "$clone"
@@ -335,7 +340,7 @@ EOF3
 }
 
 # The blazor-wasm scene's app: a WebAssembly Blazor Web App given blazor/'s page, debugged in a headless Chromium.
-web_app="$tmp/passenger-site-shots/GreenhouseWeb"
+web_app="$samples/GreenhouseWeb"
 web_app_prepared=
 web_app_ready() {
     if [[ -n $web_app_prepared ]] || [[ -n ${SITE_SHOTS_REUSE:-} && -d "$web_app/.git" ]]; then
@@ -372,7 +377,7 @@ EOF2
 }
 
 # The maui scene's app: a page of the greenhouse's plants on a phone.
-maui_app="$tmp/passenger-site-shots/GreenhouseMobile"
+maui_app="$samples/GreenhouseMobile"
 maui_prepared=
 # .NET MAUI's template given maui/'s page, restored and left unbuilt, as the scene's Build for XAML Preview builds it for
 # no platform; for iOS and Mac Catalyst alone, since its Android head would need a JDK, whose lack a banner would say
@@ -409,13 +414,11 @@ maui_ready() {
 shot() {
     local name=$1 theme=$2
     shift 2
-    local state="$tmp/passenger-site-shots/state/$name-$theme" png="$work/png/$name-$theme.png"
-    if [[ $name == agent ]]; then
-        # The window's agent socket is in its state's mcp/, and macOS keeps a socket's path to 103 bytes.
-        state="$tmp/pss-$name-$theme"
-    elif [[ $name == profiler ]]; then
-        # The status bar names a profile's snapshot by its folder, so this is one named for the sample at a fixed place.
-        state=/private/tmp/Greenhouse
+    # The run's own, short as the agent scene's socket in its state's mcp/ asks (macOS keeps a socket's path to 103 bytes).
+    local state="$run/$name-$theme" png="$work/png/$name-$theme.png"
+    if [[ $name == profiler ]]; then
+        # A profile's snapshot is named by its folder, so this is one named for the sample.
+        state="$run/Greenhouse"
     fi
     fresh_state "$state"
     # The sample's solution unless the scene names another (solution=…), under the HOME it names (home=…, never ~/.aspire's).
@@ -451,7 +454,7 @@ themes() {
     done
     for look in "${shown[@]}"; do
         lower=$(tr '[:upper:]' '[:lower:]' <<< "$look")
-        state="$tmp/passenger-site-shots/state/themes-$lower-$theme"
+        state="$run/themes-$lower-$theme"
         fresh_state "$state"
         cp "$folder/Greenhouse.slnx" "$folder/$look.slnx"
         # The class's doc comment, keywords, types, a lambda and numbers in the editor, the Explorer beside it.
@@ -483,7 +486,7 @@ first_start() {
     # Each theme's name in lower case, as --look takes it, and its pictures' name, a space a hyphen (FirstStartPictures).
     while IFS= read -r look; do
         file=${look// /-}
-        state="$tmp/passenger-site-shots/state/first-start-$file-$theme"
+        state="$run/first-start-$file-$theme"
         fresh_state "$state"
         # The class's doc comment, keywords, types, a lambda and numbers in the editor, the theme's own layout round it.
         PASSENGER_SETTINGS="$state" "$passenger" "$folder/Greenhouse.slnx" --theme "$theme" --look "$look" \
@@ -670,7 +673,7 @@ scene() {
 # values at their lines; of each theme's pictures, the one SITE_SHOTS_FRAME names (the seventh by default) is the site's.
 windowed_game() {
     creeps_ready
-    local state=/private/tmp/pss-game theme
+    local state="$run/game" theme
     rm -rf "$state"
     python3 -I "$repo/tools/site-shots/game.py" "$passenger" "$creeps" "$state" "Squash the Creeps (3D)" Player.cs 11:5 \
         "$work/png/godot-game" "$@"
