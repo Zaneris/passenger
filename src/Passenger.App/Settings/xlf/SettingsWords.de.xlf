@@ -2418,7 +2418,7 @@
         <note>Settings' search: the words that find every row of Settings | Languages and Frameworks | Web | Prettier, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
       <trans-unit id="McpWords">
-        <source>mcp model context protocol agents ai claude codex copilot antigravity grok cursor opencode pi t3 attach socket</source>
+        <source>mcp model context protocol agents ai attach socket</source>
         <target state="translated" state-qualifier="leveraged-mt">agenten agent ki künstliche intelligenz verbinden anhängen protokoll</target>
         <note>Settings' search: the words that find the row “Enable MCP Server” and every other row of Settings | Agents, apart by spaces; add your language's own words for it.</note>
       </trans-unit>
@@ -3178,7 +3178,7 @@
         <note>Settings | Agents | Set up an agent: the second paragraph under the heading.</note>
       </trans-unit>
       <trans-unit id="SetupWords">
-        <source>{pageWords} setup set up install configure command config json toml claude code desktop codex copilot antigravity grok cursor opencode pi t3 copy path</source>
+        <source>{pageWords} setup set up install configure command config json toml copy path</source>
         <target state="translated" state-qualifier="leveraged-mt">{pageWords} einrichtung einrichten installieren installation konfigurieren konfiguration befehl kopieren pfad</target>
         <note>Settings' search: the words that find every agent's setup on Settings | Agents, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
@@ -3208,7 +3208,7 @@
         <note>Settings | Agents | A repository's .mcp.json: the note over its text.</note>
       </trans-unit>
       <trans-unit id="McpJsonWords">
-        <source>repository project team shared</source>
+        <source>claude code github copilot repository project team shared</source>
         <target state="translated" state-qualifier="leveraged-mt">repository projekt team gemeinsam geteilt</target>
         <note>Settings' search: the words that find the .mcp.json setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
       </trans-unit>

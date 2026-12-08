@@ -11,7 +11,8 @@ namespace Passenger.App.Settings;
 
 /// <summary>The Agents page: Enable MCP Server, the folders agents join unasked (each Always for this folder the
 /// window's question kept, each taken back by its row's ×, <see cref="ListTable"/>), and how to set up each agent with this
-/// copy of Passenger, its own path in every command and configuration, each with a Copy button.</summary>
+/// copy of Passenger, its own path in every command and configuration, each with a Copy button, a search for an
+/// agent's name keeping that agent's setups alone.</summary>
 public sealed partial class SettingsDialog
 {
     /// <summary>The agents' setups the page shows, by their headings, in its order.</summary>
@@ -50,11 +51,14 @@ public sealed partial class SettingsDialog
             },
         });
         Words setupWords = SettingsWords.SetupWords(SettingsWords.McpWords);
-        options.Add(new Option(AgentsPage, SettingsWords.SetUpAnAgent, () => heading, [setupWords]));
+        Option setUp = new(AgentsPage, SettingsWords.SetUpAnAgent, () => heading, [setupWords]);
+        options.Add(setUp);
         List<(string, string)> setups = [];
+        List<Words> found = [setupWords];
         void Setup(Words title, string text, Words note, Words words)
         {
             setups.Add((title.English, text));
+            found.AddRange([title, words]);
             Control block = SetupBlock(title, text, note);
             options.Add(new Option(AgentsPage, title, () => block, [setupWords, words]));
         }
@@ -75,6 +79,8 @@ public sealed partial class SettingsDialog
         Setup(Words.Verbatim("OpenCode 2"), setup.OpenCode2, SettingsWords.OpenCode2Note, SettingsWords.OpenCode2Words);
         Setup(Words.Verbatim("Pi"), setup.Pi, SettingsWords.PiNote(runIn), SettingsWords.PiWords);
         Setup(Words.Verbatim("T3 Code"), setup.T3Code, SettingsWords.T3CodeNote, SettingsWords.T3CodeWords);
+        // The heading shows over whichever setups a search keeps: an agent's name finds its own, the words they share all.
+        setUp.Words = found;
         AgentSetups = setups;
     }
 

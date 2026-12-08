@@ -372,8 +372,8 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
 
     /// <summary>Settings' Agents page gives each agent its setup for this copy of Passenger, as the person pastes it: the
     /// running program's own path in every command and configuration, Claude Desktop's with the window's folder after
-    /// --mcp-attach and Grok Build's with its project's, the configurations JSON and TOML that read, and each Copy putting
-    /// its text on the clipboard whole.</summary>
+    /// --mcp-attach and Grok Build's with its project's, the configurations JSON and TOML that read, an agent's name
+    /// searched keeping its own setups, and each Copy putting its text on the clipboard whole.</summary>
     private void Settings_gives_each_agent_its_setup_for_this_copy_and_copies_it_whole()
     {
         string project = Plain("mcp-setup-");
@@ -387,6 +387,10 @@ public sealed class McpAttachTests : McpRig, IClassFixture<RestoredFolders>
             dialog.Query = "claude";
             Ui.Settle();
             Assert.Equal([SettingsDialog.AgentsPage], dialog.Pages);
+            dialog.Query = "copilot";
+            dialog.Page = SettingsDialog.AgentsPage;
+            Ui.Settle();
+            Assert.Equal(["Set up an agent", "A repository's .mcp.json", "GitHub Copilot", "GitHub Copilot CLI"], dialog.Shown);
             dialog.Query = string.Empty;
             dialog.Page = SettingsDialog.AgentsPage;
             Ui.Settle();

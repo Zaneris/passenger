@@ -1945,7 +1945,7 @@
     <comment>Settings' search: the words that find every row of Settings | Languages and Frameworks | Web | Prettier, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="McpWords" xml:space="preserve">
-    <value>mcp model context protocol agents ai claude codex copilot antigravity grok cursor opencode pi t3 attach socket</value>
+    <value>mcp model context protocol agents ai attach socket</value>
     <comment>Settings' search: the words that find the row “Enable MCP Server” and every other row of Settings | Agents, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="BrowserLabel" xml:space="preserve">
@@ -2553,7 +2553,7 @@
     <comment>Settings | Agents | Set up an agent: the second paragraph under the heading.</comment>
   </data>
   <data name="SetupWords" xml:space="preserve">
-    <value>{pageWords} setup set up install configure command config json toml claude code desktop codex copilot antigravity grok cursor opencode pi t3 copy path</value>
+    <value>{pageWords} setup set up install configure command config json toml copy path</value>
     <comment>Settings' search: the words that find every agent's setup on Settings | Agents, after the words that find every row of its page ({pageWords}), apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="RunInTerminal" xml:space="preserve">
@@ -2577,7 +2577,7 @@
     <comment>Settings | Agents | A repository's .mcp.json: the note over its text.</comment>
   </data>
   <data name="McpJsonWords" xml:space="preserve">
-    <value>repository project team shared</value>
+    <value>claude code github copilot repository project team shared</value>
     <comment>Settings' search: the words that find the .mcp.json setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="CodexNote" xml:space="preserve">
