@@ -38,8 +38,8 @@ under MIT, for work and personal projects alike, with no account, no license key
   Avalonia, WPF and .NET MAUI as you type, the running app's Live Visual Tree, WinUI's too, and XAML Hot Reload.
 - **Coverage and continuous testing:** the lines and branches a test run reached, marked in the gutter, and the tests
   your edit reaches rerun as you save.
-- **An IDE your agent can drive:** Claude Code, Codex, OpenCode or any MCP agent builds, tests, debugs and profiles
-  through Passenger, and tries the app or game it builds.
+- **An IDE your AI agent can drive:** Claude Code, Codex, GitHub Copilot, Antigravity or any MCP agent builds, tests,
+  debugs and profiles through Passenger, and tries the app or game it builds.
 - **Live requests with their SQL,** N+1s marked, and **EF Core migrations** with what would stop `dotnet ef` fixed
   first.
 - **Debugging in containers and under Aspire:** every .NET service of a compose file, a Dockerfile or an AppHost
@@ -354,8 +354,8 @@ needs:
   <img src="site/images/agent-dark.webp" alt="An agent in Passenger's terminal driving the Avalonia app being built over MCP: it starts the app under the debugger, finds its Water button, clicks it and reads the plants' moisture back, while the Live Visual Tree shows the button it clicked, now focused">
 </picture>
 
-Connect a coding agent such as Claude Code, Codex or OpenCode to Passenger and it works through the IDE, not just your
-files. It finds where things are declared and used, reads the warnings, and renames, fixes and formats code as the IDE
+Connect an AI coding agent such as Claude Code, Codex, GitHub Copilot or Antigravity to Passenger and it works through
+the IDE, not just your files. It finds where things are declared and used, reads the warnings, and renames, fixes and formats code as the IDE
 does. It builds, runs and tests, sets breakpoints, steps, reads and changes variables, applies Hot Reload and profiles a
 run. It starts, debugs and stops a compose service or an Aspire resource and reads its logs, traces and metrics, reads a
 web app's routes and live requests, runs the EF Core migrations, commits, resolves conflicts and adds packages. When the
@@ -378,11 +378,11 @@ There are two ways in, each a flag on Passenger's own executable:
   alone. It asks nothing, so it suits an agent you leave to work while you are away.
 
 Passenger's own Settings | Agents shows each agent's setup with this copy's path filled in, each with a Copy button,
-and the website's [agents page](https://passenger-ide.net/agents) has the same setups, Claude Desktop's, the Codex
-desktop app's and OpenCode's among them. Passenger is `/Applications/Passenger.app/Contents/MacOS/Passenger` on a Mac,
-`%LOCALAPPDATA%\PassengerIDE\current\Passenger.exe` on Windows, and `~/.local/bin/passenger-ide` on Linux
-(`/usr/local/bin/passenger-ide` when installed for everyone). A repository's `.mcp.json` gives it to everyone who works
-there with Claude Code:
+and the website's [agents page](https://passenger-ide.net/agents#setup) has the same setups: Claude Code, Claude
+Desktop, Codex, GitHub Copilot, Antigravity, Grok Build, OpenCode, Pi and T3 Code. Passenger is
+`/Applications/Passenger.app/Contents/MacOS/Passenger` on a Mac, `%LOCALAPPDATA%\PassengerIDE\current\Passenger.exe` on
+Windows, and `~/.local/bin/passenger-ide` on Linux (`/usr/local/bin/passenger-ide` when installed for everyone). A
+repository's `.mcp.json` gives it to everyone who works there with Claude Code or GitHub Copilot:
 
 ```json
 {
