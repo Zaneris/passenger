@@ -37,7 +37,12 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
     {
         client = services.GetRequiredService<IClientLanguageServerManager>();
         this.services = services;
+        analyzersFollowed = AnalyzersKept.Follow(_workspaceFactory.HostWorkspace);
     }
+
+    /// <summary>The host workspace followed for as long as the server runs, so its analysis lets go of the analyzers a
+    /// project no longer has (<see cref="AnalyzersKept"/>).</summary>
+    private readonly IDisposable analyzersFollowed;
 
     /// <summary>Loads projects, again for those loaded already, and says the load is complete once each has loaded.</summary>
     public async Task Load(LoadProjectsParams request, IProgress<global::Roslyn.LanguageServer.Protocol.WorkDoneProgress> progress)

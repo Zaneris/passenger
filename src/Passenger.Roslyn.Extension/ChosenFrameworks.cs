@@ -31,15 +31,21 @@ internal sealed class ChosenFrameworksHandler(LspWorkspaceManager workspaces, Ls
     /// analysed every source.</summary>
     private static readonly AsyncLocal<IProgress<WorkspacePartialReport>?> Streamed = new();
 
+    /// <summary>The workspace whose solution the pull handled on this flow analyses, whose old analyzers
+    /// <see cref="WaitForChangesAsync"/> lets go of (<see cref="AnalyzersKept"/>): never its solution, which a pull held
+    /// open would keep.</summary>
+    private static readonly AsyncLocal<Microsoft.CodeAnalysis.Workspace?> Analysed = new();
+
     /// <summary>The pull, a previous result whose project no longer compiles its document (a framework no longer targeted, a
     /// project loaded anew) said to be gone first and passed over: read in the document of another project, it would never
     /// be said to be gone.</summary>
     public new async Task<WorkspaceDiagnosticReport?> HandleRequestAsync(ChosenFrameworksParams request, RequestContext context, CancellationToken cancellationToken)
     {
         Streamed.Value = request.PartialResultToken;
+        Solution solution = await context.GetRequiredSolutionAsync(cancellationToken).ConfigureAwait(false);
+        Analysed.Value = solution.Workspace;
         if (request.PartialResultToken is { } progress)
         {
-            Solution solution = await context.GetRequiredSolutionAsync(cancellationToken).ConfigureAwait(false);
             List<PreviousResultId> held = [];
             foreach (PreviousResultId previous in request.PreviousResultIds)
             {
@@ -59,6 +65,10 @@ internal sealed class ChosenFrameworksHandler(LspWorkspaceManager workspaces, Ls
     /// change: its answer says nothing of when the analysis ended, a pull whose change another took waiting for one more.</summary>
     public override async Task WaitForChangesAsync(string? category, RequestContext context, CancellationToken cancellationToken)
     {
+        if (Analysed.Value is { } analysed)
+        {
+            AnalyzersKept.LetGoOfOld(analysed);
+        }
         Streamed.Value?.Report(new WorkspaceDiagnosticReport { Items = [] });
         await base.WaitForChangesAsync(category, context, cancellationToken).ConfigureAwait(false);
     }
