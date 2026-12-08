@@ -450,7 +450,7 @@ h3 { margin: 0 0 8px; font-size: 19px; line-height: 1.3; font-weight: 650; }
 .checks span { grid-column: 2; grid-row: 2; color: var(--muted); font-size: 15px; line-height: 1.5; margin-top: 2px; }
 
 /* The looks: one window changing look, at its own shape. */
-.shot.cycle img { aspect-ratio: 1864 / 1060; }
+.shot.cycle img { aspect-ratio: 1920 / 1092; }
 
 /* Lines for people switching from another IDE. */
 .switch { display: grid; gap: 16px; margin: 0 0 56px; }

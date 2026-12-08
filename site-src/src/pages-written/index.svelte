@@ -731,7 +731,7 @@
                 for each language and a faint picture behind your code. Passenger carries its own theme and Cubicle, calm
                 and dense for long days, and Settings offers eleven more from Passenger's themes repository, each with a
                 character of its own.</p>
-            <Shot name="themes" width={1864} height={1060} still="themes-still" kind="cycle" alt="Passenger's window changing theme every two seconds, each named in its title bar: Passenger, Cubicle, Harbour, Sorbet, Nocturne, Saffron, Bonbon, Ledger, Slate, Orbit, Nightjar, Moss and Phosphor, the light page passing over Nocturne, Slate and Nightjar, which are dark only" />
+            <Shot name="themes" width={1920} height={1092} still="themes-still" kind="cycle" alt="Passenger's window changing theme every two seconds, each named in its title bar: Passenger, Cubicle, Harbour, Sorbet, Nocturne, Saffron, Bonbon, Ledger, Slate, Orbit, Nightjar, Moss and Phosphor, the light page passing over Nocturne, Slate and Nightjar, which are dark only" />
             <div class="grid">
                 <Card title="Pictures, fonts and layouts">
                     <p>Harbour's tide lines, Nocturne's crescent moon, Ledger's graph paper, Moss's ferns and Phosphor's

@@ -1,8 +1,8 @@
 # The Windows VM's half of vm-shots.sh, one step at a time, each run by prlctl exec, its words in Step.log beside it:
 #   prepare  the scene's Folder from the share's sample, one commit of message.txt, its project built where it has one;
 #            Node.js from the share's zip where Node names one, for the HTML server
-#   state    a run's Passenger state: the theme, that Node.js, the HTML preview on, What's New of Version shown, and its
-#            folder's layout
+#   state    a run's Passenger state: the theme, that Node.js, the HTML preview on, What's New of Version shown, its
+#            Folder trusted and the folder's layout
 #   ready    Passenger's window placed at Width x Height pixels as it shows, the pointer beside it; its visible bounds
 #            written to bounds.txt
 #   click    a press of the pointer At X,Y pixels of the window's visible bounds, the pointer then put back beside it
@@ -83,6 +83,8 @@ try {
             WriteJson (Join-Path $state "settings.json") $settings
             WriteJson (Join-Path $state "previews.json") @{ version = 1; markdown = $true; svg = $true; html = $true; xaml = $false }
             WriteJson (Join-Path $state "updates.json") @{ version = 1; notesShown = $Version }
+            # Trusted as its person answered at an earlier opening, so the scene opens on its preview or design.
+            WriteJson (Join-Path $state "trust.json") @{ version = 1; trusted = @($Folder); untrusted = @() }
             $digest = [Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($Folder))
             $hash = (-join ($digest | ForEach-Object { $_.ToString("x2") })).Substring(0, 12)
             $workspace = Join-Path $state "workspaces\$(Split-Path $Folder -Leaf)-$hash"
