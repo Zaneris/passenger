@@ -46,6 +46,15 @@ public class KashidasTests
             Assert.True(Kashidas.Places(unjoined) == 0, $"\"{unjoined}\", whose letters join nothing, has {Kashidas.Places(unjoined)} places for a kashida");
         }
         Assert.True(Kashidas.Places("ب‌ب") == 0 && Kashidas.Places("ب‍ب") == 0, "A kashida may go beside a joiner or a non-joiner a program wrote between two letters");
+        Assert.True(Kashidas.Joined('ب', 'ا') && Kashidas.Joined('ل', 'ا') && Kashidas.Joined(K, 'م') && !Kashidas.Joined('ا', 'ب') && !Kashidas.Joined('ب', 'ء') && !Kashidas.Joined('ب', 'a'),
+            "A letter is told as joining one it does not, or a beh, a lam or a kashida as not joining the letter after it");
+        (string Word, int At, int From, int To)[] runs = [("مرحبا", 0, 0, 2), ("مرحبا", 3, 2, 5), ("وزارة", 2, 2, 3), ("سلام", 1, 0, 3), ("سلام", 3, 3, 4),
+            ("الأول", 3, 0, 5), ("لا", 1, 0, 2)];
+        foreach ((string word, int at, int from, int to) in runs)
+        {
+            Assert.True(Kashidas.Run([.. word.Select(letter => (int)letter)], at) == (from, to),
+                $"The letters shaped with letter {at} of {word} run {Kashidas.Run([.. word.Select(letter => (int)letter)], at)}, not from {from} to {to}: a run of joined letters, or the whole of a word whose lam and alef no letter joins");
+        }
     }
 
     private void No_kashida_goes_between_a_lam_and_its_alef_whatever_marks_stand_between()

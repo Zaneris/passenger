@@ -989,9 +989,9 @@ public sealed class TerminalTests
     }
 
     /// <summary>#2826: a row holding Hebrew or Arabic is drawn in the order read, each right-to-left word right to left
-    /// and a number in it left to right; an Arabic word is drawn joined, one unbroken stroke as wide as its cells (#2852)
-    /// where each letter drawn alone ends within its cell; the cursor stands after the row's text and, moved onto a
-    /// Hebrew word's first letter, at that word's right end; a drag over cells as they are seen chooses the letters
+    /// and a number in it left to right; an Arabic word is drawn joined, one unbroken stroke as wide as its cells (#2852),
+    /// and one of letters that join nothing with a letter in each cell; the cursor stands after the row's text and, on
+    /// a Hebrew word's first letter, at that word's right end; a drag over cells as they are seen chooses the letters
     /// drawn there, filled where they stand, and copies them in the order written; a match is filled there too.</summary>
     private void Arabic_and_Hebrew_among_English_are_drawn_in_the_order_read_with_Arabic_joined_and_pointed_at_where_they_are_seen()
     {
@@ -1025,6 +1025,7 @@ public sealed class TerminalTests
             double joined = LongestStroke(window, hebrew + 1, 0, 5);
             double alone = Enumerable.Range(0, 5).Max(letter => LongestStroke(window, hebrew + 1, 6 + (letter * 2), 1));
             (double from, double to, bool unbroken) = Reach(window, hebrew + 1, 0, 5);
+            (double houseFrom, double houseTo, _) = Reach(window, hebrew + 1, 16, 3);
             TestContext.Current.TestOutputHelper?.WriteLine($"{Word}'s longest stroke runs {joined:F2} cells, its longest letter's drawn alone {alone:F2}; "
                 + $"its ink reaches from {from:F2} to {to:F2} of its five cells{(unbroken ? "" : ", broken between")}.");
 
@@ -1062,6 +1063,8 @@ public sealed class TerminalTests
             Assert.True(from < 1.0 / 3 && to > 5 - (1.0 / 3) && unbroken,
                 $"{Word} is drawn from {from:F2} to {to:F2} of the five cells the program gave it{(unbroken ? "" : ", its stroke broken between")}: "
                 + "room is left beside it, so a line's words stand unevenly apart, or the kashidas widening it do not join its letters");
+            Assert.True(houseFrom < 0.5 && houseTo > 2.5,
+                $"دار, whose letters join nothing, is drawn from {houseFrom:F2} to {houseTo:F2} of its three cells: its letters stand together at one end, not one in each cell");
             Assert.True(after == cursor && inText == ground, $"The cursor waiting after the row's text is not drawn after it at the 17th place ({after}), or is drawn in the text ({inText})");
             Assert.True(chosen == "يت", $"A drag over the two leftmost letters of {Word} as drawn chose \"{chosen}\", not its last two letters as written");
             Assert.True(chosenFills[0] != ground && chosenFills[1] != ground && chosenFills[2] == ground && chosenFills[3] == ground,

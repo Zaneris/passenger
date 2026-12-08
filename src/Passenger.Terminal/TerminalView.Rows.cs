@@ -85,6 +85,7 @@ public sealed partial class TerminalView
     {
         drawings.Clear();
         kashidas.Clear();
+        widensArabic = null;
         cursorText?.Text?.Dispose();
         cursorText = null;
         ForgetComposed();
@@ -272,11 +273,11 @@ public sealed partial class TerminalView
         return before is [.., '\u200D'] || (cell.Rune is >= 0x1F3FB and <= 0x1F3FF && new Avalonia.Media.TextFormatting.Unicode.Codepoint((uint)line.Cells[last].Rune).IsEmoji);
     }
 
-    /// <summary>The cells, from and past the last, of the word holding a line's cell that is shaped whole across them: a
-    /// run of one script's letters the terminal's font lacks, in one style and read one way (<see cref="ScriptAcross"/>),
-    /// whose letters join and reorder across the cells a program counts them in (Devanagari's and Gurmukhi's conjuncts, a
-    /// vowel sign before its consonant, Arabic's joining forms); a Hebrew letter's own cell alone, as Hebrew's letters
-    /// never join and so each keeps its cell; null for a cell of no such run.</summary>
+    /// <summary>The cells, from and past the last, of the run holding a line's cell that is shaped whole across them: one
+    /// script's letters the terminal's font lacks, in one style and read one way (<see cref="ScriptAcross"/>), which join
+    /// and reorder across the cells a program counts them in (Devanagari's conjuncts, Arabic's joining forms); of Arabic
+    /// that kashidas widen (<see cref="WidensArabic"/>) the letters <see cref="Kashidas.Run"/> shapes together, and a
+    /// Hebrew letter's own cell alone, as a letter that joins nothing keeps its cell; null for a cell of no such run.</summary>
     private (int From, int To)? Across(TerminalLine line, int column)
     {
         if (ScriptAcross(line, column) is not { } script)
@@ -299,7 +300,17 @@ public sealed partial class TerminalView
         {
             to++;
         }
-        return (from, to);
+        if (script != Script.Arabic || !WidensArabic())
+        {
+            return (from, to);
+        }
+        Span<int> letters = to - from <= 256 ? stackalloc int[256] : new int[to - from];
+        for (int letter = from; letter < to; letter++)
+        {
+            letters[letter - from] = cells[letter].Rune;
+        }
+        (int first, int past) = Kashidas.Run(letters[..(to - from)], column - from);
+        return (from + first, from + past);
     }
 
     /// <summary>The script a line's cell is shaped in with its neighbours of that script: that of a column-wide letter
@@ -461,11 +472,11 @@ public sealed partial class TerminalView
         });
     }
 
-    /// <summary>A word shaped whole (<see cref="Across"/>) at the terminal's size, from its first cell (its rightmost where
-    /// it reads right to left, <paramref name="back"/>, a lone cell's letter in its middle) on the terminal font's
-    /// baseline, so its letters stand as tall as the text beside it, made as narrow as its cells where it is wider
-    /// (<paramref name="narrowed"/>, of its width), so it never covers the next, and an Arabic word as wide as they
-    /// are where it is narrower, by kashidas at its joins (<see cref="Widened"/>), the last cut short by <paramref name="cut"/>.</summary>
+    /// <summary>A run shaped whole (<see cref="Across"/>) at the terminal's size on its font's baseline, from its first
+    /// cell (its rightmost where it reads right to left, <paramref name="back"/>, a lone cell's letter in its middle);
+    /// made as narrow as its cells where it is wider (<paramref name="narrowed"/>, of its width), so it never covers
+    /// the next, and Arabic as wide as they are where it is narrower, by kashidas at its joins
+    /// (<see cref="Widened"/>), the last cut short by <paramref name="cut"/>.</summary>
     private (TextLine? Text, Point At) Narrowed(ReadOnlyMemory<char> text, Rect cells, Typeface face, IBrush brush, out double narrowed, out Cut cut, bool back)
     {
         TextLine? shaped = Shape(text, face, FontSize, brush, back);

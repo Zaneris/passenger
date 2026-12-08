@@ -21,6 +21,35 @@ public static class Kashidas
     private const byte BeforeFinal = 2;
     private const byte AfterSeen = 3;
 
+    /// <summary>Whether a letter joins the one after it: a dual-joining letter or a kashida before one that joins back.</summary>
+    public static bool Joined(int before, int after) =>
+        (before == Kashida || CursiveJoining.Of(before) == Joining.Dual) && (after == Kashida || CursiveJoining.Of(after) is Joining.Dual or Joining.Right);
+
+    /// <summary>The letters of a word shaped together where kashidas widen it, from and past the last: those joined to
+    /// the letter at a place, each such run over its own cells; the whole word where it holds a lam with its alef that
+    /// no letter joins, as that pair takes no kashida and would stand apart from its word in its two cells.</summary>
+    public static (int From, int To) Run(ReadOnlySpan<int> letters, int at)
+    {
+        for (int lam = 0; lam + 1 < letters.Length; lam++)
+        {
+            if (CursiveJoining.IsLam(letters[lam]) && CursiveJoining.IsAlef(letters[lam + 1]) && (lam == 0 || !Joined(letters[lam - 1], letters[lam])))
+            {
+                return (0, letters.Length);
+            }
+        }
+        int from = at;
+        int to = at + 1;
+        while (from > 0 && Joined(letters[from - 1], letters[from]))
+        {
+            from--;
+        }
+        while (to < letters.Length && Joined(letters[to - 1], letters[to]))
+        {
+            to++;
+        }
+        return (from, to);
+    }
+
     /// <summary>How many places of a word a kashida may go at.</summary>
     public static int Places(ReadOnlySpan<char> word)
     {
@@ -85,19 +114,17 @@ public static class Kashidas
     {
         int count = 0;
         int before = 0;
-        Joining beforeType = Joining.None;
         bool open = false;
         int index = 0;
         foreach (Rune rune in word.EnumerateRunes())
         {
             int at = index;
             index += rune.Utf16SequenceLength;
-            Joining type = CursiveJoining.Of(rune.Value);
-            if (type == Joining.Transparent)
+            if (CursiveJoining.Of(rune.Value) == Joining.Transparent)
             {
                 continue;
             }
-            bool joined = (beforeType == Joining.Dual || before == Kashida) && (type is Joining.Dual or Joining.Right || rune.Value == Kashida);
+            bool joined = Joined(before, rune.Value);
             if (open && !joined)
             {
                 ranks[count - 1] = Math.Max(ranks[count - 1], BeforeFinal);
@@ -110,7 +137,6 @@ public static class Kashidas
                 open = true;
             }
             before = rune.Value;
-            beforeType = type;
         }
         if (open)
         {

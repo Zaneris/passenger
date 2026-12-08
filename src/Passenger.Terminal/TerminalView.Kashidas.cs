@@ -5,11 +5,13 @@ using Avalonia.Media.TextFormatting.Unicode;
 
 namespace Passenger.Terminal;
 
-/// <summary>An Arabic word made as wide as the cells a program gave it: shaped again with kashidas at its joins
-/// (<see cref="Kashidas"/>), as many as cover the room its proportional face leaves, the last cut short by what they
-/// overshoot, so the word ends where its cells do. It is drawing alone: the cells keep the program's text. A word
-/// with no join, one whose room is under <see cref="Kashidas.LeastRoom"/> of a cell, and one whose face draws no
-/// kashida joined to its letters stay as shaped.</summary>
+/// <summary>Arabic made as wide as the cells a program gave it. Where the face it falls to draws a kashida joined to
+/// its letters, a word is shaped a run of joined letters at a time (<see cref="Kashidas.Run"/>), each over its own
+/// cells, so a letter that joins nothing stands in its cell; a run narrower than its cells is shaped again with
+/// kashidas at its joins (<see cref="Kashidas"/>), as many as cover the room, the last cut short by what they
+/// overshoot, so it ends where its cells do. It is drawing alone: the cells keep the program's text. A run with no
+/// join or under <see cref="Kashidas.LeastRoom"/> of a cell of room stays as shaped, and where the face joins no
+/// kashida a word is shaped whole from its first cell.</summary>
 public sealed partial class TerminalView
 {
     /// <summary>Beh, a kashida and beh: what a face is asked to shape, to see that it joins a letter to a kashida.</summary>
@@ -20,6 +22,9 @@ public sealed partial class TerminalView
 
     /// <summary>How wide each face draws a kashida between two letters at the terminal's size: 0 for one that draws none joined.</summary>
     private readonly Dictionary<GlyphTypeface, double> kashidas = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>Whether the face the terminal's Arabic falls to draws a kashida joined to its letters: null until asked.</summary>
+    private bool? widensArabic;
 
     /// <summary>A slice left out of a shaped word where a kashida runs, from so far along it and so wide, which shortens
     /// that kashida: what lies before the slice is drawn in place and what lies after it that much sooner.</summary>
@@ -56,6 +61,18 @@ public sealed partial class TerminalView
             count -= Math.Max(1, (int)(over / each));
         }
         return null;
+    }
+
+    /// <summary>Whether Arabic is widened by kashidas in the terminal's font, asked once for a look of a beh, a kashida
+    /// and a beh shaped in it.</summary>
+    private bool WidensArabic()
+    {
+        if (widensArabic is not { } widens)
+        {
+            using TextLine? probe = Shape(Joined.AsMemory(), new Typeface(FontFamily), FontSize, foreground, back: true);
+            widensArabic = widens = probe is not null && KashidaOf(probe) > 0;
+        }
+        return widens;
     }
 
     /// <summary>Whether a word's first letter is of the Arabic script, as every letter of a word shaped whole then is.</summary>
