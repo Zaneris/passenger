@@ -13,16 +13,27 @@ using Passenger.Editor;
 
 namespace Passenger.App.Debugging;
 
-/// <summary>The exception a program stopped on, in a card under the line that threw it: its message whole, wrapping; first
-/// the steps back through the moments that led to the throw (<see cref="Offers"/>); then its type, as C# writes it with its
-/// full name in its tip, and how it was thrown (unhandled, or where it is caught), each inner exception in turn so, and its
-/// stack trace as the debugger read it, each frame's place a link as the console's are (<see cref="ConsoleLinks"/>), its
-/// file named from the open folder. Placed at its line as every card is (<see cref="PopupPlacement"/>), held to the
-/// editor's width and, where the room under and over the line is short, its height, the rest scrolled.</summary>
+/// <summary>The exception a program stopped on, in a card under the line that threw it: its message's first lines, wrapping,
+/// the rest a click away (<see cref="WholeMessageLink"/>); first the steps back through the moments that led to the throw
+/// (<see cref="Offers"/>), and Close last; then its type, as C# writes it with its full name in its tip, and how it was
+/// thrown (unhandled, or where it is caught), each inner exception in turn so, and its stack trace as the debugger read it,
+/// each frame's place a link as the console's are (<see cref="ConsoleLinks"/>), its file named from the open folder. Placed
+/// at its line as every card is (<see cref="PopupPlacement"/>), held to the editor's width and, where the room under and
+/// over the line is short, its height: what follows its actions scrolled first, then its message, its actions in sight.</summary>
 internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
 {
-    private readonly StackPanel parts = new() { Spacing = Gaps.Small };
-    private readonly ScrollViewer scroller;
+    /// <summary>How many lines of its message the card shows until the whole message is asked for.</summary>
+    private const int FirstLines = 5;
+
+    /// <summary>The least the message and what follows its actions are each lowered to: a few lines to read and scroll.</summary>
+    private const double LeastScrolled = ListRow.Height * 3;
+
+    /// <summary>What follows its actions: how it was thrown, its inner exceptions and its stack trace.</summary>
+    private readonly StackPanel rest = new() { Spacing = Gaps.Small };
+
+    /// <summary>What scrolls the message, and what scrolls what follows the actions, as the card gives way in height.</summary>
+    private readonly ScrollViewer messageScroller;
+    private readonly ScrollViewer restScroller;
     private readonly StackPanel stack = new();
     private readonly ConsoleLinks links;
     private readonly string trace;
@@ -42,6 +53,12 @@ internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
     /// <summary>The open folder, from which a frame's file is named (<see cref="PathNames.Shown"/>).</summary>
     private readonly string? folder;
 
+    /// <summary>The exception's message, its first lines until the whole is asked for; null where it has none.</summary>
+    private readonly SelectableWords? message;
+
+    /// <summary>Whether the whole message is shown.</summary>
+    private bool messageWhole;
+
     public ExceptionCard(ExceptionInfoResponse exception, ConsoleLinks links, IReadOnlyList<Button> offers, string? folder)
     {
         this.links = links;
@@ -57,8 +74,11 @@ internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
         // The message first, as what the person stopped to read, then what may be done with it.
         if (!string.IsNullOrEmpty(message))
         {
-            parts.Children.Add(new SelectableWords { Text = message, TextWrapping = TextWrapping.Wrap });
+            this.message = new SelectableWords { Text = message, TextWrapping = TextWrapping.Wrap, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = FirstLines };
+            // Its rest is a click away, never a tip as long as the message.
+            ToolTip.SetServiceEnabled(this.message, false);
         }
+        messageScroller = PopupFrame.Scrolled(this.message);
         CopyButton copy = new(SharedWords.Copy) { Classes = { StyleClasses.Link, StyleClasses.Caption }, Text = Whole(details) };
         WrapPanel actions = new() { Orientation = Orientation.Horizontal, ItemSpacing = Gaps.Wide };
         foreach (Button offer in offers)
@@ -67,27 +87,31 @@ internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
             offer.Classes.Add(StyleClasses.Caption);
             actions.Children.Add(offer);
         }
+        WholeMessageLink = PopupFrame.Action(DebuggingWords.ShowWholeMessage, () => ShowWholeMessage(!messageWhole));
+        WholeMessageLink.IsVisible = false;
+        CloseLink = PopupFrame.Action(SharedWords.Close, () => Done?.Invoke(this, EventArgs.Empty));
+        actions.Children.Add(WholeMessageLink);
         actions.Children.Add(copy);
-        parts.Children.Add(actions);
+        actions.Children.Add(CloseLink);
         thrown = DebugController.Thrown(exception);
         ShownWords.Set(thrownRow, ToolTip.TipProperty, Words.Verbatim(DebugController.FullType(exception)));
         caughtIn = exception.CaughtIn is { } catches ? catches.MethodWords?.Said.Shown ?? catches.Method : null;
         caughtFrame = exception.CaughtIn is { Path: { } path, Line: { } line } caught ? string.Create(CultureInfo.InvariantCulture, $"   at {caught.Method}() in {path}:line {line}") : null;
-        parts.Children.Add(thrownRow);
+        rest.Children.Add(thrownRow);
         ShowThrown();
         for (DapExceptionDetails? inner = details?.InnerException?.FirstOrDefault(); inner is not null; inner = inner.InnerException?.FirstOrDefault())
         {
-            parts.Children.Add(Caption(DebuggingWords.InnerExceptionCaption));
+            rest.Children.Add(Caption(DebuggingWords.InnerExceptionCaption));
             string full = inner.FullTypeName ?? inner.TypeName ?? string.Empty;
             string type = TypeNames.Short(full);
             SelectableWords said = new() { Text = string.IsNullOrEmpty(inner.Message) ? type : $"{type}: {inner.Message}", TextWrapping = TextWrapping.Wrap };
             ShownWords.Set(said, ToolTip.TipProperty, Words.Verbatim(full));
-            parts.Children.Add(said);
+            rest.Children.Add(said);
         }
         if (trace.Length > 0)
         {
-            parts.Children.Add(Caption(DebuggingWords.StackTraceCaption));
-            parts.Children.Add(stack);
+            rest.Children.Add(Caption(DebuggingWords.StackTraceCaption));
+            rest.Children.Add(stack);
             ShowStack();
         }
         if (trace.Length > 0 || caughtFrame is not null)
@@ -101,8 +125,9 @@ internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
             };
             DetachedFromVisualTree += (_, _) => links.Changed -= OnLinksChanged;
         }
-        scroller = PopupFrame.Scrolled(parts);
-        Child = scroller;
+        restScroller = PopupFrame.Scrolled(rest);
+        Child = new StackPanel { Spacing = Gaps.Small, Children = { messageScroller, actions, restScroller } };
+        messageScroller.IsVisible = this.message is not null;
     }
 
     /// <summary>The card's first actions, the steps back through the moments that led to the throw, each run as the window
@@ -116,9 +141,26 @@ internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
     /// <summary>A frame's place clicked, to be opened as a console's link is.</summary>
     public event EventHandler<LinkTarget>? LinkClicked;
 
+    /// <summary>Close pressed.</summary>
+    public event EventHandler? Done;
+
+    /// <summary>The whole message shown or cut to its first lines again, or a run of the stack trace opened or closed: the
+    /// card is placed at its line again, so it gives way in height there.</summary>
+    public event EventHandler? Refolded;
+
+    /// <summary>The link showing the whole message, or its first lines again; shown while the message has more lines than
+    /// those.</summary>
+    public Button WholeMessageLink { get; }
+
+    /// <summary>The link closing the card.</summary>
+    public Button CloseLink { get; }
+
+    /// <summary>How many lines of the message are shown, as it was last laid out.</summary>
+    public int MessageLinesShown => message?.TextLayout.TextLines.Count ?? 0;
+
     /// <summary>What the card says, a line a part: the message, its type and how it was thrown, each inner exception, and
     /// the stack trace's lines.</summary>
-    public string Text => string.Join('\n', parts.Children.Select(part => part switch
+    public string Text => string.Join('\n', new Control?[] { message }.Concat(rest.Children).Select(part => part switch
     {
         TextBlock words => words.Text,
         StackPanel lines => string.Join('\n', lines.Children.Select(Said)),
@@ -145,7 +187,57 @@ internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
 
     public void Within(double room) => MaxWidth = Math.Min(PopupFrame.Wide, Math.Max(0, room));
 
-    public void WithinHeight(double room) => scroller.MaxHeight = double.IsInfinity(room) ? double.PositiveInfinity : Math.Max(ListRow.Height * 4, room - Padding.Top - Padding.Bottom);
+    /// <summary>Held to a room lower than it would be, what follows its actions scrolled first, then its message, each down
+    /// to <see cref="LeastScrolled"/>, so its actions stay in sight; as tall as it is of itself in a taller one.</summary>
+    public void WithinHeight(double room)
+    {
+        messageScroller.MaxHeight = double.PositiveInfinity;
+        restScroller.MaxHeight = double.PositiveInfinity;
+        if (!double.IsFinite(room))
+        {
+            return;
+        }
+        Measure(Size.Infinity);
+        double lacking = Math.Ceiling(DesiredSize.Height - room);
+        foreach (ScrollViewer giving in (ScrollViewer[])[restScroller, messageScroller])
+        {
+            double tall = giving.DesiredSize.Height;
+            double given = Math.Min(Math.Max(0, lacking), Math.Max(0, tall - LeastScrolled));
+            if (given > 0)
+            {
+                giving.MaxHeight = tall - given;
+                lacking -= given;
+            }
+        }
+    }
+
+    /// <summary>The link to the whole message offered only while the message is cut short at its first lines, or shown whole.</summary>
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        Size size = base.MeasureOverride(availableSize);
+        bool offered = messageWhole || MessageCut;
+        if (WholeMessageLink.IsVisible != offered)
+        {
+            WholeMessageLink.IsVisible = offered;
+            size = base.MeasureOverride(availableSize);
+        }
+        return size;
+    }
+
+    /// <summary>Whether the message was cut short at its first lines as it was last laid out: its last line shown ends before
+    /// the message does, at a line break or with an ellipsis.</summary>
+    private bool MessageCut => message is { Text: { } text } && message.TextLayout.TextLines is { Count: > 0 } lines
+        && (lines[^1].HasCollapsed || lines[^1].FirstTextSourceIndex + lines[^1].Length < text.Length);
+
+    /// <summary>The whole message shown, or its first lines again.</summary>
+    private void ShowWholeMessage(bool whole)
+    {
+        messageWhole = whole;
+        message!.MaxLines = whole ? 0 : FirstLines;
+        messageScroller.Offset = default;
+        ShownWords.SetContent(WholeMessageLink, whole ? DebuggingWords.ShowFirstLines : DebuggingWords.ShowWholeMessage);
+        Refolded?.Invoke(this, EventArgs.Empty);
+    }
 
     private void OnLinksChanged(object? sender, EventArgs e)
     {
@@ -234,6 +326,7 @@ internal sealed class ExceptionCard : Border, IGivesWayInHeight, IHeardPopup
                 opened.Add(run.First);
             }
             ShowStack();
+            Refolded?.Invoke(this, EventArgs.Empty);
         }
         RowExpander chevron = new(Toggle) { Expands = true, IsOpen = open };
         TextBlock words = Code(string.Empty);

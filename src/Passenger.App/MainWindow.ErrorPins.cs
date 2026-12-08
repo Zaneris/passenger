@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
+using Passenger.App.CSharp;
 using Passenger.App.Editors;
 using Passenger.App.Godot;
 using Passenger.App.Workspace;
@@ -18,9 +19,6 @@ public partial class MainWindow
 {
     /// <summary>The pin card open, while one is.</summary>
     public GodotPinCard? PinCard { get; private set; }
-
-    /// <summary>The layer the pin card was placed in, its editor's window's.</summary>
-    private Canvas? pinLayer;
 
     /// <summary>A session's pins in the open files, while it is the window's: each game it launches starts them anew.</summary>
     private void BindErrorPins(ProjectSession next)
@@ -78,8 +76,7 @@ public partial class MainWindow
             IdeErrors.Observe(GoToFrameAsync(frame.Path, frame.Line));
         };
         PinCard = card;
-        pinLayer = Editors.AssistLayer;
-        pinLayer.Children.Add(card);
+        Editors.AssistLayer.Children.Add(card);
         int start = editor.Document.Snapshot.GetLineStart(click.Line);
         assist.RoomUnder(card, start);
         assist.PlaceAtLine(card, new Point(click.Position.X, editor.PointOf(start).Y), () => ClosePins());
@@ -113,9 +110,8 @@ public partial class MainWindow
             return false;
         }
         bool hadKeys = card.IsKeyboardFocusWithin;
-        pinLayer?.Children.Remove(card);
+        PopupPlacement.TakeAway(card);
         PinCard = null;
-        pinLayer = null;
         if (hadKeys)
         {
             Editors.CodeEditor.Focus();

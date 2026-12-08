@@ -74,7 +74,7 @@ internal sealed class RazorHtml
         string? uri = Uri(forwarded);
         if (uri is not null)
         {
-            if (!copies.Current(html, uri))
+            if (!copies.Current(html, uri) && method is not (LspMethods.Formatting or LspMethods.RangeFormatting))
             {
                 await copies.SyncAsync(html, uri).ConfigureAwait(false);
             }
@@ -85,7 +85,9 @@ internal sealed class RazorHtml
         }
         try
         {
-            JsonElement answer = await html.Server.RequestAsync<JsonElement>(method, asked).ConfigureAwait(false);
+            JsonElement answer = uri is not null && method is LspMethods.Formatting or LspMethods.RangeFormatting
+                ? await copies.AsGivenAsync(html, uri, () => html.Server.RequestAsync<JsonElement>(method, asked)).ConfigureAwait(false)
+                : await html.Server.RequestAsync<JsonElement>(method, asked).ConfigureAwait(false);
             if (uri is null || answer.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null)
             {
                 return answer.ValueKind == JsonValueKind.Undefined ? null : answer.Clone();

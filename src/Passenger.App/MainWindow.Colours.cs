@@ -19,9 +19,6 @@ public partial class MainWindow
 {
     private ColourPicker? picker;
 
-    /// <summary>The layer the open picker was placed in, its editor's window's.</summary>
-    private Canvas? pickerLayer;
-
     /// <summary>The colour the open picker has, as hex; null while none is open.</summary>
     public string? PickingColour => picker?.Colour.Hex;
 
@@ -41,9 +38,8 @@ public partial class MainWindow
         Swatch swatch = Swatch.Of(Editors, use.WritePath ?? document.Path, use.WriteRange.Value);
         ColourPicker opened = new(use.Colour, Unwritable(document, use));
         picker = opened;
-        pickerLayer = Editors.AssistLayer;
         opened.DetachedFromVisualTree += (_, _) => swatch.Held?.Remove();
-        pickerLayer.Children.Add(opened);
+        Editors.AssistLayer.Children.Add(opened);
         assist.PlaceAtLine(opened, new Point(click.Position.X, editor.PointOf(editor.Document.Snapshot.GetLineStart(click.Line)).Y), ClosePicker);
         opened.Chosen += (_, colour) =>
         {
@@ -63,9 +59,8 @@ public partial class MainWindow
     {
         if (picker is not null)
         {
-            pickerLayer?.Children.Remove(picker);
+            PopupPlacement.TakeAway(picker);
             picker = null;
-            pickerLayer = null;
         }
     }
 

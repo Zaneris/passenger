@@ -772,6 +772,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Yığın izlemesi</target>
         <note>A caption in the card under the line an exception was thrown at, over its stack trace as .NET writes it.</note>
       </trans-unit>
+      <trans-unit id="ShowWholeMessage">
+        <source>Show Whole Message</source>
+        <target state="translated" state-qualifier="leveraged-mt">İletinin Tamamını Göster</target>
+        <note>A link in the card under the line an exception was thrown at, under its message cut to its first lines: shows the whole message there.</note>
+      </trans-unit>
+      <trans-unit id="ShowFirstLines">
+        <source>Show First Lines</source>
+        <target state="translated" state-qualifier="leveraged-mt">İlk Satırları Göster</target>
+        <note>A link in the card under the line an exception was thrown at, under its whole message: cuts the message back to its first lines.</note>
+      </trans-unit>
       <trans-unit id="PausedOnUndescribed">
         <source>{name}: paused on an exception the debugger could not describe ({why})</source>
         <target state="translated" state-qualifier="leveraged-mt">{name}: hata ayıklayıcının açıklayamadığı bir özel durumda duraklatıldı ({why})</target>

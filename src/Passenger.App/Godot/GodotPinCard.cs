@@ -55,9 +55,9 @@ public sealed class GodotPinCard : Border, CSharp.IGivesWayInHeight, CSharp.IHea
             [ShownWords.TextProperty] = pin.Earlier > 0 ? GodotWording.PinCountedEarlier(kind, pin.Count, place, pin.Earlier) : GodotWording.PinCounted(kind, pin.Count, place),
         };
         WrapPanel actions = new() { Orientation = Orientation.Horizontal, ItemSpacing = Gaps.Wide };
-        actions.Children.Add(Action(GodotWording.ClearPin, () => Cleared?.Invoke(this, false)));
-        actions.Children.Add(Action(GodotWording.ClearAllPins, () => Cleared?.Invoke(this, true)));
-        actions.Children.Add(Action(SharedWords.Close, () => Done?.Invoke(this, EventArgs.Empty)));
+        actions.Children.Add(PopupFrame.Action(GodotWording.ClearPin, () => Cleared?.Invoke(this, false)));
+        actions.Children.Add(PopupFrame.Action(GodotWording.ClearAllPins, () => Cleared?.Invoke(this, true)));
+        actions.Children.Add(PopupFrame.Action(SharedWords.Close, () => Done?.Invoke(this, EventArgs.Empty)));
         times = new ListBox { Classes = { StyleClasses.Tree }, Height = ListRow.Height * TimesShown, ItemsSource = pin.Occurrences.Reverse().ToList() };
         Grid.SetIsSharedSizeScope(times, true);
         AutomationProperties.SetLabeledBy(times, counted);
@@ -143,18 +143,6 @@ public sealed class GodotPinCard : Border, CSharp.IGivesWayInHeight, CSharp.IHea
     }
 
     private GodotOccurrence? Chosen => times.SelectedItem as GodotOccurrence;
-
-    /// <summary>One of the card's actions, a link in its words' size, as an exception card's are.</summary>
-    private static Button Action(Words words, Action act)
-    {
-        Button action = new() { Classes = { StyleClasses.Link, StyleClasses.Caption }, [ShownWords.ContentProperty] = words };
-        action.Click += (_, e) =>
-        {
-            e.Handled = true;
-            act();
-        };
-        return action;
-    }
 
     /// <summary>A frame's file and line as its row shows them.</summary>
     private static string? PlaceOf(DapStackFrame frame) =>

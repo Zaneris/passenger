@@ -611,6 +611,9 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
             "the warning under the property CSS has not, in the component's <style>");
         Marker warning = document.Markers.First(m => m.Message.Contains("colr", StringComparison.Ordinal));
         Assert.Equal("colr", editor.Document.Snapshot.GetText(warning.Range.Start, warning.Range.Length));
+        // Razor's @@ is the @ it compiles to: @@media is CSS's @media, nothing to mark.
+        Assert.True(document.Markers.All(m => !editor.Document.Snapshot.GetLineText(editor.Document.Snapshot.GetLineFromOffset(m.Range.Start)).Contains("@@", StringComparison.Ordinal)),
+            $"The component's <style> marks {string.Join(", ", document.Markers.Select(m => m.Message))}, where its @@media is CSS's @media");
 
         int call = editor.Document.Snapshot.ToString().IndexOf("    shout(\"hi\")", StringComparison.Ordinal) + 6;
         editor.Selections = SelectionSet.Single(call);

@@ -398,14 +398,19 @@ internal sealed partial class CodeCompletion
 
     private void LetGoOfAsking() => asking = null;
 
-    /// <summary>Whether the caret is still where a list is asked for: one caret, in the same document, not before the name's
-    /// start, and moved with the text typed or, moved alone, still in the name. What is typed is the list's to narrow by its
-    /// own characters as it opens (<see cref="NarrowedTo"/>), as an open list narrows by them.</summary>
+    /// <summary>Whether a list is the caret's: one caret, or carets filling a template's variable in each of its places
+    /// (<see cref="CodeEditor.FillsLinkedPlaces"/>), the list asked at the primary and its item going in at each alike.</summary>
+    private bool OneCaret => !Editor.Selections.HasMultiple || Editor.FillsLinkedPlaces;
+
+    /// <summary>Whether the caret is still where a list is asked for: one caret (or the primary of a template's linked places,
+    /// <see cref="OneCaret"/>), in the same document, not before the name's start, and moved with the text typed or, moved
+    /// alone, still in the name. What is typed is the list's to narrow by its own characters as it opens
+    /// (<see cref="NarrowedTo"/>), as an open list narrows by them.</summary>
     private bool StillAsked(Ask ask)
     {
         int caret = Editor.Selections.Primary.Caret;
         int from = ask.From;
-        if (Editor.Document != ask.Document || Editor.Selections.HasMultiple || caret < from)
+        if (Editor.Document != ask.Document || !OneCaret || caret < from)
         {
             return false;
         }
@@ -653,7 +658,8 @@ internal sealed partial class CodeCompletion
             }
         }
         IReadOnlyList<CompletionItem> ahead = named?.Items ?? [];
-        CompletionItem[] offered = fitting ? [] : [.. templatesOffered.Keys, .. postfixOffered.Keys];
+        // A template goes in at one caret, so none is offered where the carets fill a template's linked places.
+        CompletionItem[] offered = fitting || Editor.Selections.HasMultiple ? [] : [.. templatesOffered.Keys, .. postfixOffered.Keys];
         int listStart = before?.Start ?? Math.Min(start, Editor.Selections.Primary.Caret);
         string listTail = named is { Tail: { } tail } ? tail : web is not null ? Tail(asked, served, caret) : string.Empty;
         string lead = web is not null && start < caret && caret <= asked.Length ? asked.GetText(start, caret - start) : string.Empty;
@@ -732,7 +738,7 @@ internal sealed partial class CodeCompletion
         }
         TextSnapshot text = Editor.Document.Snapshot;
         int caret = end ?? Editor.Selections.Primary.Caret;
-        if (caret < open.Start || Editor.Selections.HasMultiple)
+        if (caret < open.Start || !OneCaret || (Editor.Selections.HasMultiple && open.Own is not null))
         {
             Close();
             return null;
@@ -972,6 +978,7 @@ internal sealed partial class CodeCompletion
         }
         start = asked.MapOffset(start);
         int caret = Math.Min(asked.MapOffset(typed), Editor.Document.Snapshot.Length);
+        int named = caret;
         // What the item replaces after the caret, still there (a JSON string's closing quote): it goes with the name typed.
         if (tail.Length > 0 && caret + tail.Length <= Editor.Document.Snapshot.Length && Editor.Document.Snapshot.GetText(caret, tail.Length) == tail)
         {
@@ -1003,11 +1010,15 @@ internal sealed partial class CodeCompletion
             }
         }
         TextRange final = new(insert.Length, 0);
+        // A template's variable filled in several places takes the item in each, its other places as far from their carets.
+        int[] linked = Editor.FillsLinkedPlaces
+            ? [.. Editor.Selections.Items.Where((_, i) => i != Editor.Selections.PrimaryIndex).Select(s => s.Caret - Editor.Selections.Primary.Caret)]
+            : [];
         if (item.InsertTextFormat == InsertTextFormat.Snippet)
         {
             // A snippet (Razor's attribute="$0", a component with its required parameters): its places are Tab's to visit.
             Snippet snippet = Snippet.FromProtocol(insert);
-            if (item.AdditionalTextEdits is not { Count: > 0 })
+            if (item.AdditionalTextEdits is not { Count: > 0 } && linked.Length == 0)
             {
                 Editor.InsertSnippet(TextRange.FromBounds(start, Math.Max(start, caret)), snippet);
                 return;
@@ -1017,19 +1028,28 @@ internal sealed partial class CodeCompletion
         }
         int replaced = Math.Max(start, caret);
         List<TextEdit> edits = [new TextEdit(start, replaced - start, insert)];
+        // Each linked place's name, typed as the primary's was, as far from its caret.
+        TextRange[] copies = [.. linked.Select(away => TextRange.FromBounds(start + away, named + away))];
+        edits.AddRange(copies.Select(copy => new TextEdit(copy.Start, copy.Length, insert)));
         if (item.AdditionalTextEdits is { Count: > 0 } extra && WorkspaceEdits.Carried(asked, extra, indent) is { } placed)
         {
-            edits.AddRange(placed.Where(e => e.End <= start || e.Start >= caret));
+            edits.AddRange(placed.Where(e => (e.End <= start || e.Start >= caret) && copies.All(copy => e.End <= copy.Start || e.Start >= copy.End)));
         }
+        edits.Sort((a, b) => a.Start.CompareTo(b.Start));
         string eol = document.LineEnding;
         List<TextEdit> fitted = Indentation.Fit(document.Snapshot, LineEndings.Fit(document.Snapshot, edits, eol), indent);
-        int after = ItemEnd(fitted, start, replaced);
-        Selection landing = new(after - LineEndings.In(insert[final.Start..], eol).Length, after - LineEndings.In(insert[final.End..], eol).Length);
+        Selection Landing(int from, int to)
+        {
+            int after = ItemEnd(fitted, from, to);
+            return new Selection(after - LineEndings.In(insert[final.Start..], eol).Length, after - LineEndings.In(insert[final.End..], eol).Length);
+        }
+        Selection landing = Landing(start, replaced);
         int at = Editor.Selections.Primary.Caret;
         // Said, since an item put in with nothing typed is an insertion at the caret, which stays before it; a commit character's caret is past it.
         bool lands = at >= start && at <= replaced;
         long place = document.UndoPlace;
-        Editor.ApplyEdits(fitted, lands ? SelectionSet.Single(landing) : null);
+        Selection[] landings = [.. new[] { landing }.Concat(copies.Select(copy => Landing(copy.Start, copy.End))).OrderBy(s => s.Start)];
+        Editor.ApplyEdits(fitted, lands ? SelectionSet.Create(landings, Array.IndexOf(landings, landing)) : null);
         if (item.Command is { } command)
         {
             context.Say(CodeActions.NotRun(Words.Verbatim(item.Label), command));

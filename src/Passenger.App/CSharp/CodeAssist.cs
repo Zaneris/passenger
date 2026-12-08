@@ -449,20 +449,21 @@ public sealed class CodeAssist
 
     /// <summary>A popup of the window's own on the popups' layer (the colour picker) placed at the line of the active editor
     /// whose top is <paramref name="at"/>, as a card is (<see cref="PopupPlacement.Place(Control, Point, bool)"/>), and closed
-    /// by <paramref name="close"/> with the assistance's own popups once that editor is no longer the active one.</summary>
+    /// by <paramref name="close"/> with the assistance's own popups once that editor is no longer the active one; each popup
+    /// so placed is closed then, whichever was placed last.</summary>
     public void PlaceAtLine(Control popup, Point at, Action close)
     {
         popups.Place(popup, at, above: false);
-        closeOwn = close;
+        closeOwn[popup] = close;
     }
 
     /// <summary>Scrolls the active editor so a popup of the window's own fits whole under the line starting at
     /// <paramref name="start"/> (<see cref="PopupPlacement.RoomUnder"/>), before it is placed there.</summary>
     public void RoomUnder(Control popup, int start) => popups.RoomUnder(popup, start);
 
-    /// <summary>What closes the window's own popup placed at a line (<see cref="PlaceAtLine"/>); null with none placed since
-    /// the active editor last changed.</summary>
-    private Action? closeOwn;
+    /// <summary>What closes each of the window's own popups placed at a line (<see cref="PlaceAtLine"/>) since the active editor
+    /// last changed.</summary>
+    private readonly Dictionary<Control, Action> closeOwn = [];
 
     /// <summary>A value read for the card at an offset of the file shown, its row taking the keys (Quick Evaluate Expression).</summary>
     public void ShowValue(int offset, DebuggerHover value) => quickInfo.ShowValue(offset, value);
@@ -1213,8 +1214,12 @@ public sealed class CodeAssist
         quickInfo.Hide();
         parameterInfo.Hide();
         popups.CloseModal();
-        closeOwn?.Invoke();
-        closeOwn = null;
+        Action[] closing = [.. closeOwn.Values];
+        closeOwn.Clear();
+        foreach (Action close in closing)
+        {
+            close();
+        }
     }
 }
 

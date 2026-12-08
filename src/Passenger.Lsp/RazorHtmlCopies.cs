@@ -13,11 +13,12 @@ internal interface IHtmlDocuments
     Task CloseAsync(string uri);
 }
 
-/// <summary>Each open Razor file's HTML as Razor last gave it, and what the HTML server holds of it. Everything the server is
-/// sent goes one at a time, so <see cref="opened"/> says what it was last sent: a close takes its turn behind a send on its
-/// way, closing what that send opened, or, the file reopened meanwhile, leaving it open for its new text. Every giving has
-/// a number no other ever had, so HTML sent before a close is never taken for what Razor gave after it. Called on any
-/// thread.</summary>
+/// <summary>Each open Razor file's HTML as Razor last gave it, and what the HTML server holds of it: the HTML as it compiles
+/// (<see cref="Compiled"/>), but while a formatting question is answered, on the HTML as given, whose edits Razor makes in
+/// its own (<see cref="AsGivenAsync"/>). Everything the server is sent goes one at a time, so <see cref="opened"/> says what
+/// it was last sent: a close takes its turn behind a send on its way, closing what that send opened, or, the file reopened
+/// meanwhile, leaving it open for its new text. Every giving has a number no other ever had, so HTML sent before a close is
+/// never taken for what Razor gave after it. Called on any thread.</summary>
 internal sealed class RazorHtmlCopies
 {
     private readonly Lock gate = new();
@@ -30,9 +31,9 @@ internal sealed class RazorHtmlCopies
     /// <summary>The last giving's number, of any file.</summary>
     private long gaveLast;
 
-    /// <summary>Each file's HTML as the HTML server has it: in which server, at which version, of which giving, by the file's
-    /// URI. Changes only in a send's turn (<see cref="sending"/>).</summary>
-    private readonly Dictionary<string, (IHtmlDocuments Server, int Version, long Given)> opened = new(StringComparer.Ordinal);
+    /// <summary>Each file's HTML as the HTML server has it: in which server, at which version, of which giving, as given or
+    /// as it compiles, by the file's URI. Changes only in a send's turn (<see cref="sending"/>).</summary>
+    private readonly Dictionary<string, (IHtmlDocuments Server, int Version, long Given, bool AsGiven)> opened = new(StringComparer.Ordinal);
 
     /// <summary>One message sent to the HTML server at a time, so a change never overtakes another, nor a close a change.</summary>
     private readonly SemaphoreSlim sending = new(1, 1);
@@ -65,43 +66,29 @@ internal sealed class RazorHtmlCopies
         }
     }
 
-    /// <summary>Whether the HTML server holds a file's HTML as Razor last gave it.</summary>
+    /// <summary>Whether the HTML server holds a file's HTML as Razor last gave it, as it compiles.</summary>
     public bool Current(IHtmlDocuments html, string uri)
     {
         lock (gate)
         {
-            return opened.TryGetValue(uri, out (IHtmlDocuments Server, int Version, long Given) sent) && sent.Server.Equals(html)
-                && sent.Given == given.GetValueOrDefault(uri);
+            return opened.TryGetValue(uri, out (IHtmlDocuments Server, int Version, long Given, bool AsGiven) sent) && sent.Server.Equals(html)
+                && sent.Given == given.GetValueOrDefault(uri) && !sent.AsGiven;
         }
     }
 
-    /// <summary>Sends the HTML server a file's HTML as last given: opened in it the first time (or in a server started
-    /// again), its whole text after.</summary>
+    /// <summary>A Razor file's markup as it compiles: each <c>@@</c>, Razor's escape of an <c>@</c>, the one <c>@</c> it
+    /// writes (a <c>&lt;style&gt;</c>'s <c>@@media</c> CSS's <c>@media</c>), its first <c>@</c> a space, so every place
+    /// stays the file's own.</summary>
+    public static string Compiled(string markup) => markup.Replace("@@", " @", StringComparison.Ordinal);
+
+    /// <summary>Sends the HTML server a file's HTML as last given, as it compiles: opened in it the first time (or in a server
+    /// started again), its whole text after.</summary>
     public async Task SyncAsync(IHtmlDocuments html, string uri)
     {
         await sending.WaitAsync().ConfigureAwait(false);
         try
         {
-            string? text;
-            (IHtmlDocuments Server, int Version, long Given) was;
-            bool known;
-            long giving;
-            lock (gate)
-            {
-                text = texts.GetValueOrDefault(uri);
-                known = opened.TryGetValue(uri, out was) && was.Server.Equals(html);
-                giving = given.GetValueOrDefault(uri);
-            }
-            if (text is null || known && was.Given == giving)
-            {
-                return;
-            }
-            int version = known ? was.Version + 1 : 1;
-            await (known ? html.ChangeAsync(uri, version, text) : html.OpenAsync(uri, version, text)).ConfigureAwait(false);
-            lock (gate)
-            {
-                opened[uri] = (html, version, giving);
-            }
+            await SendAsync(html, uri, asGiven: false).ConfigureAwait(false);
         }
         catch (LanguageServerFailed)
         {
@@ -110,6 +97,50 @@ internal sealed class RazorHtmlCopies
         finally
         {
             sending.Release();
+        }
+    }
+
+    /// <summary>A question asked of the HTML server with a file's HTML there as Razor gave it, nothing else sent until it is
+    /// answered: a formatter's edits are made in Razor's own HTML, where an <c>@@</c> written as one <c>@</c> would lose its
+    /// escape.</summary>
+    public async Task<T> AsGivenAsync<T>(IHtmlDocuments html, string uri, Func<Task<T>> ask)
+    {
+        await sending.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            await SendAsync(html, uri, asGiven: true).ConfigureAwait(false);
+            return await ask().ConfigureAwait(false);
+        }
+        finally
+        {
+            sending.Release();
+        }
+    }
+
+    /// <summary>Sends a file's HTML as last given, as it compiles or <paramref name="asGiven"/>, where the server holds
+    /// another; in a send's turn.</summary>
+    private async Task SendAsync(IHtmlDocuments html, string uri, bool asGiven)
+    {
+        string? text;
+        (IHtmlDocuments Server, int Version, long Given, bool AsGiven) was;
+        bool known;
+        long giving;
+        lock (gate)
+        {
+            text = texts.GetValueOrDefault(uri);
+            known = opened.TryGetValue(uri, out was) && was.Server.Equals(html);
+            giving = given.GetValueOrDefault(uri);
+        }
+        if (text is null || known && was.Given == giving && was.AsGiven == asGiven)
+        {
+            return;
+        }
+        int version = known ? was.Version + 1 : 1;
+        string sent = asGiven ? text : Compiled(text);
+        await (known ? html.ChangeAsync(uri, version, sent) : html.OpenAsync(uri, version, sent)).ConfigureAwait(false);
+        lock (gate)
+        {
+            opened[uri] = (html, version, giving, asGiven);
         }
     }
 

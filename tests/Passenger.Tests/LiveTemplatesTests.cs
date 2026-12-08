@@ -8,6 +8,7 @@ using Passenger.App;
 using Passenger.App.CSharp;
 using Passenger.App.Settings;
 using Passenger.Editor;
+using Passenger.Languages.CSharp;
 using Passenger.Text;
 
 namespace Passenger.Tests;
@@ -41,6 +42,50 @@ public sealed class LiveTemplatesTests : IClassFixture<LiveTemplatesTests.Projec
         Flow.StepApart("new's postfix is offered in completion and can be turned off", () => new LiveTemplatesTests(project), t => t.New_postfix_is_offered_in_completion_and_can_be_turned_off());
         Flow.StepApart("a postfix template asks which expression to wrap when more than one fits, and Settings turn one or all off", () => new LiveTemplatesTests(project), t => t.A_postfix_template_asks_which_expression_to_wrap_when_more_than_one_fits_and_Settings_turn_one_or_all_off());
         Flow.StepApart("templates turned off, edited and added in Settings type as changed, and every change is there after a restart", () => new LiveTemplatesTests(project), t => t.Templates_turned_off_edited_and_added_in_Settings_type_as_changed_and_every_change_is_there_after_a_restart());
+        Flow.StepApart("a template's variable used in several places completes where a type goes and its item fills every place", () => new LiveTemplatesTests(project), t => t.A_templates_variable_used_in_several_places_completes_where_a_type_goes_and_its_item_fills_every_place());
+    }
+
+    /// <summary>A template's variable used in several places, its places filled at once, is completed as a type is anywhere
+    /// else it goes: the list opens as its name is typed, at its first place, and the item chosen goes in at every place,
+    /// the template then going on to its next variable.</summary>
+    private void A_templates_variable_used_in_several_places_completes_where_a_type_goes_and_its_item_fills_every_place()
+    {
+        MainWindow window = Open("Pair.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        window.ApplySettings(window.Settings with
+        {
+            LiveTemplates = new()
+            {
+                ["held"] = new TemplateChange
+                {
+                    Abbreviation = "held",
+                    Text = "private readonly System.Collections.Generic.List<$TYPE$> $NAME$ = new System.Collections.Generic.List<$TYPE$>();\n\npublic $TYPE$ First$NAME$ => $NAME$[0];$END$",
+                    Contexts = [TemplateScope.Member],
+                },
+            },
+        });
+        NewLine(window, "public int First;");
+        window.KeyTextInput("held");
+        Ui.Settle();
+        Ui.Press(window, "ESCAPE");
+        Ui.Press(window, "TAB");
+        Assert.True(editor.IsInSnippet && editor.Selections.Count == 3, $"held filled in {editor.Selections.Count} places of its TYPE, where it fills its three at once");
+        window.KeyTextInput("P");
+        Ui.Settle();
+        window.KeyTextInput("ai");
+        Ui.WaitFor(() => window.Assist.CompletionChosen == "Pair",
+            () => $"the list of types at TYPE's first place, Pair chosen, where it {(window.Assist.IsCompletionOpen ? $"chose {window.Assist.CompletionChosen}" : "did not open")}");
+        Ui.Press(window, "ENTER");
+        Assert.True(editor.IsInSnippet && editor.Selections.Count == 3 && !window.Assist.IsCompletionOpen,
+            $"Pair went in with {editor.Selections.Count} carets, the template {(editor.IsInSnippet ? "going on" : "ended")}, where it goes in at TYPE's three places and the template goes on");
+        Ui.Press(window, "TAB");
+        window.KeyTextInput("Held");
+        Ui.Press(window, "TAB");
+        Assert.False(editor.IsInSnippet);
+        Assert.True(Text(editor).Contains("    private readonly System.Collections.Generic.List<Pair> Held = new System.Collections.Generic.List<Pair>();\n", StringComparison.Ordinal)
+            && Text(editor).Contains("    public Pair FirstHeld => Held[0];\n", StringComparison.Ordinal),
+            $"The template wrote\n{Text(editor)}\nwhere Pair stands at TYPE's three places and Held at NAME's");
+        window.Close();
     }
 
     /// <summary>A template turned off stays the word typed and one whose text is edited expands to its new text; a template
