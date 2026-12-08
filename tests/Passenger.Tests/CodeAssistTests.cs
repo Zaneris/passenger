@@ -87,15 +87,16 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     }
 
     /// <summary>A completion list as the window keeps it: its first rows laid out as the window opened, narrowed off
-    /// the window's thread laying out only the rows that came or went, a statement's in-scope rows before the types of
-    /// namespaces not imported which join them, its whole list narrowed here asking the server nothing, and one of more
-    /// than 10,000 in the server's order.</summary>
+    /// the window's thread laying out only the rows that came or went, held to the rows a short editor has room for, a
+    /// statement's in-scope rows before the types of namespaces not imported which join them, its whole list narrowed
+    /// here asking the server nothing, and one of more than 10,000 in the server's order.</summary>
     [AvaloniaFact]
     public void A_completion_list_is_laid_out_ahead_narrowed_off_the_window_and_comes_in_its_parts_in_the_servers_order()
     {
         Flow.StepApart("a window's first completion list shows in the rows laid out as the window opened", () => new CodeAssistTests(project), t => t.A_windows_first_completion_list_shows_in_the_rows_laid_out_as_the_window_opened());
         Flow.StepApart("typing into a completion list narrows it off the window's thread, in the rows it shows", () => new CodeAssistTests(project), t => t.Typing_into_a_completion_list_narrows_it_off_the_UI_thread_in_the_rows_it_shows());
         Flow.StepApart("a key that changes how many rows the completion list shows lays out only the rows that came or went", () => new CodeAssistTests(project), t => t.A_key_that_changes_how_many_rows_the_completion_list_shows_lays_out_only_the_rows_that_came_or_went());
+        Flow.StepApart("a list with no room for its ten rows under or over its line shows those that fit, the row chosen among them", () => new CodeAssistTests(project), t => t.A_completion_list_with_no_room_for_its_ten_rows_shows_those_that_fit_the_row_chosen_among_them());
         Flow.StepApart("a statement's first rows show before the types of namespaces not imported, which join them leaving the choice", () => new CodeAssistTests(project), t => t.A_statements_first_rows_show_before_the_types_of_namespaces_not_imported_which_join_them_leaving_the_choice());
         Flow.StepApart("a statement's whole list narrows here as its name is typed, asking the server nothing", () => new CodeAssistTests(project), t => t.A_statements_whole_list_narrows_here_as_its_name_is_typed_asking_the_server_nothing());
         Flow.StepApart("a statement's list of more than ten thousand lists the names found alike in the server's order", () => new CodeAssistTests(project), t => t.A_statements_list_of_more_than_ten_thousand_lists_the_names_found_alike_in_the_servers_order());
@@ -4504,6 +4505,51 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                 $"Narrowed by '{typed}' the list shows {window.Assist.CompletionLabels.Count} rows, not {rows}");
             Ui.Settle();
             return cost;
+        }
+    }
+
+    /// <summary>A completion list with room for fewer than its ten rows under its line and over it shows the rows the
+    /// larger room has, inside the editor and clear of the line typed, and Down past them scrolls it, the row chosen
+    /// still in sight.</summary>
+    private void A_completion_list_with_no_room_for_its_ten_rows_shows_those_that_fit_the_row_chosen_among_them()
+    {
+        MainWindow window = project.Open("Scenes.cs", height: 500);
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Ui.PlaceAfter(editor, "// Typed here.");
+        editor.ScrollTo(new Vector(0, editor.ScrollOffset.Y + editor.PointOf(editor.Selections.Primary.Caret).Y - (editor.Bounds.Height / 2)));
+        editor.Focus();
+        Ui.Press(window, "ENTER");
+        window.KeyTextInput("b");
+        Ui.Settle();
+        window.KeyTextInput("efore");
+        Ui.WaitFor(() => window.Assist.CompletionNarrowedBy == "before" && window.Assist.CompletionLabels.Count >= 30,
+            () => $"the thirty locals named before, where the list shows {window.Assist.CompletionLabels.Count} narrowed by {window.Assist.CompletionNarrowedBy}");
+        Ui.Settle();
+        InSight("as it opens");
+        int rows = window.Assist.CompletionRowControls.Count;
+        Assert.True(rows is >= 3 and < 10, $"The list shows {rows} rows mid-editor in a window 500 high, so the room was not short for its ten");
+        for (int i = 0; i < 12; i++)
+        {
+            Ui.Press(window, "DOWN");
+        }
+        Ui.Settle();
+        InSight("its thirteenth row chosen");
+        Ui.Press(window, "ESCAPE");
+        window.Close();
+
+        // The list inside the editor's rows and clear of the line typed, the row chosen one of those it shows.
+        void InSight(string when)
+        {
+            Rect list = window.Assist.CompletionPlace!.Value;
+            Rect room = new(editor.TranslatePoint(default, window)!.Value, editor.Bounds.Size);
+            double line = editor.TranslatePoint(editor.PointOf(editor.Selections.Primary.Caret), window)!.Value.Y;
+            Assert.True(room.Inflate(0.5).Contains(list) && (list.Bottom <= line + 0.5 || list.Top >= line + editor.LineHeight - 0.5),
+                $"The completion list {when} lies at {list}, past the editor's rows at {room} or over the line typed at {line:0.#}: its last rows are cut off");
+            string chosen = window.Assist.CompletionChosen!;
+            Control? row = window.Assist.CompletionRowControls.FirstOrDefault(r => r.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == chosen));
+            Rect? at = row is null ? null : new Rect(row.TranslatePoint(default, window)!.Value, row.Bounds.Size);
+            Assert.True(at is { } stands && list.Inflate(0.5).Contains(stands),
+                $"{when}, the row chosen, {chosen}, {(at is null ? "is none of the rows the list shows" : $"lies at {at}, outside the list at {list}")}: the person cannot see what Enter would write");
         }
     }
 

@@ -287,8 +287,9 @@ internal sealed class PopupPlacement
         }
         Size popup = beside.Bounds.Width > 0 ? beside.Bounds.Size : beside.DesiredSize;
         Rect room = HeldIn(Editor, layer).Deflate(Edge);
-        double left = Canvas.GetLeft(beside);
-        double top = Canvas.GetTop(beside);
+        // A popup placed past the editor stands on the window's overflow, the card on the layer.
+        Point stands = new(Canvas.GetLeft(beside), Canvas.GetTop(beside));
+        (double left, double top) = beside.Parent is Visual on && on != layer && on.TranslatePoint(stands, layer) is { } here ? (here.X, here.Y) : (stands.X, stands.Y);
         double toRight = room.Right - (left + popup.Width + Gap);
         double toLeft = left - Gap - room.X;
         bool right = width <= toRight || (width > toLeft && toRight >= toLeft);
