@@ -490,6 +490,9 @@ public sealed class LanguageServer : IAsyncDisposable
     /// <summary>The process has ended, or been ended by <see cref="Kill"/>, or let go of (<see cref="DisposeAsync"/>).</summary>
     public bool HasExited => killed || (process is null ? ended is not null || socket is not { Connected: true } : !DotnetProcesses.Runs(process));
 
+    /// <summary>The folder of a state's cache holding its servers' copies of the solutions' own analyzers.</summary>
+    public const string AnalyzerCopiesFolder = "analyzers";
+
     /// <summary>Starts the Roslyn language server Passenger ships (under <c>roslyn/</c> beside the app, run from its copy
     /// in <paramref name="stateCache"/> where it may not write there, <see cref="RoslynServerFolder"/>), initializes it for
     /// a folder, and returns once it has said what it can do. Cancelled or failed, it leaves no process behind, at once
@@ -523,6 +526,8 @@ public sealed class LanguageServer : IAsyncDisposable
         {
             // Its restores take the dotnet its PATH finds first: the folder's, though no window has put it on Passenger's yet.
             ChildProcesses.FindingDotnet(start, folder, stateCache);
+            // A project of the solution's own analyzers given it as copies by content, which a rebuild never loads all again over.
+            start.Environment[Roslyn.Extension.ProjectMethods.AnalyzerCopiesVariable] = Path.Combine(stateCache, AnalyzerCopiesFolder);
         }
         // A temporary folder of its own, where no other server takes away the library code it writes for Go to Declaration.
         if (RoslynServerFolder.GiveTemporary(start, stateCache))

@@ -152,18 +152,8 @@ public sealed class ProjectLoadTests : IDisposable
     /// build takes the words away and the new name resolves.</summary>
     private void A_generator_project_of_the_solution_built_older_than_its_source_is_said_over_the_files_using_it_and_in_problems_until_its_build_brings_its_names()
     {
-        File.Delete(project);
-        string roslyn = typeof(Microsoft.CodeAnalysis.IIncrementalGenerator).Assembly.Location;
-        TestFolders.Write(folder, "Gen/Gen.csproj", TestProjects.Library().With(
-            $"  <ItemGroup>\n    <Reference Include=\"Microsoft.CodeAnalysis\" HintPath=\"{roslyn}\" Private=\"false\" />\n  </ItemGroup>\n"));
-        string generator = TestFolders.Write(folder, "Gen/Made.cs", Generator("One"));
-        TestFolders.Write(folder, "App/App.csproj", TestProjects.Console().With(
-            "  <ItemGroup>\n    <ProjectReference Include=\"../Gen/Gen.csproj\" OutputItemType=\"Analyzer\" ReferenceOutputAssembly=\"false\" />\n  </ItemGroup>\n"));
-        string program = TestFolders.Write(folder, "App/Program.cs", "System.Console.WriteLine(App.Made.Two);\n");
-        TestFolders.Write(folder, "Generated.slnx", "<Solution>\n  <Project Path=\"App/App.csproj\" />\n  <Project Path=\"Gen/Gen.csproj\" />\n</Solution>\n");
-        ChildResult built = Ui.Await(ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["build", PathNames.Canonical(Path.Combine(folder, "Gen", "Gen.csproj")), "-nologo", "-v:q"]),
-            limit: TimeSpan.FromMinutes(3).Scaled()), "the generator's first build");
-        Assert.True(built.Succeeded, $"The generator did not build: {built.Output}{built.Error}");
+        (string generator, string program) = WriteGeneratorSolution("One", "Two");
+        BuildGenerator("the generator's first build");
         // Its source changed since: it now makes Two, which its build has not made.
         File.WriteAllText(generator, Generator("Two"));
 
@@ -187,12 +177,84 @@ public sealed class ProjectLoadTests : IDisposable
         Ui.WaitFor(() => !opened.Markers.Any(m => m.Kind == MarkerKind.Error), () => $"Two to resolve once Gen is built, the file marked [{string.Join("; ", opened.Markers.Select(m => m.Message))}]",
             TimeSpan.FromMinutes(2).Scaled());
         window.Close();
-
-        // A generator making App.Made with the one name given, as its build makes it.
-        static string Generator(string name) => "using Microsoft.CodeAnalysis;\n\n[Generator]\npublic sealed class Made : IIncrementalGenerator\n{\n"
-            + "    public void Initialize(IncrementalGeneratorInitializationContext context) =>\n"
-            + $"        context.RegisterPostInitializationOutput(output => output.AddSource(\"Made.g.cs\", \"namespace App;\\n\\npublic static class Made\\n{{\\n    public const int {name} = 1;\\n}}\\n\"));\n}}\n";
     }
+
+    /// <summary>#2820: a solution's own source generator changed and built again and again, as an outside agent builds it,
+    /// reaches the code each time (the name it makes now resolves in the open file), and the language server, analysing the
+    /// whole solution, holds no more memory after the last of fifteen builds than after the third: each build is a copy the
+    /// server adds beside the analyzers it has loaded, never a new load of every analyzer of the solution, and its analysis
+    /// lets go of what no project uses any more.</summary>
+    [AvaloniaFact]
+    public void A_generator_project_built_again_and_again_reaches_the_code_and_leaves_the_language_servers_memory_where_it_was()
+    {
+        (string generator, string program) = WriteGeneratorSolution("Round0", "Round0");
+        BuildGenerator("the generator's first build");
+        MainWindow window = Open();
+        window.ApplySettings(window.Settings with { SolutionWideAnalysis = true });
+        window.OpenFile(program);
+        OpenDocument opened = window.EditorArea.Active!;
+        int server = window.CSharpService!.Session!.Server.ProcessId;
+        long third = 0;
+        for (int round = 0; round <= Rebuilds; round++)
+        {
+            string name = $"Round{round}";
+            if (round > 0)
+            {
+                File.WriteAllText(generator, Generator(name));
+                BuildGenerator($"the generator's build {round}");
+                File.WriteAllText(program, $"System.Console.WriteLine(App.Made.{name});\n");
+            }
+            Ui.WaitFor(() => opened.Text.Snapshot.ToString().Contains(name, StringComparison.Ordinal) && !opened.Markers.Any(m => m.Kind == MarkerKind.Error),
+                () => $"{name}, which the generator's build {round} makes, to resolve in Program.cs: it reads \"{opened.Text.Snapshot}\", marked [{string.Join("; ", opened.Markers.Select(m => m.Message))}]",
+                TimeSpan.FromMinutes(2).Scaled());
+            Ui.WaitFor(() => window.CSharpService.IsAnalysing is false, "the solution's analysis of the generator's build to end");
+            if (round == 3)
+            {
+                third = HelperMemory.Of(server) ?? 0;
+            }
+        }
+        Assert.Equal(server, window.CSharpService.Session!.Server.ProcessId);
+        long last = HelperMemory.Of(server) ?? 0;
+        Assert.True(third > 0 && last - third < Grown,
+            $"The language server held {Sizes.Said(third)} after the generator's third build and {Sizes.Said(last)} after its {Rebuilds}th: a server loading every analyzer again at each build grows without end");
+        window.Close();
+    }
+
+    /// <summary>How often <see cref="A_generator_project_built_again_and_again_reaches_the_code_and_leaves_the_language_servers_memory_where_it_was"/>
+    /// builds the generator again.</summary>
+    private const int Rebuilds = 15;
+
+    /// <summary>The most the language server may grow from the generator's third build to its last.</summary>
+    private const long Grown = 120L * 1024 * 1024;
+
+    /// <summary>A solution of a console app and the source generator its compiler loads (Gen, a project of the solution),
+    /// making <paramref name="made"/>, the app's Program.cs using <paramref name="used"/>: the generator's file and Program.cs.</summary>
+    private (string Generator, string Program) WriteGeneratorSolution(string made, string used)
+    {
+        File.Delete(project);
+        string roslyn = typeof(Microsoft.CodeAnalysis.IIncrementalGenerator).Assembly.Location;
+        TestFolders.Write(folder, "Gen/Gen.csproj", TestProjects.Library().With(
+            $"  <ItemGroup>\n    <Reference Include=\"Microsoft.CodeAnalysis\" HintPath=\"{roslyn}\" Private=\"false\" />\n  </ItemGroup>\n"));
+        string generator = TestFolders.Write(folder, "Gen/Made.cs", Generator(made));
+        TestFolders.Write(folder, "App/App.csproj", TestProjects.Console().With(
+            "  <ItemGroup>\n    <ProjectReference Include=\"../Gen/Gen.csproj\" OutputItemType=\"Analyzer\" ReferenceOutputAssembly=\"false\" />\n  </ItemGroup>\n"));
+        string program = TestFolders.Write(folder, "App/Program.cs", $"System.Console.WriteLine(App.Made.{used});\n");
+        TestFolders.Write(folder, "Generated.slnx", "<Solution>\n  <Project Path=\"App/App.csproj\" />\n  <Project Path=\"Gen/Gen.csproj\" />\n</Solution>\n");
+        return (generator, program);
+    }
+
+    /// <summary>The generator built from outside, as a person's terminal or an agent builds it.</summary>
+    private void BuildGenerator(string what)
+    {
+        ChildResult built = Ui.Await(ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["build", PathNames.Canonical(Path.Combine(folder, "Gen", "Gen.csproj")), "-nologo", "-v:q"]),
+            limit: TimeSpan.FromMinutes(3).Scaled()), what);
+        Assert.True(built.Succeeded, $"The generator did not build: {built.Output}{built.Error}");
+    }
+
+    /// <summary>A generator making App.Made with the one name given, as its build makes it.</summary>
+    private static string Generator(string name) => "using Microsoft.CodeAnalysis;\n\n[Generator]\npublic sealed class Made : IIncrementalGenerator\n{\n"
+        + "    public void Initialize(IncrementalGeneratorInitializationContext context) =>\n"
+        + $"        context.RegisterPostInitializationOutput(output => output.AddSource(\"Made.g.cs\", \"namespace App;\\n\\npublic static class Made\\n{{\\n    public const int {name} = 1;\\n}}\\n\"));\n}}\n";
 
     /// <summary>A link in Problems pressed as the projects' load is reported again opens once let go, whether the report
     /// says the same, adds another project's warning below or another of the project's own: the rows the report makes

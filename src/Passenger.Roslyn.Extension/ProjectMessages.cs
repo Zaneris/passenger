@@ -29,6 +29,11 @@ public static class ProjectMethods
     /// as that once the projects holding them as documents have loaded again without them: so it never reads a document's
     /// file that is gone, each such read waiting a second before it gives up.</summary>
     public const string Deleted = "passenger/filesDeleted";
+
+    /// <summary>The variable naming the folder where the server keeps its copies of the analyzers a project of the
+    /// solution builds (Passenger's extension's AnalyzerCopies); unset, it gives each analyzer as built.</summary>
+    [IdentifierHome]
+    public const string AnalyzerCopiesVariable = "PASSENGER_ANALYZER_COPIES";
 }
 
 /// <summary>The projects to load (or load again), in order, and the solution they are of.</summary>

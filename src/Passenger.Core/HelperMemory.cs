@@ -60,9 +60,15 @@ public static partial class HelperMemory
 
     /// <summary>What process <paramref name="id"/> holds now, in bytes: its own memory, in the machine's memory or put
     /// aside by the system (Linux's anonymous resident and swapped pages, macOS's physical footprint, Windows' private
-    /// bytes); null for one gone or unreadable. Allocates nothing on macOS and Linux.</summary>
+    /// bytes, through <paramref name="handle"/> where given, else one opened for the look); null for one gone or
+    /// unreadable. Allocates nothing on macOS and Linux, nor on Windows given a handle.</summary>
     public static unsafe long? Of(int id, SafeProcessHandle? handle = null)
     {
+        if (OperatingSystem.IsWindows() && handle is null)
+        {
+            using SafeProcessHandle opened = Kernel32.OpenProcess(Kernel32.ProcessQueryLimitedInformation, inherit: false, (uint)id);
+            return opened.IsInvalid ? null : Of(id, opened);
+        }
         if (OperatingSystem.IsMacOS())
         {
             byte* usage = stackalloc byte[UsageSize];

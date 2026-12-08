@@ -38,6 +38,13 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
         client = services.GetRequiredService<IClientLanguageServerManager>();
         this.services = services;
         analyzersFollowed = AnalyzersKept.Follow(_workspaceFactory.HostWorkspace);
+        AnalyzerCopies.Follow(_workspaceFactory.HostProjectFactory.FileChangeWatcher, projects =>
+        {
+            foreach (string project in projects)
+            {
+                _projectsToReload.AddWork(project, (int)ProjectReloadPriority.Medium);
+            }
+        });
     }
 
     /// <summary>The host workspace followed for as long as the server runs, so its analysis lets go of the analyzers a
@@ -58,6 +65,7 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
             if (project.Infos is { } infos)
             {
                 given[project.Path] = (infos, project.Diagnostics);
+                AnalyzerCopies.Building(project.Path, OutputsOf(infos));
             }
             // A program found in the folder as the server started, before it was told not to look, is this loader's alone.
             if (project.Path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
@@ -84,6 +92,7 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
         foreach (string project in request.Projects)
         {
             given.TryRemove(project, out _);
+            AnalyzerCopies.LetGo(project);
             held |= await TryUnloadProjectAsync(project).ConfigureAwait(false);
         }
         return held;
@@ -183,8 +192,10 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
     private RemoteProjectLoadResult Result(string projectPath, ProjectFileInfo[] infos, DiagnosticLogItem[] problems)
     {
         Dictionary<string, bool> deep = new(StringComparer.Ordinal);
-        ProjectFileInfo[] read = [.. infos.Select(info => info.Language == LanguageNames.CSharp
-            ? info with { Documents = [.. info.Documents.Where(d => !TooDeep(d.FilePath, info, deep))], CommandLineArgs = WithUnitysAnalyzers(info) }
+        AnalyzerCopies.Building(projectPath, infos.SelectMany(i => (string?[])[i.OutputFilePath, i.IntermediateOutputFilePath]));
+        string[][] arguments = AnalyzerCopies.Given(projectPath, [.. infos.Select(i => (Path.GetDirectoryName(i.FilePath) ?? ".", WithUnitysAnalyzers(i)))]);
+        ProjectFileInfo[] read = [.. infos.Select((info, at) => info.Language == LanguageNames.CSharp
+            ? info with { Documents = [.. info.Documents.Where(d => !TooDeep(d.FilePath, info, deep))], CommandLineArgs = arguments[at] }
             : info)];
         DiagnosticLogItem[] said = [.. problems, .. deep.Where(d => d.Value).Select(d => new DiagnosticLogItem(DiagnosticLogItemKind.Warning,
             $"{Path.GetFileName(d.Key)} is nested too deeply for the C# language server to read, so it is left out and what it declares reads as missing", projectPath))];
@@ -274,6 +285,17 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
 
     /// <summary>Design-time builds read from the JSON Passenger's host writes (Roslyn's ProjectFileInfo).</summary>
     private static ProjectFileInfo[] Read(string json) => JsonSerializer.Deserialize<ProjectFileInfo[]>(json, JsonSettings.SingleLineSerializerOptions) ?? [];
+
+    /// <summary>What a project's design-time builds say it builds, read alone, so the analyzers any project of a load loads
+    /// from another's build are known before either loads (<see cref="AnalyzerCopies"/>).</summary>
+    private static IEnumerable<string?> OutputsOf(string json) =>
+        (JsonSerializer.Deserialize<BuiltOutputs[]>(json, OutputsRead) ?? []).SelectMany(o => (string?[])[o.OutputFilePath, o.IntermediateOutputFilePath]);
+
+    /// <summary>The server's options for reading a ProjectFileInfo, its members' names taken in any case.</summary>
+    private static readonly JsonSerializerOptions OutputsRead = new(JsonSettings.SingleLineSerializerOptions) { PropertyNameCaseInsensitive = true };
+
+    /// <summary>The outputs of a ProjectFileInfo, as its JSON names them.</summary>
+    private sealed record BuiltOutputs(string? OutputFilePath, string? IntermediateOutputFilePath);
 }
 
 [ExportCSharpVisualBasicLspServiceFactory(typeof(PassengerProjectLoader), WellKnownLspServerKinds.Any)]

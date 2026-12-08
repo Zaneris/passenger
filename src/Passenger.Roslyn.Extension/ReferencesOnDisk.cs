@@ -90,8 +90,9 @@ public sealed class ReferencesRead : IExtensionWorkspaceMessageHandler<Reference
     }
 }
 
-/// <summary>Of files changed on disk, those a project of the solution references as an assembly or an analyzer, matched as
-/// the server matches a changed file to the references it reads again: by path, ignoring case.</summary>
+/// <summary>Of files changed on disk, those a project of the solution references as an assembly or an analyzer (one given
+/// as a copy by its build, <see cref="AnalyzerCopies"/>), matched as the server matches a changed file to the references it
+/// reads again: by path, ignoring case.</summary>
 public sealed class ReferencedFiles : IExtensionWorkspaceMessageHandler<ReferencedAsked, ReferencedFound>
 {
     public Task<ReferencedFound> ExecuteAsync(ReferencedAsked message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken)
@@ -100,7 +101,7 @@ public sealed class ReferencedFiles : IExtensionWorkspaceMessageHandler<Referenc
         foreach (Project project in context.Solution.Projects)
         {
             referenced.UnionWith(project.MetadataReferences.OfType<PortableExecutableReference>().Select(r => r.FilePath).OfType<string>());
-            referenced.UnionWith(project.AnalyzerReferences.Select(r => r.FullPath).OfType<string>());
+            referenced.UnionWith(project.AnalyzerReferences.Select(r => r.FullPath).OfType<string>().Select(AnalyzerCopies.OriginalOf));
         }
         return Task.FromResult(new ReferencedFound([.. message.Paths.Where(referenced.Contains)]));
     }
