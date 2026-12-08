@@ -127,7 +127,6 @@ public sealed class HeadStart
 
     private async Task<ProjectModelCache> EvaluateAsync()
     {
-        Dictionary<string, EvaluatedProject> complete = new(StringComparer.Ordinal);
         try
         {
             WorkspaceModel read = await Read;
@@ -137,37 +136,19 @@ public sealed class HeadStart
             }
             BuildChoice? build = BuildConfigurationChoices.AsUnityCompiles(read);
             // Kept with this SDK's MSBuild under the same configuration, an evaluation stands while nothing it read has changed.
-            if ((await kept).Evaluated is { } cache && cache.Sdk is { } sdk && PathNames.Same(sdk, host.Sdk) && cache.Configured == build?.Chosen.Key)
+            ProjectModelCache? cache = (await kept).Evaluated is { Sdk: { } sdk } before && PathNames.Same(sdk, host.Sdk) && before.Configured == build?.Chosen.Key ? before : null;
+            Dictionary<string, EvaluatedProject> complete = await TakenOrMadeAsync(host, projects, cache?.Projects, ProjectModels.Holds, "evaluated", string.Empty, async (stale, made) =>
             {
-                foreach (string path in projects)
+                EvaluateDone done = await host.EvaluateAsync(stale, ProjectModels.Properties(read), project =>
                 {
-                    if (cache.Projects.TryGetValue(path, out EvaluatedProject? standing) && ProjectModels.Holds(standing))
+                    if (project.Complete)
                     {
-                        complete[path] = standing;
+                        made(project.Path, project);
                     }
-                }
-            }
-            List<string> stale = [.. projects.Where(p => !complete.ContainsKey(p))];
-            if (stale.Count == 0)
-            {
-                IdeErrors.Write($"Took the projects of {Folder} as evaluated before ({Numbers.Said(projects.Count)}), ahead of its window: none changed since");
-                return new ProjectModelCache { Sdk = host.Sdk, Configured = build?.Chosen.Key, Projects = new(complete, StringComparer.Ordinal) };
-            }
-            EvaluateDone done = await host.EvaluateAsync(stale, ProjectModels.Properties(read), project =>
-            {
-                if (project.Complete)
-                {
-                    lock (complete)
-                    {
-                        complete[project.Path] = project;
-                    }
-                }
-            }, each: ProjectModels.Each(read with { Build = build }));
-            IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Project host (process {host.ProcessId}) evaluated {Numbers.Said(stale.Count)} projects of {Folder} ahead of its window in {Numbers.Fixed(done.Seconds, 2)} s{(stale.Count < projects.Count ? $", the other {Numbers.Said(projects.Count - stale.Count)} taken as evaluated before" : string.Empty)}"));
-            lock (complete)
-            {
-                return new ProjectModelCache { Sdk = host.Sdk, Configured = build?.Chosen.Key, Projects = new(complete, StringComparer.Ordinal) };
-            }
+                }, each: ProjectModels.Each(read with { Build = build }));
+                return (stale.Count, done.Seconds);
+            });
+            return new ProjectModelCache { Sdk = host.Sdk, Configured = build?.Chosen.Key, Projects = complete };
         }
         catch (Exception unevaluated) when (unevaluated is ProjectHostFailed or IOException or UnauthorizedAccessException)
         {
@@ -178,7 +159,6 @@ public sealed class HeadStart
 
     private async Task<ProjectBuildCache> BuildAsync()
     {
-        Dictionary<string, KeptBuild> built = new(StringComparer.Ordinal);
         try
         {
             WorkspaceModel read = await Read;
@@ -189,44 +169,60 @@ public sealed class HeadStart
             buildsBegan = DateTime.UtcNow;
             BuildChoice? build = BuildConfigurationChoices.AsUnityCompiles(read);
             // Kept with this SDK's MSBuild under the same solution and configuration, a build stands while nothing it read has changed.
-            if ((await kept).Built is { } cache && cache.Sdk is { } sdk && PathNames.Same(sdk, host.Sdk) && cache.Solution == read.Solution?.Path
-                && cache.Configured == build?.Chosen.Key)
+            ProjectBuildCache? cache = (await kept).Built is { Sdk: { } sdk } before && PathNames.Same(sdk, host.Sdk) && before.Solution == read.Solution?.Path
+                && before.Configured == build?.Chosen.Key ? before : null;
+            Dictionary<string, KeptBuild> built = await TakenOrMadeAsync(host, projects, cache?.Projects, standing => standing.Stands(), "built", " at design time", async (stale, made) =>
             {
-                foreach (string path in projects)
+                BuildDone done = await host.BuildAsync(stale, ProjectBuilds.Properties(ProjectModels.Properties(read)), project =>
                 {
-                    if (cache.Projects.TryGetValue(path, out KeptBuild? standing) && standing.Stands())
+                    if (project.Problem is null)
                     {
-                        built[path] = standing;
+                        made(project.Path, KeptBuild.Of(project));
                     }
-                }
-            }
-            List<string> stale = [.. projects.Where(p => !built.ContainsKey(p))];
-            if (stale.Count == 0)
-            {
-                IdeErrors.Write($"Took the projects of {Folder} as built at design time before ({Numbers.Said(projects.Count)}), ahead of its window: none changed since");
-                return new ProjectBuildCache { Sdk = host.Sdk, Solution = read.Solution?.Path, Configured = build?.Chosen.Key, Projects = new(built, StringComparer.Ordinal) };
-            }
-            BuildDone done = await host.BuildAsync(stale, ProjectBuilds.Properties(ProjectModels.Properties(read)), project =>
-            {
-                if (project.Problem is null)
-                {
-                    KeptBuild made = KeptBuild.Of(project);
-                    lock (built)
-                    {
-                        built[project.Path] = made;
-                    }
-                }
-            }, each: ProjectModels.Each(read with { Build = build }));
-            IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Project host (process {host.ProcessId}) built {Numbers.Said(done.Built)} projects of {Folder} at design time ahead of its window in {Numbers.Fixed(done.Seconds, 2)} s{(stale.Count < projects.Count ? $", the other {Numbers.Said(projects.Count - stale.Count)} taken as built before" : string.Empty)}"));
-            lock (built)
-            {
-                return new ProjectBuildCache { Sdk = host.Sdk, Solution = read.Solution?.Path, Configured = build?.Chosen.Key, Projects = new(built, StringComparer.Ordinal) };
-            }
+                }, each: ProjectModels.Each(read with { Build = build }));
+                return (done.Built, done.Seconds);
+            });
+            return new ProjectBuildCache { Sdk = host.Sdk, Solution = read.Solution?.Path, Configured = build?.Chosen.Key, Projects = built };
         }
         catch (Exception unbuilt) when (unbuilt is ProjectHostFailed or IOException or UnauthorizedAccessException)
         {
             // The session builds them itself as the server asks, and says what stops the host.
             return new ProjectBuildCache();
+        }
+    }
+
+    /// <summary>The projects' evaluations or design-time builds begun ahead, by path: each kept <paramref name="before"/>
+    /// that still stands taken as it is, the rest made by the host (<paramref name="make"/>: given those to make and where
+    /// each one made lands, it answers how many it made and in how many seconds), and the log told which, in the kind's
+    /// words (<paramref name="verb"/>, with <paramref name="after"/> following the folder).</summary>
+    private async Task<Dictionary<string, T>> TakenOrMadeAsync<T>(ProjectHost host, List<string> projects, Dictionary<string, T>? before, Func<T, bool> stands,
+        string verb, string after, Func<List<string>, Action<string, T>, Task<(int Made, double Seconds)>> make)
+    {
+        Dictionary<string, T> all = new(StringComparer.Ordinal);
+        foreach (string path in projects)
+        {
+            if (before is not null && before.TryGetValue(path, out T? standing) && stands(standing))
+            {
+                all[path] = standing;
+            }
+        }
+        List<string> stale = [.. projects.Where(p => !all.ContainsKey(p))];
+        if (stale.Count == 0)
+        {
+            IdeErrors.Write($"Took the projects of {Folder} as {verb}{after} before ({Numbers.Said(projects.Count)}), ahead of its window: none changed since");
+            return all;
+        }
+        (int made, double seconds) = await make(stale, (path, one) =>
+        {
+            lock (all)
+            {
+                all[path] = one;
+            }
+        });
+        IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Project host (process {host.ProcessId}) {verb} {Numbers.Said(made)} projects of {Folder}{after} ahead of its window in {Numbers.Fixed(seconds, 2)} s{(stale.Count < projects.Count ? $", the other {Numbers.Said(projects.Count - stale.Count)} taken as {verb} before" : string.Empty)}"));
+        lock (all)
+        {
+            return new(all, StringComparer.Ordinal);
         }
     }
 
