@@ -11,7 +11,8 @@ public class RopeTests
         ("Text of any length reads back whole with its lines where a string has them", Text_of_any_length_reads_back_whole_with_its_lines_where_a_string_has_them),
         ("A seeded run of random edits reads as a string given the same edits reads", A_seeded_run_of_random_edits_reads_as_a_string_given_the_same_edits_reads),
         ("A leaf filled past its size splits into leaves that fit and reads the same", A_leaf_filled_past_its_size_splits_into_leaves_that_fit_and_reads_the_same),
-        ("A rope grows a level past a branch of leaves and comes back down as its text goes", A_rope_grows_a_level_past_a_branch_of_leaves_and_comes_back_down_as_its_text_goes));
+        ("A rope grows a level past a branch of leaves and comes back down as its text goes", A_rope_grows_a_level_past_a_branch_of_leaves_and_comes_back_down_as_its_text_goes),
+        ("A text read whole is copied once and two texts tell what they begin and end alike with", A_text_read_whole_is_copied_once_and_two_texts_tell_what_they_begin_and_end_alike_with));
 
     private void Text_of_any_length_reads_back_whole_with_its_lines_where_a_string_has_them() => Cases.Each<int>(
     [
@@ -65,6 +66,41 @@ public class RopeTests
             Assert.True(text == version.ToString(), "A version of the text read differently after later edits: an edit changed a snapshot taken before it");
         }
     });
+
+    /// <summary>A text of ten blocks read whole allocates its string alone, where a builder's copy came first; and through
+    /// seeded edits (stretches taken, words put in, at either end too) it and the text before tell the characters they begin
+    /// alike with and, of the rest, those they end alike with, as their strings compared character by character do.</summary>
+    private void A_text_read_whole_is_copied_once_and_two_texts_tell_what_they_begin_and_end_alike_with()
+    {
+        string words = string.Concat(Enumerable.Range(0, 6000).Select(i => $"word{i % 97} "));
+        TextSnapshot text = TextSnapshot.From(words);
+        _ = text.ToString();
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        string whole = text.ToString();
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.Equal(words, whole);
+        Assert.True(allocated < (2 * words.Length) + 1024, $"Reading a text of {words.Length:N0} characters whole allocated {allocated:N0} bytes: more than its string");
+
+        Random random = new(2807);
+        for (int round = 0; round < 120; round++)
+        {
+            int at = round % 10 == 0 ? 0 : round % 10 == 1 ? text.Length : random.Next(text.Length + 1);
+            int taken = Math.Min(random.Next(3) == 0 ? random.Next(1, 9000) : 0, text.Length - at);
+            string put = random.Next(4) == 0 ? string.Empty : words.Substring(random.Next(words.Length - 20), random.Next(1, 20));
+            TextSnapshot next = text.Replace(at, taken, put);
+            (string was, string now) = (text.ToString(), next.ToString());
+            int most = Math.Min(was.Length, now.Length);
+            int start = was.AsSpan(0, most).CommonPrefixLength(now.AsSpan(0, most));
+            int end = 0;
+            while (end < most - start && was[^(end + 1)] == now[^(end + 1)])
+            {
+                end++;
+            }
+            Assert.True(text.AlikeWith(next) == (start, end),
+                $"In round {round} (seed 2807), {taken} taken and '{put}' put at {at}, the texts were told alike for {text.AlikeWith(next)}, where their strings are for ({start}, {end})");
+            text = next;
+        }
+    }
 
     private void A_leaf_filled_past_its_size_splits_into_leaves_that_fit_and_reads_the_same()
     {
@@ -152,12 +188,7 @@ public class RopeTests
         Assert.Equal(new TextEdit(3, 0, "c"), TextEdit.Between("abc", "abcc"));
     }
 
-    private static string ToText(RopeNode rope)
-    {
-        StringBuilder builder = new();
-        Rope.AppendTo(rope, builder);
-        return builder.ToString();
-    }
+    private static string ToText(RopeNode rope) => string.Create(rope.Length, rope, static (text, node) => Rope.CopyTo(node, 0, text));
 }
 
 /// <summary>Text for the rope's and the editing commands' tests: words, both line breaks, accents and emoji.</summary>

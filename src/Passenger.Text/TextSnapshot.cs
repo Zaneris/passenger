@@ -247,12 +247,7 @@ public sealed class TextSnapshot
         return new TextSnapshot(node);
     }
 
-    public override string ToString()
-    {
-        StringBuilder builder = new(Length);
-        Rope.AppendTo(root, builder);
-        return builder.ToString();
-    }
+    public override string ToString() => GetText(0, Length);
 
     private void CheckRange(int start, int length)
     {
