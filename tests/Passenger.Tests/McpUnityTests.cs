@@ -29,22 +29,30 @@ public sealed class McpUnityTests : McpRig
     {
         await Flow.StepApartAsync("an agents own passenger links an editor started on its state and reads the scenes it plays", () => new McpUnityTests(), t => t.An_agents_own_passenger_links_an_editor_started_on_its_state_and_reads_the_scenes_it_plays());
         await Flow.StepApartAsync("an agents own passenger named the persons state folder lists itself for no editor", () => new McpUnityTests(), t => t.An_agents_own_passenger_named_the_persons_state_folder_lists_itself_for_no_editor());
-        await Flow.StepApartAsync("a unity projects code is read as unity compiled it", () => new McpUnityTests(), t => t.A_Unity_projects_code_is_read_as_Unity_compiled_it());
+        await Flow.StepApartAsync("a unity projects code is read as unity compiled it and a packages type declared in its source", () => new McpUnityTests(),
+            t => t.A_Unity_projects_code_is_read_as_Unity_compiled_it_and_a_packages_type_declared_in_its_source());
     }
 
-    /// <summary>A Unity project of Unity's MSBuild compilation, stood in for (no Unity needed): its solution names its own
-    /// assembly's project alone, which references a package's project Unity wrote under Library, compiled in Release as
-    /// Unity compiles the editor's code by default and its compilation data says; the agent's diagnostics of a script using
-    /// the package's type find it, where read in Debug the reference was to an output Unity never made.</summary>
-    internal async Task A_Unity_projects_code_is_read_as_Unity_compiled_it()
+    /// <summary>A Unity project of Unity's MSBuild compilation, stood in for (no Unity needed): its own assembly's project,
+    /// the solution's one, references a package's project under Library, compiled in Release as its compilation data says,
+    /// its symbols naming its sources from the Unity project's folder as Unity's do. An agent's diagnostics of a script
+    /// using the package's type find it (read in Debug, the reference was to no output), and its definition of the type is
+    /// in the package's source under Library/PackageCache, which it may not change, never in code written of its assembly.</summary>
+    internal async Task A_Unity_projects_code_is_read_as_Unity_compiled_it_and_a_packages_type_declared_in_its_source()
     {
         string project = PathNames.Canonical(TestFolders.Create("unity-mcp-compiled-"));
         try
         {
             TestFolders.Write(project, UnityProject.VersionFile, "m_EditorVersion: 7000.0.0a23\n");
             string package = Path.Combine(project, UnityProject.Library, "PackageCache", "com.example.kit", "Kit.gen.csproj");
-            TestFolders.Write(project, "Library/PackageCache/com.example.kit/Kit.gen.csproj",
-                $"<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>{TestProjects.Framework}</TargetFramework></PropertyGroup></Project>\n");
+            TestFolders.Write(project, "Library/PackageCache/com.example.kit/Kit.gen.csproj", $"""
+                <Project Sdk="Microsoft.NET.Sdk">
+                  <PropertyGroup>
+                    <TargetFramework>{TestProjects.Framework}</TargetFramework>
+                    <PathMap>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../../..'))=.</PathMap>
+                  </PropertyGroup>
+                </Project>
+                """);
             TestFolders.Write(project, "Library/PackageCache/com.example.kit/Kit.cs", "namespace Example.Kit\n{\n    public sealed class Wheel\n    {\n    }\n}\n");
             TestFolders.Write(project, "Assets/Assembly-CSharp.gen.csproj", $$"""
                 <Project Sdk="Microsoft.NET.Sdk">
@@ -66,6 +74,17 @@ public sealed class McpUnityTests : McpRig
             JsonElement[] found = [.. (await Call(client, McpTools.Diagnostics, new() { ["path"] = "Assets/Mover.cs" })).EnumerateArray()];
             Assert.True(!found.Any(d => JsonMembers.Text(d, "severity") == "error"),
                 $"A script using a package's type was read with errors, as if Unity had compiled the package in Debug: {string.Join("; ", found.Select(d => d.ToString()))}");
+
+            // The package's type, declared where the package's build says its source is.
+            const string source = "Library/PackageCache/com.example.kit/Kit.cs";
+            JsonElement declared = await Call(client, McpTools.Definition, new() { ["path"] = "Assets/Mover.cs", ["line"] = 5, ["column"] = 12 });
+            Assert.True(declared.EnumerateArray().ToArray() is [{ } place] && JsonMembers.Text(place, "path") == source && JsonMembers.Number(place, "line") == 3
+                && JsonMembers.Number(place, "column") == 25,
+                $"Go to Declaration on a Unity package's type did not land on it in the package's source under Library/PackageCache, as its build's symbols name it: {declared}");
+            CallToolResult changed = await Result(client, McpTools.Edit, new() { ["path"] = source, ["oldText"] = "Wheel", ["newText"] = "Tyre" });
+            Assert.True(changed.IsError == true && Text(changed).Contains(Refusals.OfUnityPackage("Kit.cs", "com.example.kit").English, StringComparison.Ordinal)
+                && File.ReadAllText(Path.Combine(project, source)).Contains("class Wheel", StringComparison.Ordinal),
+                $"A file of a package Unity fetched was changed by an agent, or its refusal did not say whose it is: {Text(changed)}");
         }
         finally
         {

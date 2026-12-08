@@ -350,6 +350,17 @@ public static partial class Refusals
     /// <summary>A NuGet package's file shown read-only, as its banner says it.</summary>
     public static Words PackagesFileReadOnly(string package) => PackagesFileShownReadOnly(package);
 
+    /// <summary>A file of a package Unity fetched into a project's Library (<see cref="Unity.UnityPackageCache"/>), which
+    /// Unity keeps as fetched.</summary>
+    public static Words OfUnityPackage(string name, string package) => NamedOfUnityPackage(name, package);
+
+    /// <summary>What a file of a package Unity fetched is (<see cref="OfUnityPackage"/>), said after its name where a list
+    /// of files left as they were names each.</summary>
+    public static Words UnityPackagesOwn(string package) => OfUnityPackageCache(package);
+
+    /// <summary>A file of a package Unity fetched shown read-only, as its banner says it.</summary>
+    public static Words UnityPackagesFileReadOnly(string package) => UnityPackagesFileShownReadOnly(package);
+
     private static string FileOrFolder(bool folder) => folder ? "folder" : "file";
 
     /// <summary>A path an agent named that its tools may not reach (<see cref="Mcp.AgentReach"/>): outside the open folder

@@ -925,7 +925,7 @@ public partial class ManagedDebugger
                 stackFrameInfo.EndLine = sourceInfo.Value.EndLine;
                 stackFrameInfo.Column = sourceInfo.Value.StartColumn;
                 stackFrameInfo.EndColumn = sourceInfo.Value.EndColumn;
-                stackFrameInfo.Source = sourceInfo.Value.FilePath;
+                stackFrameInfo.Source = ShownDocument(module, sourceInfo.Value.FilePath);
                 stackFrameInfo.DecompiledSourceInfo = sourceInfo.Value.DecompiledSourceInfo;
                 stackFrameInfo.Library = LibrarySourceOf(module, sourceInfo.Value.FilePath);
             }
@@ -958,7 +958,7 @@ public partial class ManagedDebugger
             EndLine = source?.EndLine,
             Column = source?.StartColumn ?? 0,
             EndColumn = source?.EndColumn,
-            Source = source?.FilePath,
+            Source = source is { } placed ? ShownDocument(frame.Module, placed.FilePath) : null,
             IsUserCode = frame.Module.IsUserCode,
             IsResolved = frame.Module.MetadataReader.HasSymbols,
             DecompiledSourceInfo = source?.DecompiledSourceInfo,

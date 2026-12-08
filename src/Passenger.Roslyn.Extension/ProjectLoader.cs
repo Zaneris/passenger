@@ -283,8 +283,13 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
         ActualBuildHostKind = BuildHostProcessKind.NetCore,
     };
 
-    /// <summary>Design-time builds read from the JSON Passenger's host writes (Roslyn's ProjectFileInfo).</summary>
-    private static ProjectFileInfo[] Read(string json) => JsonSerializer.Deserialize<ProjectFileInfo[]>(json, JsonSettings.SingleLineSerializerOptions) ?? [];
+    /// <summary>Design-time builds read from the JSON Passenger's host writes (Roslyn's ProjectFileInfo), what they say their
+    /// reference assemblies stand for taken as they are (<see cref="BuiltSources"/>).</summary>
+    private static ProjectFileInfo[] Read(string json)
+    {
+        BuiltSources.Built(json);
+        return JsonSerializer.Deserialize<ProjectFileInfo[]>(json, JsonSettings.SingleLineSerializerOptions) ?? [];
+    }
 
     /// <summary>What a project's design-time builds say it builds, read alone, so the analyzers any project of a load loads
     /// from another's build are known before either loads (<see cref="AnalyzerCopies"/>).</summary>

@@ -18,14 +18,28 @@ namespace Passenger.Roslyn.Extension;
 /// library code gives a writer of its own: Passenger's own copies of a library's code (the debugger's decompiled and Source
 /// Link files, XAML's), each entry's files a project of the server's library workspace made as the server makes its own
 /// and mapped, as its own are, to the solution's project the code was written for (<see cref="MapDocument"/>), so the
-/// server's Go to Declaration, Quick Info and Find Usages read them as they read its own copies; and a framework's code
-/// written from the runtime's own assemblies, never its reference pack's (<see cref="GetGeneratedFileAsync"/>).</summary>
+/// server's Go to Declaration, Quick Info and Find Usages read them as they read its own copies; a framework's code
+/// written from the runtime's own assemblies, never its reference pack's; and the sources of a project the server does
+/// not load, as its build names them (<see cref="BuiltSources"/>; both in <see cref="GetGeneratedFileAsync"/>).</summary>
 [ExportMetadataAsSourceFileProvider(ProviderName), Shared]
 [ExtensionOrder(Before = PdbSourceDocumentMetadataAsSourceFileProvider.ProviderName)]
-[method: ImportingConstructor]
-internal sealed class LibraryFiles() : IMetadataAsSourceFileProvider
+internal sealed class LibraryFiles : IMetadataAsSourceFileProvider
 {
     public const string ProviderName = "Passenger";
+
+    /// <summary>The server's writer of a library's sources from its symbols, one of this writer's own, which finds a
+    /// reference assembly's own assembly and a document's file as the builds name them (<see cref="BuiltSources"/>).</summary>
+    private readonly PdbSourceDocumentMetadataAsSourceFileProvider built;
+
+    /// <summary>Made by the server's composition alone, as the writer it makes is.</summary>
+    [ImportingConstructor]
+    [Obsolete("Made by the server's composition alone", error: true)]
+    public LibraryFiles(IPdbFileLocatorService symbols, IPdbSourceDocumentLoaderService loader, IImplementationAssemblyLookupService implementations,
+        [Import(AllowDefault = true)] IPdbSourceDocumentLogger? logger)
+    {
+        BuiltSources sources = new(loader, implementations);
+        built = new PdbSourceDocumentMetadataAsSourceFileProvider(symbols, sources, sources, logger);
+    }
 
     /// <summary>Each entry's project in the library workspace, by the entry's folder.</summary>
     private readonly ConcurrentDictionary<string, ProjectId> entries = new(PathNames.Comparer);
@@ -41,15 +55,24 @@ internal sealed class LibraryFiles() : IMetadataAsSourceFileProvider
     /// <summary>A framework's symbol's code as the runtime's own assembly holds it, where the project compiles against the
     /// framework's reference pack (<see cref="RuntimeAssemblies"/>): written by the server's own writers, of that symbol in
     /// the project compiled against the runtime's assemblies, so it shows its body and Go to Declaration in it leads on
-    /// through the runtime's code; null for any other symbol, which the server's writers take as asked.</summary>
+    /// through the runtime's code. A symbol of a reference assembly a build names the assembly of, in its source as that
+    /// assembly's symbols name it; null for any other symbol, which the server's writers take as asked.</summary>
     public async Task<MetadataAsSourceFile?> GetGeneratedFileAsync(MetadataAsSourceWorkspace metadataWorkspace, Microsoft.CodeAnalysis.Workspace sourceWorkspace,
         Project sourceProject, ISymbol symbol, bool signaturesOnly, MetadataAsSourceOptions options, string tempPath, TelemetryMessage? telemetryMessage,
         CancellationToken cancellationToken)
     {
-        if (signaturesOnly || !options.NavigateToDecompiledSources || !MetadataAsSourceHelpers.IsReferenceAssembly(symbol.ContainingAssembly)
+        if (signaturesOnly || !MetadataAsSourceHelpers.IsReferenceAssembly(symbol.ContainingAssembly)
             || (await sourceProject.GetRequiredCompilationAsync(cancellationToken).ConfigureAwait(false)).GetMetadataReference(symbol.ContainingAssembly)
-                is not PortableExecutableReference { FilePath: { } reference }
-            || !RuntimeAssemblies.StandsIn(reference) || RuntimeAssemblies.Of(sourceProject) is not { } runtime
+                is not PortableExecutableReference { FilePath: { } reference })
+        {
+            return null;
+        }
+        if (BuiltSources.Names(reference))
+        {
+            return await built.GetGeneratedFileAsync(metadataWorkspace, sourceWorkspace, sourceProject, symbol, signaturesOnly, options, tempPath, telemetryMessage, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        if (!options.NavigateToDecompiledSources || !RuntimeAssemblies.StandsIn(reference) || RuntimeAssemblies.Of(sourceProject) is not { } runtime
             || SymbolKey.Create(symbol, cancellationToken).Resolve(await runtime.GetRequiredCompilationAsync(cancellationToken).ConfigureAwait(false),
                 ignoreAssemblyKey: true, cancellationToken).Symbol is not { } implemented)
         {
@@ -144,13 +167,14 @@ internal sealed class LibraryFiles() : IMetadataAsSourceFileProvider
         }
         entries.Clear();
         writtenFor.Clear();
+        built.CleanupGeneratedFiles(workspace);
     }
 
     public bool ShouldCollapseOnOpen(MetadataAsSourceWorkspace workspace, string filePath, BlockStructureOptions blockStructureOptions) => false;
 
     public Project? MapDocument(Document document) =>
         writtenFor.TryGetValue(document.Project.Id, out (Microsoft.CodeAnalysis.Workspace Workspace, ProjectId Project) written)
-            ? written.Workspace.CurrentSolution.GetProject(written.Project) : null;
+            ? written.Workspace.CurrentSolution.GetProject(written.Project) : built.MapDocument(document);
 }
 
 /// <summary>Holds a file of Passenger's own copy of a library's code in the server, as its own copies are held

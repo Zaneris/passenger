@@ -18,6 +18,9 @@ public partial class ManagedDebugger
     private readonly Dictionary<(ModuleInfo Module, string Document), LibrarySource?> _librarySources = [];
     private readonly List<(ModuleInfo Module, string Document)> _sourceReferences = [];
 
+    /// <summary>Each document its module's symbols name from a folder above the module, by module and name, as the file found.</summary>
+    private readonly Dictionary<(ModuleInfo Module, string Document), string?> _mappedDocuments = [];
+
     private int _progressCount;
 
     /// <summary>The symbol servers the session allows a library's PDB to be fetched from, each a folder's address.</summary>
@@ -48,6 +51,18 @@ public partial class ManagedDebugger
         {
             OnProgressEnd?.Invoke(id);
         }
+    }
+
+    /// <summary>A frame's document as a client opens it: one its module's symbols name from a folder above the module (a
+    /// build whose paths were mapped, as Unity's of a package), as the file that folder holds (<see cref="MappedSources"/>),
+    /// looked for once; any other as the symbols name it. Under the engine's lock.</summary>
+    private string ShownDocument(ModuleInfo module, string document)
+    {
+        if (!_mappedDocuments.TryGetValue((module, document), out string? file))
+        {
+            _mappedDocuments[(module, document)] = file = module.IsDynamic || !FoundPaths.Askable(module.ModulePath) ? null : MappedSources.FileOf(document, module.ModulePath);
+        }
+        return file ?? document;
     }
 
     /// <summary>What a frame's document offers a client that cannot read its file: null where the symbols carry neither its

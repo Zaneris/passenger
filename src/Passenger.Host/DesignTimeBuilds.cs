@@ -454,6 +454,9 @@ internal static class DesignTimeBuilds
             CodePage = int.TryParse(Property("CodePage"), out int page) && page > 0 ? page : 0,
             ChecksumAlgorithm = Property("ChecksumAlgorithm") ?? Property("PdbChecksumAlgorithm"),
             FileGlobs = globs,
+            Implementations = [.. instance.GetItems("ReferencePath").Where(r => r.GetMetadataValue("ReferenceSourceTarget") == MSBuildNames.ProjectReference)
+                .Select(r => new ReferenceImplementation(r.GetMetadataValue("ReferenceAssembly"), r.GetMetadataValue(MSBuildNames.FullPath)))
+                .Where(r => r.Reference.Length > 0 && !PathNames.Same(r.Reference, r.Implementation))],
         };
     }
 
@@ -798,7 +801,13 @@ internal sealed record RoslynProjectFileInfo
     public string? TargetFrameworkVersion { get; init; }
 
     public required FileGlobs[] FileGlobs { get; init; }
+
+    /// <summary>The assembly each reference assembly of a project reference stands for, as the build resolved them, which the
+    /// server's loader passes over and Passenger's extension reads to find such a library's sources.</summary>
+    public ReferenceImplementation[] Implementations { get; init; } = [];
 }
+
+internal sealed record ReferenceImplementation(string Reference, string Implementation);
 
 internal sealed record DocumentFileInfo(string FilePath, string LogicalPath, bool IsLinked, bool IsGenerated, string[] Folders);
 

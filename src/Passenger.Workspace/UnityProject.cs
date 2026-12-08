@@ -19,6 +19,9 @@ public static class UnityProject
     /// <summary>The folder of what Unity makes of a project, the packages it fetched among them.</summary>
     public const string Library = "Library";
 
+    /// <summary>The folder, below a project's, of the packages Unity fetched for it, each in a folder of its own, kept as fetched.</summary>
+    public static readonly string PackageCache = Path.Combine(Library, "PackageCache");
+
     /// <summary>The line of <see cref="VersionFile"/> naming the version.</summary>
     private const string VersionKey = "m_EditorVersion:";
 
