@@ -36,9 +36,10 @@ OWN_SCRIPT = re.compile(r'<script src="/_astro/site\.[A-Za-z0-9_-]+\.js"></scrip
 # The phones every page is drawn as wide as: the narrowest still sold, and the two commonest widths.
 PHONES = (320, 360, 390)
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-# The page Chrome measures with (widths), and how long it may take before the measure is given up.
+# The page Chrome measures with (widths), and how long a page at a width may take, three minutes at least in all, before
+# the measure is given up.
 PROBE = os.path.join(ROOT, "tools", "site-widths.html")
-MEASURED_WITHIN = 180
+MEASURED_WITHIN = 0.5
 
 
 def site_words():
@@ -163,8 +164,8 @@ def links(files):
 
 
 def widths(files, wanted=PHONES):
-    """Each page that scrolls sideways at a width, with what passes its edge: every page drawn that wide by headless
-    Chrome, from a server on this machine alone answering with these files and what site/ holds by hand."""
+    """Each page that scrolls sideways at a width, with the widest of what passes its edge: every page drawn that wide by
+    headless Chrome, from a server on this machine alone answering with these files and what site/ holds by hand."""
     if not os.path.exists(CHROME):
         sys.exit(f"site: the pages' widths are measured with Chrome, which is not at {CHROME}")
     pages = sorted(path for path in files if path.endswith(".html"))
@@ -221,8 +222,9 @@ def widths(files, wanted=PHONES):
                                "--disable-component-update", "--disable-sync", "--no-pings", f"--user-data-dir={profile}",
                                "--window-size=1600,900", f"http://127.0.0.1:{server.server_address[1]}/__widths.html"],
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    limit = max(180, MEASURED_WITHIN * len(pages) * len(wanted))
     try:
-        answered = done.wait(MEASURED_WITHIN)
+        answered = done.wait(limit)
     finally:
         chrome.terminate()
         try:
@@ -234,18 +236,18 @@ def widths(files, wanted=PHONES):
         server.server_close()
         shutil.rmtree(profile, ignore_errors=True)
     if not answered:
-        sys.exit(f"site: Chrome measured no page in {MEASURED_WITHIN} s")
+        sys.exit(f"site: Chrome measured no page in {limit:.0f} s")
     problems = []
     for found in sorted(measured, key=lambda found: (found["page"], found["width"])):
-        where = f"{found['page'].lstrip('/')} at {found['width']} wide"
+        where = f"site/{found['page'].lstrip('/')}, drawn {found['width']} wide,"
         if "failed" in found:
             problems.append(f"{where} could not be measured: {found['failed']}")
         elif found["frame"] != found["width"]:
-            problems.append(f"{where} was drawn {found['frame']} wide")
+            problems.append(f"{where} was laid out {found['frame']} wide")
         elif found["wide"] > found["frame"] or found["over"]:
             widest = sorted({(-over["right"], over["what"], over["words"]) for over in found["over"]})[:3]
-            past = "; ".join(f"{what} to {-right}" + (f" (\"{words}\")" if words else "") for right, what, words in widest)
-            problems.append(f"{where} is {found['wide']} wide" + (f", past its edge {past}" if past else ""))
+            past = "; ".join(f"{what} reaches {-right}" + (f" (\"{words}\")" if words else "") for right, what, words in widest)
+            problems.append(f"{where} scrolls sideways, {found['wide']} wide" + (f": {past}" if past else ""))
     if len(measured) != len(pages) * len(wanted):
         problems.append(f"Chrome measured {len(measured)} of {len(pages) * len(wanted)} pages and widths")
     return problems
@@ -301,7 +303,7 @@ def check():
     before = kept()
     problems = [f"site/{path} is not what the build makes (just site)" for path in sorted(files) if before.get(path) != files[path]]
     problems += [f"site/{path} is no longer made by the build (just site)" for path in sorted(set(before) - set(files))]
-    problems += [f"{problem}, wider than a phone's screen" for problem in widths(files)]
+    problems += widths(files)
     if problems:
         print(f"site: {len(problems)} problems:")
         for problem in problems:
@@ -322,7 +324,7 @@ def measure(wanted):
     problems = widths(files, wanted)
     pages = sum(1 for path in files if path.endswith(".html"))
     if problems:
-        print(f"site: {len(problems)} of site/'s pages are wider than their screen:")
+        print(f"site: {len(problems)} pages scroll sideways, each at the width named:")
         for problem in problems:
             print(f"  {problem}")
         return 1

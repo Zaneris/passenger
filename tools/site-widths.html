@@ -72,7 +72,7 @@
             range.selectNodeContents(node);
             const line = [...range.getClientRects()].find(past);
             if (line && !cut(node)) {
-                over.push({ what: `the words of ${path(holder)}`, words: words(node.data), right: Math.round(line.right) });
+                over.push({ what: `a line of ${path(holder)}`, words: words(node.data), right: Math.round(line.right) });
             }
         }
         const measured = { page, width, frame: root.clientWidth, wide: Math.max(root.scrollWidth, body.scrollWidth), over };
