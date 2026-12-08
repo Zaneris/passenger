@@ -352,6 +352,11 @@
         <target state="translated" state-qualifier="leveraged-mt">रनटाइम के हीप डंप ने उसके ऑब्जेक्ट से कम संदर्भ बताए, इसलिए उसे पढ़ा नहीं जा सकता</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar.</note>
       </trans-unit>
+      <trans-unit id="HeapTooLarge">
+        <source>The heap is too large for a memory snapshot here: the {objects} objects read so far need {needed}, and there is room for {room}</source>
+        <target state="translated" state-qualifier="leveraged-mt">यहाँ मेमोरी स्नैपशॉट के लिए हीप बहुत बड़ा है: अब तक पढ़े गए {objects} ऑब्जेक्ट को {needed} चाहिए, और जगह {room} की है</target>
+        <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: {objects} how many of the heap's objects were read, a number in the thousands or millions; {needed} the memory a snapshot of them needs and {room} the memory it may take here, sizes (1.2 GB).</note>
+      </trans-unit>
       <trans-unit id="DumpWithoutRuntime">
         <source>The dump has no .NET runtime in it</source>
         <target state="translated" state-qualifier="leveraged-mt">डंप में कोई .NET रनटाइम नहीं है</target>

@@ -25,6 +25,13 @@
     <Compile Include="../Passenger.Core/RazorFiles.cs" Link="RazorFiles.cs" />
     <!-- The code a build's PDB embeds, read as the rest of Passenger reads it. -->
     <Compile Include="../Passenger.Core/PortablePdbs.cs" Link="PortablePdbs.cs" />
+    <!-- A source file a build's symbols name from a folder above its assembly, found as the rest of Passenger finds it,
+         by the walk up that takes only the person's own folders. -->
+    <Compile Include="../Passenger.Core/MappedSources.cs" Link="MappedSources.cs" />
+    <Compile Include="../Passenger.Core/FoldersUp.cs" Link="FoldersUp.cs" />
+    <Compile Include="../Passenger.Core/Libc.cs" Link="Libc.cs" />
+    <Compile Include="../Passenger.Core/UnixFileMetadata.cs" Link="UnixFileMetadata.cs" />
+    <Compile Include="../Passenger.Core/PassengerLog.cs" Link="PassengerLog.cs" />
     <Compile Include="../Passenger.Core/Plural.cs" Link="Plural.cs" />
     <Compile Include="../Passenger.Core/Numbers.cs" Link="Numbers.cs" />
     <!-- A file nested past what a parser is given, left out of its project, read as the rest of Passenger reads it. -->

@@ -292,6 +292,10 @@
     <value>The runtime's heap dump told fewer references than its objects hold, so it cannot be read</value>
     <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar.</comment>
   </data>
+  <data name="HeapTooLarge" xml:space="preserve">
+    <value>The heap is too large for a memory snapshot here: the {objects} objects read so far need {needed}, and there is room for {room}</value>
+    <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: {objects} how many of the heap's objects were read, a number in the thousands or millions; {needed} the memory a snapshot of them needs and {room} the memory it may take here, sizes (1.2 GB).</comment>
+  </data>
   <data name="DumpWithoutRuntime" xml:space="preserve">
     <value>The dump has no .NET runtime in it</value>
     <comment>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar.</comment>

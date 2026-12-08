@@ -618,6 +618,10 @@ public sealed class ProjectSession : IAsyncDisposable
         private set
         {
             workspace = value is null ? null : value with { Build = BuildChoices.Choice };
+            if (workspace?.Unity is { } unity)
+            {
+                Unity.UnityPackageCache.Learn(unity);
+            }
             FollowEvaluations();
             FollowReach();
             LendTrust();

@@ -255,6 +255,10 @@ public partial class MainWindow
         }
         ListenForAgents(next.McpServer);
         FollowAgentFolders(before, next);
+        if (next.OfferAgents && !before.OfferAgents)
+        {
+            OfferAgents();
+        }
         WatchUpdates(next.CheckForUpdates);
         FollowInDiscord();
         session.Debug.JustMyCode = next.JustMyCode;
@@ -282,7 +286,7 @@ public partial class MainWindow
     public SettingsDialog ShowSettings()
     {
         SettingsDialog dialog = new(settings, actions!, (from, to) => settingsStore.Apply(from, to), Mcp.AgentSetup.Here(Folder, settings.TerminalShell), settingsStore.BeginPreview(),
-            session.EditorConfigs, keepsWorkspace ? new TrustAnswers(Store().Trust.Value, ApplyTrust) : null, Questions);
+            session.EditorConfigs, keepsWorkspace ? new TrustAnswers(Store().Trust.Value, ApplyTrust) : null, Questions, Connector);
         IdeErrors.Observe(dialog.ShowDialog(this));
         return dialog;
     }

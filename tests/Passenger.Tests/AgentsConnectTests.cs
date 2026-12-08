@@ -1,0 +1,221 @@
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
+using Passenger.App;
+using Passenger.App.Mcp;
+using Passenger.App.Settings;
+using Passenger.Core;
+
+namespace Passenger.Tests;
+
+/// <summary>Passenger connecting the agents installed on the machine, against a stand-in home of the test's own holding
+/// each agent's folder, file or command, never the person's: Settings' Agents page lists those found with what each holds
+/// of Passenger, Connect asks first showing what it writes or runs, writes Passenger's entry alone or runs the agent's own
+/// command, and Disconnect takes the entry out; a trusted folder with projects offers once the agents installed and not
+/// connected, which only the person answers, and Don't Ask Again holds for the state.</summary>
+public sealed class AgentsConnectTests
+{
+    [AvaloniaFact]
+    public void Passenger_finds_the_agents_installed_and_connects_them_as_the_person_says()
+    {
+        string? runs = Environment.GetEnvironmentVariable(AgentMachine.HomeVariable);
+        try
+        {
+            Flow.Step(nameof(Settings_lists_the_agents_found_and_Connect_asks_first_then_writes_Passengers_entry_alone_or_runs_the_agents_own_command),
+                Settings_lists_the_agents_found_and_Connect_asks_first_then_writes_Passengers_entry_alone_or_runs_the_agents_own_command);
+            OpenWindows.CloseAll();
+            Flow.Step(nameof(A_trusted_folder_with_projects_offers_once_the_agents_installed_and_not_connected_and_Dont_Ask_Again_holds),
+                A_trusted_folder_with_projects_offers_once_the_agents_installed_and_not_connected_and_Dont_Ask_Again_holds);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(AgentMachine.HomeVariable, runs);
+        }
+    }
+
+    private void Settings_lists_the_agents_found_and_Connect_asks_first_then_writes_Passengers_entry_alone_or_runs_the_agents_own_command()
+    {
+        string home = Home();
+        string had = "model = \"gpt\"\n\n[mcp_servers.docs]\ncommand = \"npx\" # the docs\n";
+        string toml = TestFolders.Write(home, Path.Combine(".codex", "config.toml"), had);
+        Directory.CreateDirectory(Path.Combine(home, ".copilot"));
+        string ran = StandIn(home, "copilot");
+        string folder = TestFolders.Create("agents-shop-");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        AgentSetup setup = AgentSetup.Here(window.Folder, window.Settings.TerminalShell);
+        SettingsDialog dialog = DialogButtonsTests.Check(window.ShowSettings());
+        try
+        {
+            dialog.Page = SettingsDialog.AgentsPage;
+            Said(dialog, "codex", "Installed, not connected");
+            Assert.Equal(["codex", "copilot"], dialog.AgentRows.Keys.Order(StringComparer.Ordinal));
+
+            int listed = dialog.AgentsListed;
+            Ui.Click(dialog.AgentRows["codex"].Connect!, settle: false);
+            ConfirmDialog asked = Asked(dialog);
+            Assert.True(Words(asked).Contains(PathNames.Shown(toml, null), StringComparison.Ordinal) && Code(asked) == setup.CodexToml,
+                $"Connect was to show the file it changes and the entry it writes before writing it; it asked: {Words(asked)}\n{Code(asked)}");
+            Assert.Equal(AgentConnector.PersonsAlone.Shown, AgentAsks.Input(() => Ui.ClickButton(asked, "Connect")));
+            Assert.True(File.ReadAllText(toml) == had, "An agent's own input into the question connected an agent");
+            Ui.ClickButton(asked, "Connect");
+            Listed(dialog, ref listed);
+            Said(dialog, "codex", "Connected for every folder");
+            Assert.Equal(had + "\n" + setup.CodexToml + "\n", File.ReadAllText(toml));
+
+            Ui.Click(dialog.AgentRows["codex"].Disconnect!, settle: false);
+            Ui.ClickButton(Asked(dialog), "Disconnect");
+            Listed(dialog, ref listed);
+            Said(dialog, "codex", "Installed, not connected");
+            Assert.Equal(had, File.ReadAllText(toml));
+
+            Ui.Click(dialog.AgentRows["copilot"].Connect!, settle: false);
+            asked = Asked(dialog);
+            Assert.Contains("mcp add --timeout 600000 passenger -- ", Code(asked), StringComparison.Ordinal);
+            Ui.ClickButton(asked, "Connect");
+            Listed(dialog, ref listed);
+            Assert.True(File.Exists(ran), "Connect did not run GitHub Copilot's own command");
+            Assert.Equal(["mcp", "add", "--timeout", "600000", "passenger", "--", setup.Executable, "--mcp-attach"], File.ReadAllLines(ran));
+
+            Ui.Click(dialog.AgentRows["copilot"].ConnectForProject!, settle: false);
+            asked = Asked(dialog);
+            Assert.Contains(".mcp.json", Words(asked), StringComparison.Ordinal);
+            Ui.ClickButton(asked, "Connect");
+            Listed(dialog, ref listed);
+            Said(dialog, "copilot", "Connected for this project");
+            Assert.Equal(setup.McpJson, File.ReadAllText(Path.Combine(window.Folder!, ".mcp.json")).ReplaceLineEndings("\n").TrimEnd('\n'));
+        }
+        finally
+        {
+            dialog.Close();
+            window.Close();
+        }
+    }
+
+    private void A_trusted_folder_with_projects_offers_once_the_agents_installed_and_not_connected_and_Dont_Ask_Again_holds()
+    {
+        string home = Home();
+        string toml = Path.Combine(Directory.CreateDirectory(Path.Combine(home, ".codex")).FullName, "config.toml");
+        string t3 = TestFolders.Write(home, Path.Combine(".t3", "userdata", "settings.json"), "{\n  \"theme\": \"dark\"\n}\n");
+        Directory.CreateDirectory(Path.Combine(home, ".gemini", "antigravity"));
+        TestFolders.Write(home, Path.Combine(".gemini", "config", "mcp_config.json"), new AgentSetup(Product.Program, null, ShellKind.Posix).Antigravity);
+        string ran = StandIn(home, "pi");
+        string state = TestFolders.Create("agents-state-");
+
+        MainWindow plain = Kept(state, TestFolders.Create("agents-notes-"));
+        Assert.True(plain.AgentsOffered is null, "A folder with no project was offered agents to connect");
+        plain.Close();
+
+        MainWindow first = Kept(state, Project());
+        AgentsFoundDialog asked = Offered(first);
+        Assert.True(asked.Offered.SequenceEqual(["codex", "pi", "t3-code"]),
+            $"The offer names [{string.Join(", ", asked.Offered)}], not the agents installed and not connected: Codex, Pi and T3 Code, Antigravity being connected");
+        Assert.False(asked.IsActive, "The offer took the keys from what the person was doing");
+        Assert.DoesNotContain(asked.GetVisualDescendants().OfType<Button>(), b => b.IsDefault);
+        Assert.Equal(AgentConnector.PersonsAlone.Shown, AgentAsks.Input(() => Ui.Click(asked.Connect)));
+        Assert.True(first.AgentsOffered == asked && !File.Exists(toml), "An agent's own input into the offer connected the agents");
+        Ui.Click(asked.Boxes["pi"]);
+        Ui.Click(asked.Connect);
+        Ui.WaitFor(() => first.Status?.StartsWith("Connected Codex, T3 Code:", StringComparison.Ordinal) == true, () => $"the status to say Codex and T3 Code are connected; it says {first.Status}");
+        Assert.True(AgentStates.Read(AgentMachine.Here(), null).Where(a => a.Connected).Select(a => a.Surface.Id).SequenceEqual(["codex", "antigravity", "t3-code"]) && !File.Exists(ran),
+            $"Connect left Codex's file as\n{(File.Exists(toml) ? File.ReadAllText(toml) : "(none)")}\nand T3 Code's as\n{File.ReadAllText(t3)}\n{(File.Exists(ran) ? "and ran Pi's command, which was not ticked" : string.Empty)}");
+        Assert.StartsWith("{\n  \"theme\": \"dark\",\n  \"mcpServers\": {\n    \"passenger\": {", File.ReadAllText(t3), StringComparison.Ordinal);
+        first.Close();
+
+        MainWindow second = Kept(state, Project());
+        Assert.True(second.AgentsOffered is null, "Pi, offered once and left, was offered again as another folder opened");
+        second.Close();
+
+        string other = TestFolders.Create("agents-state-");
+        MainWindow third = Kept(other, Project());
+        Ui.Click(Offered(third).Never);
+        third.Close();
+        Directory.CreateDirectory(Path.Combine(home, ".copilot"));
+        MainWindow fourth = Kept(other, Project());
+        Assert.True(fourth.AgentsOffered is null, "After Don't Ask Again, an agent installed since was offered");
+        fourth.Close();
+    }
+
+    /// <summary>A home of the test's own that the agents are looked for in from now on.</summary>
+    private static string Home()
+    {
+        string home = TestFolders.Create("agents-home-");
+        Environment.SetEnvironmentVariable(AgentMachine.HomeVariable, home);
+        return home;
+    }
+
+    /// <summary>A command of that name in the home's programs, which writes the words it is run with, a line each, into the
+    /// file answered.</summary>
+    private static string StandIn(string home, string name)
+    {
+        string programs = Directory.CreateDirectory(Path.Combine(home, AgentMachine.StandInCommands)).FullName;
+        string record = Path.Combine(home, name + ".ran");
+        if (OperatingSystem.IsWindows())
+        {
+            File.WriteAllText(Path.Combine(programs, name + ".cmd"), $"@echo off\r\n(for %%a in (%*) do echo %%~a) > \"{record}.new\"\r\nmove /y \"{record}.new\" \"{record}\" > nul\r\n");
+            return record;
+        }
+        string program = Path.Combine(programs, name);
+        File.WriteAllText(program, $"#!/bin/sh\nfor word in \"$@\"; do printf '%s\\n' \"$word\"; done > '{record}.new'\nmv '{record}.new' '{record}'\n");
+        File.SetUnixFileMode(program, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        return record;
+    }
+
+    /// <summary>A folder holding one project.</summary>
+    private static string Project()
+    {
+        string folder = TestFolders.Create("agents-app-");
+        TestFolders.Write(folder, "App/App.csproj", TestProjects.Console());
+        TestFolders.Write(folder, "App/Program.cs", "System.Console.WriteLine(1);\n");
+        return folder;
+    }
+
+    /// <summary>A window the person sees that keeps its state in <paramref name="state"/>, on a folder, once its projects
+    /// are read and it is quiet.</summary>
+    private static MainWindow Kept(string state, string folder)
+    {
+        MainWindow window = new() { Width = 1000, Height = 700, StateFolder = state, StartsLanguageServer = false, Autosaves = false, Unseen = false };
+        window.Show();
+        window.KeepLayout();
+        window.OpenFolder(folder);
+        Ui.Settle();
+        if (Directory.Exists(Path.Combine(folder, "App")))
+        {
+            Ui.WaitFor(() => window.Projects.Count == 1 && window.Projects.All(p => p.IsEvaluated), "the folder's project to be read");
+            Ui.Settle();
+        }
+        Ui.WaitFor(() => window.AgentsLooked.IsCompleted, "the window's look for agents to offer");
+        return window;
+    }
+
+    /// <summary>The window's offer to connect the agents found, once it shows.</summary>
+    private static AgentsFoundDialog Offered(MainWindow window)
+    {
+        Ui.WaitFor(() => window.AgentsOffered is not null, () => $"the offer to connect the agents found, as the folder's projects are read ({window.Status})");
+        return window.AgentsOffered!;
+    }
+
+    /// <summary>Waits until Settings has listed the agents again since <paramref name="listed"/>, as it does once a Connect
+    /// or Disconnect is done.</summary>
+    private static void Listed(SettingsDialog dialog, ref int listed)
+    {
+        int before = listed;
+        Ui.WaitFor(() => dialog.AgentsListed > before, "Settings to list the agents again once the change is made");
+        listed = dialog.AgentsListed;
+    }
+
+    /// <summary>Waits until an agent's row in Settings says its state in these words.</summary>
+    private static void Said(SettingsDialog dialog, string agent, string words) =>
+        Ui.WaitFor(() => dialog.AgentRows.TryGetValue(agent, out SettingsDialog.AgentRow? row) && Ui.WordsOf(row.State) == words,
+            () => $"{agent}'s row in Settings to say \"{words}\"; it says \"{(dialog.AgentRows.TryGetValue(agent, out SettingsDialog.AgentRow? row) ? Ui.WordsOf(row.State) : "(no row)")}\"");
+
+    /// <summary>The question Settings asks before it connects or disconnects an agent, once it shows.</summary>
+    private static ConfirmDialog Asked(SettingsDialog dialog)
+    {
+        Ui.WaitFor(() => dialog.OwnedWindows.OfType<ConfirmDialog>().Any(d => d.IsVisible), "the question before an agent's settings are changed");
+        return dialog.OwnedWindows.OfType<ConfirmDialog>().Single(d => d.IsVisible);
+    }
+
+    private static string Words(Window asked) => string.Join(" ", asked.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
+
+    private static string Code(Window asked) => asked.GetVisualDescendants().OfType<ColouredCode>().Single().Code;
+}

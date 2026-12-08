@@ -21,7 +21,7 @@ public static class DocumentUris
     }
 
     /// <summary>A file URI's local path as given.</summary>
-    private static string LocalPath(string uri)
+    internal static string LocalPath(string uri)
     {
         string local = new Uri(uri).LocalPath;
         // A Windows drive as vscode-uri writes it, file:///c%3A/..., which System.Uri leaves as /c:/...

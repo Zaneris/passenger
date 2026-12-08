@@ -982,7 +982,7 @@ public sealed class LspDocument : IDisposable
     public async Task<IReadOnlyList<LspLocation>> DefinitionAsync(int offset, CancellationToken cancel = default)
     {
         IReadOnlyList<LspLocation> found = Shapes.Locations(await Read(Server.RequestAsync<JsonElement>(LspMethods.Definition, new TextDocumentPositionParams(Identifier, PositionOf(offset)), cancel)));
-        return found.Count > 0 || !MetadataAsSource.HoldsDocument(Uri) || Server.ExtensionProblem is not null ? found
+        return found.Count > 0 || !MetadataAsSource.ReadsDocument(Uri) || Server.ExtensionProblem is not null ? found
             : [.. (await RoslynExtension.AskWorkspaceAsync<Roslyn.Extension.LibraryDeclared>(Server, Roslyn.Extension.Handlers.LibraryDeclaredHere,
                 new Roslyn.Extension.LibraryCaret(Uri, PlaceOf(offset)), cancel).ConfigureAwait(false)).Places.Select(Located)];
     }
@@ -1027,7 +1027,7 @@ public sealed class LspDocument : IDisposable
     {
         IReadOnlyList<LspLocation> served = Shapes.Locations(await Read(server.RequestAsync<JsonElement>(LspMethods.References,
             new ReferenceParams(document, at, new ReferenceContext(true)), cancel)));
-        if (MetadataAsSource.HoldsDocument(document.Uri) && server.ExtensionProblem is null)
+        if (MetadataAsSource.ReadsDocument(document.Uri) && server.ExtensionProblem is null)
         {
             served = [.. served, .. (await RoslynExtension.AskWorkspaceAsync<Roslyn.Extension.LibraryDeclared>(server, Roslyn.Extension.Handlers.LibraryUsages,
                 new Roslyn.Extension.LibraryCaret(document.Uri, new Roslyn.Extension.Place(at.Line, at.Character)), cancel).ConfigureAwait(false)).Places.Select(Located)];
@@ -1048,7 +1048,7 @@ public sealed class LspDocument : IDisposable
         {
             return served;
         }
-        IReadOnlyList<LspLocation> declared = MetadataAsSource.HoldsDocument(document.Uri) && server.ExtensionProblem is null
+        IReadOnlyList<LspLocation> declared = MetadataAsSource.ReadsDocument(document.Uri) && server.ExtensionProblem is null
             ? [.. (await RoslynExtension.AskWorkspaceAsync<Roslyn.Extension.LibraryDeclared>(server, Roslyn.Extension.Handlers.LibraryDeclaredHere,
                 new Roslyn.Extension.LibraryCaret(document.Uri, new Roslyn.Extension.Place(at.Line, at.Character)), cancel).ConfigureAwait(false)).Places.Select(Located)]
             : [];
@@ -1184,7 +1184,7 @@ public sealed class LspDocument : IDisposable
     /// documentation id; in a library's code the server wrote, the symbol as the project it was written for knows it
     /// (<see cref="Roslyn.Extension.Handlers.LibrarySymbolAt"/>); none where there is no symbol.</summary>
     public async Task<Roslyn.Extension.NamedSymbol?> SymbolAtAsync(int offset, CancellationToken cancel = default) =>
-        (MetadataAsSource.HoldsDocument(Uri)
+        (MetadataAsSource.ReadsDocument(Uri)
             ? await RoslynExtension.AskWorkspaceAsync<Roslyn.Extension.SymbolsFound>(Server, Roslyn.Extension.Handlers.LibrarySymbolAt,
                 new Roslyn.Extension.LibraryCaret(Uri, PlaceOf(offset)), cancel).ConfigureAwait(false)
             : await ExtensionAsync<Roslyn.Extension.SymbolsFound>(Roslyn.Extension.Handlers.SymbolAt, new Roslyn.Extension.Caret(PlaceOf(offset)), cancel).ConfigureAwait(false))

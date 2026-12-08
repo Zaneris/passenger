@@ -352,6 +352,11 @@
         <target state="translated" state-qualifier="leveraged-mt">El volcado del montón del runtime indicó menos referencias de las que contienen sus objetos, así que no se puede leer</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar.</note>
       </trans-unit>
+      <trans-unit id="HeapTooLarge">
+        <source>The heap is too large for a memory snapshot here: the {objects} objects read so far need {needed}, and there is room for {room}</source>
+        <target state="translated" state-qualifier="leveraged-mt">El montón es demasiado grande para una instantánea de memoria aquí: los {objects} objetos leídos hasta ahora necesitan {needed}, y hay espacio para {room}</target>
+        <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: {objects} how many of the heap's objects were read, a number in the thousands or millions; {needed} the memory a snapshot of them needs and {room} the memory it may take here, sizes (1.2 GB).</note>
+      </trans-unit>
       <trans-unit id="DumpWithoutRuntime">
         <source>The dump has no .NET runtime in it</source>
         <target state="translated" state-qualifier="leveraged-mt">El volcado no contiene ningún runtime de .NET</target>

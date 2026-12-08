@@ -125,6 +125,10 @@ public static class Screenshot
             {
                 window.ShowFirstStart();
             }
+            else if (step is ScriptStep.OfferAgents)
+            {
+                window.ShowAgentsOffer();
+            }
             else if (step is ScriptStep.Agent agent)
             {
                 RunAgent(window, agent);

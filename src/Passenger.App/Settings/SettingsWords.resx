@@ -2656,10 +2656,6 @@
     <value>grok build cursor .cursor mcp.json xai</value>
     <comment>Settings' search: the words that find Grok Build's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</comment>
   </data>
-  <data name="GrokBuildTerminalTitle" xml:space="preserve">
-    <value>Grok Build in a terminal</value>
-    <comment>Settings | Agents: the heading of the setup for Grok Build's terminal agent (its TUI), by its command.</comment>
-  </data>
   <data name="GrokBuildTerminalNote" xml:space="preserve">
     <value>Run it in {shell} for Grok Build's terminal agent, which gives a call 100 minutes.</value>
     <comment>Settings | Agents | Grok Build in a terminal: the note over its command, {shell} the shell it is written for or RunInTerminal.</comment>
@@ -3260,5 +3256,13 @@
   <data name="TemplateListedDescription" xml:space="preserve">
     <value>({description})</value>
     <comment>A live template's description after its shortcut in Settings' list.</comment>
+  </data>
+  <data name="OfferAgentsLabel" xml:space="preserve">
+    <value>Offer to connect installed agents</value>
+    <comment>Settings row label: OfferAgents.</comment>
+  </data>
+  <data name="OfferAgentsNote" xml:space="preserve">
+    <value>When a trusted folder with .NET projects opens, Passenger looks for the AI agents installed on this computer, by their commands and their own settings files, and offers once to connect those that aren't. It reads those files alone and sends nothing anywhere. Off, Passenger doesn't look, and this page lists no agents.</value>
+    <comment>Settings row note: OfferAgents.</comment>
   </data>
 </root>

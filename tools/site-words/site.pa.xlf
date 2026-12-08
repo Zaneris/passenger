@@ -2227,25 +2227,30 @@
         <target state="translated" state-qualifier="leveraged-mt">ਉਹ ਤੁਹਾਡਾ Aspire AppHost ਜਾਂ ਤੁਹਾਡੀਆਂ Compose ਸੇਵਾਵਾਂ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ, ਹਰ ਇੱਕ ਦੇ ਲੌਗ ਅਤੇ ਟ੍ਰੇਸ ਪੜ੍ਹਦਾ ਹੈ, ਅਤੇ ਫੇਲ੍ਹ ਹੋਣ ਵਾਲੀ ਸੇਵਾ ਨੂੰ ਡੀਬੱਗ ਕਰਦਾ ਹੈ।</target>
         <note>agents: p 21</note>
       </trans-unit>
-      <trans-unit id="ae572c2acb57">
-        <source>The quickest way in: Passenger's Settings | Agents shows each agent's setup with your copy's own path filled in, each with a Copy button. The agent starts Passenger from where it is installed:</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਸਭ ਤੋਂ ਤੇਜ਼ ਤਰੀਕਾ: Passenger ਦੀਆਂ ਸੈਟਿੰਗਾਂ | ਏਜੰਟ ਹਰ ਏਜੰਟ ਦਾ ਸੈੱਟਅੱਪ ਤੁਹਾਡੀ ਕਾਪੀ ਦੇ ਆਪਣੇ ਪਾਥ ਨਾਲ ਭਰਿਆ ਦਿਖਾਉਂਦੀਆਂ ਹਨ, ਹਰ ਇੱਕ ਨਾਲ ਕਾਪੀ ਬਟਨ। ਏਜੰਟ Passenger ਨੂੰ ਉੱਥੋਂ ਹੀ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ ਜਿੱਥੇ ਉਹ ਇੰਸਟਾਲ ਹੈ:</target>
+      <trans-unit id="bc0138082196">
+        <source>The quickest way in: Passenger finds the AI agents installed on your computer and offers to connect them in one click, for this project or everywhere. Settings | Agents lists them, and shows what it changes before it does.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਸਭ ਤੋਂ ਤੇਜ਼ ਤਰੀਕਾ: Passenger ਤੁਹਾਡੇ ਕੰਪਿਊਟਰ 'ਤੇ ਇੰਸਟਾਲ ਕੀਤੇ AI ਏਜੰਟ ਲੱਭਦਾ ਹੈ ਅਤੇ ਉਨ੍ਹਾਂ ਨੂੰ ਇੱਕ ਕਲਿੱਕ ਵਿੱਚ ਕਨੈਕਟ ਕਰਨ ਦੀ ਪੇਸ਼ਕਸ਼ ਕਰਦਾ ਹੈ, ਇਸ ਪ੍ਰੋਜੈਕਟ ਲਈ ਜਾਂ ਹਰ ਥਾਂ। ਸੈਟਿੰਗਾਂ | ਏਜੰਟ ਉਨ੍ਹਾਂ ਦੀ ਸੂਚੀ ਦਿਖਾਉਂਦੀਆਂ ਹਨ, ਅਤੇ ਬਦਲਣ ਤੋਂ ਪਹਿਲਾਂ ਦਿਖਾਉਂਦੀਆਂ ਹਨ ਕਿ ਕੀ ਬਦਲੇਗਾ।</target>
         <note>agents: p 22</note>
+      </trans-unit>
+      <trans-unit id="81346514c847">
+        <source>To set one up by hand, Settings | Agents shows each agent's setup with your copy's own path filled in, each with a Copy button. The agent starts Passenger from where it is installed:</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਿਸੇ ਏਜੰਟ ਨੂੰ ਹੱਥੀਂ ਸੈੱਟ ਅੱਪ ਕਰਨ ਲਈ, ਸੈਟਿੰਗਾਂ | ਏਜੰਟ ਹਰ ਏਜੰਟ ਦਾ ਸੈੱਟਅੱਪ ਤੁਹਾਡੀ ਕਾਪੀ ਦੇ ਆਪਣੇ ਪਾਥ ਨਾਲ ਭਰਿਆ ਦਿਖਾਉਂਦੀਆਂ ਹਨ, ਹਰ ਇੱਕ ਨਾਲ ਕਾਪੀ ਬਟਨ। ਏਜੰਟ Passenger ਨੂੰ ਉੱਥੋਂ ਹੀ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ ਜਿੱਥੇ ਉਹ ਇੰਸਟਾਲ ਹੈ:</target>
+        <note>agents: p 23</note>
       </trans-unit>
       <trans-unit id="cb971e354ca0">
         <source>Installed for everyone on Linux, it is &lt;code&gt;/usr/local/bin/passenger-ide&lt;/code&gt;. Any other agent that can add an MCP server connects the same way: the command, then &lt;code&gt;--mcp-attach&lt;/code&gt;.</source>
         <target state="translated" state-qualifier="leveraged-mt">Linux 'ਤੇ ਸਭ ਲਈ ਇੰਸਟਾਲ ਹੋਣ 'ਤੇ ਇਹ &lt;code&gt;/usr/local/bin/passenger-ide&lt;/code&gt; ਹੈ। MCP ਸਰਵਰ ਜੋੜ ਸਕਣ ਵਾਲਾ ਕੋਈ ਵੀ ਹੋਰ ਏਜੰਟ ਇਸੇ ਤਰ੍ਹਾਂ ਜੁੜਦਾ ਹੈ: ਕਮਾਂਡ, ਫਿਰ &lt;code&gt;--mcp-attach&lt;/code&gt;।</target>
-        <note>agents: p 23</note>
+        <note>agents: p 24</note>
       </trans-unit>
       <trans-unit id="f45fcfc99f34">
         <source>In a JSON file on Windows, write each &lt;code&gt;\&lt;/code&gt; of Passenger.exe's path as &lt;code&gt;\\&lt;/code&gt;. Where an agent starts Passenger outside your project's folder, name the folder after &lt;code&gt;--mcp-attach&lt;/code&gt;, as Claude Desktop's setup does.</source>
         <target state="translated" state-qualifier="leveraged-mt">Windows 'ਤੇ JSON ਫ਼ਾਈਲ ਵਿੱਚ, Passenger.exe ਦੇ ਪਾਥ ਦੇ ਹਰ &lt;code&gt;\&lt;/code&gt; ਨੂੰ &lt;code&gt;\\&lt;/code&gt; ਲਿਖੋ। ਜੇ ਕੋਈ ਏਜੰਟ Passenger ਨੂੰ ਤੁਹਾਡੇ ਪ੍ਰੋਜੈਕਟ ਦੇ ਫੋਲਡਰ ਤੋਂ ਬਾਹਰ ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ, ਤਾਂ Claude Desktop ਦੇ ਸੈੱਟਅੱਪ ਵਾਂਗ &lt;code&gt;--mcp-attach&lt;/code&gt; ਤੋਂ ਬਾਅਦ ਫੋਲਡਰ ਦੱਸੋ।</target>
-        <note>agents: p 24</note>
+        <note>agents: p 25</note>
       </trans-unit>
       <trans-unit id="4f2266f30087">
         <source>Or for everyone working in a repository, in its &lt;code&gt;.mcp.json&lt;/code&gt;:</source>
         <target state="translated" state-qualifier="leveraged-mt">ਜਾਂ ਕਿਸੇ ਰਿਪੋਜ਼ਟਰੀ ਵਿੱਚ ਕੰਮ ਕਰਨ ਵਾਲੇ ਸਭ ਲਈ, ਉਸਦੀ &lt;code&gt;.mcp.json&lt;/code&gt; ਵਿੱਚ:</target>
-        <note>agents: p 25</note>
+        <note>agents: p 26</note>
       </trans-unit>
       <trans-unit id="6a7fb1177a81">
         <source>Claude Desktop</source>
@@ -2255,7 +2260,7 @@
       <trans-unit id="fe89ed125cd5">
         <source>In Settings | Developer, choose Edit Config, add Passenger, then restart Claude. Claude Desktop starts it in no folder of yours, so name the one to work in after &lt;code&gt;--mcp-attach&lt;/code&gt;:</source>
         <target state="translated" state-qualifier="leveraged-mt">Settings | Developer ਵਿੱਚ Edit Config ਚੁਣੋ, Passenger ਜੋੜੋ, ਫਿਰ Claude ਨੂੰ ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ। Claude Desktop ਇਸਨੂੰ ਤੁਹਾਡੇ ਕਿਸੇ ਫੋਲਡਰ ਵਿੱਚ ਸ਼ੁਰੂ ਨਹੀਂ ਕਰਦਾ, ਇਸ ਲਈ &lt;code&gt;--mcp-attach&lt;/code&gt; ਤੋਂ ਬਾਅਦ ਕੰਮ ਵਾਲਾ ਫੋਲਡਰ ਦੱਸੋ:</target>
-        <note>agents: p 26</note>
+        <note>agents: p 27</note>
       </trans-unit>
       <trans-unit id="ddbfd197b92c">
         <source>Codex CLI</source>
@@ -2265,7 +2270,7 @@
       <trans-unit id="7ea13cac86c8">
         <source>Codex's own time limit would cut off a long build or test run, so give a call 30 minutes in &lt;code&gt;~/.codex/config.toml&lt;/code&gt;, or add Passenger there whole:</source>
         <target state="translated" state-qualifier="leveraged-mt">Codex ਦੀ ਆਪਣੀ ਸਮਾਂ ਸੀਮਾ ਲੰਮੇ ਬਿਲਡ ਜਾਂ ਟੈਸਟ ਰਨ ਨੂੰ ਵਿਚਕਾਰ ਹੀ ਰੋਕ ਦੇਵੇਗੀ, ਇਸ ਲਈ &lt;code&gt;~/.codex/config.toml&lt;/code&gt; ਵਿੱਚ ਕਾਲ ਨੂੰ 30 ਮਿੰਟ ਦਿਓ, ਜਾਂ Passenger ਨੂੰ ਉੱਥੇ ਹੀ ਪੂਰਾ ਜੋੜੋ:</target>
-        <note>agents: p 27</note>
+        <note>agents: p 28</note>
       </trans-unit>
       <trans-unit id="60275043cb74">
         <source>Codex in the ChatGPT desktop app</source>
@@ -2275,62 +2280,62 @@
       <trans-unit id="472e8f43c701">
         <source>In the app's Settings | MCP servers, choose Add server, name it &lt;code&gt;passenger&lt;/code&gt;, choose STDIO, give Passenger's path as the command and &lt;code&gt;--mcp-attach&lt;/code&gt; as its argument, then save the server and choose Restart. The app, the Codex CLI and the Codex IDE extension share this configuration, so adding it in one adds it to all three.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਐਪ ਦੀਆਂ Settings | MCP servers ਵਿੱਚ Add server ਚੁਣੋ, ਉਸਦਾ ਨਾਮ &lt;code&gt;passenger&lt;/code&gt; ਰੱਖੋ, STDIO ਚੁਣੋ, ਕਮਾਂਡ ਵਜੋਂ Passenger ਦਾ ਪਾਥ ਅਤੇ ਆਰਗੂਮੈਂਟ ਵਜੋਂ &lt;code&gt;--mcp-attach&lt;/code&gt; ਦਿਓ, ਫਿਰ ਸਰਵਰ ਸੰਭਾਲ ਕੇ Restart ਚੁਣੋ। ਐਪ, Codex CLI ਅਤੇ Codex IDE ਐਕਸਟੈਂਸ਼ਨ ਇਹ ਕੌਂਫਿਗਰੇਸ਼ਨ ਸਾਂਝੀ ਕਰਦੇ ਹਨ, ਇਸ ਲਈ ਇੱਕ ਵਿੱਚ ਜੋੜਨ ਨਾਲ ਤਿੰਨਾਂ ਵਿੱਚ ਜੁੜ ਜਾਂਦਾ ਹੈ।</target>
-        <note>agents: p 28</note>
+        <note>agents: p 29</note>
       </trans-unit>
       <trans-unit id="f05e70185b3b">
         <source>Give a call 30 minutes in &lt;code&gt;~/.codex/config.toml&lt;/code&gt;, as for the CLI.</source>
         <target state="translated" state-qualifier="leveraged-mt">CLI ਵਾਂਗ, &lt;code&gt;~/.codex/config.toml&lt;/code&gt; ਵਿੱਚ ਕਾਲ ਨੂੰ 30 ਮਿੰਟ ਦਿਓ।</target>
-        <note>agents: p 29</note>
+        <note>agents: p 30</note>
       </trans-unit>
       <trans-unit id="011a2a0f8783">
         <source>Copilot in VS Code and the Copilot CLI both read &lt;code&gt;~/.copilot/mcp-config.json&lt;/code&gt; (in VS Code, run MCP: Add Server, then choose Global, Copilot Global). The timeout gives a call 10 minutes, and ten times that while Passenger tells Copilot its progress:</source>
         <target state="translated" state-qualifier="leveraged-mt">VS Code ਦਾ Copilot ਅਤੇ Copilot CLI ਦੋਵੇਂ &lt;code&gt;~/.copilot/mcp-config.json&lt;/code&gt; ਪੜ੍ਹਦੇ ਹਨ (VS Code ਵਿੱਚ MCP: Add Server ਚਲਾਓ, ਫਿਰ Global, Copilot Global ਚੁਣੋ)। timeout ਇੱਕ ਕਾਲ ਨੂੰ 10 ਮਿੰਟ ਦਿੰਦਾ ਹੈ, ਅਤੇ ਜਦ ਤੱਕ Passenger Copilot ਨੂੰ ਆਪਣੀ ਪ੍ਰੋਗਰੈੱਸ ਦੱਸਦਾ ਹੈ, ਉਸ ਦਾ ਦਸ ਗੁਣਾ:</target>
-        <note>agents: p 30</note>
+        <note>agents: p 31</note>
       </trans-unit>
       <trans-unit id="1d0b47539f73">
         <source>Or the Copilot CLI writes the same entry:</source>
         <target state="translated" state-qualifier="leveraged-mt">ਜਾਂ Copilot CLI ਉਹੀ ਐਂਟਰੀ ਲਿਖਦਾ ਹੈ:</target>
-        <note>agents: p 31</note>
+        <note>agents: p 32</note>
       </trans-unit>
       <trans-unit id="89ece30aef66">
         <source>Google Antigravity's app, IDE and CLI read &lt;code&gt;~/.gemini/config/mcp_config.json&lt;/code&gt;, or a project's &lt;code&gt;.agents/mcp_config.json&lt;/code&gt;. Antigravity stops a call after 3 minutes unless &lt;code&gt;timeoutSeconds&lt;/code&gt; gives it longer, here 30 minutes:</source>
         <target state="translated" state-qualifier="leveraged-mt">Google Antigravity ਦੀ ਐਪ, IDE ਅਤੇ CLI &lt;code&gt;~/.gemini/config/mcp_config.json&lt;/code&gt;, ਜਾਂ ਕਿਸੇ ਪ੍ਰੋਜੈਕਟ ਦੀ &lt;code&gt;.agents/mcp_config.json&lt;/code&gt; ਪੜ੍ਹਦੇ ਹਨ। ਜਦ ਤੱਕ &lt;code&gt;timeoutSeconds&lt;/code&gt; ਵੱਧ ਸਮਾਂ ਨਾ ਦੇਵੇ, Antigravity 3 ਮਿੰਟ ਬਾਅਦ ਕਾਲ ਰੋਕ ਦਿੰਦਾ ਹੈ, ਇੱਥੇ 30 ਮਿੰਟ:</target>
-        <note>agents: p 32</note>
+        <note>agents: p 33</note>
       </trans-unit>
       <trans-unit id="0d19aa500b96">
         <source>Grok Build, formerly Cursor, still reads Cursor's file: put this in your project's &lt;code&gt;.cursor/mcp.json&lt;/code&gt;, where &lt;code&gt;${workspaceFolder}&lt;/code&gt; names the project's folder for Passenger to work in:</source>
         <target state="translated" state-qualifier="leveraged-mt">Grok Build, ਜੋ ਪਹਿਲਾਂ Cursor ਸੀ, ਹਾਲੇ ਵੀ Cursor ਦੀ ਫ਼ਾਈਲ ਪੜ੍ਹਦਾ ਹੈ: ਇਸਨੂੰ ਆਪਣੇ ਪ੍ਰੋਜੈਕਟ ਦੀ &lt;code&gt;.cursor/mcp.json&lt;/code&gt; ਵਿੱਚ ਰੱਖੋ, ਜਿੱਥੇ &lt;code&gt;${workspaceFolder}&lt;/code&gt; ਪ੍ਰੋਜੈਕਟ ਦਾ ਉਹ ਫੋਲਡਰ ਦੱਸਦਾ ਹੈ ਜਿਸ ਵਿੱਚ Passenger ਕੰਮ ਕਰੇ:</target>
-        <note>agents: p 33</note>
+        <note>agents: p 34</note>
       </trans-unit>
       <trans-unit id="8fbf1e04b6dc">
         <source>For Grok Build's terminal agent, which gives a call 100 minutes, run:</source>
         <target state="translated" state-qualifier="leveraged-mt">Grok Build ਦੇ ਟਰਮੀਨਲ ਏਜੰਟ ਲਈ, ਜੋ ਇੱਕ ਕਾਲ ਨੂੰ 100 ਮਿੰਟ ਦਿੰਦਾ ਹੈ, ਇਹ ਚਲਾਓ:</target>
-        <note>agents: p 34</note>
+        <note>agents: p 35</note>
       </trans-unit>
       <trans-unit id="4135c276f754">
         <source>In &lt;code&gt;opencode.json&lt;/code&gt;, at your project's root or in &lt;code&gt;~/.config/opencode/&lt;/code&gt; for every project, with a timeout of 10 minutes on a call:</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;code&gt;opencode.json&lt;/code&gt; ਵਿੱਚ, ਆਪਣੇ ਪ੍ਰੋਜੈਕਟ ਦੀ ਰੂਟ ਵਿੱਚ ਜਾਂ ਹਰ ਪ੍ਰੋਜੈਕਟ ਲਈ &lt;code&gt;~/.config/opencode/&lt;/code&gt; ਵਿੱਚ, ਹਰ ਕਾਲ ਲਈ 10 ਮਿੰਟ ਦੇ ਟਾਈਮਆਊਟ ਨਾਲ:</target>
-        <note>agents: p 35</note>
+        <note>agents: p 36</note>
       </trans-unit>
       <trans-unit id="d5b5cd3d59d2">
         <source>OpenCode 2 lists its servers under &lt;code&gt;mcp.servers&lt;/code&gt;. Turn Code Mode off for Passenger, so OpenCode calls its tools itself. OpenCode 2 counts a call's whole time whatever progress it hears, so a call that never comes back ends after 30 minutes rather than 12 hours:</source>
         <target state="translated" state-qualifier="leveraged-mt">OpenCode 2 ਆਪਣੇ ਸਰਵਰ &lt;code&gt;mcp.servers&lt;/code&gt; ਅਧੀਨ ਰੱਖਦਾ ਹੈ। Passenger ਲਈ Code Mode ਬੰਦ ਕਰੋ, ਤਾਂ ਜੋ OpenCode ਉਸਦੇ ਟੂਲ ਖ਼ੁਦ ਕਾਲ ਕਰੇ। OpenCode 2 ਕਿਸੇ ਕਾਲ ਦਾ ਪੂਰਾ ਸਮਾਂ ਗਿਣਦਾ ਹੈ, ਭਾਵੇਂ ਉਸਨੂੰ ਕੋਈ ਵੀ ਪ੍ਰੋਗਰੈੱਸ ਮਿਲੇ, ਇਸ ਲਈ ਜੋ ਕਾਲ ਕਦੇ ਵਾਪਸ ਨਾ ਆਵੇ ਉਹ 12 ਘੰਟਿਆਂ ਦੀ ਬਜਾਏ 30 ਮਿੰਟਾਂ ਬਾਅਦ ਖਤਮ ਹੋ ਜਾਂਦੀ ਹੈ:</target>
-        <note>agents: p 36</note>
+        <note>agents: p 37</note>
       </trans-unit>
       <trans-unit id="6d2be4646b45">
         <source>With &lt;code&gt;--exposure direct&lt;/code&gt;, Pi calls Passenger's tools itself rather than from codemode's scripts, and a call runs on for as long as Passenger tells Pi its progress, every 10 seconds:</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;code&gt;--exposure direct&lt;/code&gt; ਨਾਲ Pi, codemode ਦੀਆਂ ਸਕ੍ਰਿਪਟਾਂ ਤੋਂ ਨਹੀਂ, ਖ਼ੁਦ Passenger ਦੇ ਟੂਲ ਕਾਲ ਕਰਦਾ ਹੈ, ਅਤੇ ਕਾਲ ਤਦ ਤੱਕ ਚੱਲਦੀ ਰਹਿੰਦੀ ਹੈ ਜਦ ਤੱਕ Passenger ਹਰ 10 ਸਕਿੰਟਾਂ ਵਿੱਚ Pi ਨੂੰ ਆਪਣੀ ਪ੍ਰੋਗਰੈੱਸ ਦੱਸਦਾ ਹੈ:</target>
-        <note>agents: p 37</note>
+        <note>agents: p 38</note>
       </trans-unit>
       <trans-unit id="3e51cbb0816e">
         <source>In T3 Code's Settings | Tools, or in &lt;code&gt;~/.t3/userdata/settings.json&lt;/code&gt;, Passenger reaches every agent T3 Code runs but Pi and Muse Code:</source>
         <target state="translated" state-qualifier="leveraged-mt">T3 Code ਦੀਆਂ Settings | Tools ਵਿੱਚ, ਜਾਂ &lt;code&gt;~/.t3/userdata/settings.json&lt;/code&gt; ਵਿੱਚ, Passenger ਉਨ੍ਹਾਂ ਸਾਰੇ ਏਜੰਟਾਂ ਤੱਕ ਪਹੁੰਚਦਾ ਹੈ ਜੋ T3 Code ਚਲਾਉਂਦਾ ਹੈ, Pi ਅਤੇ Muse Code ਨੂੰ ਛੱਡ ਕੇ:</target>
-        <note>agents: p 38</note>
+        <note>agents: p 39</note>
       </trans-unit>
       <trans-unit id="b1afbe4daa1c">
         <source>T3 Code keeps no time limit for a call, so each agent's own applies. For long builds and test runs, set Passenger up in each agent instead, as above: T3 Code's sessions load each agent's own setup as it is.</source>
         <target state="translated" state-qualifier="leveraged-mt">T3 Code ਕਾਲ ਲਈ ਆਪਣੀ ਕੋਈ ਸਮਾਂ ਸੀਮਾ ਨਹੀਂ ਰੱਖਦਾ, ਇਸ ਲਈ ਹਰ ਏਜੰਟ ਦੀ ਆਪਣੀ ਸੀਮਾ ਲਾਗੂ ਹੁੰਦੀ ਹੈ। ਲੰਬੇ ਬਿਲਡਾਂ ਅਤੇ ਟੈਸਟ ਰਨਾਂ ਲਈ, ਇਸ ਦੀ ਥਾਂ ਉੱਪਰ ਵਾਂਗ ਹਰ ਏਜੰਟ ਵਿੱਚ Passenger ਸੈੱਟ ਅੱਪ ਕਰੋ: T3 Code ਦੇ ਸੈਸ਼ਨ ਹਰ ਏਜੰਟ ਦਾ ਆਪਣਾ ਸੈੱਟਅੱਪ ਜਿਵੇਂ ਦਾ ਤਿਵੇਂ ਲੋਡ ਕਰਦੇ ਹਨ।</target>
-        <note>agents: p 39</note>
+        <note>agents: p 40</note>
       </trans-unit>
       <trans-unit id="55e8e93ff5d4">
         <source>What it can do</source>
@@ -2345,12 +2350,12 @@
       <trans-unit id="6f8139be4c78">
         <source>When the program is an Avalonia app, or a WPF, WinUI or Windows Forms app on Windows, the agent sees it as a person testing it would: a picture of each window, the tree of its controls with their text and state, and clicks, typing, keys and scrolling sent to the window, which never takes your focus or moves your pointer. It reads the app's binding errors and can break on a property's change.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਜਦੋਂ ਪ੍ਰੋਗਰਾਮ Avalonia ਐਪ ਹੋਵੇ, ਜਾਂ Windows 'ਤੇ WPF, WinUI ਜਾਂ Windows Forms ਐਪ, ਤਾਂ ਏਜੰਟ ਉਸਨੂੰ ਉਵੇਂ ਦੇਖਦਾ ਹੈ ਜਿਵੇਂ ਉਸਨੂੰ ਟੈਸਟ ਕਰਨ ਵਾਲਾ ਇਨਸਾਨ ਦੇਖੇਗਾ: ਹਰ ਵਿੰਡੋ ਦੀ ਤਸਵੀਰ, ਟੈਕਸਟ ਅਤੇ ਸਥਿਤੀ ਸਮੇਤ ਉਸਦੇ ਕੰਟਰੋਲਾਂ ਦਾ ਟ੍ਰੀ, ਅਤੇ ਵਿੰਡੋ ਨੂੰ ਭੇਜੇ ਕਲਿੱਕ, ਟਾਈਪਿੰਗ, ਕੁੰਜੀਆਂ ਅਤੇ ਸਕ੍ਰੋਲ, ਜੋ ਕਦੇ ਤੁਹਾਡਾ ਫੋਕਸ ਨਹੀਂ ਖੋਂਹਦੇ ਅਤੇ ਨਾ ਤੁਹਾਡਾ ਪੁਆਇੰਟਰ ਹਿਲਾਉਂਦੇ ਹਨ। ਉਹ ਐਪ ਦੀਆਂ ਬਾਈਂਡਿੰਗ ਗਲਤੀਆਂ ਪੜ੍ਹਦਾ ਹੈ ਅਤੇ ਕਿਸੇ ਪ੍ਰਾਪਰਟੀ ਦੇ ਬਦਲਣ 'ਤੇ ਰੁਕ ਸਕਦਾ ਹੈ।</target>
-        <note>agents: p 40</note>
+        <note>agents: p 41</note>
       </trans-unit>
       <trans-unit id="c5bdcdc1356c">
         <source>A .NET MAUI app it sees and taps where it runs, on an Android device or emulator, an iOS simulator or the Mac: its pages and their controls, a picture of its window, and taps that run as a finger's do.</source>
         <target state="translated" state-qualifier="leveraged-mt">.NET MAUI ਐਪ ਨੂੰ ਉਹ ਉੱਥੇ ਹੀ ਦੇਖਦਾ ਅਤੇ ਟੈਪ ਕਰਦਾ ਹੈ ਜਿੱਥੇ ਉਹ ਚੱਲਦੀ ਹੈ, Android ਡਿਵਾਈਸ ਜਾਂ ਇਮੂਲੇਟਰ, iOS ਸਿਮੂਲੇਟਰ ਜਾਂ Mac 'ਤੇ: ਉਸਦੇ ਪੇਜ ਅਤੇ ਉਹਨਾਂ ਦੇ ਕੰਟਰੋਲ, ਉਸਦੀ ਵਿੰਡੋ ਦੀ ਤਸਵੀਰ, ਅਤੇ ਅਜਿਹੇ ਟੈਪ ਜੋ ਉਂਗਲੀ ਵਾਂਗ ਕੰਮ ਕਰਦੇ ਹਨ।</target>
-        <note>agents: p 41</note>
+        <note>agents: p 42</note>
       </trans-unit>
       <trans-unit id="a8ad8e5af236">
         <source>It plays the game it builds</source>
@@ -2360,7 +2365,7 @@
       <trans-unit id="f7691ef21f09">
         <source>A Godot game is tried the same way: its scene tree and values, a picture of its frame, clicks and keys, a breakpoint's stop in C# or GDScript, and every copy running. On macOS, on Windows, and on Linux where Xvfb is installed, a game or an app it runs for itself puts no window on your screen. Through Passenger's addon it changes scenes in your Godot editor, each change one step of Godot's Undo.</source>
         <target state="translated" state-qualifier="leveraged-mt">Godot ਗੇਮ ਵੀ ਇਸੇ ਤਰ੍ਹਾਂ ਅਜ਼ਮਾਈ ਜਾਂਦੀ ਹੈ: ਉਸਦਾ ਸੀਨ ਟ੍ਰੀ ਅਤੇ ਵੈਲਿਊ, ਉਸਦੇ ਫਰੇਮ ਦੀ ਤਸਵੀਰ, ਕਲਿੱਕ ਅਤੇ ਕੁੰਜੀਆਂ, C# ਜਾਂ GDScript ਵਿੱਚ ਬ੍ਰੇਕਪੁਆਇੰਟ 'ਤੇ ਰੁਕਣਾ, ਅਤੇ ਚੱਲ ਰਹੀ ਹਰ ਕਾਪੀ। macOS, Windows ਅਤੇ Xvfb ਇੰਸਟਾਲ ਵਾਲੇ Linux 'ਤੇ, ਉਹ ਆਪਣੇ ਲਈ ਜੋ ਗੇਮ ਜਾਂ ਐਪ ਚਲਾਉਂਦਾ ਹੈ ਉਹ ਤੁਹਾਡੀ ਸਕ੍ਰੀਨ 'ਤੇ ਕੋਈ ਵਿੰਡੋ ਨਹੀਂ ਖੋਲ੍ਹਦੀ। Passenger ਦੇ ਐਡ-ਆਨ ਰਾਹੀਂ ਉਹ ਤੁਹਾਡੇ Godot ਐਡੀਟਰ ਵਿੱਚ ਸੀਨ ਬਦਲਦਾ ਹੈ, ਹਰ ਬਦਲਾਅ Godot ਦੇ ਅਣਕੀਤਾ ਕਰੋ ਦਾ ਇੱਕ ਕਦਮ।</target>
-        <note>agents: p 42</note>
+        <note>agents: p 43</note>
       </trans-unit>
       <trans-unit id="b002e5a6e218">
         <source>It works as you do</source>
@@ -2370,7 +2375,7 @@
       <trans-unit id="7c87ab2ed0d4">
         <source>It finds where things are declared and used, reads the warnings, renames, fixes and formats code as the IDE does, in C#, Razor, XAML, the web languages and project files alike. It builds, runs and tests, sets breakpoints, steps, reads and changes variables, applies Hot Reload and profiles a run. It searches and replaces across files, commits, resolves conflicts, adds packages and types into the terminal.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਉਹ ਲੱਭਦਾ ਹੈ ਕਿ ਚੀਜ਼ਾਂ ਕਿੱਥੇ ਐਲਾਨੀਆਂ ਅਤੇ ਵਰਤੀਆਂ ਗਈਆਂ ਹਨ, ਚਿਤਾਵਨੀਆਂ ਪੜ੍ਹਦਾ ਹੈ, IDE ਵਾਂਗ ਕੋਡ ਦਾ ਨਾਮ ਬਦਲਦਾ, ਠੀਕ ਕਰਦਾ ਅਤੇ ਫਾਰਮੈਟ ਕਰਦਾ ਹੈ, C#, Razor, XAML, ਵੈੱਬ ਭਾਸ਼ਾਵਾਂ ਅਤੇ ਪ੍ਰੋਜੈਕਟ ਫ਼ਾਈਲਾਂ ਵਿੱਚ ਇੱਕੋ ਜਿਹਾ। ਉਹ ਬਿਲਡ, ਰਨ ਅਤੇ ਟੈਸਟ ਕਰਦਾ ਹੈ, ਬ੍ਰੇਕਪੁਆਇੰਟ ਲਗਾਉਂਦਾ ਹੈ, ਸਟੈੱਪ ਕਰਦਾ ਹੈ, ਵੇਰੀਏਬਲ ਪੜ੍ਹਦਾ ਅਤੇ ਬਦਲਦਾ ਹੈ, Hot Reload ਲਾਗੂ ਕਰਦਾ ਹੈ ਅਤੇ ਕਿਸੇ ਰਨ ਨੂੰ ਪ੍ਰੋਫਾਈਲ ਕਰਦਾ ਹੈ। ਉਹ ਫ਼ਾਈਲਾਂ ਵਿੱਚ ਖੋਜ ਕੇ ਬਦਲਦਾ ਹੈ, ਕਮਿਟ ਕਰਦਾ ਹੈ, ਕਨਫਲਿਕਟ ਸੁਲਝਾਉਂਦਾ ਹੈ, ਪੈਕੇਜ ਜੋੜਦਾ ਹੈ ਅਤੇ ਟਰਮੀਨਲ ਵਿੱਚ ਟਾਈਪ ਕਰਦਾ ਹੈ।</target>
-        <note>agents: p 43</note>
+        <note>agents: p 44</note>
       </trans-unit>
       <trans-unit id="340f463033e0">
         <source>Code</source>
@@ -2470,12 +2475,12 @@
       <trans-unit id="8d1a17ff2c50">
         <source>The agent joins the Passenger window you have open over the folder it works in. Its breakpoints and stops show in your editor, its runs in your Run window, and the status bar names what it is doing. Set it up before Passenger is even running: the agent has its tools from the start, and its first call opens the folder in Passenger, starting it if need be. It never joins a window on another folder, and its tools reach only the folder you have open and, once you trust it, the projects its solution names beside it.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਏਜੰਟ ਉਸ Passenger ਵਿੰਡੋ ਵਿੱਚ ਸ਼ਾਮਲ ਹੁੰਦਾ ਹੈ ਜੋ ਤੁਸੀਂ ਉਸ ਫੋਲਡਰ 'ਤੇ ਖੋਲ੍ਹੀ ਹੈ ਜਿਸ ਵਿੱਚ ਉਹ ਕੰਮ ਕਰਦਾ ਹੈ। ਉਸਦੇ ਬ੍ਰੇਕਪੁਆਇੰਟ ਅਤੇ ਸਟਾਪ ਤੁਹਾਡੇ ਐਡੀਟਰ ਵਿੱਚ ਦਿਸਦੇ ਹਨ, ਉਸਦੇ ਰਨ ਤੁਹਾਡੀ ਰਨ ਵਿੰਡੋ ਵਿੱਚ, ਅਤੇ ਸਟੇਟਸ ਬਾਰ ਦੱਸਦੀ ਹੈ ਕਿ ਉਹ ਕੀ ਕਰ ਰਿਹਾ ਹੈ। Passenger ਚੱਲਣ ਤੋਂ ਪਹਿਲਾਂ ਹੀ ਇਸਨੂੰ ਸੈੱਟ ਕਰੋ: ਏਜੰਟ ਕੋਲ ਸ਼ੁਰੂ ਤੋਂ ਆਪਣੇ ਟੂਲ ਹੁੰਦੇ ਹਨ, ਅਤੇ ਉਸਦੀ ਪਹਿਲੀ ਕਾਲ Passenger ਵਿੱਚ ਫੋਲਡਰ ਖੋਲ੍ਹਦੀ ਹੈ, ਲੋੜ ਹੋਵੇ ਤਾਂ Passenger ਸ਼ੁਰੂ ਕਰ ਕੇ। ਉਹ ਕਿਸੇ ਹੋਰ ਫੋਲਡਰ ਵਾਲੀ ਵਿੰਡੋ ਵਿੱਚ ਕਦੇ ਸ਼ਾਮਲ ਨਹੀਂ ਹੁੰਦਾ, ਅਤੇ ਉਸਦੇ ਟੂਲ ਸਿਰਫ਼ ਤੁਹਾਡੇ ਖੋਲ੍ਹੇ ਫੋਲਡਰ ਤੱਕ ਪਹੁੰਚਦੇ ਹਨ ਅਤੇ, ਤੁਹਾਡੇ ਭਰੋਸਾ ਕਰਨ ਤੋਂ ਬਾਅਦ, ਉਹਨਾਂ ਪ੍ਰੋਜੈਕਟਾਂ ਤੱਕ ਜਿਨ੍ਹਾਂ ਨੂੰ ਉਸਦਾ ਸੋਲਿਊਸ਼ਨ ਨਾਲ ਦੱਸਦਾ ਹੈ।</target>
-        <note>agents: p 44</note>
+        <note>agents: p 45</note>
       </trans-unit>
       <trans-unit id="e112d95c1647">
         <source>The window asks before it lets an agent in, through a socket in your own user's folder: Allow, Don't allow, or Always for this folder (or turn on Settings | Agents | Enable MCP Server). Either way, Passenger asks you before each call of a tool that changes anything, runs code in a paused program or opens another folder in your window, showing what the agent gave it: Allow Once for that call, or Allow for This Session for every call of that tool until the agent disconnects. An agent about to make several changes can ask once for every tool, which Allow for This Session lets it use unasked until it disconnects; Deny keeps each tool asking. A question nobody answers closes after two minutes, and the agent is told so.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਵਿੰਡੋ ਕਿਸੇ ਏਜੰਟ ਨੂੰ ਅੰਦਰ ਆਉਣ ਦੇਣ ਤੋਂ ਪਹਿਲਾਂ ਪੁੱਛਦੀ ਹੈ, ਤੁਹਾਡੇ ਆਪਣੇ ਯੂਜ਼ਰ ਫੋਲਡਰ ਦੇ ਸਾਕਟ ਰਾਹੀਂ: ਇਜਾਜ਼ਤ ਦਿਓ, ਇਜਾਜ਼ਤ ਨਾ ਦਿਓ, ਜਾਂ ਇਸ ਫੋਲਡਰ ਲਈ ਹਮੇਸ਼ਾ (ਜਾਂ ਸੈਟਿੰਗਾਂ | ਏਜੰਟ | MCP ਸਰਵਰ ਚਾਲੂ ਕਰੋ ਚਾਲੂ ਕਰੋ)। ਦੋਵਾਂ ਤਰ੍ਹਾਂ, ਕੁਝ ਵੀ ਬਦਲਣ ਵਾਲੇ, ਰੁਕੇ ਪ੍ਰੋਗਰਾਮ ਵਿੱਚ ਕੋਡ ਚਲਾਉਣ ਵਾਲੇ ਜਾਂ ਤੁਹਾਡੀ ਵਿੰਡੋ ਵਿੱਚ ਹੋਰ ਫੋਲਡਰ ਖੋਲ੍ਹਣ ਵਾਲੇ ਟੂਲ ਦੀ ਹਰ ਕਾਲ ਤੋਂ ਪਹਿਲਾਂ Passenger ਤੁਹਾਥੋਂ ਪੁੱਛਦਾ ਹੈ, ਅਤੇ ਦਿਖਾਉਂਦਾ ਹੈ ਕਿ ਏਜੰਟ ਨੇ ਕੀ ਦਿੱਤਾ: ਉਸ ਕਾਲ ਲਈ ਇੱਕ ਵਾਰ ਇਜਾਜ਼ਤ ਦਿਓ, ਜਾਂ ਏਜੰਟ ਦੇ ਡਿਸਕਨੈਕਟ ਹੋਣ ਤੱਕ ਉਸ ਟੂਲ ਦੀ ਹਰ ਕਾਲ ਲਈ ਇਸ ਸੈਸ਼ਨ ਲਈ ਇਜਾਜ਼ਤ ਦਿਓ। ਕਈ ਬਦਲਾਅ ਕਰਨ ਵਾਲਾ ਏਜੰਟ ਇੱਕੋ ਵਾਰ ਸਾਰੇ ਟੂਲ ਮੰਗ ਸਕਦਾ ਹੈ, ਜਿਨ੍ਹਾਂ ਨੂੰ ਇਸ ਸੈਸ਼ਨ ਲਈ ਇਜਾਜ਼ਤ ਦਿਓ ਡਿਸਕਨੈਕਟ ਹੋਣ ਤੱਕ ਬਿਨਾਂ ਪੁੱਛੇ ਵਰਤਣ ਦਿੰਦਾ ਹੈ; ਇਨਕਾਰ ਕਰੋ ਹਰ ਟੂਲ ਨੂੰ ਪੁੱਛਦਾ ਰਹਿਣ ਦਿੰਦਾ ਹੈ। ਜਿਸ ਸਵਾਲ ਦਾ ਕੋਈ ਜਵਾਬ ਨਾ ਦੇਵੇ, ਉਹ ਦੋ ਮਿੰਟਾਂ ਬਾਅਦ ਬੰਦ ਹੋ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਏਜੰਟ ਨੂੰ ਦੱਸਿਆ ਜਾਂਦਾ ਹੈ।</target>
-        <note>agents: p 45</note>
+        <note>agents: p 46</note>
       </trans-unit>
       <trans-unit id="d9f8f88ac2b2">
         <source>&lt;code&gt;--mcp FOLDER&lt;/code&gt;: one of its own</source>
@@ -2485,7 +2490,7 @@
       <trans-unit id="2a545a6eabfd">
         <source>The agent starts a Passenger of its own with no window, over a folder or solution, for work it does alone. It asks nothing, so it suits an agent you leave to work while you're away.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਏਜੰਟ ਕਿਸੇ ਫੋਲਡਰ ਜਾਂ ਸੋਲਿਊਸ਼ਨ 'ਤੇ ਬਿਨਾਂ ਵਿੰਡੋ ਵਾਲਾ ਆਪਣਾ Passenger ਸ਼ੁਰੂ ਕਰਦਾ ਹੈ, ਉਸ ਕੰਮ ਲਈ ਜੋ ਉਹ ਇਕੱਲਾ ਕਰਦਾ ਹੈ। ਇਹ ਕੁਝ ਨਹੀਂ ਪੁੱਛਦਾ, ਇਸ ਲਈ ਉਸ ਏਜੰਟ ਲਈ ਠੀਕ ਹੈ ਜਿਸਨੂੰ ਤੁਸੀਂ ਆਪਣੀ ਗੈਰ-ਮੌਜੂਦਗੀ ਵਿੱਚ ਕੰਮ 'ਤੇ ਛੱਡਦੇ ਹੋ।</target>
-        <note>agents: p 46</note>
+        <note>agents: p 47</note>
       </trans-unit>
       <trans-unit id="2ffe32962f8a">
         <source>Long calls</source>
@@ -2495,7 +2500,7 @@
       <trans-unit id="ce31b474c342">
         <source>A call that takes a while (a build, a test run, a debug session waiting for a stop) tells the agent what it is doing every 10 seconds when the agent asks for progress, so an agent that gives up on a silent call waits on.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਸਮਾਂ ਲੈਣ ਵਾਲੀ ਕਾਲ (ਬਿਲਡ, ਟੈਸਟ ਰਨ, ਸਟਾਪ ਦੀ ਉਡੀਕ ਕਰਦਾ ਡੀਬੱਗ ਸੈਸ਼ਨ) ਏਜੰਟ ਦੇ ਪ੍ਰੋਗਰੈੱਸ ਮੰਗਣ 'ਤੇ ਹਰ 10 ਸਕਿੰਟਾਂ ਵਿੱਚ ਦੱਸਦੀ ਹੈ ਕਿ ਕੀ ਚੱਲ ਰਿਹਾ ਹੈ, ਤਾਂ ਜੋ ਚੁੱਪ ਕਾਲ 'ਤੇ ਹਾਰ ਮੰਨਣ ਵਾਲਾ ਏਜੰਟ ਉਡੀਕਦਾ ਰਹੇ।</target>
-        <note>agents: p 47</note>
+        <note>agents: p 48</note>
       </trans-unit>
       <trans-unit id="fd3877468d88">
         <source>For the whole team</source>
@@ -2505,7 +2510,7 @@
       <trans-unit id="9ec8d356aaec">
         <source>A &lt;code&gt;.mcp.json&lt;/code&gt; committed to your repository gives everyone who works there with Claude Code or GitHub Copilot Passenger's tools.</source>
         <target state="translated" state-qualifier="leveraged-mt">ਤੁਹਾਡੀ ਰਿਪੋਜ਼ਟਰੀ ਵਿੱਚ ਕਮਿਟ ਕੀਤੀ &lt;code&gt;.mcp.json&lt;/code&gt; ਉੱਥੇ Claude Code ਜਾਂ GitHub Copilot ਨਾਲ ਕੰਮ ਕਰਨ ਵਾਲੇ ਹਰ ਵਿਅਕਤੀ ਨੂੰ Passenger ਦੇ ਟੂਲ ਦਿੰਦੀ ਹੈ।</target>
-        <note>agents: p 48</note>
+        <note>agents: p 49</note>
       </trans-unit>
       <trans-unit id="d3f71737c447">
         <source>Passenger: debug .NET in Docker Compose and Aspire, free</source>

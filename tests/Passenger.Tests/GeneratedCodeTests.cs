@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.Json;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
@@ -8,7 +10,9 @@ using Passenger.App.Navigation;
 using Passenger.App.ToolWindows;
 using Passenger.App.Workspace;
 using Passenger.Core;
+using Passenger.Host;
 using Passenger.Text;
+using Passenger.Workspace;
 
 namespace Passenger.Tests;
 
@@ -56,6 +60,7 @@ public sealed class GeneratedCodeTests : IClassFixture<GeneratedCodeTests.Genera
         Flow.StepApart("the call hierarchy in a generator's code lists the method's callers and callees", () => new GeneratedCodeTests(app), t => t.Call_hierarchy_in_a_generators_code_lists_the_methods_callers_and_callees_and_leaves_the_code_following_its_pattern());
         Flow.StepApart("the Explorer's Dependencies list each source generator's documents, which open read-only, follow the code and stay open as the Explorer is shown anew", () => new GeneratedCodeTests(app), t => t.The_Explorers_Dependencies_list_each_source_generators_documents_which_open_read_only_follow_the_code_and_stay_open_as_the_Explorer_is_shown_anew());
         Flow.StepApart("the Solution view shows the build's own code under what it is made from, marked and read-only", () => new GeneratedCodeTests(app), t => t.The_Solution_view_shows_the_builds_own_code_under_what_it_is_made_from_marked_and_read_only());
+        Flow.StepApart("each project of a solution built on more than one node lands with the code its build made", () => new GeneratedCodeTests(app), t => t.Each_project_of_a_solution_built_on_more_than_one_node_lands_with_the_code_its_build_made());
     }
 
     /// <summary>The project's Dependencies list Source Generators, each generator by its type's name and the documents it makes
@@ -171,6 +176,107 @@ public sealed class GeneratedCodeTests : IClassFixture<GeneratedCodeTests.Genera
 
         static string Rows(ExplorerTree tree) => string.Join("; ", tree.Rows.Select(r => $"{new string(' ', r.Depth * 2)}{r.Name}"));
     }
+
+    /// <summary>Each project of a solution lands as built whichever of MSBuild's nodes built it: two projects' design-time
+    /// builds each wait in a task of their own until the other's has begun, so they build at once, which one node never
+    /// does, and the one built outside the project host's process lists the code its build made (its target's file, its
+    /// assembly's attributes, its .resx's class as made of the .resx), its .resx among what it read and its content file
+    /// as its own, as the one built inside does. With fewer than four processors the host builds each in its turn (#2628).</summary>
+    private void Each_project_of_a_solution_built_on_more_than_one_node_lands_with_the_code_its_build_made()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("built-apart-"));
+        int atOnce = Environment.ProcessorCount / 2 > 1 ? 2 : 1;
+        string[] names = ["One", "Two"];
+        foreach (string name in names)
+        {
+            TestFolders.Write(folder, $"{name}/{name}.csproj", TestProjects.Library().With(BuiltAtOnce(atOnce, (int)TimeSpan.FromMinutes(2).Scaled().TotalSeconds)));
+            TestFolders.Write(folder, $"{name}/Strings.resx", "<root>\n  <resheader name=\"resmimetype\">\n    <value>text/microsoft-resx</value>\n  </resheader>\n"
+                + "  <data name=\"Hello\" xml:space=\"preserve\">\n    <value>Hello</value>\n  </data>\n</root>\n");
+            TestFolders.Write(folder, $"{name}/notes.txt", "Notes\n");
+        }
+        Restore.Run(TestFolders.Write(folder, "Shop.slnx", $"<Solution>\n{string.Concat(names.Select(name => $"  <Project Path=\"{name}/{name}.csproj\" />\n"))}</Solution>\n"));
+        ProjectHost host = Ui.AwaitPumped(Waiting.Apart(() => ProjectHosts.ForAsync(folder)), "the folder's project host");
+        List<BuiltProject> built = [];
+        Ui.AwaitPumped(Waiting.Apart(() => host.BuildAsync([.. names.Select(name => Path.Combine(folder, name, $"{name}.csproj"))], new Dictionary<string, string>(), built.Add)),
+            "the design-time builds of One and Two, asked together", TimeSpan.FromMinutes(4));
+
+        int[] builtBy = [.. names.Select(name => Directory.EnumerateFiles(Path.Combine(folder, name), "BuiltBy.g.cs", SearchOption.AllDirectories).FirstOrDefault() is { } said
+            ? int.Parse(File.ReadAllText(said).Trim('/', ' ', '\r', '\n'), CultureInfo.InvariantCulture) : 0)];
+        foreach ((string name, int process) in names.Zip(builtBy))
+        {
+            string where = process == host.ProcessId ? "in the project host's own process" : process == 0 ? "by no process that said so" : $"on another of MSBuild's nodes (process {process})";
+            string project = Path.Combine(folder, name);
+            BuiltProject? reply = built.FirstOrDefault(b => PathNames.Same(b.Path, Path.Combine(project, $"{name}.csproj")));
+            IReadOnlyList<EvaluatedItem> made = reply?.Made ?? [];
+            bool Lists(string file, string? from) => made.Any(m => Path.GetFileName(m.Path) == file && PathNames.IsUnder(m.Path, project) && File.Exists(m.Path)
+                && (from is null ? m.DependentUpon is null : m.DependentUpon is { } source && PathNames.Same(Path.GetFullPath(source, Path.GetDirectoryName(m.Path)!), Path.Combine(project, from))));
+            Assert.True(reply is { Problem: null } && reply.Diagnostics?.Any(d => d.Error) != true
+                && Lists("BuiltBy.g.cs", null) && Lists($"{name}.AssemblyInfo.cs", null) && Lists($"{name}.Strings.cs", "Strings.resx"),
+                $"{name}, built at design time {where}, landed {(reply is null ? "with no build" : reply.Problem is { } problem ? $"unbuilt ({problem})" : "built")}, "
+                + $"its errors [{string.Join(" | ", (reply?.Diagnostics ?? []).Where(d => d.Error).Select(d => d.Message))}], the code its build made "
+                + $"[{string.Join(", ", made.Select(m => $"{m.Path} from {m.DependentUpon ?? "nothing"}"))}]: a project built on another node never loads, or shows none of its build's code");
+            using JsonDocument infos = JsonDocument.Parse(reply!.Infos.ToString());
+            string[] content = [.. infos.RootElement[0].GetProperty("contentFilePaths").EnumerateArray().Select(c => c.GetString()!)];
+            string[] resources = [.. reply.Inputs.Select(i => i.Path).Where(i => i.EndsWith(".resx", StringComparison.Ordinal))];
+            Assert.True(content.SequenceEqual([Path.Combine(project, "notes.txt")], PathNames.Comparer) && resources.SequenceEqual([Path.Combine(project, "Strings.resx")], PathNames.Comparer),
+                $"{name}, built at design time {where}, gives the language server the content files [{string.Join(", ", content)}] and read the resources [{string.Join(", ", resources)}], "
+                + "not its own notes.txt and Strings.resx: its .resx's class is never made again as the .resx changes");
+        }
+        Assert.True(atOnce == 1 || builtBy.Any(process => process != host.ProcessId),
+            $"One and Two, each waiting for the other's build to begin, were both built in the project host's own process ({host.ProcessId}): no node but the host's was held to its code");
+    }
+
+    /// <summary>What a project with a .resx's class and a content file runs in its design-time build before it compiles: a
+    /// task that says its build has begun, waits until <paramref name="count"/> projects' have (a failure past
+    /// <paramref name="seconds"/>), and names its process in a file the build then compiles.</summary>
+    private static string BuiltAtOnce(int count, int seconds) => $$"""
+          <ItemGroup>
+            <EmbeddedResource Update="Strings.resx" StronglyTypedLanguage="CSharp" StronglyTypedNamespace="$(MSBuildProjectName)" StronglyTypedClassName="Strings" />
+            <Content Include="notes.txt" />
+          </ItemGroup>
+          <UsingTask TaskName="BuiltAtOnce" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+            <Task>
+              <Code Type="Class" Language="cs"><![CDATA[
+        using System;
+        using System.Diagnostics;
+        using System.IO;
+        using System.Threading;
+
+        public class BuiltAtOnce : Microsoft.Build.Utilities.Task
+        {
+            [Microsoft.Build.Framework.Required]
+            public string Began { get; set; }
+
+            [Microsoft.Build.Framework.Output]
+            public int BuiltBy { get; set; }
+
+            public override bool Execute()
+            {
+                string folder = Path.GetDirectoryName(Began);
+                Directory.CreateDirectory(folder);
+                File.WriteAllText(Began, "");
+                BuiltBy = Process.GetCurrentProcess().Id;
+                if (!SpinWait.SpinUntil(() => Directory.GetFiles(folder).Length >= {{count}}, TimeSpan.FromSeconds({{seconds}})))
+                {
+                    Log.LogError("Only " + Directory.GetFiles(folder).Length + " of {{count}} projects' builds had begun after {{seconds}} s");
+                }
+                return !Log.HasLoggedErrors;
+            }
+        }
+        ]]></Code>
+            </Task>
+          </UsingTask>
+          <Target Name="BuildAtOnce" BeforeTargets="CoreCompile">
+            <BuiltAtOnce Began="$(MSBuildProjectDirectory)/../began/$(MSBuildProjectName)">
+              <Output TaskParameter="BuiltBy" PropertyName="BuiltBy" />
+            </BuiltAtOnce>
+            <WriteLinesToFile File="$(IntermediateOutputPath)BuiltBy.g.cs" Lines="// $(BuiltBy)" Overwrite="true" />
+            <ItemGroup>
+              <Compile Include="$(IntermediateOutputPath)BuiltBy.g.cs" />
+            </ItemGroup>
+          </Target>
+
+        """;
 
     /// <summary>Checks a row of generated code bears the one mark and a quieter name, as the Solution view draws it.</summary>
     private static void Marked(MainWindow window, ExplorerNode node)

@@ -1506,6 +1506,7 @@ public sealed class OpenDocument : Observable
         : Product.Carries(Path) ? WorkspaceWords.OriginCarried
         : MSBuild.MSBuildFiles.IsInstalled(Path) ? WorkspaceWords.OriginMSBuild
         : Packages.PackageFolders.PackageOf(Path) is { } package ? Refusals.PackagesFileReadOnly(package)
+        : Unity.UnityPackageCache.PackageOf(Path) is { } fetched ? Refusals.UnityPackagesFileReadOnly(fetched)
         : Containers.ContainerFilesPane.IsCopy(Path) ? WorkspaceWords.OriginContainer
         : Endpoints.RequestLog.IsCommandCopy(Path) ? WorkspaceWords.OriginSql
         : CSharp.GeneratedCode.IsCopy(Path) ? WorkspaceWords.OriginGenerated

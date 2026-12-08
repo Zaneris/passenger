@@ -606,7 +606,7 @@ public sealed partial class CodeEditor
         }
         if (span.Row == 0)
         {
-            key.Add(Folding.Placeholders.ContainsKey(line));
+            key.Add(FoldedAt(line) is not null);
             key.Add(FirstStartingOn(frameText!, line));
         }
         return key.Value;

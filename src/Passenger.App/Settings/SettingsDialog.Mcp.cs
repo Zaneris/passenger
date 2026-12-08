@@ -9,10 +9,11 @@ using Passenger.Editor;
 
 namespace Passenger.App.Settings;
 
-/// <summary>The Agents page: Enable MCP Server, the folders agents join unasked (each Always for this folder the
-/// window's question kept, each taken back by its row's ×, <see cref="ListTable"/>), and how to set up each agent with this
-/// copy of Passenger, its own path in every command and configuration, each with a Copy button, a search for an
-/// agent's name keeping that agent's setups alone.</summary>
+/// <summary>The Agents page: the agents on this computer, each with whether it is connected and its Connect and Disconnect
+/// (<see cref="AgentConnector"/>), which show what they change and ask first; Enable MCP Server and the folders agents
+/// join unasked (each Always for this folder the window's question kept, each taken back by its row's ×,
+/// <see cref="ListTable"/>); and how to set up each agent by hand with this copy of Passenger, its own path in every
+/// command and configuration, each with a Copy button, a search for an agent's name keeping that agent's setups alone.</summary>
 public sealed partial class SettingsDialog
 {
     /// <summary>The agents' setups the page shows, by their headings, in its order.</summary>
@@ -29,8 +30,32 @@ public sealed partial class SettingsDialog
     /// <summary>The setups' Copy buttons together, only the last to copy saying Copied.</summary>
     private readonly List<CopyButton> setupCopies = [];
 
+    /// <summary>An agent's row among those on this computer: its state as said, and the buttons it offers now.</summary>
+    public sealed record AgentRow(AgentOffer Offer, TextBlock State, Button? Connect, Button? ConnectForProject, Button? Disconnect);
+
+    /// <summary>The agents on this computer as the page lists them, by their ids, once read; those not installed have no row.</summary>
+    public IReadOnlyDictionary<string, AgentRow> AgentRows => agentRows;
+
+    private readonly Dictionary<string, AgentRow> agentRows = new(StringComparer.Ordinal);
+
+    /// <summary>The window's connecting of agents; none for a dialog made apart from a window.</summary>
+    private readonly AgentConnector? connector;
+
+    /// <summary>The rows of the agents found, under their heading.</summary>
+    private readonly StackPanel agentsHere = new() { Spacing = Gaps.Wide };
+
+    /// <summary>Why the last Connect or Disconnect failed, said over the rows until the next.</summary>
+    private readonly Decorator agentsSaid = new();
+
+    /// <summary>Counts the reads of the agents, so one overtaken by the next lists nothing.</summary>
+    private int agentsRead;
+
+    /// <summary>How many times the agents were listed, which a test waits on after a Connect or Disconnect.</summary>
+    public int AgentsListed { get; private set; }
+
     private void AddAgents(AgentSetup setup)
     {
+        AddAgentsHere();
         Add(Declared.McpServer);
 
         AgentFolders.Set([], Working.AgentFolders);
@@ -75,7 +100,7 @@ public sealed partial class SettingsDialog
         Setup(Words.Verbatim("GitHub Copilot CLI"), setup.CopilotCli, SettingsWords.CopilotCliNote(runIn), SettingsWords.CopilotCliWords);
         Setup(Words.Verbatim("Antigravity"), setup.Antigravity, SettingsWords.AntigravityNote, SettingsWords.AntigravityWords);
         Setup(Words.Verbatim("Grok Build"), setup.GrokBuild, SettingsWords.GrokBuildNote(AgentSetup.WorkspaceFolder), SettingsWords.GrokBuildWords);
-        Setup(SettingsWords.GrokBuildTerminalTitle, setup.GrokBuildTerminal, SettingsWords.GrokBuildTerminalNote(runIn), SettingsWords.GrokBuildTerminalWords);
+        Setup(McpWords.GrokBuildTerminal, setup.GrokBuildTerminal, SettingsWords.GrokBuildTerminalNote(runIn), SettingsWords.GrokBuildTerminalWords);
         Setup(Words.Verbatim("OpenCode"), setup.OpenCode, SettingsWords.OpenCodeNote, SettingsWords.OpenCodeWords);
         Setup(Words.Verbatim("OpenCode 2"), setup.OpenCode2, SettingsWords.OpenCode2Note, SettingsWords.OpenCode2Words);
         Setup(Words.Verbatim("Pi"), setup.Pi, SettingsWords.PiNote(runIn), SettingsWords.PiWords);
@@ -85,6 +110,122 @@ public sealed partial class SettingsDialog
         AgentSetups = setups;
     }
 
+    /// <summary>The agents on this computer, where the window connects agents, listed while Offer to connect installed
+    /// agents, the row under them, is on.</summary>
+    private void AddAgentsHere()
+    {
+        if (connector is not null)
+        {
+            Control block = Column(new StackPanel
+            {
+                Spacing = Gaps.Small,
+                Children =
+                {
+                    new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = McpWords.AgentsHere },
+                    MutedText.Wrapped(McpWords.AgentsHereSays),
+                    agentsSaid,
+                    agentsHere,
+                },
+            });
+            options.Add(new Option(AgentsPage, McpWords.AgentsHere, () => block, [SettingsWords.McpWords]));
+            ListAgents();
+        }
+        Add(Declared.OfferAgents, () => Declared.OfferAgents.Editor(Working, change =>
+        {
+            Change(change);
+            ListAgents();
+        }));
+    }
+
+    /// <summary>Reads the agents again and lists them; none while Offer to connect installed agents is off.</summary>
+    private void ListAgents()
+    {
+        int reading = ++agentsRead;
+        agentRows.Clear();
+        agentsHere.Children.Clear();
+        if (connector is null || !Working.OfferAgents)
+        {
+            return;
+        }
+        agentsHere.Children.Add(MutedText.Wrapped(McpWords.AgentsLooking));
+        IdeErrors.Observe(ListAsync());
+
+        async Task ListAsync()
+        {
+            IReadOnlyList<AgentOffer> offers = await connector.ReadAsync();
+            if (reading != agentsRead)
+            {
+                return;
+            }
+            agentsHere.Children.Clear();
+            foreach (AgentOffer offer in offers.Where(o => o.State.Installed))
+            {
+                agentsHere.Children.Add(AgentBlock(offer));
+            }
+            if (offers.Where(o => !o.State.Installed).Select(o => o.State.Surface.Name).ToArray() is { Length: > 0 } missing)
+            {
+                agentsHere.Children.Add(MutedText.Wrapped(McpWords.AgentsNotFound(Words.Joined(", ", missing))));
+            }
+            AgentsListed++;
+        }
+    }
+
+    /// <summary>The least room an agent's name keeps on its buttons' row before they go to a row of their own.</summary>
+    private const double NameLeast = 120;
+
+    /// <summary>One agent found: its name with its buttons at the row's end, on rows of their own where the page is too
+    /// narrow for one, and under them what its settings say of Passenger.</summary>
+    private Control AgentBlock(AgentOffer offer)
+    {
+        AgentState state = offer.State;
+        // Where nothing can be done for an agent found, its line says why rather than only that it is not connected.
+        Words? stuck = state is { Connected: false, Stale.Count: 0 } && offer is { Everywhere.Plan: null, Project.Plan: null } ? offer.Everywhere.Refused ?? offer.Project.Refused : null;
+        TextBlock said = MutedText.Wrapped(stuck ?? StateOf(state));
+        TextBlock name = new() { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = state.Surface.Name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        ToolFlow.SetFills(name, new ToolLayout.Fills(NameLeast));
+        ToolFlow head = new() { Spacing = Gaps.Small, Children = { name } };
+        Button? Does(Words words, (AgentPlan? Plan, Words? Refused) way, bool connects)
+        {
+            if (way is (null, null))
+            {
+                return null;
+            }
+            Button button = new() { [ShownWords.ContentProperty] = words };
+            ToolTip.SetShowOnDisabled(button, true);
+            ToolButtons.Grey(button, way.Refused);
+            button.Click += (_, _) => IdeErrors.Observe(ActAsync());
+            head.Children.Add(button);
+            return button;
+
+            async Task ActAsync()
+            {
+                if (way.Plan is not { } plan || connector is null)
+                {
+                    return;
+                }
+                Words? failed = await (connects ? connector.ConnectAsync(offer, plan, this) : connector.DisconnectAsync(offer, plan, this));
+                agentsSaid.Child = failed is null ? null : MutedText.Wrapped(McpWords.AgentNotChanged(state.Surface.Name, failed));
+                ListAgents();
+            }
+        }
+        bool stale = state.Stale.Count > 0;
+        Button? connect = state.Everywhere is { Stands: true } ? null : Does(stale && state.Everywhere is not null ? McpWords.FixConnection : McpWords.Connect, offer.Everywhere, connects: true);
+        Button? project = state.Project is { Stands: true } ? null : Does(state.Project is null ? McpWords.ConnectForProject : McpWords.FixConnection, offer.Project, connects: true);
+        Button? disconnect = Does(McpWords.Disconnect, state.Everywhere is not null ? offer.LeaveEverywhere : offer.LeaveProject, connects: false);
+        agentRows[state.Surface.Id] = new(offer, said, connect, project, disconnect);
+        return new StackPanel { Spacing = Gaps.Tight, Children = { head, said } };
+    }
+
+    /// <summary>What an agent's settings say of Passenger: gone, unread, connected for every folder, one folder or this
+    /// project, or not at all.</summary>
+    private static Words StateOf(AgentState state) =>
+        state.Stale is [{ } stale, ..] ? McpWords.AgentStale(stale.Program)
+        : state.Unread is [{ } unread, ..] && !state.Connected ? McpWords.AgentFileUnread(PathNames.Shown(unread, null), McpWords.FileNotRead)
+        : state.Everywhere is { Folder: { } folder } && state.Surface.NamesFolder ? McpWords.AgentOneFolder(PathNames.Shown(folder, null))
+        : state.Everywhere is not null ? McpWords.AgentEverywhere
+        : state.Project is not null ? McpWords.AgentThisProject
+        : McpWords.AgentFound;
+
     /// <summary>One agent's setup: its heading with Copy at the right, what to do with it, and the text to copy as code.</summary>
     private Control SetupBlock(Words title, string text, Words note)
     {
@@ -93,7 +234,7 @@ public sealed partial class SettingsDialog
         DockPanel head = new();
         DockPanel.SetDock(copy, Dock.Right);
         head.Children.Add(copy);
-        head.Children.Add(new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = title, VerticalAlignment = VerticalAlignment.Center });
+        head.Children.Add(new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = title, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
         return Column(new StackPanel
         {
             Spacing = Gaps.Small,

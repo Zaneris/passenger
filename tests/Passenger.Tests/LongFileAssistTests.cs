@@ -37,7 +37,7 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
     public void A_key_in_a_file_of_twenty_thousand_lines_costs_what_it_changed_and_usages_and_lists_of_thousands_never_hold_the_window()
     {
         Flow.StepApart("typing a dot in a file of twenty thousand lines opens completion without parsing the file again", () => new LongFileAssistTests(project), t => t.Typing_a_dot_in_a_file_of_twenty_thousand_lines_opens_completion_without_parsing_the_file_again());
-        Flow.StepApart("a statement's semicolon in a file of twenty thousand lines is laid out and annotated at a short file's cost", () => new LongFileAssistTests(project), t => t.A_statements_semicolon_in_a_file_of_twenty_thousand_lines_is_laid_out_and_annotated_at_a_short_files_cost());
+        Flow.StepApart("a statement's semicolon in a file of twenty thousand lines is laid out and annotated at a short file's cost, its four thousand members folded too", () => new LongFileAssistTests(project), t => t.A_statements_semicolon_in_a_file_of_twenty_thousand_lines_is_laid_out_and_annotated_at_a_short_files_cost());
         Flow.StepApart("squiggles and colours in a file of twenty thousand lines stay on their words, and a key reads and decodes only what it changed", () => new LongFileAssistTests(project), t => t.Squiggles_and_colours_in_a_file_of_twenty_thousand_lines_stay_on_their_words_and_a_key_reads_and_decodes_only_what_it_changed());
         Flow.StepApart("the usages of a method called thousands of times are read off the window's thread", () => new LongFileAssistTests(project), t => t.The_usages_of_a_method_called_thousands_of_times_are_read_off_the_UI_thread());
         Flow.StepApart("a key above thousands of hinted calls costs what it does above a few and wraps only its line", () => new LongFileAssistTests(project), t => t.A_key_above_thousands_of_hinted_calls_costs_what_it_does_above_a_few_and_wraps_only_its_line());
@@ -83,9 +83,9 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
 
     /// <summary>A statement's ';' typed in a file of 20,000 lines lays the statement out as it does in a short file whose
     /// screen shows the same code, and costs the UI thread what it does there: the key, from its change, its syntax read
-    /// from the file's own parse off the UI thread, and each frame until its layout is made and its pause has passed, a
-    /// statement's few edits, the file's Git blame carried through them for its signposts' authors and its annotations, open
-    /// (#2658). The least of three rounds, each taken back by one Undo; what the window allocates is the count, never a time.</summary>
+    /// from the file's own parse off the UI thread, and each frame until its layout is made and its pause has passed, the
+    /// file's Git blame carried for its signposts' authors and its annotations, open (#2658); and so with 4,000 members
+    /// folded but the one typed in, against 40, wrapped or not (#2855). The least of three rounds, never a time.</summary>
     private void A_statements_semicolon_in_a_file_of_twenty_thousand_lines_is_laid_out_and_annotated_at_a_short_files_cost()
     {
         MainWindow window = project.Open("Brief.cs");
@@ -98,25 +98,55 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
             $"A ';' allocated {manyKey:N0} bytes on the UI thread in a file of 20,000 lines, against {fewKey:N0} in a short one: it read the file there");
         Assert.True(manyFrame <= fewFrame + (64 * 1024),
             $"A frame until a ';''s layout was made allocated {manyFrame:N0} bytes on the UI thread in a file of 20,000 lines, against {fewFrame:N0} in a short one");
+        foreach (bool wrapped in new[] { false, true })
+        {
+            (long fewFolded, long fewFoldedFrame) = LaidOut(window, "FewMembers.cs", folded: true, wrapped);
+            (long manyFolded, long manyFoldedFrame) = LaidOut(window, "Members.cs", folded: true, wrapped);
+            string how = wrapped ? "soft-wrapped" : "not wrapped";
+            TestContext.Current.TestOutputHelper?.WriteLine(
+                $"A ';' {how} allocated {fewFolded:N0} bytes on the UI thread with 40 members folded and {manyFolded:N0} with 4,000, the most a frame did until its layout was made {fewFoldedFrame:N0} and {manyFoldedFrame:N0}");
+            // Its lines' ranges read again for a key would take 8 bytes a fold, 32 KB.
+            Assert.True(manyFolded <= fewFolded + (8 * 1024),
+                $"A ';' {how} allocated {manyFolded:N0} bytes on the UI thread in a file of 20,000 lines with its 4,000 members folded but one, against {fewFolded:N0} with 40 folded: it read every fold's lines again");
+            Assert.True(manyFoldedFrame <= fewFoldedFrame + (64 * 1024),
+                $"A frame until a ';''s layout was made {how} allocated {manyFoldedFrame:N0} bytes on the UI thread with 4,000 members folded, against {fewFoldedFrame:N0} with 40");
+        }
         window.Close();
     }
 
     /// <summary>What a statement's ';' typed on a new line of its own in Last() allocates on the UI thread from its change
     /// to the end of its handling, and the most a frame does from then until it is laid out, each frame the headless input
-    /// draws as it settles after the key taking its share of what that ran; the least of three rounds. The file's blame
-    /// lands first, its annotations open, and each round's carries the typed line as not committed yet, the line above as
-    /// committed, the annotations naming it so, as wide as their longest label.</summary>
-    private (long Key, long Frame) LaidOut(MainWindow window, string file)
+    /// draws as it settles taking its share; the least of three rounds. The file's blame lands first, its annotations open,
+    /// each round's naming the typed line as not committed yet, as wide as their longest label. Folded, every region is
+    /// folded first but those around Last(), and the folds' lines and rows carried through the keys are read afresh.</summary>
+    private (long Key, long Frame) LaidOut(MainWindow window, string file, bool folded = false, bool wrapped = false)
     {
         window.OpenFile(project.PathOf(file));
         OpenDocument document = window.EditorArea.Active!;
         Ui.WaitFor(() => window.Vcs.BlameOf(document) is { Count: > 0 }, $"{file}'s Git blame, which its signposts' authors read");
-        Task annotating = window.ToggleAnnotationsAsync(document);
+        Task annotating = window.Vcs.IsAnnotated(document) ? Task.CompletedTask : window.ToggleAnnotationsAsync(document);
         Ui.Landed(() => annotating.IsCompleted && document.GutterAnnotations.Count > 0, $"{file}'s annotations");
         Ui.Settle();
         CodeEditor editor = window.EditorArea.CodeEditor;
         string Line() => editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line);
+        if (document.SoftWrap != wrapped)
+        {
+            Ui.Run(window, AppActions.SoftWrap);
+        }
+        if (folded)
+        {
+            editor.Focus();
+            Ui.Run(window, EditorActions.FoldAll);
+            Ui.Settle();
+        }
         Ui.PlaceAfter(editor, "public static void Last()\n    {");
+        if (folded)
+        {
+            int open = editor.FoldRegions.Count(r => !r.Folded);
+            int lines = editor.Document.Snapshot.LineCount;
+            Assert.True(open == 2 && editor.RowsShown < lines * 7 / 10,
+                $"With the caret in Last(), {file} has {open} of its {editor.FoldRegions.Count} regions open and shows {editor.RowsShown} rows of its {lines} lines");
+        }
         editor.Focus();
         Ui.Press(window, "ENTER");
         window.KeyTextInput("int n=1");
@@ -163,6 +193,8 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
             least = (Math.Min(least.Key, key), Math.Min(least.Frame, frame));
             Ui.Run(window, EditorActions.Undo);
         }
+        string? misread = editor.CarriedRowsMisread();
+        Assert.True(misread is null, $"Carried through the keys typed in {file}, {misread}");
         return least;
     }
 
@@ -820,6 +852,12 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
         /// one of Dotted.cs's does.</summary>
         public static readonly string Brief = Methods(2, errors: false, "Brief", "    public static void Last()\n    {\n        Console\n    }\n}\n");
 
+        /// <summary>Members.cs: four thousand methods of five lines, 20,000 lines, and a last one, each folding to its first
+        /// line; FewMembers.cs its last forty and the last, a screen of them folded.</summary>
+        public static readonly string Members = Short(4000, "Members");
+
+        public static readonly string FewMembers = Short(40, "FewMembers");
+
         public Project()
             : base("long-assist-")
         {
@@ -829,6 +867,8 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
             File.WriteAllText(PathOf("Long.cs"), Long);
             File.WriteAllText(PathOf("Dotted.cs"), Dotted);
             File.WriteAllText(PathOf("Brief.cs"), Brief);
+            File.WriteAllText(PathOf("Members.cs"), Members);
+            File.WriteAllText(PathOf("FewMembers.cs"), FewMembers);
             File.WriteAllText(PathOf("Calls.cs"), Calls);
             File.WriteAllText(PathOf("Few.cs"), Few);
             File.WriteAllText(PathOf("Folded.cs"), Folded);
@@ -901,6 +941,17 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
             string source = Methods(200, errors, name, end);
             Assert.True(source.Count(c => c == '\n') > 20_000);
             return source;
+        }
+
+        /// <summary>A class of <paramref name="count"/> methods of five lines with the one before each, and a last one.</summary>
+        private static string Short(int count, string name)
+        {
+            StringBuilder text = new($"static class {name}\n{{\n");
+            for (int i = 0; i < count; i++)
+            {
+                text.Append(System.Globalization.CultureInfo.InvariantCulture, $"    public static int Member{i}(int seed)\n    {{\n        return seed + {i};\n    }}\n\n");
+            }
+            return text.Append("    public static void Last()\n    {\n    }\n}\n").ToString();
         }
 
         /// <summary>A class of <paramref name="count"/> methods of a hundred lines and more, every fiftieth with an error where

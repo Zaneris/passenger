@@ -3307,11 +3307,6 @@
         <target state="translated" state-qualifier="leveraged-mt">grok build cursor xai</target>
         <note>Settings' search: the words that find Grok Build's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
-      <trans-unit id="GrokBuildTerminalTitle">
-        <source>Grok Build in a terminal</source>
-        <target state="translated" state-qualifier="leveraged-mt">Grok Build in un terminale</target>
-        <note>Settings | Agents: the heading of the setup for Grok Build's terminal agent (its TUI), by its command.</note>
-      </trans-unit>
       <trans-unit id="GrokBuildTerminalNote">
         <source>Run it in {shell} for Grok Build's terminal agent, which gives a call 100 minutes.</source>
         <target state="translated" state-qualifier="leveraged-mt">Eseguilo in {shell} per l’agente da terminale di Grok Build, che concede 100 minuti a una chiamata.</target>
@@ -4063,6 +4058,16 @@
         <source>({description})</source>
         <target state="translated" state-qualifier="leveraged-mt">({description})</target>
         <note>A live template's description after its shortcut in Settings' list.</note>
+      </trans-unit>
+      <trans-unit id="OfferAgentsLabel">
+        <source>Offer to connect installed agents</source>
+        <target state="translated" state-qualifier="leveraged-mt">Proponi di connettere gli agenti installati</target>
+        <note>Settings row label: OfferAgents.</note>
+      </trans-unit>
+      <trans-unit id="OfferAgentsNote">
+        <source>When a trusted folder with .NET projects opens, Passenger looks for the AI agents installed on this computer, by their commands and their own settings files, and offers once to connect those that aren't. It reads those files alone and sends nothing anywhere. Off, Passenger doesn't look, and this page lists no agents.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Quando si apre una cartella attendibile con progetti .NET, Passenger cerca gli agenti IA installati in questo computer, tramite i loro comandi e i loro file di impostazioni, e propone una volta di connettere quelli che non lo sono. Legge solo quei file e non invia nulla da nessuna parte. Se disattivato, Passenger non cerca, e questa pagina non elenca alcun agente.</target>
+        <note>Settings row note: OfferAgents.</note>
       </trans-unit>
     </body>
   </file>

@@ -722,6 +722,10 @@ public static class Declared
         new(D.PrettierPage, SettingsWords.PrettierOnSaveLabel, SettingsWords.PrettierOnSaveWords(SettingsWords.PrettierWords),
             SettingsWords.PrettierOnSaveNote(Saves, SavesAll)));
 
+    public static readonly ToggleSetting OfferAgents = new(s => s.OfferAgents, (s, v) => s with { OfferAgents = v },
+        new(D.AgentsPage, SettingsWords.OfferAgentsLabel, SettingsWords.McpWords,
+            SettingsWords.OfferAgentsNote));
+
     public static readonly ToggleSetting McpServer = new(s => s.McpServer, (s, v) => s with { McpServer = v },
         new(D.AgentsPage, SettingsWords.McpServerLabel, SettingsWords.McpWords,
             SettingsWords.McpServerNote));

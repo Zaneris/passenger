@@ -3307,11 +3307,6 @@
         <target state="translated" state-qualifier="leveraged-mt">grok build cursor xai</target>
         <note>Settings' search: the words that find Grok Build's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
-      <trans-unit id="GrokBuildTerminalTitle">
-        <source>Grok Build in a terminal</source>
-        <target state="translated" state-qualifier="leveraged-mt">在终端中使用 Grok Build</target>
-        <note>Settings | Agents: the heading of the setup for Grok Build's terminal agent (its TUI), by its command.</note>
-      </trans-unit>
       <trans-unit id="GrokBuildTerminalNote">
         <source>Run it in {shell} for Grok Build's terminal agent, which gives a call 100 minutes.</source>
         <target state="translated" state-qualifier="leveraged-mt">在 {shell} 里运行它，供 Grok Build 的终端代理使用，该代理给每次调用 100 分钟。</target>
@@ -4063,6 +4058,16 @@
         <source>({description})</source>
         <target state="translated" state-qualifier="leveraged-mt">（{description}）</target>
         <note>A live template's description after its shortcut in Settings' list.</note>
+      </trans-unit>
+      <trans-unit id="OfferAgentsLabel">
+        <source>Offer to connect installed agents</source>
+        <target state="translated" state-qualifier="leveraged-mt">提议连接已安装的代理</target>
+        <note>Settings row label: OfferAgents.</note>
+      </trans-unit>
+      <trans-unit id="OfferAgentsNote">
+        <source>When a trusted folder with .NET projects opens, Passenger looks for the AI agents installed on this computer, by their commands and their own settings files, and offers once to connect those that aren't. It reads those files alone and sends nothing anywhere. Off, Passenger doesn't look, and this page lists no agents.</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开包含 .NET 项目的受信任文件夹时，Passenger 会通过代理的命令及其自己的设置文件查找此计算机上安装的 AI 代理，并提议一次连接尚未连接的代理。它只读取这些文件，不向任何地方发送任何内容。关闭后，Passenger 不再查找，此页面也不会列出任何代理。</target>
+        <note>Settings row note: OfferAgents.</note>
       </trans-unit>
     </body>
   </file>

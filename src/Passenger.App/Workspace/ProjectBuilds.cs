@@ -702,7 +702,12 @@ public sealed record ProjectBuildCache : IStateDocument<ProjectBuildCache>
 
     public Dictionary<string, KeptBuild> Projects { get; init; } = [];
 
-    public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } = [StateStore.Unversioned, ForgetWindowsTargeting, ForgetAll, ForgetUnrestored, ForgetUnconfigured, ForgetUnlisted];
+    public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } =
+        [StateStore.Unversioned, ForgetWindowsTargeting, ForgetAll, ForgetUnrestored, ForgetUnconfigured, ForgetUnlisted, ForgetUnimplemented];
+
+    /// <summary>Every build, kept before they named the assembly each project reference's reference assembly stands for, by
+    /// which the language server finds the sources of a project it does not load (a Unity package's).</summary>
+    private static void ForgetUnimplemented(JsonObject document) => document.Remove("projects");
 
     /// <summary>Every build, kept before they listed the code they made (<see cref="KeptBuild.Made"/>), which the Solution
     /// view and the searches would lack until each was built again for another reason.</summary>

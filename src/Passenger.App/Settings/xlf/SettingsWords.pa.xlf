@@ -3307,11 +3307,6 @@
         <target state="translated" state-qualifier="leveraged-mt">grok build cursor xai</target>
         <note>Settings' search: the words that find Grok Build's setup beside every setup's (SetupWords), apart by spaces; add your language's own words for it.</note>
       </trans-unit>
-      <trans-unit id="GrokBuildTerminalTitle">
-        <source>Grok Build in a terminal</source>
-        <target state="translated" state-qualifier="leveraged-mt">ਟਰਮੀਨਲ ਵਿੱਚ Grok Build</target>
-        <note>Settings | Agents: the heading of the setup for Grok Build's terminal agent (its TUI), by its command.</note>
-      </trans-unit>
       <trans-unit id="GrokBuildTerminalNote">
         <source>Run it in {shell} for Grok Build's terminal agent, which gives a call 100 minutes.</source>
         <target state="translated" state-qualifier="leveraged-mt">Grok Build ਦੇ ਟਰਮੀਨਲ ਏਜੰਟ ਲਈ ਇਸ ਨੂੰ {shell} ਵਿੱਚ ਚਲਾਓ, ਜੋ ਇੱਕ ਕਾਲ ਨੂੰ 100 ਮਿੰਟ ਦਿੰਦਾ ਹੈ।</target>
@@ -4063,6 +4058,16 @@
         <source>({description})</source>
         <target state="translated" state-qualifier="leveraged-mt">({description})</target>
         <note>A live template's description after its shortcut in Settings' list.</note>
+      </trans-unit>
+      <trans-unit id="OfferAgentsLabel">
+        <source>Offer to connect installed agents</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇੰਸਟਾਲ ਕੀਤੇ ਏਜੰਟਾਂ ਨੂੰ ਕਨੈਕਟ ਕਰਨ ਦੀ ਪੇਸ਼ਕਸ਼ ਕਰੋ</target>
+        <note>Settings row label: OfferAgents.</note>
+      </trans-unit>
+      <trans-unit id="OfferAgentsNote">
+        <source>When a trusted folder with .NET projects opens, Passenger looks for the AI agents installed on this computer, by their commands and their own settings files, and offers once to connect those that aren't. It reads those files alone and sends nothing anywhere. Off, Passenger doesn't look, and this page lists no agents.</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਜਦੋਂ .NET ਪ੍ਰੋਜੈਕਟਾਂ ਵਾਲਾ ਕੋਈ ਭਰੋਸੇਯੋਗ ਫੋਲਡਰ ਖੁੱਲ੍ਹਦਾ ਹੈ, ਤਾਂ Passenger ਇਸ ਕੰਪਿਊਟਰ 'ਤੇ ਇੰਸਟਾਲ ਕੀਤੇ AI ਏਜੰਟਾਂ ਨੂੰ ਉਨ੍ਹਾਂ ਦੀਆਂ ਕਮਾਂਡਾਂ ਅਤੇ ਉਨ੍ਹਾਂ ਦੀਆਂ ਆਪਣੀਆਂ ਸੈਟਿੰਗਾਂ ਫਾਈਲਾਂ ਤੋਂ ਲੱਭਦਾ ਹੈ, ਅਤੇ ਜੋ ਕਨੈਕਟ ਨਹੀਂ ਹਨ ਉਨ੍ਹਾਂ ਨੂੰ ਕਨੈਕਟ ਕਰਨ ਦੀ ਪੇਸ਼ਕਸ਼ ਇੱਕ ਵਾਰ ਕਰਦਾ ਹੈ। ਇਹ ਸਿਰਫ਼ ਉਹੀ ਫਾਈਲਾਂ ਪੜ੍ਹਦਾ ਹੈ ਅਤੇ ਕਿਤੇ ਕੁਝ ਨਹੀਂ ਭੇਜਦਾ। ਬੰਦ ਹੋਣ 'ਤੇ, Passenger ਨਹੀਂ ਲੱਭਦਾ, ਅਤੇ ਇਹ ਪੰਨਾ ਕੋਈ ਏਜੰਟ ਨਹੀਂ ਦਿਖਾਉਂਦਾ।</target>
+        <note>Settings row note: OfferAgents.</note>
       </trans-unit>
     </body>
   </file>
