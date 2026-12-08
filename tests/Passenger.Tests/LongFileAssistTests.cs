@@ -45,6 +45,7 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
         Flow.StepApart("a scroll step down the structure of four thousand members hands the rows other members, never making one again", () => new LongFileAssistTests(project), t => t.A_scroll_step_down_the_structure_of_four_thousand_members_hands_the_rows_other_members_never_making_one_again());
         Flow.StepApart("Fold All in a file of a thousand members has its signposts ask the server for a screen's worth of declarations at a time", () => new LongFileAssistTests(project), t => t.Fold_All_in_a_file_of_a_thousand_members_has_its_signposts_ask_the_server_for_a_screens_worth_of_declarations_at_a_time());
         Flow.StepApart("a blame landing among four thousand declarations words the signposts in sight, as one among forty does", () => new LongFileAssistTests(project), t => t.A_blame_landing_among_four_thousand_declarations_words_the_signposts_in_sight_as_one_among_forty_does());
+        Flow.StepApart("a file of twenty thousand lines goes to its language server off the window's thread, and a key typed at once follows it", () => new LongFileAssistTests(project), t => t.A_file_of_twenty_thousand_lines_goes_to_its_language_server_off_the_windows_thread_and_a_key_typed_at_once_follows_it());
     }
 
     /// <summary>Completion after a dot reads the file's syntax (the live templates that fit there, the postfix templates
@@ -716,6 +717,66 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
         Assert.True(far > editor.LinesShown.Last && Said(far).Contains(author, StringComparison.Ordinal),
             $"{file}'s last declaration, on line {far + 1} below the screen, says '{Said(far)}' once its signpost is asked, where the blame landed last names {author}");
         return least;
+    }
+
+    /// <summary>A file's text goes to its language server off the window's thread (#2845): opening a file of 20,000 lines
+    /// allocates there, for its server, no more than opening a short one does (what the same open allocates in a window with
+    /// no server taken away), where the text copied and written for it there is megabytes; and a key typed at once, before
+    /// the text has been written, reaches the server after it, which then completes at the key.</summary>
+    private void A_file_of_twenty_thousand_lines_goes_to_its_language_server_off_the_windows_thread_and_a_key_typed_at_once_follows_it()
+    {
+        MainWindow plain = project.Open(null, languageServer: false);
+        long briefAlone = Opened(plain, "Brief.cs");
+        long dottedAlone = Opened(plain, "Dotted.cs");
+        plain.Close();
+
+        MainWindow window = project.Open(null);
+        long brief = Opened(window, "Brief.cs") - briefAlone;
+        long dotted = Opened(window, "Dotted.cs") - dottedAlone;
+        TestContext.Current.TestOutputHelper?.WriteLine(
+            $"Opening a file allocated on the UI thread, for its language server, {brief / 1024:N0} KB for Brief.cs and {dotted / 1024:N0} KB for Dotted.cs, whose text is {Project.Dotted.Length * 2 / 1024:N0} KB");
+        Assert.True(dotted <= brief + (512 * 1024),
+            $"Opening Dotted.cs allocated {dotted / 1024:N0} KB on the UI thread for its language server, against {brief / 1024:N0} KB for Brief.cs: its text, {Project.Dotted.Length * 2 / 1024:N0} KB, was copied and written for the server there");
+
+        // Opened again with its text held on its way to the server, as a server slow to read holds it, and a dot typed at once.
+        window.Perform(AppActions.CloseAllTabs);
+        Ui.Settle();
+        TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task held = window.CSharpService!.Session!.Server.HoldNext(Passenger.Lsp.LspMethods.DidOpen,
+            sent => sent is Passenger.Lsp.DidOpenTextDocumentParams { TextDocument.Uri: { } uri } && uri.EndsWith("/Dotted.cs", StringComparison.Ordinal), release.Task);
+        try
+        {
+            window.OpenFile(project.PathOf("Dotted.cs"));
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            Ui.PlaceAfter(editor, "        Console");
+            editor.Focus();
+            window.KeyTextInput(".");
+            Ui.AwaitPumped(held, "Dotted.cs's text on its way to the language server, held there");
+            Assert.Equal("        Console.", editor.Document.Snapshot.GetLineText(editor.CaretPosition.Line));
+        }
+        finally
+        {
+            release.TrySetResult();
+        }
+        Ui.WaitFor(() => window.Assist.IsCompletionOpen && window.Assist.CompletionLabels.Contains("WriteLine"),
+            () => $"completion after the dot typed as Dotted.cs opened: {(window.Assist.IsCompletionOpen ? string.Join(", ", window.Assist.CompletionLabels.Take(8)) : "no list")}, "
+                + "where the server must have the file's text first and the dot after it");
+        window.Close();
+    }
+
+    /// <summary>What <see cref="MainWindow.OpenFile(string)"/> of one of the project's files allocates on the UI thread, the
+    /// file opened in the window's language server, where it has one, by the time it returns.</summary>
+    private long Opened(MainWindow window, string file)
+    {
+        Ui.Settle();
+        GC.Collect();
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        window.OpenFile(project.PathOf(file));
+        long opened = GC.GetAllocatedBytesForCurrentThread() - before;
+        OpenDocument document = window.EditorArea.Active!;
+        Assert.True(document.Text.Snapshot.Length > 0 && (window.CSharpService is not { } csharp || csharp.For(document)?.Lsp is not null),
+            $"{file} was not read, or not opened in the language server, by the time OpenFile returned: what it allocates for the server is not in the count");
+        return opened;
     }
 
     /// <summary>A small console project on disk with two files of 20,000 lines and two of calls, restored once for every

@@ -78,6 +78,11 @@ public sealed class LanguageServer : IAsyncDisposable
     private readonly List<Hold> holding = [];
     private readonly Timer watch;
 
+    /// <summary>The last of the sends waiting their turn behind a message made and written off its caller's thread
+    /// (<see cref="NotifyApart"/>), done once each has gone: a send made while one waits goes after it, in the order made.</summary>
+    private Task turn = Task.CompletedTask;
+    private readonly Lock turns = new();
+
     /// <summary>The watch on what the server's process holds of the machine's memory (<see cref="HeldTooMuch"/>); null for
     /// a server another program runs.</summary>
     private readonly IDisposable? memory;
@@ -902,7 +907,7 @@ public sealed class LanguageServer : IAsyncDisposable
         Changing(method);
         try
         {
-            await rpc.NotifyWithParameterObjectAsync(method, parameters);
+            await (Volatile.Read(ref turn).IsCompleted ? rpc.NotifyWithParameterObjectAsync(method, parameters) : await TellInTurn(method, parameters));
         }
         catch (Exception error) when (Failure(method, error, CancellationToken.None) is { } failed)
         {
@@ -998,7 +1003,8 @@ public sealed class LanguageServer : IAsyncDisposable
                 unsent.Holding.TrySetResult();
                 await unsent.Until.WaitAsync(cancel).ConfigureAwait(false);
             }
-            Task<T?> answer = rpc.InvokeWithParameterObjectAsync<T?>(method, parameters, cancel);
+            Task<T?> answer = Volatile.Read(ref turn).IsCompleted ? rpc.InvokeWithParameterObjectAsync<T?>(method, parameters, cancel)
+                : await AskInTurn<T>(method, parameters, cancel).WaitAsync(cancel).ConfigureAwait(false);
             try
             {
                 T? answered = await answer.WaitAsync(cancel).ConfigureAwait(false);
@@ -1070,7 +1076,8 @@ public sealed class LanguageServer : IAsyncDisposable
         UnawaitedWork.Observe(NotifyOrDropAsync(method, parameters));
     }
 
-    private async Task NotifyOrDropAsync(string method, object parameters)
+    /// <summary>Sends a notification, in its turn unless it is the turn others wait behind (<paramref name="ownTurn"/>).</summary>
+    private async Task NotifyOrDropAsync(string method, object parameters, bool ownTurn = false)
     {
         try
         {
@@ -1079,10 +1086,74 @@ public sealed class LanguageServer : IAsyncDisposable
                 held.Holding.TrySetResult();
                 await held.Until.ConfigureAwait(false);
             }
-            await rpc.NotifyWithParameterObjectAsync(method, parameters);
+            await (ownTurn || Volatile.Read(ref turn).IsCompleted ? rpc.NotifyWithParameterObjectAsync(method, parameters) : await TellInTurn(method, parameters));
         }
         catch (Exception error) when (error is ConnectionLostException or ObjectDisposedException or IOException)
         {
+        }
+    }
+
+    /// <summary>Sends a notification whose parameters are made and written off the caller's thread (a document's whole text
+    /// as it opens), in its place among the sends all the same: whatever is sent after it, from any thread, goes after it.
+    /// Dropped as <see cref="Notify"/> drops one the server can no longer take.</summary>
+    internal void NotifyApart(string method, Func<object> parameters)
+    {
+        Changing(method);
+        Task sent;
+        lock (turns)
+        {
+            Task before = turn;
+            turn = sent = BackgroundWork.Run(async () =>
+            {
+                await before.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+                await NotifyOrDropAsync(method, parameters(), ownTurn: true).ConfigureAwait(false);
+            });
+        }
+        UnawaitedWork.Observe(sent);
+    }
+
+    /// <summary>A request made in its turn (<see cref="InTurn"/>): its own task, once it is made.</summary>
+    private Task<Task<T?>> AskInTurn<T>(string method, object parameters, CancellationToken cancel) =>
+        InTurn(() => rpc.InvokeWithParameterObjectAsync<T?>(method, parameters, cancel), cancel);
+
+    /// <summary>A notification made in its turn (<see cref="InTurn"/>): its own task, once it is made.</summary>
+    private Task<Task> TellInTurn(string method, object parameters) => InTurn(() => rpc.NotifyWithParameterObjectAsync(method, parameters), CancellationToken.None);
+
+    /// <summary>Makes a send once those waiting their turn before it have gone, and has those made after it wait for it: the
+    /// connection writes its messages in the order their sends are made. Its task is the send's own; cancelled meanwhile,
+    /// the send is never made.</summary>
+    private Task<TSent> InTurn<TSent>(Func<TSent> send, CancellationToken cancel)
+        where TSent : Task
+    {
+        lock (turns)
+        {
+            if (!turn.IsCompleted)
+            {
+                TaskCompletionSource<TSent> made = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                turn = AfterAsync(turn, send, made, cancel);
+                return made.Task;
+            }
+        }
+        return Task.FromResult(send());
+    }
+
+    private static async Task AfterAsync<TSent>(Task before, Func<TSent> send, TaskCompletionSource<TSent> made, CancellationToken cancel)
+        where TSent : Task
+    {
+        // Never on the thread that asked, which holds the turns' lock.
+        await before.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ForceYielding);
+        if (cancel.IsCancellationRequested)
+        {
+            made.TrySetCanceled(cancel);
+            return;
+        }
+        try
+        {
+            made.TrySetResult(send());
+        }
+        catch (Exception error)
+        {
+            made.TrySetException(error);
         }
     }
 
@@ -1396,6 +1467,7 @@ public sealed class LanguageServer : IAsyncDisposable
             if (!HasExited)
             {
                 using CancellationTokenSource limit = new(TimeSpan.FromSeconds(3));
+                await Volatile.Read(ref turn).WaitAsync(limit.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
                 // Given up at its limit, not cancelled: a cancelled request waits for the server's word, which a hung one never gives.
                 Task<object?> answer = rpc.InvokeWithCancellationAsync<object?>(LspMethods.Shutdown, [], CancellationToken.None);
                 UnawaitedWork.Dismiss(answer);
