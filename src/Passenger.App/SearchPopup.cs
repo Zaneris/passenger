@@ -1,9 +1,11 @@
 using Avalonia;
+using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Passenger.Core;
 using Passenger.Editor;
 
@@ -19,7 +21,9 @@ public interface IAnswers<T>
 /// <summary>Every search popup's one frame (Find Action, Go to File, Go to Symbol and its kin, Recent Locations, a Git
 /// choice): its title, a switch at its right when it has one, the query (its text chosen as the popup opens), the rows
 /// found under it, the words for none, and its keys: Up, Down, Page Up and Page Down move, Enter or a double-click
-/// chooses, Escape gives up. A popup of it says what a query finds and draws its rows.</summary>
+/// chooses, Escape gives up. A popup of it says what a query finds and draws its rows. The list's items are places kept
+/// from query to query, each handed the row found for it, so a key shows other rows in the rows standing: a list given
+/// new items takes every row out of the window and puts it back, styled anew.</summary>
 public abstract class SearchPopup<T> : UserControl, IAnswers<T?>
     where T : class
 {
@@ -32,6 +36,8 @@ public abstract class SearchPopup<T> : UserControl, IAnswers<T?>
     private readonly TextBlock empty;
     private readonly CheckBox? option;
     private readonly DockPanel heading = new();
+    private readonly AvaloniaList<Place> places = [];
+    private IReadOnlyList<T> found = [];
     private Words called;
 
     /// <param name="listHeight">How tall the list grows, for rows taller than a line (Recent Locations' code).</param>
@@ -49,7 +55,8 @@ public abstract class SearchPopup<T> : UserControl, IAnswers<T?>
             MaxHeight = listHeight,
             Margin = new Thickness(0, 0, 0, Gaps.Normal),
         };
-        ReusedRows.Use(results, Row);
+        results.ItemsSource = places;
+        ReusedRows.Use(results, () => new Placed(Row()).Control);
         empty = new TextBlock { Classes = { StyleClasses.Muted }, Margin = new Thickness(Gaps.Wide, 0, Gaps.Wide, Gaps.Wide), IsVisible = false };
         ListKeys.Act(results, new ListActs { Open = Choose });
         results.SelectionChanged += (_, _) => ChoiceMoved();
@@ -78,12 +85,20 @@ public abstract class SearchPopup<T> : UserControl, IAnswers<T?>
     public event EventHandler<T?>? Done;
 
     /// <summary>What is listed now.</summary>
-    public IReadOnlyList<T> Rows => results.ItemsSource as IReadOnlyList<T> ?? [];
+    public IReadOnlyList<T> Rows => found;
 
     public T? Selected
     {
-        get => results.SelectedItem as T;
-        set => results.SelectedItem = value;
+        get => (results.SelectedItem as Place)?.Item;
+        set
+        {
+            int at = -1;
+            for (int i = 0; value is not null && at < 0 && i < found.Count; i++)
+            {
+                at = Equals(found[i], value) ? i : -1;
+            }
+            results.SelectedIndex = at;
+        }
     }
 
     public string Query
@@ -162,11 +177,31 @@ public abstract class SearchPopup<T> : UserControl, IAnswers<T?>
     /// found nothing.</summary>
     protected void Show(IReadOnlyList<T> found, Words none, int chosen = 0)
     {
-        results.ItemsSource = found;
-        results.SelectedIndex = found.Count > 0 ? Math.Clamp(chosen, 0, found.Count - 1) : -1;
-        if (results.SelectedIndex > 0)
+        this.found = found;
+        int kept = Math.Min(places.Count, found.Count);
+        for (int i = 0; i < kept; i++)
         {
-            results.ScrollIntoView(results.SelectedIndex);
+            places[i].Show(found[i]);
+        }
+        if (found.Count > kept)
+        {
+            places.AddRange(found.Skip(kept).Select(row => new Place(row)));
+        }
+        else if (places.Count > kept)
+        {
+            places.RemoveRange(kept, places.Count - kept);
+        }
+        int index = found.Count > 0 ? Math.Clamp(chosen, 0, found.Count - 1) : -1;
+        bool stays = results.SelectedIndex == index;
+        results.SelectedIndex = index;
+        if (index >= 0)
+        {
+            results.ScrollIntoView(index);
+        }
+        if (stays && index >= 0)
+        {
+            // The place chosen holds another row now, which no change of the list's choice tells.
+            ChoiceMoved();
         }
         ShownWords.Set(empty, TextBlock.TextProperty, none);
         empty.IsVisible = found.Count == 0;
@@ -180,6 +215,67 @@ public abstract class SearchPopup<T> : UserControl, IAnswers<T?>
     {
         ShownWords.Set(empty, TextBlock.TextProperty, why);
         empty.IsVisible = true;
+    }
+
+    /// <summary>A place in the list, kept from query to query, and the row found that stands there now, said as that row is.</summary>
+    private sealed class Place(T item)
+    {
+        public T Item { get; private set; } = item;
+
+        public event Action? Changed;
+
+        public void Show(T row)
+        {
+            if (!ReferenceEquals(Item, row))
+            {
+                Item = row;
+                Changed?.Invoke();
+            }
+        }
+
+        public override string? ToString() => Item.ToString();
+    }
+
+    /// <summary>A popup's row, made once with its container, handed the row found for the place the container shows: as the
+    /// container is given another place, and as its place is given another row.</summary>
+    private sealed class Placed
+    {
+        private ListBoxItem? container;
+        private Place? place;
+
+        public Placed(Control row)
+        {
+            Control = row;
+            row.AttachedToVisualTree += (_, _) => Find();
+        }
+
+        public Control Control { get; }
+
+        private void Find()
+        {
+            if (container is null && Control.FindAncestorOfType<ListBoxItem>() is { } found)
+            {
+                container = found;
+                found.DataContextChanged += (_, _) => Follow();
+                Follow();
+            }
+        }
+
+        private void Follow()
+        {
+            if (place is not null)
+            {
+                place.Changed -= Show;
+            }
+            place = container?.DataContext as Place;
+            if (place is not null)
+            {
+                place.Changed += Show;
+            }
+            Show();
+        }
+
+        private void Show() => Control.DataContext = place?.Item;
     }
 
     private void OnQueryKeyDown(object? sender, KeyEventArgs e)

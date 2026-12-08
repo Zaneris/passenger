@@ -320,7 +320,7 @@ public sealed class ActionsTests : IDisposable
             Passenger.App.Run.RunOffersPopup anything = Assert.IsType<Passenger.App.Run.RunOffersPopup>(window.Popup);
             Ui.Settle();
             Passenger.App.Run.RunOffer hosted = anything.Rows.Single(r => r.Label.English.Contains("Hosted", StringComparison.Ordinal));
-            Control row = anything.GetVisualDescendants().OfType<ListBoxItem>().Single(i => ReferenceEquals(i.DataContext, hosted)).GetVisualDescendants().OfType<ShrinkingRow>().First();
+            Control row = anything.GetVisualDescendants().OfType<ShrinkingRow>().First(r => ReferenceEquals(r.DataContext, hosted));
             string[] shown = [.. row.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? string.Empty)];
             Assert.True(hosted.Refused is { } refused && ToolTip.GetTip(row) as string == refused.Shown && !shown.Contains(refused.Shown) && shown.Contains(hosted.Detail.Shown),
                 $"Run Anything shows Hosted, which cannot launch here, as [{string.Join(" | ", shown)}] with the tip '{ToolTip.GetTip(row)}', where its detail shows beside it and why in its tip");
