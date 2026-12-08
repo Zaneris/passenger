@@ -17,6 +17,8 @@ import subprocess
 import sys
 import xml.etree.ElementTree as ElementTree
 
+# Piped on Windows, standard output is the ANSI code page (cp1252), which has no character of many a language's words.
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE = os.path.join(ROOT, "src")
 FOLDERS = [SOURCE, os.path.join(ROOT, "tests", "Passenger.UnitTests")]

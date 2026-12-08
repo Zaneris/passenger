@@ -17,6 +17,8 @@ import re
 import sys
 import unicodedata
 
+# Piped on Windows, standard output is the ANSI code page (cp1252), which has no character of many a language's words.
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.dont_write_bytecode = True
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REVIEW = "needs-review-translation"
