@@ -4,9 +4,11 @@
 # version is the tag's, else VERSION's (a dry run from a branch). A version with none takes an annotated tag's message
 # when it says more than its name, else the first line of each commit since the previous vX.Y.Z tag (every commit, for
 # the first release), cut to GitHub's 125,000 characters with a link to the rest. Notes still the stand-in (their
-# "<!-- Stand-in" line) fail a release PUBLISH=true publishes, and only warn otherwise. A security release's notes carry
-# the line "<!-- Security release -->" and a Security section ("## Security"), whose first line, what it fixes, every
-# Passenger's update notice says (ReleaseNotes.SecurityOf); notes so marked without that line fail.
+# "<!-- Stand-in" line), or not yet translated in each language Passenger carries (docs/release-notes/<tag>/X.Y.Z.md,
+# What's New's in that language: tools/words.py --notes names each language missing), fail a release PUBLISH=true
+# publishes, and only warn otherwise; the release's body is the English alone. A security release's notes carry the line
+# "<!-- Security release -->" and a Security section ("## Security"), whose first line, what it fixes, every Passenger's
+# update notice says (ReleaseNotes.SecurityOf, of the English); notes so marked without that line fail.
 set -eu
 . "$(dirname "$0")/release-common.sh"
 tag=${1:-}
@@ -28,6 +30,10 @@ if [ -n "$version" ] && [ -f "$notes" ]; then
     if grep -q '^<!-- Stand-in' "$notes"; then
         [ "${PUBLISH:-}" != true ] || fail "docs/release-notes/$version.md is still the stand-in: write the notes before publishing $version"
         echo "release-notes: docs/release-notes/$version.md is still the stand-in, which a published release refuses" >&2
+    fi
+    if ! python3 -I "$root/tools/words.py" --notes "$version" >&2; then
+        [ "${PUBLISH:-}" != true ] || fail "docs/release-notes/$version.md is not translated in each language Passenger carries, each named above: translate it before publishing $version"
+        echo "release-notes: docs/release-notes/$version.md is not translated in each language Passenger carries, which a published release refuses" >&2
     fi
     if grep -q '^[[:space:]]*<!-- Security release -->[[:space:]]*$' "$notes"; then
         awk '/^#+[[:space:]]+[Ss]ecurity[[:space:]]*$/ { inside = 1; next } inside && NF { found = !/^#/; exit } END { exit !found }' "$notes" \

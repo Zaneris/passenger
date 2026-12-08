@@ -4,6 +4,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Editors;
+using Passenger.App.Settings;
 using Passenger.App.Updates;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -13,9 +14,10 @@ namespace Passenger.Tests;
 /// <summary>What's New: the release notes a version carries beside it, shown in the person's window the first time that
 /// version starts after an update, once, in a tab of their own, rendered and read-only, in front of the folder it opens
 /// (whose own tabs come back behind them); never for a fresh state; and again from Help whenever asked; a patch release's
-/// with its minor version's earlier notes beneath. Each window keeps its state in the test's own folder, as the person's
-/// keeps theirs, and is a version whose notes the build carries (docs/release-notes/0.3.0.md), so each reads that real
-/// file, but where a test gives a folder of notes of its own.</summary>
+/// with its minor version's earlier notes beneath; each version's in the language the person reads Passenger in where it
+/// is carried in it, else in English. Each window keeps its state in the test's own folder, as the person's keeps theirs,
+/// and is a version whose notes the build carries (docs/release-notes/0.3.0.md, 0.5.1.md in every language), so each
+/// reads that real file, but where a test gives a folder of notes of its own.</summary>
 public sealed class WhatsNewTests : IDisposable
 {
     private const string Version = "0.3.0";
@@ -43,6 +45,8 @@ public sealed class WhatsNewTests : IDisposable
         Flow.StepApart<WhatsNewTests>("an older Passengers state that kept no record of the notes counts as an update", t => t.An_older_Passengers_state_that_kept_no_record_of_the_notes_counts_as_an_update());
         Flow.StepApart<WhatsNewTests>("a fresh state shows no notes and Help shows them whenever asked", t => t.A_fresh_state_shows_no_notes_and_Help_shows_them_whenever_asked());
         Flow.StepApart<WhatsNewTests>("a patch releases notes show its minor versions earlier notes beneath newest first and a minor releases its own alone", t => t.A_patch_releases_notes_show_its_minor_versions_earlier_notes_beneath_newest_first_and_a_minor_releases_its_own_alone());
+        Flow.StepApart<WhatsNewTests>("after an update the notes and their minor versions earlier notes read in the language chosen", t => t.After_an_update_the_notes_and_their_minor_versions_earlier_notes_read_in_the_language_chosen());
+        Flow.StepApart<WhatsNewTests>("from Help notes not carried in the language read in English and follow a language put in force", t => t.From_Help_notes_not_carried_in_the_language_read_in_English_and_follow_a_language_put_in_force());
     }
 
     private void After_an_update_the_notes_show_once_in_front_of_the_folder_the_window_opens_and_not_on_the_next_start()
@@ -178,9 +182,85 @@ public sealed class WhatsNewTests : IDisposable
         window.Close();
     }
 
-    /// <summary>A version's notes in the test's folder of notes, with the two sections each version's have.</summary>
-    private void Write(string version, string lead) =>
-        File.WriteAllText(Path.Combine(notes, version + ".md"), $"{lead}\n\n## Highlights\n\n- **{version}'s highlight**, said.\n\n## Fixed\n\n- {version}'s fix.\n");
+    /// <summary>A person who chose German in Settings updates to 0.5.1: its notes show in German, 0.5.0's beneath them in
+    /// German too, as the build carries both versions' notes in every language Passenger carries.</summary>
+    private void After_an_update_the_notes_and_their_minor_versions_earlier_notes_read_in_the_language_chosen()
+    {
+        const string patch = "0.5.1", minor = "0.5.0";
+        string[] lacking = [.. LanguageSetting.Carried.SelectMany(c => ((string[])[patch, minor]).Select(v => $"{c.Name}/{v}.md"))
+            .Where(file => !File.Exists(Path.Combine(ReleaseNotes.CarriedFolder, file)))];
+        Assert.True(lacking.Length == 0, $"The build carries no [{string.Join(", ", lacking)}] beside it, so What's New reads English in a window in that language");
+        File.WriteAllText(Path.Combine(state, "settings.json"), """{ "version": 1, "displayLanguage": "de" }""");
+        File.WriteAllText(Path.Combine(state, "updates.json"), $$"""{ "version": 1, "notesShown": "{{minor}}" }""");
+        try
+        {
+            MainWindow window = Started(patch);
+            Assert.True(UiLanguage.InForce.Reached?.Name == "de", $"The settings chose German, but {UiLanguage.InForce.Tag} is in force");
+            window.ShowWhatsNewOnce();
+            window.OpenFolder(folder);
+            Ui.Settle();
+            ShownNotes(window, patch);
+            ReleaseNotesView view = Rendered(window);
+            Assert.True(view.Versions.SequenceEqual([patch, minor]), $"0.5.1's page lays the notes of [{string.Join(", ", view.Versions)}], not 0.5.1's then 0.5.0's");
+            foreach (string version in (string[])[patch, minor])
+            {
+                string german = Carried(version, "de");
+                string[] missing = [.. Headings(german).Where(heading => !view.Text.Contains(heading, StringComparison.Ordinal))];
+                Assert.True(missing.Length == 0 && view.Text.Contains(Lead(german), StringComparison.Ordinal) && !view.Text.Contains(Lead(Carried(version)), StringComparison.Ordinal),
+                    $"A German window's What's New does not read {version}'s German notes (its lead and headings [{string.Join(", ", missing)}]), or reads its English; it says:\n{view.Text}");
+            }
+            Assert.True(view.Title == ReleaseNotes.HeadingOf(patch).Shown && view.Title != $"What's New in Passenger {patch}", $"The German page's heading reads \"{view.Title}\"");
+            window.Close();
+        }
+        finally
+        {
+            UiLanguage.Put(LanguageSetting.InForce(null));
+        }
+    }
+
+    /// <summary>A person reading Passenger in French, whose notes of 0.4.1 the folder carries in German alone, opens What's New
+    /// from Help: the English shows, the notes first, with nothing said of their language. Put German in force, the page
+    /// reads 0.4.1's in German, 0.4.0's beneath still in English, carried in no German.</summary>
+    private void From_Help_notes_not_carried_in_the_language_read_in_English_and_follow_a_language_put_in_force()
+    {
+        Write("0.4.0", "Passenger 0.4.0 brings mobile apps.");
+        Write("0.4.1", "Passenger 0.4.1 fixes what 0.4.0 left.");
+        Write("0.4.1", "Passenger 0.4.1 behebt, was 0.4.0 offen ließ.", "de");
+        File.WriteAllText(Path.Combine(state, "settings.json"), """{ "version": 1, "displayLanguage": "fr" }""");
+        try
+        {
+            MainWindow window = Started("0.4.1", notes);
+            Assert.True(UiLanguage.InForce.Reached?.Name == "fr", $"The settings chose French, but {UiLanguage.InForce.Tag} is in force");
+            NativeMenu help = Ui.Submenu(window.MenuBar, MenuTitles.Help.Shown);
+            NativeMenuItem item = help.Items.OfType<NativeMenuItem>().FirstOrDefault(i => i.Header == ActionTitles.WhatsNew.Shown)
+                ?? throw new Xunit.Sdk.XunitException($"Help has no {ActionTitles.WhatsNew.Shown}: [{string.Join(", ", help.Items.OfType<NativeMenuItem>().Select(i => i.Header))}]");
+            item.Command!.Execute(null);
+            Ui.Settle();
+            ReleaseNotesView view = Rendered(window);
+            Assert.True(view.Blocks.First().Shown == "Passenger 0.4.1 fixes what 0.4.0 left." && view.Text.Contains("Passenger 0.4.0 brings mobile apps.", StringComparison.Ordinal)
+                && !view.Text.Contains("behebt", StringComparison.Ordinal),
+                $"A French window's What's New does not begin with 0.4.1's English notes, carried in no French, nor read 0.4.0's English beneath; it says:\n{view.Text}");
+            Assert.True(view.Title == ReleaseNotes.HeadingOf("0.4.1").Shown && view.Title != "What's New in Passenger 0.4.1", $"The French page's heading reads \"{view.Title}\"");
+
+            window.ApplySettings(window.Settings with { DisplayLanguage = "de" });
+            Ui.Settle();
+            view = Rendered(window);
+            Assert.True(view.Blocks.First().Shown == "Passenger 0.4.1 behebt, was 0.4.0 offen ließ." && view.Text.Contains("Passenger 0.4.0 brings mobile apps.", StringComparison.Ordinal)
+                && view.Text.Contains(ReleaseNotes.HeadingOf("0.4.0").Shown, StringComparison.Ordinal),
+                $"Once German was put in force What's New does not read 0.4.1's German notes over 0.4.0's English, under its German heading; it says:\n{view.Text}");
+            window.Close();
+        }
+        finally
+        {
+            UiLanguage.Put(LanguageSetting.InForce(null));
+        }
+    }
+
+    /// <summary>A version's notes in the test's folder of notes (a language's beside them, by its tag), with the two sections
+    /// each version's have.</summary>
+    private void Write(string version, string lead, string? language = null) =>
+        File.WriteAllText(Path.Combine(Directory.CreateDirectory(language is null ? notes : Path.Combine(notes, language)).FullName, version + ".md"),
+            $"{lead}\n\n## Highlights\n\n- **{version}'s highlight**, said.\n\n## Fixed\n\n- {version}'s fix.\n");
 
     /// <summary>A person's window over the test's state, keeping its layout and settings there, the version whose notes the
     /// build carries (or another's it carries, or the given folder holds); no C# server, since nothing here asks one.</summary>
@@ -198,14 +278,14 @@ public sealed class WhatsNewTests : IDisposable
         return window;
     }
 
-    /// <summary>The notes' tab, which must be the one shown, titled as the notes of the version.</summary>
-    private static OpenDocument ShownNotes(MainWindow window)
+    /// <summary>The notes' tab, which must be the one shown, titled as the notes of the version in the language in force.</summary>
+    private static OpenDocument ShownNotes(MainWindow window, string version = Version)
     {
         OpenDocument? shown = window.EditorArea.Active;
         Assert.True(shown is { IsReleaseNotes: true }, $"The notes are not the tab shown, which is {shown?.Path ?? "none"}: [{Open(window)}]");
-        Assert.True(PathNames.Same(shown!.Path, PathNames.Canonical(new ReleaseNotes(ReleaseNotes.CarriedFolder, Version).File)),
+        Assert.True(PathNames.Same(shown!.Path, PathNames.Canonical(new ReleaseNotes(ReleaseNotes.CarriedFolder, version).File)),
             $"The tab shown is {shown.Path}, not the notes the app carries beside it");
-        Assert.Equal($"What's New in {Version}", shown.Title);
+        Assert.Equal(UiLanguage.InForce.IsEnglish ? $"What's New in {version}" : ReleaseNotes.TitleOf(version).Shown, shown.Title);
         return shown;
     }
 
@@ -220,8 +300,16 @@ public sealed class WhatsNewTests : IDisposable
 
     private static string Open(MainWindow window) => string.Join(", ", window.EditorArea.Documents.Select(d => d.Name));
 
-    /// <summary>The notes the build carries beside it, as written.</summary>
-    private static string Carried() => File.ReadAllText(new ReleaseNotes(ReleaseNotes.CarriedFolder, Version).File);
+    /// <summary>The notes the build carries beside it of a version, in English or a language by its tag, as written.</summary>
+    private static string Carried(string version = Version, string? language = null) =>
+        File.ReadAllText(Path.Combine(ReleaseNotes.CarriedFolder, language ?? string.Empty, version + ".md"));
+
+    /// <summary>The notes' first words as a person reads them drawn: their first line up to its first mark of Markdown.</summary>
+    private static string Lead(string notes)
+    {
+        string first = notes.ReplaceLineEndings("\n").Split('\n').First(line => line.Length > 0 && !line.StartsWith("<!--", StringComparison.Ordinal));
+        return (first.IndexOfAny(['[', '*', '`', '_']) is var mark and >= 0 ? first[..mark] : first).TrimEnd();
+    }
 
     /// <summary>The words of the notes' section headings, as a person reads them once drawn.</summary>
     private static IEnumerable<string> Headings(string notes) =>

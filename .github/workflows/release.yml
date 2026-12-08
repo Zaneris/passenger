@@ -38,7 +38,8 @@ env:
 
 jobs:
   # What is released, before the tests: the tag's version in numbers, as every package's version must be, and its words
-  # translated; a dry run from a branch takes a vX.Y.Z tag on the commit, else Directory.Build.props' Version.
+  # and release notes translated; a dry run from a branch takes a vX.Y.Z tag on the commit, else Directory.Build.props'
+  # Version.
   version:
     name: Version
     runs-on: ubuntu-26.04
@@ -96,6 +97,21 @@ jobs:
             exit 1
           fi
           echo "::warning title=Untranslated words::Words Passenger carries are unfinished in a language it carries, each named above, which a published release refuses"
+
+      # The version's release notes translated in each language Passenger carries (tools/words.py --notes), What's New's in
+      # that language, before any build: a release published with one missing, still the stand-in or an agent's unmarked
+      # fails here naming each, as its Notes step would again (tools/release-notes.sh); a dry run warns.
+      - name: Every language's notes
+        env:
+          PUBLISH: ${{ steps.version.outputs.publish }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          python3 -I tools/words.py --notes "$VERSION" && exit 0
+          if [ "$PUBLISH" = true ]; then
+            echo "::error title=Untranslated notes::$VERSION's release notes are unfinished in a language Passenger carries, each named above: translate them before publishing"
+            exit 1
+          fi
+          echo "::warning title=Untranslated notes::$VERSION's release notes are unfinished in a language Passenger carries, each named above, which a published release refuses"
 
   # The gate's tests alone: the report lane's failures hold no release back, so a release runs none of them.
   test:
@@ -587,8 +603,8 @@ jobs:
           ruby -c release/packages/homebrew/passenger-ide.rb
           cat release/packages/homebrew/passenger-ide.rb release/packages/winget/*.yaml release/packages/aur/PKGBUILD
 
-      # The version's own notes (docs/release-notes), else the commits since the last release; a release published with
-      # notes still the stand-in fails here.
+      # The version's own notes (docs/release-notes), in English, else the commits since the last release; a release
+      # published with notes still the stand-in, or not yet in each language Passenger carries, fails here.
       - name: Notes
         env:
           PUBLISH: ${{ needs.version.outputs.publish }}

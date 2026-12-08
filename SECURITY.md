@@ -25,5 +25,6 @@ Say what you found, the version or commit, and the steps that show it.
    branch), from the release it affects, changing nothing else. Its tests run on the maintainer's machines, since a
    private fork runs no workflows.
 4. The fix and its version's tag are pushed together; the Release workflow builds, signs and publishes the patch release,
-   its release notes saying it is a security release.
+   its release notes saying it is a security release, translated into each language Passenger carries as every release's
+   are (`docs/translating/README.md`).
 5. The advisory is published as the release is, with the fixed version and the reporter's credit.

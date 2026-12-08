@@ -3,10 +3,11 @@ using Passenger.Core;
 namespace Passenger.App.Updates;
 
 /// <summary>The release notes a build carries beside it, never fetched: a Markdown file a version, the repository's
-/// <c>docs/release-notes/X.Y.Z.md</c> as <c>release-notes/X.Y.Z.md</c>, which the release's own notes on GitHub are too. A
-/// patch release's What's New shows its minor version's earlier notes beneath its own (<see cref="Earlier"/>). Notes
-/// carrying <see cref="SecurityMarker"/> are a security release's, said as one wherever the release is
-/// (<see cref="SecurityOf"/>).</summary>
+/// <c>docs/release-notes/X.Y.Z.md</c> as <c>release-notes/X.Y.Z.md</c>, which the release's own notes on GitHub are too,
+/// and its translation in each language Passenger carries, <c>release-notes/&lt;tag&gt;/X.Y.Z.md</c>, read in place of the
+/// English in that language (<see cref="Read"/>). A patch release's What's New shows its minor version's earlier notes
+/// beneath its own (<see cref="Earlier"/>). English notes carrying <see cref="SecurityMarker"/> are a security release's,
+/// said as one wherever the release is (<see cref="SecurityOf"/>).</summary>
 public sealed record ReleaseNotes(string Folder, string Version)
 {
     /// <summary>The line, a comment no reader of the notes shows, that makes notes a security release's; their Security
@@ -49,12 +50,17 @@ public sealed record ReleaseNotes(string Folder, string Version)
         }
     }
 
-    /// <summary>The notes as written, or null where their file can no longer be read.</summary>
-    public string? Read()
+    /// <summary>The file of the notes in a language: their translation where the folder carries one, else the English.</summary>
+    public string FileIn(UiLanguage language) =>
+        language.Reached is { } reached && Path.Combine(Folder, reached.Name, Version + ".md") is var translated && System.IO.File.Exists(translated)
+            ? translated : File;
+
+    /// <summary>The notes as written in a language (<see cref="FileIn"/>), or null where their file can no longer be read.</summary>
+    public string? Read(UiLanguage language)
     {
         try
         {
-            return System.IO.File.ReadAllText(File);
+            return System.IO.File.ReadAllText(FileIn(language));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {

@@ -201,6 +201,40 @@ marked for review with your translation kept.
 reviewed and how many a machine made alone (those an agent's commit marked a person's among them). `just xlf status LANG` gives the same per area (`Passenger.App/Debugging`),
 so a reviewer can take an area at a time.
 
+## Release notes
+
+Each release's notes are written in English as `docs/release-notes/X.Y.Z.md`, and translated into every language
+Passenger carries as `docs/release-notes/<language>/X.Y.Z.md` (`docs/release-notes/de/0.5.2.md`). What's New shows a
+version's notes in the language a person reads Passenger in, and the English where that language has none; a patch
+release's earlier notes of its minor version beneath its own, each the same way. The GitHub release's notes stay English.
+
+They are translated at the end of each release's preparation, once the English is final, as the words are, by each
+language's glossary: action names, menus and Settings' places as the window shows them in that language (`Settings ›
+Editor › Middle click`'s steps as Settings names them), DB Deck and step back debugging as `decisions.md` and the
+glossary write them. Links and their addresses, issue and pull request numbers, code, command lines, people's names and
+product names stay as written; a link's own words are translated. Keep the file's shape: the same sections, bullets and
+links in the same order, so one language's notes can be read beside the English. A security release's
+`<!-- Security release -->` line is kept, though only the English's says the release is one.
+
+A machine's translation (an agent's too, however careful) carries this line, first in the file, which What's New never
+shows:
+
+```markdown
+<!-- leveraged-mt: made by machine from the English; a person who speaks the language takes this line out once they have read the notes. -->
+```
+
+A person who speaks the language reads the notes, keeps or rewrites what they read, and takes the line out in their own
+commit, which makes the notes theirs: as with a unit, notes without the line count as a person's only where the commit
+that last changed them is no agent's.
+
+```sh
+just words --notes 0.5.2   # each language's notes of 0.5.2: fails naming each missing, still the stand-in, or an agent's unmarked
+```
+
+A release is refused while a language Passenger carries lacks the version's notes, or has them still the stand-in or
+written by an agent without the machine's line (release.yml, before any build, and `tools/release-notes.sh` with
+`PUBLISH=true`); it tells, never refusing, which languages' notes a machine made alone.
+
 ## Adding a language
 
 1. `just words --add TAG` begins a translation of every `.resx` beside it, each unit `new`. Take a neutral tag where one
@@ -215,3 +249,5 @@ so a reviewer can take an area at a time.
    language's tag in every language too).
 5. A language named by a script (`zh-Hant`) needs the Linux locales that write it in `LOCALES` in `tools/words.py`, as
    the desktop entry names languages by them; `just words` then writes its lines there and its macOS folder.
+6. The next release's notes in the language (`docs/release-notes/TAG/X.Y.Z.md`), which its release requires, and the
+   earlier notes of that release's minor version, which What's New shows beneath them.

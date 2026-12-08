@@ -5,9 +5,14 @@ XliffTasks writes it, one language's translation, written again from its English
 units are counted, and the desktop's words (DesktopWords.resx) written into tools/linux and tools/mac. Passenger carries
 each language of a translation file under src/, as its build does (WordsResources' CarriedLanguages).
 
+A release's notes (docs/release-notes/X.Y.Z.md) are translated in each language carried, docs/release-notes/<tag>/X.Y.Z.md,
+which What's New shows in that language; a release is held to them apart from the words (--notes), as notes are written at
+its end.
+
     just words              # every file brought in step, a .resx under src/ begun in each language carried
     just words --add de     # and a file begun for a new language beside every .resx under src/
     just words --check      # nothing written: fails naming each unfinished word, file missing or out of step, and review an agent marked
+    just words --notes 0.5.2  # nothing written: fails naming each language whose notes of 0.5.2 are missing, the stand-in, or an agent's unmarked
 """
 import json
 import os
@@ -48,6 +53,13 @@ KIND_KEYS = ("SolutionKind", "ProjectKind", "FolderKind")
 # spaces (High Contrast's HighContrast), and each theme file's descriptions member written from their translations.
 THEME_WORDS = os.path.join(SOURCE, "Passenger.App", "Theme", "ThemeDescriptions.resx")
 THEMES = os.path.join(SOURCE, "Passenger.App", "Theme", "BuiltIn")
+# The release notes, the English's file a version, each language's translation in a folder of its tag; the line that makes
+# notes a stand-in, which a release refuses; and the line that marks a language's notes made by machine (MACHINE's, as a
+# unit's qualifier), which a person who speaks the language takes out once they have read them, or written them anew.
+NOTES = os.path.join(ROOT, "docs", "release-notes")
+STAND_IN = "<!-- Stand-in"
+NOTES_MACHINE = f"<!-- {MACHINE}:"
+MADE_NOTES_BY_AGENT = f"marked a person's review by a commit an agent made: an agent's translation is a machine's ({NOTES_MACHINE} … -->)"
 # A language Passenger carries by its script, as Linux's locales name the regions writing it: zh-Hans is Simplified
 # Chinese, which zh_TW never reads, as .NET's fallback never crosses a script.
 LOCALES = {"zh-Hans": ["zh_CN", "zh_SG"], "zh-Hant": ["zh_TW", "zh_HK"]}
@@ -466,12 +478,85 @@ def check():
     return 0
 
 
+def notes_written_by(path):
+    """How a language's notes with no machine's mark came to be so, as the commit that last changed their file tells:
+    BY_AGENT where an agent made it, BY_PERSON where a person did, UNTOLD where history cannot tell yet (changed since,
+    never committed, or a shallow history's edge), NO_HISTORY where there is none (no repository, no git)."""
+    folder, name = os.path.split(path)
+    try:
+        changed = subprocess.run(["git", "-C", folder, "status", "--porcelain", "--", name], capture_output=True, text=True)
+        last = subprocess.run(["git", "-C", folder, "log", "-1", "--format=%H %P", "--", name], capture_output=True, text=True)
+        shallow = subprocess.run(["git", "-C", folder, "rev-parse", "--is-shallow-repository"], capture_output=True, text=True)
+    except OSError:
+        return NO_HISTORY
+    if changed.returncode != 0 or last.returncode != 0:
+        return NO_HISTORY
+    commit = last.stdout.split()
+    if changed.stdout.strip() or not commit or (len(commit) == 1 and shallow.stdout.strip() == "true"):
+        return UNTOLD
+    return BY_AGENT if agents({commit[0]}) else BY_PERSON
+
+
+def notes_check(version):
+    """Fails naming each language Passenger carries whose notes of a version are missing, still the stand-in, or have no
+    machine's mark though a commit an agent made last wrote them, writing nothing; tells first, never failing for them,
+    the languages whose notes a machine made alone and those no commit tells of yet. A version with no English notes has
+    none to translate."""
+    languages = sorted(carried())
+    english = os.path.join(NOTES, f"{version}.md")
+    if not os.path.exists(english):
+        print(f"words: {shown(english)} is not written, so {version} has no notes to translate")
+        return 0
+    refused, machine, untold = [], [], []
+    unhistoried = 0
+    for culture in languages:
+        path = os.path.join(NOTES, culture, f"{version}.md")
+        if not os.path.exists(path):
+            refused.append(f"  {culture}: {shown(path)} is missing")
+            continue
+        lines = open(path, encoding="utf-8").read().split("\n")
+        if any(line.startswith(STAND_IN) for line in lines):
+            refused.append(f"  {culture}: {shown(path)} is still the stand-in")
+        elif any(line.strip().startswith(NOTES_MACHINE) for line in lines):
+            machine.append(culture)
+        else:
+            by = notes_written_by(path)
+            if by == BY_AGENT:
+                refused.append(f"  {culture}: {shown(path)} is {MADE_NOTES_BY_AGENT}")
+            elif by == UNTOLD:
+                untold.append(f"  {culture}: {shown(path)}")
+            elif by == NO_HISTORY:
+                unhistoried += 1
+    if machine:
+        print(f"words: {version}'s notes are made by machine alone in {counted(len(machine), 'language')} ({', '.join(machine)}), "
+              "for a person who speaks each to read (never refused)")
+    if unhistoried:
+        print(f"words: no git history here tells whose review {counted(unhistoried, 'language')}'s notes of {version} are, "
+              "so they are not judged (a release's check runs over the repository's whole history)")
+    if untold:
+        print(f"words: {counted(len(untold), 'language')}'s notes of {version} marked a person's that no commit tells of yet "
+              "(not committed, or past a shallow history's edge), judged once committed:")
+        print("\n".join(untold))
+    if refused:
+        print(f"words: {version}'s notes are not finished in {counted(len(refused), 'language')} of those Passenger carries "
+              f"({', '.join(languages)}), which a release refuses until each is translated from {shown(english)} and each "
+              "machine's translation marked so:")
+        print("\n".join(refused))
+        return 1
+    print(f"words: {version}'s notes are in each language Passenger carries ({', '.join(languages)})")
+    return 0
+
+
 def main():
     arguments = sys.argv[1:]
     if arguments == ["--check"]:
         sys.exit(check())
+    if len(arguments) == 2 and arguments[0] == "--notes":
+        if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", arguments[1]):
+            sys.exit(f"{arguments[1]} is no version X.Y.Z in numbers")
+        sys.exit(notes_check(arguments[1]))
     if arguments and (len(arguments) != 2 or arguments[0] != "--add"):
-        sys.exit("just words [--add LANGUAGE | --check]")
+        sys.exit("just words [--add LANGUAGE | --check | --notes X.Y.Z]")
     added = arguments[1:]
     if added and not re.fullmatch(r"[a-z]{2,3}(-[A-Za-z0-9]{2,8})*", added[0]):
         sys.exit(f"{added[0]} is no language tag")

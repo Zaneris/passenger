@@ -9,7 +9,9 @@ namespace Passenger.Tests;
 /// however unfinished; a unit untranslated, translated as nothing or older than its English in one language, a .resx
 /// without one language's file, a file of the desktop's words (the Linux desktop entry, a macOS bundle's language) written
 /// before a translation changed, or a unit a commit an agent made marked a person's review, is refused, naming each unit or
-/// file and its language; one a person's commit marked passes, and one no commit wrote yet is told.</summary>
+/// file and its language; one a person's commit marked passes, and one no commit wrote yet is told. A release's notes are
+/// held to every language the same way (tools/release-notes.sh, publishing): a version translated in each passes, one a
+/// language's notes are missing in, still the stand-in in, or written unmarked by an agent's commit is refused naming it.</summary>
 [Collection(Beside.Name)]
 public sealed class WordsCheckTests
 {
@@ -106,6 +108,82 @@ public sealed class WordsCheckTests
             Assert.True(named.Length == 0, $"The words' check named {string.Join("; ", named)}, words it holds nothing against:\n{said}");
         }, row => row.Holds);
     }
+
+    [Fact]
+    public async Task A_release_is_refused_naming_each_language_its_notes_are_unfinished_in()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "release.yml gives a release its notes on Linux, through sh and python3, which Windows names otherwise");
+        Assert.SkipWhen(Programs.OnPath("python3") is null, "No python3 on the PATH to run the notes' check");
+        await Cases.EachAsync<(string Holds, Dictionary<string, string?> Changed, string? Committed, bool Publish, bool Refused, string[] Named, string[] Unnamed)>(
+        [
+            ("notes translated in each language, a machine's marked so, are published, the English alone the release's", [], null, true, false,
+                ["0.9.0's notes are made by machine alone in 2 languages (de, fr)", "0.9.0's notes are in each language Passenger carries (de, fr)", NotesEnglish],
+                ["Die Notizen", "not translated"]),
+            ("notes missing in one language are refused, naming it", new() { ["docs/release-notes/fr/0.9.0.md"] = null }, null, true, true,
+                ["  fr: docs/release-notes/fr/0.9.0.md is missing", "release-notes: docs/release-notes/0.9.0.md is not translated in each language Passenger carries, each named above"],
+                ["  de:", NotesEnglish]),
+            ("a dry run's notes missing in one language are given, the language named as one a published release refuses",
+                new() { ["docs/release-notes/fr/0.9.0.md"] = null }, null, false, false,
+                ["  fr: docs/release-notes/fr/0.9.0.md is missing", "which a published release refuses", NotesEnglish], ["  de:"]),
+            ("a language's notes still the stand-in are refused, naming it", new() { ["docs/release-notes/de/0.9.0.md"] = "<!-- Stand-in: translated at the release's end. -->\nNotizen.\n" }, null, true, true,
+                ["  de: docs/release-notes/de/0.9.0.md is still the stand-in"], ["  fr:"]),
+            ("a language's notes a commit an agent made wrote without the machine's line are refused, naming it",
+                new() { ["docs/release-notes/de/0.9.0.md"] = "Die Notizen von 0.9.0.\n" }, "German notes\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>", true, true,
+                ["  de: docs/release-notes/de/0.9.0.md is marked a person's review by a commit an agent made"], ["  fr:"]),
+            ("a language's notes a person's commit wrote without the machine's line pass", new() { ["docs/release-notes/de/0.9.0.md"] = "Die Notizen von 0.9.0.\n" }, "German notes read", true, false,
+                ["made by machine alone in 1 language (fr)", "0.9.0's notes are in each language Passenger carries (de, fr)"], ["  de:"]),
+        ], async row =>
+        {
+            string root = TestFolders.Create("notes-check-");
+            foreach (string tool in (string[])["release-notes.sh", "release-common.sh", "words.py"])
+            {
+                TestFolders.Write(root, $"tools/{tool}", File.ReadAllText(Path.Combine(Debuggees.Root, "tools", tool)));
+            }
+            const string Mark = "<!-- leveraged-mt: made by machine from the English; a person who speaks the language takes this line out once they have read the notes. -->\n";
+            TestFolders.Write(root, "src/Lib/xlf/LibWords.de.xlf", Translation("de", "LibWords", ("Greeting", "Hello", "translated", "Hallo")));
+            TestFolders.Write(root, "src/Lib/xlf/LibWords.fr.xlf", Translation("fr", "LibWords", ("Greeting", "Hello", "translated", "Bonjour")));
+            TestFolders.Write(root, "docs/release-notes/0.9.0.md", NotesEnglish + "\n");
+            TestFolders.Write(root, "docs/release-notes/de/0.9.0.md", Mark + "Die Notizen von 0.9.0.\n");
+            TestFolders.Write(root, "docs/release-notes/fr/0.9.0.md", Mark + "Les notes de 0.9.0.\n");
+            if (row.Committed is not null)
+            {
+                await TestGit.InitAsync(root);
+            }
+            foreach ((string path, string? text) in row.Changed)
+            {
+                if (text is null)
+                {
+                    File.Delete(Path.Combine(root, path));
+                }
+                else
+                {
+                    TestFolders.Write(root, path, text);
+                }
+            }
+            if (row.Committed is { } message)
+            {
+                await TestGit.RunAsync(root, "commit", "-q", "-am", message);
+            }
+            System.Diagnostics.ProcessStartInfo start = ChildProcesses.Command("sh", [Path.Combine(root, "tools", "release-notes.sh")], root);
+            start.Environment["VERSION"] = "0.9.0";
+            start.Environment.Remove("PUBLISH");
+            if (row.Publish)
+            {
+                start.Environment["PUBLISH"] = "true";
+            }
+            ChildResult given = await ChildProcesses.RunAsync(start, limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
+            string said = given.Output + given.Error;
+            Assert.True(given.Succeeded != row.Refused, $"The release's notes were {(row.Refused ? "given" : "refused")} with exit {given.ExitCode}, so a release "
+                + $"{(row.Refused ? "ships What's New in English where a language Passenger carries reads its own" : "is held back for notes in every language")}:\n{said}");
+            string[] unnamed = [.. row.Named.Where(line => !said.Contains(line, StringComparison.Ordinal))];
+            Assert.True(unnamed.Length == 0, $"The release's notes said nothing of {string.Join("; ", unnamed)}, so whoever releases can't tell what to translate:\n{said}");
+            string[] named = [.. row.Unnamed.Where(line => said.Contains(line, StringComparison.Ordinal))];
+            Assert.True(named.Length == 0, $"The release's notes named {string.Join("; ", named)}, which they hold nothing against or the release's body never carries:\n{said}");
+        }, row => row.Holds);
+    }
+
+    /// <summary>The English notes of the version a notes' check is asked of, the release's body.</summary>
+    private const string NotesEnglish = "Passenger 0.9.0's notes, in English.";
 
     /// <summary>Two .resx of Passenger's words translated whole into French and German, and the unit tests' own words with
     /// one unit new in French and Punjabi alone.</summary>
