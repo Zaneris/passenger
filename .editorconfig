@@ -57,7 +57,7 @@ dotnet_diagnostic.PSG0014.severity = warning
 dotnet_diagnostic.PSG0016.severity = none
 dotnet_diagnostic.PSG0017.severity = none
 
-[src/Passenger.App/Mcp/{AgentAdmissionDialog.cs,AgentToolDialog.cs,AgentsFoundDialog.cs}]
+[src/Passenger.App/Mcp/{AgentAdmissionDialog.cs,AgentToolDialog.cs}]
 dotnet_diagnostic.PSG0012.severity = warning
 dotnet_diagnostic.PSG0014.severity = none
 dotnet_diagnostic.PSG0017.severity = warning

@@ -1,4 +1,4 @@
-using Passenger.App.Mcp;
+using Passenger.App.Agents;
 using Passenger.App.State;
 using Passenger.Core;
 using Passenger.Text;
@@ -36,7 +36,7 @@ public partial class MainWindow
             FileText? now = File.Exists(file) ? FileText.Load(file) : null;
             if (now is null && File.Exists(file))
             {
-                return McpWords.AgentFileUnread(PathNames.Shown(file, Folder), McpWords.FileNotRead);
+                return AgentWords.AgentFileUnread(PathNames.Shown(file, Folder), AgentWords.FileNotRead);
             }
             (string? text, Words? problem) = change(now?.Text);
             if (text is not null)
@@ -115,7 +115,7 @@ public partial class MainWindow
         {
             if (await Connector.ApplyAsync(plan) is { } why)
             {
-                failed ??= McpWords.AgentNotChanged(plan.Surface.Name, why);
+                failed ??= AgentWords.AgentNotChanged(plan.Surface.Name, why);
             }
             else
             {
@@ -128,7 +128,7 @@ public partial class MainWindow
         }
         else if (connected.Count > 0)
         {
-            Say(McpWords.ConnectedAgents(Words.Joined(", ", connected)));
+            Say(AgentWords.ConnectedAgents(Words.Joined(", ", connected)));
         }
     }
 }

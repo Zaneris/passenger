@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Passenger.App.Agents;
 using Passenger.App.Mcp;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
@@ -103,7 +104,7 @@ public sealed partial class SettingsDialog
         Setup(Words.Verbatim("GitHub Copilot CLI"), setup.CopilotCli, SettingsWords.CopilotCliNote(runIn), SettingsWords.CopilotCliWords);
         Setup(Words.Verbatim("Antigravity"), setup.Antigravity, SettingsWords.AntigravityNote, SettingsWords.AntigravityWords);
         Setup(Words.Verbatim("Grok Build"), setup.GrokBuild, SettingsWords.GrokBuildNote(AgentSetup.WorkspaceFolder), SettingsWords.GrokBuildWords);
-        Setup(McpWords.GrokBuildTerminal, setup.GrokBuildTerminal, SettingsWords.GrokBuildTerminalNote(runIn), SettingsWords.GrokBuildTerminalWords);
+        Setup(AgentWords.GrokBuildTerminal, setup.GrokBuildTerminal, SettingsWords.GrokBuildTerminalNote(runIn), SettingsWords.GrokBuildTerminalWords);
         Setup(Words.Verbatim("OpenCode"), setup.OpenCode, SettingsWords.OpenCodeNote, SettingsWords.OpenCodeWords);
         Setup(Words.Verbatim("OpenCode 2"), setup.OpenCode2, SettingsWords.OpenCode2Note, SettingsWords.OpenCode2Words);
         Setup(Words.Verbatim("Pi"), setup.Pi, SettingsWords.PiNote(runIn), SettingsWords.PiWords);
@@ -124,13 +125,13 @@ public sealed partial class SettingsDialog
                 Spacing = Gaps.Small,
                 Children =
                 {
-                    new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = McpWords.AgentsHere },
-                    MutedText.Wrapped(McpWords.AgentsHereSays),
+                    new TextBlock { Classes = { StyleClasses.PaneTitle }, [ShownWords.TextProperty] = AgentWords.AgentsHere },
+                    MutedText.Wrapped(AgentWords.AgentsHereSays),
                     agentsSaid,
                     agentsHere,
                 },
             });
-            options.Add(new Option(AgentsPage, McpWords.AgentsHere, () => block, [SettingsWords.McpWords]));
+            options.Add(new Option(AgentsPage, AgentWords.AgentsHere, () => block, [SettingsWords.McpWords]));
             ListAgents();
         }
         Add(Declared.OfferAgents, () => Declared.OfferAgents.Editor(Working, change =>
@@ -150,7 +151,7 @@ public sealed partial class SettingsDialog
         {
             return;
         }
-        agentsHere.Children.Add(MutedText.Wrapped(McpWords.AgentsLooking));
+        agentsHere.Children.Add(MutedText.Wrapped(AgentWords.AgentsLooking));
         IdeErrors.Observe(ListAsync());
 
         async Task ListAsync()
@@ -167,7 +168,7 @@ public sealed partial class SettingsDialog
             }
             if (offers.Where(o => !o.State.Installed).Select(o => o.State.Surface.Name).ToArray() is { Length: > 0 } missing)
             {
-                agentsHere.Children.Add(MutedText.Wrapped(McpWords.AgentsNotFound(Words.Joined(", ", missing))));
+                agentsHere.Children.Add(MutedText.Wrapped(AgentWords.AgentsNotFound(Words.Joined(", ", missing))));
             }
             AgentsListed++;
         }
@@ -210,7 +211,7 @@ public sealed partial class SettingsDialog
                 try
                 {
                     Words? failed = await (connects ? connector.ConnectAsync(offer, plan, this) : connector.DisconnectAsync(offer, plan, this));
-                    agentsSaid.Child = failed is null ? null : MutedText.Wrapped(McpWords.AgentNotChanged(state.Surface.Name, failed));
+                    agentsSaid.Child = failed is null ? null : MutedText.Wrapped(AgentWords.AgentNotChanged(state.Surface.Name, failed));
                 }
                 finally
                 {
@@ -220,9 +221,9 @@ public sealed partial class SettingsDialog
             }
         }
         bool stale = state.Stale.Count > 0;
-        Button? connect = state.Everywhere is { Stands: true } ? null : Does(stale && state.Everywhere is not null ? McpWords.FixConnection : McpWords.Connect, offer.Everywhere, connects: true);
-        Button? project = state.Project is { Stands: true } ? null : Does(state.Project is null ? McpWords.ConnectForProject : McpWords.FixConnection, offer.Project, connects: true);
-        Button? disconnect = Does(McpWords.Disconnect, state.Everywhere is not null ? offer.LeaveEverywhere : offer.LeaveProject, connects: false);
+        Button? connect = state.Everywhere is { Stands: true } ? null : Does(stale && state.Everywhere is not null ? AgentWords.FixConnection : AgentWords.Connect, offer.Everywhere, connects: true);
+        Button? project = state.Project is { Stands: true } ? null : Does(state.Project is null ? AgentWords.ConnectForProject : AgentWords.FixConnection, offer.Project, connects: true);
+        Button? disconnect = Does(AgentWords.Disconnect, state.Everywhere is not null ? offer.LeaveEverywhere : offer.LeaveProject, connects: false);
         agentRows[state.Surface.Id] = new(offer, said, connect, project, disconnect);
         return new StackPanel { Spacing = Gaps.Tight, Children = { head, said } };
     }
@@ -230,12 +231,12 @@ public sealed partial class SettingsDialog
     /// <summary>What an agent's settings say of Passenger: gone, unread, connected for every folder, one folder or this
     /// project, or not at all.</summary>
     private static Words StateOf(AgentOffer offer) =>
-        offer.State.Stale is [{ } stale, ..] ? McpWords.AgentStale(offer.Machine.Shown(stale.Program, null))
-        : offer.State.Unread is [{ } unread, ..] && !offer.State.Connected ? McpWords.AgentFileUnread(offer.Machine.Shown(unread, null), McpWords.FileNotRead)
-        : offer.State.Everywhere is { Folder: { } folder } && offer.State.Surface.NamesFolder ? McpWords.AgentOneFolder(offer.Machine.Shown(folder, null))
-        : offer.State.Everywhere is not null ? McpWords.AgentEverywhere
-        : offer.State.Project is not null ? McpWords.AgentThisProject
-        : McpWords.AgentFound;
+        offer.State.Stale is [{ } stale, ..] ? AgentWords.AgentStale(offer.Machine.Shown(stale.Program, null))
+        : offer.State.Unread is [{ } unread, ..] && !offer.State.Connected ? AgentWords.AgentFileUnread(offer.Machine.Shown(unread, null), AgentWords.FileNotRead)
+        : offer.State.Everywhere is { Folder: { } folder } && offer.State.Surface.NamesFolder ? AgentWords.AgentOneFolder(offer.Machine.Shown(folder, null))
+        : offer.State.Everywhere is not null ? AgentWords.AgentEverywhere
+        : offer.State.Project is not null ? AgentWords.AgentThisProject
+        : AgentWords.AgentFound;
 
     /// <summary>One agent's setup: its heading with Copy at the right, what to do with it, and the text to copy as code.</summary>
     private Control SetupBlock(Words title, string text, Words note)

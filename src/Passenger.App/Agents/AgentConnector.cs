@@ -2,10 +2,11 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 using Avalonia.Controls;
+using Passenger.App.Mcp;
 using Passenger.App.Settings;
 using Passenger.Core;
 
-namespace Passenger.App.Mcp;
+namespace Passenger.App.Agents;
 
 /// <summary>What was found of one agent on a machine with what can be done about it now: the plans that connect it for
 /// every folder and for the open project, and those that disconnect each, every one made before it is offered, or why it
@@ -71,7 +72,7 @@ public sealed class AgentConnector(Func<string?> folder, Func<AppSettings> setti
         AgentVersion version = new((await RunAsync(start, VersionLimit)).Ran is { Succeeded: true } ran ? AgentPlans.MajorIn(ran.Output) ?? AgentPlans.MajorIn(ran.Error) : null);
         versions[asks[0]] = version;
         return version.Major is null
-            ? (null, McpWords.AgentVersionUnsaid(command: Words.Code(Line(asks)), agent: plan.Surface.Name, place: SettingsDialog.PlaceOf(SettingsDialog.AgentsPage)))
+            ? (null, AgentWords.AgentVersionUnsaid(command: Words.Code(Line(asks)), agent: plan.Surface.Name, place: SettingsDialog.PlaceOf(SettingsDialog.AgentsPage)))
             : await BackgroundWork.Run(() => told(version));
     }
 
@@ -98,11 +99,11 @@ public sealed class AgentConnector(Func<string?> folder, Func<AppSettings> setti
             return refused;
         }
         Words agent = offer.State.Surface.Name;
-        Words does = settled.Commands.Count > 0 ? McpWords.ConnectRuns(agent)
-            : settled.InProject ? McpWords.ConnectWritesProject(settled.FileShown ?? string.Empty)
-            : McpWords.ConnectWrites(settled.FileShown ?? string.Empty);
-        Words text = offer.State.Stale is [{ } stale, ..] ? Words.Joined(" ", McpWords.ConnectStale(agent, offer.Machine.Shown(stale.Program, null)), does) : does;
-        return await AskAsync(McpWords.ConnectAsked(agent), text, McpWords.Connect, Shown(settled), owner) ? await ApplyAsync(settled) : null;
+        Words does = settled.Commands.Count > 0 ? AgentWords.ConnectRuns(agent)
+            : settled.InProject ? AgentWords.ConnectWritesProject(settled.FileShown ?? string.Empty)
+            : AgentWords.ConnectWrites(settled.FileShown ?? string.Empty);
+        Words text = offer.State.Stale is [{ } stale, ..] ? Words.Joined(" ", AgentWords.ConnectStale(agent, offer.Machine.Shown(stale.Program, null)), does) : does;
+        return await AskAsync(AgentWords.ConnectAsked(agent), text, AgentWords.Connect, Shown(settled), owner) ? await ApplyAsync(settled) : null;
     }
 
     /// <summary>Asks whether to take Passenger out of the agent's settings as the plan says, and does it on a yes; null once
@@ -110,8 +111,8 @@ public sealed class AgentConnector(Func<string?> folder, Func<AppSettings> setti
     public async Task<Words?> DisconnectAsync(AgentOffer offer, AgentPlan plan, Window owner)
     {
         Words agent = offer.State.Surface.Name;
-        Words text = plan.Commands.Count > 0 ? McpWords.DisconnectRuns(agent) : McpWords.DisconnectWrites(plan.FileShown ?? string.Empty);
-        return await AskAsync(McpWords.DisconnectAsked(agent), text, McpWords.Disconnect, plan.Commands.Count > 0 ? Shown(plan) : null, owner) ? await ApplyAsync(plan) : null;
+        Words text = plan.Commands.Count > 0 ? AgentWords.DisconnectRuns(agent) : AgentWords.DisconnectWrites(plan.FileShown ?? string.Empty);
+        return await AskAsync(AgentWords.DisconnectAsked(agent), text, AgentWords.Disconnect, plan.Commands.Count > 0 ? Shown(plan) : null, owner) ? await ApplyAsync(plan) : null;
     }
 
     /// <summary>What a plan does, as code a person can read whole: its command lines, or the entry it writes.</summary>
@@ -135,19 +136,19 @@ public sealed class AgentConnector(Func<string?> folder, Func<AppSettings> setti
             (ChildResult? ran, Words? failed) = await RunAsync(start, CommandLimit);
             if (ran is null)
             {
-                return failed is null ? null : McpWords.AgentCommandFailed(ChildProcesses.Shown(start), failed);
+                return failed is null ? null : AgentWords.AgentCommandFailed(ChildProcesses.Shown(start), failed);
             }
             if (!ran.Succeeded)
             {
                 ChildResult masked = ran with { Output = Containers.ContainerSecrets.InSaid(ran.Output), Error = Containers.ContainerSecrets.InSaid(ran.Error) };
-                return McpWords.AgentCommandFailed(ChildProcesses.Shown(start), masked.Ending);
+                return AgentWords.AgentCommandFailed(ChildProcesses.Shown(start), masked.Ending);
             }
         }
         if (settled.File is not { } file || settled.Change is not { } change)
         {
             return null;
         }
-        Words title = settled.Leaves ? McpWords.DisconnectAsked(settled.Surface.Name) : McpWords.ConnectAsked(settled.Surface.Name);
+        Words title = settled.Leaves ? AgentWords.DisconnectAsked(settled.Surface.Name) : AgentWords.ConnectAsked(settled.Surface.Name);
         return settled.InProject ? await writeInProject(title, file, change) : await BackgroundWork.Run(() => Write(file, change));
     }
 

@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using Passenger.App;
+using Passenger.App.Agents;
 using Passenger.App.Mcp;
 using Passenger.App.Settings;
 using Passenger.Core;

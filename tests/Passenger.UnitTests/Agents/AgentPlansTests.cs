@@ -1,8 +1,9 @@
+using Passenger.App.Agents;
 using Passenger.App.Mcp;
 using Passenger.Core;
 using Passenger.Terminal;
 
-namespace Passenger.UnitTests.Mcp;
+namespace Passenger.UnitTests.Agents;
 
 /// <summary>What connecting and disconnecting an agent would do (<see cref="AgentPlans"/>), over stand-in homes alone: an
 /// agent's own command where it has one and its command is there, with the words its maker documents; else its file, which

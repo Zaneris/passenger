@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using Passenger.App.State;
 
-namespace Passenger.App.Mcp;
+namespace Passenger.App.Agents;
 
 /// <summary>What the offer to connect the agents found keeps: each agent it has named, by its id (one whose settings named
 /// a Passenger that is gone, by its id and that path), so each is offered once; and whether the person answered Don't Ask

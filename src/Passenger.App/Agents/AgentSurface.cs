@@ -1,7 +1,8 @@
 using System.Globalization;
+using Passenger.App.Mcp;
 using Passenger.Core;
 
-namespace Passenger.App.Mcp;
+namespace Passenger.App.Agents;
 
 /// <summary>How a configuration file holds a server's entry.</summary>
 public enum EntryShape
@@ -118,7 +119,7 @@ public sealed record AgentSurface(string Id, Words Name, string Source)
             Everywhere = [new(EntryShape.McpServers, m => m.InHome(".cursor", "mcp.json"))],
             Project = [new(EntryShape.McpServers, ".cursor/mcp.json", s => s.GrokBuild)],
         },
-        new("grok-build-terminal", McpWords.GrokBuildTerminal, "https://docs.grok.com/build/features/mcp-servers")
+        new("grok-build-terminal", AgentWords.GrokBuildTerminal, "https://docs.grok.com/build/features/mcp-servers")
         {
             Command = "grok",
             Folders = m => [m.Under("GROK_HOME", [".grok"])],

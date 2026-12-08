@@ -1,6 +1,6 @@
 using Passenger.Core;
 
-namespace Passenger.App.Mcp;
+namespace Passenger.App.Agents;
 
 /// <summary>The system an agent's files lie on, as its maker documents each.</summary>
 public enum AgentSystem

@@ -3,7 +3,7 @@ using Passenger.App.Settings;
 using Passenger.Core;
 using Passenger.Editor;
 
-namespace Passenger.App.Mcp;
+namespace Passenger.App.Agents;
 
 /// <summary>How the person answered the question offering to connect the agents found.</summary>
 public enum AgentsAnswer
@@ -25,10 +25,10 @@ public sealed class AgentsFoundDialog : IdeWindow
 
     public AgentsFoundDialog(IReadOnlyList<AgentOffer> offers)
     {
-        Connect = new() { [ShownWords.ContentProperty] = McpWords.Connect, Classes = { StyleClasses.Primary } };
+        Connect = new() { [ShownWords.ContentProperty] = AgentWords.Connect, Classes = { StyleClasses.Primary } };
         Connect.Click += (_, _) => Answer(AgentsAnswer.Connect);
         NotNow = DialogFooter.Cancel(() => Answer(AgentsAnswer.NotNow), SettingsWords.NotNow);
-        Never = new() { [ShownWords.ContentProperty] = McpWords.DontAskAgainAnswer };
+        Never = new() { [ShownWords.ContentProperty] = AgentWords.DontAskAgainAnswer };
         Never.Click += (_, _) => Answer(AgentsAnswer.Never);
 
         StackPanel agents = new() { Spacing = Gaps.Small };
@@ -37,7 +37,7 @@ public sealed class AgentsFoundDialog : IdeWindow
             CheckBox box = new() { [ShownWords.ContentProperty] = offer.State.Surface.Name, IsChecked = true };
             box.IsCheckedChanged += (_, _) => ShowChanges();
             FormDropDown? scope = offer is { Everywhere.Plan: not null, Project.Plan: not null }
-                ? new() { ItemsSource = DropDown.Choices([McpWords.ScopeEverywhere, McpWords.ScopeProject]), SelectedIndex = 0 } : null;
+                ? new() { ItemsSource = DropDown.Choices([AgentWords.ScopeEverywhere, AgentWords.ScopeProject]), SelectedIndex = 0 } : null;
             DockPanel row = new();
             if (scope is not null)
             {
@@ -51,19 +51,19 @@ public sealed class AgentsFoundDialog : IdeWindow
         }
         Changes.Rows.Spacing = Gaps.Tight;
         ShowChanges();
-        List<Control> said = [DialogFooter.Paragraph(McpWords.AgentsFoundSays), agents];
+        List<Control> said = [DialogFooter.Paragraph(AgentWords.AgentsFoundSays), agents];
         if (rows.Any(row => row.Scope is not null))
         {
-            said.Add(MutedText.Wrapped(McpWords.AgentsFoundScopes));
+            said.Add(MutedText.Wrapped(AgentWords.AgentsFoundScopes));
         }
         said.Add(new StackPanel { Spacing = Gaps.Tight, Children = { Changes.Opener, Changes.Rows } });
-        DialogFooter.Question(this, McpWords.AgentsFoundTitle, said, DialogFooter.Answers(Connect, NotNow, Never));
+        DialogFooter.Question(this, AgentWords.AgentsFoundTitle, said, DialogFooter.Answers(Connect, NotNow, Never));
     }
 
     /// <summary>What Connect changes: for each agent ticked the command it runs or the file it writes, under it the
     /// Passenger its settings name where that one is gone, then where to connect and disconnect them later; shown while
     /// it is open.</summary>
-    public FormFold Changes { get; } = new() { Said = McpWords.AgentsFoundChanges };
+    public FormFold Changes { get; } = new() { Said = AgentWords.AgentsFoundChanges };
 
     /// <summary>The answers, as a test presses them.</summary>
     public Button Connect { get; }
@@ -100,13 +100,13 @@ public sealed class AgentsFoundDialog : IdeWindow
             }
             AgentPlan plan = PlanOf(offer, scope);
             Words agent = plan.Surface.Name;
-            Add(plan.Commands.Count > 0 ? McpWords.PlanRuns(agent, Words.Code(AgentConnector.Shown(plan))) : McpWords.PlanWrites(agent, plan.FileShown ?? string.Empty), 1);
+            Add(plan.Commands.Count > 0 ? AgentWords.PlanRuns(agent, Words.Code(AgentConnector.Shown(plan))) : AgentWords.PlanWrites(agent, plan.FileShown ?? string.Empty), 1);
             if (offer.State.Stale is [{ } stale, ..])
             {
-                Add(McpWords.AgentStale(offer.Machine.Shown(stale.Program, null)), 2);
+                Add(AgentWords.AgentStale(offer.Machine.Shown(stale.Program, null)), 2);
             }
         }
-        Add(McpWords.AgentsFoundLater(SettingsDialog.PlaceOf(SettingsDialog.AgentsPage)), 1);
+        Add(AgentWords.AgentsFoundLater(SettingsDialog.PlaceOf(SettingsDialog.AgentsPage)), 1);
 
         void Add(Words line, int depth)
         {
