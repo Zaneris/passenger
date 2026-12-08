@@ -239,9 +239,11 @@ public sealed class TestFinder
                     continue;
                 }
                 TestItem item = record.Items[at];
-                if (item.Line != test.Line + 1)
+                // Where the test was told it is: a #line directive's line, which counts its file's lines as the compiler does.
+                int line = (test.Written?.Line ?? test.Line) + 1;
+                if (item.Line != line)
                 {
-                    record.Items[at] = moved[item] = item with { Line = test.Line + 1 };
+                    record.Items[at] = moved[item] = item with { Line = line };
                 }
                 at++;
             }
