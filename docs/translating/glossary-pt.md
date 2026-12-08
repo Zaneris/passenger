@@ -594,3 +594,4 @@ Push*, *Efetuar Pull*, *Efetuar Fetch*, *Efetuar Rebase*; *Mesclar* for merge.
 | moment (step back debugging) | momento |  | DebuggingWords MomentOf |
 | past stop | parada passada |  | DebuggingWords GoingOnFromLiveStop |
 | plot (a column across calls) | Plotar; plotado |  | ToolWindowWords PlotColumn |
+| display (X's, which a window opens on); desktop session; X forwarding | tela; sessão da área de trabalho; encaminhamento X |  | CommandLineWords, NoDisplaySet |

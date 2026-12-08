@@ -609,3 +609,4 @@ where the word alone could leave it in doubt.
 | moment (step back debugging) | moment |  | DebuggingWords, MomentOf |
 | past stop | arrêt passé |  | DebuggingWords, GoingOnFromLiveStop |
 | plot (a column across calls) | tracer; tracé |  | ToolWindowWords, PlotColumn |
+| display (X's, which a window opens on); desktop session; X forwarding | affichage; session de bureau; transfert X |  | CommandLineWords, NoDisplaySet |

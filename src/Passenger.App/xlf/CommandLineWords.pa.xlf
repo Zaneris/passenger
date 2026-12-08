@@ -272,6 +272,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{flag} “{name}” {folder} ਦੀ ਕਿਸੇ ਰਨ ਕੌਨਫਿਗਰੇਸ਼ਨ ਦਾ ਨਾਂ ਨਹੀਂ ਹੈ; ਇਸ ਦੀਆਂ ਕੌਨਫਿਗਰੇਸ਼ਨਾਂ {names} ਹਨ</target>
         <note>Why the run configuration the command line asked for did not start, said on the terminal after "passenger: " as Passenger ends. Flags (--run) are typed as written in every language. {flag} --run or --debug; {name} the configuration's name as given; {folder} the folder's name; {names} the folder's configurations, a list of Quoted.</note>
       </trans-unit>
+      <trans-unit id="NoDisplaySet">
+        <source>Passenger has no display to open its window on, as DISPLAY is not set: start it from your desktop session, or over SSH with X forwarding (ssh -X)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਕੋਲ ਆਪਣੀ ਵਿੰਡੋ ਖੋਲ੍ਹਣ ਲਈ ਕੋਈ ਡਿਸਪਲੇ ਨਹੀਂ ਹੈ, ਕਿਉਂਕਿ DISPLAY ਸੈੱਟ ਨਹੀਂ ਹੈ: ਇਸਨੂੰ ਆਪਣੇ ਡੈਸਕਟਾਪ ਸੈਸ਼ਨ ਤੋਂ ਸ਼ੁਰੂ ਕਰੋ, ਜਾਂ SSH ਉੱਤੇ X ਫਾਰਵਰਡਿੰਗ (ssh -X) ਨਾਲ</target>
+        <note>Why Passenger did not start, said on the terminal after "passenger: " as it ends with no window: on Linux, where its environment names no X display. DISPLAY, SSH and ssh -X are typed as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="NoDisplayOnWayland">
+        <source>Passenger has no display to open its window on, as DISPLAY is not set: it draws through X11, which a Wayland session gives through Xwayland, so install or enable Xwayland and start Passenger again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਕੋਲ ਆਪਣੀ ਵਿੰਡੋ ਖੋਲ੍ਹਣ ਲਈ ਕੋਈ ਡਿਸਪਲੇ ਨਹੀਂ ਹੈ, ਕਿਉਂਕਿ DISPLAY ਸੈੱਟ ਨਹੀਂ ਹੈ: ਇਹ X11 ਰਾਹੀਂ ਡਰਾਅ ਕਰਦਾ ਹੈ, ਜੋ Wayland ਸੈਸ਼ਨ Xwayland ਰਾਹੀਂ ਦਿੰਦਾ ਹੈ, ਇਸ ਲਈ Xwayland ਇੰਸਟਾਲ ਕਰੋ ਜਾਂ ਚਾਲੂ ਕਰੋ ਅਤੇ Passenger ਨੂੰ ਦੁਬਾਰਾ ਸ਼ੁਰੂ ਕਰੋ</target>
+        <note>Why Passenger did not start, said on the terminal after "passenger: " as it ends with no window: on Linux, in a Wayland session that gives no X display. DISPLAY, X11, Wayland and Xwayland are typed as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="DisplayUnreachable">
+        <source>Passenger has no display to open its window on, as the X server that DISPLAY names, ''{display}'', did not answer or refused the connection: start it from your desktop session, or over SSH with X forwarding (ssh -X)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਕੋਲ ਆਪਣੀ ਵਿੰਡੋ ਖੋਲ੍ਹਣ ਲਈ ਕੋਈ ਡਿਸਪਲੇ ਨਹੀਂ ਹੈ, ਕਿਉਂਕਿ DISPLAY ਵਿੱਚ ਦੱਸੇ X ਸਰਵਰ “{display}” ਨੇ ਜਵਾਬ ਨਹੀਂ ਦਿੱਤਾ ਜਾਂ ਕਨੈਕਸ਼ਨ ਤੋਂ ਇਨਕਾਰ ਕੀਤਾ: ਇਸਨੂੰ ਆਪਣੇ ਡੈਸਕਟਾਪ ਸੈਸ਼ਨ ਤੋਂ ਸ਼ੁਰੂ ਕਰੋ, ਜਾਂ SSH ਉੱਤੇ X ਫਾਰਵਰਡਿੰਗ (ssh -X) ਨਾਲ</target>
+        <note>Why Passenger did not start, said on the terminal after "passenger: " as it ends with no window: on Linux, where the X display its environment names does not open. DISPLAY, SSH and ssh -X are typed as written in every language. {display} DISPLAY's value as given (:0, localhost:10.0).</note>
+      </trans-unit>
+      <trans-unit id="NoXlib">
+        <source>Passenger draws its window through X11, whose library libX11.so.6 is not installed: install your distribution's package of it and start Passenger again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger ਆਪਣੀ ਵਿੰਡੋ X11 ਰਾਹੀਂ ਡਰਾਅ ਕਰਦਾ ਹੈ, ਜਿਸਦੀ ਲਾਇਬ੍ਰੇਰੀ libX11.so.6 ਇੰਸਟਾਲ ਨਹੀਂ ਹੈ: ਆਪਣੀ ਡਿਸਟ੍ਰੀਬਿਊਸ਼ਨ ਦਾ ਉਹ ਪੈਕੇਜ ਇੰਸਟਾਲ ਕਰੋ ਜਿਸ ਵਿੱਚ ਇਹ ਹੈ, ਅਤੇ Passenger ਨੂੰ ਦੁਬਾਰਾ ਸ਼ੁਰੂ ਕਰੋ</target>
+        <note>Why Passenger did not start, said on the terminal after "passenger: " as it ends with no window: on a Linux without the X11 client library. X11 and libX11.so.6 are typed as written in every language.</note>
+      </trans-unit>
       <trans-unit id="Quoted">
         <source>''{name}''</source>
         <target state="translated" state-qualifier="leveraged-mt">“{name}”</target>

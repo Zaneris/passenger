@@ -503,3 +503,4 @@ Microsoft's Turkish would not write.
 | Don't start (a service); Prune | Başlatma; Temizle |  | LaunchWords, ContainerWords |
 | Vim mode's own errors | E-numbers kept, words Passenger's own |  | never Vim's own Turkish catalog |
 | Applications folder (macOS); Finder | Uygulamalar klasörü; Finder |  | macOS's own Turkish name for the folder; UpdatesWords, Translocated |
+| display (X's, which a window opens on); desktop session; X forwarding | ekran; masaüstü oturumu; X yönlendirmesi |  | CommandLineWords, NoDisplaySet |

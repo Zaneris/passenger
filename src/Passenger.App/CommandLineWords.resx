@@ -228,6 +228,22 @@
     <value>{flag} ''{name}'' names no run configuration of {folder}, whose configurations are {names}</value>
     <comment>Why the run configuration the command line asked for did not start, said on the terminal after "passenger: " as Passenger ends. Flags (--run) are typed as written in every language. {flag} --run or --debug; {name} the configuration's name as given; {folder} the folder's name; {names} the folder's configurations, a list of Quoted.</comment>
   </data>
+  <data name="NoDisplaySet" xml:space="preserve">
+    <value>Passenger has no display to open its window on, as DISPLAY is not set: start it from your desktop session, or over SSH with X forwarding (ssh -X)</value>
+    <comment>Why Passenger did not start, said on the terminal after "passenger: " as it ends with no window: on Linux, where its environment names no X display. DISPLAY, SSH and ssh -X are typed as written in every language.</comment>
+  </data>
+  <data name="NoDisplayOnWayland" xml:space="preserve">
+    <value>Passenger has no display to open its window on, as DISPLAY is not set: it draws through X11, which a Wayland session gives through Xwayland, so install or enable Xwayland and start Passenger again</value>
+    <comment>Why Passenger did not start, said on the terminal after "passenger: " as it ends with no window: on Linux, in a Wayland session that gives no X display. DISPLAY, X11, Wayland and Xwayland are typed as written in every language.</comment>
+  </data>
+  <data name="DisplayUnreachable" xml:space="preserve">
+    <value>Passenger has no display to open its window on, as the X server that DISPLAY names, ''{display}'', did not answer or refused the connection: start it from your desktop session, or over SSH with X forwarding (ssh -X)</value>
+    <comment>Why Passenger did not start, said on the terminal after "passenger: " as it ends with no window: on Linux, where the X display its environment names does not open. DISPLAY, SSH and ssh -X are typed as written in every language. {display} DISPLAY's value as given (:0, localhost:10.0).</comment>
+  </data>
+  <data name="NoXlib" xml:space="preserve">
+    <value>Passenger draws its window through X11, whose library libX11.so.6 is not installed: install your distribution's package of it and start Passenger again</value>
+    <comment>Why Passenger did not start, said on the terminal after "passenger: " as it ends with no window: on a Linux without the X11 client library. X11 and libX11.so.6 are typed as written in every language.</comment>
+  </data>
   <data name="Quoted" xml:space="preserve">
     <value>''{name}''</value>
     <comment>A run configuration's name in the language's quotation marks, one of the list RunNamesNone says.</comment>

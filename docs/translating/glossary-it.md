@@ -538,3 +538,4 @@ uses for branch.
 | stop (where a debugged program stands) | arresto |  | DebuggingWords; the moment the debugger holds the program: Microsoft Learn's Italian says the debugger *si arresta* or *si interrompe* there, never *sosta* |
 | past stop | arresto passato |  | DebuggingWords, GoingOnFromLiveStop; a stop is an *arresto* (above) |
 | plot (a column across calls) | tracciare; tracciato |  | ToolWindowWords, PlotColumn; plain Italian (tracciare un grafico) |
+| display (X's, which a window opens on); desktop session; X forwarding | schermo; sessione desktop; inoltro X |  | CommandLineWords, NoDisplaySet |

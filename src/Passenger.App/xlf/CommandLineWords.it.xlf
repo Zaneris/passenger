@@ -272,6 +272,26 @@
         <target state="translated" state-qualifier="leveraged-mt">{flag} «{name}» non indica alcuna configurazione di esecuzione di {folder}, le cui configurazioni sono {names}</target>
         <note>Why the run configuration the command line asked for did not start, said on the terminal after "passenger: " as Passenger ends. Flags (--run) are typed as written in every language. {flag} --run or --debug; {name} the configuration's name as given; {folder} the folder's name; {names} the folder's configurations, a list of Quoted.</note>
       </trans-unit>
+      <trans-unit id="NoDisplaySet">
+        <source>Passenger has no display to open its window on, as DISPLAY is not set: start it from your desktop session, or over SSH with X forwarding (ssh -X)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger non ha uno schermo su cui aprire la sua finestra, perché DISPLAY non è impostata: avvialo dalla tua sessione desktop, oppure tramite SSH con l’inoltro X (ssh -X)</target>
+        <note>Why Passenger did not start, said on the terminal after "passenger: " as it ends with no window: on Linux, where its environment names no X display. DISPLAY, SSH and ssh -X are typed as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="NoDisplayOnWayland">
+        <source>Passenger has no display to open its window on, as DISPLAY is not set: it draws through X11, which a Wayland session gives through Xwayland, so install or enable Xwayland and start Passenger again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger non ha uno schermo su cui aprire la sua finestra, perché DISPLAY non è impostata: disegna tramite X11, che una sessione Wayland fornisce tramite Xwayland, quindi installa o abilita Xwayland e riavvia Passenger</target>
+        <note>Why Passenger did not start, said on the terminal after "passenger: " as it ends with no window: on Linux, in a Wayland session that gives no X display. DISPLAY, X11, Wayland and Xwayland are typed as written in every language.</note>
+      </trans-unit>
+      <trans-unit id="DisplayUnreachable">
+        <source>Passenger has no display to open its window on, as the X server that DISPLAY names, ''{display}'', did not answer or refused the connection: start it from your desktop session, or over SSH with X forwarding (ssh -X)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger non ha uno schermo su cui aprire la sua finestra, perché il server X indicato da DISPLAY, «{display}», non ha risposto o ha rifiutato la connessione: avvialo dalla tua sessione desktop, oppure tramite SSH con l’inoltro X (ssh -X)</target>
+        <note>Why Passenger did not start, said on the terminal after "passenger: " as it ends with no window: on Linux, where the X display its environment names does not open. DISPLAY, SSH and ssh -X are typed as written in every language. {display} DISPLAY's value as given (:0, localhost:10.0).</note>
+      </trans-unit>
+      <trans-unit id="NoXlib">
+        <source>Passenger draws its window through X11, whose library libX11.so.6 is not installed: install your distribution's package of it and start Passenger again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger disegna la sua finestra tramite X11, la cui libreria libX11.so.6 non è installata: installa il pacchetto della tua distribuzione che la contiene e riavvia Passenger</target>
+        <note>Why Passenger did not start, said on the terminal after "passenger: " as it ends with no window: on a Linux without the X11 client library. X11 and libX11.so.6 are typed as written in every language.</note>
+      </trans-unit>
       <trans-unit id="Quoted">
         <source>''{name}''</source>
         <target state="translated" state-qualifier="leveraged-mt">«{name}»</target>

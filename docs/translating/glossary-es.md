@@ -519,3 +519,4 @@ them with the Git word after it in a title: *Enviar (push)*, *Extraer (pull)*, *
 | moment (step back debugging) | momento |  | DebuggingWords, MomentOf |
 | past stop | detención pasada |  | DebuggingWords, GoingOnFromLiveStop |
 | plot (a column across calls) | trazar; trazado |  | ToolWindowWords, PlotColumn |
+| display (X's, which a window opens on); desktop session; X forwarding | pantalla; sesión de escritorio; reenvío de X |  | CommandLineWords, NoDisplaySet |
