@@ -518,7 +518,7 @@ public sealed record AppSettings : IStateDocument<AppSettings>
 
     /// <summary>Offer to connect installed agents: Passenger looks for the agents installed on this computer, by their
     /// commands and their own settings files alone, and offers once to connect those that are not (<see
-    /// cref="Mcp.AgentConnector"/>). Off, it reads none of them, and Settings' Agents page lists none.</summary>
+    /// cref="Agents.AgentConnector"/>). Off, it reads none of them, and Settings' Agents page lists none.</summary>
     public bool OfferAgents { get; init; } = true;
 
     /// <summary>Show activity in Discord: the Discord app on this computer shows "Playing Passenger" with Passenger's

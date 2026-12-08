@@ -3,7 +3,7 @@ using Passenger.App.Settings;
 using Passenger.Core;
 using Passenger.Editor;
 
-namespace Passenger.App.Mcp;
+namespace Passenger.App.Agents;
 
 /// <summary>How the person answered the question offering to connect the agents found.</summary>
 public enum AgentsAnswer
@@ -14,25 +14,21 @@ public enum AgentsAnswer
 }
 
 /// <summary>The question a window asks once when it finds agents installed that Passenger is not connected to: what an
-/// agent gains, each agent found by its own name, ticked, with Everywhere or This project where it has both (and the
-/// Passenger its settings name where that one is gone), exactly what Connect would run or write for those ticked, and
-/// Connect, Not Now or Don't Ask Again. It comes on its own, so no key
-/// answers Connect: Enter is no answer, Escape and closing are Not Now; and only the person answers it, never an agent's
-/// input (<see cref="AgentConnector.PersonsAlone"/>).</summary>
+/// agent gains, each agent found by its own name, ticked, with Everywhere or This project where it has both, what the
+/// two mean, and Connect, Not Now or Don't Ask Again. Exactly what Connect would run or write for those ticked, and the
+/// Passenger an agent's settings name where that one is gone, are folded under What Connect changes, which opens and
+/// closes. It comes on its own, so no key answers Connect: Enter is no answer, Escape and closing are Not Now; and only
+/// the person answers it, never an agent's input (<see cref="AgentConnector.PersonsAlone"/>).</summary>
 public sealed class AgentsFoundDialog : IdeWindow
 {
     private readonly List<(AgentOffer Offer, CheckBox Box, FormDropDown? Scope)> rows = [];
-    private readonly StackPanel changes = new() { Spacing = Gaps.Tight };
-    private readonly Func<string, string> shown;
 
-    /// <param name="shown">A file's path as the window shows it: from the open folder where it lies in it.</param>
-    public AgentsFoundDialog(IReadOnlyList<AgentOffer> offers, Func<string, string> shown)
+    public AgentsFoundDialog(IReadOnlyList<AgentOffer> offers)
     {
-        this.shown = shown;
-        Connect = new() { [ShownWords.ContentProperty] = McpWords.Connect, Classes = { StyleClasses.Primary } };
+        Connect = new() { [ShownWords.ContentProperty] = AgentWords.Connect, Classes = { StyleClasses.Primary } };
         Connect.Click += (_, _) => Answer(AgentsAnswer.Connect);
         NotNow = DialogFooter.Cancel(() => Answer(AgentsAnswer.NotNow), SettingsWords.NotNow);
-        Never = new() { [ShownWords.ContentProperty] = McpWords.DontAskAgainAnswer };
+        Never = new() { [ShownWords.ContentProperty] = AgentWords.DontAskAgainAnswer };
         Never.Click += (_, _) => Answer(AgentsAnswer.Never);
 
         StackPanel agents = new() { Spacing = Gaps.Small };
@@ -41,7 +37,7 @@ public sealed class AgentsFoundDialog : IdeWindow
             CheckBox box = new() { [ShownWords.ContentProperty] = offer.State.Surface.Name, IsChecked = true };
             box.IsCheckedChanged += (_, _) => ShowChanges();
             FormDropDown? scope = offer is { Everywhere.Plan: not null, Project.Plan: not null }
-                ? new() { ItemsSource = DropDown.Choices([McpWords.ScopeEverywhere, McpWords.ScopeProject]), SelectedIndex = 0 } : null;
+                ? new() { ItemsSource = DropDown.Choices([AgentWords.ScopeEverywhere, AgentWords.ScopeProject]), SelectedIndex = 0 } : null;
             DockPanel row = new();
             if (scope is not null)
             {
@@ -51,21 +47,23 @@ public sealed class AgentsFoundDialog : IdeWindow
             }
             row.Children.Add(box);
             agents.Children.Add(row);
-            if (offer.State.Stale is [{ } stale, ..])
-            {
-                agents.Children.Add(MutedText.Wrapped(McpWords.AgentStale(stale.Program)));
-            }
             rows.Add((offer, box, scope));
         }
+        Changes.Rows.Spacing = Gaps.Tight;
         ShowChanges();
-        List<Control> said = [DialogFooter.Paragraph(McpWords.AgentsFoundSays), agents];
+        List<Control> said = [DialogFooter.Paragraph(AgentWords.AgentsFoundSays), agents];
         if (rows.Any(row => row.Scope is not null))
         {
-            said.Add(MutedText.Wrapped(McpWords.AgentsFoundScopes));
+            said.Add(MutedText.Wrapped(AgentWords.AgentsFoundScopes));
         }
-        said.AddRange([MutedText.Wrapped(McpWords.AgentsFoundChanges), changes, MutedText.Wrapped(McpWords.AgentsFoundLater(SettingsDialog.PlaceOf(SettingsDialog.AgentsPage)))]);
-        DialogFooter.Question(this, McpWords.AgentsFoundTitle, said, DialogFooter.Answers(Connect, NotNow, Never));
+        said.Add(new StackPanel { Spacing = Gaps.Tight, Children = { Changes.Opener, Changes.Rows } });
+        DialogFooter.Question(this, AgentWords.AgentsFoundTitle, said, DialogFooter.Answers(Connect, NotNow, Never));
     }
+
+    /// <summary>What Connect changes: for each agent ticked the command it runs or the file it writes, under it the
+    /// Passenger its settings name where that one is gone, then where to connect and disconnect them later; shown while
+    /// it is open.</summary>
+    public FormFold Changes { get; } = new() { Said = AgentWords.AgentsFoundChanges };
 
     /// <summary>The answers, as a test presses them.</summary>
     public Button Connect { get; }
@@ -90,15 +88,31 @@ public sealed class AgentsFoundDialog : IdeWindow
     private static AgentPlan PlanOf(AgentOffer offer, FormDropDown? scope) =>
         (scope?.SelectedIndex == 1 ? offer.Project.Plan : offer.Everywhere.Plan ?? offer.Project.Plan)!;
 
-    /// <summary>What Connect would do now, a line an agent ticked.</summary>
+    /// <summary>What Connect would do now, a line an agent ticked, in from the link that opens them.</summary>
     private void ShowChanges()
     {
-        changes.Children.Clear();
-        foreach (AgentPlan plan in Chosen)
+        Changes.Rows.Children.Clear();
+        foreach ((AgentOffer offer, CheckBox box, FormDropDown? scope) in rows)
         {
+            if (box.IsChecked != true)
+            {
+                continue;
+            }
+            AgentPlan plan = PlanOf(offer, scope);
             Words agent = plan.Surface.Name;
-            changes.Children.Add(MutedText.Wrapped(plan.Commands.Count > 0 ? McpWords.PlanRuns(agent, Words.Code(AgentConnector.Shown(plan)))
-                : McpWords.PlanWrites(agent, shown(plan.File ?? string.Empty))));
+            Add(plan.Commands.Count > 0 ? AgentWords.PlanRuns(agent, Words.Code(AgentConnector.Shown(plan))) : AgentWords.PlanWrites(agent, plan.FileShown ?? string.Empty), 1);
+            if (offer.State.Stale is [{ } stale, ..])
+            {
+                Add(AgentWords.AgentStale(offer.Machine.Shown(stale.Program, null)), 2);
+            }
+        }
+        Add(AgentWords.AgentsFoundLater(SettingsDialog.PlaceOf(SettingsDialog.AgentsPage)), 1);
+
+        void Add(Words line, int depth)
+        {
+            TextBlock said = MutedText.Wrapped(line);
+            said.Margin = ListRow.Indent(depth);
+            Changes.Rows.Children.Add(said);
         }
     }
 

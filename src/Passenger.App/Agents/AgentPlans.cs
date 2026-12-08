@@ -1,6 +1,8 @@
+using System.Globalization;
+using Passenger.App.Mcp;
 using Passenger.Core;
 
-namespace Passenger.App.Mcp;
+namespace Passenger.App.Agents;
 
 /// <summary>Where an agent is connected: for every folder it works in, or for the open project alone, by a file in its
 /// folder that everyone working there shares.</summary>
@@ -10,10 +12,15 @@ public enum AgentScope
     Project,
 }
 
+/// <summary>What an agent's command said of its version when it was asked: its major version, none where its answer told
+/// none or it gave no answer.</summary>
+public readonly record struct AgentVersion(int? Major);
+
 /// <summary>What connecting or disconnecting an agent does, made before anything is done so it can be shown whole: the
 /// agent's own commands, each a program with its arguments, run in <see cref="Folder"/> in turn; or one file with the text
 /// it will hold as it was read, <see cref="Shown"/> being Passenger's entry in it and <see cref="Change"/> the same change
-/// of whatever text the file holds as it is written (none: a file to make), which answers why not where that reads no more.</summary>
+/// of whatever text the file holds as it is written (none: a file to make), which answers why not where that reads no more.
+/// One whose file's entry waits on the agent's version names the file and <see cref="Asks"/> alone.</summary>
 public sealed record AgentPlan(AgentSurface Surface, AgentScope Scope)
 {
     public IReadOnlyList<IReadOnlyList<string>> Commands { get; init; } = [];
@@ -22,11 +29,25 @@ public sealed record AgentPlan(AgentSurface Surface, AgentScope Scope)
 
     public string? File { get; init; }
 
+    /// <summary>The file as the person is shown it (<see cref="AgentMachine.Shown"/>).</summary>
+    public string? FileShown { get; init; }
+
+    /// <summary>The agent's command with the arguments that have it say its version, run in <see cref="Folder"/>, where
+    /// the entry to write depends on it and nothing on disk tells it: asked only once the person chose to connect the
+    /// agent, <see cref="Told"/> then making the plan from its answer.</summary>
+    public IReadOnlyList<string>? Asks { get; init; }
+
+    /// <summary>The plan once <see cref="Asks"/> was answered, or why there is none.</summary>
+    public Func<AgentVersion, (AgentPlan? Plan, Words? Refused)>? Told { get; init; }
+
     public string? Text { get; init; }
 
     public string? Shown { get; init; }
 
     public Func<string?, (string? Text, Words? Problem)>? Change { get; init; }
+
+    /// <summary>Whether it takes Passenger out of the agent's settings rather than putting it in.</summary>
+    public bool Leaves { get; init; }
 
     /// <summary>Whether the file is one of the open project's, written as the window writes its files.</summary>
     public bool InProject => Scope == AgentScope.Project && File is not null;
@@ -45,18 +66,20 @@ public static class AgentPlans
     public static bool Project(AgentSurface surface) => surface.Project.Any(file => file.Entry is not null);
 
     /// <summary>The plan that connects an agent, over a stale entry too; null with why where it is refused, and with
-    /// neither where the agent has no such way in (<see cref="Everywhere"/>, <see cref="Project"/>).</summary>
-    public static (AgentPlan? Plan, Words? Refused) Connect(AgentState state, AgentMachine machine, AgentSetup setup, AgentScope scope, string? folder)
+    /// neither where the agent has no such way in (<see cref="Everywhere"/>, <see cref="Project"/>). Runs nothing: where
+    /// the entry depends on the agent's version and no file shows it, <paramref name="told"/> is what its command said when
+    /// it was asked, and with none asked yet the plan is one that asks (<see cref="AgentPlan.Asks"/>).</summary>
+    public static (AgentPlan? Plan, Words? Refused) Connect(AgentState state, AgentMachine machine, AgentSetup setup, AgentScope scope, string? folder, AgentVersion? told = null)
     {
         AgentSurface surface = state.Surface;
         if (scope == AgentScope.Project)
         {
             return folder is null ? (null, null)
-                : InPlace(surface, scope, [.. surface.Project.Where(f => f.Entry is not null).Select(f => new Written(f.Shape, AgentStates.InFolder(folder, f), f.Entry!, f.Later))], setup, folder);
+                : InPlace(state, machine, scope, [.. surface.Project.Where(f => f.Entry is not null).Select(f => new Written(f.Shape, AgentStates.InFolder(folder, f), f.Entry!, f.Later))], setup, folder, told);
         }
         if (surface.NamesFolder && setup.Folder is null)
         {
-            return (null, McpWords.AgentNeedsFolder(surface.Name));
+            return (null, AgentWords.AgentNeedsFolder(surface.Name));
         }
         if (surface.Adds is { } adds && state.Program is { } program)
         {
@@ -70,7 +93,33 @@ public static class AgentPlans
             return (runs, null);
         }
         Written[] files = [.. surface.Everywhere.Where(f => f.Entry is not null).Select(f => new Written(f.Shape, f.Path(machine), f.Entry!, f.Later))];
-        return files.Length == 0 && surface.Command is { } command ? (null, McpWords.AgentNeedsCommand(surface.Name, command)) : InPlace(surface, scope, files, setup, null);
+        return files.Length == 0 && surface.Command is { } command ? (null, AgentWords.AgentNeedsCommand(surface.Name, command)) : InPlace(state, machine, scope, files, setup, null, told);
+    }
+
+    /// <summary>The major version a command's answer names, the first number in it with a part after a dot ("1.4.2",
+    /// "opencode v2.0.1"); null where it names none.</summary>
+    public static int? MajorIn(string said)
+    {
+        for (int at = 0; at < said.Length; at++)
+        {
+            if (!char.IsAsciiDigit(said[at]))
+            {
+                continue;
+            }
+            int end = at;
+            while (end < said.Length && char.IsAsciiDigit(said[end]))
+            {
+                end++;
+            }
+            bool begins = at == 0 || !(said[at - 1] == '.' || char.IsAsciiDigit(said[at - 1]));
+            if (begins && end + 1 < said.Length && said[end] == '.' && char.IsAsciiDigit(said[end + 1])
+                && int.TryParse(said.AsSpan(at, end - at), NumberStyles.None, CultureInfo.InvariantCulture, out int major))
+            {
+                return major;
+            }
+            at = end;
+        }
+        return null;
     }
 
     /// <summary>The plan that takes Passenger's entry out where <paramref name="scope"/> has one; null with why where it is
@@ -85,26 +134,30 @@ public static class AgentPlans
         bool own = surface.Everywhere is [{ } first, ..] && PathNames.Same(link.File, first.Path(machine));
         if (own && surface.Adds is not null && surface.Removes is { } removes && state.Program is { } program)
         {
-            AgentPlan runs = new(surface, scope) { Commands = [[program, .. removes]], Folder = scope == AgentScope.Project ? folder : machine.Home };
+            AgentPlan runs = new(surface, scope) { Commands = [[program, .. removes]], Folder = scope == AgentScope.Project ? folder : machine.Home, Leaves = true };
             return (runs, null);
         }
         EntryShape shape = surface.Everywhere.Where(f => PathNames.Same(f.Path(machine), link.File)).Select(f => f.Shape)
             .Concat(surface.Project.Where(f => folder is not null && PathNames.Same(AgentStates.InFolder(folder, f), link.File)).Select(f => f.Shape)).First();
         if (shape == EntryShape.ClaudeJson)
         {
-            return (null, McpWords.AgentNeedsCommand(surface.Name, surface.Command ?? string.Empty));
+            return (null, AgentWords.AgentNeedsCommand(surface.Name, surface.Command ?? string.Empty));
         }
         (string? text, bool unread) = Read(link.File);
         if (text is null)
         {
-            return (null, unread ? McpWords.AgentFileUnread(PathNames.Shown(link.File, folder), McpWords.FileNotRead) : null);
+            return (null, unread ? AgentWords.AgentFileUnread(machine.Shown(link.File, folder), AgentWords.FileNotRead) : null);
         }
         (string? changed, Words? problem) = AgentConfigs.Without(text, shape);
         if (changed is null)
         {
-            return (null, McpWords.AgentFileUnread(PathNames.Shown(link.File, folder), problem ?? McpWords.FileNotRead));
+            return (null, AgentWords.AgentFileUnread(machine.Shown(link.File, folder), problem ?? AgentWords.FileNotRead));
         }
-        AgentPlan plan = new(surface, scope) { File = link.File, Text = changed, Change = now => now is null ? (null, null) : AgentConfigs.Without(now, shape) };
+        AgentPlan plan = new(surface, scope)
+        {
+            File = link.File, FileShown = machine.Shown(link.File, folder), Text = changed, Change = now => now is null ? (null, null) : AgentConfigs.Without(now, shape),
+            Leaves = true,
+        };
         return (plan, null);
     }
 
@@ -112,9 +165,11 @@ public static class AgentPlans
     private sealed record Written(EntryShape Shape, string Path, Func<AgentSetup, string> Entry, Func<AgentSetup, string>? Later);
 
     /// <summary>A file changed in place: the first of <paramref name="files"/> that is there, else the first, which is made
-    /// only in a project's <paramref name="folder"/>, an agent's own folder being the agent's to make first.</summary>
-    private static (AgentPlan? Plan, Words? Refused) InPlace(AgentSurface surface, AgentScope scope, Written[] files, AgentSetup setup, string? folder)
+    /// only in a project's <paramref name="folder"/>, an agent's own folder being the agent's to make first. Where two
+    /// versions of the agent read the file in two shapes and it shows neither, the version is its command's to say.</summary>
+    private static (AgentPlan? Plan, Words? Refused) InPlace(AgentState state, AgentMachine machine, AgentScope scope, Written[] files, AgentSetup setup, string? folder, AgentVersion? told)
     {
+        AgentSurface surface = state.Surface;
         if (files.Length == 0)
         {
             return (null, null);
@@ -122,30 +177,43 @@ public static class AgentPlans
         Written file = files.FirstOrDefault(f => File.Exists(f.Path), files[0]);
         if (folder is null && !Directory.Exists(Path.GetDirectoryName(file.Path)))
         {
-            return (null, McpWords.AgentNotStarted(surface.Name));
+            return (null, AgentWords.AgentNotStarted(surface.Name));
         }
-        string shown = PathNames.Shown(file.Path, folder);
+        string shown = machine.Shown(file.Path, folder);
         (string? text, bool unread) = Read(file.Path);
         if (unread)
         {
-            return (null, McpWords.AgentFileUnread(shown, McpWords.FileNotRead));
+            return (null, AgentWords.AgentFileUnread(shown, AgentWords.FileNotRead));
         }
         Func<AgentSetup, string> entry = file.Entry;
         if (file.Later is { } later)
         {
-            if (AgentConfigs.WrittenForLater(text) is not { } newer)
+            bool? newer = AgentConfigs.WrittenForLater(text) ?? (told?.Major is { } major ? major >= surface.LaterFrom : null);
+            if (newer is null && told is null && surface.SaysVersion is { } says && state.Program is { } program)
             {
-                return (null, McpWords.AgentVersionUntold(surface.Name, shown));
+                AgentPlan asks = new(surface, scope)
+                {
+                    File = file.Path, FileShown = shown, Folder = machine.Home, Asks = [program, .. says],
+                    Told = answer => InPlace(state, machine, scope, files, setup, folder, answer),
+                };
+                return (asks, null);
             }
-            entry = newer ? later : entry;
+            if (newer is null)
+            {
+                return (null, AgentWords.AgentVersionUntold(surface.Name, shown));
+            }
+            entry = newer.Value ? later : entry;
         }
         string written = entry(setup);
         (string? changed, Words? problem) = AgentConfigs.With(text, file.Shape, written);
         if (changed is null)
         {
-            return (null, McpWords.AgentFileUnread(shown, problem ?? McpWords.FileNotRead));
+            return (null, AgentWords.AgentFileUnread(shown, problem ?? AgentWords.FileNotRead));
         }
-        AgentPlan plan = new(surface, scope) { File = file.Path, Text = changed, Shown = written, Change = now => AgentConfigs.With(now, file.Shape, written) };
+        AgentPlan plan = new(surface, scope)
+        {
+            File = file.Path, FileShown = shown, Text = changed, Shown = written, Change = now => AgentConfigs.With(now, file.Shape, written),
+        };
         return (plan, null);
     }
 

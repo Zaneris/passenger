@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Passenger.Core;
 
-namespace Passenger.App.Mcp;
+namespace Passenger.App.Agents;
 
 /// <summary>Passenger's entry as a configuration file holds it: the file, the program it names and the arguments after it,
 /// and whether that program is there to run.</summary>

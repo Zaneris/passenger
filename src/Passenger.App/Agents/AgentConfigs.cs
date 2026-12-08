@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 using Passenger.Core;
 using Passenger.Workspace;
 
-namespace Passenger.App.Mcp;
+namespace Passenger.App.Agents;
 
 /// <summary>Passenger's entry put into an agent's configuration, or taken out of it, as text where it stands: the entry is
 /// the one a setup of Settings › Agents gives (<see cref="AgentSetup"/>), written under the names that setup writes it
@@ -29,7 +29,7 @@ public static class AgentConfigs
         }
         if (TomlTables.WrittenOtherwise(text, Table))
         {
-            return (null, McpWords.TomlWrittenOtherwise);
+            return (null, AgentWords.TomlWrittenOtherwise);
         }
         string table = setup.ReplaceLineEndings(eol) + eol;
         if (TomlTables.Find(text, Table) is { } stands)
@@ -47,7 +47,7 @@ public static class AgentConfigs
         {
             if (TomlTables.WrittenOtherwise(text, Table))
             {
-                return (null, McpWords.TomlWrittenOtherwise);
+                return (null, AgentWords.TomlWrittenOtherwise);
             }
             if (TomlTables.Find(text, Table) is not { } stands)
             {
