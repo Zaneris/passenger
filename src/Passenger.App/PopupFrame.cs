@@ -81,6 +81,18 @@ public static class PopupFrame
 
     private static bool IsFrame(Control control) => control is Border && control.Classes.Contains(StyleClasses.Popup);
 
+    /// <summary>One of a card's actions (Copy, Close, a step back): a link in its words' size.</summary>
+    public static Button Action(Words words, Action act)
+    {
+        Button action = new() { Classes = { StyleClasses.Link, StyleClasses.Caption }, [ShownWords.ContentProperty] = words };
+        action.Click += (_, e) =>
+        {
+            e.Handled = true;
+            act();
+        };
+        return action;
+    }
+
     /// <summary>A popup's content with a grip at its frame's lower right corner (<see cref="ResizeGrip"/>), from which a drag
     /// resizes the popup as a window is resized: <paramref name="popup"/> wider, and <paramref name="grows"/>, the part that
     /// takes the height it gains (its details, its list), taller.</summary>

@@ -193,6 +193,10 @@ internal sealed class PopupPlacement
         PlaceOn(popup, editor, onto, at, above);
     }
 
+    /// <summary>Takes a popup away from whichever layer it stands on: the one it was put on, another window's, or the
+    /// window's overflow, where it was placed past the editor (<see cref="Place(Control, Point, bool)"/>).</summary>
+    public static void TakeAway(Control popup) => (popup.Parent as Panel)?.Children.Remove(popup);
+
     /// <summary>A card put back on the layer over the editors (<paramref name="onto"/> null), or onto another window's, from
     /// the one it stands on: a card shown over a diff window's side comes back for the editors'.</summary>
     public void OnLayer(Control popup, Canvas? onto = null)
@@ -200,7 +204,7 @@ internal sealed class PopupPlacement
         onto ??= layer;
         if (popup.Parent != onto)
         {
-            (popup.Parent as Panel)?.Children.Remove(popup);
+            TakeAway(popup);
             onto.Children.Add(popup);
         }
     }
@@ -474,7 +478,7 @@ internal sealed class PopupPlacement
         if (modal is not null)
         {
             bool keysElsewhere = KeysElsewhere(modal);
-            (modal.Parent as Panel)?.Children.Remove(modal);
+            TakeAway(modal);
             modal = null;
             if (!keysElsewhere)
             {

@@ -628,6 +628,14 @@
     <value>Stack trace</value>
     <comment>A caption in the card under the line an exception was thrown at, over its stack trace as .NET writes it.</comment>
   </data>
+  <data name="ShowWholeMessage" xml:space="preserve">
+    <value>Show Whole Message</value>
+    <comment>A link in the card under the line an exception was thrown at, under its message cut to its first lines: shows the whole message there.</comment>
+  </data>
+  <data name="ShowFirstLines" xml:space="preserve">
+    <value>Show First Lines</value>
+    <comment>A link in the card under the line an exception was thrown at, under its whole message: cuts the message back to its first lines.</comment>
+  </data>
   <data name="PausedOnUndescribed" xml:space="preserve">
     <value>{name}: paused on an exception the debugger could not describe ({why})</value>
     <comment>The status bar: a debugged program paused on an exception the debugger could not read.</comment>

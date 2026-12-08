@@ -2317,6 +2317,12 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             OpenWindows.CloseAll();
             return Task.CompletedTask;
         });
+        await Flow.StepApartLivedAsync<DebuggerTests>("an exception card's message of hundreds of lines shows its first lines within the editor and the card goes with its tab and closes", () => new DebuggerTests(sum, sleeper, folders), t =>
+        {
+            t.An_exception_cards_message_of_hundreds_of_lines_shows_its_first_lines_within_the_editor_and_the_card_goes_with_its_tab_and_closes();
+            OpenWindows.CloseAll();
+            return Task.CompletedTask;
+        });
         await Flow.StepApartLivedAsync<DebuggerTests>("a step to a line in view leaves the view still and a step off it brings its line into view", () => new DebuggerTests(sum, sleeper, folders), t =>
         {
             t.A_step_to_a_line_in_view_leaves_the_view_still_and_a_step_off_it_brings_its_line_into_view();
@@ -3951,7 +3957,7 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
         Assert.EndsWith("Program.cs:line 8", ((TextBlock)Assert.Single(window.ExceptionCardLinks).Content!).Text, StringComparison.Ordinal);
         editor.Focus();
         Ui.Press(window, "Escape");
-        Assert.Null(window.ExceptionCardShown);
+        Assert.True(window.ExceptionCardShown is null && !card.IsAttachedToVisualTree(), "Escape left the card in the window");
         window.Height = height;
         Ui.Settle();
 
@@ -3984,6 +3990,76 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             () => $"the moment shown to go with the session, where {window.Debugger.ShownPast?.Said.English ?? "no past stop"} is shown, its frames "
                 + $"{string.Join(", ", view.Frames.Select(f => f.Name))}, values {string.Join(", ", view.Tree.Rows.Select(r => r.Name))}, marks "
                 + $"{string.Join(", ", editor.LineMarks.Select(m => $"{m.Kind} at {m.Line + 1}"))} and line words {string.Join(", ", editor.LineAnnotations.Select(a => a.Text.English))}");
+        window.Close();
+    }
+
+    /// <summary>An exception whose message runs to hundreds of lines (as dependency injection's validation says its errors)
+    /// shows its message's first lines in its card, the rest a click away, the card within the editor whether its message is
+    /// whole or not, its actions in sight; another tab chosen, the card goes with its tab, and comes back with it as it was
+    /// left; Close and Escape each take it from the window for good, a tab chosen and chosen again bringing back none.</summary>
+    private void An_exception_cards_message_of_hundreds_of_lines_shows_its_first_lines_within_the_editor_and_the_card_goes_with_its_tab_and_closes()
+    {
+        Write("Program.cs", "Console.WriteLine(\"starting\");\nValidate();\n\nstatic void Validate()\n{\n"
+            + "    string message = string.Join('\\n', Enumerable.Range(1, 400).Select(n => $\"Error {n} while validating the service descriptor 'ServiceType: Service{n}'\"));\n"
+            + "    throw new InvalidOperationException(message);\n}\n");
+        string other = Write("Other.cs", "internal static class Other\n{\n}\n");
+        MainWindow window = Open();
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Passenger.App.Workspace.OpenDocument program = window.EditorArea.Active!;
+        StartDebugging(window);
+        WaitDebugging(window, () => window.ExceptionCardLinks.Count > 0, "the exception's card under its line, its frames links");
+        Border card = window.ExceptionCardShown!;
+        void Within(string shown)
+        {
+            Ui.Settle();
+            Point placed = card.TranslatePoint(default, editor) ?? new Point(double.NaN, double.NaN);
+            Point close = window.ExceptionCardClose?.TranslatePoint(default, editor) ?? new Point(double.NaN, double.NaN);
+            Assert.True(placed.Y >= 0 && placed.Y + card.Bounds.Height <= editor.Bounds.Height && placed.X + card.Bounds.Width <= editor.Bounds.Width
+                && close.Y >= placed.Y && close.Y <= editor.Bounds.Height,
+                $"With {shown}, the card stood at {placed}, {card.Bounds.Size}, its Close at {close}, where it stands whole within the editor's {editor.Bounds.Size}, its Close in sight");
+        }
+        Assert.True(window.ExceptionCardMessageLines is > 0 and < 10 && window.ExceptionCardWholeMessage is { IsEffectivelyVisible: true },
+            $"The card showed {window.ExceptionCardMessageLines} lines of the message of 400, its link to the whole message {(window.ExceptionCardWholeMessage?.IsEffectivelyVisible == true ? "shown" : "not shown")}, "
+            + "where it shows its first lines and the link to the rest");
+        Within("the message's first lines");
+        Ui.Click(window.ExceptionCardWholeMessage!);
+        Ui.WaitFor(() => window.ExceptionCardMessageLines >= 400, () => $"the whole message, where the card shows {window.ExceptionCardMessageLines} of its 400 lines");
+        Within("the whole message");
+
+        // Another tab chosen, the card goes with its tab; that tab chosen again, it comes back as it was left.
+        window.OpenFile(other);
+        Ui.Settle();
+        Passenger.App.Workspace.OpenDocument otherTab = window.EditorArea.Active!;
+        Assert.True(otherTab != program && window.ExceptionCardShown is null && !card.IsAttachedToVisualTree(),
+            $"With {otherTab.Name} shown, the card {(card.IsAttachedToVisualTree() ? "still shows" : "is gone")}, where it goes with Program.cs's tab");
+        window.EditorArea.Activate(program);
+        Ui.WaitFor(() => window.ExceptionCardShown == card, "the card back with Program.cs's tab");
+        Assert.True(window.ExceptionCardMessageLines >= 400, $"The card came back showing {window.ExceptionCardMessageLines} lines of the message, where it shows the whole as it was left");
+        Within("the whole message, back with its tab");
+
+        // Close takes it away for good: the tab chosen again brings back none.
+        Ui.Click(window.ExceptionCardClose!);
+        Assert.True(window.ExceptionCardShown is null && !card.IsAttachedToVisualTree(), "Close left the card in the window");
+        window.EditorArea.Activate(otherTab);
+        window.EditorArea.Activate(program);
+        Ui.Settle();
+        Assert.Null(window.ExceptionCardShown);
+
+        // Another frame and the throwing one chosen again show it anew, and Escape takes it away, wherever the keys are.
+        window.ShowToolWindow(ToolWindowIds.Debug);
+        DebugModel debug = window.BottomPanel.Debug;
+        TreeList frames = window.DebugWindow.GetVisualDescendants().OfType<TreeList>().First(l => ReferenceEquals(l.ItemsSource, debug.FrameRows));
+        FrameRow[] own = [.. debug.FrameRows.Where(r => r.Frame?.Source is not null)];
+        Ui.Click(frames.ContainerFromItem(own[1])!);
+        Ui.WaitFor(() => debug.SelectedFrame?.Id == own[1].Frame!.Id && window.Debugger.ExceptionAt is null,
+            () => $"Main's frame shown, the exception's line no longer, where {debug.SelectedFrame?.Name} of {string.Join(", ", own.Select(r => r.Frame!.Name))} is chosen");
+        Ui.Click(frames.ContainerFromItem(own[0])!);
+        Ui.WaitFor(() => window.ExceptionCardShown is not null, "the card again with the throwing frame chosen");
+        Border again = window.ExceptionCardShown!;
+        Ui.Press(window, "Escape");
+        Assert.True(window.ExceptionCardShown is null && !again.IsAttachedToVisualTree(), "Escape left the card in the window");
+        Ui.Run(window, AppActions.Stop);
+        Ui.WaitFor(() => !window.Debugger.IsDebugging, "the session to end");
         window.Close();
     }
 

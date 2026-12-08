@@ -103,7 +103,7 @@ public partial class MainWindow : IdeWindow
             AddFileOperations, () => AcceptDrops(this), AddFileProperties, AddTargetFramework, AddRunTargets, AddRunAnything, AddCodeMoves,
             AddBuildConfigurations, AddMobile, AddNodePackages, AddAutosave, AddReadOnly, AddConflicts, AddLookingAgain, AddConventions, AddErrors, AddAbout, AddContextHelp,
             AddUpdates, AddWhatsNew, AddAgents, AddDiscord, AddShutdown, AddOwnWindows, AddPreview, AddXamlWorkspace, AddMarkdownPreview,
-            AddFormDesigner, AddPropertiesWindow, AddStaleAnalyzers
+            AddFormDesigner, AddPropertiesWindow, AddStaleAnalyzers, AddExceptionCard
         ])
         {
             add();
@@ -597,7 +597,7 @@ public partial class MainWindow : IdeWindow
     /// as one Escape does in Vim.</summary>
     private bool OnEscape(TopLevel window)
     {
-        if ((PinCard is { } pins && TopLevel.GetTopLevel(pins) == window && ClosePins()) || (window == this && CloseExceptionCard()))
+        if ((PinCard is { } pins && TopLevel.GetTopLevel(pins) == window && ClosePins()) || EscapeExceptionCard(window))
         {
             return true;
         }
