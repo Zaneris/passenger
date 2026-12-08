@@ -1,30 +1,51 @@
-using System.Collections.ObjectModel;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Layout;
 using Passenger.App.ToolWindows;
+using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Vcs;
 
 namespace Passenger.App.Vcs;
 
 /// <summary>A list of the files a revision changed as the Git window shows one (a commit's, a branch's beside the working
-/// tree): a <see cref="ChangedFileRow"/> each, its folder from the repository's top; Enter, a double click or Show Diff's
-/// keys ask for the chosen file's diff, F4 for the file as it is now (none for a file deleted), and its menu offers those,
-/// what its owner adds after Show Diff, and Copy Path.</summary>
+/// tree): a <see cref="ChangedFileRow"/> each, its folder from the repository's top, or under its folders while Group by
+/// Directory is on (the folder's one setting, the Commit window's too, chosen from the Group By button over the list); Enter,
+/// a double click or Show Diff's keys ask for the chosen file's diff, F4 for the file as it is now (none for a file
+/// deleted), and its menu offers those, what its owner adds after Show Diff, and Copy Path.</summary>
 public sealed class ChangedFileList
 {
-    private readonly Func<Git?> repository;
+    private readonly Func<VcsController> vcs;
+    private readonly TreeRows<ITreeRow> rows = [];
 
-    /// <param name="repository">The repository the files are of, as it stands when a row is shown.</param>
+    /// <summary>The folders the person closed, by their paths, kept closed as the list is filled again.</summary>
+    private readonly HashSet<string> closed = new(StringComparer.Ordinal);
+    private readonly Button groupBy;
+    private IReadOnlyList<FileChange> files = [];
+
+    /// <summary>Whether the list was last filled grouped by directory.</summary>
+    private bool grouped;
+
+    /// <summary>The folder's Git whose Group by Directory the list follows while shown.</summary>
+    private VcsController? following;
+
+    /// <param name="vcs">The folder's Git, as it stands when the list is filled.</param>
     /// <param name="beside">What the menu offers after Show Diff for the chosen file, its owner's own.</param>
-    public ChangedFileList(Func<Git?> repository, Func<FileChange, IEnumerable<Control>>? beside = null)
+    public ChangedFileList(Func<VcsController> vcs, Func<FileChange, IEnumerable<Control>>? beside = null)
     {
-        this.repository = repository;
-        List = new ListBox { Classes = { StyleClasses.Tree }, ItemsSource = Files };
+        this.vcs = vcs;
+        List = new TreeList { Classes = { StyleClasses.Tree }, ItemsSource = rows };
         ReusedRows.Use(List, Row);
-        ListKeys.Act(List, new ListActs
+        TreeKeys.Attach<ITreeRow>(List, Toggle, row =>
         {
-            Open = AskDiff,
+            if (row is FileRow file)
+            {
+                DiffRequested?.Invoke(this, file.Change);
+            }
+            return row is FileRow;
+        }, new ListActs
+        {
             Source = () =>
             {
                 if (Chosen is { Kind: not ChangeKind.Deleted } shown)
@@ -34,10 +55,10 @@ public sealed class ChangedFileList
             },
             Keys = e =>
             {
-                bool diff = AppActions.Presses(AppActions.ShowDiff, e);
+                bool diff = AppActions.Presses(AppActions.ShowDiff, e) && Chosen is not null;
                 if (diff)
                 {
-                    AskDiff();
+                    DiffRequested?.Invoke(this, Chosen!);
                 }
                 return diff;
             },
@@ -50,16 +71,33 @@ public sealed class ChangedFileList
             new Separator(),
             ListMenus.Item(SharedWords.CopyPath, () => IdeErrors.Observe(ClipboardText.CopyAsync(List, change.Path))),
         ]);
+        groupBy = ToolButtons.Of(IconKeys.GroupBy, ToolWindowWords.GroupBy, () => GroupByMenu = OpenGroupBy(groupBy!, vcs().GroupsByDirectory, action => ActionRequested?.Invoke(this, action)));
+        View = new DockPanel
+        {
+            Children =
+            {
+                ToolBars.Top(new ToolFlow { Margin = new Thickness(Gaps.Normal, Gaps.Hair), Children = { groupBy } }),
+                List,
+            },
+        };
+        View.AttachedToVisualTree += (_, _) => Follow();
+        View.DetachedFromVisualTree += (_, _) => Unfollow();
     }
 
-    /// <summary>The list, for its owner to lay out.</summary>
-    public ListBox List { get; }
+    /// <summary>The list under its bar, for its owner to lay out.</summary>
+    public DockPanel View { get; }
 
-    /// <summary>The files listed, which the owner fills.</summary>
-    public ObservableCollection<FileChange> Files { get; } = [];
+    /// <summary>The list of rows: the folders and files shown.</summary>
+    public TreeList List { get; }
+
+    /// <summary>The files listed, in the order the owner gave them.</summary>
+    public IReadOnlyList<FileChange> Files => files;
 
     /// <summary>The file chosen, if any.</summary>
-    public FileChange? Chosen => List.SelectedItem as FileChange;
+    public FileChange? Chosen => (List.SelectedItem as FileRow)?.Change;
+
+    /// <summary>The Group By menu while it is open, for a test to choose in.</summary>
+    public ContextMenu? GroupByMenu { get; private set; }
 
     /// <summary>The chosen file's diff asked for.</summary>
     public event EventHandler<FileChange>? DiffRequested;
@@ -67,22 +105,185 @@ public sealed class ChangedFileList
     /// <summary>A file asked for as it is now, by its path.</summary>
     public event EventHandler<string>? OpenRequested;
 
+    /// <summary>An IDE action asked for by its id (Group by Directory).</summary>
+    public event EventHandler<string>? ActionRequested;
+
+    /// <summary>Lists these files, the file chosen before kept chosen where it is among them.</summary>
+    public void Show(IReadOnlyList<FileChange> changes)
+    {
+        files = changes;
+        Follow();
+        Fill();
+    }
+
+    /// <summary>Chooses a file's row, or none.</summary>
+    public void Choose(FileChange? change) => List.SelectedItem = change is null ? null : rows.OfType<FileRow>().FirstOrDefault(r => r.Change == change);
+
+    /// <summary>A file's row as the list holds it, for a test to click.</summary>
+    public object RowOf(FileChange change) => rows.OfType<FileRow>().First(r => r.Change == change);
+
     /// <summary>Show Diff's keys while the list has the keys and a file is chosen, ahead of what they run elsewhere
     /// (<see cref="AppActions.KeysIn"/>).</summary>
     public bool TakesKey(KeyEventArgs e) => List.IsKeyboardFocusWithin && Chosen is not null && AppActions.Presses(AppActions.ShowDiff, e);
 
-    private void AskDiff()
+    /// <summary>Group By's menu under its button: Directory, ticked while files are listed under their folders, which asks
+    /// for the Group by Directory action.</summary>
+    internal static ContextMenu OpenGroupBy(Control button, bool grouped, Action<string> request)
     {
-        if (Chosen is { } change)
+        ContextMenu menu = new()
         {
-            DiffRequested?.Invoke(this, change);
+            ItemsSource = (Control[])[ListMenus.Toggle(ToolWindowWords.ByDirectory, grouped, _ => request(AppActions.GroupByDirectory), action: AppActions.GroupByDirectory)],
+            Placement = PlacementMode.BottomEdgeAlignedLeft,
+        };
+        menu.Open(button);
+        return menu;
+    }
+
+    /// <summary>Follows the folder's Group by Directory while shown, listing the files again as it turns.</summary>
+    private void Follow()
+    {
+        if (TopLevel.GetTopLevel(View) is null || following == vcs())
+        {
+            return;
+        }
+        Unfollow();
+        following = vcs();
+        following.KeptChanged += OnKept;
+        if (grouped != following.GroupsByDirectory)
+        {
+            Fill();
         }
     }
 
-    /// <summary>A file's row for whichever file the list hands its container.</summary>
+    private void Unfollow()
+    {
+        if (following is not null)
+        {
+            following.KeptChanged -= OnKept;
+            following = null;
+        }
+    }
+
+    private void OnKept(object? sender, EventArgs e)
+    {
+        if (grouped != vcs().GroupsByDirectory)
+        {
+            Fill();
+        }
+    }
+
+    /// <summary>Lists the files: flat in the owner's order, or under their folders, folders before files, each by name.</summary>
+    private void Fill()
+    {
+        FileChange? chosen = Chosen;
+        grouped = vcs().GroupsByDirectory;
+        Git? repository = vcs().Repository;
+        IReadOnlyList<ITreeRow> top = grouped
+            ? Folders(string.Empty, FolderTree<FileChange>.Of(files.OrderBy(f => f.Path, StringComparer.Ordinal), f => ChangedFileRow.Folder(repository?.Relative(f.Path) ?? f.Path)), 0)
+            : [.. files.Select(f => new FileRow(f, 0))];
+        rows.Show([.. TreeRows<ITreeRow>.Shown(top, ChildrenOf)]);
+        Choose(chosen);
+
+        IReadOnlyList<ITreeRow> Folders(string key, FolderTree<FileChange> tree, int depth)
+        {
+            List<ITreeRow> children = [];
+            foreach ((string name, FolderTree<FileChange> inner) in tree.Shown())
+            {
+                string path = key + "/" + name;
+                children.Add(new FolderRow(path, name, depth, inner.All().Count(), Folders(path, inner, depth + 1)) { IsExpanded = !closed.Contains(path) });
+            }
+            children.AddRange(tree.Files.Select(f => new FileRow(f, depth)));
+            return children;
+        }
+    }
+
+    private static IEnumerable<ITreeRow>? ChildrenOf(ITreeRow row) => (row as FolderRow)?.Children;
+
+    /// <summary>Opens or closes a folder, kept so as the list is filled again.</summary>
+    private void Toggle(ITreeRow row)
+    {
+        if (row is not FolderRow folder)
+        {
+            return;
+        }
+        folder.IsExpanded = !folder.IsExpanded;
+        if (folder.IsExpanded)
+        {
+            closed.Remove(folder.Key);
+        }
+        else
+        {
+            closed.Add(folder.Key);
+        }
+        rows.Follow(folder, () => TreeRows<ITreeRow>.Shown(folder.Children, ChildrenOf));
+    }
+
+    /// <summary>A row for whichever folder or file the list hands its container: a folder's chevron, icon, name and count,
+    /// or a file's line; set in by its depth, and with no chevron's column while the files are listed flat.</summary>
     private Control Row()
     {
-        ChangedFileRow row = new();
-        return row.Line.Showing<FileChange>(change => row.Show(change, repository()));
+        RowExpander toggle = RowExpander.Of<ITreeRow>(Toggle);
+        FolderLine folderLine = new();
+        ChangedFileRow shown = new();
+        Thickness inset = shown.Line.Margin;
+        DockPanel.SetDock(toggle, Dock.Left);
+        DockPanel row = new() { Height = ListRow.Height, Children = { toggle, new Panel { Children = { folderLine.Line, shown.Line } } } };
+        return row.Showing<ITreeRow>(item =>
+        {
+            toggle.IsVisible = grouped;
+            row.Margin = grouped ? ListRow.Indent(item.Depth) : default;
+            shown.Line.Margin = grouped ? default : inset;
+            toggle.Expands = item.Expands;
+            toggle.IsOpen = item.IsExpanded;
+            folderLine.Line.IsVisible = item is FolderRow;
+            shown.Line.IsVisible = item is FileRow;
+            if (item is FolderRow folder)
+            {
+                folderLine.ShowFolder(folder.Name, folder.IsExpanded, folder.Count);
+            }
+            else if (item is FileRow file)
+            {
+                // Under its folders a file's folder goes unsaid.
+                shown.Show(file.Change, vcs().Repository, grouped ? string.Empty : null);
+            }
+        });
+    }
+
+    /// <summary>A folder of the files, by its path from the repository's top; a folder holding only one folder is one row
+    /// with it ("src/App").</summary>
+    private sealed class FolderRow(string key, string name, int depth, int count, IReadOnlyList<ITreeRow> children) : Observable, ITreeRow
+    {
+        private bool isExpanded = true;
+
+        public string Key { get; } = key;
+
+        public string Name { get; } = name;
+
+        public int Depth { get; } = depth;
+
+        /// <summary>How many files are under it, however deep.</summary>
+        public int Count { get; } = count;
+
+        /// <summary>The folders and files right under it, folders first.</summary>
+        public IReadOnlyList<ITreeRow> Children { get; } = children;
+
+        public bool Expands => true;
+
+        public bool IsExpanded
+        {
+            get => isExpanded;
+            set => Set(ref isExpanded, value);
+        }
+    }
+
+    private sealed class FileRow(FileChange change, int depth) : ITreeRow
+    {
+        public FileChange Change { get; } = change;
+
+        public int Depth { get; } = depth;
+
+        public bool Expands => false;
+
+        public bool IsExpanded => false;
     }
 }

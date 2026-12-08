@@ -113,7 +113,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
                 ListMenus.Item(ToolWindowWords.ResetHard, () => ResetRequested?.Invoke(this, (commit, ResetMode.Hard)))),
         ]);
         // A commit's file offers what the Commit window's changed files do.
-        files = new ChangedFileList(() => vcs.Repository, change => Selected is not { } commit ? [] :
+        files = new ChangedFileList(() => vcs, change => Selected is not { } commit ? [] :
         [
             ListMenus.Item(ToolWindowWords.CompareWithLocal, () => CompareRequested?.Invoke(this, (change.Path, commit, change)), change.Kind is ChangeKind.Deleted ? Refusals.DeletedByCommit : null),
         ]);
@@ -125,6 +125,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
             }
         };
         files.OpenRequested += (_, path) => OpenRequested?.Invoke(this, path);
+        files.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         details = new TextBox
         {
             [ShownWords.NameProperty] = ToolWindowWords.CommitDetails,
@@ -152,7 +153,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         chosen = new() { RowDefinitions = new RowDefinitions("*,1,*") };
         HairlineDivider between = new(GridResizeDirection.Rows) { [Grid.RowProperty] = 1 };
         Grid.SetRow(details, 2);
-        chosen.Children.Add(files.List);
+        chosen.Children.Add(files.View);
         chosen.Children.Add(between);
         chosen.Children.Add(details);
         PaneSplit split = new(new Panel { Children = { list, placeholder } }, new Panel { Children = { chosen, noCommit } }, "3*,1,2*");
@@ -281,6 +282,9 @@ public sealed class GitLogView : DockPanel, IOwnKeys
 
     /// <summary>The chosen commit's files.</summary>
     public IReadOnlyList<FileChange> Files => files.Files;
+
+    /// <summary>The list of the chosen commit's files.</summary>
+    public ChangedFileList FileList => files;
 
     public CommitInfo? Selected => (list.SelectedItem as GraphRow)?.Commit;
 
@@ -488,7 +492,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         SayWhyNoCommit();
         if (Selected is not { } commit || vcs.Repository is not { } repository)
         {
-            files.Files.Clear();
+            files.Show([]);
             details.Text = string.Empty;
             return;
         }
@@ -502,11 +506,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         {
             return;
         }
-        files.Files.Clear();
-        foreach (FileChange change in changed)
-        {
-            files.Files.Add(change);
-        }
+        files.Show(changed);
         string refs = commit.Refs.Count > 0 ? $"\n{string.Join(", ", commit.Refs)}" : string.Empty;
         string signed = signature is null ? string.Empty : $"\n{signature.Said.Shown}";
         details.Text = $"{message}\n\n{commit.Hash}{refs}\n{commit.Author} <{commit.Email}>\n{Moments.Words(commit.Time, MomentParts.Long).Shown}{signed}";

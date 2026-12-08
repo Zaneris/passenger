@@ -141,6 +141,7 @@ public sealed class GitView : DockPanel
         files.DiffRequested += (_, change) => WorkingTreeDiffRequested?.Invoke(this, (compared, change));
         files.GetRequested += (_, change) => GetFromRequested?.Invoke(this, (compared, change));
         files.OpenRequested += (_, path) => OpenRequested?.Invoke(this, path);
+        files.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
         Grid body = new() { RowDefinitions = new RowDefinitions("Auto,*") };
         body.Children.Add(Explanation(compared.Explanation, 0));
         Grid.SetRow(files, 1);

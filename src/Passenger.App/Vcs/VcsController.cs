@@ -86,8 +86,8 @@ public sealed class VcsController : IDisposable
 
     private bool signOff;
 
-    /// <summary>Whether the Commit window lists its files under their folders, as the folder keeps it (Group by
-    /// Directory).</summary>
+    /// <summary>Whether the Commit window and the Git window's lists of changed files list them under their folders, as the
+    /// folder keeps it (Group by Directory).</summary>
     public bool GroupsByDirectory
     {
         get => groupsByDirectory;

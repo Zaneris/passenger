@@ -12,8 +12,8 @@ public sealed partial class VcsTests
     /// <summary>Group By | Directory lists the Commit window's changes under their folders, a folder holding one folder alone
     /// as one row with it; a folder's box, at any depth, takes every file under it out of the commit or puts it in, a
     /// folder holding some chosen files partly ticked; a folder closed hides its files and keeps them chosen; Group By
-    /// again lists them flat, and the folder keeps the grouping once it is opened again; a folder of new files left holding
-    /// a folder alone becomes one row with it, closed and opened with its file listed once.</summary>
+    /// again lists them flat, and the folder keeps it once opened again; a folder of new files left holding a folder alone
+    /// becomes one row with it, its file listed once; the Git log's commit files grouped alike, its Group By turning both.</summary>
     private void Group_by_directory_lists_changes_under_their_folders_and_a_folders_box_chooses_every_file_under_it()
     {
         // tools.cs sorts after the folders' files flat as well as grouped, so the rows keep their order as the grouping turns.
@@ -89,12 +89,34 @@ public sealed partial class VcsTests
                 Ui.Click(Ui.Row(rows, Folder(view, "new/Deep")).GetVisualDescendants().OfType<RowExpander>().Single());
                 Assert.Equal(open, Unversioned());
             }
+
+            // The Git log's list of a commit's files is grouped as the Commit window is, and its own Group By turns both.
+            again.Perform(AppActions.ShowGit);
+            GitLogView log = again.GitLog;
+            Ui.Landed(() => log.Rows.Any(r => r.Commit.Subject == "Files"), "the log with the commit of the files");
+            log.Select(log.Rows.First(r => r.Commit.Subject == "Files").Commit);
+            Ui.Landed(() => log.Files.Count == 5, "the commit's five files");
+            ListBox logList = log.FileList.List;
+            Assert.Equal(["docs/guide", "intro.md", "src", "App", "Main.cs", "View.cs", "Lib/Deep", "Util.cs", "tools.cs"], Names(logList));
+            Assert.True(!LogWords(logList, "Util.cs").Contains("src/Lib/Deep"), $"Util.cs under its folders in the log still says its folder: {LogWords(logList, "Util.cs")}");
+            Ui.Click(log.FileList.View.GetVisualDescendants().OfType<Button>().First(b => AutomationProperties.GetName(b) == "Group By"));
+            Ui.Choose(log.FileList.GroupByMenu, "Directory");
+            Ui.Landed(() => logList.ItemCount == 5, "the log's files listed flat");
+            Assert.True(LogWords(logList, "Util.cs").Contains("src/Lib/Deep"), $"Util.cs listed flat in the log does not say its folder: {LogWords(logList, "Util.cs")}");
+            Assert.True(!again.CommitView.Rows.OfType<CommitFolder>().Any(), "The log's Group By left the Commit window grouped by directory");
             again.Close();
         }
         finally
         {
             TestFolders.Delete(state);
         }
+
+        // Each row's first words: a folder's name, a file's name.
+        static string[] Names(ListBox list) => [.. list.Items.Select(item => Ui.Row(list, item!).GetVisualDescendants().OfType<TextBlock>().First(t => t.IsEffectivelyVisible).Text ?? string.Empty)];
+
+        static string LogWords(ListBox list, string name) => string.Join(" ", list.Items
+            .Select(item => Ui.Row(list, item!).GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList())
+            .First(words => words.FirstOrDefault() == name));
 
         static string Shown(object row) => row switch
         {

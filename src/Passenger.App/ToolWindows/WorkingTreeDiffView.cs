@@ -25,11 +25,12 @@ public sealed class WorkingTreeDiffView : Panel, IOwnKeys
         vcs = git;
         Compared = compared;
         files = compared.Stash is null
-            ? new ChangedFileList(() => vcs.Repository, change => [ListMenus.Item(ToolWindowWords.GetFrom(compared.Name), () => GetRequested?.Invoke(this, change))])
-            : new ChangedFileList(() => vcs.Repository);
+            ? new ChangedFileList(() => vcs, change => [ListMenus.Item(ToolWindowWords.GetFrom(compared.Name), () => GetRequested?.Invoke(this, change))])
+            : new ChangedFileList(() => vcs);
         files.DiffRequested += (_, change) => DiffRequested?.Invoke(this, change);
         files.OpenRequested += (_, path) => OpenRequested?.Invoke(this, path);
-        Children.Add(files.List);
+        files.ActionRequested += (_, action) => ActionRequested?.Invoke(this, action);
+        Children.Add(files.View);
         Children.Add(placeholder);
         onChanged = (_, _) =>
         {
@@ -59,6 +60,9 @@ public sealed class WorkingTreeDiffView : Panel, IOwnKeys
     /// <summary>The list of files, its rows the person's to choose.</summary>
     public ListBox List => files.List;
 
+    /// <summary>A file's row as the list holds it, for a test to click.</summary>
+    public object RowOf(FileChange change) => files.RowOf(change);
+
     /// <summary>What it says while nothing differs.</summary>
     public string? Placeholder => placeholder.IsVisible ? placeholder.Text : null;
 
@@ -70,6 +74,9 @@ public sealed class WorkingTreeDiffView : Panel, IOwnKeys
 
     /// <summary>A file asked for as it is now, by its path.</summary>
     public event EventHandler<string>? OpenRequested;
+
+    /// <summary>An IDE action asked for by its id (Group by Directory).</summary>
+    public event EventHandler<string>? ActionRequested;
 
     /// <summary>Reads the files that differ again, keeping the file chosen; a newer read overtakes an older one.</summary>
     public async Task LoadAsync()
@@ -89,12 +96,8 @@ public sealed class WorkingTreeDiffView : Panel, IOwnKeys
         if (!changed.SequenceEqual(files.Files))
         {
             string? chosen = files.Chosen?.Path;
-            files.Files.Clear();
-            foreach (FileChange change in changed)
-            {
-                files.Files.Add(change);
-            }
-            files.List.SelectedItem = files.Files.FirstOrDefault(f => chosen is not null && PathNames.Same(f.Path, chosen)) ?? files.Files.FirstOrDefault();
+            files.Show(changed);
+            files.Choose(changed.FirstOrDefault(f => chosen is not null && PathNames.Same(f.Path, chosen)) ?? changed.FirstOrDefault());
         }
         // Opened from a menu whose list went with the tab it was in, the keys come to the first file, as nowhere else has them.
         if (first && files.Files.Count > 0 && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is null or TopLevel)
