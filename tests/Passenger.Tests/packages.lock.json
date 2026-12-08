@@ -340,11 +340,6 @@
         "resolved": "10.0.3",
         "contentHash": "TV62UsrJZPX6gbt3c4WrtXh7bmaDIcMqf9uft1cc4L6gJXOU07hDGEh+bFQh/L2Az0R1WVOkiT66lFqS6G2NmA=="
       },
-      "Microsoft.Bcl.Cryptography": {
-        "type": "Transitive",
-        "resolved": "10.0.15",
-        "contentHash": "hJw6ERV3MBPjI/nhGPAUQMLBhc0xu2UPxcUuKPgrhsGiV0uKEcZknXICvo14PL+v37U9SdZFCUYo19qbkvLg3A=="
-      },
       "Microsoft.Bcl.HashCode": {
         "type": "Transitive",
         "resolved": "1.1.0",
@@ -845,6 +840,7 @@
           "ICSharpCode.Decompiler": "[11.2.0.10050, )",
           "K4os.Compression.LZ4": "[1.3.8, )",
           "Microsoft.Azure.Cosmos": "[3.64.0, )",
+          "Microsoft.Bcl.Cryptography": "[11.0.1, )",
           "Microsoft.Data.SqlClient": "[8.0.0, )",
           "Microsoft.Data.Sqlite": "[11.0.1, )",
           "Microsoft.Identity.Client": "[4.93.0, )",
@@ -1233,6 +1229,12 @@
           "Microsoft.Bcl.HashCode": "1.1.0",
           "System.Configuration.ConfigurationManager": "6.0.0"
         }
+      },
+      "Microsoft.Bcl.Cryptography": {
+        "type": "CentralTransitive",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "FC0dFwWQH1P+oaCaHLT0pBYqzkHxEK0O7Ad1faVKx480/BFVw1t3a7q5pmWPVH/DqOsV8F+G+/BViy4oisbTAg=="
       },
       "Microsoft.CodeAnalysis.CSharp": {
         "type": "CentralTransitive",

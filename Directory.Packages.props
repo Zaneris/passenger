@@ -265,6 +265,9 @@
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="11.0.1" />
     <PackageVersion Include="Npgsql" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
+    <!-- SqlClient's, which asks for 10.0.15, a version CVE-2026-128145 names: the app references the release that fixes
+         it, until a SqlClient asks for one itself. -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <PackageVersion Include="MySqlConnector" Version="3.0.0" />
     <PackageVersion Include="DuckDB.NET.Data.Full" Version="1.5.6.1" />
     <PackageVersion Include="ClickHouse.Driver" Version="1.7.0" />
