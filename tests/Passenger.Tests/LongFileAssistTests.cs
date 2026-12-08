@@ -44,6 +44,7 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
         Flow.StepApart("diagnostics landing among thousands of warnings cost what they do among a few", () => new LongFileAssistTests(project), t => t.Diagnostics_landing_among_thousands_of_warnings_cost_what_they_do_among_a_few());
         Flow.StepApart("a scroll step down the structure of four thousand members hands the rows other members, never making one again", () => new LongFileAssistTests(project), t => t.A_scroll_step_down_the_structure_of_four_thousand_members_hands_the_rows_other_members_never_making_one_again());
         Flow.StepApart("Fold All in a file of a thousand members has its signposts ask the server for a screen's worth of declarations at a time", () => new LongFileAssistTests(project), t => t.Fold_All_in_a_file_of_a_thousand_members_has_its_signposts_ask_the_server_for_a_screens_worth_of_declarations_at_a_time());
+        Flow.StepApart("a blame landing among four thousand declarations words the signposts in sight, as one among forty does", () => new LongFileAssistTests(project), t => t.A_blame_landing_among_four_thousand_declarations_words_the_signposts_in_sight_as_one_among_forty_does());
     }
 
     /// <summary>Completion after a dot reads the file's syntax (the live templates that fit there, the postfix templates
@@ -655,6 +656,68 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
                 : null;
     }
 
+    /// <summary>A file's blame landing costs the window's thread the signposts someone has read, those on screen, never
+    /// every declaration's (#2844): with the last commit given another author, which names each row's authors anew, the
+    /// window's thread allocates among four thousand declarations about what it does among forty in a file as long, the
+    /// rows on screen naming the new author as it lands and a row never read naming it as it is first asked.</summary>
+    private void A_blame_landing_among_four_thousand_declarations_words_the_signposts_in_sight_as_one_among_forty_does()
+    {
+        MainWindow window = project.Open(null);
+        try
+        {
+            long few = Blamed(window, "Forty.cs", "    public static int Method39(int seed)");
+            long many = Blamed(window, "Calls.cs", "    public static int Call3999() => Of(3, 4);");
+            TestContext.Current.TestOutputHelper?.WriteLine(
+                $"A blame landing with another author allocated {few / 1024:N0} KB on the UI thread among 40 declarations, {many / 1024:N0} KB among 4,000");
+            Assert.True(many <= few + (256 * 1024),
+                $"A blame landing with another author allocated {many / 1024:N0} KB on the UI thread among 4,000 declarations, {few / 1024:N0} KB among 40 in a file as long: "
+                + "each declaration's authors were read and worded as it landed, where a screen shows a few");
+        }
+        finally
+        {
+            // The commit as the other steps read it, its author the repository's own.
+            TestGit.Run(project.Folder, "commit", "-q", "--amend", "--no-edit", "--reset-author");
+        }
+        window.Close();
+    }
+
+    /// <summary>What the UI thread allocates from the last commit being given another author to a file's signposts naming
+    /// them, the blame landed and the window settled, the caret's blinks taken out: the least of three rounds. The file's
+    /// last declaration, <paramref name="last"/>, far below the screen and never read, names the last author once asked.</summary>
+    private long Blamed(MainWindow window, string file, string last)
+    {
+        window.Perform(AppActions.CloseAllTabs);
+        window.OpenFile(project.PathOf(file));
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        OpenDocument document = window.EditorArea.Active!;
+        TextSnapshot text = editor.Document.Snapshot;
+        string Said(int line) => string.Join(" / ", editor.RowsAbove.Where(r => text.GetLineFromOffset(r.Offset) == line).SelectMany(r => r.Words).Select(w => w.Text));
+        int top = text.GetLineFromOffset(text.ToString().IndexOf("static class", StringComparison.Ordinal));
+        Ui.WaitFor(() => window.Vcs.BlameOf(document) is { Count: > 0 } && Said(top).Contains("no usages", StringComparison.Ordinal),
+            () => $"{file}'s signposts counted and its blame landed: its class's says '{Said(top)}'");
+        Ui.Settle();
+        editor.Focus();
+        long blink = Ui.BlinkBytes(editor);
+        long least = long.MaxValue;
+        string author = string.Empty;
+        for (int round = 0; round < 3; round++)
+        {
+            author = $"{Path.GetFileNameWithoutExtension(file)} Author {round}";
+            Ui.Settle();
+            GC.Collect();
+            long blinks = editor.Blinks;
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            TestGit.Run(project.Folder, "commit", "-q", "--amend", "--no-edit", $"--author={author} <author@passenger.invalid>");
+            Ui.WaitFor(() => Said(top).Contains(author, StringComparison.Ordinal), () => $"{file}'s class's signpost naming {author} once the commit was theirs: '{Said(top)}'");
+            Ui.Settle();
+            least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before - ((editor.Blinks - blinks) * blink));
+        }
+        int far = text.GetLineFromOffset(text.ToString().IndexOf(last, StringComparison.Ordinal));
+        Assert.True(far > editor.LinesShown.Last && Said(far).Contains(author, StringComparison.Ordinal),
+            $"{file}'s last declaration, on line {far + 1} below the screen, says '{Said(far)}' once its signpost is asked, where the blame landed last names {author}");
+        return least;
+    }
+
     /// <summary>A small console project on disk with two files of 20,000 lines and two of calls, restored once for every
     /// test, and the warm server they share on it, which loads and compiles the files once.</summary>
     public sealed class Project : SharedProject
@@ -689,6 +752,9 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
         /// <summary>Dotted.cs: two hundred methods of a hundred lines with no error, and a last one where a dot goes after Console.</summary>
         public static readonly string Dotted = TwentyThousandLines(errors: false, "Dotted", "    public static void Last()\n    {\n        Console\n    }\n}\n");
 
+        /// <summary>Forty.cs: forty methods of a hundred lines, as long a file as Calls.cs with a hundredth of its declarations.</summary>
+        public static readonly string Forty = Methods(40, errors: false, "Forty", "}\n");
+
         /// <summary>Brief.cs: Dotted.cs's last methods alone, two of a hundred lines and the last, so a screen of it shows what
         /// one of Dotted.cs's does.</summary>
         public static readonly string Brief = Methods(2, errors: false, "Brief", "    public static void Last()\n    {\n        Console\n    }\n}\n");
@@ -705,6 +771,7 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
             File.WriteAllText(PathOf("Calls.cs"), Calls);
             File.WriteAllText(PathOf("Few.cs"), Few);
             File.WriteAllText(PathOf("Folded.cs"), Folded);
+            File.WriteAllText(PathOf("Forty.cs"), Forty);
             File.WriteAllText(PathOf("Warned.cs"), Warned);
             File.WriteAllText(PathOf("FewWarned.cs"), FewWarned);
             File.WriteAllText(PathOf("FewLocals.cs"), FewLocals);

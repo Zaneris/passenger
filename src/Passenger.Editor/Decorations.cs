@@ -126,10 +126,19 @@ public enum InlayHintKind
 /// (<see cref="RowAboveList.Through"/>). Carets, selections and the text's readers pass it by.</summary>
 public readonly record struct RowAbove(int Offset, IReadOnlyList<RowAboveWord> Words)
 {
-    /// <summary>Whether it is drawn as another is: the same words at the same offset.</summary>
+    /// <summary>Whether it is drawn as another is: the same words at the same offset. A row holding the other's own list of
+    /// words is alike with no word read, so a host may make a row's words only as they are first read.</summary>
     public bool DrawnAlike(RowAbove other)
     {
-        if (Offset != other.Offset || Words.Count != other.Words.Count)
+        if (Offset != other.Offset)
+        {
+            return false;
+        }
+        if (ReferenceEquals(Words, other.Words))
+        {
+            return true;
+        }
+        if (Words.Count != other.Words.Count)
         {
             return false;
         }

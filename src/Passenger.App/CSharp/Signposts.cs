@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Globalization;
 using Passenger.App.Editors;
 using Passenger.App.Settings;
@@ -34,8 +35,9 @@ internal sealed record ComplexityWord(string Name, int Nth, int Score);
 /// pressed to see them. Once anything is known of a file, a row stands for every declaration its parse finds, so the code
 /// never moves again as counts come; those on screen are counted by the extension as typing, scrolling and folding pause,
 /// a screen's worth a request (<see cref="AtOnce"/>), a count kept by its declaration's name until counted again. A row's
-/// words are kept by its declaration and made again only where what they say changed, so a pause costs what an edit or an
-/// answer reached. A UI-thread object of the window's.</summary>
+/// words are made as it is first read (drawn, pressed, asked for), its authors read from the blame then, and kept by its
+/// declaration until what they say changes, so a pause, an answer or a blame costs the rows it reached that someone has
+/// seen. A UI-thread object of the window's.</summary>
 internal sealed class Signposts
 {
     /// <summary>How many rows past those on screen are counted, so a short scroll finds them counted.</summary>
@@ -147,7 +149,7 @@ internal sealed class Signposts
         foreach ((OpenDocument document, Kept known) in kept)
         {
             vcs.WantBlame(document, IsOn && settings.SignpostAuthors);
-            known.Rows.Clear();
+            known.LetGoOfRows();
             if (!settings.Signposts || !settings.SignpostComplexity)
             {
                 HideComplexity(document, known);
@@ -184,7 +186,7 @@ internal sealed class Signposts
         }
         foreach ((OpenDocument document, Kept known) in kept)
         {
-            known.Rows.Clear();
+            known.LetGoOfRows();
             Set(document, known);
         }
     }
@@ -458,7 +460,8 @@ internal sealed class Signposts
 
     /// <summary>A file's rows above its declarations, each with what is known of it, for the text as it was parsed. Each row's
     /// words are those kept for its declaration where nothing they say changed, and only the runs of rows that differ from
-    /// those standing are set in their place, so the rows an edit only moved stay as they stand.</summary>
+    /// those standing are set in their place, so the rows an edit only moved stay as they stand; a row nobody has read yet
+    /// takes what it now says as it stands, its words made when it is read.</summary>
     private void Set(OpenDocument document, Kept known)
     {
         if (known.Version != document.Text.Version || !IsOn)
@@ -471,6 +474,7 @@ internal sealed class Signposts
             // The authors kept are read again from the next blame there is.
             known.Blamed++;
         }
+        known.Blame = (blame, known.Blamed);
         Wanted wanted = new(CountsOrAuthors ? known.Declarations : [], settings.SignpostComplexity ? known.Complexity ?? [] : []);
         bool said = blame is not null || AnyCounted(known, wanted.Declarations);
         int moved = document.Text.Snapshot.LineCount - known.Lines;
@@ -569,81 +573,120 @@ internal sealed class Signposts
         return false;
     }
 
-    /// <summary>The words of the row at one place, of its declaration and the functions there: those kept for it where what
-    /// they say is as it was, else made again and kept; null where the row says nothing.</summary>
-    private IReadOnlyList<RowAboveWord>? WordsOf(Kept known, Declared? declared, ArraySegment<Scored> functions, IReadOnlyList<BlameLine>? blame,
+    /// <summary>The row at one place, of its declaration and the functions there: the one kept for it where what it says is
+    /// as it was, or where nobody has read it yet, which then says what it now does; else one made in its place, as unread;
+    /// null where the row says nothing.</summary>
+    private KeptRow? WordsOf(Kept known, Declared? declared, ArraySegment<Scored> functions, IReadOnlyList<BlameLine>? blame,
         bool said, int moved, int stamp)
     {
         RowKey key = declared is { } declaration ? new RowKey(declaration.Declaration.Name, declaration.Nth, Function: false)
             : new RowKey(functions[0].Function.Name, functions[0].Nth, Function: true);
         if (!known.Rows.TryGetValue(key, out KeptRow? held))
         {
-            known.Rows.Add(key, held = new KeptRow());
+            known.Rows.Add(key, held = new KeptRow(this, known));
         }
         held.Stamp = stamp;
         int? usages = null;
         int? inheriting = null;
         Heritage heritage = Heritage.None;
-        StretchAuthors? authors = null;
         if (declared is { } d)
         {
             known.Counts.TryGetValue(d.Key, out Counted counted);
             heritage = d.Declaration.Heritage;
             usages = settings.SignpostUsages ? counted.Usages : null;
             inheriting = settings.SignpostInheriting && heritage != Heritage.None ? counted.Inheriting : null;
-            authors = blame is null ? null : AuthorsOf(known, held, d.Declaration, blame, moved);
         }
         int minimum = settings.SignpostComplexityMinimum;
-        if (held.Made && held.Usages == usages && held.Inheriting == inheriting && held.Heritage == heritage && Equals(held.Authors, authors)
-            && held.Said == said && held.Shared == functions.Count > 1 && Scores(held, functions, minimum))
+        bool shared = functions.Count > 1;
+        bool scored = Scores(held, functions, minimum);
+        if (held.IsRead)
         {
-            return held.Words;
+            StretchAuthors? authors = declared is { } named && blame is not null ? AuthorsOf(known, held, named.Declaration, blame, moved) : null;
+            if (held.Usages == usages && held.Inheriting == inheriting && held.Heritage == heritage && Equals(held.Authors, authors)
+                && held.Said == said && held.Shared == shared && scored)
+            {
+                return held.Says ? held : null;
+            }
+            // Someone read what it said, which stands: a row of its own says what it says now, its authors as just read.
+            known.Rows[key] = held = new KeptRow(this, known) { Stamp = stamp, Read = held.Read, Blamed = held.Blamed, First = held.First, Last = held.Last, Scores = held.Scores };
         }
+        if (declared is { } unread && blame is not null && !Stands(known, held, unread.Declaration, moved))
+        {
+            // Its authors are read from the blame as it now stands once someone reads the row.
+            held.Blamed = -1;
+        }
+        held.Declared = declared;
+        held.Usages = usages;
+        held.Inheriting = inheriting;
+        held.Heritage = heritage;
+        held.Said = said;
+        held.Shared = shared;
+        held.WithAuthors = declared is not null && blame is not null;
+        if (!scored)
+        {
+            List<(string Name, int Nth, int Score)> scores = [];
+            foreach (Scored function in functions)
+            {
+                if (function.Function.Score >= minimum)
+                {
+                    scores.Add((function.Function.Name, function.Nth, function.Function.Score));
+                }
+            }
+            held.Scores = [.. scores];
+        }
+        return held.Says ? held : null;
+    }
+
+    /// <summary>A row's words, as it is first read: its declaration's counts, its authors from the file's blame as last set
+    /// (those read for it before where they still stand), and its functions' scores; the words of a declaration with nothing
+    /// to say yet while its counts are on their way.</summary>
+    private IReadOnlyList<RowAboveWord> Made(Kept known, KeptRow row)
+    {
         List<RowAboveWord>? words = null;
-        if (declared is { } named)
+        if (row.Declared is { } named)
         {
             string name = named.Declaration.Name;
-            if (usages is int used)
+            if (row.Usages is int used)
             {
                 (words ??= []).Add(new RowAboveWord(SignpostDeclarations.Usages(used).Shown, new SignpostWord(SignpostKind.Usages, name, named.Nth)));
             }
-            if (inheriting is int count)
+            if (row.Inheriting is int count)
             {
-                (words ??= []).Add(new RowAboveWord(SignpostDeclarations.Inheriting(heritage, count).Shown, new SignpostWord(SignpostKind.Inheriting, name, named.Nth)));
+                (words ??= []).Add(new RowAboveWord(SignpostDeclarations.Inheriting(row.Heritage, count).Shown, new SignpostWord(SignpostKind.Inheriting, name, named.Nth)));
             }
-            if (authors is not null)
+            if (row.WithAuthors && known.Blame is ({ } blame, int blamed))
+            {
+                if (row.Blamed != blamed)
+                {
+                    row.Read = BlameAuthors.Of(blame, named.Declaration.FirstLine, named.Declaration.LastLine);
+                    row.Blamed = blamed;
+                }
+                row.Authors = row.Read;
+            }
+            if (row.Authors is { } authors)
             {
                 (words ??= []).Add(new RowAboveWord(authors.Label.Shown, new SignpostWord(SignpostKind.Authors, name, named.Nth, authors.Latest)));
             }
         }
-        List<(string Name, int Nth, int Score)>? scores = null;
-        foreach (Scored scored in functions)
+        foreach ((string name, int nth, int score) in row.Scores)
         {
-            if (scored.Function.Score >= minimum)
-            {
-                (words ??= []).Add(ComplexityScore(scored, functions.Count > 1));
-                (scores ??= []).Add((scored.Function.Name, scored.Nth, scored.Function.Score));
-            }
+            (words ??= []).Add(ComplexityScore(name, nth, score, row.Shared));
         }
-        held.Made = true;
-        held.Usages = usages;
-        held.Inheriting = inheriting;
-        held.Heritage = heritage;
-        held.Authors = authors;
-        held.Said = said;
-        held.Shared = functions.Count > 1;
-        held.Scores = scores is null ? [] : [.. scores];
-        held.Words = words is not null ? words : declared is not null && said ? Unsaid : null;
-        return held.Words;
+        return words is not null ? words : row.Declared is not null && row.Said ? Unsaid : [];
     }
 
-    /// <summary>Whether two rows' words are the same: the words kept for a row, or those another window showing the file set
-    /// for it, saying the same of the same declaration.</summary>
-    private static bool Alike(IReadOnlyList<RowAboveWord> standing, IReadOnlyList<RowAboveWord> wanted)
+    /// <summary>Whether two rows' words are the same: the row kept for a declaration, or words another window showing the
+    /// file set for it, saying the same of the same declaration. A row of this window's own that gave way to another says
+    /// otherwise than it, so neither is read to tell.</summary>
+    private bool Alike(IReadOnlyList<RowAboveWord> standing, IReadOnlyList<RowAboveWord> wanted)
     {
         if (ReferenceEquals(standing, wanted))
         {
             return true;
+        }
+        if (standing is KeptRow own && own.Owner == this)
+        {
+            return false;
         }
         if (standing.Count != wanted.Count)
         {
@@ -678,23 +721,29 @@ internal sealed class Signposts
         return i == held.Scores.Length;
     }
 
-    /// <summary>A declaration's authors: those read for its row before where the blame is the one they were read from and
-    /// none of the declaration's lines changed since, else read from the blame.</summary>
+    /// <summary>A declaration's authors: those read for its row before where they still stand, else read from the blame.</summary>
     private static StretchAuthors? AuthorsOf(Kept known, KeptRow held, SignpostDeclaration declaration, IReadOnlyList<BlameLine> blame, int moved)
+    {
+        if (!Stands(known, held, declaration, moved))
+        {
+            held.Read = BlameAuthors.Of(blame, declaration.FirstLine, declaration.LastLine);
+            held.Blamed = known.Blamed;
+        }
+        return held.Read;
+    }
+
+    /// <summary>Whether the authors last read for a row still stand: the blame is the one they were read from and none of its
+    /// declaration's lines changed since. The lines are noted as they now stand either way.</summary>
+    private static bool Stands(Kept known, KeptRow held, SignpostDeclaration declaration, int moved)
     {
         int first = declaration.FirstLine;
         int last = declaration.LastLine;
         // Lines before those edited stand where they stood, those after them moved by the lines the edits added.
         int shift = known.Touched is not { } touched || last < touched.First ? 0 : first > touched.Last ? moved : int.MinValue;
         bool stood = held.Blamed == known.Blamed && shift != int.MinValue && held.First + shift == first && held.Last + shift == last;
-        if (!stood)
-        {
-            held.Read = BlameAuthors.Of(blame, first, last);
-            held.Blamed = known.Blamed;
-        }
         held.First = first;
         held.Last = last;
-        return held.Read;
+        return stood;
     }
 
     /// <summary>Whether any declaration has a count to show, which keeps a row above each of the others as theirs come.</summary>
@@ -716,17 +765,14 @@ internal sealed class Signposts
         return false;
     }
 
-    private RowAboveWord ComplexityScore(Scored scored, bool shared)
+    /// <summary>A function's score as its row says it, named where another function shares the row.</summary>
+    private RowAboveWord ComplexityScore(string name, int nth, int score, bool shared)
     {
-        FunctionComplexity function = scored.Function;
-        string dotBrush = function.Score switch
-        {
-            int score when score < settings.SignpostComplexityYellowFrom => TokenKeys.Editor_Fine,
-            int score when score < settings.SignpostComplexityRedFrom => TokenKeys.Editor_Warning,
-            _ => TokenKeys.Editor_Error,
-        };
-        Words label = shared ? AssistWords.ComplexitySignpostOf(function.Score, Words.Verbatim(function.Name)) : AssistWords.ComplexitySignpost(function.Score);
-        return new RowAboveWord(label.Shown, new ComplexityWord(function.Name, scored.Nth, function.Score), dotBrush);
+        string dotBrush = score < settings.SignpostComplexityYellowFrom ? TokenKeys.Editor_Fine
+            : score < settings.SignpostComplexityRedFrom ? TokenKeys.Editor_Warning
+            : TokenKeys.Editor_Error;
+        Words label = shared ? AssistWords.ComplexitySignpostOf(score, Words.Verbatim(name)) : AssistWords.ComplexitySignpost(score);
+        return new RowAboveWord(label.Shown, new ComplexityWord(name, nth, score), dotBrush);
     }
 
     /// <summary>The function a complexity word says, in the file as last read.</summary>
@@ -816,24 +862,52 @@ internal sealed class Signposts
         public int Rows { get; set; }
     }
 
-    /// <summary>A row's words as last made, what they say, and the pause that last wanted them; and its declaration's authors
-    /// as last read, from which blame and for which lines.</summary>
-    private sealed class KeptRow
+    /// <summary>A row's words, made the first time they are read (drawn, pressed, asked for) from what the row says then, and
+    /// what it says: its declaration and its counts, whether its authors are named, its functions' scores, and the pause
+    /// that last wanted it; with its declaration's authors as last read, from which blame and for which lines. Until it is
+    /// read, what it says is set as it changes; once read it stands, and a row saying otherwise takes its place.</summary>
+    private sealed class KeptRow(Signposts owner, Kept file) : IReadOnlyList<RowAboveWord>
     {
+        private IReadOnlyList<RowAboveWord>? words;
+
+        public Signposts Owner => owner;
         public int Stamp { get; set; }
-        public bool Made { get; set; }
+
+        /// <summary>Whether its words were read, and so made.</summary>
+        public bool IsRead => words is not null;
+        public Declared? Declared { get; set; }
         public int? Usages { get; set; }
         public int? Inheriting { get; set; }
         public Heritage Heritage { get; set; }
-        public StretchAuthors? Authors { get; set; }
         public bool Said { get; set; }
         public bool Shared { get; set; }
         public (string Name, int Nth, int Score)[] Scores { get; set; } = [];
-        public IReadOnlyList<RowAboveWord>? Words { get; set; }
+
+        /// <summary>Whether its words name its declaration's authors, read from the file's blame as they are made.</summary>
+        public bool WithAuthors { get; set; }
+
+        /// <summary>The authors its words name, once made.</summary>
+        public StretchAuthors? Authors { get; set; }
         public StretchAuthors? Read { get; set; }
         public int Blamed { get; set; } = -1;
         public int First { get; set; }
         public int Last { get; set; }
+
+        /// <summary>Whether the row has anything to say: a count, a score, or a declaration's row kept while its counts come.</summary>
+        public bool Says => Usages is not null || Inheriting is not null || Scores.Length > 0 || (Declared is not null && Said);
+
+        public int Count => Made().Count;
+
+        public RowAboveWord this[int index] => Made()[index];
+
+        public IEnumerator<RowAboveWord> GetEnumerator() => Made().GetEnumerator();
+
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+        /// <summary>Says nothing from now on where nobody read it: its file's rows are all made again.</summary>
+        public void LetGo() => words ??= [];
+
+        private IReadOnlyList<RowAboveWord> Made() => words ??= owner.Made(file, this);
     }
 
     /// <summary>What is known of one file: its declarations and functions as last parsed and the text's version then, each
@@ -859,6 +933,10 @@ internal sealed class Signposts
         public Dictionary<(string, int), Counted> Counts { get; } = [];
         public Dictionary<RowKey, KeptRow> Rows { get; } = [];
 
+        /// <summary>The file's blame as its rows were last set and which of its blames that was (<see cref="Blamed"/> then),
+        /// which a row read after that reads its authors from.</summary>
+        public (IReadOnlyList<BlameLine>? Lines, int Blamed) Blame { get; set; }
+
         /// <summary>How many times its rows were set.</summary>
         public int Sets { get; set; }
 
@@ -870,6 +948,16 @@ internal sealed class Signposts
 
         /// <summary>How many lines the text had when its rows were set.</summary>
         public int Lines { get; set; }
+
+        /// <summary>Lets go of every row, each made again as its rows are next set: one nobody read says nothing from now.</summary>
+        public void LetGoOfRows()
+        {
+            foreach (KeptRow row in Rows.Values)
+            {
+                row.LetGo();
+            }
+            Rows.Clear();
+        }
 
         /// <summary>Takes in the lines a change reached, those reached before carried through it.</summary>
         private void Touch(DocumentChangedEventArgs change)
