@@ -510,14 +510,11 @@ jobs:
         if: matrix.lane == 'gate' && steps.report-deal.outcome == 'success'
         run: echo "TESTS_BEGAN=$(date +%s)" >> "$GITHUB_ENV"
 
-      # The hand's runs of dotnet test as the deal wrote them (with several processes, the window and Beside classes in
-      # them at once, then the Alone classes in one), what each prints kept beside the results as it comes, so a shard stopped
-      # partway leaves what it ran. A test hung for 10 minutes is stopped and named, rather than holding the job to its
-      # timeout, and what it left is kept in the results' hangs/: the report the test host writes a minute before (the
-      # tests running, what the IDE stood on, its log's end, the threads of each .NET program under it), and blame's mini
-      # dumps of the test host and the programs under it, but on macOS, where blame dumps each whole (about 7 GB) and the
-      # host ends itself once its report is written. Each class's time and how low the free memory fell go in the job's
-      # summary; the failed tests are listed last, as annotations (warnings in the report lane) and in the job's summary.
+      # The hand's runs of dotnet test as the deal wrote them (the window and Beside classes of several processes at once,
+      # then the Alone classes in one), what each prints kept beside the results as it comes, so a shard stopped partway
+      # leaves what it ran. A test hung for 10 minutes is stopped and named, what it left kept in the results' hangs/: the
+      # test host's report of a minute before and blame's mini dumps, none on macOS, where blame dumps each program whole.
+      # Each class's time, how low the free memory fell and the failed tests, as annotations too, go in the job's summary.
       - name: Test
         shell: pwsh
         timeout-minutes: ${{ fromJSON(env.TEST_MINUTES) }}
