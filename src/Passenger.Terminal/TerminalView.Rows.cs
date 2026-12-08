@@ -84,6 +84,7 @@ public sealed partial class TerminalView
     private void ForgetDrawings()
     {
         drawings.Clear();
+        kashidas.Clear();
         cursorText?.Text?.Dispose();
         cursorText = null;
         ForgetComposed();
@@ -132,7 +133,7 @@ public sealed partial class TerminalView
         {
             using (context.PushClip(new Rect(part.Area.X, y, part.Area.Width, part.Area.Height)))
             {
-                DrawNarrowed(context, part.Text!, at, part.Narrowed);
+                DrawNarrowed(context, part.Text!, at, part.Narrowed, part.Cut);
             }
         }
         else
@@ -150,9 +151,15 @@ public sealed partial class TerminalView
         }
     }
 
-    /// <summary>Shaped text drawn at a point, as narrow as <paramref name="narrowed"/> of its width (none at 0 or 1).</summary>
-    private static void DrawNarrowed(DrawingContext context, TextLine text, Point at, double narrowed)
+    /// <summary>Shaped text drawn at a point, as narrow as <paramref name="narrowed"/> of its width (none at 0 or 1), or
+    /// with a kashida of it cut short (<see cref="Cut"/>).</summary>
+    private static void DrawNarrowed(DrawingContext context, TextLine text, Point at, double narrowed, Cut cut)
     {
+        if (cut.By > 0)
+        {
+            DrawCut(context, text, at, cut);
+            return;
+        }
         if (narrowed is <= 0 or >= 1)
         {
             text.Draw(context, at);
@@ -296,7 +303,8 @@ public sealed partial class TerminalView
     }
 
     /// <summary>The script a line's cell is shaped in with its neighbours of that script: that of a column-wide letter
-    /// (its marks with it) the terminal's font lacks; null for any other cell, which stays on its own cells.</summary>
+    /// (its marks with it) the terminal's font lacks, Arabic for a kashida a program wrote between two; null for any
+    /// other cell, which stays on its own cells.</summary>
     private Script? ScriptAcross(TerminalLine line, int column)
     {
         Cell cell = line.Cells[column];
@@ -304,7 +312,7 @@ public sealed partial class TerminalView
         {
             return null;
         }
-        Script script = new Codepoint((uint)cell.Rune).Script;
+        Script script = cell.Rune == Kashidas.Kashida ? Script.Arabic : new Codepoint((uint)cell.Rune).Script;
         return script is Script.Common or Script.Inherited or Script.Unknown ? null : script;
     }
 
@@ -431,9 +439,10 @@ public sealed partial class TerminalView
         Typeface face = new(plain.FontFamily, style.Flags.HasFlag(CellFlags.Italic) ? FontStyle.Italic : FontStyle.Normal,
             style.Flags.HasFlag(CellFlags.Bold) ? FontWeight.Bold : FontWeight.Normal);
         double narrowed = 1;
+        Cut cut = default;
         (TextLine? shaped, Point at) = fitting switch
         {
-            Fitting.Across => Narrowed(text, area, face, fore, out narrowed, back),
+            Fitting.Across => Narrowed(text, area, face, fore, out narrowed, out cut, back),
             Fitting.Alone => Fit(text, area, face, fore, back),
             _ => Placed(Shape(text, face, FontSize, fore, back), x),
         };
@@ -444,6 +453,7 @@ public sealed partial class TerminalView
             At = at,
             Fitted = fitting != Fitting.OnGrid,
             Narrowed = narrowed,
+            Cut = cut,
             Dim = style.Flags.HasFlag(CellFlags.Dim),
             Under = under,
             UnderBy = isLink ? 2.5 : 2,
@@ -454,11 +464,13 @@ public sealed partial class TerminalView
     /// <summary>A word shaped whole (<see cref="Across"/>) at the terminal's size, from its first cell (its rightmost where
     /// it reads right to left, <paramref name="back"/>, a lone cell's letter in its middle) on the terminal font's
     /// baseline, so its letters stand as tall as the text beside it, made as narrow as its cells where it is wider
-    /// (<paramref name="narrowed"/>, of its width), so it never covers the next.</summary>
-    private (TextLine? Text, Point At) Narrowed(ReadOnlyMemory<char> text, Rect cells, Typeface face, IBrush brush, out double narrowed, bool back)
+    /// (<paramref name="narrowed"/>, of its width), so it never covers the next, and an Arabic word as wide as they
+    /// are where it is narrower, by kashidas at its joins (<see cref="Widened"/>), the last cut short by <paramref name="cut"/>.</summary>
+    private (TextLine? Text, Point At) Narrowed(ReadOnlyMemory<char> text, Rect cells, Typeface face, IBrush brush, out double narrowed, out Cut cut, bool back)
     {
         TextLine? shaped = Shape(text, face, FontSize, brush, back);
         narrowed = 1;
+        cut = default;
         if (shaped is null)
         {
             return (null, default);
@@ -467,6 +479,13 @@ public sealed partial class TerminalView
         if (width > cells.Width + 0.5)
         {
             narrowed = cells.Width / width;
+        }
+        else if (Widened(text, shaped, cells.Width, face, brush, back) is (TextLine wider, Cut trimmed))
+        {
+            shaped.Dispose();
+            shaped = wider;
+            cut = trimmed;
+            width = wider.WidthIncludingTrailingWhitespace - trimmed.By;
         }
         double room = Math.Max(0, cells.Width - width);
         double x = !back ? cells.X : cells.Width > cellWidth * 1.5 ? cells.X + room : cells.X + (room / 2);
@@ -574,7 +593,7 @@ public sealed partial class TerminalView
                     {
                         using (context.PushClip(new Rect(x, y, width, cellHeight)))
                         {
-                            DrawNarrowed(context, text, new Point(shown.At.X, y + shown.At.Y), shown.Narrowed);
+                            DrawNarrowed(context, text, new Point(shown.At.X, y + shown.At.Y), shown.Narrowed, shown.Cut);
                         }
                     }
                 }
@@ -592,11 +611,12 @@ public sealed partial class TerminalView
         cursorText?.Text?.Dispose();
         // A letter of a word shaped whole is drawn as the word draws it, its part in the cursor's cell shown.
         double narrowed = 1;
+        Cut cut = default;
         bool back = line.Order?.RightToLeft(column) == true;
         (TextLine? text, Point at) = Across(line, column) is (int from, int to)
-            ? Narrowed(line.Text(from, to).AsMemory(), Area(line, from, to), plain, background, out narrowed, back)
+            ? Narrowed(line.Text(from, to).AsMemory(), Area(line, from, to), plain, background, out narrowed, out cut, back)
             : Fit(line.TextOf(column).AsMemory(), cells, plain, background, back);
-        return cursorText = new CursorText(line, line.Writes, column, cells.Width, text, at, narrowed);
+        return cursorText = new CursorText(line, line.Writes, column, cells.Width, text, at, narrowed, cut);
     }
 
     /// <summary>The links drawn as links on the rows shown, into <see cref="shownLinks"/>: every one not hidden, and the
@@ -800,6 +820,9 @@ public sealed partial class TerminalView
         /// <summary>How much narrower than shaped the text is drawn, to fit its cells (<see cref="Narrowed"/>): 1 for not.</summary>
         public double Narrowed { get; init; }
 
+        /// <summary>The slice left out of the text's last kashida, so it fills its cells (<see cref="Widened"/>): none by default.</summary>
+        public Cut Cut { get; init; }
+
         public bool Dim { get; init; }
         public Pen? Under { get; init; }
 
@@ -809,7 +832,7 @@ public sealed partial class TerminalView
         public Pen? Strike { get; init; }
     }
 
-    private sealed record CursorText(TerminalLine Line, long Writes, int Column, double Width, TextLine? Text, Point At, double Narrowed);
+    private sealed record CursorText(TerminalLine Line, long Writes, int Column, double Width, TextLine? Text, Point At, double Narrowed, Cut Cut);
 
     /// <summary>How a run's text is placed on its cells: in the terminal's font on the grid, a grapheme fitted to its cells
     /// alone, or a word shaped whole across them (<see cref="Across"/>).</summary>

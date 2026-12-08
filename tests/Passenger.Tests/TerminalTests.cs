@@ -987,6 +987,19 @@ public sealed class TerminalTests
         return longest / CellSize(window.TerminalPanel.View).Width;
     }
 
+    /// <summary>Where the ink of the cells a line draws from a column on begins and ends, in cells from their left, and
+    /// whether it is one stroke between: every pixel across it inked somewhere at least a third as much as the most inked.</summary>
+    private static (double From, double To, bool Unbroken) Reach(MainWindow window, long line, int column, int columns)
+    {
+        double[][] inks = Inks(window, line, column, columns);
+        double least = inks.Max(row => row.Max()) / 3;
+        bool[] inked = [.. Enumerable.Range(0, inks[0].Length).Select(x => least > 0 && inks.Any(row => row[x] >= least))];
+        int first = Array.IndexOf(inked, true);
+        int last = Array.LastIndexOf(inked, true);
+        double cell = CellSize(window.TerminalPanel.View).Width;
+        return (first / cell, (last + 1) / cell, first >= 0 && !inked.AsSpan(first, last - first).Contains(false));
+    }
+
     /// <summary>How far each pixel of the cells a line draws from a column on stands from the terminal's ground, row by
     /// row from their top, each row from the leftmost of them as they are drawn.</summary>
     private static double[][] Inks(MainWindow window, long line, int column, int columns)
@@ -1017,10 +1030,10 @@ public sealed class TerminalTests
     }
 
     /// <summary>#2826: a row holding Hebrew or Arabic is drawn in the order read, each right-to-left word right to left
-    /// where the program wrote it and a number in it left to right; an Arabic word is drawn joined, one stroke running on
-    /// across its letters where each letter drawn alone ends within its cell; the cursor stands after the row's text and,
-    /// moved onto a Hebrew word's first letter, at that word's right end; a drag over cells as they are seen chooses the
-    /// letters drawn there, filled where they stand, and copies them in the order written; a match is filled there too.</summary>
+    /// and a number in it left to right; an Arabic word is drawn joined, one unbroken stroke as wide as its cells (#2852)
+    /// where each letter drawn alone ends within its cell; the cursor stands after the row's text and, moved onto a
+    /// Hebrew word's first letter, at that word's right end; a drag over cells as they are seen chooses the letters
+    /// drawn there, filled where they stand, and copies them in the order written; a match is filled there too.</summary>
     private void Arabic_and_Hebrew_among_English_are_drawn_in_the_order_read_with_Arabic_joined_and_pointed_at_where_they_are_seen()
     {
         foreach ((string script, int letter) in (ReadOnlySpan<(string, int)>)[("Arabic", 'ب'), ("Hebrew", 'ש')])
@@ -1053,7 +1066,9 @@ public sealed class TerminalTests
             (string seenHebrew, string seenMixed) = (Seen(hebrew), Seen(mixed));
             double joined = LongestStroke(window, hebrew + 1, 0, 5);
             double alone = Enumerable.Range(0, 5).Max(letter => LongestStroke(window, hebrew + 1, 6 + (letter * 2), 1));
-            TestContext.Current.TestOutputHelper?.WriteLine($"{Word}'s longest stroke runs {joined:F2} cells, its longest letter's drawn alone {alone:F2}.");
+            (double from, double to, bool unbroken) = Reach(window, hebrew + 1, 0, 5);
+            TestContext.Current.TestOutputHelper?.WriteLine($"{Word}'s longest stroke runs {joined:F2} cells, its longest letter's drawn alone {alone:F2}; "
+                + $"its ink reaches from {from:F2} to {to:F2} of its five cells{(unbroken ? "" : ", broken between")}.");
 
             Size cell = CellSize(view);
             Color ground = ((ISolidColorBrush)view.FindResource(window.ActualThemeVariant, TokenKeys.Terminal_Background)!).Color;
@@ -1086,6 +1101,9 @@ public sealed class TerminalTests
                 $"English, Arabic, a number and Hebrew are drawn as \"{seenMixed}\": the number is turned with the words, or the words are not turned");
             Assert.True(joined > alone * 1.5,
                 $"{Word}'s longest stroke runs {joined:F2} cells where its longest letter's drawn alone runs {alone:F2}: its letters are drawn apart, each in the form it has alone, not joined");
+            Assert.True(from < 1.0 / 3 && to > 5 - (1.0 / 3) && unbroken,
+                $"{Word} is drawn from {from:F2} to {to:F2} of the five cells the program gave it{(unbroken ? "" : ", its stroke broken between")}: "
+                + "room is left beside it, so a line's words stand unevenly apart, or the kashidas widening it do not join its letters");
             Assert.True(after == cursor && inText == ground, $"The cursor waiting after the row's text is not drawn after it at the 17th place ({after}), or is drawn in the text ({inText})");
             Assert.True(chosen == "يت", $"A drag over the two leftmost letters of {Word} as drawn chose \"{chosen}\", not its last two letters as written");
             Assert.True(chosenFills[0] != ground && chosenFills[1] != ground && chosenFills[2] == ground && chosenFills[3] == ground,

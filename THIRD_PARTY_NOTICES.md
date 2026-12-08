@@ -1195,6 +1195,9 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 `src/Passenger.Text/WideCharacters.cs`, the characters the terminal and Vim mode count two columns wide, is derived from the
 Unicode Character Database 16.0.0's `EastAsianWidth.txt` and `emoji/emoji-data.txt`
 (https://www.unicode.org/Public/16.0.0/ucd/), written by `tools/unicode-widths.py`.
+`src/Passenger.Terminal/CursiveJoining.cs`, how each letter of a cursive script joins its neighbours, by which the terminal
+places the kashidas that widen an Arabic word, is derived from the Unicode Character Database 16.0.0's `ArabicShaping.txt`
+(https://www.unicode.org/Public/16.0.0/ucd/), written by `tools/unicode-joining.py`.
 `src/Passenger.Workspace/GDScript/UnicodeIdentifiers.cs`, the characters a GDScript identifier is made of and what its
 spoof check reads, is derived from Unicode 17.0.0's `security/IdentifierStatus.txt` and `security/confusables.txt` (UTS
 #39) and its Character Database's `Scripts.txt`, `ScriptExtensions.txt`, `PropertyValueAliases.txt`, `UnicodeData.txt`,

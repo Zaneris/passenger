@@ -184,6 +184,11 @@ unicode-widths:
 unicode-identifiers:
     python3 -I tools/unicode-identifiers.py
 
+# Rewrite the table of how each letter of a cursive script joins its neighbours, by which the terminal places the kashidas
+# that widen an Arabic word, from the Unicode Character Database (tools/unicode-joining.py).
+unicode-joining:
+    python3 -I tools/unicode-joining.py
+
 # Rewrite each language's plural rules, the script each language is likely written in, and how each language Passenger
 # carries joins a list and writes a while's and a size's units, from the Unicode CLDR (tools/cldr.py).
 cldr:
