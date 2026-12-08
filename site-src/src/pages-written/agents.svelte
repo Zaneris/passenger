@@ -50,8 +50,11 @@
         <section id="setup" class="agents setup">
             <div>
                 <h2>Connect your agent</h2>
-                <p>The quickest way in: Passenger's Settings | Agents shows each agent's setup with your copy's own
-                    path filled in, each with a Copy button. The agent starts Passenger from where it is installed:</p>
+                <p>The quickest way in: Passenger finds the AI agents installed on your computer and offers to connect
+                    them in one click, for this project or everywhere. Settings | Agents lists them, and shows what it
+                    changes before it does.</p>
+                <p>To set one up by hand, Settings | Agents shows each agent's setup with your copy's own path filled
+                    in, each with a Copy button. The agent starts Passenger from where it is installed:</p>
                 <ul class="paths">
                     <li><span>macOS</span><code>/Applications/Passenger.app/Contents/MacOS/Passenger</code></li>
                     <li><span>Windows</span><code>%LOCALAPPDATA%\PassengerIDE\current\Passenger.exe</code></li>

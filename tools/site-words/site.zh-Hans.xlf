@@ -2227,25 +2227,30 @@
         <target state="translated" state-qualifier="leveraged-mt">它启动你的 Aspire AppHost 或 Compose 服务，读取每个服务的日志和跟踪，并调试出错的服务。</target>
         <note>agents: p 21</note>
       </trans-unit>
-      <trans-unit id="ae572c2acb57">
-        <source>The quickest way in: Passenger's Settings | Agents shows each agent's setup with your copy's own path filled in, each with a Copy button. The agent starts Passenger from where it is installed:</source>
-        <target state="translated" state-qualifier="leveraged-mt">最快的方法：Passenger 的“设置” | “代理”会显示每种代理的设置，并填好你这份副本的路径，每项都带“复制”按钮。代理会从 Passenger 的安装位置启动它：</target>
+      <trans-unit id="bc0138082196">
+        <source>The quickest way in: Passenger finds the AI agents installed on your computer and offers to connect them in one click, for this project or everywhere. Settings | Agents lists them, and shows what it changes before it does.</source>
+        <target state="translated" state-qualifier="leveraged-mt">最快的方法：Passenger 会找到你的计算机上安装的 AI 代理，并提议一键连接它们，可以只针对此项目，也可以用于所有位置。“设置” | “代理”会列出它们，并在更改之前显示要更改的内容。</target>
         <note>agents: p 22</note>
+      </trans-unit>
+      <trans-unit id="81346514c847">
+        <source>To set one up by hand, Settings | Agents shows each agent's setup with your copy's own path filled in, each with a Copy button. The agent starts Passenger from where it is installed:</source>
+        <target state="translated" state-qualifier="leveraged-mt">如需手动设置，“设置” | “代理”会显示每种代理的设置，并填好你这份副本的路径，每项都带“复制”按钮。代理会从 Passenger 的安装位置启动它：</target>
+        <note>agents: p 23</note>
       </trans-unit>
       <trans-unit id="cb971e354ca0">
         <source>Installed for everyone on Linux, it is &lt;code&gt;/usr/local/bin/passenger-ide&lt;/code&gt;. Any other agent that can add an MCP server connects the same way: the command, then &lt;code&gt;--mcp-attach&lt;/code&gt;.</source>
         <target state="translated" state-qualifier="leveraged-mt">在 Linux 上为所有人安装时，路径是 &lt;code&gt;/usr/local/bin/passenger-ide&lt;/code&gt;。任何其他能添加 MCP 服务器的代理都以同样方式连接：先写命令，再写 &lt;code&gt;--mcp-attach&lt;/code&gt;。</target>
-        <note>agents: p 23</note>
+        <note>agents: p 24</note>
       </trans-unit>
       <trans-unit id="f45fcfc99f34">
         <source>In a JSON file on Windows, write each &lt;code&gt;\&lt;/code&gt; of Passenger.exe's path as &lt;code&gt;\\&lt;/code&gt;. Where an agent starts Passenger outside your project's folder, name the folder after &lt;code&gt;--mcp-attach&lt;/code&gt;, as Claude Desktop's setup does.</source>
         <target state="translated" state-qualifier="leveraged-mt">在 Windows 上的 JSON 文件中，把 Passenger.exe 路径里的每个 &lt;code&gt;\&lt;/code&gt; 都写成 &lt;code&gt;\\&lt;/code&gt;。如果代理在你的项目文件夹之外启动 Passenger，请像 Claude Desktop 的设置那样，在 &lt;code&gt;--mcp-attach&lt;/code&gt; 后面写明文件夹。</target>
-        <note>agents: p 24</note>
+        <note>agents: p 25</note>
       </trans-unit>
       <trans-unit id="4f2266f30087">
         <source>Or for everyone working in a repository, in its &lt;code&gt;.mcp.json&lt;/code&gt;:</source>
         <target state="translated" state-qualifier="leveraged-mt">或者，为在某个存储库中工作的所有人，写进它的 &lt;code&gt;.mcp.json&lt;/code&gt;：</target>
-        <note>agents: p 25</note>
+        <note>agents: p 26</note>
       </trans-unit>
       <trans-unit id="6a7fb1177a81">
         <source>Claude Desktop</source>
@@ -2255,7 +2260,7 @@
       <trans-unit id="fe89ed125cd5">
         <source>In Settings | Developer, choose Edit Config, add Passenger, then restart Claude. Claude Desktop starts it in no folder of yours, so name the one to work in after &lt;code&gt;--mcp-attach&lt;/code&gt;:</source>
         <target state="translated" state-qualifier="leveraged-mt">在 Settings | Developer 中选择 Edit Config，添加 Passenger，然后重启 Claude。Claude Desktop 不会在你的任何文件夹中启动它，所以要在 &lt;code&gt;--mcp-attach&lt;/code&gt; 后面写明工作文件夹：</target>
-        <note>agents: p 26</note>
+        <note>agents: p 27</note>
       </trans-unit>
       <trans-unit id="ddbfd197b92c">
         <source>Codex CLI</source>
@@ -2265,7 +2270,7 @@
       <trans-unit id="7ea13cac86c8">
         <source>Codex's own time limit would cut off a long build or test run, so give a call 30 minutes in &lt;code&gt;~/.codex/config.toml&lt;/code&gt;, or add Passenger there whole:</source>
         <target state="translated" state-qualifier="leveraged-mt">Codex 自己的时间限制会中断耗时较长的生成或测试运行，所以要在 &lt;code&gt;~/.codex/config.toml&lt;/code&gt; 中给每次调用 30 分钟，或者直接把 Passenger 整个写在那里：</target>
-        <note>agents: p 27</note>
+        <note>agents: p 28</note>
       </trans-unit>
       <trans-unit id="60275043cb74">
         <source>Codex in the ChatGPT desktop app</source>
@@ -2275,62 +2280,62 @@
       <trans-unit id="472e8f43c701">
         <source>In the app's Settings | MCP servers, choose Add server, name it &lt;code&gt;passenger&lt;/code&gt;, choose STDIO, give Passenger's path as the command and &lt;code&gt;--mcp-attach&lt;/code&gt; as its argument, then save the server and choose Restart. The app, the Codex CLI and the Codex IDE extension share this configuration, so adding it in one adds it to all three.</source>
         <target state="translated" state-qualifier="leveraged-mt">在该应用的 Settings | MCP servers 中选择 Add server，命名为 &lt;code&gt;passenger&lt;/code&gt;，选择 STDIO，把 Passenger 的路径填为命令、&lt;code&gt;--mcp-attach&lt;/code&gt; 填为参数，然后保存服务器并选择 Restart。该应用、Codex CLI 和 Codex IDE 扩展共享这份配置，所以在其中一个添加，三者都会生效。</target>
-        <note>agents: p 28</note>
+        <note>agents: p 29</note>
       </trans-unit>
       <trans-unit id="f05e70185b3b">
         <source>Give a call 30 minutes in &lt;code&gt;~/.codex/config.toml&lt;/code&gt;, as for the CLI.</source>
         <target state="translated" state-qualifier="leveraged-mt">与 CLI 一样，在 &lt;code&gt;~/.codex/config.toml&lt;/code&gt; 中给每次调用 30 分钟。</target>
-        <note>agents: p 29</note>
+        <note>agents: p 30</note>
       </trans-unit>
       <trans-unit id="011a2a0f8783">
         <source>Copilot in VS Code and the Copilot CLI both read &lt;code&gt;~/.copilot/mcp-config.json&lt;/code&gt; (in VS Code, run MCP: Add Server, then choose Global, Copilot Global). The timeout gives a call 10 minutes, and ten times that while Passenger tells Copilot its progress:</source>
         <target state="translated" state-qualifier="leveraged-mt">VS Code 中的 Copilot 和 Copilot CLI 都读取 &lt;code&gt;~/.copilot/mcp-config.json&lt;/code&gt;（在 VS Code 中运行 MCP: Add Server，然后选择 Global、Copilot Global）。timeout 给每次调用 10 分钟，而只要 Passenger 向 Copilot 报告进度，就能达到它的十倍：</target>
-        <note>agents: p 30</note>
+        <note>agents: p 31</note>
       </trans-unit>
       <trans-unit id="1d0b47539f73">
         <source>Or the Copilot CLI writes the same entry:</source>
         <target state="translated" state-qualifier="leveraged-mt">或者让 Copilot CLI 写入同样的条目：</target>
-        <note>agents: p 31</note>
+        <note>agents: p 32</note>
       </trans-unit>
       <trans-unit id="89ece30aef66">
         <source>Google Antigravity's app, IDE and CLI read &lt;code&gt;~/.gemini/config/mcp_config.json&lt;/code&gt;, or a project's &lt;code&gt;.agents/mcp_config.json&lt;/code&gt;. Antigravity stops a call after 3 minutes unless &lt;code&gt;timeoutSeconds&lt;/code&gt; gives it longer, here 30 minutes:</source>
         <target state="translated" state-qualifier="leveraged-mt">Google Antigravity 的应用、IDE 和 CLI 读取 &lt;code&gt;~/.gemini/config/mcp_config.json&lt;/code&gt;，或项目的 &lt;code&gt;.agents/mcp_config.json&lt;/code&gt;。除非 &lt;code&gt;timeoutSeconds&lt;/code&gt; 给出更长时间，否则 Antigravity 会在 3 分钟后停止调用，这里给 30 分钟：</target>
-        <note>agents: p 32</note>
+        <note>agents: p 33</note>
       </trans-unit>
       <trans-unit id="0d19aa500b96">
         <source>Grok Build, formerly Cursor, still reads Cursor's file: put this in your project's &lt;code&gt;.cursor/mcp.json&lt;/code&gt;, where &lt;code&gt;${workspaceFolder}&lt;/code&gt; names the project's folder for Passenger to work in:</source>
         <target state="translated" state-qualifier="leveraged-mt">Grok Build（原名 Cursor）仍然读取 Cursor 的文件：把下面的内容放进项目的 &lt;code&gt;.cursor/mcp.json&lt;/code&gt;，其中 &lt;code&gt;${workspaceFolder}&lt;/code&gt; 指明 Passenger 要工作的项目文件夹：</target>
-        <note>agents: p 33</note>
+        <note>agents: p 34</note>
       </trans-unit>
       <trans-unit id="8fbf1e04b6dc">
         <source>For Grok Build's terminal agent, which gives a call 100 minutes, run:</source>
         <target state="translated" state-qualifier="leveraged-mt">对于 Grok Build 的终端代理（它给每次调用 100 分钟），请运行：</target>
-        <note>agents: p 34</note>
+        <note>agents: p 35</note>
       </trans-unit>
       <trans-unit id="4135c276f754">
         <source>In &lt;code&gt;opencode.json&lt;/code&gt;, at your project's root or in &lt;code&gt;~/.config/opencode/&lt;/code&gt; for every project, with a timeout of 10 minutes on a call:</source>
         <target state="translated" state-qualifier="leveraged-mt">写在 &lt;code&gt;opencode.json&lt;/code&gt; 中（项目根目录，或 &lt;code&gt;~/.config/opencode/&lt;/code&gt; 以用于所有项目），每次调用超时 10 分钟：</target>
-        <note>agents: p 35</note>
+        <note>agents: p 36</note>
       </trans-unit>
       <trans-unit id="d5b5cd3d59d2">
         <source>OpenCode 2 lists its servers under &lt;code&gt;mcp.servers&lt;/code&gt;. Turn Code Mode off for Passenger, so OpenCode calls its tools itself. OpenCode 2 counts a call's whole time whatever progress it hears, so a call that never comes back ends after 30 minutes rather than 12 hours:</source>
         <target state="translated" state-qualifier="leveraged-mt">OpenCode 2 把服务器列在 &lt;code&gt;mcp.servers&lt;/code&gt; 下。为 Passenger 关闭 Code Mode，让 OpenCode 直接调用它的工具。无论收到什么进度，OpenCode 2 都会计算一次调用的总时长，因此一次始终不返回的调用会在 30 分钟而不是 12 小时后结束：</target>
-        <note>agents: p 36</note>
+        <note>agents: p 37</note>
       </trans-unit>
       <trans-unit id="6d2be4646b45">
         <source>With &lt;code&gt;--exposure direct&lt;/code&gt;, Pi calls Passenger's tools itself rather than from codemode's scripts, and a call runs on for as long as Passenger tells Pi its progress, every 10 seconds:</source>
         <target state="translated" state-qualifier="leveraged-mt">加上 &lt;code&gt;--exposure direct&lt;/code&gt; 后，Pi 会自己调用 Passenger 的工具，而不是通过 codemode 的脚本；只要 Passenger 每 10 秒向 Pi 报告进度，调用就会一直进行：</target>
-        <note>agents: p 37</note>
+        <note>agents: p 38</note>
       </trans-unit>
       <trans-unit id="3e51cbb0816e">
         <source>In T3 Code's Settings | Tools, or in &lt;code&gt;~/.t3/userdata/settings.json&lt;/code&gt;, Passenger reaches every agent T3 Code runs but Pi and Muse Code:</source>
         <target state="translated" state-qualifier="leveraged-mt">写在 T3 Code 的 Settings | Tools 中，或 &lt;code&gt;~/.t3/userdata/settings.json&lt;/code&gt; 中，Passenger 就会提供给 T3 Code 运行的每个代理，Pi 和 Muse Code 除外：</target>
-        <note>agents: p 38</note>
+        <note>agents: p 39</note>
       </trans-unit>
       <trans-unit id="b1afbe4daa1c">
         <source>T3 Code keeps no time limit for a call, so each agent's own applies. For long builds and test runs, set Passenger up in each agent instead, as above: T3 Code's sessions load each agent's own setup as it is.</source>
         <target state="translated" state-qualifier="leveraged-mt">T3 Code 不为调用设置自己的时间限制，因此适用各代理自己的限制。对于耗时较长的生成和测试运行，请改为按上面的方式在每个代理中设置 Passenger：T3 Code 的会话会原样加载各代理自己的设置。</target>
-        <note>agents: p 39</note>
+        <note>agents: p 40</note>
       </trans-unit>
       <trans-unit id="55e8e93ff5d4">
         <source>What it can do</source>
@@ -2345,12 +2350,12 @@
       <trans-unit id="6f8139be4c78">
         <source>When the program is an Avalonia app, or a WPF, WinUI or Windows Forms app on Windows, the agent sees it as a person testing it would: a picture of each window, the tree of its controls with their text and state, and clicks, typing, keys and scrolling sent to the window, which never takes your focus or moves your pointer. It reads the app's binding errors and can break on a property's change.</source>
         <target state="translated" state-qualifier="leveraged-mt">当程序是 Avalonia 应用，或 Windows 上的 WPF、WinUI 或 Windows 窗体应用时，代理会像测试人员一样看待它：每个窗口的画面、控件树及其文本和状态，以及发往窗口的点击、输入、按键和滚动，而且从不抢走你的焦点，也不移动你的指针。它还会读取应用的绑定错误，并能在属性变化时中断。</target>
-        <note>agents: p 40</note>
+        <note>agents: p 41</note>
       </trans-unit>
       <trans-unit id="c5bdcdc1356c">
         <source>A .NET MAUI app it sees and taps where it runs, on an Android device or emulator, an iOS simulator or the Mac: its pages and their controls, a picture of its window, and taps that run as a finger's do.</source>
         <target state="translated" state-qualifier="leveraged-mt">对于 .NET MAUI 应用，它能在应用运行的地方看到并点按它，无论是在 Android 设备或模拟器、iOS 模拟器还是 Mac 上：应用的页面及其控件、窗口画面，以及像手指一样的点按。</target>
-        <note>agents: p 41</note>
+        <note>agents: p 42</note>
       </trans-unit>
       <trans-unit id="a8ad8e5af236">
         <source>It plays the game it builds</source>
@@ -2360,7 +2365,7 @@
       <trans-unit id="f7691ef21f09">
         <source>A Godot game is tried the same way: its scene tree and values, a picture of its frame, clicks and keys, a breakpoint's stop in C# or GDScript, and every copy running. On macOS, on Windows, and on Linux where Xvfb is installed, a game or an app it runs for itself puts no window on your screen. Through Passenger's addon it changes scenes in your Godot editor, each change one step of Godot's Undo.</source>
         <target state="translated" state-qualifier="leveraged-mt">Godot 游戏也以同样方式试用：场景树和值、帧画面、点击和按键、C# 或 GDScript 中的断点中断，以及正在运行的每个副本。在 macOS、Windows，以及装有 Xvfb 的 Linux 上，它为自己运行的游戏或应用不会在你的屏幕上弹出任何窗口。借助 Passenger 的插件，它能在你的 Godot 编辑器中修改场景，每次修改都是 Godot 撤消中的一步。</target>
-        <note>agents: p 42</note>
+        <note>agents: p 43</note>
       </trans-unit>
       <trans-unit id="b002e5a6e218">
         <source>It works as you do</source>
@@ -2370,7 +2375,7 @@
       <trans-unit id="7c87ab2ed0d4">
         <source>It finds where things are declared and used, reads the warnings, renames, fixes and formats code as the IDE does, in C#, Razor, XAML, the web languages and project files alike. It builds, runs and tests, sets breakpoints, steps, reads and changes variables, applies Hot Reload and profiles a run. It searches and replaces across files, commits, resolves conflicts, adds packages and types into the terminal.</source>
         <target state="translated" state-qualifier="leveraged-mt">它能找到声明和使用之处，读取警告，像 IDE 一样重命名、修复和格式化代码，C#、Razor、XAML、Web 语言和项目文件都一样。它能生成、运行和测试，设置断点、单步执行、读取和修改变量、应用热重载并探查一次运行。它还能跨文件查找和替换、提交、解决冲突、添加包，以及在终端中输入命令。</target>
-        <note>agents: p 43</note>
+        <note>agents: p 44</note>
       </trans-unit>
       <trans-unit id="340f463033e0">
         <source>Code</source>
@@ -2470,12 +2475,12 @@
       <trans-unit id="8d1a17ff2c50">
         <source>The agent joins the Passenger window you have open over the folder it works in. Its breakpoints and stops show in your editor, its runs in your Run window, and the status bar names what it is doing. Set it up before Passenger is even running: the agent has its tools from the start, and its first call opens the folder in Passenger, starting it if need be. It never joins a window on another folder, and its tools reach only the folder you have open and, once you trust it, the projects its solution names beside it.</source>
         <target state="translated" state-qualifier="leveraged-mt">代理会加入你在它工作的文件夹上打开的那个 Passenger 窗口。它设置的断点和中断会显示在你的编辑器中，它的运行显示在你的“运行”窗口中，状态栏会显示它正在做什么。甚至在 Passenger 启动之前就可以完成设置：代理一开始就拥有工具，它的第一次调用会在 Passenger 中打开该文件夹，必要时启动 Passenger。它绝不会加入打开着其他文件夹的窗口，其工具只能访问你打开的文件夹，以及在你信任该文件夹后，其解决方案在旁边列出的项目。</target>
-        <note>agents: p 44</note>
+        <note>agents: p 45</note>
       </trans-unit>
       <trans-unit id="e112d95c1647">
         <source>The window asks before it lets an agent in, through a socket in your own user's folder: Allow, Don't allow, or Always for this folder (or turn on Settings | Agents | Enable MCP Server). Either way, Passenger asks you before each call of a tool that changes anything, runs code in a paused program or opens another folder in your window, showing what the agent gave it: Allow Once for that call, or Allow for This Session for every call of that tool until the agent disconnects. An agent about to make several changes can ask once for every tool, which Allow for This Session lets it use unasked until it disconnects; Deny keeps each tool asking. A question nobody answers closes after two minutes, and the agent is told so.</source>
         <target state="translated" state-qualifier="leveraged-mt">窗口在让代理进入之前会先询问，通过你本人用户文件夹中的套接字进行：允许、不允许，或始终针对此文件夹（也可以打开“设置” | “代理” | “启用 MCP 服务器”）。无论哪种方式，在每次调用会修改内容、在暂停的程序中运行代码或在你的窗口中打开其他文件夹的工具之前，Passenger 都会先问你，并显示代理传入的内容：“允许一次”只针对这次调用，“在此会话中允许”针对该工具此后的每次调用，直到代理断开。打算进行多项修改的代理可以一次性请求所有工具，“在此会话中允许”会让它在断开前无需再询问即可使用；“拒绝”则让每个工具继续询问。无人回答的问题会在两分钟后关闭，并告知代理。</target>
-        <note>agents: p 45</note>
+        <note>agents: p 46</note>
       </trans-unit>
       <trans-unit id="d9f8f88ac2b2">
         <source>&lt;code&gt;--mcp FOLDER&lt;/code&gt;: one of its own</source>
@@ -2485,7 +2490,7 @@
       <trans-unit id="2a545a6eabfd">
         <source>The agent starts a Passenger of its own with no window, over a folder or solution, for work it does alone. It asks nothing, so it suits an agent you leave to work while you're away.</source>
         <target state="translated" state-qualifier="leveraged-mt">代理会在某个文件夹或解决方案上启动一个没有窗口、属于它自己的 Passenger，用于独立完成的工作。它不会询问任何事情，适合你不在时让代理自行工作。</target>
-        <note>agents: p 46</note>
+        <note>agents: p 47</note>
       </trans-unit>
       <trans-unit id="2ffe32962f8a">
         <source>Long calls</source>
@@ -2495,7 +2500,7 @@
       <trans-unit id="ce31b474c342">
         <source>A call that takes a while (a build, a test run, a debug session waiting for a stop) tells the agent what it is doing every 10 seconds when the agent asks for progress, so an agent that gives up on a silent call waits on.</source>
         <target state="translated" state-qualifier="leveraged-mt">耗时的调用（生成、测试运行、等待中断的调试会话）在代理请求进度时，会每 10 秒告诉它正在做什么，这样遇到无声调用就会放弃的代理也会继续等待。</target>
-        <note>agents: p 47</note>
+        <note>agents: p 48</note>
       </trans-unit>
       <trans-unit id="fd3877468d88">
         <source>For the whole team</source>
@@ -2505,7 +2510,7 @@
       <trans-unit id="9ec8d356aaec">
         <source>A &lt;code&gt;.mcp.json&lt;/code&gt; committed to your repository gives everyone who works there with Claude Code or GitHub Copilot Passenger's tools.</source>
         <target state="translated" state-qualifier="leveraged-mt">提交到你的存储库中的 &lt;code&gt;.mcp.json&lt;/code&gt; 会让在那里使用 Claude Code 或 GitHub Copilot 工作的每个人都能使用 Passenger 的工具。</target>
-        <note>agents: p 48</note>
+        <note>agents: p 49</note>
       </trans-unit>
       <trans-unit id="d3f71737c447">
         <source>Passenger: debug .NET in Docker Compose and Aspire, free</source>

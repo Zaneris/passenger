@@ -2227,25 +2227,30 @@
         <target state="translated" state-qualifier="leveraged-mt">Aspire AppHost や Compose サービスを開始し、それぞれのログとトレースを読み、失敗しているサービスをデバッグします。</target>
         <note>agents: p 21</note>
       </trans-unit>
-      <trans-unit id="ae572c2acb57">
-        <source>The quickest way in: Passenger's Settings | Agents shows each agent's setup with your copy's own path filled in, each with a Copy button. The agent starts Passenger from where it is installed:</source>
-        <target state="translated" state-qualifier="leveraged-mt">最も簡単な方法: Passenger の [設定] の [エージェント] に、各エージェントの設定がこのコピー自身のパスを入れた状態で、それぞれ [コピー] ボタン付きで表示されます。エージェントは Passenger をインストールされた場所から開始します:</target>
+      <trans-unit id="bc0138082196">
+        <source>The quickest way in: Passenger finds the AI agents installed on your computer and offers to connect them in one click, for this project or everywhere. Settings | Agents lists them, and shows what it changes before it does.</source>
+        <target state="translated" state-qualifier="leveraged-mt">最も簡単な方法: Passenger はコンピューターにインストールされている AI エージェントを見つけ、このプロジェクト用またはすべての場所用に、ワンクリックでの接続を提案します。[設定] の [エージェント] にそれらが一覧表示され、変更する内容が事前に表示されます。</target>
         <note>agents: p 22</note>
+      </trans-unit>
+      <trans-unit id="81346514c847">
+        <source>To set one up by hand, Settings | Agents shows each agent's setup with your copy's own path filled in, each with a Copy button. The agent starts Passenger from where it is installed:</source>
+        <target state="translated" state-qualifier="leveraged-mt">手動で設定する場合は、[設定] の [エージェント] に、各エージェントの設定がこのコピー自身のパスを入れた状態で、それぞれ [コピー] ボタン付きで表示されます。エージェントは Passenger をインストールされた場所から開始します:</target>
+        <note>agents: p 23</note>
       </trans-unit>
       <trans-unit id="cb971e354ca0">
         <source>Installed for everyone on Linux, it is &lt;code&gt;/usr/local/bin/passenger-ide&lt;/code&gt;. Any other agent that can add an MCP server connects the same way: the command, then &lt;code&gt;--mcp-attach&lt;/code&gt;.</source>
         <target state="translated" state-qualifier="leveraged-mt">Linux ですべてのユーザー向けにインストールした場合は &lt;code&gt;/usr/local/bin/passenger-ide&lt;/code&gt; です。MCP サーバーを追加できるほかのエージェントも同じ方法で接続します: コマンド、その後に &lt;code&gt;--mcp-attach&lt;/code&gt;。</target>
-        <note>agents: p 23</note>
+        <note>agents: p 24</note>
       </trans-unit>
       <trans-unit id="f45fcfc99f34">
         <source>In a JSON file on Windows, write each &lt;code&gt;\&lt;/code&gt; of Passenger.exe's path as &lt;code&gt;\\&lt;/code&gt;. Where an agent starts Passenger outside your project's folder, name the folder after &lt;code&gt;--mcp-attach&lt;/code&gt;, as Claude Desktop's setup does.</source>
         <target state="translated" state-qualifier="leveraged-mt">Windows の JSON ファイルでは、Passenger.exe のパスの各 &lt;code&gt;\&lt;/code&gt; を &lt;code&gt;\\&lt;/code&gt; と書きます。エージェントがプロジェクトのフォルダーの外で Passenger を開始する場合は、Claude Desktop の設定と同じように、&lt;code&gt;--mcp-attach&lt;/code&gt; の後にフォルダーを指定してください。</target>
-        <note>agents: p 24</note>
+        <note>agents: p 25</note>
       </trans-unit>
       <trans-unit id="4f2266f30087">
         <source>Or for everyone working in a repository, in its &lt;code&gt;.mcp.json&lt;/code&gt;:</source>
         <target state="translated" state-qualifier="leveraged-mt">または、リポジトリで作業する全員向けに、その &lt;code&gt;.mcp.json&lt;/code&gt; で:</target>
-        <note>agents: p 25</note>
+        <note>agents: p 26</note>
       </trans-unit>
       <trans-unit id="6a7fb1177a81">
         <source>Claude Desktop</source>
@@ -2255,7 +2260,7 @@
       <trans-unit id="fe89ed125cd5">
         <source>In Settings | Developer, choose Edit Config, add Passenger, then restart Claude. Claude Desktop starts it in no folder of yours, so name the one to work in after &lt;code&gt;--mcp-attach&lt;/code&gt;:</source>
         <target state="translated" state-qualifier="leveraged-mt">[Settings] の [Developer] で [Edit Config] を選び、Passenger を追加してから、Claude を再起動します。Claude Desktop はユーザーのどのフォルダーでもない場所で開始するため、作業するフォルダーを &lt;code&gt;--mcp-attach&lt;/code&gt; の後に指定してください:</target>
-        <note>agents: p 26</note>
+        <note>agents: p 27</note>
       </trans-unit>
       <trans-unit id="ddbfd197b92c">
         <source>Codex CLI</source>
@@ -2265,7 +2270,7 @@
       <trans-unit id="7ea13cac86c8">
         <source>Codex's own time limit would cut off a long build or test run, so give a call 30 minutes in &lt;code&gt;~/.codex/config.toml&lt;/code&gt;, or add Passenger there whole:</source>
         <target state="translated" state-qualifier="leveraged-mt">Codex 自身の制限時間では、時間のかかるビルドやテストの実行が打ち切られます。&lt;code&gt;~/.codex/config.toml&lt;/code&gt; で呼び出しに 30 分を与えるか、Passenger をそこにまとめて追加してください:</target>
-        <note>agents: p 27</note>
+        <note>agents: p 28</note>
       </trans-unit>
       <trans-unit id="60275043cb74">
         <source>Codex in the ChatGPT desktop app</source>
@@ -2275,62 +2280,62 @@
       <trans-unit id="472e8f43c701">
         <source>In the app's Settings | MCP servers, choose Add server, name it &lt;code&gt;passenger&lt;/code&gt;, choose STDIO, give Passenger's path as the command and &lt;code&gt;--mcp-attach&lt;/code&gt; as its argument, then save the server and choose Restart. The app, the Codex CLI and the Codex IDE extension share this configuration, so adding it in one adds it to all three.</source>
         <target state="translated" state-qualifier="leveraged-mt">アプリの [Settings] の [MCP servers] で [Add server] を選び、名前を &lt;code&gt;passenger&lt;/code&gt; にして STDIO を選び、コマンドに Passenger のパスを、引数に &lt;code&gt;--mcp-attach&lt;/code&gt; を指定してから、サーバーを保存して [Restart] を選びます。アプリ、Codex CLI、Codex IDE 拡張機能はこの構成を共有するため、いずれかで追加するとすべてに追加されます。</target>
-        <note>agents: p 28</note>
+        <note>agents: p 29</note>
       </trans-unit>
       <trans-unit id="f05e70185b3b">
         <source>Give a call 30 minutes in &lt;code&gt;~/.codex/config.toml&lt;/code&gt;, as for the CLI.</source>
         <target state="translated" state-qualifier="leveraged-mt">CLI と同じように、&lt;code&gt;~/.codex/config.toml&lt;/code&gt; で呼び出しに 30 分を与えてください。</target>
-        <note>agents: p 29</note>
+        <note>agents: p 30</note>
       </trans-unit>
       <trans-unit id="011a2a0f8783">
         <source>Copilot in VS Code and the Copilot CLI both read &lt;code&gt;~/.copilot/mcp-config.json&lt;/code&gt; (in VS Code, run MCP: Add Server, then choose Global, Copilot Global). The timeout gives a call 10 minutes, and ten times that while Passenger tells Copilot its progress:</source>
         <target state="translated" state-qualifier="leveraged-mt">VS Code の Copilot と Copilot CLI は、どちらも &lt;code&gt;~/.copilot/mcp-config.json&lt;/code&gt; を読み取ります (VS Code では MCP: Add Server を実行し、Global、Copilot Global を選びます)。timeout は呼び出しに 10 分を与え、Passenger が Copilot に進行状況を伝えている間はその 10 倍まで続きます:</target>
-        <note>agents: p 30</note>
+        <note>agents: p 31</note>
       </trans-unit>
       <trans-unit id="1d0b47539f73">
         <source>Or the Copilot CLI writes the same entry:</source>
         <target state="translated" state-qualifier="leveraged-mt">または、Copilot CLI で同じエントリを書き込みます:</target>
-        <note>agents: p 31</note>
+        <note>agents: p 32</note>
       </trans-unit>
       <trans-unit id="89ece30aef66">
         <source>Google Antigravity's app, IDE and CLI read &lt;code&gt;~/.gemini/config/mcp_config.json&lt;/code&gt;, or a project's &lt;code&gt;.agents/mcp_config.json&lt;/code&gt;. Antigravity stops a call after 3 minutes unless &lt;code&gt;timeoutSeconds&lt;/code&gt; gives it longer, here 30 minutes:</source>
         <target state="translated" state-qualifier="leveraged-mt">Google Antigravity のアプリ、IDE、CLI は、&lt;code&gt;~/.gemini/config/mcp_config.json&lt;/code&gt;、またはプロジェクトの &lt;code&gt;.agents/mcp_config.json&lt;/code&gt; を読み取ります。Antigravity は、&lt;code&gt;timeoutSeconds&lt;/code&gt; でより長い時間を与えない限り、3 分で呼び出しを止めます。ここでは 30 分です:</target>
-        <note>agents: p 32</note>
+        <note>agents: p 33</note>
       </trans-unit>
       <trans-unit id="0d19aa500b96">
         <source>Grok Build, formerly Cursor, still reads Cursor's file: put this in your project's &lt;code&gt;.cursor/mcp.json&lt;/code&gt;, where &lt;code&gt;${workspaceFolder}&lt;/code&gt; names the project's folder for Passenger to work in:</source>
         <target state="translated" state-qualifier="leveraged-mt">Grok Build (旧称 Cursor) は、今も Cursor のファイルを読み取ります。次の内容をプロジェクトの &lt;code&gt;.cursor/mcp.json&lt;/code&gt; に記述してください。&lt;code&gt;${workspaceFolder}&lt;/code&gt; は、Passenger が作業するプロジェクトのフォルダーを表します:</target>
-        <note>agents: p 33</note>
+        <note>agents: p 34</note>
       </trans-unit>
       <trans-unit id="8fbf1e04b6dc">
         <source>For Grok Build's terminal agent, which gives a call 100 minutes, run:</source>
         <target state="translated" state-qualifier="leveraged-mt">呼び出しに 100 分を与える Grok Build のターミナル エージェントでは、次を実行します:</target>
-        <note>agents: p 34</note>
+        <note>agents: p 35</note>
       </trans-unit>
       <trans-unit id="4135c276f754">
         <source>In &lt;code&gt;opencode.json&lt;/code&gt;, at your project's root or in &lt;code&gt;~/.config/opencode/&lt;/code&gt; for every project, with a timeout of 10 minutes on a call:</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;code&gt;opencode.json&lt;/code&gt; で、プロジェクトのルート、またはすべてのプロジェクト向けには &lt;code&gt;~/.config/opencode/&lt;/code&gt; に、呼び出しのタイムアウトを 10 分にして:</target>
-        <note>agents: p 35</note>
+        <note>agents: p 36</note>
       </trans-unit>
       <trans-unit id="d5b5cd3d59d2">
         <source>OpenCode 2 lists its servers under &lt;code&gt;mcp.servers&lt;/code&gt;. Turn Code Mode off for Passenger, so OpenCode calls its tools itself. OpenCode 2 counts a call's whole time whatever progress it hears, so a call that never comes back ends after 30 minutes rather than 12 hours:</source>
         <target state="translated" state-qualifier="leveraged-mt">OpenCode 2 はサーバーを &lt;code&gt;mcp.servers&lt;/code&gt; の下に一覧表示します。OpenCode がツールを自身で呼び出すように、Passenger の Code Mode をオフにしてください。OpenCode 2 は受け取る進行状況にかかわらず呼び出しの全体の時間を数えるため、戻ってこない呼び出しは 12 時間ではなく 30 分で終了します:</target>
-        <note>agents: p 36</note>
+        <note>agents: p 37</note>
       </trans-unit>
       <trans-unit id="6d2be4646b45">
         <source>With &lt;code&gt;--exposure direct&lt;/code&gt;, Pi calls Passenger's tools itself rather than from codemode's scripts, and a call runs on for as long as Passenger tells Pi its progress, every 10 seconds:</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;code&gt;--exposure direct&lt;/code&gt; を付けると、Pi は codemode のスクリプトからではなく自分で Passenger のツールを呼び出します。呼び出しは、Passenger が 10 秒ごとに Pi に進行状況を伝えている限り続きます:</target>
-        <note>agents: p 37</note>
+        <note>agents: p 38</note>
       </trans-unit>
       <trans-unit id="3e51cbb0816e">
         <source>In T3 Code's Settings | Tools, or in &lt;code&gt;~/.t3/userdata/settings.json&lt;/code&gt;, Passenger reaches every agent T3 Code runs but Pi and Muse Code:</source>
         <target state="translated" state-qualifier="leveraged-mt">T3 Code の [Settings] の [Tools]、または &lt;code&gt;~/.t3/userdata/settings.json&lt;/code&gt; に記述すると、T3 Code が実行する Pi と Muse Code 以外のすべてのエージェントで Passenger を使えます:</target>
-        <note>agents: p 38</note>
+        <note>agents: p 39</note>
       </trans-unit>
       <trans-unit id="b1afbe4daa1c">
         <source>T3 Code keeps no time limit for a call, so each agent's own applies. For long builds and test runs, set Passenger up in each agent instead, as above: T3 Code's sessions load each agent's own setup as it is.</source>
         <target state="translated" state-qualifier="leveraged-mt">T3 Code は呼び出しに独自の制限時間を設けないため、各エージェントの制限が適用されます。時間のかかるビルドやテストの実行には、代わりに上のように各エージェントで Passenger を設定してください。T3 Code のセッションは各エージェント自身の設定をそのまま読み込みます。</target>
-        <note>agents: p 39</note>
+        <note>agents: p 40</note>
       </trans-unit>
       <trans-unit id="55e8e93ff5d4">
         <source>What it can do</source>
@@ -2345,12 +2350,12 @@
       <trans-unit id="6f8139be4c78">
         <source>When the program is an Avalonia app, or a WPF, WinUI or Windows Forms app on Windows, the agent sees it as a person testing it would: a picture of each window, the tree of its controls with their text and state, and clicks, typing, keys and scrolling sent to the window, which never takes your focus or moves your pointer. It reads the app's binding errors and can break on a property's change.</source>
         <target state="translated" state-qualifier="leveraged-mt">プログラムが Avalonia アプリ、または Windows の WPF、WinUI、Windows Forms アプリなら、エージェントはテストする人と同じようにそれを見ます: 各ウィンドウの画像、テキストと状態を含むコントロールのツリー、そしてウィンドウに送られるクリック、入力、キー操作、スクロール。これらがフォーカスを奪ったりポインターを動かしたりすることはありません。アプリのバインド エラーを読み取り、プロパティの変更時に中断することもできます。</target>
-        <note>agents: p 40</note>
+        <note>agents: p 41</note>
       </trans-unit>
       <trans-unit id="c5bdcdc1356c">
         <source>A .NET MAUI app it sees and taps where it runs, on an Android device or emulator, an iOS simulator or the Mac: its pages and their controls, a picture of its window, and taps that run as a finger's do.</source>
         <target state="translated" state-qualifier="leveraged-mt">.NET MAUI アプリは、Android デバイスやエミュレーター、iOS シミュレーター、Mac で、実行中の場所で見てタップできます: そのページとコントロール、ウィンドウの画像、指と同じように動作するタップ。</target>
-        <note>agents: p 41</note>
+        <note>agents: p 42</note>
       </trans-unit>
       <trans-unit id="a8ad8e5af236">
         <source>It plays the game it builds</source>
@@ -2360,7 +2365,7 @@
       <trans-unit id="f7691ef21f09">
         <source>A Godot game is tried the same way: its scene tree and values, a picture of its frame, clicks and keys, a breakpoint's stop in C# or GDScript, and every copy running. On macOS, on Windows, and on Linux where Xvfb is installed, a game or an app it runs for itself puts no window on your screen. Through Passenger's addon it changes scenes in your Godot editor, each change one step of Godot's Undo.</source>
         <target state="translated" state-qualifier="leveraged-mt">Godot ゲームも同じように試せます: そのシーン ツリーと値、フレームの画像、クリックとキー操作、C# や GDScript でのブレークポイントでの停止、実行中のすべてのコピー。macOS、Windows、そして Xvfb がインストールされた Linux では、エージェントが自分のために実行するゲームやアプリは、ユーザーの画面にウィンドウを表示しません。Passenger のアドオンを通じて Godot エディターでシーンを変更し、各変更は Godot の元に戻すの 1 ステップになります。</target>
-        <note>agents: p 42</note>
+        <note>agents: p 43</note>
       </trans-unit>
       <trans-unit id="b002e5a6e218">
         <source>It works as you do</source>
@@ -2370,7 +2375,7 @@
       <trans-unit id="7c87ab2ed0d4">
         <source>It finds where things are declared and used, reads the warnings, renames, fixes and formats code as the IDE does, in C#, Razor, XAML, the web languages and project files alike. It builds, runs and tests, sets breakpoints, steps, reads and changes variables, applies Hot Reload and profiles a run. It searches and replaces across files, commits, resolves conflicts, adds packages and types into the terminal.</source>
         <target state="translated" state-qualifier="leveraged-mt">宣言と使用箇所を見つけ、警告を読み、IDE と同じようにコードの名前の変更、修正、フォーマットを行います。C#、Razor、XAML、Web 言語、プロジェクト ファイルのいずれでも同様です。ビルド、実行、テストを行い、ブレークポイントを設定し、ステップ実行し、変数を読み取って変更し、ホット リロードを適用し、実行をプロファイルします。ファイルをまたいで検索と置換を行い、コミットし、競合を解決し、パッケージを追加し、ターミナルに入力します。</target>
-        <note>agents: p 43</note>
+        <note>agents: p 44</note>
       </trans-unit>
       <trans-unit id="340f463033e0">
         <source>Code</source>
@@ -2470,12 +2475,12 @@
       <trans-unit id="8d1a17ff2c50">
         <source>The agent joins the Passenger window you have open over the folder it works in. Its breakpoints and stops show in your editor, its runs in your Run window, and the status bar names what it is doing. Set it up before Passenger is even running: the agent has its tools from the start, and its first call opens the folder in Passenger, starting it if need be. It never joins a window on another folder, and its tools reach only the folder you have open and, once you trust it, the projects its solution names beside it.</source>
         <target state="translated" state-qualifier="leveraged-mt">エージェントは、作業するフォルダーで開いている Passenger のウィンドウに参加します。そのブレークポイントと停止はエディターに、実行は実行ウィンドウに表示され、ステータス バーはエージェントが何をしているかを示します。Passenger の起動前から設定できます: エージェントは最初からツールを使え、最初の呼び出しで Passenger でフォルダーを開き、必要なら Passenger を開始します。別のフォルダーのウィンドウに参加することはなく、そのツールが届くのは開いているフォルダーと、信頼した後はそのソリューションが横に指定するプロジェクトのみです。</target>
-        <note>agents: p 44</note>
+        <note>agents: p 45</note>
       </trans-unit>
       <trans-unit id="e112d95c1647">
         <source>The window asks before it lets an agent in, through a socket in your own user's folder: Allow, Don't allow, or Always for this folder (or turn on Settings | Agents | Enable MCP Server). Either way, Passenger asks you before each call of a tool that changes anything, runs code in a paused program or opens another folder in your window, showing what the agent gave it: Allow Once for that call, or Allow for This Session for every call of that tool until the agent disconnects. An agent about to make several changes can ask once for every tool, which Allow for This Session lets it use unasked until it disconnects; Deny keeps each tool asking. A question nobody answers closes after two minutes, and the agent is told so.</source>
         <target state="translated" state-qualifier="leveraged-mt">ウィンドウは、ユーザー自身のフォルダー内のソケットを通じて、エージェントを受け入れる前に確認します: [許可]、[許可しない]、または [このフォルダーでは常に許可] (または [設定] の [エージェント] の [MCP サーバーを有効にする] をオン)。いずれの場合も、Passenger は何かを変更するツール、一時停止中のプログラムでコードを実行するツール、ウィンドウで別のフォルダーを開くツールの各呼び出しの前に、エージェントが渡したものを表示して確認します: その呼び出しには [今回のみ許可]、エージェントが切断するまでそのツールのすべての呼び出しには [このセッションでは許可]。複数の変更を行おうとするエージェントは、すべてのツールについて一度に確認でき、[このセッションでは許可] にすると切断するまで確認なしで使えます。[拒否] では各ツールの確認が続きます。誰も答えない質問は 2 分後に閉じ、エージェントにそのことが伝えられます。</target>
-        <note>agents: p 45</note>
+        <note>agents: p 46</note>
       </trans-unit>
       <trans-unit id="d9f8f88ac2b2">
         <source>&lt;code&gt;--mcp FOLDER&lt;/code&gt;: one of its own</source>
@@ -2485,7 +2490,7 @@
       <trans-unit id="2a545a6eabfd">
         <source>The agent starts a Passenger of its own with no window, over a folder or solution, for work it does alone. It asks nothing, so it suits an agent you leave to work while you're away.</source>
         <target state="translated" state-qualifier="leveraged-mt">エージェントは、単独で行う作業のために、フォルダーやソリューションでウィンドウのない専用の Passenger を開始します。何も確認しないので、留守中に作業を任せるエージェントに適しています。</target>
-        <note>agents: p 46</note>
+        <note>agents: p 47</note>
       </trans-unit>
       <trans-unit id="2ffe32962f8a">
         <source>Long calls</source>
@@ -2495,7 +2500,7 @@
       <trans-unit id="ce31b474c342">
         <source>A call that takes a while (a build, a test run, a debug session waiting for a stop) tells the agent what it is doing every 10 seconds when the agent asks for progress, so an agent that gives up on a silent call waits on.</source>
         <target state="translated" state-qualifier="leveraged-mt">時間のかかる呼び出し (ビルド、テストの実行、停止を待つデバッグ セッション) では、エージェントが進行状況を求めると、10 秒ごとに何をしているかを伝えるため、応答のない呼び出しをあきらめてしまうエージェントも待ち続けます。</target>
-        <note>agents: p 47</note>
+        <note>agents: p 48</note>
       </trans-unit>
       <trans-unit id="fd3877468d88">
         <source>For the whole team</source>
@@ -2505,7 +2510,7 @@
       <trans-unit id="9ec8d356aaec">
         <source>A &lt;code&gt;.mcp.json&lt;/code&gt; committed to your repository gives everyone who works there with Claude Code or GitHub Copilot Passenger's tools.</source>
         <target state="translated" state-qualifier="leveraged-mt">リポジトリにコミットした &lt;code&gt;.mcp.json&lt;/code&gt; で、そこで Claude Code や GitHub Copilot を使って作業する全員が Passenger のツールを使えます。</target>
-        <note>agents: p 48</note>
+        <note>agents: p 49</note>
       </trans-unit>
       <trans-unit id="d3f71737c447">
         <source>Passenger: debug .NET in Docker Compose and Aspire, free</source>
