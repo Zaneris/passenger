@@ -13,19 +13,30 @@ internal readonly record struct ProcStat(char State, int Parent, long Started, i
     private const int Longest = 2048;
 
     /// <summary>Process <paramref name="id"/>'s stat; null for one gone or unreadable, and off Linux.</summary>
-    public static unsafe ProcStat? Of(int id)
+    public static ProcStat? Of(int id)
     {
         if (!OperatingSystem.IsLinux())
         {
             return null;
         }
-        Span<byte> path = stackalloc byte[32];
+        Span<byte> text = stackalloc byte[Longest];
+        int read = ReadFile(id, "stat"u8, text);
+        return read > 0 ? Read(text[..read]) : null;
+    }
+
+    /// <summary>Reads process <paramref name="id"/>'s file <paramref name="name"/> under /proc (its stat, its status) into
+    /// <paramref name="text"/>, allocating nothing: how many bytes, 0 for one gone or unreadable.</summary>
+    internal static unsafe int ReadFile(int id, ReadOnlySpan<byte> name, Span<byte> text)
+    {
+        Span<byte> path = stackalloc byte[48];
         "/proc/"u8.CopyTo(path);
-        if (!id.TryFormat(path[6..], out int digits, default, CultureInfo.InvariantCulture))
+        if (!id.TryFormat(path[6..], out int digits, default, CultureInfo.InvariantCulture) || 8 + digits + name.Length > path.Length)
         {
-            return null;
+            return 0;
         }
-        "/stat\0"u8.CopyTo(path[(6 + digits)..]);
+        path[6 + digits] = (byte)'/';
+        name.CopyTo(path[(7 + digits)..]);
+        path[7 + digits + name.Length] = 0;
         int file;
         fixed (byte* named = path)
         {
@@ -33,12 +44,15 @@ internal readonly record struct ProcStat(char State, int Parent, long Started, i
         }
         if (file < 0)
         {
-            return null;
+            return 0;
         }
-        byte* text = stackalloc byte[Longest];
-        nint read = Libc.Read(file, text, Longest);
+        nint read;
+        fixed (byte* into = text)
+        {
+            read = Libc.Read(file, into, (nuint)text.Length);
+        }
         _ = Libc.Close(file);
-        return read > 0 ? Read(new ReadOnlySpan<byte>(text, (int)read)) : null;
+        return read > 0 ? (int)read : 0;
     }
 
     /// <summary>A stat's text parsed, or null where it is cut short before the start or misread; one cut short after the start

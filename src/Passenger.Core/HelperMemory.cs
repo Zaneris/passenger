@@ -135,33 +135,11 @@ public static partial class HelperMemory
     }
 
     /// <summary>RssAnon and VmSwap of <c>/proc/ID/status</c>, read into the stack.</summary>
-    private static unsafe long? LinuxHeld(int id)
+    private static long? LinuxHeld(int id)
     {
-        Span<byte> path = stackalloc byte[32];
-        "/proc/"u8.CopyTo(path);
-        if (!id.TryFormat(path[6..], out int digits, default, CultureInfo.InvariantCulture))
-        {
-            return null;
-        }
-        "/status\0"u8.CopyTo(path[(6 + digits)..]);
-        int file;
-        fixed (byte* named = path)
-        {
-            file = Libc.Open(named, Libc.ReadOnly | Libc.ClosedOnExec);
-        }
-        if (file < 0)
-        {
-            return null;
-        }
-        const int Longest = 4096;
-        byte* text = stackalloc byte[Longest];
-        nint read = Libc.Read(file, text, Longest);
-        _ = Libc.Close(file);
-        if (read <= 0)
-        {
-            return null;
-        }
-        return HeldOf(new ReadOnlySpan<byte>(text, (int)read));
+        Span<byte> text = stackalloc byte[4096];
+        int read = ProcStat.ReadFile(id, "status"u8, text);
+        return read > 0 ? HeldOf(text[..read]) : null;
     }
 
     /// <summary>What a Linux status says a process holds of its own, in bytes: its anonymous memory resident (RssAnon) and
