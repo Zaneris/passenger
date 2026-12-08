@@ -4,8 +4,8 @@ namespace Passenger.UnitTests.Profiler;
 
 /// <summary>A type's retained bytes are what would be freed with all its objects: their own retained bytes, and those of
 /// each object several of them keep alive together and nothing else reaches, however deep under them, whichever roots
-/// hold them, and when what they keep refers back to itself; found in steps that grow with the heap, whatever its shape,
-/// and stopped at once by Stop.</summary>
+/// hold them, and when what they keep refers back to itself, as a walk without the type's objects finds in heaps made at
+/// random; found in steps that grow with the heap, whatever its shape, and stopped at once by Stop.</summary>
 public sealed class TypeRetainedTests
 {
     private const int Holder = 0;
@@ -65,6 +65,54 @@ public sealed class TypeRetainedTests
                 $"A 100,000-node chain took {walked:N0} steps to a 50,000-node one's {half:N0}: a snapshot of a long list held from outside "
                 + "too takes minutes to find its types' retained sizes");
         }),
+        ("a cache's linked list whose nodes its dictionary names too is walked in steps that grow with its length", () =>
+        {
+            (long half, long[] _) = Cache(20_000, new HeapGraph.Steps(TestContext.Current.CancellationToken));
+            (long walked, long[] retained) = Cache(40_000, new HeapGraph.Steps(TestContext.Current.CancellationToken));
+
+            // Neither the list nor the dictionary's entries keep a node alone or together: the cache holding both does.
+            Assert.Equal((40_000 * 24, 24, 24, (40_000 + 3) * 24), (retained[Entry], retained[Wrapper], retained[Payload], retained[Holder]));
+            Assert.True(walked <= half * 21 / 10 && walked < 60L * 40_000,
+                $"A cache of 40,000 nodes took {walked:N0} steps to one of 20,000's {half:N0}: each node's types settle a walk of the whole heap after "
+                + "its neighbour's, so a snapshot of a program with such a cache takes hours to find its types' retained sizes");
+        }),
+        ("a type's retained bytes are those no root reaches without its objects in heaps made at random", () =>
+        {
+            Random random = new(2833);
+            for (int heap = 0; heap < 400; heap++)
+            {
+                int count = random.Next(2, 40);
+                int typeCount = random.Next(1, 6);
+                int[] types = [.. Enumerable.Range(0, count).Select(_ => random.Next(typeCount))];
+                long[] sizes = [.. Enumerable.Range(0, count).Select(_ => (long)random.Next(1, 100))];
+                (int From, int To)[] edges = [.. Enumerable.Range(0, random.Next(count, count * 3)).Select(_ => (random.Next(count), random.Next(count)))];
+                int[] roots = [.. Enumerable.Range(0, random.Next(1, 4)).Select(_ => random.Next(count)).Distinct()];
+                // Only what the roots reach is in a snapshot's graph.
+                bool[] reached = Reached(count, edges, roots, _ => false);
+                int[] kept = new int[count];
+                int live = 0;
+                for (int i = 0; i < count; i++)
+                {
+                    kept[i] = reached[i] ? live++ : -1;
+                }
+                int[] liveTypes = [.. Enumerable.Range(0, count).Where(i => reached[i]).Select(i => types[i])];
+                long[] liveSizes = [.. Enumerable.Range(0, count).Where(i => reached[i]).Select(i => sizes[i])];
+                (int From, int To)[] liveEdges = [.. edges.Where(e => reached[e.From]).Select(e => (kept[e.From], kept[e.To]))];
+                int[] liveRoots = [.. roots.Select(r => kept[r])];
+
+                long[] retained = TypeRetained(live, liveEdges, liveRoots, liveTypes, liveSizes, typeCount: typeCount);
+
+                for (int t = 0; t < typeCount; t++)
+                {
+                    bool[] without = Reached(live, liveEdges, liveRoots, i => liveTypes[i] == t);
+                    long freed = Enumerable.Range(0, live).Where(i => !without[i]).Sum(i => liveSizes[i]);
+                    Assert.True(retained[t] == freed,
+                        $"Heap {heap}: type {t} is said to retain {retained[t]} bytes where {freed} would be freed with its objects, of {live} objects typed "
+                        + $"[{string.Join(',', liveTypes)}] sized [{string.Join(',', liveSizes)}], rooted at [{string.Join(',', liveRoots)}], with references "
+                        + string.Join(' ', liveEdges.Select(e => $"{e.From}>{e.To}")));
+                }
+            }
+        }),
         ("stop heard while a pass walks ends it at that check", () =>
         {
             (long whole, long[] _) = Chain(100_000, new HeapGraph.Steps(TestContext.Current.CancellationToken));
@@ -112,8 +160,55 @@ public sealed class TypeRetainedTests
         return (steps.Count, retained);
     }
 
+    /// <summary>A cache of nodes in use order: the cache (0) holds a list (1) and its dictionary's entries (2); the list holds
+    /// its first node, each node its neighbours both ways around and the list, and the entries every node. The steps its
+    /// types' retained bytes took, and those bytes.</summary>
+    private static (long Steps, long[] Retained) Cache(int length, HeapGraph.Steps steps)
+    {
+        const int First = 3;
+        int count = length + First;
+        List<(int From, int To)> edges = [(0, 1), (0, 2), (1, First)];
+        for (int i = 0; i < length; i++)
+        {
+            edges.Add((2, First + i));
+            edges.Add((First + i, First + (i + 1) % length));
+            edges.Add((First + i, First + (i + length - 1) % length));
+            edges.Add((First + i, 1));
+        }
+        int[] types = new int[count];
+        Array.Fill(types, Entry, First, length);
+        types[0] = Holder;
+        types[1] = Wrapper;
+        types[2] = Payload;
+        long[] retained = TypeRetained(count, [.. edges], [0], types, [.. Enumerable.Repeat(24L, count)], steps);
+        return (steps.Count, retained);
+    }
+
+    /// <summary>The objects the roots reach by these edges without passing one that is <paramref name="gone"/>.</summary>
+    private static bool[] Reached(int count, (int From, int To)[] edges, int[] roots, Func<int, bool> gone)
+    {
+        bool[] reached = new bool[count];
+        Stack<int> next = new(roots.Where(r => !gone(r)));
+        while (next.TryPop(out int at))
+        {
+            if (reached[at])
+            {
+                continue;
+            }
+            reached[at] = true;
+            foreach ((int from, int to) in edges)
+            {
+                if (from == at && !reached[to] && !gone(to))
+                {
+                    next.Push(to);
+                }
+            }
+        }
+        return reached;
+    }
+
     /// <summary>Each type's retained bytes in a graph of these edges, root objects, types and sizes.</summary>
-    private static long[] TypeRetained(int count, (int From, int To)[] edges, int[] roots, int[] types, long[] sizes, HeapGraph.Steps? steps = null)
+    private static long[] TypeRetained(int count, (int From, int To)[] edges, int[] roots, int[] types, long[] sizes, HeapGraph.Steps? steps = null, int typeCount = 4)
     {
         int[] edgeStart = new int[count + 1];
         foreach ((int from, int _) in edges)
@@ -130,6 +225,6 @@ public sealed class TypeRetainedTests
         {
             edgeTarget[edgeStart[from] + filled[from]++] = to;
         }
-        return HeapGraph.Dominators.Of(count, edgeStart, edgeTarget, roots, sizes, types, 4, CancellationToken.None, steps).TypeRetained;
+        return HeapGraph.Dominators.Of(count, edgeStart, edgeTarget, roots, sizes, types, typeCount, CancellationToken.None, steps).TypeRetained;
     }
 }

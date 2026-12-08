@@ -1003,9 +1003,9 @@ internal sealed class HeapGraph
 
         /// <summary>The types whose objects together, and none alone, keep an object alive, by object (only those with any):
         /// every path from the roots to it passes one of them. An object is so kept by a type when each object referring to
-        /// it (but those it dominates) is of the type or so kept, down the dominator tree to its own dominator. Found in walks
-        /// of the dominator tree holding each type's deepest object on the way, until nothing changes; an object not yet found
-        /// counts as kept by every type, so each settles on the most types it can be kept by.</summary>
+        /// it (but those it dominates) is of the type or so kept, down the dominator tree to its own dominator. Found in a
+        /// walk of the tree, an object not yet found counting as kept by every type, then in walks of only what lies under
+        /// an object whose types changed after its walk: each settles on the most types it can be kept by.</summary>
         private static Dictionary<int, int[]> Together(int count, int[] idom, int[] childStart, int[] children, int[] predecessorStart, int[] predecessors,
             int[] enter, int[] leave, int[] edgeStart, int[] edgeTarget, int[] type, int typeCount, int[] stack, int[] next, Steps steps)
         {
@@ -1029,6 +1029,10 @@ internal sealed class HeapGraph
             }
 
             Dictionary<int, int[]> together = [];
+            if (!any)
+            {
+                return together;
+            }
             // Per type, its deepest object on the way down; the types with one, deepest first, linked around head.
             int[] near = new int[typeCount];
             Array.Fill(near, -1);
@@ -1040,43 +1044,98 @@ internal sealed class HeapGraph
             // What each object on the way down changed, after a mark (Type -1) holding the deepest unfound object above it.
             List<(int Type, int Near, int Previous, int Following)> undo = [];
             int unfound = -1;
-            // Per shared object, its references not walked this pass, and where kept holds its types so far (-1, none).
-            int[] remaining = new int[count];
+            // Per shared object, where kept holds its types so far, their count first (-1, not found yet), its own type left out.
             int[] keptAt = new int[count];
+            Array.Fill(keptAt, -1);
             List<int> kept = [];
-            bool changed = any;
-            while (changed)
+            // The objects whose types changed since what lies under them was walked, which that walk went by.
+            bool[] stale = new bool[count];
+            List<int> changed = [];
+            // Per object, the walk it last lay on the way to a stale one in, and those of its children that do, linked.
+            int[] onWay = new int[count + 1];
+            int[] firstOn = new int[count + 1];
+            int[] nextOn = new int[count + 1];
+            int walk = 1;
+            // Every object first, from the root of its own.
+            Walk(whole: true);
+            List<int> work = [];
+            while (changed.Count > 0)
             {
-                changed = false;
-                kept.Clear();
-                for (int v = 0; v < count; v++)
+                (work, changed) = (changed, work);
+                changed.Clear();
+                walk++;
+                bool some = false;
+                foreach (int a in work)
                 {
-                    if (shared[v] != Held)
+                    if (!stale[a])
                     {
-                        keptAt[v] = -1;
-                        remaining[v] = 0;
-                        for (int k = predecessorStart[v]; k < predecessorStart[v + 1]; k++)
-                        {
-                            int p = predecessors[k];
-                            if (p != top && enter[p] > 0 && !Dominates(v, p))
-                            {
-                                remaining[v]++;
-                            }
-                        }
-                        steps.Take(1 + predecessorStart[v + 1] - predecessorStart[v]);
+                        continue;
                     }
+                    some = true;
+                    int walked = 1;
+                    for (int v = a; v != top && onWay[v] != walk; v = idom[v], walked++)
+                    {
+                        onWay[v] = walk;
+                        int p = idom[v];
+                        if (onWay[p] != walk)
+                        {
+                            firstOn[p] = -1;
+                        }
+                        nextOn[v] = firstOn[p];
+                        firstOn[p] = v;
+                    }
+                    onWay[top] = walk;
+                    steps.Take(walked);
                 }
-                Array.Clear(next);
+                if (some)
+                {
+                    Walk(whole: false);
+                }
+            }
+            for (int v = 0; v < count; v++)
+            {
+                if (keptAt[v] >= 0 && kept[keptAt[v]] > 0)
+                {
+                    together[v] = [.. kept.GetRange(keptAt[v] + 1, kept[keptAt[v]])];
+                }
+            }
+            return together;
+
+            bool Dominates(int v, int p) => enter[v] <= enter[p] && leave[p] <= leave[v];
+
+            // The dominator tree walked from the root of its own: whole, or only down to each stale object and all under it.
+            void Walk(bool whole)
+            {
+                // The depth on the stack below which every object is walked; -1 on the way to the stale ones.
+                int wholeFrom = whole ? 0 : -1;
                 int sp = 0;
                 stack[sp++] = top;
+                next[top] = whole ? 0 : firstOn[top];
                 while (sp > 0)
                 {
                     int v = stack[sp - 1];
-                    if (childStart[v] + next[v] < childStart[v + 1])
+                    int child = -1;
+                    if (wholeFrom >= 0)
                     {
-                        int child = children[childStart[v] + next[v]++];
+                        if (childStart[v] + next[v] < childStart[v + 1])
+                        {
+                            child = children[childStart[v] + next[v]++];
+                        }
+                    }
+                    else if (next[v] >= 0)
+                    {
+                        child = next[v];
+                        next[v] = nextOn[child];
+                    }
+                    if (child >= 0)
+                    {
+                        if (wholeFrom < 0 && stale[child])
+                        {
+                            wholeFrom = sp;
+                        }
                         stack[sp++] = child;
-                        Enter(child);
+                        next[child] = wholeFrom >= 0 ? 0 : onWay[child] == walk ? firstOn[child] : -1;
+                        Enter(child, wholeFrom >= 0);
                         continue;
                     }
                     if (v != top)
@@ -1084,13 +1143,14 @@ internal sealed class HeapGraph
                         Leave();
                     }
                     sp--;
+                    if (wholeFrom == sp)
+                    {
+                        wholeFrom = -1;
+                    }
                 }
             }
-            return together;
 
-            bool Dominates(int v, int p) => enter[v] <= enter[p] && leave[p] <= leave[v];
-
-            void Enter(int a)
+            void Enter(int a, bool whole)
             {
                 undo.Add((-1, unfound, 0, 0));
                 Touch(type[a], a);
@@ -1099,23 +1159,30 @@ internal sealed class HeapGraph
                 {
                     unfound = a;
                 }
-                else if (together.TryGetValue(a, out int[]? types))
+                else if (keptAt[a] >= 0)
                 {
-                    foreach (int t in types)
+                    int at = keptAt[a];
+                    int types = kept[at];
+                    for (int i = 1; i <= types; i++)
                     {
-                        Touch(t, a);
+                        Touch(kept[at + i], a);
                     }
-                    walked += types.Length;
+                    walked += types;
                 }
-                for (int e = edgeStart[a]; e < edgeStart[a + 1]; e++)
+                if (whole)
                 {
-                    int w = edgeTarget[e];
-                    if (shared[w] != Held && !Dominates(w, a))
+                    stale[a] = false;
+                    for (int e = edgeStart[a]; e < edgeStart[a + 1]; e++)
                     {
-                        Reach(w);
+                        int w = edgeTarget[e];
+                        if (shared[w] != Held && !Dominates(w, a))
+                        {
+                            Reach(w);
+                        }
                     }
+                    walked += edgeStart[a + 1] - edgeStart[a];
                 }
-                steps.Take(walked + edgeStart[a + 1] - edgeStart[a]);
+                steps.Take(walked);
             }
 
             void Leave()
@@ -1161,64 +1228,55 @@ internal sealed class HeapGraph
             void Reach(int w)
             {
                 int floor = idom[w] == top ? 0 : enter[idom[w]];
-                if (unfound < 0 || enter[unfound] <= floor)
+                // An object not yet found between them, kept by every type, bounds nothing.
+                if (unfound >= 0 && enter[unfound] > floor)
                 {
-                    if (keptAt[w] < 0)
+                    return;
+                }
+                if (keptAt[w] < 0)
+                {
+                    int at = kept.Count;
+                    keptAt[w] = at;
+                    kept.Add(0);
+                    for (int t = following[head]; t != head && enter[near[t]] > floor; t = following[t])
                     {
-                        keptAt[w] = kept.Count;
-                        kept.Add(0);
-                        for (int t = following[head]; t != head && enter[near[t]] > floor; t = following[t])
+                        if (t != type[w])
                         {
                             kept.Add(t);
                         }
-                        kept[keptAt[w]] = kept.Count - keptAt[w] - 1;
                     }
-                    else
-                    {
-                        int at = keptAt[w];
-                        int had = kept[at];
-                        int still = 0;
-                        for (int i = 1; i <= had; i++)
-                        {
-                            int t = kept[at + i];
-                            if (near[t] >= 0 && enter[near[t]] > floor)
-                            {
-                                kept[at + 1 + still++] = t;
-                            }
-                        }
-                        kept[at] = still;
-                        steps.Take(had);
-                    }
-                    steps.Take(1 + kept[keptAt[w]]);
+                    kept[at] = kept.Count - at - 1;
+                    shared[w] = Found;
+                    steps.Take(1 + kept[at]);
+                    Changed(w);
+                    return;
                 }
-                if (--remaining[w] == 0 && keptAt[w] >= 0)
+                int from = keptAt[w];
+                int had = kept[from];
+                int still = 0;
+                for (int i = 1; i <= had; i++)
                 {
-                    Find(w);
+                    int t = kept[from + i];
+                    if (near[t] >= 0 && enter[near[t]] > floor)
+                    {
+                        kept[from + 1 + still++] = t;
+                    }
+                }
+                steps.Take(1 + had);
+                if (still != had)
+                {
+                    kept[from] = still;
+                    Changed(w);
                 }
             }
 
-            // Every reference to the shared object walked: its types are those all of them passed, but its own.
-            void Find(int w)
+            // The object's types changed: what lies under it, walked by what they were, is walked again; nothing lies under a leaf.
+            void Changed(int w)
             {
-                int at = keptAt[w];
-                List<int> types = [];
-                for (int i = 1; i <= kept[at]; i++)
+                if (!stale[w] && (edgeStart[w] != edgeStart[w + 1] || childStart[w] != childStart[w + 1]))
                 {
-                    if (kept[at + i] != type[w])
-                    {
-                        types.Add(kept[at + i]);
-                    }
-                }
-                int before = shared[w] == Unfound ? -1 : together.TryGetValue(w, out int[]? had) ? had.Length : 0;
-                changed |= before != types.Count;
-                shared[w] = Found;
-                if (types.Count == 0)
-                {
-                    together.Remove(w);
-                }
-                else
-                {
-                    together[w] = [.. types];
+                    stale[w] = true;
+                    changed.Add(w);
                 }
             }
         }
