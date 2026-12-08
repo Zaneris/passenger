@@ -207,6 +207,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger ਇਹ ਨਹੀਂ ਦੱਸ ਸਕਦਾ ਕਿ {agent} ਦਾ ਕਿਹੜਾ ਸੰਸਕਰਣ {file} ਪੜ੍ਹਦਾ ਹੈ: ਆਪਣੇ ਸੰਸਕਰਣ ਦਾ ਸੈੱਟਅੱਪ ਹੇਠਾਂ ਤੋਂ ਕਾਪੀ ਕਰੋ</target>
         <note>Connecting an agent, refused: two versions of the agent read the same file in different forms, and nothing in the file says which is installed; the setups to copy by hand are lower on the same Settings page. {agent} is the agent's name (OpenCode), {file} its settings file's path.</note>
       </trans-unit>
+      <trans-unit id="AgentVersionUnsaid">
+        <source>{command} didn't say which version of {agent} is installed: copy the setup for your version from {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{command} ਨੇ ਇਹ ਨਹੀਂ ਦੱਸਿਆ ਕਿ {agent} ਦਾ ਕਿਹੜਾ ਸੰਸਕਰਣ ਇੰਸਟਾਲ ਹੈ: ਆਪਣੇ ਸੰਸਕਰਣ ਦਾ ਸੈੱਟਅੱਪ {place} ਤੋਂ ਕਾਪੀ ਕਰੋ</target>
+        <note>Connecting an agent, failed: two versions of the agent read the same file in different forms, so Passenger ran the agent's own command to ask its version, and its answer named none. {command} is the command line run (opencode --version), {agent} the agent's name (OpenCode), {place} the Settings page that gives the setups to copy by hand (Settings | Agents).</note>
+      </trans-unit>
       <trans-unit id="AgentNeedsFolder">
         <source>{agent} works in one folder at a time: open the folder first</source>
         <target state="translated" state-qualifier="leveraged-mt">{agent} ਇੱਕ ਵਾਰ ਵਿੱਚ ਇੱਕ ਫੋਲਡਰ ਵਿੱਚ ਕੰਮ ਕਰਦਾ ਹੈ: ਪਹਿਲਾਂ ਫੋਲਡਰ ਖੋਲ੍ਹੋ</target>

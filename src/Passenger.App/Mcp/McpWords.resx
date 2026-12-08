@@ -176,6 +176,10 @@
     <value>Passenger can't tell which version of {agent} reads {file}: copy the setup for your version below</value>
     <comment>Connecting an agent, refused: two versions of the agent read the same file in different forms, and nothing in the file says which is installed; the setups to copy by hand are lower on the same Settings page. {agent} is the agent's name (OpenCode), {file} its settings file's path.</comment>
   </data>
+  <data name="AgentVersionUnsaid" xml:space="preserve">
+    <value>{command} didn't say which version of {agent} is installed: copy the setup for your version from {place}</value>
+    <comment>Connecting an agent, failed: two versions of the agent read the same file in different forms, so Passenger ran the agent's own command to ask its version, and its answer named none. {command} is the command line run (opencode --version), {agent} the agent's name (OpenCode), {place} the Settings page that gives the setups to copy by hand (Settings | Agents).</comment>
+  </data>
   <data name="AgentNeedsFolder" xml:space="preserve">
     <value>{agent} works in one folder at a time: open the folder first</value>
     <comment>Connecting an agent, refused: the agent's entry names the folder Passenger works in, and the window has no folder open. {agent} is the agent's name (Claude Desktop).</comment>

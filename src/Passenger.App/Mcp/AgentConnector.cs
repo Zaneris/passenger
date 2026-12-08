@@ -18,13 +18,21 @@ public sealed record AgentOffer(AgentState State, AgentMachine Machine, (AgentPl
 }
 
 /// <summary>A window's connecting of agents to this copy of Passenger (<see cref="AgentPlans"/>): what is installed and
-/// connected, read off the window's thread; each change shown whole and asked of the person before it is made, whose
-/// answer no agent's input gives; then the agent's own command run to its end, or its file written whole, a project's
-/// through the window so Undo takes it back. A UI-thread object.</summary>
+/// connected, read off the window's thread, no program run; each change shown whole and asked of the person before it is
+/// made, whose answer no agent's input gives; then the agent's own command run to its end, or its file written whole, a
+/// project's through the window so Undo takes it back. An agent whose entry depends on its version is asked it only as
+/// the person chooses to connect it (<see cref="SettledAsync"/>). A UI-thread object.</summary>
 public sealed class AgentConnector(Func<string?> folder, Func<AppSettings> settings, Func<Words, string, Func<string?, (string? Text, Words? Problem)>, Task<Words?>> writeInProject)
 {
     /// <summary>How long an agent's own command may take to add or remove a server.</summary>
     private static readonly TimeSpan CommandLimit = TimeSpan.FromSeconds(60);
+
+    /// <summary>How long an agent's own command may take to say its version.</summary>
+    private static readonly TimeSpan VersionLimit = TimeSpan.FromSeconds(10);
+
+    /// <summary>What each agent's command said of its version when the person's click asked it, by its program, so the
+    /// listings after ask nothing.</summary>
+    private readonly Dictionary<string, AgentVersion> versions = new(PathNames.Comparer);
 
     /// <summary>Why only the person answers a question that changes an agent's settings.</summary>
     public static Words PersonsAlone => Refusals.ConnectingIsThePersons(SettingsDialog.PlaceOf(SettingsDialog.AgentsPage));
@@ -35,25 +43,66 @@ public sealed class AgentConnector(Func<string?> folder, Func<AppSettings> setti
         UiThread.Check();
         string? open = folder();
         AgentSetup setup = AgentSetup.Here(open, settings().TerminalShell);
+        Dictionary<string, AgentVersion> said = new(versions, PathNames.Comparer);
         return BackgroundWork.Run<IReadOnlyList<AgentOffer>>(() =>
         {
             AgentMachine machine = AgentMachine.Here();
-            return [.. AgentStates.Read(machine, open).Select(state => new AgentOffer(state, machine,
-                AgentPlans.Connect(state, machine, setup, AgentScope.Everywhere, open), AgentPlans.Connect(state, machine, setup, AgentScope.Project, open),
-                AgentPlans.Disconnect(state, machine, AgentScope.Everywhere, open), AgentPlans.Disconnect(state, machine, AgentScope.Project, open)))];
+            return [.. AgentStates.Read(machine, open).Select(state =>
+            {
+                AgentVersion? told = state.Program is { } program && said.TryGetValue(program, out AgentVersion version) ? version : null;
+                return new AgentOffer(state, machine,
+                    AgentPlans.Connect(state, machine, setup, AgentScope.Everywhere, open, told), AgentPlans.Connect(state, machine, setup, AgentScope.Project, open, told),
+                    AgentPlans.Disconnect(state, machine, AgentScope.Everywhere, open), AgentPlans.Disconnect(state, machine, AgentScope.Project, open));
+            })];
         });
+    }
+
+    /// <summary>A plan ready to be shown and done: itself, or, where it waits on the agent's version
+    /// (<see cref="AgentPlan.Asks"/>), the plan for the version its command says, asked now and kept; none, with why,
+    /// where the command told no version.</summary>
+    public async Task<(AgentPlan? Plan, Words? Refused)> SettledAsync(AgentPlan plan)
+    {
+        UiThread.Check();
+        if (plan.Asks is not { } asks || plan.Told is not { } told)
+        {
+            return (plan, null);
+        }
+        ProcessStartInfo start = ChildProcesses.Command(asks[0], asks.Skip(1), plan.Folder);
+        AgentVersion version = new((await RunAsync(start, VersionLimit)).Ran is { Succeeded: true } ran ? AgentPlans.MajorIn(ran.Output) ?? AgentPlans.MajorIn(ran.Error) : null);
+        versions[asks[0]] = version;
+        return version.Major is null
+            ? (null, McpWords.AgentVersionUnsaid(command: Words.Code(Line(asks)), agent: plan.Surface.Name, place: SettingsDialog.PlaceOf(SettingsDialog.AgentsPage)))
+            : await BackgroundWork.Run(() => told(version));
+    }
+
+    /// <summary>A program run to its end within a limit: what it came to, or why it never started or ended.</summary>
+    private static async Task<(ChildResult? Ran, Words? Failed)> RunAsync(ProcessStartInfo start, TimeSpan limit)
+    {
+        try
+        {
+            return (await ChildProcesses.RunAsync(start, limit: Waits.Of(limit)), null);
+        }
+        catch (Exception failed) when (failed is Win32Exception or IOException or TimeoutException or InvalidOperationException)
+        {
+            return (null, RefusedException.Of(failed));
+        }
     }
 
     /// <summary>Asks whether to connect the agent as the plan says, showing the command it runs or the entry it writes, and
     /// does it on a yes; null once connected or left, else why it failed.</summary>
     public async Task<Words?> ConnectAsync(AgentOffer offer, AgentPlan plan, Window owner)
     {
+        (AgentPlan? settled, Words? refused) = await SettledAsync(plan);
+        if (settled is null)
+        {
+            return refused;
+        }
         Words agent = offer.State.Surface.Name;
-        Words does = plan.Commands.Count > 0 ? McpWords.ConnectRuns(agent)
-            : plan.InProject ? McpWords.ConnectWritesProject(plan.FileShown ?? string.Empty)
-            : McpWords.ConnectWrites(plan.FileShown ?? string.Empty);
+        Words does = settled.Commands.Count > 0 ? McpWords.ConnectRuns(agent)
+            : settled.InProject ? McpWords.ConnectWritesProject(settled.FileShown ?? string.Empty)
+            : McpWords.ConnectWrites(settled.FileShown ?? string.Empty);
         Words text = offer.State.Stale is [{ } stale, ..] ? Words.Joined(" ", McpWords.ConnectStale(agent, offer.Machine.Shown(stale.Program, null)), does) : does;
-        return await AskAsync(McpWords.ConnectAsked(agent), text, McpWords.Connect, Shown(plan), owner) ? await ApplyAsync(plan) : null;
+        return await AskAsync(McpWords.ConnectAsked(agent), text, McpWords.Connect, Shown(settled), owner) ? await ApplyAsync(settled) : null;
     }
 
     /// <summary>Asks whether to take Passenger out of the agent's settings as the plan says, and does it on a yes; null once
@@ -66,36 +115,40 @@ public sealed class AgentConnector(Func<string?> folder, Func<AppSettings> setti
     }
 
     /// <summary>What a plan does, as code a person can read whole: its command lines, or the entry it writes.</summary>
-    public static string Shown(AgentPlan plan) =>
-        plan.Commands.Count > 0 ? string.Join(Environment.NewLine, plan.Commands.Select(command => string.Join(' ', command.Select(ChildProcesses.Quote)))) : plan.Shown ?? string.Empty;
+    public static string Shown(AgentPlan plan) => plan.Commands.Count > 0 ? string.Join(Environment.NewLine, plan.Commands.Select(Line)) : plan.Shown ?? string.Empty;
 
-    /// <summary>Does what a plan says: its commands in turn, each to its end, then its file written whole. Null once done,
-    /// else why not, what was done before a failure left as it is.</summary>
+    /// <summary>A command as a line a shell would take: its program, then its arguments.</summary>
+    private static string Line(IReadOnlyList<string> command) => string.Join(' ', command.Select(ChildProcesses.Quote));
+
+    /// <summary>Does what a plan says, asking the agent's version first where it waits on it: its commands in turn, each
+    /// to its end, then its file written whole. Null once done, else why not, what was done before a failure left as it is.</summary>
     public async Task<Words?> ApplyAsync(AgentPlan plan)
     {
-        UiThread.Check();
-        foreach (IReadOnlyList<string> command in plan.Commands)
+        (AgentPlan? settled, Words? refused) = await SettledAsync(plan);
+        if (settled is null)
         {
-            ProcessStartInfo start = ChildProcesses.Command(command[0], command.Skip(1), plan.Folder);
-            try
+            return refused;
+        }
+        foreach (IReadOnlyList<string> command in settled.Commands)
+        {
+            ProcessStartInfo start = ChildProcesses.Command(command[0], command.Skip(1), settled.Folder);
+            (ChildResult? ran, Words? failed) = await RunAsync(start, CommandLimit);
+            if (ran is null)
             {
-                ChildResult ran = await ChildProcesses.RunAsync(start, limit: Waits.Of(CommandLimit));
-                if (!ran.Succeeded)
-                {
-                    ChildResult masked = ran with { Output = Containers.ContainerSecrets.InSaid(ran.Output), Error = Containers.ContainerSecrets.InSaid(ran.Error) };
-                    return McpWords.AgentCommandFailed(ChildProcesses.Shown(start), masked.Ending);
-                }
+                return failed is null ? null : McpWords.AgentCommandFailed(ChildProcesses.Shown(start), failed);
             }
-            catch (Exception failed) when (failed is Win32Exception or IOException or TimeoutException or InvalidOperationException)
+            if (!ran.Succeeded)
             {
-                return McpWords.AgentCommandFailed(ChildProcesses.Shown(start), RefusedException.Of(failed));
+                ChildResult masked = ran with { Output = Containers.ContainerSecrets.InSaid(ran.Output), Error = Containers.ContainerSecrets.InSaid(ran.Error) };
+                return McpWords.AgentCommandFailed(ChildProcesses.Shown(start), masked.Ending);
             }
         }
-        if (plan.File is not { } file || plan.Change is not { } change)
+        if (settled.File is not { } file || settled.Change is not { } change)
         {
             return null;
         }
-        return plan.InProject ? await writeInProject(McpWords.ConnectAsked(plan.Surface.Name), file, change) : await BackgroundWork.Run(() => Write(file, change));
+        Words title = settled.Leaves ? McpWords.DisconnectAsked(settled.Surface.Name) : McpWords.ConnectAsked(settled.Surface.Name);
+        return settled.InProject ? await writeInProject(title, file, change) : await BackgroundWork.Run(() => Write(file, change));
     }
 
     /// <summary>An agent's own file changed and written whole, from its text as it is now: as UTF-8 with the mark it began

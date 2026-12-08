@@ -8,7 +8,8 @@ namespace Passenger.UnitTests.Mcp;
 /// agent's own command where it has one and its command is there, with the words its maker documents; else its file, which
 /// gains Passenger's entry as Settings › Agents writes it and keeps every other character, and loses that entry alone on
 /// Disconnect; a file that doesn't read, or one whose shape can't be told, left as it is, saying why; a Passenger that is
-/// gone taken out before this one goes in.</summary>
+/// gone taken out before this one goes in; and an agent whose version decides its entry asked it only by the plan a click
+/// runs.</summary>
 public sealed class AgentPlansTests : IDisposable
 {
     private readonly string home = PathNames.Canonical(Directory.CreateTempSubdirectory("passenger-unit-").FullName);
@@ -30,8 +31,8 @@ public sealed class AgentPlansTests : IDisposable
     private AgentSetup Setup(string? folder = null) => new(Write(Path.Combine(home, "apps", "Passenger"), string.Empty), folder, ShellKind.Posix);
 
     /// <summary>The plan that connects an agent for every folder, as found on the machine now.</summary>
-    private (AgentPlan? Plan, Words? Refused) Connect(string id, AgentMachine machine, AgentSetup setup, AgentScope scope = AgentScope.Everywhere, string? folder = null) =>
-        AgentPlans.Connect(AgentStates.Of(Agent(id), machine, folder), machine, setup, scope, folder);
+    private (AgentPlan? Plan, Words? Refused) Connect(string id, AgentMachine machine, AgentSetup setup, AgentScope scope = AgentScope.Everywhere, string? folder = null,
+        AgentVersion? told = null) => AgentPlans.Connect(AgentStates.Of(Agent(id), machine, folder), machine, setup, scope, folder, told);
 
     /// <summary>A path in the test's home as a person is shown it, from ~.</summary>
     private string Shown(string path) => "~" + path[home.Length..];
@@ -143,6 +144,42 @@ public sealed class AgentPlansTests : IDisposable
             Assert.Equal($"Passenger can't tell which version of OpenCode reads {test.Shown(untold)}: copy the setup for your version below", test.Connect("opencode", machine, setup).Refused?.English);
             Assert.Equal("Claude Desktop works in one folder at a time: open the folder first", test.Connect("claude-desktop", machine, setup).Refused?.English);
             Assert.Equal("Only Pi's own command changes its settings, and pi isn't on the PATH", test.Connect("pi", test.Machine(), setup).Refused?.English);
+        }),
+        ("an agent whose version decides its entry is asked it only by the plan a click runs, and written as that version reads", test =>
+        {
+            AgentSetup setup = test.Setup();
+            AgentMachine machine = test.Machine("opencode");
+            string had = "{ \"model\": \"m\" }";
+            string file = test.Write(Path.Combine(test.home, ".config", "opencode", "opencode.json"), had);
+            (AgentPlan? asks, Words? refused) = test.Connect("opencode", machine, setup);
+            if (asks is not { Text: null, Change: null, Commands.Count: 0, Told: { } told, Asks: [{ } program, "--version"] } || asks.File != file || asks.FileShown != test.Shown(file))
+            {
+                Assert.Fail($"OpenCode found by its command, its file telling no version, is not connected by asking opencode --version at the click: {refused?.English}");
+                return;
+            }
+            Assert.True(program == Path.Combine(test.home, "bin", "opencode") && asks.Folder == test.home, $"The version is asked of {program} in {asks.Folder}, not the command found, in the home");
+            foreach ((int major, string entry) in new[] { (0, setup.OpenCode), (1, setup.OpenCode), (2, setup.OpenCode2), (3, setup.OpenCode2) })
+            {
+                AgentPlan? plan = told(new(major)).Plan;
+                Assert.True(plan is { Asks: null, Shown: { } shown } && shown == entry && plan.Text == AgentConfigs.With(had, EntryShape.OpenCode, entry).Text,
+                    $"OpenCode {major} is not written the entry Settings › Agents gives for it:\n{plan?.Text}");
+                Assert.True(test.Connect("opencode", machine, setup, told: new(major)).Plan is { Asks: null } after && after.Text == plan?.Text, "A listing after the answer asks the version again");
+            }
+            string untold = $"Passenger can't tell which version of OpenCode reads {test.Shown(file)}: copy the setup for your version below";
+            Assert.Equal(untold, told(new(null)).Refused?.English);
+            Assert.Equal(untold, test.Connect("opencode", machine, setup, told: new(null)).Refused?.English);
+            string folder = Directory.CreateDirectory(Path.Combine(test.home, "src", "shop")).FullName;
+            Assert.True(test.Connect("opencode", machine, setup, AgentScope.Project, folder).Plan is { Asks: [_, "--version"], InProject: true, FileShown: "opencode.json" },
+                "A project's opencode.json, not there yet, is made without asking which version reads it");
+            test.Write(file, "{\n  \"mcp\": {\n    \"servers\": {\n      \"docs\": { \"type\": \"remote\", \"url\": \"https://d\" },\n    },\n  },\n}\n");
+            Assert.True(test.Connect("opencode", machine, setup).Plan is { Asks: null, Shown: { } later } && later == setup.OpenCode2, "A file that shows its version's shape still asks the command");
+            foreach ((string said, int? major) in new (string, int?)[]
+            {
+                ("1.14.3\n", 1), ("opencode v2.0.1", 2), ("0.15.2", 0), ("v10.0.0-beta.1\r\n", 10), ("unknown", null), (string.Empty, null), ("build 20261208", null), ("2", null),
+            })
+            {
+                Assert.True(AgentPlans.MajorIn(said) == major, $"\"{said}\" reads as version {AgentPlans.MajorIn(said)?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "none"}");
+            }
         }),
         ("a path is shown from the open folder, from ~ in the person's home, and anywhere else whole", test =>
         {

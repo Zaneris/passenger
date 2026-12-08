@@ -11,8 +11,9 @@ namespace Passenger.Tests;
 /// <summary>Passenger connecting the agents installed on the machine, against a stand-in home of the test's own holding
 /// each agent's folder, file or command, never the person's: Settings' Agents page lists those found with what each holds
 /// of Passenger, Connect asks first showing what it writes or runs, writes Passenger's entry alone or runs the agent's own
-/// command, and Disconnect takes the entry out; a trusted folder with projects offers once the agents installed and not
-/// connected, what Connect changes folded, which only the person answers, and Don't Ask Again holds for the state.</summary>
+/// command, and Disconnect takes the entry out; OpenCode, whose two versions read one file in two shapes, is asked its
+/// version only at the click; a trusted folder with projects offers once the agents installed and not connected, what
+/// Connect changes folded, which only the person answers, and Don't Ask Again holds for the state.</summary>
 public sealed class AgentsConnectTests
 {
     [AvaloniaFact]
@@ -23,6 +24,9 @@ public sealed class AgentsConnectTests
         {
             Flow.Step(nameof(Settings_lists_the_agents_found_and_Connect_asks_first_then_writes_Passengers_entry_alone_or_runs_the_agents_own_command),
                 Settings_lists_the_agents_found_and_Connect_asks_first_then_writes_Passengers_entry_alone_or_runs_the_agents_own_command);
+            OpenWindows.CloseAll();
+            Flow.Step(nameof(OpenCode_is_asked_its_version_only_at_the_click_and_connected_in_that_versions_shape),
+                OpenCode_is_asked_its_version_only_at_the_click_and_connected_in_that_versions_shape);
             OpenWindows.CloseAll();
             Flow.Step(nameof(A_trusted_folder_with_projects_offers_once_the_agents_installed_and_not_connected_and_Dont_Ask_Again_holds),
                 A_trusted_folder_with_projects_offers_once_the_agents_installed_and_not_connected_and_Dont_Ask_Again_holds);
@@ -91,6 +95,50 @@ public sealed class AgentsConnectTests
         }
     }
 
+    private void OpenCode_is_asked_its_version_only_at_the_click_and_connected_in_that_versions_shape()
+    {
+        foreach ((string says, bool? later) in new (string, bool?)[] { ("1.14.3", false), ("opencode v2.0.1", true), ("no version said", null) })
+        {
+            string home = Home();
+            string file = Path.Combine(Directory.CreateDirectory(Path.Combine(home, ".config", "opencode")).FullName, "opencode.json");
+            string ran = StandIn(home, "opencode", says);
+            MainWindow window = Ui.OpenFolder(TestFolders.Create("agents-shop-"), languageServer: false);
+            AgentSetup setup = AgentSetup.Here(window.Folder, window.Settings.TerminalShell);
+            SettingsDialog dialog = window.ShowSettings();
+            try
+            {
+                dialog.Page = SettingsDialog.AgentsPage;
+                Said(dialog, "opencode", "Installed, not connected");
+                Assert.True(dialog.AgentRows["opencode"].Connect is { IsEffectivelyEnabled: true } && !File.Exists(ran),
+                    $"Listing the agents {(File.Exists(ran) ? "ran OpenCode's command" : "left Connect greyed though OpenCode's command can say its version")} (it answers \"{says}\")");
+                int listed = dialog.AgentsListed;
+                Ui.Click(dialog.AgentRows["opencode"].Connect!, settle: false);
+                if (later is { } newer)
+                {
+                    string entry = newer ? setup.OpenCode2 : setup.OpenCode;
+                    ConfirmDialog asked = Asked(dialog);
+                    Assert.True(File.ReadAllLines(ran) is ["--version"] && Code(asked) == entry,
+                        $"OpenCode answering \"{says}\" was to be asked its version and shown that version's entry; it was run with [{string.Join(' ', File.ReadAllLines(ran))}] and shown\n{Code(asked)}");
+                    Ui.ClickButton(asked, "Connect");
+                    Listed(dialog, ref listed);
+                    Said(dialog, "opencode", "Connected for every folder");
+                    Assert.Equal(entry, File.ReadAllText(file).ReplaceLineEndings("\n").TrimEnd('\n'));
+                    continue;
+                }
+                Listed(dialog, ref listed);
+                string[] said = [.. dialog.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? string.Empty).Where(t => t.StartsWith("OpenCode was not changed: ", StringComparison.Ordinal))];
+                Assert.True(said is [{ } why] && why.Contains("--version didn't say which version of OpenCode is installed", StringComparison.Ordinal) && !File.Exists(file)
+                    && dialog.AgentRows["opencode"].Connect is { IsEffectivelyEnabled: false } && !dialog.OwnedWindows.OfType<ConfirmDialog>().Any(),
+                    $"An answer naming no version was to write nothing, say so and leave Connect greyed; Settings says [{string.Join(" | ", said)}]");
+            }
+            finally
+            {
+                dialog.Close();
+                window.Close();
+            }
+        }
+    }
+
     private void A_trusted_folder_with_projects_offers_once_the_agents_installed_and_not_connected_and_Dont_Ask_Again_holds()
     {
         string home = Home();
@@ -99,6 +147,8 @@ public sealed class AgentsConnectTests
         Directory.CreateDirectory(Path.Combine(home, ".gemini", "antigravity"));
         TestFolders.Write(home, Path.Combine(".gemini", "config", "mcp_config.json"), new AgentSetup(Product.Program, null, ShellKind.Posix).Antigravity);
         string ran = StandIn(home, "pi");
+        string openCode = Path.Combine(Directory.CreateDirectory(Path.Combine(home, ".config", "opencode")).FullName, "opencode.json");
+        string asksVersion = StandIn(home, "opencode", "2.0.1");
         string state = TestFolders.Create("agents-state-");
 
         MainWindow plain = Kept(state, TestFolders.Create("agents-notes-"));
@@ -107,8 +157,9 @@ public sealed class AgentsConnectTests
 
         MainWindow first = Kept(state, Project());
         AgentsFoundDialog asked = Offered(first);
-        Assert.True(asked.Offered.SequenceEqual(["codex", "pi", "t3-code"]),
-            $"The offer names [{string.Join(", ", asked.Offered)}], not the agents installed and not connected: Codex, Pi and T3 Code, Antigravity being connected");
+        Assert.True(asked.Offered.SequenceEqual(["codex", "opencode", "pi", "t3-code"]) && !File.Exists(asksVersion),
+            $"The offer names [{string.Join(", ", asked.Offered)}], not the agents installed and not connected: Codex, OpenCode, Pi and T3 Code, Antigravity being connected"
+            + (File.Exists(asksVersion) ? "; and looking for them ran OpenCode's command" : string.Empty));
         Assert.False(asked.IsActive, "The offer took the keys from what the person was doing");
         Assert.DoesNotContain(asked.GetVisualDescendants().OfType<Button>(), b => b.IsDefault);
         Assert.Equal(AgentConnector.PersonsAlone.Shown, AgentAsks.Input(() => Ui.Click(asked.Connect)));
@@ -120,8 +171,10 @@ public sealed class AgentsConnectTests
             $"What Connect changes, opened, was to say each agent's file from ~ or its command; it says:\n{string.Join("\n", changes)}");
         Ui.Click(asked.Boxes["pi"]);
         Ui.Click(asked.Connect);
-        Ui.WaitFor(() => first.Status?.StartsWith("Connected Codex, T3 Code:", StringComparison.Ordinal) == true, () => $"the status to say Codex and T3 Code are connected; it says {first.Status}");
-        Assert.True(AgentStates.Read(AgentMachine.Here(), null).Where(a => a.Connected).Select(a => a.Surface.Id).SequenceEqual(["codex", "antigravity", "t3-code"]) && !File.Exists(ran),
+        Ui.WaitFor(() => first.Status?.StartsWith("Connected Codex, OpenCode, T3 Code:", StringComparison.Ordinal) == true, () => $"the status to say Codex, OpenCode and T3 Code are connected; it says {first.Status}");
+        Assert.True(File.ReadAllLines(asksVersion) is ["--version"] && File.ReadAllText(openCode).ReplaceLineEndings("\n").TrimEnd('\n') == AgentSetup.Here(first.Folder, first.Settings.TerminalShell).OpenCode2,
+            $"OpenCode, answering 2.0.1 at Connect, was to be written version 2's entry; its file holds\n{(File.Exists(openCode) ? File.ReadAllText(openCode) : "(none)")}");
+        Assert.True(AgentStates.Read(AgentMachine.Here(), null).Where(a => a.Connected).Select(a => a.Surface.Id).SequenceEqual(["codex", "antigravity", "opencode", "t3-code"]) && !File.Exists(ran),
             $"Connect left Codex's file as\n{(File.Exists(toml) ? File.ReadAllText(toml) : "(none)")}\nand T3 Code's as\n{File.ReadAllText(t3)}\n{(File.Exists(ran) ? "and ran Pi's command, which was not ticked" : string.Empty)}");
         Assert.StartsWith("{\n  \"theme\": \"dark\",\n  \"mcpServers\": {\n    \"passenger\": {", File.ReadAllText(t3), StringComparison.Ordinal);
         first.Close();
@@ -149,18 +202,19 @@ public sealed class AgentsConnectTests
     }
 
     /// <summary>A command of that name in the home's programs, which writes the words it is run with, a line each, into the
-    /// file answered.</summary>
-    private static string StandIn(string home, string name)
+    /// file answered, then says <paramref name="says"/> where given.</summary>
+    private static string StandIn(string home, string name, string? says = null)
     {
         string programs = Directory.CreateDirectory(Path.Combine(home, AgentMachine.StandInCommands)).FullName;
         string record = Path.Combine(home, name + ".ran");
         if (OperatingSystem.IsWindows())
         {
-            File.WriteAllText(Path.Combine(programs, name + ".cmd"), $"@echo off\r\n(for %%a in (%*) do echo %%~a) > \"{record}.new\"\r\nmove /y \"{record}.new\" \"{record}\" > nul\r\n");
+            File.WriteAllText(Path.Combine(programs, name + ".cmd"),
+                $"@echo off\r\n(for %%a in (%*) do echo %%~a) > \"{record}.new\"\r\nmove /y \"{record}.new\" \"{record}\" > nul\r\n{(says is null ? string.Empty : $"echo {says}\r\n")}");
             return record;
         }
         string program = Path.Combine(programs, name);
-        File.WriteAllText(program, $"#!/bin/sh\nfor word in \"$@\"; do printf '%s\\n' \"$word\"; done > '{record}.new'\nmv '{record}.new' '{record}'\n");
+        File.WriteAllText(program, $"#!/bin/sh\nfor word in \"$@\"; do printf '%s\\n' \"$word\"; done > '{record}.new'\nmv '{record}.new' '{record}'\n{(says is null ? string.Empty : $"echo '{says}'\n")}");
         File.SetUnixFileMode(program, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         return record;
     }

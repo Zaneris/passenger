@@ -50,6 +50,9 @@ public sealed partial class SettingsDialog
     /// <summary>Counts the reads of the agents, so one overtaken by the next lists nothing.</summary>
     private int agentsRead;
 
+    /// <summary>Whether a row's button is at work, an agent's version asked or its question open: a second press waits.</summary>
+    private bool agentActing;
+
     /// <summary>How many times the agents were listed, which a test waits on after a Connect or Disconnect.</summary>
     public int AgentsListed { get; private set; }
 
@@ -199,12 +202,20 @@ public sealed partial class SettingsDialog
 
             async Task ActAsync()
             {
-                if (way.Plan is not { } plan || connector is null)
+                if (way.Plan is not { } plan || connector is null || agentActing)
                 {
                     return;
                 }
-                Words? failed = await (connects ? connector.ConnectAsync(offer, plan, this) : connector.DisconnectAsync(offer, plan, this));
-                agentsSaid.Child = failed is null ? null : MutedText.Wrapped(McpWords.AgentNotChanged(state.Surface.Name, failed));
+                agentActing = true;
+                try
+                {
+                    Words? failed = await (connects ? connector.ConnectAsync(offer, plan, this) : connector.DisconnectAsync(offer, plan, this));
+                    agentsSaid.Child = failed is null ? null : MutedText.Wrapped(McpWords.AgentNotChanged(state.Surface.Name, failed));
+                }
+                finally
+                {
+                    agentActing = false;
+                }
                 ListAgents();
             }
         }

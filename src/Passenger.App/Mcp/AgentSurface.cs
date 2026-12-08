@@ -60,6 +60,13 @@ public sealed record AgentSurface(string Id, Words Name, string Source)
     /// <summary>Whether its entry names the folder to work in, so it serves one folder at a time.</summary>
     public bool NamesFolder { get; init; }
 
+    /// <summary>Its command's arguments that have it say its version, where which entry its files take
+    /// (<see cref="AgentFile.Later"/>) is told by nothing on disk; null where nothing depends on its version.</summary>
+    public IReadOnlyList<string>? SaysVersion { get; init; }
+
+    /// <summary>The first major version of it that reads a file's <see cref="AgentFile.Later"/> entry.</summary>
+    public int LaterFrom { get; init; }
+
     private static readonly IReadOnlyList<string> Remove = ["mcp", "remove", Server];
 
     private static IReadOnlyList<string> Serving(AgentSetup setup) => ["--", setup.Executable, "--mcp-attach"];
@@ -123,6 +130,8 @@ public sealed record AgentSurface(string Id, Words Name, string Source)
         new("opencode", Words.Verbatim("OpenCode"), "https://opencode.ai/docs/config")
         {
             Command = "opencode",
+            SaysVersion = ["--version"],
+            LaterFrom = 2,
             Folders = m => [m.InHome(".config", "opencode")],
             Everywhere =
             [
