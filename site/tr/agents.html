@@ -3,8 +3,8 @@
 <head>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
-    <title>Passenger: kodlama ajanları için bir C# ve .NET MCP sunucusu</title>
-    <meta name="description" content="Claude Code, Codex veya OpenCode’a eksiksiz bir C# IDE’si verin: Passenger’ın MCP sunucusu uygulamanızı veya Godot oyununuzu derler, hata ayıklar, profilini oluşturur ve yönetir. Nasıl kurulur."/>
+    <title>Passenger: yapay zekâ kodlama ajanınız için eksiksiz bir C# IDE’si</title>
+    <meta name="description" content="Yapay zekâ kodlama ajanınız, C# uygulamanızda Passenger üzerinden ücretsiz olarak hata ayıklar, test eder, profil oluşturur ve uygulamayı dener. Claude Code, Codex, GitHub Copilot, Antigravity veya herhangi bir MCP ajanını bağlayın."/>
     <link rel="canonical" href="https://passenger-ide.net/tr/agents"/>
     <link rel="alternate" hreflang="en" href="https://passenger-ide.net/agents"/>
     <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/agents"/>
@@ -35,8 +35,8 @@
     <meta property="og:locale:alternate" content="hi_IN"/>
     <meta property="og:locale:alternate" content="pa_IN"/>
     <meta property="og:url" content="https://passenger-ide.net/tr/agents"/>
-    <meta property="og:title" content="Passenger: kodlama ajanları için bir C# ve .NET MCP sunucusu"/>
-    <meta property="og:description" content="Claude Code, Codex veya OpenCode’a eksiksiz bir C# IDE’si verin: Passenger’ın MCP sunucusu uygulamanızı veya Godot oyununuzu derler, hata ayıklar, profilini oluşturur ve yönetir. Nasıl kurulur."/>
+    <meta property="og:title" content="Passenger: yapay zekâ kodlama ajanınız için eksiksiz bir C# IDE’si"/>
+    <meta property="og:description" content="Yapay zekâ kodlama ajanınız, C# uygulamanızda Passenger üzerinden ücretsiz olarak hata ayıklar, test eder, profil oluşturur ve uygulamayı dener. Claude Code, Codex, GitHub Copilot, Antigravity veya herhangi bir MCP ajanını bağlayın."/>
     <meta property="og:image" content="https://passenger-ide.net/images/tr/social-62543a1f.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
@@ -45,8 +45,8 @@
     <meta name="twitter:card" content="summary_large_image"/>
     <meta name="twitter:site" content="@Zaneris"/>
     <meta name="twitter:creator" content="@Zaneris"/>
-    <meta name="twitter:title" content="Passenger: kodlama ajanları için bir C# ve .NET MCP sunucusu"/>
-    <meta name="twitter:description" content="Claude Code, Codex veya OpenCode’a eksiksiz bir C# IDE’si verin: Passenger’ın MCP sunucusu uygulamanızı veya Godot oyununuzu derler, hata ayıklar, profilini oluşturur ve yönetir. Nasıl kurulur."/>
+    <meta name="twitter:title" content="Passenger: yapay zekâ kodlama ajanınız için eksiksiz bir C# IDE’si"/>
+    <meta name="twitter:description" content="Yapay zekâ kodlama ajanınız, C# uygulamanızda Passenger üzerinden ücretsiz olarak hata ayıklar, test eder, profil oluşturur ve uygulamayı dener. Claude Code, Codex, GitHub Copilot, Antigravity veya herhangi bir MCP ajanını bağlayın."/>
     <meta name="twitter:image" content="https://passenger-ide.net/images/tr/social-62543a1f.png"/>
     <meta name="twitter:image:alt" content="Passenger’ın hata ayıklayıcısında bir kesme noktasında durmuş C# kodu; değerlerinin çalışmayacağını söylediği kod gri, ilerideki değerler yanında, şu sözcüklerin yanında: Geri adımlı hata ayıklama. C# ve .NET için ücretsiz IDE."/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
@@ -78,14 +78,18 @@
 </head>
 <body>
 <a class="skip" href="#main">İçeriğe atla</a>
-<script src="/_astro/site.DbV4_3eh.js"></script>
+<script src="/_astro/site.B5vRqp5f.js"></script>
 <header class="top">
     <div class="wrap">
         <a class="brand" href="/tr/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
         <nav aria-label="Sayfalar">
-            <a class="wide" href="/tr/">Ana Sayfa</a>
-            <a class="wide" href="/tr/containers">Kapsayıcılar</a>
-            <a class="wide" href="#setup">Kurulum</a>
+            <div class="sections">
+                <a href="/tr/">Ana Sayfa</a>
+                <a href="#examples">Örnekler</a>
+                <a href="#setup">Kurulum</a>
+                <a href="/tr/containers">Kapsayıcılar</a>
+            </div>
+            <a href="/tr/agents" aria-current="page">Yapay zekâ ajanları</a>
             <a href="/tr/#download">İndir</a>
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
         </nav>
@@ -116,18 +120,196 @@
 <main id="main">
     <div class="hero page-hero">
         <div class="wrap">
-            <p class="kicker">Kodlama ajanları için</p>
-            <h1>Ajanınıza eksiksiz bir C# IDE’si veren bir MCP sunucusu</h1>
-            <p class="lede">Claude Code, Codex, OpenCode veya herhangi bir MCP ajanını Passenger’a bağlayın; yalnızca dosyalarınız üzerinden değil, IDE üzerinden çalışır: metinden tahmin etmek yerine dil sunucusuna sorar ve değiştirdiğini sizin yapacağınız gibi derleyerek, test ederek, çalıştırarak ve hata ayıklayarak denetler.</p>
+            <p class="kicker">Yapay zekâ kodlama ajanları için</p>
+            <h1>Yapay zekâ ajanınıza eksiksiz bir C# IDE’si verin, ücretsiz</h1>
+            <p class="lede">Claude Code, Codex, GitHub Copilot, Antigravity veya başka bir yapay zekâ kodlama ajanını Passenger’a bağlayın; sizin gibi çalışır: metinden tahmin yürütmek yerine hata ayıklar, testleri çalıştırır, profil oluşturur ve değiştirdiği uygulamayı dener.</p>
             <div class="actions">
-                <a class="button primary" href="#setup">Kurun</a>
+                <a class="button primary" href="#setup">Ajanınızı bağlayın</a>
                 <a class="button" href="/tr/#download">Passenger’ı İndir</a>
             </div>
+            <p class="named">Bir dakikada kurulur: <a href="#claude-code">Claude Code</a>, <a href="#claude-desktop">Claude Desktop</a>, <a href="#codex">Codex</a>, <a href="#copilot">GitHub Copilot</a>, <a href="#antigravity">Antigravity</a>, <a href="#grok-build">Grok Build</a>, <a href="#opencode">OpenCode</a>, <a href="#pi">Pi</a> ve <a href="#t3-code">T3 Code</a>.</p>
+            <p class="under">MCP üzerinden bağlanır; bu, ajanların araç kullanmasının standart yoludur. Yani MCP sunucusu ekleyebilen her ajan onunla çalışır.</p>
         </div>
     </div>
 
     <div class="wrap page-body">
-        <figure class="shot">
+        <section id="examples">
+            <h2>Yapay zekâ ajanınızdan neler isteyebilirsiniz</h2>
+            <p class="intro">Kendi sözcüklerinizle isteyin. Ajanınız işi Passenger üzerinden, açık olan pencerenizde yapar ve orada herhangi bir şeyi değiştirmeden önce size sorar.</p>
+            <ul class="asks">
+    <li><p class="ask">Boş bir sipariş kaydettiğimde uygulama çöküyor. Nedenini bul.</p><p>Uygulamayı hata ayıklayıcı altında çalıştırır, özel durumun oluşturulduğu yerde durur, oradaki değerleri okur, buna yol açan çağrılarda geri adımlar ve nedeni düzeltir.</p></li>
+    <li><p class="ask">Form doldurulana kadar Kaydet’i devre dışı bırak ve çalıştığını kontrol et.</p><p>Kodu değiştirir, Çalışırken Yeniden Yükleme ile çalışan uygulamaya uygular, ardından forma yazar, Kaydet’e tıklar ve pencerenin bir resmine bakar.</p></li>
+    <li><p class="ask">Başarısız olan testleri düzelt.</p><p>Testleri çalıştırır, her hatanın iletisini ve yığın izlemesini okur, kodu düzeltir ve başarısız olanları yeniden çalıştırır.</p></li>
+    <li><p class="ask">CalculateTotal’a bir para birimi parametresi ekle ve her çağrıyı güncelle.</p><p>İmzayı, IDE’nin yeniden düzenlemesinin yaptığı gibi tüm çözümde değiştirir; her çağrı güncellenir, hepsi geri alabileceğiniz tek bir adımda.</p></li>
+    <li><p class="ask">Rapor sayfası neden bu kadar uzun sürüyor?</p><p>Bir çalıştırmanın profilini oluşturur ve sıcak noktaları, her birini dosyası ve satırıyla okur; ardından yavaş yolu hızlandırır ve profili yeniden oluşturur.</p></li>
+    <li><p class="ask">Dün kaç sipariş geldi?</p><p>Veritabanınızı DB Güvertesi üzerinden okur: tablolarını, sütunlarını ve bir sorgunun satırlarını. Salt okunurdur, yani hiçbir satırı değiştiremez.</p></li>
+    <li><p class="ask">Oyuncu zıpladıktan sonra zeminin içinden düşüyor. Neden?</p><p>Godot oyununuzu çalıştırır, duraklatır, kare kare ilerletir ve her karede oyuncunun düğümünü ve değerlerini okur.</p></li>
+    <li><p class="ask">Veritabanı her yeniden başladığında ödeme başarısız oluyor. Neden?</p><p>Aspire AppHost’unuzu veya compose hizmetlerinizi başlatır, her birinin günlüklerini ve izlemelerini okur ve başarısız olan hizmette hata ayıklar.</p></li>
+</ul>
+
+        </section>
+
+        <section id="setup" class="agents setup">
+            <div>
+                <h2>Ajanınızı bağlayın</h2>
+                <p>En hızlı yol: Passenger’ın Ayarlar | Ajanlar sayfası her ajanın kurulumunu kendi kopyanızın yolu doldurulmuş olarak, her biri bir Kopyala düğmesiyle gösterir. Ajan Passenger’ı yüklü olduğu yerden başlatır:</p>
+                <ul class="paths">
+                    <li><span>macOS</span><code>/Applications/Passenger.app/Contents/MacOS/Passenger</code></li>
+                    <li><span>Windows</span><code>%LOCALAPPDATA%\PassengerIDE\current\Passenger.exe</code></li>
+                    <li><span>Linux</span><code>~/.local/bin/passenger-ide</code></li>
+                </ul>
+                <p>Linux’ta herkes için yüklendiğinde yolu <code>/usr/local/bin/passenger-ide</code> olur. MCP sunucusu ekleyebilen diğer her ajan aynı şekilde bağlanır: komut, ardından <code>--mcp-attach</code>.</p>
+                <p>Windows’ta bir JSON dosyasında, Passenger.exe yolundaki her <code>\</code> karakterini <code>\\</code> olarak yazın. Bir ajan Passenger’ı projenizin klasörü dışında başlatıyorsa, Claude Desktop’ın kurulumundaki gibi klasörü <code>--mcp-attach</code> sonrasında belirtin.</p>
+            </div>
+            <div>
+                <details class="client" id="claude-code" open="">
+                    <summary>Claude Code</summary>
+<pre>claude mcp add passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                    <p>Ya da bir depoda çalışan herkes için, deponun <code>.mcp.json</code> dosyasında:</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach"]
+    }
+  }
+}</pre>
+                </details>
+                <details class="client" id="claude-desktop">
+                    <summary>Claude Desktop</summary>
+                    <p>Settings | Developer’da Edit Config’i seçin, Passenger’ı ekleyin, ardından Claude’u yeniden başlatın. Claude Desktop onu sizin hiçbir klasörünüzde başlatmaz, bu nedenle çalışılacak klasörü <code>--mcp-attach</code> sonrasında adlandırın:</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach", "/Users/you/src/app"]
+    }
+  }
+}</pre>
+                </details>
+                <details class="client" id="codex">
+                    <summary>Codex CLI</summary>
+<pre>codex mcp add passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                    <p>Codex’in kendi süre sınırı uzun bir derlemeyi veya test çalıştırmasını yarıda keser; bu nedenle <code>~/.codex/config.toml</code> içinde bir çağrıya 30 dakika verin ya da Passenger’ı oraya bütünüyle ekleyin:</p>
+<pre>[mcp_servers.passenger]
+command = "/Applications/Passenger.app/Contents/MacOS/Passenger"
+args = ["--mcp-attach"]
+tool_timeout_sec = 1800</pre>
+                </details>
+                <details class="client">
+                    <summary>Codex masaüstü uygulaması</summary>
+                    <p>Settings | MCP servers’da Add server’ı seçin, adını <code>passenger</code> koyun, STDIO’yu seçin, komut olarak Passenger’ın yolunu ve bağımsız değişkeni olarak <code>--mcp-attach</code> verin, ardından kaydedip Restart’ı seçin. Uygulama ve Codex CLI ayarlarını paylaşır, bu nedenle birine eklemek ikisine de ekler.</p>
+                    <p>CLI’da olduğu gibi, <code>~/.codex/config.toml</code> içinde bir çağrıya 30 dakika verin.</p>
+                </details>
+                <details class="client" id="copilot">
+                    <summary>GitHub Copilot</summary>
+                    <p>VS Code’daki Copilot ve Copilot CLI’ın ikisi de <code>~/.copilot/mcp-config.json</code> dosyasını okur (VS Code’da MCP: Add Server komutunu çalıştırın, ardından Global, Copilot Global seçin). timeout bir çağrıya 10 dakika verir; Passenger ilerlemesini Copilot’a bildirdiği sürece de bunun on katını:</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "type": "stdio",
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach"],
+      "tools": ["*"],
+      "timeout": 600000
+    }
+  }
+}</pre>
+                    <p>Ya da Copilot CLI aynı girdiyi yazar:</p>
+<pre>copilot mcp add --timeout 600000 passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                </details>
+                <details class="client" id="antigravity">
+                    <summary>Antigravity</summary>
+                    <p>Google Antigravity’nin uygulaması, IDE’si ve CLI’ı <code>~/.gemini/config/mcp_config.json</code> dosyasını ya da bir projenin <code>.agents/mcp_config.json</code> dosyasını okur. Antigravity, <code>timeoutSeconds</code> daha uzun süre vermedikçe bir çağrıyı 3 dakika sonra durdurur; burada 30 dakika:</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach"],
+      "timeoutSeconds": 1800
+    }
+  }
+}</pre>
+                </details>
+                <details class="client" id="grok-build">
+                    <summary>Grok Build</summary>
+                    <p>Eski adıyla Cursor olan Grok Build hâlâ Cursor’ın dosyasını okur: bunu projenizin <code>.cursor/mcp.json</code> dosyasına koyun; orada <code>${workspaceFolder}</code>, Passenger’ın çalışacağı proje klasörünü belirtir:</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "type": "stdio",
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach", "${workspaceFolder}"]
+    }
+  }
+}</pre>
+                    <p>Bir çağrıya 100 dakika veren Grok Build’in terminal ajanı için şunu çalıştırın:</p>
+<pre>grok mcp add passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                </details>
+                <details class="client" id="opencode">
+                    <summary>OpenCode</summary>
+                    <p>Projenizin kökündeki ya da her proje için <code>~/.config/opencode/</code> içindeki <code>opencode.json</code> dosyasında, bir çağrı için 10 dakikalık zaman aşımıyla:</p>
+<pre>{
+  "mcp": {
+    "passenger": {
+      "type": "local",
+      "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
+      "enabled": true,
+      "timeout": 600000
+    }
+  }
+}</pre>
+                </details>
+                <details class="client">
+                    <summary>OpenCode 2</summary>
+                    <p>OpenCode 2 sunucularını <code>mcp.servers</code> altında listeler. OpenCode’un araçlarını kendisinin çağırması için Passenger’da Code Mode’u kapatın. OpenCode 2 hangi ilerlemeyi duyarsa duysun bir çağrının tüm süresini sayar; böylece hiç geri dönmeyen bir çağrı 12 saat yerine 30 dakika sonra sona erer:</p>
+<pre>{
+  "mcp": {
+    "servers": {
+      "passenger": {
+        "type": "local",
+        "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
+        "codemode": false,
+        "timeout": { "execution": 1800000 }
+      }
+    }
+  }
+}</pre>
+                </details>
+                <details class="client" id="pi">
+                    <summary>Pi</summary>
+                    <p><code>--exposure direct</code> ile Pi, Passenger’ın araçlarını codemode betiklerinden değil kendisi çağırır ve bir çağrı, Passenger her 10 saniyede Pi’ye ilerlemesini bildirdiği sürece devam eder:</p>
+<pre>pi mcp add passenger --exposure direct -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                </details>
+                <details class="client" id="t3-code">
+                    <summary>T3 Code</summary>
+                    <p>T3 Code’un Settings | Tools sayfasında ya da <code>~/.t3/userdata/settings.json</code> dosyasında Passenger, T3 Code’un çalıştırdığı Pi ve Muse Code dışındaki her ajana ulaşır:</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach"]
+    }
+  }
+}</pre>
+                    <p>T3 Code bir çağrı için kendi süre sınırını tutmaz, bu yüzden her ajanın kendi sınırı geçerlidir. Uzun derlemeler ve test çalıştırmaları için bunun yerine Passenger’ı yukarıdaki gibi her ajanda kurun: T3 Code’un oturumları her ajanın kendi kurulumunu olduğu gibi yükler.</p>
+                </details>
+            </div>
+        </section>
+
+        <section>
+            <h2>Neler yapabilir</h2>
+            <figure class="shot">
     <picture>
         <source media="(prefers-color-scheme: light)" srcset="/images/tr/agent-light.webp" width="2400" height="1500"/>
         <img src="/images/tr/agent-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger’ın terminalindeki bir kodlama ajanı, derlediği Avalonia uygulamasını MCP üzerinden yönetiyor: uygulamayı hata ayıklayıcı altında başlatır, Water düğmesini bulur, tıklar ve bitkilerin nemini geri okur; bu sırada Canlı Görsel Ağaç tıkladığı düğmeyi, Özellikler penceresi de ayrıntılarını gösterir"/>
@@ -135,8 +317,6 @@
 </figure>
 
 
-        <section>
-            <h2>Neler yapabilir</h2>
             <div class="feature">
                 <div class="text">
                     <h3>Derlediği uygulamayı dener</h3>
@@ -203,95 +383,8 @@
                     <h3>Uzun çağrılar</h3>
                     <p>Biraz süren bir çağrı (bir derleme, bir test çalıştırması, bir durmayı bekleyen bir hata ayıklama oturumu), ajan ilerleme istediğinde her 10 saniyede bir ne yaptığını ajana söyler, böylece sessiz bir çağrıdan vazgeçen bir ajan beklemeye devam eder.</p>
                     <h3>Tüm ekip için</h3>
-                    <p>Deponuza commit edilen bir <code>.mcp.json</code>, orada Claude Code ile çalışan herkese Passenger’ın araçlarını verir.</p>
+                    <p>Deponuza commit edilen bir <code>.mcp.json</code>, orada Claude Code veya GitHub Copilot ile çalışan herkese Passenger’ın araçlarını verir.</p>
                 </div>
-            </div>
-        </section>
-
-        <section id="setup" class="agents setup">
-            <div>
-                <h2>Kurun</h2>
-                <p>En hızlı yol: Passenger’ın Ayarlar | Ajanlar sayfası her ajanın kurulumunu kendi kopyanızın yolu doldurulmuş olarak, her biri bir Kopyala düğmesiyle gösterir. Ajan Passenger’ı yüklü olduğu yerden başlatır:</p>
-                <ul class="paths">
-                    <li><span>macOS</span><code>/Applications/Passenger.app/Contents/MacOS/Passenger</code></li>
-                    <li><span>Windows</span><code>%LOCALAPPDATA%\PassengerIDE\current\Passenger.exe</code></li>
-                    <li><span>Linux</span><code>~/.local/bin/passenger-ide</code></li>
-                </ul>
-                <p>Linux’ta herkes için yüklendiğinde yolu <code>/usr/local/bin/passenger-ide</code> olur. MCP sunucusu ekleyebilen diğer her ajan aynı şekilde bağlanır: komut, ardından <code>--mcp-attach</code>.</p>
-            </div>
-            <div>
-                <details class="client" open="">
-                    <summary>Claude Code</summary>
-<pre>claude mcp add passenger -- \
-    /Applications/Passenger.app/Contents/MacOS/Passenger \
-    --mcp-attach</pre>
-                    <p>Ya da bir depoda çalışan herkes için, deponun <code>.mcp.json</code> dosyasında:</p>
-<pre>{
-  "mcpServers": {
-    "passenger": {
-      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
-      "args": ["--mcp-attach"]
-    }
-  }
-}</pre>
-                </details>
-                <details class="client">
-                    <summary>Claude Desktop</summary>
-                    <p>Settings | Developer’da Edit Config’i seçin, Passenger’ı ekleyin, ardından Claude’u yeniden başlatın. Claude Desktop onu sizin hiçbir klasörünüzde başlatmaz, bu nedenle çalışılacak klasörü <code>--mcp-attach</code> sonrasında adlandırın:</p>
-<pre>{
-  "mcpServers": {
-    "passenger": {
-      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
-      "args": ["--mcp-attach", "/Users/you/src/app"]
-    }
-  }
-}</pre>
-                    <p>Windows’ta komut, Passenger.exe’nin tam yoludur; her <code>\</code>, <code>\\</code> olarak yazılır.</p>
-                </details>
-                <details class="client">
-                    <summary>Codex CLI</summary>
-<pre>codex mcp add passenger -- \
-    /Applications/Passenger.app/Contents/MacOS/Passenger \
-    --mcp-attach</pre>
-                    <p>Ya da <code>~/.codex/config.toml</code> içinde:</p>
-<pre>[mcp_servers.passenger]
-command = "/Applications/Passenger.app/Contents/MacOS/Passenger"
-args = ["--mcp-attach"]</pre>
-                </details>
-                <details class="client">
-                    <summary>Codex masaüstü uygulaması</summary>
-                    <p>Settings | MCP servers’da Add server’ı seçin, adını <code>passenger</code> koyun, STDIO’yu seçin, komut olarak Passenger’ın yolunu ve bağımsız değişkeni olarak <code>--mcp-attach</code> verin, ardından kaydedip Restart’ı seçin. Uygulama ve Codex CLI ayarlarını paylaşır, bu nedenle birine eklemek ikisine de ekler.</p>
-                </details>
-                <details class="client">
-                    <summary>OpenCode</summary>
-                    <p>Projenizin kökündeki ya da her proje için <code>~/.config/opencode/</code> içindeki <code>opencode.json</code> dosyasında, bir çağrı için 10 dakikalık zaman aşımıyla:</p>
-<pre>{
-  "mcp": {
-    "passenger": {
-      "type": "local",
-      "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
-      "enabled": true,
-      "timeout": 600000
-    }
-  }
-}</pre>
-                </details>
-                <details class="client">
-                    <summary>OpenCode 2</summary>
-                    <p>OpenCode 2 sunucularını <code>mcp.servers</code> altında listeler. OpenCode’un araçlarını kendisinin çağırması için Passenger’da Code Mode’u kapatın ve bir çağrıya 30 dakika verin, çünkü OpenCode 2 hangi ilerlemeyi duyarsa duysun bir çağrının tüm süresini sayar:</p>
-<pre>{
-  "mcp": {
-    "servers": {
-      "passenger": {
-        "type": "local",
-        "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
-        "codemode": false,
-        "timeout": { "execution": 1800000 }
-      }
-    }
-  }
-}</pre>
-                </details>
             </div>
         </section>
     </div>
@@ -310,7 +403,7 @@ args = ["--mcp-attach"]</pre>
             <a href="/tr/languages">Diller</a>
             <a href="/tr/godot">Godot</a>
             <a href="/tr/containers">Kapsayıcılar ve Aspire</a>
-            <a href="/tr/agents">Ajanlar</a>
+            <a href="/tr/agents">Yapay zekâ ajanları</a>
             <a href="/tr/linux">Linux</a>
             <a href="/tr/accessibility">Erişilebilirlik</a>
             <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">Lisans</a>

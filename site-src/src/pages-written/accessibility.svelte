@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger with a screen reader: accessibility in a free C# IDE";
     export const description = "What Passenger, a free C# and .NET IDE, gives you with VoiceOver, Narrator, NVDA, JAWS or Orca, from the keyboard, and at readable contrast: system by system.";
-    export const modified = "2026-12-07";
+    export const modified = "2026-12-08";
     export const nav = {
         label: "Pages",
         links: [

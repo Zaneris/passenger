@@ -1,41 +1,235 @@
 <script module>
-    export const title = "Passenger: a C# and .NET MCP server for coding agents";
-    export const description = "Give Claude Code, Codex or OpenCode a whole C# IDE: Passenger's MCP server builds, debugs, profiles and drives your app or Godot game. How to set it up.";
-    export const modified = "2026-12-03";
+    export const title = "Passenger: a whole C# IDE for your AI coding agent";
+    export const description = "Your AI coding agent debugs, tests, profiles and tries your C# app through Passenger, free. Connect Claude Code, Codex, GitHub Copilot, Antigravity or any MCP agent.";
+    export const modified = "2026-12-08";
     export const nav = {
         label: "Pages",
         links: [
             ["/", "Home"],
-            ["/containers", "Containers"],
+            ["#examples", "Examples"],
             ["#setup", "Setup"],
+            ["/containers", "Containers"],
         ],
     };
 </script>
 
 <script>
+    import Asks from "../components/Asks.svelte";
     import Shot from "../components/Shot.svelte";
 </script>
 
 <main id="main">
     <div class="hero page-hero">
         <div class="wrap">
-            <p class="kicker">For coding agents</p>
-            <h1>An MCP server that gives your agent a whole C# IDE</h1>
-            <p class="lede">Connect Claude Code, Codex, OpenCode or any MCP agent to Passenger, and it works through the IDE,
-                not only your files: it asks the language server rather than guessing from the text, and checks what it
-                changed by building, testing, running and debugging it, as you would.</p>
+            <p class="kicker">For AI coding agents</p>
+            <h1>Give your AI agent a whole C# IDE, free</h1>
+            <p class="lede">Connect Claude Code, Codex, GitHub Copilot, Antigravity or another AI coding agent to Passenger, and it
+                works as you do: it debugs, runs the tests, profiles and tries the app it changed, instead of guessing from
+                the text.</p>
             <div class="actions">
-                <a class="button primary" href="#setup">Set it up</a>
+                <a class="button primary" href="#setup">Connect your agent</a>
                 <a class="button" href="/#download">Download Passenger</a>
             </div>
+            <p class="named">Set up in a minute: <a href="#claude-code">Claude Code</a>, <a href="#claude-desktop">Claude
+                Desktop</a>, <a href="#codex">Codex</a>, <a href="#copilot">GitHub Copilot</a>, <a
+                href="#antigravity">Antigravity</a>, <a href="#grok-build">Grok Build</a>, <a href="#opencode">OpenCode</a>,
+                <a href="#pi">Pi</a> and <a href="#t3-code">T3 Code</a>.</p>
+            <p class="under">It connects over MCP, the standard way agents use tools, so any agent that can add an MCP server
+                works with it.</p>
         </div>
     </div>
 
     <div class="wrap page-body">
-        <Shot name="agent" alt="A coding agent in Passenger's terminal driving the Avalonia app it builds over MCP: it starts the app under the debugger, finds its Water button, clicks it and reads the plants' moisture back, while the Live Visual Tree shows the button it clicked and the Properties window its details" />
+        <section id="examples">
+            <h2>What you can ask your AI agent</h2>
+            <p class="intro">Ask in your own words. Your agent does the work through Passenger, in the window you have open,
+                and asks you before it changes anything there.</p>
+            <Asks />
+        </section>
+
+        <section id="setup" class="agents setup">
+            <div>
+                <h2>Connect your agent</h2>
+                <p>The quickest way in: Passenger's Settings | Agents shows each agent's setup with your copy's own
+                    path filled in, each with a Copy button. The agent starts Passenger from where it is installed:</p>
+                <ul class="paths">
+                    <li><span>macOS</span><code>/Applications/Passenger.app/Contents/MacOS/Passenger</code></li>
+                    <li><span>Windows</span><code>%LOCALAPPDATA%\PassengerIDE\current\Passenger.exe</code></li>
+                    <li><span>Linux</span><code>~/.local/bin/passenger-ide</code></li>
+                </ul>
+                <p>Installed for everyone on Linux, it is <code>/usr/local/bin/passenger-ide</code>. Any other agent that can add
+                    an MCP server connects the same way: the command, then <code>--mcp-attach</code>.</p>
+                <p>In a JSON file on Windows, write each <code>\</code> of Passenger.exe's path as <code>\\</code>. Where an
+                    agent starts Passenger outside your project's folder, name the folder after <code>--mcp-attach</code>,
+                    as Claude Desktop's setup does.</p>
+            </div>
+            <div>
+                <details class="client" id="claude-code" open>
+                    <summary>Claude Code</summary>
+<pre>claude mcp add passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                    <p>Or for everyone working in a repository, in its <code>.mcp.json</code>:</p>
+<pre>{`{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach"]
+    }
+  }
+}`}</pre>
+                </details>
+                <details class="client" id="claude-desktop">
+                    <summary>Claude Desktop</summary>
+                    <p>In Settings | Developer, choose Edit Config, add Passenger, then restart Claude. Claude Desktop
+                        starts it in no folder of yours, so name the one to work in after <code>--mcp-attach</code>:</p>
+<pre>{`{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach", "/Users/you/src/app"]
+    }
+  }
+}`}</pre>
+                </details>
+                <details class="client" id="codex">
+                    <summary>Codex CLI</summary>
+<pre>codex mcp add passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                    <p>Codex's own time limit would cut off a long build or test run, so give a call 30 minutes in
+                        <code>~/.codex/config.toml</code>, or add Passenger there whole:</p>
+<pre>[mcp_servers.passenger]
+command = "/Applications/Passenger.app/Contents/MacOS/Passenger"
+args = ["--mcp-attach"]
+tool_timeout_sec = 1800</pre>
+                </details>
+                <details class="client">
+                    <summary>Codex desktop app</summary>
+                    <p>In Settings | MCP servers, choose Add server, name it <code>passenger</code>, choose STDIO, give
+                        Passenger's path as the command and <code>--mcp-attach</code> as its argument, then save and choose
+                        Restart. The app and the Codex CLI share their settings, so adding it in one adds it to both.</p>
+                    <p>Give a call 30 minutes in <code>~/.codex/config.toml</code>, as for the CLI.</p>
+                </details>
+                <details class="client" id="copilot">
+                    <summary>GitHub Copilot</summary>
+                    <p>Copilot in VS Code and the Copilot CLI both read <code>~/.copilot/mcp-config.json</code> (in VS Code, run
+                        MCP: Add Server, then choose Global, Copilot Global). The timeout gives a call 10 minutes, and ten
+                        times that while Passenger tells Copilot its progress:</p>
+<pre>{`{
+  "mcpServers": {
+    "passenger": {
+      "type": "stdio",
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach"],
+      "tools": ["*"],
+      "timeout": 600000
+    }
+  }
+}`}</pre>
+                    <p>Or the Copilot CLI writes the same entry:</p>
+<pre>copilot mcp add --timeout 600000 passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                </details>
+                <details class="client" id="antigravity">
+                    <summary>Antigravity</summary>
+                    <p>Google Antigravity's app, IDE and CLI read <code>~/.gemini/config/mcp_config.json</code>, or a
+                        project's <code>.agents/mcp_config.json</code>. Antigravity stops a call after 3 minutes unless
+                        <code>timeoutSeconds</code> gives it longer, here 30 minutes:</p>
+<pre>{`{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach"],
+      "timeoutSeconds": 1800
+    }
+  }
+}`}</pre>
+                </details>
+                <details class="client" id="grok-build">
+                    <summary>Grok Build</summary>
+                    <p>Grok Build, formerly Cursor, still reads Cursor's file: put this in your project's
+                        <code>.cursor/mcp.json</code>, where <code>{"${workspaceFolder}"}</code> names the project's folder
+                        for Passenger to work in:</p>
+<pre>{`{
+  "mcpServers": {
+    "passenger": {
+      "type": "stdio",
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach", "\${workspaceFolder}"]
+    }
+  }
+}`}</pre>
+                    <p>For Grok Build's terminal agent, which gives a call 100 minutes, run:</p>
+<pre>grok mcp add passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                </details>
+                <details class="client" id="opencode">
+                    <summary>OpenCode</summary>
+                    <p>In <code>opencode.json</code>, at your project's root or in <code>~/.config/opencode/</code> for every
+                        project, with a timeout of 10 minutes on a call:</p>
+<pre>{`{
+  "mcp": {
+    "passenger": {
+      "type": "local",
+      "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
+      "enabled": true,
+      "timeout": 600000
+    }
+  }
+}`}</pre>
+                </details>
+                <details class="client">
+                    <summary>OpenCode 2</summary>
+                    <p>OpenCode 2 lists its servers under <code>mcp.servers</code>. Turn Code Mode off for Passenger, so
+                        OpenCode calls its tools itself. OpenCode 2 counts a call's whole time whatever progress it hears,
+                        so a call that never comes back ends after 30 minutes rather than 12 hours:</p>
+<pre>{`{
+  "mcp": {
+    "servers": {
+      "passenger": {
+        "type": "local",
+        "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
+        "codemode": false,
+        "timeout": { "execution": 1800000 }
+      }
+    }
+  }
+}`}</pre>
+                </details>
+                <details class="client" id="pi">
+                    <summary>Pi</summary>
+                    <p>With <code>--exposure direct</code>, Pi calls Passenger's tools itself rather than from codemode's
+                        scripts, and a call runs on for as long as Passenger tells Pi its progress, every 10 seconds:</p>
+<pre>pi mcp add passenger --exposure direct -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                </details>
+                <details class="client" id="t3-code">
+                    <summary>T3 Code</summary>
+                    <p>In T3 Code's Settings | Tools, or in <code>~/.t3/userdata/settings.json</code>, Passenger reaches every
+                        agent T3 Code runs but Pi and Muse Code:</p>
+<pre>{`{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach"]
+    }
+  }
+}`}</pre>
+                    <p>T3 Code keeps no time limit for a call, so each agent's own applies. For long builds and test runs,
+                        set Passenger up in each agent instead, as above: T3 Code's sessions load each agent's own setup as
+                        it is.</p>
+                </details>
+            </div>
+        </section>
 
         <section>
             <h2>What it can do</h2>
+            <Shot name="agent" alt="A coding agent in Passenger's terminal driving the Avalonia app it builds over MCP: it starts the app under the debugger, finds its Water button, clicks it and reads the plants' moisture back, while the Live Visual Tree shows the button it clicked and the Properties window its details" />
+
             <div class="feature">
                 <div class="text">
                     <h3>It tries the app it builds</h3>
@@ -140,104 +334,9 @@
                         it is doing every 10 seconds when the agent asks for progress, so an agent that gives up on a silent
                         call waits on.</p>
                     <h3>For the whole team</h3>
-                    <p>A <code>.mcp.json</code> committed to your repository gives everyone who works there with Claude Code
-                        Passenger's tools.</p>
+                    <p>A <code>.mcp.json</code> committed to your repository gives everyone who works there with Claude
+                        Code or GitHub Copilot Passenger's tools.</p>
                 </div>
-            </div>
-        </section>
-
-        <section id="setup" class="agents setup">
-            <div>
-                <h2>Set it up</h2>
-                <p>The quickest way in: Passenger's Settings | Agents shows each agent's setup with your copy's own
-                    path filled in, each with a Copy button. The agent starts Passenger from where it is installed:</p>
-                <ul class="paths">
-                    <li><span>macOS</span><code>/Applications/Passenger.app/Contents/MacOS/Passenger</code></li>
-                    <li><span>Windows</span><code>%LOCALAPPDATA%\PassengerIDE\current\Passenger.exe</code></li>
-                    <li><span>Linux</span><code>~/.local/bin/passenger-ide</code></li>
-                </ul>
-                <p>Installed for everyone on Linux, it is <code>/usr/local/bin/passenger-ide</code>. Any other agent that can add
-                    an MCP server connects the same way: the command, then <code>--mcp-attach</code>.</p>
-            </div>
-            <div>
-                <details class="client" open>
-                    <summary>Claude Code</summary>
-<pre>claude mcp add passenger -- \
-    /Applications/Passenger.app/Contents/MacOS/Passenger \
-    --mcp-attach</pre>
-                    <p>Or for everyone working in a repository, in its <code>.mcp.json</code>:</p>
-<pre>{`{
-  "mcpServers": {
-    "passenger": {
-      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
-      "args": ["--mcp-attach"]
-    }
-  }
-}`}</pre>
-                </details>
-                <details class="client">
-                    <summary>Claude Desktop</summary>
-                    <p>In Settings | Developer, choose Edit Config, add Passenger, then restart Claude. Claude Desktop
-                        starts it in no folder of yours, so name the one to work in after <code>--mcp-attach</code>:</p>
-<pre>{`{
-  "mcpServers": {
-    "passenger": {
-      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
-      "args": ["--mcp-attach", "/Users/you/src/app"]
-    }
-  }
-}`}</pre>
-                    <p>On Windows the command is Passenger.exe's full path, each <code>\</code> written <code>\\</code>.</p>
-                </details>
-                <details class="client">
-                    <summary>Codex CLI</summary>
-<pre>codex mcp add passenger -- \
-    /Applications/Passenger.app/Contents/MacOS/Passenger \
-    --mcp-attach</pre>
-                    <p>Or in <code>~/.codex/config.toml</code>:</p>
-<pre>[mcp_servers.passenger]
-command = "/Applications/Passenger.app/Contents/MacOS/Passenger"
-args = ["--mcp-attach"]</pre>
-                </details>
-                <details class="client">
-                    <summary>Codex desktop app</summary>
-                    <p>In Settings | MCP servers, choose Add server, name it <code>passenger</code>, choose STDIO, give
-                        Passenger's path as the command and <code>--mcp-attach</code> as its argument, then save and choose
-                        Restart. The app and the Codex CLI share their settings, so adding it in one adds it to both.</p>
-                </details>
-                <details class="client">
-                    <summary>OpenCode</summary>
-                    <p>In <code>opencode.json</code>, at your project's root or in <code>~/.config/opencode/</code> for every
-                        project, with a timeout of 10 minutes on a call:</p>
-<pre>{`{
-  "mcp": {
-    "passenger": {
-      "type": "local",
-      "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
-      "enabled": true,
-      "timeout": 600000
-    }
-  }
-}`}</pre>
-                </details>
-                <details class="client">
-                    <summary>OpenCode 2</summary>
-                    <p>OpenCode 2 lists its servers under <code>mcp.servers</code>. Turn Code Mode off for Passenger, so
-                        OpenCode calls its tools itself, and give a call 30 minutes, since OpenCode 2 counts a call's whole
-                        time whatever progress it hears:</p>
-<pre>{`{
-  "mcp": {
-    "servers": {
-      "passenger": {
-        "type": "local",
-        "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
-        "codemode": false,
-        "timeout": { "execution": 1800000 }
-      }
-    }
-  }
-}`}</pre>
-                </details>
             </div>
         </section>
     </div>

@@ -3,8 +3,8 @@
 <head>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
-    <title>Passenger: कोडिंग एजेंटों के लिए C# और .NET MCP सर्वर</title>
-    <meta name="description" content="Claude Code, Codex या OpenCode को एक पूरा C# IDE दें: Passenger का MCP सर्वर आपके ऐप या Godot गेम को बिल्ड, डीबग, प्रोफ़ाइल करता और चलाता है। इसे सेट करने का तरीका।"/>
+    <title>Passenger: आपके AI कोडिंग एजेंट के लिए पूरा C# IDE</title>
+    <meta name="description" content="आपका AI कोडिंग एजेंट Passenger के ज़रिए आपके C# ऐप को डीबग, टेस्ट और प्रोफ़ाइल करता है और उसे आज़माता है, मुफ़्त में। Claude Code, Codex, GitHub Copilot, Antigravity या कोई भी MCP एजेंट जोड़ें।"/>
     <link rel="canonical" href="https://passenger-ide.net/hi/agents"/>
     <link rel="alternate" hreflang="en" href="https://passenger-ide.net/agents"/>
     <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/agents"/>
@@ -35,8 +35,8 @@
     <meta property="og:locale:alternate" content="ja_JP"/>
     <meta property="og:locale:alternate" content="pa_IN"/>
     <meta property="og:url" content="https://passenger-ide.net/hi/agents"/>
-    <meta property="og:title" content="Passenger: कोडिंग एजेंटों के लिए C# और .NET MCP सर्वर"/>
-    <meta property="og:description" content="Claude Code, Codex या OpenCode को एक पूरा C# IDE दें: Passenger का MCP सर्वर आपके ऐप या Godot गेम को बिल्ड, डीबग, प्रोफ़ाइल करता और चलाता है। इसे सेट करने का तरीका।"/>
+    <meta property="og:title" content="Passenger: आपके AI कोडिंग एजेंट के लिए पूरा C# IDE"/>
+    <meta property="og:description" content="आपका AI कोडिंग एजेंट Passenger के ज़रिए आपके C# ऐप को डीबग, टेस्ट और प्रोफ़ाइल करता है और उसे आज़माता है, मुफ़्त में। Claude Code, Codex, GitHub Copilot, Antigravity या कोई भी MCP एजेंट जोड़ें।"/>
     <meta property="og:image" content="https://passenger-ide.net/images/hi/social-2ba1c032.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
@@ -45,8 +45,8 @@
     <meta name="twitter:card" content="summary_large_image"/>
     <meta name="twitter:site" content="@Zaneris"/>
     <meta name="twitter:creator" content="@Zaneris"/>
-    <meta name="twitter:title" content="Passenger: कोडिंग एजेंटों के लिए C# और .NET MCP सर्वर"/>
-    <meta name="twitter:description" content="Claude Code, Codex या OpenCode को एक पूरा C# IDE दें: Passenger का MCP सर्वर आपके ऐप या Godot गेम को बिल्ड, डीबग, प्रोफ़ाइल करता और चलाता है। इसे सेट करने का तरीका।"/>
+    <meta name="twitter:title" content="Passenger: आपके AI कोडिंग एजेंट के लिए पूरा C# IDE"/>
+    <meta name="twitter:description" content="आपका AI कोडिंग एजेंट Passenger के ज़रिए आपके C# ऐप को डीबग, टेस्ट और प्रोफ़ाइल करता है और उसे आज़माता है, मुफ़्त में। Claude Code, Codex, GitHub Copilot, Antigravity या कोई भी MCP एजेंट जोड़ें।"/>
     <meta name="twitter:image" content="https://passenger-ide.net/images/hi/social-2ba1c032.png"/>
     <meta name="twitter:image:alt" content="Passenger के डीबगर में C# कोड, एक ब्रेकपॉइंट पर रुका हुआ: जो कोड मौजूदा वैल्यू के हिसाब से नहीं चलेगा वह धूसर है और आगे की वैल्यू साथ में दिख रही हैं, साथ में ये शब्द: “स्टेप बैक डीबगिंग। C# और .NET के लिए मुफ़्त IDE।”"/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
@@ -78,14 +78,18 @@
 </head>
 <body>
 <a class="skip" href="#main">कंटेंट पर जाएँ</a>
-<script src="/_astro/site.DbV4_3eh.js"></script>
+<script src="/_astro/site.B5vRqp5f.js"></script>
 <header class="top">
     <div class="wrap">
         <a class="brand" href="/hi/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
         <nav aria-label="पेज">
-            <a class="wide" href="/hi/">होम</a>
-            <a class="wide" href="/hi/containers">कंटेनर</a>
-            <a class="wide" href="#setup">सेटअप</a>
+            <div class="sections">
+                <a href="/hi/">होम</a>
+                <a href="#examples">उदाहरण</a>
+                <a href="#setup">सेटअप</a>
+                <a href="/hi/containers">कंटेनर</a>
+            </div>
+            <a href="/hi/agents" aria-current="page">AI एजेंट</a>
             <a href="/hi/#download">डाउनलोड</a>
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
         </nav>
@@ -116,18 +120,196 @@
 <main id="main">
     <div class="hero page-hero">
         <div class="wrap">
-            <p class="kicker">कोडिंग एजेंटों के लिए</p>
-            <h1>ऐसा MCP सर्वर जो आपके एजेंट को पूरा C# IDE देता है</h1>
-            <p class="lede">Claude Code, Codex, OpenCode या किसी भी MCP एजेंट को Passenger से जोड़ें, और वह सिर्फ़ आपकी फ़ाइलों में नहीं, IDE के ज़रिए काम करता है: वह टेक्स्ट से अंदाज़ा लगाने के बजाय लैंग्वेज सर्वर से पूछता है, और अपने बदलाव को बिल्ड, टेस्ट, रन और डीबग करके जाँचता है, जैसे आप करते।</p>
+            <p class="kicker">AI कोडिंग एजेंटों के लिए</p>
+            <h1>अपने AI एजेंट को पूरा C# IDE दें, मुफ़्त</h1>
+            <p class="lede">Claude Code, Codex, GitHub Copilot, Antigravity या किसी और AI कोडिंग एजेंट को Passenger से जोड़ें, और वह आपकी तरह काम करता है: टेक्स्ट से अंदाज़ा लगाने के बजाय वह डीबग करता है, टेस्ट चलाता है, प्रोफ़ाइल करता है और अपने बदले हुए ऐप को आज़माता है।</p>
             <div class="actions">
-                <a class="button primary" href="#setup">इसे सेट करें</a>
+                <a class="button primary" href="#setup">अपना एजेंट जोड़ें</a>
                 <a class="button" href="/hi/#download">Passenger डाउनलोड करें</a>
             </div>
+            <p class="named">एक मिनट में सेट अप: <a href="#claude-code">Claude Code</a>, <a href="#claude-desktop">Claude Desktop</a>, <a href="#codex">Codex</a>, <a href="#copilot">GitHub Copilot</a>, <a href="#antigravity">Antigravity</a>, <a href="#grok-build">Grok Build</a>, <a href="#opencode">OpenCode</a>, <a href="#pi">Pi</a> और <a href="#t3-code">T3 Code</a>।</p>
+            <p class="under">यह MCP के ज़रिए जुड़ता है, यानी एजेंटों के टूल इस्तेमाल करने का मानक तरीका, इसलिए MCP सर्वर जोड़ सकने वाला कोई भी एजेंट इसके साथ काम करता है।</p>
         </div>
     </div>
 
     <div class="wrap page-body">
-        <figure class="shot">
+        <section id="examples">
+            <h2>आप अपने AI एजेंट से क्या कह सकते हैं</h2>
+            <p class="intro">अपने शब्दों में कहें। आपका एजेंट Passenger के ज़रिए, आपकी खुली विंडो में काम करता है, और वहाँ कुछ भी बदलने से पहले आपसे पूछता है।</p>
+            <ul class="asks">
+    <li><p class="ask">खाली ऑर्डर सेव करने पर ऐप क्रैश हो जाता है। पता लगाओ क्यों।</p><p>वह ऐप को डीबगर के तहत चलाता है, वहीं रुकता है जहाँ एक्सेप्शन थ्रो होता है, वहाँ की वैल्यू पढ़ता है, उस तक ले जाने वाली कॉल में स्टेप बैक करता है और वजह ठीक करता है।</p></li>
+    <li><p class="ask">जब तक फ़ॉर्म भरा न हो, सेव बटन को बंद रखो, और जाँचो कि यह काम करता है।</p><p>वह कोड बदलता है, Hot Reload से उसे चल रहे ऐप पर लागू करता है, फिर फ़ॉर्म में टाइप करता है, सेव पर क्लिक करता है और विंडो की तस्वीर देखता है।</p></li>
+    <li><p class="ask">फ़ेल हो रहे टेस्ट ठीक करो।</p><p>वह टेस्ट चलाता है, हर विफलता का मैसेज और स्टैक ट्रेस पढ़ता है, कोड ठीक करता है और फ़ेल हुए टेस्ट दोबारा चलाता है।</p></li>
+    <li><p class="ask">CalculateTotal में करेंसी पैरामीटर जोड़ो और हर कॉल अपडेट करो।</p><p>वह पूरे सॉल्यूशन में सिग्नेचर वैसे ही बदलता है जैसे IDE की रीफ़ैक्टरिंग बदलती है, हर कॉल अपडेट होती है, एक ही स्टेप में जिसे आप अनडू कर सकते हैं।</p></li>
+    <li><p class="ask">रिपोर्ट पेज इतना समय क्यों लेता है?</p><p>वह एक रन को प्रोफ़ाइल करता है और हॉट स्पॉट पढ़ता है, हर एक उसकी फ़ाइल और पंक्ति के साथ, फिर धीमे रास्ते को तेज़ करता है और दोबारा प्रोफ़ाइल करता है।</p></li>
+    <li><p class="ask">कल कितने ऑर्डर आए?</p><p>वह DB डेक के ज़रिए आपका डेटाबेस पढ़ता है: उसकी टेबल, उनके कॉलम और किसी क्वेरी की पंक्तियाँ। सिर्फ़ पढ़ने के लिए, इसलिए वह कोई पंक्ति नहीं बदल सकता।</p></li>
+    <li><p class="ask">जंप के बाद प्लेयर फ़र्श के आर-पार गिर जाता है। क्यों?</p><p>वह आपका Godot गेम चलाता है, उसे रोकता है, एक-एक फ़्रेम आगे बढ़ाता है और हर फ़्रेम पर प्लेयर का नोड और उसकी वैल्यू पढ़ता है।</p></li>
+    <li><p class="ask">जब भी डेटाबेस रीस्टार्ट होता है, चेकआउट फ़ेल हो जाता है। क्यों?</p><p>वह आपका Aspire AppHost या आपकी Compose सर्विस शुरू करता है, हर एक के लॉग और ट्रेस पढ़ता है, और फ़ेल होने वाली सर्विस को डीबग करता है।</p></li>
+</ul>
+
+        </section>
+
+        <section id="setup" class="agents setup">
+            <div>
+                <h2>अपना एजेंट जोड़ें</h2>
+                <p>सबसे तेज़ तरीका: Passenger की सेटिंग्स | एजेंट हर एजेंट का सेटअप आपकी कॉपी के अपने पाथ के साथ भरा हुआ दिखाती है, हर एक के साथ कॉपी बटन। एजेंट Passenger को वहीं से शुरू करता है जहाँ वह इंस्टॉल है:</p>
+                <ul class="paths">
+                    <li><span>macOS</span><code>/Applications/Passenger.app/Contents/MacOS/Passenger</code></li>
+                    <li><span>Windows</span><code>%LOCALAPPDATA%\PassengerIDE\current\Passenger.exe</code></li>
+                    <li><span>Linux</span><code>~/.local/bin/passenger-ide</code></li>
+                </ul>
+                <p>Linux पर सबके लिए इंस्टॉल होने पर यह <code>/usr/local/bin/passenger-ide</code> है। MCP सर्वर जोड़ सकने वाला कोई भी दूसरा एजेंट इसी तरह जुड़ता है: कमांड, फिर <code>--mcp-attach</code>।</p>
+                <p>Windows पर JSON फ़ाइल में, Passenger.exe के पाथ के हर <code>\</code> को <code>\\</code> लिखें। अगर कोई एजेंट Passenger को आपके प्रोजेक्ट के फ़ोल्डर के बाहर शुरू करता है, तो Claude Desktop के सेटअप की तरह <code>--mcp-attach</code> के बाद फ़ोल्डर बताएँ।</p>
+            </div>
+            <div>
+                <details class="client" id="claude-code" open="">
+                    <summary>Claude Code</summary>
+<pre>claude mcp add passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                    <p>या किसी रिपॉज़िटरी में काम करने वाले सबके लिए, उसकी <code>.mcp.json</code> में:</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach"]
+    }
+  }
+}</pre>
+                </details>
+                <details class="client" id="claude-desktop">
+                    <summary>Claude Desktop</summary>
+                    <p>Settings | Developer में Edit Config चुनें, Passenger जोड़ें, फिर Claude को दोबारा शुरू करें। Claude Desktop इसे आपके किसी फ़ोल्डर में शुरू नहीं करता, इसलिए <code>--mcp-attach</code> के बाद काम वाला फ़ोल्डर बताएँ:</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach", "/Users/you/src/app"]
+    }
+  }
+}</pre>
+                </details>
+                <details class="client" id="codex">
+                    <summary>Codex CLI</summary>
+<pre>codex mcp add passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                    <p>Codex की अपनी समय सीमा लंबे बिल्ड या टेस्ट रन को बीच में रोक देगी, इसलिए <code>~/.codex/config.toml</code> में कॉल को 30 मिनट दें, या Passenger को वहीं पूरा जोड़ें:</p>
+<pre>[mcp_servers.passenger]
+command = "/Applications/Passenger.app/Contents/MacOS/Passenger"
+args = ["--mcp-attach"]
+tool_timeout_sec = 1800</pre>
+                </details>
+                <details class="client">
+                    <summary>Codex डेस्कटॉप ऐप</summary>
+                    <p>Settings | MCP servers में Add server चुनें, उसका नाम <code>passenger</code> रखें, STDIO चुनें, कमांड के रूप में Passenger का पाथ और आर्ग्युमेंट के रूप में <code>--mcp-attach</code> दें, फिर सेव करके Restart चुनें। ऐप और Codex CLI अपनी सेटिंग्स साझा करते हैं, इसलिए एक में जोड़ने से दोनों में जुड़ जाता है।</p>
+                    <p>CLI की तरह, <code>~/.codex/config.toml</code> में कॉल को 30 मिनट दें।</p>
+                </details>
+                <details class="client" id="copilot">
+                    <summary>GitHub Copilot</summary>
+                    <p>VS Code का Copilot और Copilot CLI दोनों <code>~/.copilot/mcp-config.json</code> पढ़ते हैं (VS Code में MCP: Add Server चलाएँ, फिर Global, Copilot Global चुनें)। timeout एक कॉल को 10 मिनट देता है, और जब तक Passenger Copilot को अपनी प्रोग्रेस बताता है, उसका दस गुना:</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "type": "stdio",
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach"],
+      "tools": ["*"],
+      "timeout": 600000
+    }
+  }
+}</pre>
+                    <p>या Copilot CLI वही एंट्री लिखता है:</p>
+<pre>copilot mcp add --timeout 600000 passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                </details>
+                <details class="client" id="antigravity">
+                    <summary>Antigravity</summary>
+                    <p>Google Antigravity का ऐप, IDE और CLI <code>~/.gemini/config/mcp_config.json</code>, या किसी प्रोजेक्ट की <code>.agents/mcp_config.json</code> पढ़ते हैं। जब तक <code>timeoutSeconds</code> ज़्यादा समय न दे, Antigravity 3 मिनट के बाद कॉल रोक देता है, यहाँ 30 मिनट:</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach"],
+      "timeoutSeconds": 1800
+    }
+  }
+}</pre>
+                </details>
+                <details class="client" id="grok-build">
+                    <summary>Grok Build</summary>
+                    <p>Grok Build, जो पहले Cursor था, अब भी Cursor की फ़ाइल पढ़ता है: इसे अपने प्रोजेक्ट की <code>.cursor/mcp.json</code> में रखें, जहाँ <code>${workspaceFolder}</code> प्रोजेक्ट का वह फ़ोल्डर बताता है जिसमें Passenger काम करे:</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "type": "stdio",
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach", "${workspaceFolder}"]
+    }
+  }
+}</pre>
+                    <p>Grok Build के टर्मिनल एजेंट के लिए, जो एक कॉल को 100 मिनट देता है, यह चलाएँ:</p>
+<pre>grok mcp add passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                </details>
+                <details class="client" id="opencode">
+                    <summary>OpenCode</summary>
+                    <p><code>opencode.json</code> में, अपने प्रोजेक्ट की रूट में या हर प्रोजेक्ट के लिए <code>~/.config/opencode/</code> में, हर कॉल के लिए 10 मिनट के टाइमआउट के साथ:</p>
+<pre>{
+  "mcp": {
+    "passenger": {
+      "type": "local",
+      "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
+      "enabled": true,
+      "timeout": 600000
+    }
+  }
+}</pre>
+                </details>
+                <details class="client">
+                    <summary>OpenCode 2</summary>
+                    <p>OpenCode 2 अपने सर्वर <code>mcp.servers</code> के तहत रखता है। Passenger के लिए Code Mode बंद करें, ताकि OpenCode उसके टूल ख़ुद कॉल करे। OpenCode 2 किसी कॉल का पूरा समय गिनता है, चाहे उसे कोई भी प्रोग्रेस मिले, इसलिए जो कॉल कभी वापस न आए वह 12 घंटे के बजाय 30 मिनट बाद ख़त्म हो जाती है:</p>
+<pre>{
+  "mcp": {
+    "servers": {
+      "passenger": {
+        "type": "local",
+        "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
+        "codemode": false,
+        "timeout": { "execution": 1800000 }
+      }
+    }
+  }
+}</pre>
+                </details>
+                <details class="client" id="pi">
+                    <summary>Pi</summary>
+                    <p><code>--exposure direct</code> के साथ Pi, codemode की स्क्रिप्ट से नहीं, ख़ुद Passenger के टूल कॉल करता है, और कॉल तब तक चलती रहती है जब तक Passenger हर 10 सेकंड में Pi को अपनी प्रोग्रेस बताता है:</p>
+<pre>pi mcp add passenger --exposure direct -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                </details>
+                <details class="client" id="t3-code">
+                    <summary>T3 Code</summary>
+                    <p>T3 Code की Settings | Tools में, या <code>~/.t3/userdata/settings.json</code> में, Passenger उन सभी एजेंट तक पहुँचता है जिन्हें T3 Code चलाता है, Pi और Muse Code को छोड़कर:</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach"]
+    }
+  }
+}</pre>
+                    <p>T3 Code कॉल के लिए अपनी कोई समय सीमा नहीं रखता, इसलिए हर एजेंट की अपनी सीमा लागू होती है। लंबे बिल्ड और टेस्ट रन के लिए, इसके बजाय ऊपर की तरह हर एजेंट में Passenger सेट अप करें: T3 Code के सेशन हर एजेंट का अपना सेटअप जैसा का तैसा लोड करते हैं।</p>
+                </details>
+            </div>
+        </section>
+
+        <section>
+            <h2>यह क्या कर सकता है</h2>
+            <figure class="shot">
     <picture>
         <source media="(prefers-color-scheme: light)" srcset="/images/hi/agent-light.webp" width="2400" height="1500"/>
         <img src="/images/hi/agent-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger के टर्मिनल में एक कोडिंग एजेंट MCP के ज़रिए अपना बनाया Avalonia ऐप चला रहा है: वह ऐप को डीबगर के तहत शुरू करता है, उसका Water बटन ढूँढता है, उस पर क्लिक करता है और पौधों की नमी वापस पढ़ता है, जबकि लाइव विज़ुअल ट्री वह बटन दिखाता है जिस पर उसने क्लिक किया और प्रॉपर्टी विंडो उसका विवरण"/>
@@ -135,8 +317,6 @@
 </figure>
 
 
-        <section>
-            <h2>यह क्या कर सकता है</h2>
             <div class="feature">
                 <div class="text">
                     <h3>वह जो ऐप बनाता है, उसे आज़माता है</h3>
@@ -203,95 +383,8 @@
                     <h3>लंबी कॉल</h3>
                     <p>समय लेने वाली कॉल (बिल्ड, टेस्ट रन, स्टॉप का इंतज़ार करता डीबग सेशन) एजेंट के प्रोग्रेस माँगने पर हर 10 सेकंड में बताती है कि क्या चल रहा है, ताकि ख़ामोश कॉल पर हार मानने वाला एजेंट इंतज़ार करता रहे।</p>
                     <h3>पूरी टीम के लिए</h3>
-                    <p>आपकी रिपॉज़िटरी में कमिट की गई <code>.mcp.json</code> वहाँ Claude Code के साथ काम करने वाले हर व्यक्ति को Passenger के टूल देती है।</p>
+                    <p>आपकी रिपॉज़िटरी में कमिट की गई <code>.mcp.json</code> वहाँ Claude Code या GitHub Copilot के साथ काम करने वाले हर व्यक्ति को Passenger के टूल देती है।</p>
                 </div>
-            </div>
-        </section>
-
-        <section id="setup" class="agents setup">
-            <div>
-                <h2>इसे सेट करें</h2>
-                <p>सबसे तेज़ तरीका: Passenger की सेटिंग्स | एजेंट हर एजेंट का सेटअप आपकी कॉपी के अपने पाथ के साथ भरा हुआ दिखाती है, हर एक के साथ कॉपी बटन। एजेंट Passenger को वहीं से शुरू करता है जहाँ वह इंस्टॉल है:</p>
-                <ul class="paths">
-                    <li><span>macOS</span><code>/Applications/Passenger.app/Contents/MacOS/Passenger</code></li>
-                    <li><span>Windows</span><code>%LOCALAPPDATA%\PassengerIDE\current\Passenger.exe</code></li>
-                    <li><span>Linux</span><code>~/.local/bin/passenger-ide</code></li>
-                </ul>
-                <p>Linux पर सबके लिए इंस्टॉल होने पर यह <code>/usr/local/bin/passenger-ide</code> है। MCP सर्वर जोड़ सकने वाला कोई भी दूसरा एजेंट इसी तरह जुड़ता है: कमांड, फिर <code>--mcp-attach</code>।</p>
-            </div>
-            <div>
-                <details class="client" open="">
-                    <summary>Claude Code</summary>
-<pre>claude mcp add passenger -- \
-    /Applications/Passenger.app/Contents/MacOS/Passenger \
-    --mcp-attach</pre>
-                    <p>या किसी रिपॉज़िटरी में काम करने वाले सबके लिए, उसकी <code>.mcp.json</code> में:</p>
-<pre>{
-  "mcpServers": {
-    "passenger": {
-      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
-      "args": ["--mcp-attach"]
-    }
-  }
-}</pre>
-                </details>
-                <details class="client">
-                    <summary>Claude Desktop</summary>
-                    <p>Settings | Developer में Edit Config चुनें, Passenger जोड़ें, फिर Claude को दोबारा शुरू करें। Claude Desktop इसे आपके किसी फ़ोल्डर में शुरू नहीं करता, इसलिए <code>--mcp-attach</code> के बाद काम वाला फ़ोल्डर बताएँ:</p>
-<pre>{
-  "mcpServers": {
-    "passenger": {
-      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
-      "args": ["--mcp-attach", "/Users/you/src/app"]
-    }
-  }
-}</pre>
-                    <p>Windows पर कमांड Passenger.exe का पूरा पाथ है, हर <code>\</code> को <code>\\</code> लिखकर।</p>
-                </details>
-                <details class="client">
-                    <summary>Codex CLI</summary>
-<pre>codex mcp add passenger -- \
-    /Applications/Passenger.app/Contents/MacOS/Passenger \
-    --mcp-attach</pre>
-                    <p>या <code>~/.codex/config.toml</code> में:</p>
-<pre>[mcp_servers.passenger]
-command = "/Applications/Passenger.app/Contents/MacOS/Passenger"
-args = ["--mcp-attach"]</pre>
-                </details>
-                <details class="client">
-                    <summary>Codex डेस्कटॉप ऐप</summary>
-                    <p>Settings | MCP servers में Add server चुनें, उसका नाम <code>passenger</code> रखें, STDIO चुनें, कमांड के रूप में Passenger का पाथ और आर्ग्युमेंट के रूप में <code>--mcp-attach</code> दें, फिर सेव करके Restart चुनें। ऐप और Codex CLI अपनी सेटिंग्स साझा करते हैं, इसलिए एक में जोड़ने से दोनों में जुड़ जाता है।</p>
-                </details>
-                <details class="client">
-                    <summary>OpenCode</summary>
-                    <p><code>opencode.json</code> में, अपने प्रोजेक्ट की रूट में या हर प्रोजेक्ट के लिए <code>~/.config/opencode/</code> में, हर कॉल के लिए 10 मिनट के टाइमआउट के साथ:</p>
-<pre>{
-  "mcp": {
-    "passenger": {
-      "type": "local",
-      "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
-      "enabled": true,
-      "timeout": 600000
-    }
-  }
-}</pre>
-                </details>
-                <details class="client">
-                    <summary>OpenCode 2</summary>
-                    <p>OpenCode 2 अपने सर्वर <code>mcp.servers</code> के तहत रखता है। Passenger के लिए Code Mode बंद करें, ताकि OpenCode उसके टूल ख़ुद कॉल करे, और एक कॉल को 30 मिनट दें, क्योंकि OpenCode 2 किसी कॉल का पूरा समय गिनता है, चाहे उसे कोई भी प्रोग्रेस मिले:</p>
-<pre>{
-  "mcp": {
-    "servers": {
-      "passenger": {
-        "type": "local",
-        "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
-        "codemode": false,
-        "timeout": { "execution": 1800000 }
-      }
-    }
-  }
-}</pre>
-                </details>
             </div>
         </section>
     </div>
@@ -310,7 +403,7 @@ args = ["--mcp-attach"]</pre>
             <a href="/hi/languages">भाषाएँ</a>
             <a href="/hi/godot">Godot</a>
             <a href="/hi/containers">कंटेनर और Aspire</a>
-            <a href="/hi/agents">एजेंट</a>
+            <a href="/hi/agents">AI एजेंट</a>
             <a href="/hi/linux">Linux</a>
             <a href="/hi/accessibility">सुलभता</a>
             <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">लाइसेंस</a>

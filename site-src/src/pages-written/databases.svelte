@@ -1,7 +1,7 @@
 <script module>
     export const title = "DB Deck: free database tools in Passenger, the C# IDE";
     export const description = "Browse, query and edit SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB and more, Azure's and AWS's included, in a free and open-source .NET IDE.";
-    export const modified = "2026-12-07";
+    export const modified = "2026-12-08";
     export const nav = {
         label: "Pages",
         links: [

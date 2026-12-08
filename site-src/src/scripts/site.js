@@ -329,6 +329,19 @@ whenParsed(() => {
     });
 });
 
+// A link to a setup folded away under its agent's name opens it, on arriving and on a link within the page.
+whenParsed(() => {
+    "use strict";
+    function open(hash) {
+        const target = hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+        if (target instanceof HTMLDetailsElement) {
+            target.open = true;
+        }
+    }
+    open(location.hash);
+    document.querySelectorAll('a[href^="#"]').forEach(link => link.addEventListener("click", () => open(link.hash)));
+});
+
 // The language switch closes on Escape, its summary keeping the keys, and on a press outside it; its pick is kept.
 whenParsed(() => {
     "use strict";

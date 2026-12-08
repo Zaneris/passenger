@@ -3,8 +3,8 @@
 <head>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
-    <title>Passenger：面向编码代理的 C# 与 .NET MCP 服务器</title>
-    <meta name="description" content="给 Claude Code、Codex 或 OpenCode 一整套 C# IDE：Passenger 的 MCP 服务器可以生成、调试、探查并驱动你的应用或 Godot 游戏。设置方法见此。"/>
+    <title>Passenger：为你的 AI 编码代理提供完整的 C# IDE</title>
+    <meta name="description" content="你的 AI 编码代理可以通过 Passenger 免费调试、测试、探查并试用你的 C# 应用。连接 Claude Code、Codex、GitHub Copilot、Antigravity 或任何 MCP 代理。"/>
     <link rel="canonical" href="https://passenger-ide.net/zh-Hans/agents"/>
     <link rel="alternate" hreflang="en" href="https://passenger-ide.net/agents"/>
     <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/agents"/>
@@ -35,8 +35,8 @@
     <meta property="og:locale:alternate" content="hi_IN"/>
     <meta property="og:locale:alternate" content="pa_IN"/>
     <meta property="og:url" content="https://passenger-ide.net/zh-Hans/agents"/>
-    <meta property="og:title" content="Passenger：面向编码代理的 C# 与 .NET MCP 服务器"/>
-    <meta property="og:description" content="给 Claude Code、Codex 或 OpenCode 一整套 C# IDE：Passenger 的 MCP 服务器可以生成、调试、探查并驱动你的应用或 Godot 游戏。设置方法见此。"/>
+    <meta property="og:title" content="Passenger：为你的 AI 编码代理提供完整的 C# IDE"/>
+    <meta property="og:description" content="你的 AI 编码代理可以通过 Passenger 免费调试、测试、探查并试用你的 C# 应用。连接 Claude Code、Codex、GitHub Copilot、Antigravity 或任何 MCP 代理。"/>
     <meta property="og:image" content="https://passenger-ide.net/images/zh-Hans/social-8bd3cb09.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
@@ -45,8 +45,8 @@
     <meta name="twitter:card" content="summary_large_image"/>
     <meta name="twitter:site" content="@Zaneris"/>
     <meta name="twitter:creator" content="@Zaneris"/>
-    <meta name="twitter:title" content="Passenger：面向编码代理的 C# 与 .NET MCP 服务器"/>
-    <meta name="twitter:description" content="给 Claude Code、Codex 或 OpenCode 一整套 C# IDE：Passenger 的 MCP 服务器可以生成、调试、探查并驱动你的应用或 Godot 游戏。设置方法见此。"/>
+    <meta name="twitter:title" content="Passenger：为你的 AI 编码代理提供完整的 C# IDE"/>
+    <meta name="twitter:description" content="你的 AI 编码代理可以通过 Passenger 免费调试、测试、探查并试用你的 C# 应用。连接 Claude Code、Codex、GitHub Copilot、Antigravity 或任何 MCP 代理。"/>
     <meta name="twitter:image" content="https://passenger-ide.net/images/zh-Hans/social-8bd3cb09.png"/>
     <meta name="twitter:image:alt" content="Passenger 调试器中的 C# 代码停在断点处：当前值表明不会运行的代码显示为灰色，即将出现的值显示在旁边，配文为“后退调试。面向 C# 与 .NET 的免费 IDE。”"/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
@@ -78,14 +78,18 @@
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
-<script src="/_astro/site.DbV4_3eh.js"></script>
+<script src="/_astro/site.B5vRqp5f.js"></script>
 <header class="top">
     <div class="wrap">
         <a class="brand" href="/zh-Hans/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
         <nav aria-label="页面">
-            <a class="wide" href="/zh-Hans/">首页</a>
-            <a class="wide" href="/zh-Hans/containers">容器</a>
-            <a class="wide" href="#setup">设置</a>
+            <div class="sections">
+                <a href="/zh-Hans/">首页</a>
+                <a href="#examples">示例</a>
+                <a href="#setup">设置</a>
+                <a href="/zh-Hans/containers">容器</a>
+            </div>
+            <a href="/zh-Hans/agents" aria-current="page">AI 代理</a>
             <a href="/zh-Hans/#download">下载</a>
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
         </nav>
@@ -116,18 +120,196 @@
 <main id="main">
     <div class="hero page-hero">
         <div class="wrap">
-            <p class="kicker">面向编码代理</p>
-            <h1>一个为你的代理提供完整 C# IDE 的 MCP 服务器</h1>
-            <p class="lede">把 Claude Code、Codex、OpenCode 或任何 MCP 代理连接到 Passenger，它就会通过 IDE 工作，而不只是在你的文件里：它向语言服务器提问，而不是凭文本猜测，并像你一样，通过生成、测试、运行和调试来检查自己的改动。</p>
+            <p class="kicker">面向 AI 编码代理</p>
+            <h1>免费为你的 AI 代理提供完整的 C# IDE</h1>
+            <p class="lede">把 Claude Code、Codex、GitHub Copilot、Antigravity 或其他 AI 编码代理连接到 Passenger，它就会像你一样工作：调试、运行测试、探查并试用它修改过的应用，而不是根据文本猜测。</p>
             <div class="actions">
-                <a class="button primary" href="#setup">进行设置</a>
+                <a class="button primary" href="#setup">连接你的代理</a>
                 <a class="button" href="/zh-Hans/#download">下载 Passenger</a>
             </div>
+            <p class="named">一分钟即可设置：<a href="#claude-code">Claude Code</a>、<a href="#claude-desktop">Claude Desktop</a>、<a href="#codex">Codex</a>、<a href="#copilot">GitHub Copilot</a>、<a href="#antigravity">Antigravity</a>、<a href="#grok-build">Grok Build</a>、<a href="#opencode">OpenCode</a>、<a href="#pi">Pi</a> 和 <a href="#t3-code">T3 Code</a>。</p>
+            <p class="under">它通过 MCP 连接，这是代理使用工具的标准方式，因此任何能添加 MCP 服务器的代理都能与它配合使用。</p>
         </div>
     </div>
 
     <div class="wrap page-body">
-        <figure class="shot">
+        <section id="examples">
+            <h2>你可以让 AI 代理做什么</h2>
+            <p class="intro">用你自己的话提出要求。你的代理会通过 Passenger，在你打开的窗口中完成工作，并在更改其中任何内容之前先问你。</p>
+            <ul class="asks">
+    <li><p class="ask">保存空订单时应用会崩溃。找出原因。</p><p>它在调试器下运行应用，在引发异常的位置中断，读取那里的值，沿着导致异常的调用一路后退，然后修复原因。</p></li>
+    <li><p class="ask">表单填完之前把保存按钮置灰，并检查是否有效。</p><p>它修改代码，用热重载把更改应用到正在运行的应用，然后在表单中输入内容，点击保存按钮，并查看窗口的画面。</p></li>
+    <li><p class="ask">修复失败的测试。</p><p>它运行测试，读取每个失败的消息和堆栈跟踪，修复代码，然后重新运行失败的测试。</p></li>
+    <li><p class="ask">给 CalculateTotal 添加一个货币参数，并更新所有调用。</p><p>它像 IDE 的重构一样在整个解决方案中更改签名，每处调用都会更新，而且是你可以撤消的一步。</p></li>
+    <li><p class="ask">报表页面为什么这么慢？</p><p>它探查一次运行并读取热点，每个热点都带有文件和行号，然后加快慢的路径并再次探查。</p></li>
+    <li><p class="ask">昨天来了多少订单？</p><p>它通过数据库甲板读取你的数据库：表、表的列以及查询返回的行。只读，所以它无法更改任何一行。</p></li>
+    <li><p class="ask">玩家跳跃后会穿过地板掉下去。为什么？</p><p>它运行你的 Godot 游戏，暂停它，一帧一帧地推进，并在每一帧读取玩家的节点及其值。</p></li>
+    <li><p class="ask">每次数据库重启，结账都会失败。为什么？</p><p>它启动你的 Aspire AppHost 或 Compose 服务，读取每个服务的日志和跟踪，并调试出错的服务。</p></li>
+</ul>
+
+        </section>
+
+        <section id="setup" class="agents setup">
+            <div>
+                <h2>连接你的代理</h2>
+                <p>最快的方法：Passenger 的“设置” | “代理”会显示每种代理的设置，并填好你这份副本的路径，每项都带“复制”按钮。代理会从 Passenger 的安装位置启动它：</p>
+                <ul class="paths">
+                    <li><span>macOS</span><code>/Applications/Passenger.app/Contents/MacOS/Passenger</code></li>
+                    <li><span>Windows</span><code>%LOCALAPPDATA%\PassengerIDE\current\Passenger.exe</code></li>
+                    <li><span>Linux</span><code>~/.local/bin/passenger-ide</code></li>
+                </ul>
+                <p>在 Linux 上为所有人安装时，路径是 <code>/usr/local/bin/passenger-ide</code>。任何其他能添加 MCP 服务器的代理都以同样方式连接：先写命令，再写 <code>--mcp-attach</code>。</p>
+                <p>在 Windows 上的 JSON 文件中，把 Passenger.exe 路径里的每个 <code>\</code> 都写成 <code>\\</code>。如果代理在你的项目文件夹之外启动 Passenger，请像 Claude Desktop 的设置那样，在 <code>--mcp-attach</code> 后面写明文件夹。</p>
+            </div>
+            <div>
+                <details class="client" id="claude-code" open="">
+                    <summary>Claude Code</summary>
+<pre>claude mcp add passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                    <p>或者，为在某个存储库中工作的所有人，写进它的 <code>.mcp.json</code>：</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach"]
+    }
+  }
+}</pre>
+                </details>
+                <details class="client" id="claude-desktop">
+                    <summary>Claude Desktop</summary>
+                    <p>在 Settings | Developer 中选择 Edit Config，添加 Passenger，然后重启 Claude。Claude Desktop 不会在你的任何文件夹中启动它，所以要在 <code>--mcp-attach</code> 后面写明工作文件夹：</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach", "/Users/you/src/app"]
+    }
+  }
+}</pre>
+                </details>
+                <details class="client" id="codex">
+                    <summary>Codex CLI</summary>
+<pre>codex mcp add passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                    <p>Codex 自己的时间限制会中断耗时较长的生成或测试运行，所以要在 <code>~/.codex/config.toml</code> 中给每次调用 30 分钟，或者直接把 Passenger 整个写在那里：</p>
+<pre>[mcp_servers.passenger]
+command = "/Applications/Passenger.app/Contents/MacOS/Passenger"
+args = ["--mcp-attach"]
+tool_timeout_sec = 1800</pre>
+                </details>
+                <details class="client">
+                    <summary>Codex 桌面应用</summary>
+                    <p>在 Settings | MCP servers 中选择 Add server，命名为 <code>passenger</code>，选择 STDIO，把 Passenger 的路径填为命令、<code>--mcp-attach</code> 填为参数，然后保存并选择 Restart。该应用和 Codex CLI 共享设置，所以在其中一个添加，两边都会生效。</p>
+                    <p>与 CLI 一样，在 <code>~/.codex/config.toml</code> 中给每次调用 30 分钟。</p>
+                </details>
+                <details class="client" id="copilot">
+                    <summary>GitHub Copilot</summary>
+                    <p>VS Code 中的 Copilot 和 Copilot CLI 都读取 <code>~/.copilot/mcp-config.json</code>（在 VS Code 中运行 MCP: Add Server，然后选择 Global、Copilot Global）。timeout 给每次调用 10 分钟，而只要 Passenger 向 Copilot 报告进度，就能达到它的十倍：</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "type": "stdio",
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach"],
+      "tools": ["*"],
+      "timeout": 600000
+    }
+  }
+}</pre>
+                    <p>或者让 Copilot CLI 写入同样的条目：</p>
+<pre>copilot mcp add --timeout 600000 passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                </details>
+                <details class="client" id="antigravity">
+                    <summary>Antigravity</summary>
+                    <p>Google Antigravity 的应用、IDE 和 CLI 读取 <code>~/.gemini/config/mcp_config.json</code>，或项目的 <code>.agents/mcp_config.json</code>。除非 <code>timeoutSeconds</code> 给出更长时间，否则 Antigravity 会在 3 分钟后停止调用，这里给 30 分钟：</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach"],
+      "timeoutSeconds": 1800
+    }
+  }
+}</pre>
+                </details>
+                <details class="client" id="grok-build">
+                    <summary>Grok Build</summary>
+                    <p>Grok Build（原名 Cursor）仍然读取 Cursor 的文件：把下面的内容放进项目的 <code>.cursor/mcp.json</code>，其中 <code>${workspaceFolder}</code> 指明 Passenger 要工作的项目文件夹：</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "type": "stdio",
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach", "${workspaceFolder}"]
+    }
+  }
+}</pre>
+                    <p>对于 Grok Build 的终端代理（它给每次调用 100 分钟），请运行：</p>
+<pre>grok mcp add passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                </details>
+                <details class="client" id="opencode">
+                    <summary>OpenCode</summary>
+                    <p>写在 <code>opencode.json</code> 中（项目根目录，或 <code>~/.config/opencode/</code> 以用于所有项目），每次调用超时 10 分钟：</p>
+<pre>{
+  "mcp": {
+    "passenger": {
+      "type": "local",
+      "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
+      "enabled": true,
+      "timeout": 600000
+    }
+  }
+}</pre>
+                </details>
+                <details class="client">
+                    <summary>OpenCode 2</summary>
+                    <p>OpenCode 2 把服务器列在 <code>mcp.servers</code> 下。为 Passenger 关闭 Code Mode，让 OpenCode 直接调用它的工具。无论收到什么进度，OpenCode 2 都会计算一次调用的总时长，因此一次始终不返回的调用会在 30 分钟而不是 12 小时后结束：</p>
+<pre>{
+  "mcp": {
+    "servers": {
+      "passenger": {
+        "type": "local",
+        "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
+        "codemode": false,
+        "timeout": { "execution": 1800000 }
+      }
+    }
+  }
+}</pre>
+                </details>
+                <details class="client" id="pi">
+                    <summary>Pi</summary>
+                    <p>加上 <code>--exposure direct</code> 后，Pi 会自己调用 Passenger 的工具，而不是通过 codemode 的脚本；只要 Passenger 每 10 秒向 Pi 报告进度，调用就会一直进行：</p>
+<pre>pi mcp add passenger --exposure direct -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                </details>
+                <details class="client" id="t3-code">
+                    <summary>T3 Code</summary>
+                    <p>写在 T3 Code 的 Settings | Tools 中，或 <code>~/.t3/userdata/settings.json</code> 中，Passenger 就会提供给 T3 Code 运行的每个代理，Pi 和 Muse Code 除外：</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach"]
+    }
+  }
+}</pre>
+                    <p>T3 Code 不为调用设置自己的时间限制，因此适用各代理自己的限制。对于耗时较长的生成和测试运行，请改为按上面的方式在每个代理中设置 Passenger：T3 Code 的会话会原样加载各代理自己的设置。</p>
+                </details>
+            </div>
+        </section>
+
+        <section>
+            <h2>它能做什么</h2>
+            <figure class="shot">
     <picture>
         <source media="(prefers-color-scheme: light)" srcset="/images/zh-Hans/agent-light.webp" width="2400" height="1500"/>
         <img src="/images/zh-Hans/agent-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Passenger 终端中的编码代理通过 MCP 驱动它正在构建的 Avalonia 应用：在调试器下启动应用，找到 Water 按钮并点击，再读回植物的湿度，同时实时可视化树显示它点击的按钮，“属性”窗口显示其详细信息"/>
@@ -135,8 +317,6 @@
 </figure>
 
 
-        <section>
-            <h2>它能做什么</h2>
             <div class="feature">
                 <div class="text">
                     <h3>它会试用自己构建的应用</h3>
@@ -203,95 +383,8 @@
                     <h3>耗时较长的调用</h3>
                     <p>耗时的调用（生成、测试运行、等待中断的调试会话）在代理请求进度时，会每 10 秒告诉它正在做什么，这样遇到无声调用就会放弃的代理也会继续等待。</p>
                     <h3>面向整个团队</h3>
-                    <p>提交到存储库中的 <code>.mcp.json</code> 会让每位在那里使用 Claude Code 工作的人都能使用 Passenger 的工具。</p>
+                    <p>提交到你的存储库中的 <code>.mcp.json</code> 会让在那里使用 Claude Code 或 GitHub Copilot 工作的每个人都能使用 Passenger 的工具。</p>
                 </div>
-            </div>
-        </section>
-
-        <section id="setup" class="agents setup">
-            <div>
-                <h2>进行设置</h2>
-                <p>最快的方法：Passenger 的“设置” | “代理”会显示每种代理的设置，并填好你这份副本的路径，每项都带“复制”按钮。代理会从 Passenger 的安装位置启动它：</p>
-                <ul class="paths">
-                    <li><span>macOS</span><code>/Applications/Passenger.app/Contents/MacOS/Passenger</code></li>
-                    <li><span>Windows</span><code>%LOCALAPPDATA%\PassengerIDE\current\Passenger.exe</code></li>
-                    <li><span>Linux</span><code>~/.local/bin/passenger-ide</code></li>
-                </ul>
-                <p>在 Linux 上为所有人安装时，路径是 <code>/usr/local/bin/passenger-ide</code>。任何其他能添加 MCP 服务器的代理都以同样方式连接：先写命令，再写 <code>--mcp-attach</code>。</p>
-            </div>
-            <div>
-                <details class="client" open="">
-                    <summary>Claude Code</summary>
-<pre>claude mcp add passenger -- \
-    /Applications/Passenger.app/Contents/MacOS/Passenger \
-    --mcp-attach</pre>
-                    <p>或者，为在某个存储库中工作的所有人，写进它的 <code>.mcp.json</code>：</p>
-<pre>{
-  "mcpServers": {
-    "passenger": {
-      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
-      "args": ["--mcp-attach"]
-    }
-  }
-}</pre>
-                </details>
-                <details class="client">
-                    <summary>Claude Desktop</summary>
-                    <p>在 Settings | Developer 中选择 Edit Config，添加 Passenger，然后重启 Claude。Claude Desktop 不会在你的任何文件夹中启动它，所以要在 <code>--mcp-attach</code> 后面写明工作文件夹：</p>
-<pre>{
-  "mcpServers": {
-    "passenger": {
-      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
-      "args": ["--mcp-attach", "/Users/you/src/app"]
-    }
-  }
-}</pre>
-                    <p>在 Windows 上，命令是 Passenger.exe 的完整路径，每个 <code>\</code> 都写成 <code>\\</code>。</p>
-                </details>
-                <details class="client">
-                    <summary>Codex CLI</summary>
-<pre>codex mcp add passenger -- \
-    /Applications/Passenger.app/Contents/MacOS/Passenger \
-    --mcp-attach</pre>
-                    <p>或者写在 <code>~/.codex/config.toml</code> 中：</p>
-<pre>[mcp_servers.passenger]
-command = "/Applications/Passenger.app/Contents/MacOS/Passenger"
-args = ["--mcp-attach"]</pre>
-                </details>
-                <details class="client">
-                    <summary>Codex 桌面应用</summary>
-                    <p>在 Settings | MCP servers 中选择 Add server，命名为 <code>passenger</code>，选择 STDIO，把 Passenger 的路径填为命令、<code>--mcp-attach</code> 填为参数，然后保存并选择 Restart。该应用和 Codex CLI 共享设置，所以在其中一个添加，两边都会生效。</p>
-                </details>
-                <details class="client">
-                    <summary>OpenCode</summary>
-                    <p>写在 <code>opencode.json</code> 中（项目根目录，或 <code>~/.config/opencode/</code> 以用于所有项目），每次调用超时 10 分钟：</p>
-<pre>{
-  "mcp": {
-    "passenger": {
-      "type": "local",
-      "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
-      "enabled": true,
-      "timeout": 600000
-    }
-  }
-}</pre>
-                </details>
-                <details class="client">
-                    <summary>OpenCode 2</summary>
-                    <p>OpenCode 2 把服务器列在 <code>mcp.servers</code> 下。为 Passenger 关闭 Code Mode，让 OpenCode 直接调用它的工具，并给每次调用 30 分钟，因为无论收到什么进度，OpenCode 2 都会计算一次调用的总时长：</p>
-<pre>{
-  "mcp": {
-    "servers": {
-      "passenger": {
-        "type": "local",
-        "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
-        "codemode": false,
-        "timeout": { "execution": 1800000 }
-      }
-    }
-  }
-}</pre>
-                </details>
             </div>
         </section>
     </div>
@@ -310,7 +403,7 @@ args = ["--mcp-attach"]</pre>
             <a href="/zh-Hans/languages">语言</a>
             <a href="/zh-Hans/godot">Godot</a>
             <a href="/zh-Hans/containers">容器与 Aspire</a>
-            <a href="/zh-Hans/agents">代理</a>
+            <a href="/zh-Hans/agents">AI 代理</a>
             <a href="/zh-Hans/linux">Linux</a>
             <a href="/zh-Hans/accessibility">辅助功能</a>
             <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">许可证</a>

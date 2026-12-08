@@ -90,17 +90,17 @@ pre .comment { color: var(--muted); }
     border-bottom: 1px solid var(--border);
 }
 .top .wrap { display: flex; align-items: center; gap: 24px; height: 60px; }
-.brand { display: flex; flex: none; align-items: center; gap: 10px; color: var(--text); font-weight: 650; font-size: 18px; }
+/* The brand's name leaves the bar, the mark staying, once the bar's links no longer fit beside it: it wraps to a line cut off. */
+.brand { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; gap: 0 10px; min-width: 28px; height: 28px; overflow: hidden; color: var(--text); font-weight: 650; font-size: 18px; line-height: 28px; }
 .brand:hover { text-decoration: none; }
 .brand img { width: 28px; height: 28px; }
-.top nav { margin-left: auto; display: flex; gap: 20px; font-size: 15px; white-space: nowrap; }
-.top nav a { color: var(--muted); }
-.top nav a:hover { color: var(--text); text-decoration: none; }
-/* Below this the sections' links would crowd the bar; Download and GitHub stay. */
-@media (max-width: 980px) { .top nav .wide { display: none; } }
-/* A translation's longer links sit closer, and leave the bar sooner. */
-html:not([lang="en"]) .top nav { gap: 16px; }
-@media (max-width: 1100px) { html:not([lang="en"]) .top nav .wide { display: none; } }
+.top nav { display: flex; flex: 1 1 auto; justify-content: flex-end; gap: 16px; font-size: 15px; line-height: 24px; white-space: nowrap; }
+.top nav a { flex: none; color: var(--muted); }
+.top nav a:hover, .top nav a[aria-current] { color: var(--text); text-decoration: none; }
+/* The page's own links: as many as the bar has room for, the rest wrapped to lines cut off; sized by that room alone. */
+.top nav .sections { display: flex; flex: 1 1 0; flex-wrap: wrap; justify-content: flex-end; gap: 0 16px; min-width: 0; height: 24px; overflow: hidden; contain: inline-size; }
+/* A phone's bar has no room for them. */
+@media (max-width: 720px) { .top nav .sections { display: none; } }
 
 /* The language switch: a globe, named as the page's language, listing this page in each language or said untranslated. */
 .languages { position: relative; flex: none; font-size: 15px; }
@@ -134,6 +134,11 @@ html:not([lang="en"]) .top nav { gap: 16px; }
 @media (max-width: 640px) {
     .top .wrap { gap: 16px; }
     .top nav { gap: 14px; }
+}
+/* The narrowest phones: the three links and the switch closer and a size smaller, so a language of long words fits. */
+@media (max-width: 400px) {
+    .top .wrap { gap: 12px; }
+    .top nav { gap: 10px; font-size: 14px; }
 }
 
 /* An English page's offer of the visitor's language: a bar just under the top bar that moves nothing. */
@@ -464,6 +469,18 @@ h3 { margin: 0 0 8px; font-size: 19px; line-height: 1.3; font-weight: 650; }
 .page-body { padding-bottom: 24px; }
 .page-body section.agents { margin-top: 0; }
 .page-body > .shot { margin-top: 16px; }
+.page-hero .named { margin: 20px 0 0; max-width: 46em; color: var(--muted); }
+.page-hero .under, section .actions + .under { max-width: 46em; }
+
+/* What a person may ask their AI agent, in their language's quotation marks, and what the agent then does. */
+.asks { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+@media (min-width: 720px) { .asks { grid-template-columns: 1fr 1fr; } }
+.asks li { padding: 14px 18px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px; background: var(--surface); }
+.asks p { margin: 0; color: var(--muted); font-size: 16px; }
+.asks .ask { margin: 0 0 6px; color: var(--text); font-weight: 600; }
+.asks .ask::before { content: open-quote; }
+.asks .ask::after { content: close-quote; }
+.asks + .actions { margin-top: 24px; justify-content: flex-start; }
 .limits { margin: 0; padding-left: 1.2em; color: var(--muted); max-width: 52em; }
 .limits li { margin: 8px 0; }
 .limits strong { color: var(--text); }

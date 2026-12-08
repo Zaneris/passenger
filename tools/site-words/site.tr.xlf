@@ -7,9 +7,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger: Windows, macOS ve Linux için ücretsiz C# ve .NET IDE’si</target>
         <note>index: title 1</note>
       </trans-unit>
-      <trans-unit id="7e7e1f484136">
-        <source>A free, open-source C# and .NET IDE for Windows, macOS and Linux: step back debugging, Hot Reload, a profiler, database tools, a Windows Forms designer and an MCP server for agents.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Windows, macOS ve Linux için ücretsiz, açık kaynaklı bir C# ve .NET IDE’si: geri adımlı hata ayıklama, Çalışırken Yeniden Yükleme, profil oluşturucu, veritabanı araçları, Windows Forms tasarımcısı ve ajanlar için bir MCP sunucusu.</target>
+      <trans-unit id="24c3b0e9c9cc">
+        <source>A free, open-source C# and .NET IDE for Windows, macOS and Linux: step back debugging, Hot Reload, a profiler, database tools, a Windows Forms designer, and tools your AI coding agent can use.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows, macOS ve Linux için ücretsiz, açık kaynaklı bir C# ve .NET IDE’si: geri adımlı hata ayıklama, Çalışırken Yeniden Yükleme, profil oluşturucu, veritabanı araçları, Windows Forms tasarımcısı ve yapay zekâ kodlama ajanınızın kullanabileceği araçlar.</target>
         <note>index: meta description 1</note>
       </trans-unit>
       <trans-unit id="1b1d0c48e3fd">
@@ -142,24 +142,24 @@
         <target state="translated" state-qualifier="leveraged-mt">Mobil</target>
         <note>index: a 6</note>
       </trans-unit>
-      <trans-unit id="279b44d2ab4b">
-        <source>Agents</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ajanlar</target>
-        <note>index: a 7 (and 9 more pages)</note>
-      </trans-unit>
       <trans-unit id="a22daa7f02a2">
         <source>Containers</source>
         <target state="translated" state-qualifier="leveraged-mt">Kapsayıcılar</target>
-        <note>index: a 8 (and 2 more pages)</note>
+        <note>index: a 7 (and 2 more pages)</note>
       </trans-unit>
       <trans-unit id="318655cea4bd">
         <source>Languages</source>
         <target state="translated" state-qualifier="leveraged-mt">Diller</target>
-        <note>index: a 9 (and 9 more pages)</note>
+        <note>index: a 8 (and 9 more pages)</note>
       </trans-unit>
       <trans-unit id="d3368cbffe23">
         <source>Accessibility</source>
         <target state="translated" state-qualifier="leveraged-mt">Erişilebilirlik</target>
+        <note>index: a 9 (and 9 more pages)</note>
+      </trans-unit>
+      <trans-unit id="3d9e43485a12">
+        <source>AI agents</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yapay zekâ ajanları</target>
         <note>index: a 10 (and 9 more pages)</note>
       </trans-unit>
       <trans-unit id="d6eafe823591">
@@ -447,14 +447,14 @@
         <target state="translated" state-qualifier="leveraged-mt">Yazarken çizilen Avalonia, WPF ve MAUI, çalışan uygulamanın ağacı, XAML Çalışırken Yeniden Yükleme.</target>
         <note>index: span 12</note>
       </trans-unit>
-      <trans-unit id="ed617cdd786f">
-        <source>An agent that drives the IDE</source>
-        <target state="translated" state-qualifier="leveraged-mt">IDE’yi yöneten bir ajan</target>
+      <trans-unit id="f1627e1bb7c9">
+        <source>Your AI agent in the IDE</source>
+        <target state="translated" state-qualifier="leveraged-mt">IDE’de yapay zekâ ajanınız</target>
         <note>index: strong 10</note>
       </trans-unit>
-      <trans-unit id="2450fc5a519d">
-        <source>Claude Code, Codex or OpenCode build, debug and try the running app through it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Claude Code, Codex veya OpenCode onun üzerinden derler, hata ayıklar ve çalışan uygulamayı dener.</target>
+      <trans-unit id="180256afc4ed">
+        <source>Claude Code, Codex, GitHub Copilot or Antigravity debugs, tests and tries the running app through it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Claude Code, Codex, GitHub Copilot veya Antigravity, çalışan uygulamada onun üzerinden hata ayıklar, test eder ve uygulamayı dener.</target>
         <note>index: span 13</note>
       </trans-unit>
       <trans-unit id="b1400a9a8f4c">
@@ -867,40 +867,70 @@
         <target state="translated" state-qualifier="leveraged-mt">Bir Avalonia uygulamasında hata ayıklama: Canlı Görsel Ağaç’ta seçilmiş bir öğe, altındaki Özellikler penceresinde ayrıntıları ve XAML’in satırlarından sonra bağlama değerleri</target>
         <note>index: img alt 7 (and 1 more page)</note>
       </trans-unit>
-      <trans-unit id="37919a30ff7c">
-        <source>A coding agent that uses the IDE and tries the app</source>
-        <target state="translated" state-qualifier="leveraged-mt">IDE’yi kullanan ve uygulamayı deneyen bir kodlama ajanı</target>
+      <trans-unit id="c295fe1aa660">
+        <source>Ask your AI agent, and it uses the whole IDE</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yapay zekâ ajanınıza söyleyin, IDE’nin tamamını kullansın</target>
         <note>index: h2 8</note>
       </trans-unit>
-      <trans-unit id="c04f9c2ddb6c">
-        <source>Passenger is an MCP server. Through it an agent works in the IDE, not only in your files: it asks the language server instead of guessing from the text, and checks what it changed by building, testing and running it. It works with Claude Code, Codex, OpenCode and any MCP agent.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger bir MCP sunucusudur. Bir ajan onun üzerinden yalnızca dosyalarınızda değil, IDE’de çalışır: metinden tahmin etmek yerine dil sunucusuna sorar ve değiştirdiğini derleyerek, test ederek ve çalıştırarak denetler. Claude Code, Codex, OpenCode ve her MCP ajanıyla çalışır.</target>
+      <trans-unit id="6ff52d8329f4">
+        <source>Connect Claude Code, Codex, GitHub Copilot, Antigravity or another AI coding agent to Passenger, and it debugs, tests and tries your app as you would, instead of guessing from the text. It asks you before it changes anything in your window.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Claude Code, Codex, GitHub Copilot, Antigravity veya başka bir yapay zekâ kodlama ajanını Passenger’a bağlayın; metinden tahmin yürütmek yerine uygulamanızda sizin yapacağınız gibi hata ayıklar, test eder ve onu dener. Pencerenizde herhangi bir şeyi değiştirmeden önce size sorar.</target>
         <note>index: p 54</note>
       </trans-unit>
-      <trans-unit id="a6a15a5a8a7b">
-        <source>It tries what it builds</source>
-        <target state="translated" state-qualifier="leveraged-mt">Derlediğini dener</target>
-        <note>index: h3 35</note>
+      <trans-unit id="82e309572e64">
+        <source>The app crashes when I save an empty order. Find out why.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Boş bir sipariş kaydettiğimde uygulama çöküyor. Nedenini bul.</target>
+        <note>index: p 55 (and 1 more page)</note>
       </trans-unit>
-      <trans-unit id="0715424d6a85">
-        <source>When the program is an Avalonia app, a Godot game, or a WPF app on Windows, the agent sees it as a person testing it would: a picture of each window or frame, the tree of its controls or nodes, and clicks, typing and keys, which never take your focus or move your pointer.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Program bir Avalonia uygulaması, bir Godot oyunu ya da Windows’ta bir WPF uygulaması olduğunda ajan onu test eden bir kişinin göreceği gibi görür: her pencerenin veya karenin bir resmi, denetimlerinin veya düğümlerinin ağacı; ve odağınızı asla almayan, işaretçinizi asla hareket ettirmeyen tıklamalar, yazma ve tuşlar.</target>
-        <note>index: p 55</note>
+      <trans-unit id="c0e49663aeca">
+        <source>It runs the app under the debugger, stops where the exception is thrown, reads the values there, steps back through the calls that led to it and fixes the cause.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Uygulamayı hata ayıklayıcı altında çalıştırır, özel durumun oluşturulduğu yerde durur, oradaki değerleri okur, buna yol açan çağrılarda geri adımlar ve nedeni düzeltir.</target>
+        <note>index: p 56 (and 1 more page)</note>
       </trans-unit>
-      <trans-unit id="b002e5a6e218">
-        <source>It works as you do</source>
-        <target state="translated" state-qualifier="leveraged-mt">Sizin gibi çalışır</target>
-        <note>index: h3 36 (and 1 more page)</note>
+      <trans-unit id="7a1620a7dfd8">
+        <source>Gray out Save until the form is filled in, and check it works.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Form doldurulana kadar Kaydet’i devre dışı bırak ve çalıştığını kontrol et.</target>
+        <note>index: p 57 (and 1 more page)</note>
       </trans-unit>
-      <trans-unit id="b4a9a2e72fe1">
-        <source>It finds where things are declared and used, renames, fixes and formats as the IDE does, builds, runs and tests, debugs and profiles, starts a compose service or an Aspire resource, and changes scenes in your Godot editor, each change one step of Godot's Undo. On your own window it asks you first.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Şeylerin nerede bildirildiğini ve kullanıldığını bulur; IDE’nin yaptığı gibi yeniden adlandırır, düzeltir ve biçimlendirir; derler, çalıştırır ve test eder; hata ayıklar ve profil oluşturur; bir compose hizmetini veya bir Aspire kaynağını başlatır ve Godot düzenleyicinizde sahneleri değiştirir, her değişiklik Godot’nun Geri Al’ının tek bir adımıdır. Sizin pencerenizde önce size sorar.</target>
-        <note>index: p 56</note>
+      <trans-unit id="5c5fbeba4db0">
+        <source>It changes the code, applies it to the running app with Hot Reload, then types into the form, clicks Save and looks at a picture of the window.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kodu değiştirir, Çalışırken Yeniden Yükleme ile çalışan uygulamaya uygular, ardından forma yazar, Kaydet’e tıklar ve pencerenin bir resmine bakar.</target>
+        <note>index: p 58 (and 1 more page)</note>
       </trans-unit>
-      <trans-unit id="d9b036b2566e">
-        <source>Set up your agent</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ajanınızı kurun</target>
-        <note>index: a 18</note>
+      <trans-unit id="df5746fb62c7">
+        <source>Fix the failing tests.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Başarısız olan testleri düzelt.</target>
+        <note>index: p 59 (and 1 more page)</note>
+      </trans-unit>
+      <trans-unit id="99f808eb2532">
+        <source>It runs the tests, reads each failure's message and stack trace, fixes the code and runs the failing ones again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Testleri çalıştırır, her hatanın iletisini ve yığın izlemesini okur, kodu düzeltir ve başarısız olanları yeniden çalıştırır.</target>
+        <note>index: p 60 (and 1 more page)</note>
+      </trans-unit>
+      <trans-unit id="5192d4206a0b">
+        <source>Add a currency parameter to CalculateTotal and update every call.</source>
+        <target state="translated" state-qualifier="leveraged-mt">CalculateTotal’a bir para birimi parametresi ekle ve her çağrıyı güncelle.</target>
+        <note>index: p 61 (and 1 more page)</note>
+      </trans-unit>
+      <trans-unit id="3e63216b2860">
+        <source>It changes the signature across the solution as the IDE's refactoring does, every call updated, in one step you can undo.</source>
+        <target state="translated" state-qualifier="leveraged-mt">İmzayı, IDE’nin yeniden düzenlemesinin yaptığı gibi tüm çözümde değiştirir; her çağrı güncellenir, hepsi geri alabileceğiniz tek bir adımda.</target>
+        <note>index: p 62 (and 1 more page)</note>
+      </trans-unit>
+      <trans-unit id="6334a21cc136">
+        <source>Connect your agent</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ajanınızı bağlayın</target>
+        <note>index: a 18 (and 1 more page)</note>
+      </trans-unit>
+      <trans-unit id="c5bc2b70e9ec">
+        <source>What else it can do</source>
+        <target state="translated" state-qualifier="leveraged-mt">Başka neler yapabilir</target>
+        <note>index: a 19</note>
+      </trans-unit>
+      <trans-unit id="bcb09c7c8d56">
+        <source>Passenger is an MCP server, the standard way agents use tools, so any agent that can add one works with it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger bir MCP sunucusudur; bu, ajanların araç kullanmasının standart yoludur. Yani MCP sunucusu ekleyebilen her ajan onunla çalışır.</target>
+        <note>index: p 63</note>
       </trans-unit>
       <trans-unit id="c739618b78ec">
         <source>A coding agent in Passenger's terminal driving the Avalonia app it builds over MCP: it starts the app under the debugger, finds its Water button, clicks it and reads the plants' moisture back, while the Live Visual Tree shows the button it clicked and the Properties window its details</source>
@@ -910,7 +940,7 @@
       <trans-unit id="d2d6cea0179f">
         <source>Web apps and their data</source>
         <target state="translated" state-qualifier="leveraged-mt">Web uygulamaları ve verileri</target>
-        <note>index: p 57</note>
+        <note>index: p 64</note>
       </trans-unit>
       <trans-unit id="575cdf093ded">
         <source>See every request your app serves, with its SQL</source>
@@ -920,22 +950,22 @@
       <trans-unit id="91377433109f">
         <source>For ASP.NET Core and EF Core: what your app serves and what it asks of the database, as it runs, with no change to the app.</source>
         <target state="translated" state-qualifier="leveraged-mt">ASP.NET Core ve EF Core için: uygulamanızın sunduğu ve veritabanından istediği şeyler, çalışırken, uygulamada hiçbir değişiklik olmadan.</target>
-        <note>index: p 58</note>
+        <note>index: p 65</note>
       </trans-unit>
       <trans-unit id="4f85c12a8db9">
         <source>Live requests and their queries</source>
         <target state="translated" state-qualifier="leveraged-mt">Canlı istekler ve sorguları</target>
-        <note>index: h3 37</note>
+        <note>index: h3 35</note>
       </trans-unit>
       <trans-unit id="4cdf14681c10">
         <source>The Requests window lists each request a running app serves, and the database commands it ran, with their times and rows. A command run again for every row (an N+1) or a slow one is marked, and a request opens at its handler, or at the exception that ended it.</source>
         <target state="translated" state-qualifier="leveraged-mt">İstekler penceresi, çalışan bir uygulamanın sunduğu her isteği ve çalıştırdığı veritabanı komutlarını süreleri ve satırlarıyla listeler. Her satır için yeniden çalıştırılan bir komut (bir N+1) ya da yavaş bir komut işaretlenir; bir istek işleyicisinde ya da onu sonlandıran özel durumda açılır.</target>
-        <note>index: p 59</note>
+        <note>index: p 66</note>
       </trans-unit>
       <trans-unit id="87fdfaa23f6f">
         <source>It works for Run, Debug and Profile, and for the services of a compose run or an AppHost.</source>
         <target state="translated" state-qualifier="leveraged-mt">Çalıştır, Hata Ayıkla ve Profil Oluştur için ve bir compose çalıştırmasının veya bir AppHost’un hizmetleri için çalışır.</target>
-        <note>index: p 60</note>
+        <note>index: p 67</note>
       </trans-unit>
       <trans-unit id="56a8a2d1fc1a">
         <source>Passenger's Requests window following an ASP.NET Core API as it runs: each GET /plants/thirsty request marked N+1, its repeated SQL query marked with its reads and times</source>
@@ -945,47 +975,47 @@
       <trans-unit id="b6aa91acc6eb">
         <source>Your databases, in DB Deck</source>
         <target state="translated" state-qualifier="leveraged-mt">Veritabanlarınız, DB Güvertesi’nde</target>
-        <note>index: h3 38</note>
+        <note>index: h3 36</note>
       </trans-unit>
       <trans-unit id="cd97152321a1">
         <source>The databases your app uses, found in its settings and its Compose or Aspire run: browse their schema, run SQL with completion from the live database, and edit rows you submit in one transaction.</source>
         <target state="translated" state-qualifier="leveraged-mt">Uygulamanızın kullandığı, ayarlarında ve Compose veya Aspire çalıştırmasında bulunan veritabanları: şemalarına göz atın, canlı veritabanından kod tamamlamayla SQL çalıştırın ve tek bir işlemde gönderdiğiniz satırları düzenleyin.</target>
-        <note>index: p 61</note>
+        <note>index: p 68</note>
       </trans-unit>
       <trans-unit id="4e6ab364d216">
         <source>EF Core migrations that run</source>
         <target state="translated" state-qualifier="leveraged-mt">Çalışan EF Core geçişleri</target>
-        <note>index: h3 39</note>
+        <note>index: h3 37</note>
       </trans-unit>
       <trans-unit id="9ef293386331">
         <source>The Migrations window lists each context's migrations and whether the database has them: add, remove, update, script and bundle. Before &lt;code&gt;dotnet&amp;nbsp;ef&lt;/code&gt; runs it finds what would stop it (the tool missing or of another version, the Design package, a provider behind) and offers the fix. Each action runs in the environment you choose, Staging or Production among them, and during a compose run or an AppHost it works on the database that run uses.</source>
         <target state="translated" state-qualifier="leveraged-mt">Geçişler penceresi her bağlamın geçişlerini ve veritabanının onlara sahip olup olmadığını listeler: ekleyin, kaldırın, güncelleştirin, betiğini yazın ve paketleyin. &lt;code&gt;dotnet&amp;nbsp;ef&lt;/code&gt; çalışmadan önce onu durduracak şeyi (eksik ya da başka sürümde araç, Design paketi, geride kalmış bir sağlayıcı) bulur ve düzeltmesini sunar. Her eylem, aralarında Staging ve Production da olan, seçtiğiniz ortamda çalışır; bir compose çalıştırması veya AppHost sırasında o çalıştırmanın kullandığı veritabanında çalışır.</target>
-        <note>index: p 62</note>
+        <note>index: p 69</note>
       </trans-unit>
       <trans-unit id="35d427b2d3ab">
         <source>Endpoints from your code</source>
         <target state="translated" state-qualifier="leveraged-mt">Kodunuzdan uç noktalar</target>
-        <note>index: h3 40</note>
+        <note>index: h3 38</note>
       </trans-unit>
       <trans-unit id="b945e66c6464">
         <source>Minimal APIs, controllers, Razor Pages, Blazor, SignalR and gRPC routes read from the code with no build, each sent to the running app from its icon. An app's OpenAPI document becomes requests, each response checked against it.</source>
         <target state="translated" state-qualifier="leveraged-mt">Minimal API’ler, denetleyiciler, Razor Pages, Blazor, SignalR ve gRPC rotaları derleme olmadan koddan okunur; her biri simgesinden çalışan uygulamaya gönderilir. Bir uygulamanın OpenAPI belgesi isteklere dönüşür, her yanıt ona göre denetlenir.</target>
-        <note>index: p 63</note>
+        <note>index: p 70</note>
       </trans-unit>
       <trans-unit id="7c5b356b1b83">
         <source>Logs, traces and settings</source>
         <target state="translated" state-qualifier="leveraged-mt">Günlükler, izlemeler ve ayarlar</target>
-        <note>index: h3 41</note>
+        <note>index: h3 39</note>
       </trans-unit>
       <trans-unit id="83f5291586e2">
         <source>Turn on Collect logs and traces and a project's run shows its OpenTelemetry logs and traces beside its console. &lt;code&gt;appsettings.json&lt;/code&gt; and user secrets complete the keys your code reads, and a stopped EF Core query shows its SQL in the debugger.</source>
         <target state="translated" state-qualifier="leveraged-mt">Günlükleri ve izlemeleri topla’yı açın; bir projenin çalıştırması OpenTelemetry günlüklerini ve izlemelerini konsolunun yanında gösterir. &lt;code&gt;appsettings.json&lt;/code&gt; ve kullanıcı gizli dizileri kodunuzun okuduğu anahtarları tamamlar, durdurulan bir EF Core sorgusu da hata ayıklayıcıda SQL’ini gösterir.</target>
-        <note>index: p 64</note>
+        <note>index: p 71</note>
       </trans-unit>
       <trans-unit id="15088712b71e">
         <source>Containers and Aspire</source>
         <target state="translated" state-qualifier="leveraged-mt">Kapsayıcılar ve Aspire</target>
-        <note>index: p 65 (and 9 more pages)</note>
+        <note>index: p 72 (and 9 more pages)</note>
       </trans-unit>
       <trans-unit id="1a1188589201">
         <source>Debug Docker Compose and Aspire services</source>
@@ -995,32 +1025,32 @@
       <trans-unit id="73c327bf9792">
         <source>Passenger runs an app made of several services as one. Your compose files, Dockerfiles and Aspire AppHosts are run configurations as the solution opens, and every .NET service in them runs under Passenger's debugger, Hot Reload and profiler, wherever it runs.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger birkaç hizmetten oluşan bir uygulamayı tek bir uygulama gibi çalıştırır. Compose dosyalarınız, Dockerfile’larınız ve Aspire AppHost’larınız çözüm açılırken çalıştırma yapılandırmaları olur ve içlerindeki her .NET hizmeti nerede çalışırsa çalışsın Passenger’ın hata ayıklayıcısı, Çalışırken Yeniden Yükleme’si ve profil oluşturucusu altında çalışır.</target>
-        <note>index: p 66</note>
+        <note>index: p 73</note>
       </trans-unit>
       <trans-unit id="48c690837a7c">
         <source>Every service under the debugger</source>
         <target state="translated" state-qualifier="leveraged-mt">Her hizmet hata ayıklayıcı altında</target>
-        <note>index: h3 42</note>
+        <note>index: h3 40</note>
       </trans-unit>
       <trans-unit id="f2ef6025408a">
         <source>Debug holds each .NET service at its start, attaches inside its container and lets it go, so a breakpoint in &lt;code&gt;Main&lt;/code&gt; stops. Each service gets a Debug tab with its log as its console, and Hot Reload reaches them all. A code change needs no image rebuild, and Rerun restarts only the services whose build changed.</source>
         <target state="translated" state-qualifier="leveraged-mt">Hata Ayıkla her .NET hizmetini başlangıcında tutar, kapsayıcısının içinde iliştirir ve bırakır, böylece &lt;code&gt;Main&lt;/code&gt; içindeki bir kesme noktası durur. Her hizmet, konsolu olarak günlüğüyle bir Hata Ayıklama sekmesi alır ve Çalışırken Yeniden Yükleme hepsine ulaşır. Bir kod değişikliği görüntünün yeniden derlenmesini gerektirmez; Yeniden Çalıştır yalnızca derlemesi değişen hizmetleri yeniden başlatır.</target>
-        <note>index: p 67</note>
+        <note>index: p 74</note>
       </trans-unit>
       <trans-unit id="07fb622b1366">
         <source>Aspire's IDE</source>
         <target state="translated" state-qualifier="leveraged-mt">Aspire’ın IDE’si</target>
-        <note>index: h3 43</note>
+        <note>index: h3 41</note>
       </trans-unit>
       <trans-unit id="eb0784a9d208">
         <source>Run or debug an AppHost and Aspire asks Passenger to start each project. The Aspire window shows its resources, their consoles, logs and traces, charts each one's metrics and draws the AppHost as a graph, and its code help checks every connection string against the AppHost.</source>
         <target state="translated" state-qualifier="leveraged-mt">Bir AppHost’u çalıştırın veya hata ayıklayın; Aspire, Passenger’dan her projeyi başlatmasını ister. Aspire penceresi kaynaklarını, konsollarını, günlüklerini ve izlemelerini gösterir, her birinin ölçümlerini grafiğe döker ve AppHost’u bir grafik olarak çizer; kod yardımı da her bağlantı dizesini AppHost’a göre denetler.</target>
-        <note>index: p 68</note>
+        <note>index: p 75</note>
       </trans-unit>
       <trans-unit id="54b6fcb7dd0c">
         <source>Containers and Aspire in depth</source>
         <target state="translated" state-qualifier="leveraged-mt">Ayrıntılı kapsayıcılar ve Aspire</target>
-        <note>index: a 20</note>
+        <note>index: a 21</note>
       </trans-unit>
       <trans-unit id="c6d89a09403e">
         <source>An Aspire AppHost debugged in Passenger: the API service stopped at a breakpoint with its values after the lines, a Debug tab for each service, and the Aspire window listing both services running with the API's details</source>
@@ -1030,67 +1060,67 @@
       <trans-unit id="10d7042f2b45">
         <source>One service at a time</source>
         <target state="translated" state-qualifier="leveraged-mt">Her seferinde bir hizmet</target>
-        <note>index: h3 44 (and 1 more page)</note>
+        <note>index: h3 42 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="feba5da6b507">
         <source>From a service's row, or the run icon beside it in the compose file: debug it, attach to it, restart or profile it in its container while the others run on.</source>
         <target state="translated" state-qualifier="leveraged-mt">Bir hizmetin satırından ya da compose dosyasındaki yanındaki çalıştırma simgesinden: diğerleri çalışmaya devam ederken onda hata ayıklayın, ona iliştirin, kapsayıcısında yeniden başlatın veya profilini oluşturun.</target>
-        <note>index: p 69</note>
+        <note>index: p 76</note>
       </trans-unit>
       <trans-unit id="96f6386a9280">
         <source>The Containers window</source>
         <target state="translated" state-qualifier="leveraged-mt">Kapsayıcılar penceresi</target>
-        <note>index: h3 45 (and 1 more page)</note>
+        <note>index: h3 43 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="45d908aea101">
         <source>Compose projects and their services, containers, images, volumes and networks: logs, stats, files, details and a shell.</source>
         <target state="translated" state-qualifier="leveraged-mt">Compose projeleri ve hizmetleri, kapsayıcılar, görüntüler, birimler ve ağlar: günlükler, istatistikler, dosyalar, ayrıntılar ve bir kabuk.</target>
-        <note>index: p 70</note>
+        <note>index: p 77</note>
       </trans-unit>
       <trans-unit id="523a279d0dbf">
         <source>Compose files, understood</source>
         <target state="translated" state-qualifier="leveraged-mt">Anlaşılan compose dosyaları</target>
-        <note>index: h3 46</note>
+        <note>index: h3 44</note>
       </trans-unit>
       <trans-unit id="e1430c978f56">
         <source>Each &lt;code&gt;${VAR}&lt;/code&gt; shown as it comes out, names completed, renamed and checked, and a connection string a service never gets warned of, with its fix.</source>
         <target state="translated" state-qualifier="leveraged-mt">Her &lt;code&gt;${VAR}&lt;/code&gt; çıktığı hâliyle gösterilir; adlar tamamlanır, yeniden adlandırılır ve denetlenir; bir hizmetin hiç almadığı bir bağlantı dizesi düzeltmesiyle uyarılır.</target>
-        <note>index: p 71</note>
+        <note>index: p 78</note>
       </trans-unit>
       <trans-unit id="452520c21bf5">
         <source>Images published and checked</source>
         <target state="translated" state-qualifier="leveraged-mt">Yayımlanan ve denetlenen görüntüler</target>
-        <note>index: h3 47</note>
+        <note>index: h3 45</note>
       </trans-unit>
       <trans-unit id="a51e1a13b65c">
         <source>Publish ships the SDK's container image, several tags and platforms, to your registry. An image's known vulnerabilities show through your own Docker Scout, when you ask.</source>
         <target state="translated" state-qualifier="leveraged-mt">Yayımla, SDK’nın kapsayıcı görüntüsünü birkaç etiket ve platformla kayıt defterinize gönderir. Bir görüntünün bilinen güvenlik açıkları, istediğinizde kendi Docker Scout’unuz üzerinden görünür.</target>
-        <note>index: p 72</note>
+        <note>index: p 79</note>
       </trans-unit>
       <trans-unit id="94080ff06121">
         <source>Your engine, as it is</source>
         <target state="translated" state-qualifier="leveraged-mt">Altyapınız, olduğu gibi</target>
-        <note>index: h3 48</note>
+        <note>index: h3 46</note>
       </trans-unit>
       <trans-unit id="b4494ff740eb">
         <source>Docker Desktop, Colima, OrbStack, Rancher Desktop, Podman or a remote engine, through your own &lt;code&gt;docker&lt;/code&gt; command.</source>
         <target state="translated" state-qualifier="leveraged-mt">Docker Desktop, Colima, OrbStack, Rancher Desktop, Podman veya uzak bir altyapı; kendi &lt;code&gt;docker&lt;/code&gt; komutunuz üzerinden.</target>
-        <note>index: p 73</note>
+        <note>index: p 80</note>
       </trans-unit>
       <trans-unit id="accddded6573">
         <source>Nothing left behind</source>
         <target state="translated" state-qualifier="leveraged-mt">Geride hiçbir şey kalmaz</target>
-        <note>index: h3 49</note>
+        <note>index: h3 47</note>
       </trans-unit>
       <trans-unit id="e64400cad85d">
         <source>Stop, closing the folder or a crash takes down what a run started. Your own containers are never touched without asking.</source>
         <target state="translated" state-qualifier="leveraged-mt">Durdur, klasörü kapatmak ya da bir çökme bir çalıştırmanın başlattıklarını kaldırır. Kendi kapsayıcılarınıza sormadan asla dokunulmaz.</target>
-        <note>index: p 74</note>
+        <note>index: p 81</note>
       </trans-unit>
       <trans-unit id="d9dae78103ad">
         <source>Games</source>
         <target state="translated" state-qualifier="leveraged-mt">Oyunlar</target>
-        <note>index: p 75</note>
+        <note>index: p 82</note>
       </trans-unit>
       <trans-unit id="0a070332f118">
         <source>Godot 4 games, in C# and GDScript</source>
@@ -1100,42 +1130,42 @@
       <trans-unit id="a6eb20d1b17e">
         <source>Passenger checks your C# against your scenes, reads GDScript and shaders as Godot does, and debugs, profiles and Hot Reloads the running game, beside Godot's editor or as its script editor. &lt;a href="/godot"&gt;Godot in depth&lt;/a&gt;.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger C# kodunuzu sahnelerinize göre denetler, GDScript’i ve gölgelendiricileri Godot’nun okuduğu gibi okur; çalışan oyunda Godot’nun düzenleyicisinin yanında ya da betik düzenleyicisi olarak hata ayıklar, profil oluşturur ve Çalışırken Yeniden Yükler. &lt;a href="/godot"&gt;Ayrıntılı Godot&lt;/a&gt;.</target>
-        <note>index: p 76</note>
+        <note>index: p 83</note>
       </trans-unit>
       <trans-unit id="3df42faa1919">
         <source>C# that knows its scenes</source>
         <target state="translated" state-qualifier="leveraged-mt">Sahnelerini bilen C#</target>
-        <note>index: h3 50 (and 1 more page)</note>
+        <note>index: h3 48 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="7a1ed27f8895">
         <source>Node paths, &lt;code&gt;res://&lt;/code&gt; paths, exports, signals and input actions complete and are checked against the scenes that run the script.</source>
         <target state="translated" state-qualifier="leveraged-mt">Düğüm yolları, &lt;code&gt;res://&lt;/code&gt; yolları, dışa aktarmalar, sinyaller ve girdi eylemleri tamamlanır ve betiği çalıştıran sahnelere göre denetlenir.</target>
-        <note>index: p 77</note>
+        <note>index: p 84</note>
       </trans-unit>
       <trans-unit id="cdb31f89a736">
         <source>Both languages, one debugger</source>
         <target state="translated" state-qualifier="leveraged-mt">İki dil, tek hata ayıklayıcı</target>
-        <note>index: h3 51</note>
+        <note>index: h3 49</note>
       </trans-unit>
       <trans-unit id="b90ed9458745">
         <source>A breakpoint in C# or GDScript stops the game, and a script you save reloads in it.</source>
         <target state="translated" state-qualifier="leveraged-mt">C# veya GDScript’teki bir kesme noktası oyunu durdurur ve kaydettiğiniz bir betik oyunda yeniden yüklenir.</target>
-        <note>index: p 78</note>
+        <note>index: p 85</note>
       </trans-unit>
       <trans-unit id="6bb0884a9bf1">
         <source>The running game, tuned</source>
         <target state="translated" state-qualifier="leveraged-mt">Ayarlanan çalışan oyun</target>
-        <note>index: h3 52</note>
+        <note>index: h3 50</note>
       </trans-unit>
       <trans-unit id="9c73a96acc57">
         <source>Its nodes and values in the Live Visual Tree, changed while it plays and kept into the scene.</source>
         <target state="translated" state-qualifier="leveraged-mt">Düğümleri ve değerleri Canlı Görsel Ağaç’ta; oynarken değiştirilir ve sahneye kaydedilir.</target>
-        <note>index: p 79</note>
+        <note>index: p 86</note>
       </trans-unit>
       <trans-unit id="96bd1e80c4ca">
         <source>The rest</source>
         <target state="translated" state-qualifier="leveraged-mt">Geri kalanı</target>
-        <note>index: p 80</note>
+        <note>index: p 87</note>
       </trans-unit>
       <trans-unit id="39c752a958f5">
         <source>Everything else a full .NET IDE has</source>
@@ -1145,32 +1175,32 @@
       <trans-unit id="5d6af92cacd7">
         <source>Passenger is .NET from the window to the debugger, over the libraries a C# IDE needs: Roslyn, MSBuild, ICorDebug, EventPipe, VSTest and Microsoft.Testing.Platform.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger pencereden hata ayıklayıcıya kadar .NET’tir ve bir C# IDE’sinin ihtiyaç duyduğu kitaplıklar üzerine kuruludur: Roslyn, MSBuild, ICorDebug, EventPipe, VSTest ve Microsoft.Testing.Platform.</target>
-        <note>index: p 81</note>
+        <note>index: p 88</note>
       </trans-unit>
       <trans-unit id="41eb5eee0f90">
         <source>&lt;strong&gt;Coming from Visual Studio?&lt;/strong&gt; Visual Studio's keys are the default, chords included. Coming from VS Code, IntelliJ IDEA or Emacs, choose its keys at the first start or in Settings; from Vim, turn on &lt;a href="#vim"&gt;Vim mode&lt;/a&gt;. Coming from Rider, each keymap is the one Rider gives the same name, so its actions are where your hands expect them.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Visual Studio’dan mı geliyorsunuz?&lt;/strong&gt; Visual Studio’nun tuşları varsayılandır, tuş dizileri dâhil. VS Code, IntelliJ IDEA veya Emacs’ten geliyorsanız ilk başlatmada ya da Ayarlar’da onun tuşlarını seçin; Vim’den geliyorsanız &lt;a href="#vim"&gt;Vim modunu&lt;/a&gt; açın. Rider’dan geliyorsanız her tuş eşlemesi Rider’ın aynı adı verdiği eşlemedir, bu nedenle eylemleri ellerinizin beklediği yerdedir.</target>
-        <note>index: p 82</note>
+        <note>index: p 89</note>
       </trans-unit>
       <trans-unit id="bfa296bfb763">
         <source>&lt;strong&gt;A full .NET IDE on the Mac.&lt;/strong&gt; Visual Studio for Mac was retired in August 2024. Passenger runs natively on Apple Silicon and Intel Macs, and its debugger attaches with nothing to set up.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Mac’te tam bir .NET IDE’si.&lt;/strong&gt; Visual Studio for Mac, Ağustos 2024’te kullanımdan kaldırıldı. Passenger Apple Silicon ve Intel Mac’lerde yerel olarak çalışır ve hata ayıklayıcısı kurulacak bir şey olmadan iliştirilir.</target>
-        <note>index: p 83</note>
+        <note>index: p 90</note>
       </trans-unit>
       <trans-unit id="43c332c0840d">
         <source>The editor and C#</source>
         <target state="translated" state-qualifier="leveraged-mt">Düzenleyici ve C#</target>
-        <note>index: h3 53</note>
+        <note>index: h3 51</note>
       </trans-unit>
       <trans-unit id="45f57efd413d">
         <source>A text control of its own over an immutable rope: multiple carets, folding, soft wrap, live, postfix and surround templates, inlay hints, and splits and tabs in windows of their own. A key costs what it changed, not the file's size.</source>
         <target state="translated" state-qualifier="leveraged-mt">Değişmez bir halat yapısı üzerine kurulu kendi metin denetimi: birden çok imleç, katlama, sözcük kaydırma, canlı, sonek ve çevreleme şablonları, satır içi ipuçları ve kendi pencerelerinde bölmeler ve sekmeler. Bir tuş dosyanın boyutuna değil, değiştirdiği şeye mal olur.</target>
-        <note>index: p 84</note>
+        <note>index: p 91</note>
       </trans-unit>
       <trans-unit id="c74c13b66831">
         <source>C# comes from Roslyn: diagnostics, completion, signature help, quick fixes and refactorings such as Change Signature, Extract Interface, Move and Safe Delete, Go to Declaration, Implementation and Base Symbols, Find Usages, hierarchies and decompiled library sources. Problems lists the whole solution's without a build, and Razor and Blazor files get C# and HTML help together. A regex, JSON or SQL in a string is colored as its own language.</source>
         <target state="translated" state-qualifier="leveraged-mt">C# Roslyn’den gelir: tanılamalar, kod tamamlama, imza yardımı, hızlı düzeltmeler ve İmzayı Değiştir, Arabirimi Ayıkla, Taşı ve Güvenli Sil gibi yeniden düzenlemeler; Bildirime, Uygulamaya ve Temel Sembollere Git; Kullanımları Bul, hiyerarşiler ve kaynak koda dönüştürülmüş kitaplık kaynakları. Sorunlar tüm çözümünkileri derleme olmadan listeler; Razor ve Blazor dosyaları C# ve HTML yardımını birlikte alır. Bir dizedeki normal ifade, JSON veya SQL kendi dili olarak renklendirilir.</target>
-        <note>index: p 85</note>
+        <note>index: p 92</note>
       </trans-unit>
       <trans-unit id="f848ce9867a9">
         <source>Passenger's C# editor: completion open after a dot, inlay hints, and the change bars of uncommitted lines</source>
@@ -1180,7 +1210,7 @@
       <trans-unit id="f5692c7f467d">
         <source>The Commit window with its changes, where ticking changes in a file's diff commits only those, the log with its branch graph and branches, side-by-side diffs with the changed words marked, blame, change bars in the gutter that roll a change back, the history of a file, a folder or a selection, stashes, push, pull and fetch with the commits to pull and push in the status bar, conflicts resolved in a three-way merge, and commits signed with SSH, GPG or X.509. An interactive rebase shows the history it will make before it runs, and worktrees, tags, remotes and submodules each have a place, several repositories in one Commit window.</source>
         <target state="translated" state-qualifier="leveraged-mt">Değişiklikleriyle Commit penceresi; bir dosyanın farkında değişiklikleri işaretlemek yalnızca onları commit eder. Dal grafiği ve dallarıyla günlük, değişen sözcükleri işaretli yan yana farklar, blame, bir değişikliği geri alan kenar boşluğundaki değişiklik çubukları, bir dosyanın, klasörün veya seçimin geçmişi, stash’ler, çekilecek ve gönderilecek commit’ler durum çubuğundayken gönderme, çekme ve getirme, üç yollu birleştirmede çözülen çakışmalar ve SSH, GPG veya X.509 ile imzalanan commit’ler. Etkileşimli bir rebase çalışmadan önce oluşturacağı geçmişi gösterir; worktree’ler, etiketler, uzak depolar ve alt modüllerin her birinin bir yeri var; tek bir Commit penceresinde birkaç depo.</target>
-        <note>index: p 86</note>
+        <note>index: p 93</note>
       </trans-unit>
       <trans-unit id="1d277a85acf6">
         <source>The Git window's log with its branch graph and a commit's details, beside the Commit window's changes</source>
@@ -1190,12 +1220,12 @@
       <trans-unit id="16b9c60dc938">
         <source>Find anything</source>
         <target state="translated" state-qualifier="leveraged-mt">Her şeyi bulun</target>
-        <note>index: h3 54</note>
+        <note>index: h3 52</note>
       </trans-unit>
       <trans-unit id="b5f781f1d310">
         <source>Search Everywhere, Go to File, Go to Symbol and Find Action. Find and Replace in Files across the solution, a project, a folder or a scope, with a file mask and a preview. Find Usages in a window of its own, Recent Files and Recent Locations, bookmarks and File Structure.</source>
         <target state="translated" state-qualifier="leveraged-mt">Her Yerde Ara, Dosyaya Git, Sembole Git ve Eylem Bul. Çözüm, bir proje, bir klasör veya bir kapsam genelinde dosya maskesi ve önizlemeyle Dosyalarda Bul ve Değiştir. Kendi penceresinde Kullanımları Bul, Son Dosyalar ve Son Konumlar, yer işaretleri ve Dosya Yapısı.</target>
-        <note>index: p 87</note>
+        <note>index: p 94</note>
       </trans-unit>
       <trans-unit id="8f012685ad96">
         <source>Find in Files across a .NET solution: every match with its file and line, the chosen one previewed below</source>
@@ -1205,12 +1235,12 @@
       <trans-unit id="925cf942df34">
         <source>Show Usages</source>
         <target state="translated" state-qualifier="leveraged-mt">Kullanımları Göster</target>
-        <note>index: h3 55</note>
+        <note>index: h3 53</note>
       </trans-unit>
       <trans-unit id="0029185c4fb9">
         <source>Every use of the symbol at the caret in a popup over the code, its own file's first, each with its line, a C# member's uses in XAML among them. Choose one to go there, or keep them all in the Find window. A click with a modifier, or a mouse button of its own, runs any action you bind to it.</source>
         <target state="translated" state-qualifier="leveraged-mt">İmleçteki sembolün her kullanımı kodun üzerinde bir açılır pencerede, önce kendi dosyasınınkiler, her biri satırıyla; bir C# üyesinin XAML’deki kullanımları da aralarında. Oraya gitmek için birini seçin ya da hepsini Bul penceresinde tutun. Bir değiştirici tuşla tıklama ya da kendine ait bir fare düğmesi, ona bağladığınız herhangi bir eylemi çalıştırır.</target>
-        <note>index: p 88</note>
+        <note>index: p 95</note>
       </trans-unit>
       <trans-unit id="2abec383ead8">
         <source>Show Usages of a C# property: every place the solution uses it in a popup at the caret, each with its file and line</source>
@@ -1220,12 +1250,12 @@
       <trans-unit id="2a3d9a240c92">
         <source>Project files</source>
         <target state="translated" state-qualifier="leveraged-mt">Proje dosyaları</target>
-        <note>index: h3 56</note>
+        <note>index: h3 54</note>
       </trans-unit>
       <trans-unit id="bfb05729777e">
         <source>In a &lt;code&gt;.csproj&lt;/code&gt;, &lt;code&gt;.props&lt;/code&gt; or &lt;code&gt;.targets&lt;/code&gt;: completion of elements, properties, items and their values, and of package ids and versions from your feeds, the version going to &lt;code&gt;Directory.Packages.props&lt;/code&gt; under central package management. A property's hover shows its evaluated value and where it was set.</source>
         <target state="translated" state-qualifier="leveraged-mt">Bir &lt;code&gt;.csproj&lt;/code&gt;, &lt;code&gt;.props&lt;/code&gt; veya &lt;code&gt;.targets&lt;/code&gt; dosyasında: öğelerin, özelliklerin, item’ların ve değerlerinin, akışlarınızdan paket kimliklerinin ve sürümlerinin tamamlanması; merkezi paket yönetimi altında sürüm &lt;code&gt;Directory.Packages.props&lt;/code&gt; dosyasına gider. Bir özelliğin üzerine gelmek değerlendirilmiş değerini ve nerede ayarlandığını gösterir.</target>
-        <note>index: p 89</note>
+        <note>index: p 96</note>
       </trans-unit>
       <trans-unit id="559f8b969968">
         <source>An MSBuild project file with code help: a property's evaluated value and where it is set</source>
@@ -1235,12 +1265,12 @@
       <trans-unit id="4e71c9c22fbc">
         <source>The web languages</source>
         <target state="translated" state-qualifier="leveraged-mt">Web dilleri</target>
-        <note>index: h3 57</note>
+        <note>index: h3 55</note>
       </trans-unit>
       <trans-unit id="394b57ba2273">
         <source>JavaScript, TypeScript, HTML, CSS, SCSS, Less, JSON, Dockerfiles and YAML through their language servers on Node.js or Bun: completion, checks, navigation and formatting, TypeScript on the project's own version and JSON against its schema. The project's own ESLint, Oxlint and Biome show their problems as you type with their fixes, its Prettier, Oxfmt or Biome formats on Reformat Code and on save, and a class attribute completes from every stylesheet the page uses.</source>
         <target state="translated" state-qualifier="leveraged-mt">Node.js veya Bun üzerinde dil sunucuları aracılığıyla JavaScript, TypeScript, HTML, CSS, SCSS, Less, JSON, Dockerfile’lar ve YAML: kod tamamlama, denetimler, gezinme ve biçimlendirme; TypeScript projenin kendi sürümüyle, JSON şemasına göre. Projenin kendi ESLint, Oxlint ve Biome araçları sorunlarını siz yazarken düzeltmeleriyle gösterir; Prettier, Oxfmt veya Biome, Kodu Yeniden Biçimlendir’de ve kaydederken biçimlendirir; bir class özniteliği sayfanın kullandığı her stil sayfasından tamamlanır.</target>
-        <note>index: p 90</note>
+        <note>index: p 97</note>
       </trans-unit>
       <trans-unit id="9b7b058b7abc">
         <source>A TypeScript file with completion from its language server</source>
@@ -1250,12 +1280,12 @@
       <trans-unit id="13e4be19c919">
         <source>Your page, as you write it</source>
         <target state="translated" state-qualifier="leveraged-mt">Sayfanız, siz yazarken</target>
-        <note>index: h3 58</note>
+        <note>index: h3 56</note>
       </trans-unit>
       <trans-unit id="e4e6d1ae2a53">
         <source>An HTML file previews beside its markup in your system's own web view, following each edit and keeping your place as you type. Markdown and SVG files preview beside their text the same way, an SVG with the images it names.</source>
         <target state="translated" state-qualifier="leveraged-mt">Bir HTML dosyası, sisteminizin kendi web görünümünde işaretlemesinin yanında önizlenir; her düzenlemeyi izler ve siz yazarken yerinizi korur. Markdown ve SVG dosyaları da metinlerinin yanında aynı şekilde önizlenir; bir SVG adlandırdığı resimlerle.</target>
-        <note>index: p 91</note>
+        <note>index: p 98</note>
       </trans-unit>
       <trans-unit id="4e7e75b221f1">
         <source>An HTML file in Passenger with its live preview beside it: a styled landing page next to its markup</source>
@@ -1265,12 +1295,12 @@
       <trans-unit id="86e7f2d90004">
         <source>Resources and translations</source>
         <target state="translated" state-qualifier="leveraged-mt">Kaynaklar ve çeviriler</target>
-        <note>index: h3 59</note>
+        <note>index: h3 57</note>
       </trans-unit>
       <trans-unit id="86a9a1081d59">
         <source>A &lt;code&gt;.resx&lt;/code&gt; opens as a table of its keys, values and comments, each cell written in place, and an XLIFF file as its units' sources, targets and states. A localizer's keys complete in your C#, and a key a language lacks is warned of where the code reads it, its fix asking for the translation.</source>
         <target state="translated" state-qualifier="leveraged-mt">Bir &lt;code&gt;.resx&lt;/code&gt; anahtarlarının, değerlerinin ve açıklamalarının tablosu olarak açılır, her hücre yerinde yazılır; bir XLIFF dosyası da birimlerinin kaynakları, hedefleri ve durumları olarak. Bir yerelleştiricinin anahtarları C# kodunuzda tamamlanır; bir dilde eksik olan anahtar kodun onu okuduğu yerde uyarılır, düzeltmesi çeviriyi ister.</target>
-        <note>index: p 92</note>
+        <note>index: p 99</note>
       </trans-unit>
       <trans-unit id="05c54a4e73f0">
         <source>An app's .resx strings as a table of keys, values and comments, in Passenger</source>
@@ -1280,117 +1310,117 @@
       <trans-unit id="18676f4d1322">
         <source>Signposts above each type and member count its usages, implementations and authors, a dependency map shows how your projects depend on each other with layer rules checked as you type, Find Code Clones finds what the solution repeats, Code Metrics measures it, and the Compiled Code and Syntax Tree windows show what the compiler makes of it.</source>
         <target state="translated" state-qualifier="leveraged-mt">Her türün ve üyenin üzerindeki yol işaretleri kullanımlarını, uygulamalarını ve yazarlarını sayar; bir bağımlılık haritası projelerinizin birbirine nasıl bağımlı olduğunu siz yazarken denetlenen katman kurallarıyla gösterir; Kod Kopyalarını Bul çözümün tekrarladıklarını bulur, Kod Ölçümleri onu ölçer, Derlenmiş Kod ve Söz Dizimi Ağacı pencereleri de derleyicinin ondan ne yaptığını gösterir.</target>
-        <note>index: p 93</note>
+        <note>index: p 100</note>
       </trans-unit>
       <trans-unit id="c67a784ee20f">
         <source>Turned on in Settings, live, in every editor: normal, insert, replace and visual modes (by characters, lines or a block), counts, motions, marks and search, the operators &lt;code&gt;d c y &amp;lt; &gt; = gq gu gU g~&lt;/code&gt; with text objects, registers with the clipboard as &lt;code&gt;+&lt;/code&gt; and &lt;code&gt;*&lt;/code&gt;, &lt;code&gt;.&lt;/code&gt;, macros, and ex commands from &lt;code&gt;:s&lt;/code&gt; and &lt;code&gt;:g&lt;/code&gt; to &lt;code&gt;:normal&lt;/code&gt;. &lt;code&gt;=&lt;/code&gt; lays code out as Reformat Code does, &lt;code&gt;:action&lt;/code&gt; runs any action of the IDE, and a &lt;code&gt;vimrc&lt;/code&gt; beside the settings keeps your mappings and leader. Completion, refactorings and multiple carets keep working, and each Ctrl key Vim and your keymap both want goes to the one you choose.</source>
         <target state="translated" state-qualifier="leveraged-mt">Ayarlar’da açılır, canlı, her düzenleyicide: normal, ekle, değiştir ve görsel modlar (karakterlere, satırlara veya bloğa göre), sayılar, hareketler, işaretler ve arama, metin nesneleriyle &lt;code&gt;d c y &amp;lt; &gt; = gq gu gU g~&lt;/code&gt; işleçleri, pano &lt;code&gt;+&lt;/code&gt; ve &lt;code&gt;*&lt;/code&gt; olarak yazmaçlar, &lt;code&gt;.&lt;/code&gt;, makrolar ve &lt;code&gt;:s&lt;/code&gt; ile &lt;code&gt;:g&lt;/code&gt; komutlarından &lt;code&gt;:normal&lt;/code&gt; komutuna kadar ex komutları. &lt;code&gt;=&lt;/code&gt; kodu Kodu Yeniden Biçimlendir gibi düzenler, &lt;code&gt;:action&lt;/code&gt; IDE’nin herhangi bir eylemini çalıştırır ve ayarların yanındaki bir &lt;code&gt;vimrc&lt;/code&gt; eşlemelerinizi ve leader tuşunuzu tutar. Kod tamamlama, yeniden düzenlemeler ve birden çok imleç çalışmaya devam eder; hem Vim’in hem de tuş eşlemenizin istediği her Ctrl tuşu seçtiğinize gider.</target>
-        <note>index: p 94</note>
+        <note>index: p 101</note>
       </trans-unit>
       <trans-unit id="84256c6a3d67">
         <source>Build, run and publish</source>
         <target state="translated" state-qualifier="leveraged-mt">Derleme, çalıştırma ve yayımlama</target>
-        <note>index: h3 62</note>
+        <note>index: h3 60</note>
       </trans-unit>
       <trans-unit id="852ad4aae869">
         <source>A Solution view as MSBuild evaluates it, shared projects and source generators' files included, builds in the configuration and platform you choose with their errors in Problems, run configurations from your launch profiles and a Node package's scripts, runs of several parts started in order, Run Anything on a double Ctrl, consoles whose stack frames link to their lines, and Publish to a folder, a container image or an AppHost's own deploy steps.</source>
         <target state="translated" state-qualifier="leveraged-mt">MSBuild’in değerlendirdiği gibi bir Çözüm görünümü, paylaşılan projeler ve kaynak oluşturucuların dosyaları dâhil; seçtiğiniz yapılandırma ve platformda, hataları Sorunlar’da olan derlemeler; başlatma profillerinizden ve bir Node paketinin betiklerinden çalıştırma yapılandırmaları; sırayla başlatılan birkaç bölümlü çalıştırmalar; çift Ctrl ile Herhangi Bir Şey Çalıştır; yığın çerçeveleri satırlarına bağlanan konsollar ve bir klasöre, bir kapsayıcı görüntüsüne veya bir AppHost’un kendi dağıtım adımlarına Yayımla.</target>
-        <note>index: p 95</note>
+        <note>index: p 102</note>
       </trans-unit>
       <trans-unit id="e6ebeaeb81e4">
         <source>Unit tests</source>
         <target state="translated" state-qualifier="leveraged-mt">Birim testleri</target>
-        <note>index: h3 63</note>
+        <note>index: h3 61</note>
       </trans-unit>
       <trans-unit id="45f9101b9e77">
         <source>xUnit, NUnit, MSTest and TUnit, through VSTest or Microsoft.Testing.Platform: found from the code before any build, run marks in the gutter, any test debugged, and results kept across restarts. Coverage marks the lines and branches a run reached, continuous testing reruns what your edit reaches as you save, sessions keep sets of tests, and Create Fake writes a test double. A failed Avalonia headless test (xUnit v3) carries a picture of each window as it was.</source>
         <target state="translated" state-qualifier="leveraged-mt">VSTest veya Microsoft.Testing.Platform üzerinden xUnit, NUnit, MSTest ve TUnit: herhangi bir derlemeden önce koddan bulunur, kenar boşluğunda çalıştırma işaretleri, herhangi bir testte hata ayıklanır ve sonuçlar yeniden başlatmalar boyunca tutulur. Kapsam bir çalıştırmanın ulaştığı satırları ve dalları işaretler, sürekli test kaydettikçe düzenlemenizin ulaştıklarını yeniden çalıştırır, oturumlar test kümelerini tutar ve Sahte Nesne Oluştur bir test çifti yazar. Başarısız bir Avalonia görüntüsüz testi (xUnit v3) her pencerenin o anki resmini taşır.</target>
-        <note>index: p 96</note>
+        <note>index: p 103</note>
       </trans-unit>
       <trans-unit id="7df626ab2702">
         <source>A &lt;code&gt;.feature&lt;/code&gt; file checked as you type, each step matched to its definition with no build, completed, renamed and found everywhere, and an undefined one defined in a step. Run or debug a scenario from its line and every step shows how it went; a Step Library lists every definition.</source>
         <target state="translated" state-qualifier="leveraged-mt">Siz yazarken denetlenen bir &lt;code&gt;.feature&lt;/code&gt; dosyası; her adım derleme olmadan tanımıyla eşleştirilir, tamamlanır, yeniden adlandırılır ve her yerde bulunur; tanımsız bir adım tek adımda tanımlanır. Bir senaryoyu satırından çalıştırın veya hata ayıklayın, her adım nasıl geçtiğini gösterir; bir Adım Kitaplığı her tanımı listeler.</target>
-        <note>index: p 97</note>
+        <note>index: p 104</note>
       </trans-unit>
       <trans-unit id="4743adc66005">
         <source>Local History</source>
         <target state="translated" state-qualifier="leveraged-mt">Yerel Geçmiş</target>
-        <note>index: h3 65</note>
+        <note>index: h3 63</note>
       </trans-unit>
       <trans-unit id="35e1d45b95d9">
         <source>Every version of your files Passenger has seen, for five days of work, whatever Git knows: compared, labeled and put back.</source>
         <target state="translated" state-qualifier="leveraged-mt">Git ne bilirse bilsin, Passenger’ın gördüğü dosyalarınızın beş günlük çalışma boyunca her sürümü: karşılaştırılır, etiketlenir ve geri konur.</target>
-        <note>index: p 98</note>
+        <note>index: p 105</note>
       </trans-unit>
       <trans-unit id="892f0d95fb1b">
         <source>The feeds your &lt;code&gt;nuget.config&lt;/code&gt; names, packages installed, updated and removed per project or in every project at once, updates that keep to each reference's version range, central package management, what each package brings in, and deprecated or vulnerable versions marked before they go in, with the version to use instead.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;code&gt;nuget.config&lt;/code&gt; dosyanızın adlandırdığı akışlar; her projede ya da tüm projelerde aynı anda yüklenen, güncelleştirilen ve kaldırılan paketler; her başvurunun sürüm aralığına uyan güncelleştirmeler; merkezi paket yönetimi; her paketin getirdikleri ve girmeden önce işaretlenen, yerine kullanılacak sürümüyle birlikte kullanım dışı veya güvenlik açığı olan sürümler.</target>
-        <note>index: p 99</note>
+        <note>index: p 106</note>
       </trans-unit>
       <trans-unit id="e0926fdac700">
         <source>Terminal</source>
         <target state="translated" state-qualifier="leveraged-mt">Terminal</target>
-        <note>index: h3 66</note>
+        <note>index: h3 64</note>
       </trans-unit>
       <trans-unit id="2c7650f78874">
         <source>A terminal emulator of its own with a shell per tab, where vim, less and htop run full-screen. A console program can run and be debugged in it, and one drawn with Spectre.Console or Terminal.Gui runs there from the start.</source>
         <target state="translated" state-qualifier="leveraged-mt">Her sekmede bir kabukla kendi terminal öykünücüsü; vim, less ve htop orada tam ekran çalışır. Bir konsol programı orada çalıştırılabilir ve hata ayıklanabilir; Spectre.Console veya Terminal.Gui ile çizilen biri de baştan orada çalışır.</target>
-        <note>index: p 100</note>
+        <note>index: p 107</note>
       </trans-unit>
       <trans-unit id="479007965bc4">
         <source>Previews and tables</source>
         <target state="translated" state-qualifier="leveraged-mt">Önizlemeler ve tablolar</target>
-        <note>index: h3 67</note>
+        <note>index: h3 65</note>
       </trans-unit>
       <trans-unit id="6c62b0a9dfd1">
         <source>Images zoom, SVG and HTML files preview, fonts open as previews, and CSV, TSV and Excel workbooks open as tables that sort and that Find searches.</source>
         <target state="translated" state-qualifier="leveraged-mt">Resimler yakınlaştırılır, SVG ve HTML dosyaları önizlenir, yazı tipleri önizleme olarak açılır; CSV, TSV ve Excel çalışma kitapları sıralanan ve Bul’un aradığı tablolar olarak açılır.</target>
-        <note>index: p 101</note>
+        <note>index: p 108</note>
       </trans-unit>
       <trans-unit id="863541985fc6">
         <source>Windows and layout</source>
         <target state="translated" state-qualifier="leveraged-mt">Pencereler ve düzen</target>
-        <note>index: h3 68</note>
+        <note>index: h3 66</note>
       </trans-unit>
       <trans-unit id="ed4e06372d17">
         <source>Tool windows docked, floating or as tabs among your files, titled tabs, editor tabs split, down a side or in windows of their own, diffs beside your files, a layout for ultrawide screens, and the whole interface scaled larger.</source>
         <target state="translated" state-qualifier="leveraged-mt">Yerleştirilmiş, kayan veya dosyalarınız arasında sekme olarak araç pencereleri; başlıklı sekmeler; bölünen, bir yan boyunca dizilen veya kendi pencerelerinde düzenleyici sekmeleri; dosyalarınızın yanında farklar; ultra geniş ekranlar için bir düzen ve tüm arabirimin daha büyük ölçeklenmesi.</target>
-        <note>index: p 102</note>
+        <note>index: p 109</note>
       </trans-unit>
       <trans-unit id="d4b91d59c393">
         <source>New projects</source>
         <target state="translated" state-qualifier="leveraged-mt">Yeni projeler</target>
-        <note>index: h3 69</note>
+        <note>index: h3 67</note>
       </trans-unit>
       <trans-unit id="af1173b52c8f">
         <source>New Solution and New Project offer every template &lt;code&gt;dotnet&amp;nbsp;new&lt;/code&gt; has, with their options, the mobile ones with the workload they need, and a Godot 4 game of Passenger's own.</source>
         <target state="translated" state-qualifier="leveraged-mt">Yeni Çözüm ve Yeni Proje, &lt;code&gt;dotnet&amp;nbsp;new&lt;/code&gt; komutunun sahip olduğu her şablonu seçenekleriyle, mobil olanları ihtiyaç duydukları iş yüküyle ve Passenger’ın kendi Godot 4 oyununu sunar.</target>
-        <note>index: p 103</note>
+        <note>index: p 110</note>
       </trans-unit>
       <trans-unit id="22e2bada8f1c">
         <source>Updates</source>
         <target state="translated" state-qualifier="leveraged-mt">Güncelleştirmeler</target>
-        <note>index: h3 70</note>
+        <note>index: h3 68</note>
       </trans-unit>
       <trans-unit id="b22e11d5b686">
         <source>Each new release downloads in the background and installs as Passenger closes, then shows what's new, on Windows, macOS and Linux.</source>
         <target state="translated" state-qualifier="leveraged-mt">Her yeni sürüm arka planda indirilir ve Passenger kapanırken yüklenir, ardından Windows, macOS ve Linux’ta yenilikleri gösterir.</target>
-        <note>index: p 104</note>
+        <note>index: p 111</note>
       </trans-unit>
       <trans-unit id="a60badf30197">
         <source>VoiceOver, Narrator, NVDA and JAWS read the code editor and the terminal, Read as Text opens the rest as plain text, sound cues mark errors and breakpoints, and a High Contrast theme comes on when your system asks for one.</source>
         <target state="translated" state-qualifier="leveraged-mt">VoiceOver, Narrator, NVDA ve JAWS kod düzenleyicisini ve terminali okur; Metin Olarak Oku geri kalanı düz metin olarak açar; ses ipuçları hataları ve kesme noktalarını işaretler; sisteminiz istediğinde bir Yüksek Karşıtlık teması açılır.</target>
-        <note>index: p 105</note>
+        <note>index: p 112</note>
       </trans-unit>
       <trans-unit id="f3681436398d">
         <source>What each system gets</source>
         <target state="translated" state-qualifier="leveraged-mt">Her sistemin aldıkları</target>
-        <note>index: a 21</note>
+        <note>index: a 22</note>
       </trans-unit>
       <trans-unit id="34ca8a4540f5">
         <source>Make it yours</source>
         <target state="translated" state-qualifier="leveraged-mt">Kendinize göre yapın</target>
-        <note>index: p 106</note>
+        <note>index: p 113</note>
       </trans-unit>
       <trans-unit id="313448e31073">
         <source>Themes with character</source>
@@ -1400,7 +1430,7 @@
       <trans-unit id="2b09eaf6baf4">
         <source>A theme sets more than colors: the layout, the code's and the window's fonts, its shapes, colors for each language and a faint picture behind your code. Passenger carries its own theme and Cubicle, calm and dense for long days, and Settings offers eleven more from Passenger's themes repository, each with a character of its own.</source>
         <target state="translated" state-qualifier="leveraged-mt">Bir tema renklerden fazlasını ayarlar: düzeni, kodun ve pencerenin yazı tiplerini, şekillerini, her dil için renkleri ve kodunuzun arkasında soluk bir resmi. Passenger kendi temasını ve uzun günler için sakin ve yoğun Cubicle’ı taşır; Ayarlar ise Passenger’ın tema deposundan, her birinin kendine ait bir karakteri olan on bir tema daha sunar.</target>
-        <note>index: p 107</note>
+        <note>index: p 114</note>
       </trans-unit>
       <trans-unit id="2c0ff6ec8524">
         <source>Passenger's window changing theme every two seconds, each named in its title bar: Passenger, Cubicle, Harbour, Sorbet, Nocturne, Saffron, Bonbon, Ledger, Slate, Orbit, Nightjar, Moss and Phosphor, the light page passing over Nocturne, Slate and Nightjar, which are dark only</source>
@@ -1410,37 +1440,37 @@
       <trans-unit id="770b1230767b">
         <source>Pictures, fonts and layouts</source>
         <target state="translated" state-qualifier="leveraged-mt">Resimler, yazı tipleri ve düzenler</target>
-        <note>index: h3 72</note>
+        <note>index: h3 70</note>
       </trans-unit>
       <trans-unit id="8f589ebf0b19">
         <source>Harbour's tide lines, Nocturne's crescent moon, Ledger's graph paper, Moss's ferns and Phosphor's scanlines, each theme with open fonts that suit it and the layout it opens on, its own colors checked for contrast.</source>
         <target state="translated" state-qualifier="leveraged-mt">Harbour’un gelgit çizgileri, Nocturne’un hilali, Ledger’ın kareli kâğıdı, Moss’un eğrelti otları ve Phosphor’un tarama çizgileri; her tema ona uyan açık yazı tipleri ve açıldığı düzenle, kendi renkleri karşıtlık için denetlenmiş.</target>
-        <note>index: p 108</note>
+        <note>index: p 115</note>
       </trans-unit>
       <trans-unit id="8e54689b77cb">
         <source>VS Code themes, from Open VSX</source>
         <target state="translated" state-qualifier="leveraged-mt">Open VSX’ten VS Code temaları</target>
-        <note>index: h3 73</note>
+        <note>index: h3 71</note>
       </trans-unit>
       <trans-unit id="4cd6417129e3">
         <source>Browse VS Code Themes searches Open VSX and draws the theme you choose at once, and a Passenger theme can lay its shapes, fonts and pictures over a VS Code theme's colors. A theme is read as data, nothing of its extension run.</source>
         <target state="translated" state-qualifier="leveraged-mt">VS Code Temalarına Göz At, Open VSX’te arar ve seçtiğiniz temayı hemen çizer; bir Passenger teması da şekillerini, yazı tiplerini ve resimlerini bir VS Code temasının renklerinin üzerine serebilir. Bir tema veri olarak okunur, uzantısının hiçbir şeyi çalıştırılmaz.</target>
-        <note>index: p 109</note>
+        <note>index: p 116</note>
       </trans-unit>
       <trans-unit id="d84c22198739">
         <source>Yours to add</source>
         <target state="translated" state-qualifier="leveraged-mt">Eklemek size kalmış</target>
-        <note>index: h3 74</note>
+        <note>index: h3 72</note>
       </trans-unit>
       <trans-unit id="60b063823646">
         <source>Themes come from a folder, a GitHub repository or an address you add in Settings, kept once chosen, so they draw offline. Every file has an icon of its own in each theme's colors, a theme can draw them from a VS Code icon theme such as Catppuccin's, and the editor's and the terminal's fonts are yours to choose.</source>
         <target state="translated" state-qualifier="leveraged-mt">Temalar, Ayarlar’da eklediğiniz bir klasörden, bir GitHub deposundan veya bir adresten gelir; seçildikten sonra tutulur, böylece çevrimdışı çizilir. Her dosyanın her temanın renklerinde kendine ait bir simgesi vardır; bir tema onları Catppuccin’inki gibi bir VS Code simge temasından çizebilir; düzenleyicinin ve terminalin yazı tiplerini siz seçersiniz.</target>
-        <note>index: p 110</note>
+        <note>index: p 117</note>
       </trans-unit>
       <trans-unit id="7b11bd08f4db">
         <source>For teams</source>
         <target state="translated" state-qualifier="leveraged-mt">Ekipler için</target>
-        <note>index: p 111</note>
+        <note>index: p 118</note>
       </trans-unit>
       <trans-unit id="c79711086939">
         <source>Ready for your company's code</source>
@@ -1450,7 +1480,7 @@
       <trans-unit id="4d49eaa64a64">
         <source>Passenger works with what your team already has in the repository, and asks nothing of your company.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger, ekibinizin depoda zaten sahip olduklarıyla çalışır ve şirketinizden hiçbir şey istemez.</target>
-        <note>index: p 112</note>
+        <note>index: p 119</note>
       </trans-unit>
       <trans-unit id="12dc6c961bac">
         <source>Private feeds</source>
@@ -1517,9 +1547,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Tüm ekip için ajanlar</target>
         <note>index: dt 7</note>
       </trans-unit>
-      <trans-unit id="290c11cabe77">
-        <source>A &lt;code&gt;.mcp.json&lt;/code&gt; committed to the repository gives every Claude Code user there Passenger's tools.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Depoya commit edilen bir &lt;code&gt;.mcp.json&lt;/code&gt;, oradaki her Claude Code kullanıcısına Passenger’ın araçlarını verir.</target>
+      <trans-unit id="bd2cdd43c966">
+        <source>A &lt;code&gt;.mcp.json&lt;/code&gt; committed to the repository gives everyone there who uses Claude Code or GitHub Copilot Passenger's tools.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Depoya commit edilen bir &lt;code&gt;.mcp.json&lt;/code&gt;, orada Claude Code veya GitHub Copilot kullanan herkese Passenger’ın araçlarını verir.</target>
         <note>index: dd 7</note>
       </trans-unit>
       <trans-unit id="a314918aae6e">
@@ -1555,7 +1585,7 @@
       <trans-unit id="c1e0e3028ebc">
         <source>It is free and open source under the MIT license, for work and personal projects alike, with no paid edition, no trial and no account. There is no catch to find in the code: it is all &lt;a href="https://github.com/Zaneris/passenger"&gt;on GitHub&lt;/a&gt;, and the notices list every package and asset it carries, each with its license: two Microsoft assemblies inside Roslyn's server aren't open source.</source>
         <target state="translated" state-qualifier="leveraged-mt">İş ve kişisel projeler için aynı şekilde, MIT lisansıyla ücretsiz ve açık kaynaktır; ücretli sürümü, deneme süresi ve hesabı yoktur. Kodda bulunacak bir püf noktası yok: hepsi &lt;a href="https://github.com/Zaneris/passenger"&gt;GitHub’da&lt;/a&gt; ve bildirimler taşıdığı her paketi ve varlığı lisansıyla listeler: Roslyn’in sunucusundaki iki Microsoft derlemesi açık kaynak değildir.</target>
-        <note>index: p 113</note>
+        <note>index: p 120</note>
       </trans-unit>
       <trans-unit id="c1de44983cab">
         <source>Is it ready for daily work?</source>
@@ -1565,7 +1595,7 @@
       <trans-unit id="9cd0fe63675a">
         <source>Passenger is young (0.5.1), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger genç (0.5.1) ve kendi geliştirmesi her gün onun içinden yürür: büyük kısmını yazan kodlama ajanları onun MCP sunucusu üzerinden çalışır. Testleri tüm IDE’yi, gerçek tuşlar ve tıklamalarla bir pencereyi macOS, Windows ve Linux’ta yönetir; bir sürüm ancak temel testleri üçünde de geçtiğinde yayımlanır. Her sürümün notları ne yaptığını ve bilinen sınırlarını söyler, böylece kendi projeleriniz için karar verebilirsiniz.</target>
-        <note>index: p 114</note>
+        <note>index: p 121</note>
       </trans-unit>
       <trans-unit id="6707ed22cdf8">
         <source>Which systems and projects does it run on?</source>
@@ -1575,7 +1605,7 @@
       <trans-unit id="52a5e5019bdc">
         <source>Windows (x64 and Arm64), macOS (Apple Silicon and Intel), and Linux (x64 and Arm64), with a .NET SDK from 8 for your projects. It works with modern .NET (CoreCLR): console, ASP.NET Core, Blazor, Avalonia, WPF and .NET MAUI projects, Windows Forms and WinUI apps on Windows, Android and iOS apps from .NET 11, Godot 4 games in C# and GDScript, and the services of a compose file or an Aspire AppHost. .NET Framework and Mono aren't Passenger's.</source>
         <target state="translated" state-qualifier="leveraged-mt">Projeleriniz için 8’den itibaren bir .NET SDK’sıyla Windows (x64 ve Arm64), macOS (Apple Silicon ve Intel) ve Linux (x64 ve Arm64). Modern .NET (CoreCLR) ile çalışır: konsol, ASP.NET Core, Blazor, Avalonia, WPF ve .NET MAUI projeleri, Windows’ta Windows Forms ve WinUI uygulamaları, .NET 11’den itibaren Android ve iOS uygulamaları, C# ve GDScript ile Godot 4 oyunları ve bir compose dosyasının veya bir Aspire AppHost’un hizmetleri. .NET Framework ve Mono, Passenger’ın kapsamında değildir.</target>
-        <note>index: p 115</note>
+        <note>index: p 122</note>
       </trans-unit>
       <trans-unit id="8afa8d963219">
         <source>Does it need an account or send data?</source>
@@ -1585,7 +1615,7 @@
       <trans-unit id="9304a37f61c0">
         <source>No account, no sign-in and no telemetry. Passenger reaches the network only for what you use (your package feeds, a JSON file's schema, a Dockerfile's base image) and once a day to ask GitHub whether a newer release is out, sending nothing but its version, which Settings can turn off.</source>
         <target state="translated" state-qualifier="leveraged-mt">Hesap yok, oturum açma yok ve telemetri yok. Passenger ağa yalnızca kullandığınız şeyler için (paket akışlarınız, bir JSON dosyasının şeması, bir Dockerfile’ın temel görüntüsü) ve günde bir kez GitHub’a daha yeni bir sürüm çıkıp çıkmadığını sormak için ulaşır; yalnızca sürümünü gönderir ve Ayarlar bunu kapatabilir.</target>
-        <note>index: p 116</note>
+        <note>index: p 123</note>
       </trans-unit>
       <trans-unit id="3f20ed00629a">
         <source>How are bugs reported and fixed?</source>
@@ -1595,7 +1625,7 @@
       <trans-unit id="3d0e65fa3696">
         <source>In &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;GitHub's issues&lt;/a&gt;: say what you did, what you expected and what happened, with the log (Help, Show Log). Fixes land on &lt;code&gt;main&lt;/code&gt; and ship in the next release's notes.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;a href="https://github.com/Zaneris/passenger/issues"&gt;GitHub’ın sorunlarında&lt;/a&gt;: ne yaptığınızı, ne beklediğinizi ve ne olduğunu, günlükle (Yardım, Günlüğü Göster) birlikte söyleyin. Düzeltmeler &lt;code&gt;main&lt;/code&gt; dalına girer ve sonraki sürümün notlarında yayımlanır.</target>
-        <note>index: p 117</note>
+        <note>index: p 124</note>
       </trans-unit>
       <trans-unit id="a7834fe06138">
         <source>Is it in my language?</source>
@@ -1605,7 +1635,7 @@
       <trans-unit id="4a8d22e15eb7">
         <source>Passenger speaks English, German, French, Spanish, Italian, Brazilian Portuguese, Turkish, Simplified Chinese, Japanese, Hindi and Punjabi, following your system's language by default. &lt;a href="/languages"&gt;The languages&lt;/a&gt;, and how to help make a translation better.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger İngilizce, Almanca, Fransızca, İspanyolca, İtalyanca, Brezilya Portekizcesi, Türkçe, Basitleştirilmiş Çince, Japonca, Hintçe ve Pencapça konuşur; varsayılan olarak sisteminizin dilini izler. &lt;a href="/languages"&gt;Diller&lt;/a&gt; ve bir çeviriyi iyileştirmeye nasıl yardım edebileceğiniz.</target>
-        <note>index: p 118</note>
+        <note>index: p 125</note>
       </trans-unit>
       <trans-unit id="b938cfabc362">
         <source>Can I use it with a screen reader?</source>
@@ -1615,102 +1645,102 @@
       <trans-unit id="bef7fa38648e">
         <source>Yes, on Windows and macOS: Narrator, NVDA, JAWS and VoiceOver read the code editor and the terminal by character, word and line, and hear completion, status messages and the trees. On Linux, Orca reads the line the caret is on. &lt;a href="/accessibility"&gt;What each system gets&lt;/a&gt;, and what isn't there yet.</source>
         <target state="translated" state-qualifier="leveraged-mt">Evet, Windows ve macOS’ta: Narrator, NVDA, JAWS ve VoiceOver kod düzenleyicisini ve terminali karakter, sözcük ve satır olarak okur; kod tamamlamayı, durum iletilerini ve ağaçları duyurur. Linux’ta Orca imlecin bulunduğu satırı okur. &lt;a href="/accessibility"&gt;Her sistemin aldıkları&lt;/a&gt; ve henüz olmayanlar.</target>
-        <note>index: p 119</note>
+        <note>index: p 126</note>
       </trans-unit>
-      <trans-unit id="bb9d5de320f0">
-        <source>Can my coding agent use it?</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kodlama ajanım onu kullanabilir mi?</target>
+      <trans-unit id="fbd45fb333a7">
+        <source>Can my AI coding agent use it?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yapay zekâ kodlama ajanım onu kullanabilir mi?</target>
         <note>index: summary 8</note>
       </trans-unit>
-      <trans-unit id="baec746a3ac2">
-        <source>Yes: Passenger is an MCP server for Claude Code, Codex, OpenCode and any agent that can add one. &lt;a href="/agents"&gt;Set it up&lt;/a&gt; in a minute.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Evet: Passenger, Claude Code, Codex, OpenCode ve MCP sunucusu ekleyebilen her ajan için bir MCP sunucusudur. Bir dakikada &lt;a href="/agents"&gt;kurun&lt;/a&gt;.</target>
-        <note>index: p 120</note>
+      <trans-unit id="81a591d0f3f6">
+        <source>Yes: Claude Code, Codex, GitHub Copilot, Antigravity and any agent that can add an MCP server use Passenger's tools. &lt;a href="/agents#setup"&gt;Set it up&lt;/a&gt; in a minute.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Evet: Claude Code, Codex, GitHub Copilot, Antigravity ve MCP sunucusu ekleyebilen her ajan Passenger’ın araçlarını kullanır. Bir dakikada &lt;a href="/agents#setup"&gt;kurun&lt;/a&gt;.</target>
+        <note>index: p 127</note>
       </trans-unit>
       <trans-unit id="8a107f139f4d">
         <source>Apple Silicon &lt;span class="kind"&gt;.dmg&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">Apple Silicon &lt;span class="kind"&gt;.dmg&lt;/span&gt;</target>
-        <note>index: a 22</note>
+        <note>index: a 23</note>
       </trans-unit>
       <trans-unit id="803409b2a567">
         <source>Intel &lt;span class="kind"&gt;.dmg&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">Intel &lt;span class="kind"&gt;.dmg&lt;/span&gt;</target>
-        <note>index: a 23</note>
+        <note>index: a 24</note>
       </trans-unit>
       <trans-unit id="191925a09b83">
         <source>Apple Silicon for a Mac with an M chip, Intel for one with an Intel processor (About This Mac says which). Drag Passenger onto Applications, then choose Tools | Add the passenger-ide Command… for its &lt;code&gt;passenger-ide&lt;/code&gt; command in a terminal. Or install it with Homebrew, &lt;code&gt;brew install passenger-ide&lt;/code&gt;, which puts the command on your PATH too. Each new release downloads in the background and installs as Passenger closes.</source>
         <target state="translated" state-qualifier="leveraged-mt">M çipli bir Mac için Apple Silicon, Intel işlemcili biri için Intel (Bu Mac Hakkında hangisi olduğunu söyler). Passenger’ı Uygulamalar klasörüne sürükleyin, ardından bir terminalde &lt;code&gt;passenger-ide&lt;/code&gt; komutu için Araçlar | passenger-ide Komutunu Ekle… seçin. Ya da komutu PATH’inize de koyan Homebrew ile yükleyin: &lt;code&gt;brew install passenger-ide&lt;/code&gt;. Her yeni sürüm arka planda indirilir ve Passenger kapanırken yüklenir.</target>
-        <note>index: p 121</note>
+        <note>index: p 128</note>
       </trans-unit>
       <trans-unit id="2cce2203dc5a">
         <source>x64 &lt;span class="kind"&gt;installer&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">x64 &lt;span class="kind"&gt;yükleyici&lt;/span&gt;</target>
-        <note>index: a 24</note>
+        <note>index: a 25</note>
       </trans-unit>
       <trans-unit id="2dcb9e721853">
         <source>Arm64 &lt;span class="kind"&gt;installer&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">Arm64 &lt;span class="kind"&gt;yükleyici&lt;/span&gt;</target>
-        <note>index: a 25</note>
+        <note>index: a 26</note>
       </trans-unit>
       <trans-unit id="9f9ed61ac3c1">
         <source>Arm64 for a PC with an Arm processor, such as a Snapdragon, x64 for one with Intel or AMD (Settings | System | About says which). Installs for you alone, with no administrator, and puts the &lt;code&gt;passenger-ide&lt;/code&gt; command on your Path. Or install it with WinGet, &lt;code&gt;winget install PassengerIDE.Passenger&lt;/code&gt;, which puts the command on your Path too. Each new release downloads in the background and installs as Passenger closes.</source>
         <target state="translated" state-qualifier="leveraged-mt">Snapdragon gibi Arm işlemcili bir PC için Arm64, Intel veya AMD işlemcili biri için x64 (Ayarlar | Sistem | Hakkında hangisi olduğunu söyler). Yönetici gerekmeden yalnızca sizin için yüklenir ve &lt;code&gt;passenger-ide&lt;/code&gt; komutunu Path’inize koyar. Ya da komutu Path’inize de koyan WinGet ile yükleyin: &lt;code&gt;winget install PassengerIDE.Passenger&lt;/code&gt;. Her yeni sürüm arka planda indirilir ve Passenger kapanırken yüklenir.</target>
-        <note>index: p 122</note>
+        <note>index: p 129</note>
       </trans-unit>
       <trans-unit id="43c5f3a4f4e0">
         <source>x64 &lt;span class="kind"&gt;.tar.gz&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">x64 &lt;span class="kind"&gt;.tar.gz&lt;/span&gt;</target>
-        <note>index: a 26</note>
+        <note>index: a 27</note>
       </trans-unit>
       <trans-unit id="d51d95384617">
         <source>Arm64 &lt;span class="kind"&gt;.tar.gz&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">Arm64 &lt;span class="kind"&gt;.tar.gz&lt;/span&gt;</target>
-        <note>index: a 27</note>
+        <note>index: a 28</note>
       </trans-unit>
       <trans-unit id="eba0e1c29b7c">
         <source>Unpack it and run its &lt;code&gt;install.sh&lt;/code&gt;, for you alone or for everyone, which links the &lt;code&gt;passenger-ide&lt;/code&gt; command. Installed so, it updates itself as on macOS and Windows.</source>
         <target state="translated" state-qualifier="leveraged-mt">Arşivi açın ve &lt;code&gt;passenger-ide&lt;/code&gt; komutunu bağlayan &lt;code&gt;install.sh&lt;/code&gt; betiğini yalnızca kendiniz ya da herkes için çalıştırın. Böyle yüklendiğinde macOS ve Windows’taki gibi kendini güncelleştirir.</target>
-        <note>index: p 123</note>
+        <note>index: p 130</note>
       </trans-unit>
       <trans-unit id="f67fc811d799">
         <source>How to install on Linux</source>
         <target state="translated" state-qualifier="leveraged-mt">Linux’a nasıl yüklenir</target>
-        <note>index: a 28</note>
+        <note>index: a 29</note>
       </trans-unit>
       <trans-unit id="db6fbf13e454">
         <source>Portable</source>
         <target state="translated" state-qualifier="leveraged-mt">Taşınabilir</target>
-        <note>index: h3 75</note>
+        <note>index: h3 73</note>
       </trans-unit>
       <trans-unit id="0f86cc019f70">
         <source>Windows x64 &lt;span class="kind"&gt;.zip&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">Windows x64 &lt;span class="kind"&gt;.zip&lt;/span&gt;</target>
-        <note>index: a 29</note>
+        <note>index: a 30</note>
       </trans-unit>
       <trans-unit id="1c2c313c12da">
         <source>Windows Arm64 &lt;span class="kind"&gt;.zip&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">Windows Arm64 &lt;span class="kind"&gt;.zip&lt;/span&gt;</target>
-        <note>index: a 30</note>
+        <note>index: a 31</note>
       </trans-unit>
       <trans-unit id="7a676e67c065">
         <source>macOS, Apple Silicon &lt;span class="kind"&gt;.zip&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">macOS, Apple Silicon &lt;span class="kind"&gt;.zip&lt;/span&gt;</target>
-        <note>index: a 31</note>
+        <note>index: a 32</note>
       </trans-unit>
       <trans-unit id="f19bdf5e8ed1">
         <source>macOS, Intel &lt;span class="kind"&gt;.zip&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">macOS, Intel &lt;span class="kind"&gt;.zip&lt;/span&gt;</target>
-        <note>index: a 32</note>
+        <note>index: a 33</note>
       </trans-unit>
       <trans-unit id="8c794761f925">
         <source>Unpack it anywhere, a USB stick included, and make a folder named &lt;code&gt;data&lt;/code&gt; in the Passenger folder it gives. That copy keeps its settings, layout, trusted folders and history there, never in your own folders, and says when a release is out without replacing itself. Linux's archive is portable the same way.</source>
         <target state="translated" state-qualifier="leveraged-mt">Bir USB bellek dâhil herhangi bir yere açın ve verdiği Passenger klasöründe &lt;code&gt;data&lt;/code&gt; adlı bir klasör oluşturun. Bu kopya ayarlarını, düzenini, güvenilen klasörlerini ve geçmişini asla kendi klasörlerinizde değil orada tutar ve bir sürüm çıktığında kendisini değiştirmeden söyler. Linux’un arşivi de aynı şekilde taşınabilirdir.</target>
-        <note>index: p 124</note>
+        <note>index: p 131</note>
       </trans-unit>
       <trans-unit id="9cb5098bbe34">
         <source>Passenger needs:</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger’ın ihtiyaç duydukları:</target>
-        <note>index: p 125</note>
+        <note>index: p 132</note>
       </trans-unit>
       <trans-unit id="c7ab2a26f809">
         <source>&lt;strong&gt;A &lt;a href="https://dotnet.microsoft.com/download"&gt;.NET SDK&lt;/a&gt; for the projects you open, .NET 8 or later.&lt;/strong&gt; It builds and runs them with it; without one, it says what is missing and installs one in a step once you agree. Its own language server, project host and debugger run on the .NET it carries, whatever the machine has.</source>
@@ -1750,12 +1780,12 @@
       <trans-unit id="9d648af66fd6">
         <source>Every release, with its notes and its &lt;code&gt;SHA256SUMS&lt;/code&gt;, is on &lt;a href="https://github.com/Zaneris/passenger/releases"&gt;GitHub&lt;/a&gt;.</source>
         <target state="translated" state-qualifier="leveraged-mt">Her sürüm, notları ve &lt;code&gt;SHA256SUMS&lt;/code&gt; dosyasıyla &lt;a href="https://github.com/Zaneris/passenger/releases"&gt;GitHub’da&lt;/a&gt;.</target>
-        <note>index: p 126</note>
+        <note>index: p 133</note>
       </trans-unit>
       <trans-unit id="1612fcae733f">
         <source>Passenger is free and open source under the MIT license. It is not affiliated with JetBrains, Microsoft or the Godot Foundation.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger, MIT lisansıyla ücretsiz ve açık kaynaktır. JetBrains, Microsoft veya Godot Foundation ile bağlantılı değildir.</target>
-        <note>index: p 127</note>
+        <note>index: p 134</note>
       </trans-unit>
       <trans-unit id="d47d7cb0e4f8">
         <source>More</source>
@@ -1765,17 +1795,17 @@
       <trans-unit id="47fc5bfb5680">
         <source>Debugging</source>
         <target state="translated" state-qualifier="leveraged-mt">Hata ayıklama</target>
-        <note>index: a 33 (and 9 more pages)</note>
+        <note>index: a 34 (and 9 more pages)</note>
       </trans-unit>
       <trans-unit id="c011d6097bfb">
         <source>License</source>
         <target state="translated" state-qualifier="leveraged-mt">Lisans</target>
-        <note>index: a 40 (and 9 more pages)</note>
+        <note>index: a 41 (and 9 more pages)</note>
       </trans-unit>
       <trans-unit id="8fadbc8de273">
         <source>Third-party notices</source>
         <target state="translated" state-qualifier="leveraged-mt">Üçüncü taraf bildirimleri</target>
-        <note>index: a 41 (and 9 more pages)</note>
+        <note>index: a 42 (and 9 more pages)</note>
       </trans-unit>
       <trans-unit id="f9a5578366eb">
         <source>Passenger with a screen reader: accessibility in a free C# IDE</source>
@@ -1825,12 +1855,12 @@
       <trans-unit id="6a4b5ee11d67">
         <source>Download Passenger</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger’ı İndir</target>
-        <note>accessibility: a 7 (and 7 more pages)</note>
+        <note>accessibility: a 8 (and 7 more pages)</note>
       </trans-unit>
       <trans-unit id="0b80b312e1b1">
         <source>Tell us what gets in your way</source>
         <target state="translated" state-qualifier="leveraged-mt">Önünüze neyin çıktığını bize söyleyin</target>
-        <note>accessibility: a 8</note>
+        <note>accessibility: a 9</note>
       </trans-unit>
       <trans-unit id="3a32e2d7cc5f">
         <source>Your screen reader, system by system</source>
@@ -2102,45 +2132,210 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger, MIT lisansıyla ücretsiz ve açık kaynaktır.</target>
         <note>accessibility: p 14 (and 5 more pages)</note>
       </trans-unit>
-      <trans-unit id="84b3023eb7b8">
-        <source>Passenger: a C# and .NET MCP server for coding agents</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger: kodlama ajanları için bir C# ve .NET MCP sunucusu</target>
+      <trans-unit id="fdff5aa58714">
+        <source>Passenger: a whole C# IDE for your AI coding agent</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger: yapay zekâ kodlama ajanınız için eksiksiz bir C# IDE’si</target>
         <note>agents: title 1</note>
       </trans-unit>
-      <trans-unit id="df4838947228">
-        <source>Give Claude Code, Codex or OpenCode a whole C# IDE: Passenger's MCP server builds, debugs, profiles and drives your app or Godot game. How to set it up.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Claude Code, Codex veya OpenCode’a eksiksiz bir C# IDE’si verin: Passenger’ın MCP sunucusu uygulamanızı veya Godot oyununuzu derler, hata ayıklar, profilini oluşturur ve yönetir. Nasıl kurulur.</target>
+      <trans-unit id="971360e85523">
+        <source>Your AI coding agent debugs, tests, profiles and tries your C# app through Passenger, free. Connect Claude Code, Codex, GitHub Copilot, Antigravity or any MCP agent.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yapay zekâ kodlama ajanınız, C# uygulamanızda Passenger üzerinden ücretsiz olarak hata ayıklar, test eder, profil oluşturur ve uygulamayı dener. Claude Code, Codex, GitHub Copilot, Antigravity veya herhangi bir MCP ajanını bağlayın.</target>
         <note>agents: meta description 1</note>
+      </trans-unit>
+      <trans-unit id="e68ee04dff59">
+        <source>Examples</source>
+        <target state="translated" state-qualifier="leveraged-mt">Örnekler</target>
+        <note>agents: a 3</note>
       </trans-unit>
       <trans-unit id="7013af4c42fe">
         <source>Setup</source>
         <target state="translated" state-qualifier="leveraged-mt">Kurulum</target>
         <note>agents: a 4</note>
       </trans-unit>
-      <trans-unit id="db713bceda76">
-        <source>For coding agents</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kodlama ajanları için</target>
+      <trans-unit id="449630030429">
+        <source>For AI coding agents</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yapay zekâ kodlama ajanları için</target>
         <note>agents: p 1</note>
       </trans-unit>
-      <trans-unit id="e65aba621396">
-        <source>An MCP server that gives your agent a whole C# IDE</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ajanınıza eksiksiz bir C# IDE’si veren bir MCP sunucusu</target>
+      <trans-unit id="3c28b6c2e345">
+        <source>Give your AI agent a whole C# IDE, free</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yapay zekâ ajanınıza eksiksiz bir C# IDE’si verin, ücretsiz</target>
         <note>agents: h1 1</note>
       </trans-unit>
-      <trans-unit id="56f87662b41a">
-        <source>Connect Claude Code, Codex, OpenCode or any MCP agent to Passenger, and it works through the IDE, not only your files: it asks the language server rather than guessing from the text, and checks what it changed by building, testing, running and debugging it, as you would.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Claude Code, Codex, OpenCode veya herhangi bir MCP ajanını Passenger’a bağlayın; yalnızca dosyalarınız üzerinden değil, IDE üzerinden çalışır: metinden tahmin etmek yerine dil sunucusuna sorar ve değiştirdiğini sizin yapacağınız gibi derleyerek, test ederek, çalıştırarak ve hata ayıklayarak denetler.</target>
+      <trans-unit id="c25103d39e7e">
+        <source>Connect Claude Code, Codex, GitHub Copilot, Antigravity or another AI coding agent to Passenger, and it works as you do: it debugs, runs the tests, profiles and tries the app it changed, instead of guessing from the text.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Claude Code, Codex, GitHub Copilot, Antigravity veya başka bir yapay zekâ kodlama ajanını Passenger’a bağlayın; sizin gibi çalışır: metinden tahmin yürütmek yerine hata ayıklar, testleri çalıştırır, profil oluşturur ve değiştirdiği uygulamayı dener.</target>
         <note>agents: p 2</note>
       </trans-unit>
-      <trans-unit id="a044b6731216">
-        <source>Set it up</source>
-        <target state="translated" state-qualifier="leveraged-mt">Kurun</target>
-        <note>agents: a 6</note>
+      <trans-unit id="7f87cd4d90b7">
+        <source>Set up in a minute: &lt;a href="#claude-code"&gt;Claude Code&lt;/a&gt;, &lt;a href="#claude-desktop"&gt;Claude Desktop&lt;/a&gt;, &lt;a href="#codex"&gt;Codex&lt;/a&gt;, &lt;a href="#copilot"&gt;GitHub Copilot&lt;/a&gt;, &lt;a href="#antigravity"&gt;Antigravity&lt;/a&gt;, &lt;a href="#grok-build"&gt;Grok Build&lt;/a&gt;, &lt;a href="#opencode"&gt;OpenCode&lt;/a&gt;, &lt;a href="#pi"&gt;Pi&lt;/a&gt; and &lt;a href="#t3-code"&gt;T3 Code&lt;/a&gt;.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bir dakikada kurulur: &lt;a href="#claude-code"&gt;Claude Code&lt;/a&gt;, &lt;a href="#claude-desktop"&gt;Claude Desktop&lt;/a&gt;, &lt;a href="#codex"&gt;Codex&lt;/a&gt;, &lt;a href="#copilot"&gt;GitHub Copilot&lt;/a&gt;, &lt;a href="#antigravity"&gt;Antigravity&lt;/a&gt;, &lt;a href="#grok-build"&gt;Grok Build&lt;/a&gt;, &lt;a href="#opencode"&gt;OpenCode&lt;/a&gt;, &lt;a href="#pi"&gt;Pi&lt;/a&gt; ve &lt;a href="#t3-code"&gt;T3 Code&lt;/a&gt;.</target>
+        <note>agents: p 3</note>
+      </trans-unit>
+      <trans-unit id="e34e58c34274">
+        <source>It connects over MCP, the standard way agents use tools, so any agent that can add an MCP server works with it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">MCP üzerinden bağlanır; bu, ajanların araç kullanmasının standart yoludur. Yani MCP sunucusu ekleyebilen her ajan onunla çalışır.</target>
+        <note>agents: p 4</note>
+      </trans-unit>
+      <trans-unit id="7824d6123389">
+        <source>What you can ask your AI agent</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yapay zekâ ajanınızdan neler isteyebilirsiniz</target>
+        <note>agents: h2 1</note>
+      </trans-unit>
+      <trans-unit id="dca5233b8101">
+        <source>Ask in your own words. Your agent does the work through Passenger, in the window you have open, and asks you before it changes anything there.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Kendi sözcüklerinizle isteyin. Ajanınız işi Passenger üzerinden, açık olan pencerenizde yapar ve orada herhangi bir şeyi değiştirmeden önce size sorar.</target>
+        <note>agents: p 5</note>
+      </trans-unit>
+      <trans-unit id="0f4cf4f3527a">
+        <source>Why does the report page take so long?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Rapor sayfası neden bu kadar uzun sürüyor?</target>
+        <note>agents: p 14</note>
+      </trans-unit>
+      <trans-unit id="733346793277">
+        <source>It profiles a run and reads the hot spots, each with its file and line, then speeds up the slow path and profiles it again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bir çalıştırmanın profilini oluşturur ve sıcak noktaları, her birini dosyası ve satırıyla okur; ardından yavaş yolu hızlandırır ve profili yeniden oluşturur.</target>
+        <note>agents: p 15</note>
+      </trans-unit>
+      <trans-unit id="3db2cbb41893">
+        <source>How many orders came in yesterday?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Dün kaç sipariş geldi?</target>
+        <note>agents: p 16</note>
+      </trans-unit>
+      <trans-unit id="8944fe97ffbd">
+        <source>It reads your database through DB Deck: its tables, their columns and a query's rows. Read-only, so it can't change a row.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Veritabanınızı DB Güvertesi üzerinden okur: tablolarını, sütunlarını ve bir sorgunun satırlarını. Salt okunurdur, yani hiçbir satırı değiştiremez.</target>
+        <note>agents: p 17</note>
+      </trans-unit>
+      <trans-unit id="41f202c2e27c">
+        <source>The player falls through the floor after a jump. Why?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Oyuncu zıpladıktan sonra zeminin içinden düşüyor. Neden?</target>
+        <note>agents: p 18</note>
+      </trans-unit>
+      <trans-unit id="10e9565f3189">
+        <source>It runs your Godot game, pauses it, steps it a frame at a time and reads the player's node and its values at each one.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Godot oyununuzu çalıştırır, duraklatır, kare kare ilerletir ve her karede oyuncunun düğümünü ve değerlerini okur.</target>
+        <note>agents: p 19</note>
+      </trans-unit>
+      <trans-unit id="0d0da05168fa">
+        <source>Checkout fails whenever the database restarts. Why?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Veritabanı her yeniden başladığında ödeme başarısız oluyor. Neden?</target>
+        <note>agents: p 20</note>
+      </trans-unit>
+      <trans-unit id="fa00e004d37e">
+        <source>It starts your Aspire AppHost or compose services, reads each one's logs and traces, and debugs the service that fails.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire AppHost’unuzu veya compose hizmetlerinizi başlatır, her birinin günlüklerini ve izlemelerini okur ve başarısız olan hizmette hata ayıklar.</target>
+        <note>agents: p 21</note>
+      </trans-unit>
+      <trans-unit id="ae572c2acb57">
+        <source>The quickest way in: Passenger's Settings | Agents shows each agent's setup with your copy's own path filled in, each with a Copy button. The agent starts Passenger from where it is installed:</source>
+        <target state="translated" state-qualifier="leveraged-mt">En hızlı yol: Passenger’ın Ayarlar | Ajanlar sayfası her ajanın kurulumunu kendi kopyanızın yolu doldurulmuş olarak, her biri bir Kopyala düğmesiyle gösterir. Ajan Passenger’ı yüklü olduğu yerden başlatır:</target>
+        <note>agents: p 22</note>
+      </trans-unit>
+      <trans-unit id="cb971e354ca0">
+        <source>Installed for everyone on Linux, it is &lt;code&gt;/usr/local/bin/passenger-ide&lt;/code&gt;. Any other agent that can add an MCP server connects the same way: the command, then &lt;code&gt;--mcp-attach&lt;/code&gt;.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Linux’ta herkes için yüklendiğinde yolu &lt;code&gt;/usr/local/bin/passenger-ide&lt;/code&gt; olur. MCP sunucusu ekleyebilen diğer her ajan aynı şekilde bağlanır: komut, ardından &lt;code&gt;--mcp-attach&lt;/code&gt;.</target>
+        <note>agents: p 23</note>
+      </trans-unit>
+      <trans-unit id="f45fcfc99f34">
+        <source>In a JSON file on Windows, write each &lt;code&gt;\&lt;/code&gt; of Passenger.exe's path as &lt;code&gt;\\&lt;/code&gt;. Where an agent starts Passenger outside your project's folder, name the folder after &lt;code&gt;--mcp-attach&lt;/code&gt;, as Claude Desktop's setup does.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows’ta bir JSON dosyasında, Passenger.exe yolundaki her &lt;code&gt;\&lt;/code&gt; karakterini &lt;code&gt;\\&lt;/code&gt; olarak yazın. Bir ajan Passenger’ı projenizin klasörü dışında başlatıyorsa, Claude Desktop’ın kurulumundaki gibi klasörü &lt;code&gt;--mcp-attach&lt;/code&gt; sonrasında belirtin.</target>
+        <note>agents: p 24</note>
+      </trans-unit>
+      <trans-unit id="4f2266f30087">
+        <source>Or for everyone working in a repository, in its &lt;code&gt;.mcp.json&lt;/code&gt;:</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ya da bir depoda çalışan herkes için, deponun &lt;code&gt;.mcp.json&lt;/code&gt; dosyasında:</target>
+        <note>agents: p 25</note>
+      </trans-unit>
+      <trans-unit id="6a7fb1177a81">
+        <source>Claude Desktop</source>
+        <target state="translated" state-qualifier="leveraged-mt">Claude Desktop</target>
+        <note>agents: summary 1</note>
+      </trans-unit>
+      <trans-unit id="fe89ed125cd5">
+        <source>In Settings | Developer, choose Edit Config, add Passenger, then restart Claude. Claude Desktop starts it in no folder of yours, so name the one to work in after &lt;code&gt;--mcp-attach&lt;/code&gt;:</source>
+        <target state="translated" state-qualifier="leveraged-mt">Settings | Developer’da Edit Config’i seçin, Passenger’ı ekleyin, ardından Claude’u yeniden başlatın. Claude Desktop onu sizin hiçbir klasörünüzde başlatmaz, bu nedenle çalışılacak klasörü &lt;code&gt;--mcp-attach&lt;/code&gt; sonrasında adlandırın:</target>
+        <note>agents: p 26</note>
+      </trans-unit>
+      <trans-unit id="ddbfd197b92c">
+        <source>Codex CLI</source>
+        <target state="translated" state-qualifier="leveraged-mt">Codex CLI</target>
+        <note>agents: summary 2</note>
+      </trans-unit>
+      <trans-unit id="7ea13cac86c8">
+        <source>Codex's own time limit would cut off a long build or test run, so give a call 30 minutes in &lt;code&gt;~/.codex/config.toml&lt;/code&gt;, or add Passenger there whole:</source>
+        <target state="translated" state-qualifier="leveraged-mt">Codex’in kendi süre sınırı uzun bir derlemeyi veya test çalıştırmasını yarıda keser; bu nedenle &lt;code&gt;~/.codex/config.toml&lt;/code&gt; içinde bir çağrıya 30 dakika verin ya da Passenger’ı oraya bütünüyle ekleyin:</target>
+        <note>agents: p 27</note>
+      </trans-unit>
+      <trans-unit id="4d8ef99b78a0">
+        <source>Codex desktop app</source>
+        <target state="translated" state-qualifier="leveraged-mt">Codex masaüstü uygulaması</target>
+        <note>agents: summary 3</note>
+      </trans-unit>
+      <trans-unit id="99e1447b0da5">
+        <source>In Settings | MCP servers, choose Add server, name it &lt;code&gt;passenger&lt;/code&gt;, choose STDIO, give Passenger's path as the command and &lt;code&gt;--mcp-attach&lt;/code&gt; as its argument, then save and choose Restart. The app and the Codex CLI share their settings, so adding it in one adds it to both.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Settings | MCP servers’da Add server’ı seçin, adını &lt;code&gt;passenger&lt;/code&gt; koyun, STDIO’yu seçin, komut olarak Passenger’ın yolunu ve bağımsız değişkeni olarak &lt;code&gt;--mcp-attach&lt;/code&gt; verin, ardından kaydedip Restart’ı seçin. Uygulama ve Codex CLI ayarlarını paylaşır, bu nedenle birine eklemek ikisine de ekler.</target>
+        <note>agents: p 28</note>
+      </trans-unit>
+      <trans-unit id="f05e70185b3b">
+        <source>Give a call 30 minutes in &lt;code&gt;~/.codex/config.toml&lt;/code&gt;, as for the CLI.</source>
+        <target state="translated" state-qualifier="leveraged-mt">CLI’da olduğu gibi, &lt;code&gt;~/.codex/config.toml&lt;/code&gt; içinde bir çağrıya 30 dakika verin.</target>
+        <note>agents: p 29</note>
+      </trans-unit>
+      <trans-unit id="011a2a0f8783">
+        <source>Copilot in VS Code and the Copilot CLI both read &lt;code&gt;~/.copilot/mcp-config.json&lt;/code&gt; (in VS Code, run MCP: Add Server, then choose Global, Copilot Global). The timeout gives a call 10 minutes, and ten times that while Passenger tells Copilot its progress:</source>
+        <target state="translated" state-qualifier="leveraged-mt">VS Code’daki Copilot ve Copilot CLI’ın ikisi de &lt;code&gt;~/.copilot/mcp-config.json&lt;/code&gt; dosyasını okur (VS Code’da MCP: Add Server komutunu çalıştırın, ardından Global, Copilot Global seçin). timeout bir çağrıya 10 dakika verir; Passenger ilerlemesini Copilot’a bildirdiği sürece de bunun on katını:</target>
+        <note>agents: p 30</note>
+      </trans-unit>
+      <trans-unit id="1d0b47539f73">
+        <source>Or the Copilot CLI writes the same entry:</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ya da Copilot CLI aynı girdiyi yazar:</target>
+        <note>agents: p 31</note>
+      </trans-unit>
+      <trans-unit id="89ece30aef66">
+        <source>Google Antigravity's app, IDE and CLI read &lt;code&gt;~/.gemini/config/mcp_config.json&lt;/code&gt;, or a project's &lt;code&gt;.agents/mcp_config.json&lt;/code&gt;. Antigravity stops a call after 3 minutes unless &lt;code&gt;timeoutSeconds&lt;/code&gt; gives it longer, here 30 minutes:</source>
+        <target state="translated" state-qualifier="leveraged-mt">Google Antigravity’nin uygulaması, IDE’si ve CLI’ı &lt;code&gt;~/.gemini/config/mcp_config.json&lt;/code&gt; dosyasını ya da bir projenin &lt;code&gt;.agents/mcp_config.json&lt;/code&gt; dosyasını okur. Antigravity, &lt;code&gt;timeoutSeconds&lt;/code&gt; daha uzun süre vermedikçe bir çağrıyı 3 dakika sonra durdurur; burada 30 dakika:</target>
+        <note>agents: p 32</note>
+      </trans-unit>
+      <trans-unit id="0d19aa500b96">
+        <source>Grok Build, formerly Cursor, still reads Cursor's file: put this in your project's &lt;code&gt;.cursor/mcp.json&lt;/code&gt;, where &lt;code&gt;${workspaceFolder}&lt;/code&gt; names the project's folder for Passenger to work in:</source>
+        <target state="translated" state-qualifier="leveraged-mt">Eski adıyla Cursor olan Grok Build hâlâ Cursor’ın dosyasını okur: bunu projenizin &lt;code&gt;.cursor/mcp.json&lt;/code&gt; dosyasına koyun; orada &lt;code&gt;${workspaceFolder}&lt;/code&gt;, Passenger’ın çalışacağı proje klasörünü belirtir:</target>
+        <note>agents: p 33</note>
+      </trans-unit>
+      <trans-unit id="8fbf1e04b6dc">
+        <source>For Grok Build's terminal agent, which gives a call 100 minutes, run:</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bir çağrıya 100 dakika veren Grok Build’in terminal ajanı için şunu çalıştırın:</target>
+        <note>agents: p 34</note>
+      </trans-unit>
+      <trans-unit id="4135c276f754">
+        <source>In &lt;code&gt;opencode.json&lt;/code&gt;, at your project's root or in &lt;code&gt;~/.config/opencode/&lt;/code&gt; for every project, with a timeout of 10 minutes on a call:</source>
+        <target state="translated" state-qualifier="leveraged-mt">Projenizin kökündeki ya da her proje için &lt;code&gt;~/.config/opencode/&lt;/code&gt; içindeki &lt;code&gt;opencode.json&lt;/code&gt; dosyasında, bir çağrı için 10 dakikalık zaman aşımıyla:</target>
+        <note>agents: p 35</note>
+      </trans-unit>
+      <trans-unit id="d5b5cd3d59d2">
+        <source>OpenCode 2 lists its servers under &lt;code&gt;mcp.servers&lt;/code&gt;. Turn Code Mode off for Passenger, so OpenCode calls its tools itself. OpenCode 2 counts a call's whole time whatever progress it hears, so a call that never comes back ends after 30 minutes rather than 12 hours:</source>
+        <target state="translated" state-qualifier="leveraged-mt">OpenCode 2 sunucularını &lt;code&gt;mcp.servers&lt;/code&gt; altında listeler. OpenCode’un araçlarını kendisinin çağırması için Passenger’da Code Mode’u kapatın. OpenCode 2 hangi ilerlemeyi duyarsa duysun bir çağrının tüm süresini sayar; böylece hiç geri dönmeyen bir çağrı 12 saat yerine 30 dakika sonra sona erer:</target>
+        <note>agents: p 36</note>
+      </trans-unit>
+      <trans-unit id="6d2be4646b45">
+        <source>With &lt;code&gt;--exposure direct&lt;/code&gt;, Pi calls Passenger's tools itself rather than from codemode's scripts, and a call runs on for as long as Passenger tells Pi its progress, every 10 seconds:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;code&gt;--exposure direct&lt;/code&gt; ile Pi, Passenger’ın araçlarını codemode betiklerinden değil kendisi çağırır ve bir çağrı, Passenger her 10 saniyede Pi’ye ilerlemesini bildirdiği sürece devam eder:</target>
+        <note>agents: p 37</note>
+      </trans-unit>
+      <trans-unit id="3e51cbb0816e">
+        <source>In T3 Code's Settings | Tools, or in &lt;code&gt;~/.t3/userdata/settings.json&lt;/code&gt;, Passenger reaches every agent T3 Code runs but Pi and Muse Code:</source>
+        <target state="translated" state-qualifier="leveraged-mt">T3 Code’un Settings | Tools sayfasında ya da &lt;code&gt;~/.t3/userdata/settings.json&lt;/code&gt; dosyasında Passenger, T3 Code’un çalıştırdığı Pi ve Muse Code dışındaki her ajana ulaşır:</target>
+        <note>agents: p 38</note>
+      </trans-unit>
+      <trans-unit id="b1afbe4daa1c">
+        <source>T3 Code keeps no time limit for a call, so each agent's own applies. For long builds and test runs, set Passenger up in each agent instead, as above: T3 Code's sessions load each agent's own setup as it is.</source>
+        <target state="translated" state-qualifier="leveraged-mt">T3 Code bir çağrı için kendi süre sınırını tutmaz, bu yüzden her ajanın kendi sınırı geçerlidir. Uzun derlemeler ve test çalıştırmaları için bunun yerine Passenger’ı yukarıdaki gibi her ajanda kurun: T3 Code’un oturumları her ajanın kendi kurulumunu olduğu gibi yükler.</target>
+        <note>agents: p 39</note>
       </trans-unit>
       <trans-unit id="55e8e93ff5d4">
         <source>What it can do</source>
         <target state="translated" state-qualifier="leveraged-mt">Neler yapabilir</target>
-        <note>agents: h2 1</note>
+        <note>agents: h2 3</note>
       </trans-unit>
       <trans-unit id="94b0456b8f2d">
         <source>It tries the app it builds</source>
@@ -2150,12 +2345,12 @@
       <trans-unit id="6f8139be4c78">
         <source>When the program is an Avalonia app, or a WPF, WinUI or Windows Forms app on Windows, the agent sees it as a person testing it would: a picture of each window, the tree of its controls with their text and state, and clicks, typing, keys and scrolling sent to the window, which never takes your focus or moves your pointer. It reads the app's binding errors and can break on a property's change.</source>
         <target state="translated" state-qualifier="leveraged-mt">Program bir Avalonia uygulaması ya da Windows’ta bir WPF, WinUI veya Windows Forms uygulaması olduğunda ajan onu test eden bir kişinin göreceği gibi görür: her pencerenin bir resmi, denetimlerinin metinleri ve durumlarıyla ağacı ve pencereye gönderilen tıklamalar, yazma, tuşlar ve kaydırma; bunlar asla odağınızı almaz veya işaretçinizi hareket ettirmez. Uygulamanın bağlama hatalarını okur ve bir özelliğin değişiminde kesme yapabilir.</target>
-        <note>agents: p 3</note>
+        <note>agents: p 40</note>
       </trans-unit>
       <trans-unit id="c5bdcdc1356c">
         <source>A .NET MAUI app it sees and taps where it runs, on an Android device or emulator, an iOS simulator or the Mac: its pages and their controls, a picture of its window, and taps that run as a finger's do.</source>
         <target state="translated" state-qualifier="leveraged-mt">Bir .NET MAUI uygulamasını çalıştığı yerde, bir Android cihazında veya öykünücüsünde, bir iOS simülatöründe ya da Mac’te görür ve ona dokunur: sayfaları ve denetimleri, penceresinin bir resmi ve bir parmağınkiler gibi çalışan dokunmalar.</target>
-        <note>agents: p 4</note>
+        <note>agents: p 41</note>
       </trans-unit>
       <trans-unit id="a8ad8e5af236">
         <source>It plays the game it builds</source>
@@ -2165,12 +2360,17 @@
       <trans-unit id="f7691ef21f09">
         <source>A Godot game is tried the same way: its scene tree and values, a picture of its frame, clicks and keys, a breakpoint's stop in C# or GDScript, and every copy running. On macOS, on Windows, and on Linux where Xvfb is installed, a game or an app it runs for itself puts no window on your screen. Through Passenger's addon it changes scenes in your Godot editor, each change one step of Godot's Undo.</source>
         <target state="translated" state-qualifier="leveraged-mt">Bir Godot oyunu da aynı şekilde denenir: sahne ağacı ve değerleri, karesinin bir resmi, tıklamalar ve tuşlar, C# veya GDScript’te bir kesme noktasının durması ve çalışan her kopya. macOS’ta, Windows’ta ve Xvfb yüklü Linux’ta, kendisi için çalıştırdığı bir oyun veya uygulama ekranınıza hiçbir pencere koymaz. Passenger’ın eklentisi üzerinden Godot düzenleyicinizde sahneleri değiştirir, her değişiklik Godot’nun Geri Al’ının tek bir adımıdır.</target>
-        <note>agents: p 5</note>
+        <note>agents: p 42</note>
+      </trans-unit>
+      <trans-unit id="b002e5a6e218">
+        <source>It works as you do</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sizin gibi çalışır</target>
+        <note>agents: h3 3</note>
       </trans-unit>
       <trans-unit id="7c87ab2ed0d4">
         <source>It finds where things are declared and used, reads the warnings, renames, fixes and formats code as the IDE does, in C#, Razor, XAML, the web languages and project files alike. It builds, runs and tests, sets breakpoints, steps, reads and changes variables, applies Hot Reload and profiles a run. It searches and replaces across files, commits, resolves conflicts, adds packages and types into the terminal.</source>
         <target state="translated" state-qualifier="leveraged-mt">Şeylerin nerede bildirildiğini ve kullanıldığını bulur, uyarıları okur; C#, Razor, XAML, web dilleri ve proje dosyalarında aynı şekilde, IDE’nin yaptığı gibi kodu yeniden adlandırır, düzeltir ve biçimlendirir. Derler, çalıştırır ve test eder; kesme noktaları ayarlar, adımlar, değişkenleri okur ve değiştirir, Çalışırken Yeniden Yükleme uygular ve bir çalıştırmanın profilini oluşturur. Dosyalar genelinde arar ve değiştirir, commit eder, çakışmaları çözer, paket ekler ve terminale yazar.</target>
-        <note>agents: p 6</note>
+        <note>agents: p 43</note>
       </trans-unit>
       <trans-unit id="340f463033e0">
         <source>Code</source>
@@ -2260,7 +2460,7 @@
       <trans-unit id="235ad319e1e3">
         <source>Your window, or one of its own</source>
         <target state="translated" state-qualifier="leveraged-mt">Sizin pencereniz ya da kendine ait bir pencere</target>
-        <note>agents: h2 2</note>
+        <note>agents: h2 4</note>
       </trans-unit>
       <trans-unit id="3530e82ad2fa">
         <source>&lt;code&gt;--mcp-attach&lt;/code&gt;: your window</source>
@@ -2270,12 +2470,12 @@
       <trans-unit id="8d1a17ff2c50">
         <source>The agent joins the Passenger window you have open over the folder it works in. Its breakpoints and stops show in your editor, its runs in your Run window, and the status bar names what it is doing. Set it up before Passenger is even running: the agent has its tools from the start, and its first call opens the folder in Passenger, starting it if need be. It never joins a window on another folder, and its tools reach only the folder you have open and, once you trust it, the projects its solution names beside it.</source>
         <target state="translated" state-qualifier="leveraged-mt">Ajan, üzerinde çalıştığı klasörde açık olan Passenger pencerenize katılır. Kesme noktaları ve durmaları düzenleyicinizde, çalıştırmaları Çalıştır pencerenizde görünür ve durum çubuğu ne yaptığını adlandırır. Passenger daha çalışmıyorken bile kurun: ajan araçlarına baştan sahiptir ve ilk çağrısı klasörü Passenger’da açar, gerekirse Passenger’ı başlatır. Asla başka bir klasördeki bir pencereye katılmaz ve araçları yalnızca açık olan klasöre ve siz güvendiğinizde çözümünün yanında adlandırdığı projelere ulaşır.</target>
-        <note>agents: p 7</note>
+        <note>agents: p 44</note>
       </trans-unit>
       <trans-unit id="e112d95c1647">
         <source>The window asks before it lets an agent in, through a socket in your own user's folder: Allow, Don't allow, or Always for this folder (or turn on Settings | Agents | Enable MCP Server). Either way, Passenger asks you before each call of a tool that changes anything, runs code in a paused program or opens another folder in your window, showing what the agent gave it: Allow Once for that call, or Allow for This Session for every call of that tool until the agent disconnects. An agent about to make several changes can ask once for every tool, which Allow for This Session lets it use unasked until it disconnects; Deny keeps each tool asking. A question nobody answers closes after two minutes, and the agent is told so.</source>
         <target state="translated" state-qualifier="leveraged-mt">Pencere bir ajanı içeri almadan önce kendi kullanıcınızın klasöründeki bir soket üzerinden sorar: İzin Ver, İzin Verme ya da Bu klasör için her zaman (veya Ayarlar | Ajanlar | MCP sunucusunu etkinleştir’i açın). Her iki durumda da Passenger, herhangi bir şeyi değiştiren, duraklatılmış bir programda kod çalıştıran veya pencerenizde başka bir klasör açan bir aracın her çağrısından önce, ajanın ona verdiklerini göstererek size sorar: o çağrı için Bir Kez İzin Ver ya da ajan bağlantıyı kesene kadar o aracın her çağrısı için Bu Oturum İçin İzin Ver. Birkaç değişiklik yapmak üzere olan bir ajan her araç için bir kez sorabilir; Bu Oturum İçin İzin Ver, bağlantısını kesene kadar onları sormadan kullanmasına izin verir; Reddet her aracın sormaya devam etmesini sağlar. Kimsenin yanıtlamadığı bir soru iki dakika sonra kapanır ve ajana bu söylenir.</target>
-        <note>agents: p 8</note>
+        <note>agents: p 45</note>
       </trans-unit>
       <trans-unit id="d9f8f88ac2b2">
         <source>&lt;code&gt;--mcp FOLDER&lt;/code&gt;: one of its own</source>
@@ -2285,7 +2485,7 @@
       <trans-unit id="2a545a6eabfd">
         <source>The agent starts a Passenger of its own with no window, over a folder or solution, for work it does alone. It asks nothing, so it suits an agent you leave to work while you're away.</source>
         <target state="translated" state-qualifier="leveraged-mt">Ajan, tek başına yaptığı işler için bir klasör veya çözüm üzerinde penceresiz kendi Passenger’ını başlatır. Hiçbir şey sormaz, bu nedenle siz yokken çalışmaya bıraktığınız bir ajana uygundur.</target>
-        <note>agents: p 9</note>
+        <note>agents: p 46</note>
       </trans-unit>
       <trans-unit id="2ffe32962f8a">
         <source>Long calls</source>
@@ -2295,77 +2495,17 @@
       <trans-unit id="ce31b474c342">
         <source>A call that takes a while (a build, a test run, a debug session waiting for a stop) tells the agent what it is doing every 10 seconds when the agent asks for progress, so an agent that gives up on a silent call waits on.</source>
         <target state="translated" state-qualifier="leveraged-mt">Biraz süren bir çağrı (bir derleme, bir test çalıştırması, bir durmayı bekleyen bir hata ayıklama oturumu), ajan ilerleme istediğinde her 10 saniyede bir ne yaptığını ajana söyler, böylece sessiz bir çağrıdan vazgeçen bir ajan beklemeye devam eder.</target>
-        <note>agents: p 10</note>
+        <note>agents: p 47</note>
       </trans-unit>
       <trans-unit id="fd3877468d88">
         <source>For the whole team</source>
         <target state="translated" state-qualifier="leveraged-mt">Tüm ekip için</target>
         <note>agents: h3 7</note>
       </trans-unit>
-      <trans-unit id="09b5c5c6fabb">
-        <source>A &lt;code&gt;.mcp.json&lt;/code&gt; committed to your repository gives everyone who works there with Claude Code Passenger's tools.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Deponuza commit edilen bir &lt;code&gt;.mcp.json&lt;/code&gt;, orada Claude Code ile çalışan herkese Passenger’ın araçlarını verir.</target>
-        <note>agents: p 11</note>
-      </trans-unit>
-      <trans-unit id="ae572c2acb57">
-        <source>The quickest way in: Passenger's Settings | Agents shows each agent's setup with your copy's own path filled in, each with a Copy button. The agent starts Passenger from where it is installed:</source>
-        <target state="translated" state-qualifier="leveraged-mt">En hızlı yol: Passenger’ın Ayarlar | Ajanlar sayfası her ajanın kurulumunu kendi kopyanızın yolu doldurulmuş olarak, her biri bir Kopyala düğmesiyle gösterir. Ajan Passenger’ı yüklü olduğu yerden başlatır:</target>
-        <note>agents: p 12</note>
-      </trans-unit>
-      <trans-unit id="cb971e354ca0">
-        <source>Installed for everyone on Linux, it is &lt;code&gt;/usr/local/bin/passenger-ide&lt;/code&gt;. Any other agent that can add an MCP server connects the same way: the command, then &lt;code&gt;--mcp-attach&lt;/code&gt;.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Linux’ta herkes için yüklendiğinde yolu &lt;code&gt;/usr/local/bin/passenger-ide&lt;/code&gt; olur. MCP sunucusu ekleyebilen diğer her ajan aynı şekilde bağlanır: komut, ardından &lt;code&gt;--mcp-attach&lt;/code&gt;.</target>
-        <note>agents: p 13</note>
-      </trans-unit>
-      <trans-unit id="4f2266f30087">
-        <source>Or for everyone working in a repository, in its &lt;code&gt;.mcp.json&lt;/code&gt;:</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ya da bir depoda çalışan herkes için, deponun &lt;code&gt;.mcp.json&lt;/code&gt; dosyasında:</target>
-        <note>agents: p 14</note>
-      </trans-unit>
-      <trans-unit id="6a7fb1177a81">
-        <source>Claude Desktop</source>
-        <target state="translated" state-qualifier="leveraged-mt">Claude Desktop</target>
-        <note>agents: summary 1</note>
-      </trans-unit>
-      <trans-unit id="fe89ed125cd5">
-        <source>In Settings | Developer, choose Edit Config, add Passenger, then restart Claude. Claude Desktop starts it in no folder of yours, so name the one to work in after &lt;code&gt;--mcp-attach&lt;/code&gt;:</source>
-        <target state="translated" state-qualifier="leveraged-mt">Settings | Developer’da Edit Config’i seçin, Passenger’ı ekleyin, ardından Claude’u yeniden başlatın. Claude Desktop onu sizin hiçbir klasörünüzde başlatmaz, bu nedenle çalışılacak klasörü &lt;code&gt;--mcp-attach&lt;/code&gt; sonrasında adlandırın:</target>
-        <note>agents: p 15</note>
-      </trans-unit>
-      <trans-unit id="2e47e26d7617">
-        <source>On Windows the command is Passenger.exe's full path, each &lt;code&gt;\&lt;/code&gt; written &lt;code&gt;\\&lt;/code&gt;.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Windows’ta komut, Passenger.exe’nin tam yoludur; her &lt;code&gt;\&lt;/code&gt;, &lt;code&gt;\\&lt;/code&gt; olarak yazılır.</target>
-        <note>agents: p 16</note>
-      </trans-unit>
-      <trans-unit id="ddbfd197b92c">
-        <source>Codex CLI</source>
-        <target state="translated" state-qualifier="leveraged-mt">Codex CLI</target>
-        <note>agents: summary 2</note>
-      </trans-unit>
-      <trans-unit id="05d4f14a8e35">
-        <source>Or in &lt;code&gt;~/.codex/config.toml&lt;/code&gt;:</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ya da &lt;code&gt;~/.codex/config.toml&lt;/code&gt; içinde:</target>
-        <note>agents: p 17</note>
-      </trans-unit>
-      <trans-unit id="4d8ef99b78a0">
-        <source>Codex desktop app</source>
-        <target state="translated" state-qualifier="leveraged-mt">Codex masaüstü uygulaması</target>
-        <note>agents: summary 3</note>
-      </trans-unit>
-      <trans-unit id="99e1447b0da5">
-        <source>In Settings | MCP servers, choose Add server, name it &lt;code&gt;passenger&lt;/code&gt;, choose STDIO, give Passenger's path as the command and &lt;code&gt;--mcp-attach&lt;/code&gt; as its argument, then save and choose Restart. The app and the Codex CLI share their settings, so adding it in one adds it to both.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Settings | MCP servers’da Add server’ı seçin, adını &lt;code&gt;passenger&lt;/code&gt; koyun, STDIO’yu seçin, komut olarak Passenger’ın yolunu ve bağımsız değişkeni olarak &lt;code&gt;--mcp-attach&lt;/code&gt; verin, ardından kaydedip Restart’ı seçin. Uygulama ve Codex CLI ayarlarını paylaşır, bu nedenle birine eklemek ikisine de ekler.</target>
-        <note>agents: p 18</note>
-      </trans-unit>
-      <trans-unit id="4135c276f754">
-        <source>In &lt;code&gt;opencode.json&lt;/code&gt;, at your project's root or in &lt;code&gt;~/.config/opencode/&lt;/code&gt; for every project, with a timeout of 10 minutes on a call:</source>
-        <target state="translated" state-qualifier="leveraged-mt">Projenizin kökündeki ya da her proje için &lt;code&gt;~/.config/opencode/&lt;/code&gt; içindeki &lt;code&gt;opencode.json&lt;/code&gt; dosyasında, bir çağrı için 10 dakikalık zaman aşımıyla:</target>
-        <note>agents: p 19</note>
-      </trans-unit>
-      <trans-unit id="cf9462f52c76">
-        <source>OpenCode 2 lists its servers under &lt;code&gt;mcp.servers&lt;/code&gt;. Turn Code Mode off for Passenger, so OpenCode calls its tools itself, and give a call 30 minutes, since OpenCode 2 counts a call's whole time whatever progress it hears:</source>
-        <target state="translated" state-qualifier="leveraged-mt">OpenCode 2 sunucularını &lt;code&gt;mcp.servers&lt;/code&gt; altında listeler. OpenCode’un araçlarını kendisinin çağırması için Passenger’da Code Mode’u kapatın ve bir çağrıya 30 dakika verin, çünkü OpenCode 2 hangi ilerlemeyi duyarsa duysun bir çağrının tüm süresini sayar:</target>
-        <note>agents: p 20</note>
+      <trans-unit id="9ec8d356aaec">
+        <source>A &lt;code&gt;.mcp.json&lt;/code&gt; committed to your repository gives everyone who works there with Claude Code or GitHub Copilot Passenger's tools.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Deponuza commit edilen bir &lt;code&gt;.mcp.json&lt;/code&gt;, orada Claude Code veya GitHub Copilot ile çalışan herkese Passenger’ın araçlarını verir.</target>
+        <note>agents: p 48</note>
       </trans-unit>
       <trans-unit id="d3f71737c447">
         <source>Passenger: debug .NET in Docker Compose and Aspire, free</source>
@@ -3445,7 +3585,7 @@
       <trans-unit id="fd7555c04f66">
         <source>What's new in 0.3.0</source>
         <target state="translated" state-qualifier="leveraged-mt">0.3.0’daki yenilikler</target>
-        <note>godot: a 8</note>
+        <note>godot: a 9</note>
       </trans-unit>
       <trans-unit id="74b249a3b529">
         <source>A Godot 4 game running from Passenger: its C# script's properties and fields each with their value now after their lines, the tank's litres and the day changing as the game plays</source>
@@ -3700,7 +3840,7 @@
       <trans-unit id="093ea6d52c2f">
         <source>The profiler</source>
         <target state="translated" state-qualifier="leveraged-mt">Profil oluşturucu</target>
-        <note>godot: a 9</note>
+        <note>godot: a 10</note>
       </trans-unit>
       <trans-unit id="c8332eeace94">
         <source>A Godot game profiled in Passenger: one call tree with the C# greenhouse's Forecast method and its calls above the GDScript plants' _process and grow functions, each with its time, the GDScript opened at its line</source>
@@ -3960,7 +4100,7 @@
       <trans-unit id="b481daf00dee">
         <source>How to translate Passenger</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger nasıl çevrilir</target>
-        <note>languages: a 9</note>
+        <note>languages: a 10</note>
       </trans-unit>
       <trans-unit id="6f9022ecb965">
         <source>Passenger on Linux: install the free C# and .NET IDE</source>

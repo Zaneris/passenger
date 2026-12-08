@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger: free C# and .NET IDE for Windows, macOS and Linux";
-    export const description = "A free, open-source C# and .NET IDE for Windows, macOS and Linux: step back debugging, Hot Reload, a profiler, database tools, a Windows Forms designer and an MCP server for agents.";
-    export const modified = "2026-12-07";
+    export const description = "A free, open-source C# and .NET IDE for Windows, macOS and Linux: step back debugging, Hot Reload, a profiler, database tools, a Windows Forms designer, and tools your AI coding agent can use.";
+    export const modified = "2026-12-08";
     export const nav = {
         label: "Sections",
         links: [
@@ -10,7 +10,6 @@
             ["/databases", "DB Deck"],
             ["/designers", "Designers"],
             ["#mobile", "Mobile"],
-            ["#agents", "Agents"],
             ["/containers", "Containers"],
             ["/languages", "Languages"],
             ["/accessibility", "Accessibility"],
@@ -73,6 +72,7 @@
 </script>
 
 <script>
+    import Asks from "../components/Asks.svelte";
     import Card from "../components/Card.svelte";
     import Shot from "../components/Shot.svelte";
 </script>
@@ -187,8 +187,8 @@
                     <span>Call trees, flame graphs, and heap snapshots compared.</span></a></li>
                 <li><a href="#xaml"><strong>XAML previews and live trees</strong>
                     <span>Avalonia, WPF and MAUI drawn as you type, the running app's tree, XAML Hot Reload.</span></a></li>
-                <li><a href="#agents"><strong>An agent that drives the IDE</strong>
-                    <span>Claude Code, Codex or OpenCode build, debug and try the running app through it.</span></a></li>
+                <li><a href="#agents"><strong>Your AI agent in the IDE</strong>
+                    <span>Claude Code, Codex, GitHub Copilot or Antigravity debugs, tests and tries the running app through it.</span></a></li>
                 <li><a href="#web"><strong>Live requests with their SQL</strong>
                     <span>Each request a running app serves, the queries it ran, N+1s marked.</span></a></li>
                 <li><a href="#migrations"><strong>EF Core migrations</strong>
@@ -402,26 +402,20 @@
 
     <section id="agents">
         <div class="wrap">
-            <p class="kicker">Agents</p>
-            <h2>A coding agent that uses the IDE and tries the app</h2>
-            <p class="intro">Passenger is an MCP server. Through it an agent works in the IDE, not only in your files: it asks
-                the language server instead of guessing from the text, and checks what it changed by building, testing and
-                running it. It works with Claude Code, Codex, OpenCode and any MCP agent.</p>
+            <p class="kicker">AI agents</p>
+            <h2>Ask your AI agent, and it uses the whole IDE</h2>
+            <p class="intro">Connect Claude Code, Codex, GitHub Copilot, Antigravity or another AI coding agent to Passenger, and
+                it debugs, tests and tries your app as you would, instead of guessing from the text. It asks you before it
+                changes anything in your window.</p>
 
-            <div class="feature">
-                <div class="text">
-                    <h3>It tries what it builds</h3>
-                    <p>When the program is an Avalonia app, a Godot game, or a WPF app on Windows, the agent sees it as a
-                        person testing it would: a picture of each window or frame, the tree of its controls or nodes, and
-                        clicks, typing and keys, which never take your focus or move your pointer.</p>
-                    <h3>It works as you do</h3>
-                    <p>It finds where things are declared and used, renames, fixes and formats as the IDE does, builds, runs
-                        and tests, debugs and profiles, starts a compose service or an Aspire resource, and changes scenes in
-                        your Godot editor, each change one step of Godot's Undo. On your own window it asks you first.</p>
-                    <a class="more" href="/agents">Set up your agent</a>
-                </div>
-                <Shot name="agent" alt="A coding agent in Passenger's terminal driving the Avalonia app it builds over MCP: it starts the app under the debugger, finds its Water button, clicks it and reads the plants' moisture back, while the Live Visual Tree shows the button it clicked and the Properties window its details" />
+            <Asks few />
+            <div class="actions">
+                <a class="button primary" href="/agents#setup">Connect your agent</a>
+                <a class="button" href="/agents">What else it can do</a>
             </div>
+            <p class="under">Passenger is an MCP server, the standard way agents use tools, so any agent that can add one works
+                with it.</p>
+            <Shot name="agent" alt="A coding agent in Passenger's terminal driving the Avalonia app it builds over MCP: it starts the app under the debugger, finds its Water button, clicks it and reads the plants' moisture back, while the Live Visual Tree shows the button it clicked and the Properties window its details" />
         </div>
     </section>
 
@@ -798,8 +792,8 @@
                 </div>
                 <div>
                     <dt>Agents for the whole team</dt>
-                    <dd>A <code>.mcp.json</code> committed to the repository gives every Claude Code user there Passenger's
-                        tools.</dd>
+                    <dd>A <code>.mcp.json</code> committed to the repository gives everyone there who uses Claude Code or
+                        GitHub Copilot Passenger's tools.</dd>
                 </div>
                 <div>
                     <dt>Code that waits for your trust</dt>
@@ -869,9 +863,9 @@
                         yet.</p>
                 </details>
                 <details>
-                    <summary>Can my coding agent use it?</summary>
-                    <p>Yes: Passenger is an MCP server for Claude Code, Codex, OpenCode and any agent that can add one.
-                        <a href="/agents">Set it up</a> in a minute.</p>
+                    <summary>Can my AI coding agent use it?</summary>
+                    <p>Yes: Claude Code, Codex, GitHub Copilot, Antigravity and any agent that can add an MCP server use
+                        Passenger's tools. <a href="/agents#setup">Set it up</a> in a minute.</p>
                 </details>
             </div>
         </div>

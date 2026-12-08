@@ -3,8 +3,8 @@
 <head>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
-    <title>Passenger: un server MCP C# e .NET per gli agenti di programmazione</title>
-    <meta name="description" content="Dai a Claude Code, Codex o OpenCode un IDE C# completo: il server MCP di Passenger compila, esegue il debug, profila e guida la tua app o il tuo gioco Godot. Come configurarlo."/>
+    <title>Passenger: un IDE C# completo per il tuo agente di programmazione IA</title>
+    <meta name="description" content="Il tuo agente di programmazione IA esegue il debug, testa, profila e prova la tua app C# attraverso Passenger, gratis. Collega Claude Code, Codex, GitHub Copilot, Antigravity o qualsiasi agente MCP."/>
     <link rel="canonical" href="https://passenger-ide.net/it/agents"/>
     <link rel="alternate" hreflang="en" href="https://passenger-ide.net/agents"/>
     <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/agents"/>
@@ -35,8 +35,8 @@
     <meta property="og:locale:alternate" content="hi_IN"/>
     <meta property="og:locale:alternate" content="pa_IN"/>
     <meta property="og:url" content="https://passenger-ide.net/it/agents"/>
-    <meta property="og:title" content="Passenger: un server MCP C# e .NET per gli agenti di programmazione"/>
-    <meta property="og:description" content="Dai a Claude Code, Codex o OpenCode un IDE C# completo: il server MCP di Passenger compila, esegue il debug, profila e guida la tua app o il tuo gioco Godot. Come configurarlo."/>
+    <meta property="og:title" content="Passenger: un IDE C# completo per il tuo agente di programmazione IA"/>
+    <meta property="og:description" content="Il tuo agente di programmazione IA esegue il debug, testa, profila e prova la tua app C# attraverso Passenger, gratis. Collega Claude Code, Codex, GitHub Copilot, Antigravity o qualsiasi agente MCP."/>
     <meta property="og:image" content="https://passenger-ide.net/images/it/social-d1f3c8d8.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
@@ -45,8 +45,8 @@
     <meta name="twitter:card" content="summary_large_image"/>
     <meta name="twitter:site" content="@Zaneris"/>
     <meta name="twitter:creator" content="@Zaneris"/>
-    <meta name="twitter:title" content="Passenger: un server MCP C# e .NET per gli agenti di programmazione"/>
-    <meta name="twitter:description" content="Dai a Claude Code, Codex o OpenCode un IDE C# completo: il server MCP di Passenger compila, esegue il debug, profila e guida la tua app o il tuo gioco Godot. Come configurarlo."/>
+    <meta name="twitter:title" content="Passenger: un IDE C# completo per il tuo agente di programmazione IA"/>
+    <meta name="twitter:description" content="Il tuo agente di programmazione IA esegue il debug, testa, profila e prova la tua app C# attraverso Passenger, gratis. Collega Claude Code, Codex, GitHub Copilot, Antigravity o qualsiasi agente MCP."/>
     <meta name="twitter:image" content="https://passenger-ide.net/images/it/social-d1f3c8d8.png"/>
     <meta name="twitter:image:alt" content="Codice C# nel debugger di Passenger, fermo su un punto di interruzione: il codice che i valori attuali non eseguiranno è in grigio e accanto compaiono i valori in arrivo, insieme alla scritta «Debug a passi indietro. L’IDE gratuito per C# e .NET.»"/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
@@ -78,14 +78,18 @@
 </head>
 <body>
 <a class="skip" href="#main">Vai al contenuto</a>
-<script src="/_astro/site.DbV4_3eh.js"></script>
+<script src="/_astro/site.B5vRqp5f.js"></script>
 <header class="top">
     <div class="wrap">
         <a class="brand" href="/it/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
         <nav aria-label="Pagine">
-            <a class="wide" href="/it/">Home</a>
-            <a class="wide" href="/it/containers">Container</a>
-            <a class="wide" href="#setup">Configurazione</a>
+            <div class="sections">
+                <a href="/it/">Home</a>
+                <a href="#examples">Esempi</a>
+                <a href="#setup">Configurazione</a>
+                <a href="/it/containers">Container</a>
+            </div>
+            <a href="/it/agents" aria-current="page">Agenti IA</a>
             <a href="/it/#download">Scarica</a>
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
         </nav>
@@ -116,18 +120,196 @@
 <main id="main">
     <div class="hero page-hero">
         <div class="wrap">
-            <p class="kicker">Per gli agenti di programmazione</p>
-            <h1>Un server MCP che dà al tuo agente un IDE C# completo</h1>
-            <p class="lede">Collega Claude Code, Codex, OpenCode o qualsiasi agente MCP a Passenger: l’agente lavora attraverso l’IDE, non solo nei tuoi file. Interroga il server di linguaggio invece di indovinare dal testo, e verifica ciò che ha cambiato compilando, testando, eseguendo ed eseguendo il debug, come faresti tu.</p>
+            <p class="kicker">Per gli agenti di programmazione IA</p>
+            <h1>Dai al tuo agente IA un IDE C# completo, gratis</h1>
+            <p class="lede">Collega Claude Code, Codex, GitHub Copilot, Antigravity o un altro agente di programmazione IA a Passenger, e lavora come te: esegue il debug, esegue i test, profila e prova l’app che ha modificato, invece di tirare a indovinare dal testo.</p>
             <div class="actions">
-                <a class="button primary" href="#setup">Configuralo</a>
+                <a class="button primary" href="#setup">Collega il tuo agente</a>
                 <a class="button" href="/it/#download">Scarica Passenger</a>
             </div>
+            <p class="named">Configurato in un minuto: <a href="#claude-code">Claude Code</a>, <a href="#claude-desktop">Claude Desktop</a>, <a href="#codex">Codex</a>, <a href="#copilot">GitHub Copilot</a>, <a href="#antigravity">Antigravity</a>, <a href="#grok-build">Grok Build</a>, <a href="#opencode">OpenCode</a>, <a href="#pi">Pi</a> e <a href="#t3-code">T3 Code</a>.</p>
+            <p class="under">Si collega tramite MCP, il modo standard in cui gli agenti usano gli strumenti: qualsiasi agente in grado di aggiungere un server MCP funziona quindi con Passenger.</p>
         </div>
     </div>
 
     <div class="wrap page-body">
-        <figure class="shot">
+        <section id="examples">
+            <h2>Cosa puoi chiedere al tuo agente IA</h2>
+            <p class="intro">Chiedi con parole tue. Il tuo agente fa il lavoro attraverso Passenger, nella finestra che hai aperta, e ti chiede prima di modificarvi qualsiasi cosa.</p>
+            <ul class="asks">
+    <li><p class="ask">L’app si blocca quando salvo un ordine vuoto. Scopri perché.</p><p>Esegue l’app nel debugger, si ferma dove viene generata l’eccezione, legge lì i valori, torna indietro attraverso le chiamate che l’hanno causata e corregge la causa.</p></li>
+    <li><p class="ask">Disattiva Salva finché il modulo non è compilato, e controlla che funzioni.</p><p>Modifica il codice, lo applica all’app in esecuzione con il Ricaricamento rapido, poi digita nel modulo, clicca su Salva e guarda un’immagine della finestra.</p></li>
+    <li><p class="ask">Correggi i test che falliscono.</p><p>Esegue i test, legge il messaggio e l’analisi dello stack di ogni errore, corregge il codice ed esegue di nuovo quelli che fallivano.</p></li>
+    <li><p class="ask">Aggiungi un parametro per la valuta a CalculateTotal e aggiorna ogni chiamata.</p><p>Modifica la firma in tutta la soluzione come fa il refactoring dell’IDE, ogni chiamata aggiornata, in un solo passo che puoi annullare.</p></li>
+    <li><p class="ask">Perché la pagina dei report ci mette così tanto?</p><p>Profila un’esecuzione e legge i punti caldi, ciascuno con il suo file e la sua riga, poi velocizza il percorso lento e profila di nuovo.</p></li>
+    <li><p class="ask">Quanti ordini sono arrivati ieri?</p><p>Legge il tuo database attraverso il Ponte DB: le sue tabelle, le loro colonne e le righe di una query. In sola lettura, quindi non può modificare nessuna riga.</p></li>
+    <li><p class="ask">Il giocatore cade attraverso il pavimento dopo un salto. Perché?</p><p>Avvia il tuo gioco Godot, lo mette in pausa, lo fa avanzare un fotogramma alla volta e a ogni fotogramma legge il nodo del giocatore e i suoi valori.</p></li>
+    <li><p class="ask">Il checkout fallisce ogni volta che il database si riavvia. Perché?</p><p>Avvia il tuo AppHost Aspire o i tuoi servizi Compose, legge i log e le tracce di ciascuno ed esegue il debug del servizio che fallisce.</p></li>
+</ul>
+
+        </section>
+
+        <section id="setup" class="agents setup">
+            <div>
+                <h2>Collega il tuo agente</h2>
+                <p>La via più rapida: Impostazioni | Agenti di Passenger mostra la configurazione di ogni agente con il percorso della tua copia già inserito, ciascuna con un pulsante Copia. L’agente avvia Passenger da dove è installato:</p>
+                <ul class="paths">
+                    <li><span>macOS</span><code>/Applications/Passenger.app/Contents/MacOS/Passenger</code></li>
+                    <li><span>Windows</span><code>%LOCALAPPDATA%\PassengerIDE\current\Passenger.exe</code></li>
+                    <li><span>Linux</span><code>~/.local/bin/passenger-ide</code></li>
+                </ul>
+                <p>Installato per tutti su Linux, è <code>/usr/local/bin/passenger-ide</code>. Qualsiasi altro agente in grado di aggiungere un server MCP si collega allo stesso modo: il comando, poi <code>--mcp-attach</code>.</p>
+                <p>In un file JSON su Windows, scrivi ogni <code>\</code> del percorso di Passenger.exe come <code>\\</code>. Se un agente avvia Passenger fuori dalla cartella del tuo progetto, indica la cartella dopo <code>--mcp-attach</code>, come nella configurazione di Claude Desktop.</p>
+            </div>
+            <div>
+                <details class="client" id="claude-code" open="">
+                    <summary>Claude Code</summary>
+<pre>claude mcp add passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                    <p>Oppure per chiunque lavori in un repository, nel suo <code>.mcp.json</code>:</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach"]
+    }
+  }
+}</pre>
+                </details>
+                <details class="client" id="claude-desktop">
+                    <summary>Claude Desktop</summary>
+                    <p>In Settings | Developer, scegli Edit Config, aggiungi Passenger e riavvia Claude. Claude Desktop lo avvia fuori dalle tue cartelle, quindi indica quella in cui lavorare dopo <code>--mcp-attach</code>:</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach", "/Users/you/src/app"]
+    }
+  }
+}</pre>
+                </details>
+                <details class="client" id="codex">
+                    <summary>Codex CLI</summary>
+<pre>codex mcp add passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                    <p>Il limite di tempo proprio di Codex interromperebbe una build o un’esecuzione di test lunga, quindi dai 30 minuti a una chiamata in <code>~/.codex/config.toml</code>, oppure aggiungi lì Passenger per intero:</p>
+<pre>[mcp_servers.passenger]
+command = "/Applications/Passenger.app/Contents/MacOS/Passenger"
+args = ["--mcp-attach"]
+tool_timeout_sec = 1800</pre>
+                </details>
+                <details class="client">
+                    <summary>App desktop di Codex</summary>
+                    <p>In Settings | MCP servers, scegli Add server, chiamalo <code>passenger</code>, scegli STDIO, indica il percorso di Passenger come comando e <code>--mcp-attach</code> come argomento, poi salva e scegli Restart. L’app e la Codex CLI condividono le impostazioni, quindi aggiungerlo in una lo aggiunge a entrambe.</p>
+                    <p>Dai 30 minuti a una chiamata in <code>~/.codex/config.toml</code>, come per la CLI.</p>
+                </details>
+                <details class="client" id="copilot">
+                    <summary>GitHub Copilot</summary>
+                    <p>Copilot in VS Code e la CLI di Copilot leggono entrambi <code>~/.copilot/mcp-config.json</code> (in VS Code, esegui MCP: Add Server, poi scegli Global, Copilot Global). Il timeout concede 10 minuti a una chiamata, e dieci volte tanto finché Passenger comunica a Copilot l’avanzamento:</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "type": "stdio",
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach"],
+      "tools": ["*"],
+      "timeout": 600000
+    }
+  }
+}</pre>
+                    <p>Oppure la CLI di Copilot scrive la stessa voce:</p>
+<pre>copilot mcp add --timeout 600000 passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                </details>
+                <details class="client" id="antigravity">
+                    <summary>Antigravity</summary>
+                    <p>L’app, l’IDE e la CLI di Google Antigravity leggono <code>~/.gemini/config/mcp_config.json</code>, oppure il <code>.agents/mcp_config.json</code> di un progetto. Antigravity interrompe una chiamata dopo 3 minuti, a meno che <code>timeoutSeconds</code> non gliene conceda di più, qui 30 minuti:</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach"],
+      "timeoutSeconds": 1800
+    }
+  }
+}</pre>
+                </details>
+                <details class="client" id="grok-build">
+                    <summary>Grok Build</summary>
+                    <p>Grok Build, già Cursor, legge ancora il file di Cursor: metti questo nel <code>.cursor/mcp.json</code> del tuo progetto, dove <code>${workspaceFolder}</code> indica la cartella del progetto in cui Passenger lavora:</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "type": "stdio",
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach", "${workspaceFolder}"]
+    }
+  }
+}</pre>
+                    <p>Per l’agente da terminale di Grok Build, che concede 100 minuti a una chiamata, esegui:</p>
+<pre>grok mcp add passenger -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                </details>
+                <details class="client" id="opencode">
+                    <summary>OpenCode</summary>
+                    <p>In <code>opencode.json</code>, nella radice del progetto o in <code>~/.config/opencode/</code> per tutti i progetti, con un timeout di 10 minuti per chiamata:</p>
+<pre>{
+  "mcp": {
+    "passenger": {
+      "type": "local",
+      "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
+      "enabled": true,
+      "timeout": 600000
+    }
+  }
+}</pre>
+                </details>
+                <details class="client">
+                    <summary>OpenCode 2</summary>
+                    <p>OpenCode 2 elenca i suoi server sotto <code>mcp.servers</code>. Disattiva il Code Mode per Passenger, così OpenCode chiama direttamente i suoi strumenti. OpenCode 2 conta la durata intera di una chiamata qualunque avanzamento riceva, quindi una chiamata che non torna mai termina dopo 30 minuti invece che dopo 12 ore:</p>
+<pre>{
+  "mcp": {
+    "servers": {
+      "passenger": {
+        "type": "local",
+        "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
+        "codemode": false,
+        "timeout": { "execution": 1800000 }
+      }
+    }
+  }
+}</pre>
+                </details>
+                <details class="client" id="pi">
+                    <summary>Pi</summary>
+                    <p>Con <code>--exposure direct</code>, Pi chiama da sé gli strumenti di Passenger invece che dagli script di codemode, e una chiamata prosegue finché Passenger comunica a Pi l’avanzamento, ogni 10 secondi:</p>
+<pre>pi mcp add passenger --exposure direct -- \
+    /Applications/Passenger.app/Contents/MacOS/Passenger \
+    --mcp-attach</pre>
+                </details>
+                <details class="client" id="t3-code">
+                    <summary>T3 Code</summary>
+                    <p>In Settings | Tools di T3 Code, oppure in <code>~/.t3/userdata/settings.json</code>, Passenger raggiunge ogni agente eseguito da T3 Code tranne Pi e Muse Code:</p>
+<pre>{
+  "mcpServers": {
+    "passenger": {
+      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
+      "args": ["--mcp-attach"]
+    }
+  }
+}</pre>
+                    <p>T3 Code non pone alcun limite di tempo a una chiamata, quindi vale quello di ciascun agente. Per build ed esecuzioni di test lunghe, configura invece Passenger in ogni agente, come sopra: le sessioni di T3 Code caricano così com’è la configurazione propria di ciascun agente.</p>
+                </details>
+            </div>
+        </section>
+
+        <section>
+            <h2>Cosa sa fare</h2>
+            <figure class="shot">
     <picture>
         <source media="(prefers-color-scheme: light)" srcset="/images/it/agent-light.webp" width="2400" height="1500"/>
         <img src="/images/it/agent-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Un agente di programmazione nel terminale di Passenger che guida via MCP l’app Avalonia che costruisce: la avvia nel debugger, trova il pulsante Water, ci clicca e rilegge l’umidità delle piante, mentre l’Albero visuale attivo mostra il pulsante cliccato e la finestra Proprietà i suoi dettagli"/>
@@ -135,8 +317,6 @@
 </figure>
 
 
-        <section>
-            <h2>Cosa sa fare</h2>
             <div class="feature">
                 <div class="text">
                     <h3>Prova l’app che costruisce</h3>
@@ -203,95 +383,8 @@
                     <h3>Chiamate lunghe</h3>
                     <p>Una chiamata che richiede tempo (una build, un’esecuzione di test, una sessione di debug in attesa di un arresto) dice all’agente cosa sta facendo ogni 10 secondi quando l’agente chiede l’avanzamento, così un agente che abbandonerebbe una chiamata silenziosa continua ad attendere.</p>
                     <h3>Per tutto il team</h3>
-                    <p>Un <code>.mcp.json</code> nel repository dà gli strumenti di Passenger a chiunque ci lavori con Claude Code.</p>
+                    <p>Un <code>.mcp.json</code> nel tuo repository dà gli strumenti di Passenger a tutti quelli che ci lavorano con Claude Code o GitHub Copilot.</p>
                 </div>
-            </div>
-        </section>
-
-        <section id="setup" class="agents setup">
-            <div>
-                <h2>Configuralo</h2>
-                <p>La via più rapida: Impostazioni | Agenti di Passenger mostra la configurazione di ogni agente con il percorso della tua copia già inserito, ciascuna con un pulsante Copia. L’agente avvia Passenger da dove è installato:</p>
-                <ul class="paths">
-                    <li><span>macOS</span><code>/Applications/Passenger.app/Contents/MacOS/Passenger</code></li>
-                    <li><span>Windows</span><code>%LOCALAPPDATA%\PassengerIDE\current\Passenger.exe</code></li>
-                    <li><span>Linux</span><code>~/.local/bin/passenger-ide</code></li>
-                </ul>
-                <p>Installato per tutti su Linux, è <code>/usr/local/bin/passenger-ide</code>. Qualsiasi altro agente in grado di aggiungere un server MCP si collega allo stesso modo: il comando, poi <code>--mcp-attach</code>.</p>
-            </div>
-            <div>
-                <details class="client" open="">
-                    <summary>Claude Code</summary>
-<pre>claude mcp add passenger -- \
-    /Applications/Passenger.app/Contents/MacOS/Passenger \
-    --mcp-attach</pre>
-                    <p>Oppure per chiunque lavori in un repository, nel suo <code>.mcp.json</code>:</p>
-<pre>{
-  "mcpServers": {
-    "passenger": {
-      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
-      "args": ["--mcp-attach"]
-    }
-  }
-}</pre>
-                </details>
-                <details class="client">
-                    <summary>Claude Desktop</summary>
-                    <p>In Settings | Developer, scegli Edit Config, aggiungi Passenger e riavvia Claude. Claude Desktop lo avvia fuori dalle tue cartelle, quindi indica quella in cui lavorare dopo <code>--mcp-attach</code>:</p>
-<pre>{
-  "mcpServers": {
-    "passenger": {
-      "command": "/Applications/Passenger.app/Contents/MacOS/Passenger",
-      "args": ["--mcp-attach", "/Users/you/src/app"]
-    }
-  }
-}</pre>
-                    <p>Su Windows il comando è il percorso completo di Passenger.exe, con ogni <code>\</code> scritto <code>\\</code>.</p>
-                </details>
-                <details class="client">
-                    <summary>Codex CLI</summary>
-<pre>codex mcp add passenger -- \
-    /Applications/Passenger.app/Contents/MacOS/Passenger \
-    --mcp-attach</pre>
-                    <p>Oppure in <code>~/.codex/config.toml</code>:</p>
-<pre>[mcp_servers.passenger]
-command = "/Applications/Passenger.app/Contents/MacOS/Passenger"
-args = ["--mcp-attach"]</pre>
-                </details>
-                <details class="client">
-                    <summary>App desktop di Codex</summary>
-                    <p>In Settings | MCP servers, scegli Add server, chiamalo <code>passenger</code>, scegli STDIO, indica il percorso di Passenger come comando e <code>--mcp-attach</code> come argomento, poi salva e scegli Restart. L’app e la Codex CLI condividono le impostazioni, quindi aggiungerlo in una lo aggiunge a entrambe.</p>
-                </details>
-                <details class="client">
-                    <summary>OpenCode</summary>
-                    <p>In <code>opencode.json</code>, nella radice del progetto o in <code>~/.config/opencode/</code> per tutti i progetti, con un timeout di 10 minuti per chiamata:</p>
-<pre>{
-  "mcp": {
-    "passenger": {
-      "type": "local",
-      "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
-      "enabled": true,
-      "timeout": 600000
-    }
-  }
-}</pre>
-                </details>
-                <details class="client">
-                    <summary>OpenCode 2</summary>
-                    <p>OpenCode 2 elenca i suoi server sotto <code>mcp.servers</code>. Disattiva il Code Mode per Passenger, così OpenCode chiama direttamente i suoi strumenti, e dai 30 minuti a una chiamata, perché OpenCode 2 conta la durata intera di una chiamata qualunque avanzamento riceva:</p>
-<pre>{
-  "mcp": {
-    "servers": {
-      "passenger": {
-        "type": "local",
-        "command": ["/Applications/Passenger.app/Contents/MacOS/Passenger", "--mcp-attach"],
-        "codemode": false,
-        "timeout": { "execution": 1800000 }
-      }
-    }
-  }
-}</pre>
-                </details>
             </div>
         </section>
     </div>
@@ -310,7 +403,7 @@ args = ["--mcp-attach"]</pre>
             <a href="/it/languages">Lingue</a>
             <a href="/it/godot">Godot</a>
             <a href="/it/containers">Container e Aspire</a>
-            <a href="/it/agents">Agenti</a>
+            <a href="/it/agents">Agenti IA</a>
             <a href="/it/linux">Linux</a>
             <a href="/it/accessibility">Accessibilità</a>
             <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">Licenza</a>

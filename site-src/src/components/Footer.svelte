@@ -20,6 +20,6 @@
     let { page, language, note = "Passenger is free and open source under the MIT license." } = $props();
 
     const pages = [["/debugging", "Debugging"], ["/databases", "DB Deck"], ["/designers", "Designers"], ["/languages", "Languages"],
-        ["/godot", "Godot"], ["/containers", "Containers and Aspire"], ["/agents", "Agents"], ["/linux", "Linux"],
+        ["/godot", "Godot"], ["/containers", "Containers and Aspire"], ["/agents", "AI agents"], ["/linux", "Linux"],
         ["/accessibility", "Accessibility"]];
 </script>

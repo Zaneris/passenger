@@ -7,9 +7,9 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger: Windows, macOS और Linux के लिए मुफ़्त C# और .NET IDE</target>
         <note>index: title 1</note>
       </trans-unit>
-      <trans-unit id="7e7e1f484136">
-        <source>A free, open-source C# and .NET IDE for Windows, macOS and Linux: step back debugging, Hot Reload, a profiler, database tools, a Windows Forms designer and an MCP server for agents.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Windows, macOS और Linux के लिए एक मुफ़्त, ओपन-सोर्स C# और .NET IDE: स्टेप बैक डीबगिंग, Hot Reload, प्रोफ़ाइलर, डेटाबेस टूल, Windows Forms डिज़ाइनर और एजेंटों के लिए MCP सर्वर।</target>
+      <trans-unit id="24c3b0e9c9cc">
+        <source>A free, open-source C# and .NET IDE for Windows, macOS and Linux: step back debugging, Hot Reload, a profiler, database tools, a Windows Forms designer, and tools your AI coding agent can use.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows, macOS और Linux के लिए एक मुफ़्त, ओपन-सोर्स C# और .NET IDE: स्टेप बैक डीबगिंग, Hot Reload, प्रोफ़ाइलर, डेटाबेस टूल, Windows Forms डिज़ाइनर और ऐसे टूल जिन्हें आपका AI कोडिंग एजेंट इस्तेमाल कर सकता है।</target>
         <note>index: meta description 1</note>
       </trans-unit>
       <trans-unit id="1b1d0c48e3fd">
@@ -142,24 +142,24 @@
         <target state="translated" state-qualifier="leveraged-mt">मोबाइल</target>
         <note>index: a 6</note>
       </trans-unit>
-      <trans-unit id="279b44d2ab4b">
-        <source>Agents</source>
-        <target state="translated" state-qualifier="leveraged-mt">एजेंट</target>
-        <note>index: a 7 (and 9 more pages)</note>
-      </trans-unit>
       <trans-unit id="a22daa7f02a2">
         <source>Containers</source>
         <target state="translated" state-qualifier="leveraged-mt">कंटेनर</target>
-        <note>index: a 8 (and 2 more pages)</note>
+        <note>index: a 7 (and 2 more pages)</note>
       </trans-unit>
       <trans-unit id="318655cea4bd">
         <source>Languages</source>
         <target state="translated" state-qualifier="leveraged-mt">भाषाएँ</target>
-        <note>index: a 9 (and 9 more pages)</note>
+        <note>index: a 8 (and 9 more pages)</note>
       </trans-unit>
       <trans-unit id="d3368cbffe23">
         <source>Accessibility</source>
         <target state="translated" state-qualifier="leveraged-mt">सुलभता</target>
+        <note>index: a 9 (and 9 more pages)</note>
+      </trans-unit>
+      <trans-unit id="3d9e43485a12">
+        <source>AI agents</source>
+        <target state="translated" state-qualifier="leveraged-mt">AI एजेंट</target>
         <note>index: a 10 (and 9 more pages)</note>
       </trans-unit>
       <trans-unit id="d6eafe823591">
@@ -447,14 +447,14 @@
         <target state="translated" state-qualifier="leveraged-mt">Avalonia, WPF और MAUI टाइप करते-करते बनते हुए, चलते ऐप का ट्री, XAML Hot Reload।</target>
         <note>index: span 12</note>
       </trans-unit>
-      <trans-unit id="ed617cdd786f">
-        <source>An agent that drives the IDE</source>
-        <target state="translated" state-qualifier="leveraged-mt">ऐसा एजेंट जो IDE चलाता है</target>
+      <trans-unit id="f1627e1bb7c9">
+        <source>Your AI agent in the IDE</source>
+        <target state="translated" state-qualifier="leveraged-mt">IDE में आपका AI एजेंट</target>
         <note>index: strong 10</note>
       </trans-unit>
-      <trans-unit id="2450fc5a519d">
-        <source>Claude Code, Codex or OpenCode build, debug and try the running app through it.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Claude Code, Codex या OpenCode इसके ज़रिए चलते ऐप को बिल्ड, डीबग और आज़माते हैं।</target>
+      <trans-unit id="180256afc4ed">
+        <source>Claude Code, Codex, GitHub Copilot or Antigravity debugs, tests and tries the running app through it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Claude Code, Codex, GitHub Copilot या Antigravity इसके ज़रिए चल रहे ऐप को डीबग करता, टेस्ट करता और आज़माता है।</target>
         <note>index: span 13</note>
       </trans-unit>
       <trans-unit id="b1400a9a8f4c">
@@ -867,40 +867,70 @@
         <target state="translated" state-qualifier="leveraged-mt">Avalonia ऐप डीबग करते हुए: लाइव विज़ुअल ट्री में चुना गया एक एलिमेंट, उसके नीचे प्रॉपर्टी विंडो में उसका विवरण, और XAML की पंक्तियों के बाद बाइंडिंग की वैल्यू</target>
         <note>index: img alt 7 (and 1 more page)</note>
       </trans-unit>
-      <trans-unit id="37919a30ff7c">
-        <source>A coding agent that uses the IDE and tries the app</source>
-        <target state="translated" state-qualifier="leveraged-mt">ऐसा कोडिंग एजेंट जो IDE इस्तेमाल करता है और ऐप आज़माता है</target>
+      <trans-unit id="c295fe1aa660">
+        <source>Ask your AI agent, and it uses the whole IDE</source>
+        <target state="translated" state-qualifier="leveraged-mt">अपने AI एजेंट से कहें, और वह पूरा IDE इस्तेमाल करता है</target>
         <note>index: h2 8</note>
       </trans-unit>
-      <trans-unit id="c04f9c2ddb6c">
-        <source>Passenger is an MCP server. Through it an agent works in the IDE, not only in your files: it asks the language server instead of guessing from the text, and checks what it changed by building, testing and running it. It works with Claude Code, Codex, OpenCode and any MCP agent.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger एक MCP सर्वर है। इसके ज़रिए एजेंट सिर्फ़ आपकी फ़ाइलों में नहीं, IDE में काम करता है: वह टेक्स्ट से अंदाज़ा लगाने के बजाय लैंग्वेज सर्वर से पूछता है, और अपने बदलाव को बिल्ड, टेस्ट और रन करके जाँचता है। यह Claude Code, Codex, OpenCode और किसी भी MCP एजेंट के साथ काम करता है।</target>
+      <trans-unit id="6ff52d8329f4">
+        <source>Connect Claude Code, Codex, GitHub Copilot, Antigravity or another AI coding agent to Passenger, and it debugs, tests and tries your app as you would, instead of guessing from the text. It asks you before it changes anything in your window.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Claude Code, Codex, GitHub Copilot, Antigravity या किसी और AI कोडिंग एजेंट को Passenger से जोड़ें, और वह टेक्स्ट से अंदाज़ा लगाने के बजाय आपके ऐप को वैसे ही डीबग करता, टेस्ट करता और आज़माता है जैसे आप करते। आपकी विंडो में कुछ भी बदलने से पहले वह आपसे पूछता है।</target>
         <note>index: p 54</note>
       </trans-unit>
-      <trans-unit id="a6a15a5a8a7b">
-        <source>It tries what it builds</source>
-        <target state="translated" state-qualifier="leveraged-mt">वह जो बनाता है, उसे आज़माता है</target>
-        <note>index: h3 35</note>
+      <trans-unit id="82e309572e64">
+        <source>The app crashes when I save an empty order. Find out why.</source>
+        <target state="translated" state-qualifier="leveraged-mt">खाली ऑर्डर सेव करने पर ऐप क्रैश हो जाता है। पता लगाओ क्यों।</target>
+        <note>index: p 55 (and 1 more page)</note>
       </trans-unit>
-      <trans-unit id="0715424d6a85">
-        <source>When the program is an Avalonia app, a Godot game, or a WPF app on Windows, the agent sees it as a person testing it would: a picture of each window or frame, the tree of its controls or nodes, and clicks, typing and keys, which never take your focus or move your pointer.</source>
-        <target state="translated" state-qualifier="leveraged-mt">जब प्रोग्राम Avalonia ऐप, Godot गेम या Windows पर WPF ऐप हो, तो एजेंट उसे वैसे देखता है जैसे उसे टेस्ट करने वाला इंसान देखेगा: हर विंडो या फ़्रेम की तस्वीर, उसके कंट्रोल या नोड का ट्री, और क्लिक, टाइपिंग और की, जो कभी आपका फ़ोकस नहीं छीनते और न ही आपका पॉइंटर हिलाते हैं।</target>
-        <note>index: p 55</note>
+      <trans-unit id="c0e49663aeca">
+        <source>It runs the app under the debugger, stops where the exception is thrown, reads the values there, steps back through the calls that led to it and fixes the cause.</source>
+        <target state="translated" state-qualifier="leveraged-mt">वह ऐप को डीबगर के तहत चलाता है, वहीं रुकता है जहाँ एक्सेप्शन थ्रो होता है, वहाँ की वैल्यू पढ़ता है, उस तक ले जाने वाली कॉल में स्टेप बैक करता है और वजह ठीक करता है।</target>
+        <note>index: p 56 (and 1 more page)</note>
       </trans-unit>
-      <trans-unit id="b002e5a6e218">
-        <source>It works as you do</source>
-        <target state="translated" state-qualifier="leveraged-mt">वह आपकी तरह काम करता है</target>
-        <note>index: h3 36 (and 1 more page)</note>
+      <trans-unit id="7a1620a7dfd8">
+        <source>Gray out Save until the form is filled in, and check it works.</source>
+        <target state="translated" state-qualifier="leveraged-mt">जब तक फ़ॉर्म भरा न हो, सेव बटन को बंद रखो, और जाँचो कि यह काम करता है।</target>
+        <note>index: p 57 (and 1 more page)</note>
       </trans-unit>
-      <trans-unit id="b4a9a2e72fe1">
-        <source>It finds where things are declared and used, renames, fixes and formats as the IDE does, builds, runs and tests, debugs and profiles, starts a compose service or an Aspire resource, and changes scenes in your Godot editor, each change one step of Godot's Undo. On your own window it asks you first.</source>
-        <target state="translated" state-qualifier="leveraged-mt">वह ढूँढता है कि चीज़ें कहाँ घोषित और इस्तेमाल हुई हैं, IDE की तरह नाम बदलता, सुधारता और फ़ॉर्मेट करता है, बिल्ड, रन और टेस्ट करता है, डीबग और प्रोफ़ाइल करता है, Compose सर्विस या Aspire रिसोर्स शुरू करता है, और आपके Godot एडिटर में सीन बदलता है, हर बदलाव Godot के पूर्ववत का एक चरण। आपकी अपनी विंडो में वह पहले आपसे पूछता है।</target>
-        <note>index: p 56</note>
+      <trans-unit id="5c5fbeba4db0">
+        <source>It changes the code, applies it to the running app with Hot Reload, then types into the form, clicks Save and looks at a picture of the window.</source>
+        <target state="translated" state-qualifier="leveraged-mt">वह कोड बदलता है, Hot Reload से उसे चल रहे ऐप पर लागू करता है, फिर फ़ॉर्म में टाइप करता है, सेव पर क्लिक करता है और विंडो की तस्वीर देखता है।</target>
+        <note>index: p 58 (and 1 more page)</note>
       </trans-unit>
-      <trans-unit id="d9b036b2566e">
-        <source>Set up your agent</source>
-        <target state="translated" state-qualifier="leveraged-mt">अपना एजेंट सेट करें</target>
-        <note>index: a 18</note>
+      <trans-unit id="df5746fb62c7">
+        <source>Fix the failing tests.</source>
+        <target state="translated" state-qualifier="leveraged-mt">फ़ेल हो रहे टेस्ट ठीक करो।</target>
+        <note>index: p 59 (and 1 more page)</note>
+      </trans-unit>
+      <trans-unit id="99f808eb2532">
+        <source>It runs the tests, reads each failure's message and stack trace, fixes the code and runs the failing ones again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">वह टेस्ट चलाता है, हर विफलता का मैसेज और स्टैक ट्रेस पढ़ता है, कोड ठीक करता है और फ़ेल हुए टेस्ट दोबारा चलाता है।</target>
+        <note>index: p 60 (and 1 more page)</note>
+      </trans-unit>
+      <trans-unit id="5192d4206a0b">
+        <source>Add a currency parameter to CalculateTotal and update every call.</source>
+        <target state="translated" state-qualifier="leveraged-mt">CalculateTotal में करेंसी पैरामीटर जोड़ो और हर कॉल अपडेट करो।</target>
+        <note>index: p 61 (and 1 more page)</note>
+      </trans-unit>
+      <trans-unit id="3e63216b2860">
+        <source>It changes the signature across the solution as the IDE's refactoring does, every call updated, in one step you can undo.</source>
+        <target state="translated" state-qualifier="leveraged-mt">वह पूरे सॉल्यूशन में सिग्नेचर वैसे ही बदलता है जैसे IDE की रीफ़ैक्टरिंग बदलती है, हर कॉल अपडेट होती है, एक ही स्टेप में जिसे आप अनडू कर सकते हैं।</target>
+        <note>index: p 62 (and 1 more page)</note>
+      </trans-unit>
+      <trans-unit id="6334a21cc136">
+        <source>Connect your agent</source>
+        <target state="translated" state-qualifier="leveraged-mt">अपना एजेंट जोड़ें</target>
+        <note>index: a 18 (and 1 more page)</note>
+      </trans-unit>
+      <trans-unit id="c5bc2b70e9ec">
+        <source>What else it can do</source>
+        <target state="translated" state-qualifier="leveraged-mt">यह और क्या कर सकता है</target>
+        <note>index: a 19</note>
+      </trans-unit>
+      <trans-unit id="bcb09c7c8d56">
+        <source>Passenger is an MCP server, the standard way agents use tools, so any agent that can add one works with it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger एक MCP सर्वर है, यानी एजेंटों के टूल इस्तेमाल करने का मानक तरीका, इसलिए MCP सर्वर जोड़ सकने वाला कोई भी एजेंट इसके साथ काम करता है।</target>
+        <note>index: p 63</note>
       </trans-unit>
       <trans-unit id="c739618b78ec">
         <source>A coding agent in Passenger's terminal driving the Avalonia app it builds over MCP: it starts the app under the debugger, finds its Water button, clicks it and reads the plants' moisture back, while the Live Visual Tree shows the button it clicked and the Properties window its details</source>
@@ -910,7 +940,7 @@
       <trans-unit id="d2d6cea0179f">
         <source>Web apps and their data</source>
         <target state="translated" state-qualifier="leveraged-mt">वेब ऐप्स और उनका डेटा</target>
-        <note>index: p 57</note>
+        <note>index: p 64</note>
       </trans-unit>
       <trans-unit id="575cdf093ded">
         <source>See every request your app serves, with its SQL</source>
@@ -920,22 +950,22 @@
       <trans-unit id="91377433109f">
         <source>For ASP.NET Core and EF Core: what your app serves and what it asks of the database, as it runs, with no change to the app.</source>
         <target state="translated" state-qualifier="leveraged-mt">ASP.NET Core और EF Core के लिए: आपका ऐप क्या परोसता है और डेटाबेस से क्या माँगता है, चलते-चलते, ऐप में कोई बदलाव किए बिना।</target>
-        <note>index: p 58</note>
+        <note>index: p 65</note>
       </trans-unit>
       <trans-unit id="4f85c12a8db9">
         <source>Live requests and their queries</source>
         <target state="translated" state-qualifier="leveraged-mt">लाइव अनुरोध और उनकी क्वेरी</target>
-        <note>index: h3 37</note>
+        <note>index: h3 35</note>
       </trans-unit>
       <trans-unit id="4cdf14681c10">
         <source>The Requests window lists each request a running app serves, and the database commands it ran, with their times and rows. A command run again for every row (an N+1) or a slow one is marked, and a request opens at its handler, or at the exception that ended it.</source>
         <target state="translated" state-qualifier="leveraged-mt">अनुरोध विंडो चलते ऐप के हर अनुरोध की सूची दिखाती है, और उसने जो डेटाबेस कमांड चलाए, उनके समय और पंक्तियों के साथ। हर पंक्ति के लिए दोबारा चलने वाला कमांड (N+1) या धीमा कमांड चिह्नित होता है, और अनुरोध उसके हैंडलर पर, या उसे ख़त्म करने वाली एक्सेप्शन पर खुलता है।</target>
-        <note>index: p 59</note>
+        <note>index: p 66</note>
       </trans-unit>
       <trans-unit id="87fdfaa23f6f">
         <source>It works for Run, Debug and Profile, and for the services of a compose run or an AppHost.</source>
         <target state="translated" state-qualifier="leveraged-mt">यह रन, डीबग और प्रोफ़ाइल के लिए काम करता है, और Compose रन या AppHost की सर्विस के लिए भी।</target>
-        <note>index: p 60</note>
+        <note>index: p 67</note>
       </trans-unit>
       <trans-unit id="56a8a2d1fc1a">
         <source>Passenger's Requests window following an ASP.NET Core API as it runs: each GET /plants/thirsty request marked N+1, its repeated SQL query marked with its reads and times</source>
@@ -945,47 +975,47 @@
       <trans-unit id="b6aa91acc6eb">
         <source>Your databases, in DB Deck</source>
         <target state="translated" state-qualifier="leveraged-mt">आपके डेटाबेस, DB डेक में</target>
-        <note>index: h3 38</note>
+        <note>index: h3 36</note>
       </trans-unit>
       <trans-unit id="cd97152321a1">
         <source>The databases your app uses, found in its settings and its Compose or Aspire run: browse their schema, run SQL with completion from the live database, and edit rows you submit in one transaction.</source>
         <target state="translated" state-qualifier="leveraged-mt">आपका ऐप जो डेटाबेस इस्तेमाल करता है, वे उसकी सेटिंग्स और उसके Compose या Aspire रन में मिलते हैं: उनका स्कीमा ब्राउज़ करें, लाइव डेटाबेस से कंप्लीशन के साथ SQL चलाएँ, और पंक्तियाँ एडिट करें जिन्हें आप एक ट्रांज़ैक्शन में सबमिट करते हैं।</target>
-        <note>index: p 61</note>
+        <note>index: p 68</note>
       </trans-unit>
       <trans-unit id="4e6ab364d216">
         <source>EF Core migrations that run</source>
         <target state="translated" state-qualifier="leveraged-mt">EF Core माइग्रेशन जो चलते हैं</target>
-        <note>index: h3 39</note>
+        <note>index: h3 37</note>
       </trans-unit>
       <trans-unit id="9ef293386331">
         <source>The Migrations window lists each context's migrations and whether the database has them: add, remove, update, script and bundle. Before &lt;code&gt;dotnet&amp;nbsp;ef&lt;/code&gt; runs it finds what would stop it (the tool missing or of another version, the Design package, a provider behind) and offers the fix. Each action runs in the environment you choose, Staging or Production among them, and during a compose run or an AppHost it works on the database that run uses.</source>
         <target state="translated" state-qualifier="leveraged-mt">माइग्रेशन विंडो हर कॉन्टेक्स्ट के माइग्रेशन की सूची देती है और बताती है कि डेटाबेस में वे हैं या नहीं: जोड़ें, हटाएँ, अपडेट करें, स्क्रिप्ट बनाएँ और बंडल करें। &lt;code&gt;dotnet&amp;nbsp;ef&lt;/code&gt; चलने से पहले यह ढूँढ लेती है कि उसे क्या रोकेगा (टूल का न होना या दूसरा वर्ज़न, Design पैकेज, पीछे छूटा प्रोवाइडर) और सुधार पेश करती है। हर एक्शन आपके चुने एनवायरनमेंट में चलता है, Staging या Production भी, और Compose रन या AppHost के दौरान यह उस डेटाबेस पर काम करती है जिसे वह रन इस्तेमाल करता है।</target>
-        <note>index: p 62</note>
+        <note>index: p 69</note>
       </trans-unit>
       <trans-unit id="35d427b2d3ab">
         <source>Endpoints from your code</source>
         <target state="translated" state-qualifier="leveraged-mt">आपके कोड से एंडपॉइंट</target>
-        <note>index: h3 40</note>
+        <note>index: h3 38</note>
       </trans-unit>
       <trans-unit id="b945e66c6464">
         <source>Minimal APIs, controllers, Razor Pages, Blazor, SignalR and gRPC routes read from the code with no build, each sent to the running app from its icon. An app's OpenAPI document becomes requests, each response checked against it.</source>
         <target state="translated" state-qualifier="leveraged-mt">Minimal API, कंट्रोलर, Razor Pages, और Blazor, SignalR और gRPC रूट बिना बिल्ड के कोड से पढ़े जाते हैं, हर एक अपने आइकन से चलते ऐप को भेजा जा सकता है। ऐप का OpenAPI दस्तावेज़ अनुरोधों में बदल जाता है, और हर रिस्पॉन्स उसके सामने जाँचा जाता है।</target>
-        <note>index: p 63</note>
+        <note>index: p 70</note>
       </trans-unit>
       <trans-unit id="7c5b356b1b83">
         <source>Logs, traces and settings</source>
         <target state="translated" state-qualifier="leveraged-mt">लॉग, ट्रेस और सेटिंग्स</target>
-        <note>index: h3 41</note>
+        <note>index: h3 39</note>
       </trans-unit>
       <trans-unit id="83f5291586e2">
         <source>Turn on Collect logs and traces and a project's run shows its OpenTelemetry logs and traces beside its console. &lt;code&gt;appsettings.json&lt;/code&gt; and user secrets complete the keys your code reads, and a stopped EF Core query shows its SQL in the debugger.</source>
         <target state="translated" state-qualifier="leveraged-mt">लॉग और ट्रेस इकट्ठा करें चालू करें और प्रोजेक्ट का रन अपने OpenTelemetry लॉग और ट्रेस अपने कंसोल के बगल में दिखाता है। &lt;code&gt;appsettings.json&lt;/code&gt; और यूज़र सीक्रेट्स आपके कोड द्वारा पढ़ी जाने वाली की पूरी करते हैं, और रुकी हुई EF Core क्वेरी डीबगर में अपना SQL दिखाती है।</target>
-        <note>index: p 64</note>
+        <note>index: p 71</note>
       </trans-unit>
       <trans-unit id="15088712b71e">
         <source>Containers and Aspire</source>
         <target state="translated" state-qualifier="leveraged-mt">कंटेनर और Aspire</target>
-        <note>index: p 65 (and 9 more pages)</note>
+        <note>index: p 72 (and 9 more pages)</note>
       </trans-unit>
       <trans-unit id="1a1188589201">
         <source>Debug Docker Compose and Aspire services</source>
@@ -995,32 +1025,32 @@
       <trans-unit id="73c327bf9792">
         <source>Passenger runs an app made of several services as one. Your compose files, Dockerfiles and Aspire AppHosts are run configurations as the solution opens, and every .NET service in them runs under Passenger's debugger, Hot Reload and profiler, wherever it runs.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger कई सर्विस से बने ऐप को एक की तरह चलाता है। सॉल्यूशन खुलते ही आपकी Compose फ़ाइलें, Dockerfile और Aspire AppHost रन कॉन्फ़िगरेशन बन जाते हैं, और उनकी हर .NET सर्विस, जहाँ भी चले, Passenger के डीबगर, Hot Reload और प्रोफ़ाइलर के तहत चलती है।</target>
-        <note>index: p 66</note>
+        <note>index: p 73</note>
       </trans-unit>
       <trans-unit id="48c690837a7c">
         <source>Every service under the debugger</source>
         <target state="translated" state-qualifier="leveraged-mt">हर सर्विस डीबगर के तहत</target>
-        <note>index: h3 42</note>
+        <note>index: h3 40</note>
       </trans-unit>
       <trans-unit id="f2ef6025408a">
         <source>Debug holds each .NET service at its start, attaches inside its container and lets it go, so a breakpoint in &lt;code&gt;Main&lt;/code&gt; stops. Each service gets a Debug tab with its log as its console, and Hot Reload reaches them all. A code change needs no image rebuild, and Rerun restarts only the services whose build changed.</source>
         <target state="translated" state-qualifier="leveraged-mt">डीबग हर .NET सर्विस को उसकी शुरुआत पर रोकता है, उसके कंटेनर के अंदर अटैच करता है और फिर उसे आगे बढ़ने देता है, ताकि &lt;code&gt;Main&lt;/code&gt; में लगा ब्रेकपॉइंट भी रुके। हर सर्विस को एक डीबग टैब मिलता है जिसमें उसका लॉग कंसोल की तरह होता है, और Hot Reload सब तक पहुँचता है। कोड बदलने पर इमेज दोबारा बनाने की ज़रूरत नहीं, और पुनः चलाएँ सिर्फ़ उन्हीं सर्विस को दोबारा शुरू करता है जिनका बिल्ड बदला।</target>
-        <note>index: p 67</note>
+        <note>index: p 74</note>
       </trans-unit>
       <trans-unit id="07fb622b1366">
         <source>Aspire's IDE</source>
         <target state="translated" state-qualifier="leveraged-mt">Aspire का IDE</target>
-        <note>index: h3 43</note>
+        <note>index: h3 41</note>
       </trans-unit>
       <trans-unit id="eb0784a9d208">
         <source>Run or debug an AppHost and Aspire asks Passenger to start each project. The Aspire window shows its resources, their consoles, logs and traces, charts each one's metrics and draws the AppHost as a graph, and its code help checks every connection string against the AppHost.</source>
         <target state="translated" state-qualifier="leveraged-mt">AppHost चलाएँ या डीबग करें और Aspire, Passenger से हर प्रोजेक्ट शुरू करने को कहता है। Aspire विंडो उसके रिसोर्स, उनके कंसोल, लॉग और ट्रेस दिखाती है, हर एक के मेट्रिक्स का चार्ट बनाती है और AppHost को ग्राफ़ के रूप में दिखाती है, और उसकी कोड मदद हर कनेक्शन स्ट्रिंग को AppHost के सामने जाँचती है।</target>
-        <note>index: p 68</note>
+        <note>index: p 75</note>
       </trans-unit>
       <trans-unit id="54b6fcb7dd0c">
         <source>Containers and Aspire in depth</source>
         <target state="translated" state-qualifier="leveraged-mt">कंटेनर और Aspire विस्तार से</target>
-        <note>index: a 20</note>
+        <note>index: a 21</note>
       </trans-unit>
       <trans-unit id="c6d89a09403e">
         <source>An Aspire AppHost debugged in Passenger: the API service stopped at a breakpoint with its values after the lines, a Debug tab for each service, and the Aspire window listing both services running with the API's details</source>
@@ -1030,67 +1060,67 @@
       <trans-unit id="10d7042f2b45">
         <source>One service at a time</source>
         <target state="translated" state-qualifier="leveraged-mt">एक बार में एक सर्विस</target>
-        <note>index: h3 44 (and 1 more page)</note>
+        <note>index: h3 42 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="feba5da6b507">
         <source>From a service's row, or the run icon beside it in the compose file: debug it, attach to it, restart or profile it in its container while the others run on.</source>
         <target state="translated" state-qualifier="leveraged-mt">किसी सर्विस की पंक्ति से, या Compose फ़ाइल में उसके बगल के रन आइकन से: उसे उसके कंटेनर में डीबग करें, उससे अटैच करें, दोबारा शुरू करें या प्रोफ़ाइल करें, जबकि बाकी चलती रहें।</target>
-        <note>index: p 69</note>
+        <note>index: p 76</note>
       </trans-unit>
       <trans-unit id="96f6386a9280">
         <source>The Containers window</source>
         <target state="translated" state-qualifier="leveraged-mt">कंटेनर विंडो</target>
-        <note>index: h3 45 (and 1 more page)</note>
+        <note>index: h3 43 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="45d908aea101">
         <source>Compose projects and their services, containers, images, volumes and networks: logs, stats, files, details and a shell.</source>
         <target state="translated" state-qualifier="leveraged-mt">Compose प्रोजेक्ट और उनकी सर्विस, कंटेनर, इमेज, वॉल्यूम और नेटवर्क: लॉग, आँकड़े, फ़ाइलें, विवरण और एक शेल।</target>
-        <note>index: p 70</note>
+        <note>index: p 77</note>
       </trans-unit>
       <trans-unit id="523a279d0dbf">
         <source>Compose files, understood</source>
         <target state="translated" state-qualifier="leveraged-mt">Compose फ़ाइलें, समझी हुई</target>
-        <note>index: h3 46</note>
+        <note>index: h3 44</note>
       </trans-unit>
       <trans-unit id="e1430c978f56">
         <source>Each &lt;code&gt;${VAR}&lt;/code&gt; shown as it comes out, names completed, renamed and checked, and a connection string a service never gets warned of, with its fix.</source>
         <target state="translated" state-qualifier="leveraged-mt">हर &lt;code&gt;${VAR}&lt;/code&gt; जैसी बनती है वैसी दिखती है, नाम पूरे, बदले और जाँचे जाते हैं, और जो कनेक्शन स्ट्रिंग किसी सर्विस को कभी मिलती ही नहीं, उसकी चेतावनी सुधार के साथ दी जाती है।</target>
-        <note>index: p 71</note>
+        <note>index: p 78</note>
       </trans-unit>
       <trans-unit id="452520c21bf5">
         <source>Images published and checked</source>
         <target state="translated" state-qualifier="leveraged-mt">इमेज प्रकाशित और जाँची हुई</target>
-        <note>index: h3 47</note>
+        <note>index: h3 45</note>
       </trans-unit>
       <trans-unit id="a51e1a13b65c">
         <source>Publish ships the SDK's container image, several tags and platforms, to your registry. An image's known vulnerabilities show through your own Docker Scout, when you ask.</source>
         <target state="translated" state-qualifier="leveraged-mt">पब्लिश SDK की कंटेनर इमेज को कई टैग और प्लेटफ़ॉर्म के साथ आपकी रजिस्ट्री तक भेजता है। इमेज की ज्ञात कमज़ोरियाँ आपके अपने Docker Scout के ज़रिए, आपके कहने पर दिखती हैं।</target>
-        <note>index: p 72</note>
+        <note>index: p 79</note>
       </trans-unit>
       <trans-unit id="94080ff06121">
         <source>Your engine, as it is</source>
         <target state="translated" state-qualifier="leveraged-mt">आपका इंजन, जैसा है वैसा</target>
-        <note>index: h3 48</note>
+        <note>index: h3 46</note>
       </trans-unit>
       <trans-unit id="b4494ff740eb">
         <source>Docker Desktop, Colima, OrbStack, Rancher Desktop, Podman or a remote engine, through your own &lt;code&gt;docker&lt;/code&gt; command.</source>
         <target state="translated" state-qualifier="leveraged-mt">Docker Desktop, Colima, OrbStack, Rancher Desktop, Podman या रिमोट इंजन, आपके अपने &lt;code&gt;docker&lt;/code&gt; कमांड के ज़रिए।</target>
-        <note>index: p 73</note>
+        <note>index: p 80</note>
       </trans-unit>
       <trans-unit id="accddded6573">
         <source>Nothing left behind</source>
         <target state="translated" state-qualifier="leveraged-mt">पीछे कुछ नहीं छूटता</target>
-        <note>index: h3 49</note>
+        <note>index: h3 47</note>
       </trans-unit>
       <trans-unit id="e64400cad85d">
         <source>Stop, closing the folder or a crash takes down what a run started. Your own containers are never touched without asking.</source>
         <target state="translated" state-qualifier="leveraged-mt">रोकना, फ़ोल्डर बंद करना या क्रैश, रन ने जो कुछ शुरू किया वह सब हटा देते हैं। आपके अपने कंटेनर बिना पूछे कभी नहीं छुए जाते।</target>
-        <note>index: p 74</note>
+        <note>index: p 81</note>
       </trans-unit>
       <trans-unit id="d9dae78103ad">
         <source>Games</source>
         <target state="translated" state-qualifier="leveraged-mt">गेम</target>
-        <note>index: p 75</note>
+        <note>index: p 82</note>
       </trans-unit>
       <trans-unit id="0a070332f118">
         <source>Godot 4 games, in C# and GDScript</source>
@@ -1100,42 +1130,42 @@
       <trans-unit id="a6eb20d1b17e">
         <source>Passenger checks your C# against your scenes, reads GDScript and shaders as Godot does, and debugs, profiles and Hot Reloads the running game, beside Godot's editor or as its script editor. &lt;a href="/godot"&gt;Godot in depth&lt;/a&gt;.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger आपके C# को आपके सीन के सामने जाँचता है, GDScript और शेडर को वैसे पढ़ता है जैसे Godot पढ़ता है, और चलते गेम को डीबग, प्रोफ़ाइल और Hot Reload करता है, Godot एडिटर के साथ या उसके स्क्रिप्ट एडिटर के रूप में। &lt;a href="/godot"&gt;Godot विस्तार से&lt;/a&gt;।</target>
-        <note>index: p 76</note>
+        <note>index: p 83</note>
       </trans-unit>
       <trans-unit id="3df42faa1919">
         <source>C# that knows its scenes</source>
         <target state="translated" state-qualifier="leveraged-mt">ऐसा C# जो अपने सीन जानता है</target>
-        <note>index: h3 50 (and 1 more page)</note>
+        <note>index: h3 48 (and 1 more page)</note>
       </trans-unit>
       <trans-unit id="7a1ed27f8895">
         <source>Node paths, &lt;code&gt;res://&lt;/code&gt; paths, exports, signals and input actions complete and are checked against the scenes that run the script.</source>
         <target state="translated" state-qualifier="leveraged-mt">नोड पाथ, &lt;code&gt;res://&lt;/code&gt; पाथ, एक्सपोर्ट, सिग्नल और इनपुट एक्शन पूरे होते हैं और उन सीन के सामने जाँचे जाते हैं जो स्क्रिप्ट चलाते हैं।</target>
-        <note>index: p 77</note>
+        <note>index: p 84</note>
       </trans-unit>
       <trans-unit id="cdb31f89a736">
         <source>Both languages, one debugger</source>
         <target state="translated" state-qualifier="leveraged-mt">दोनों भाषाएँ, एक डीबगर</target>
-        <note>index: h3 51</note>
+        <note>index: h3 49</note>
       </trans-unit>
       <trans-unit id="b90ed9458745">
         <source>A breakpoint in C# or GDScript stops the game, and a script you save reloads in it.</source>
         <target state="translated" state-qualifier="leveraged-mt">C# या GDScript में ब्रेकपॉइंट गेम को रोकता है, और सेव की गई स्क्रिप्ट उसमें दोबारा लोड होती है।</target>
-        <note>index: p 78</note>
+        <note>index: p 85</note>
       </trans-unit>
       <trans-unit id="6bb0884a9bf1">
         <source>The running game, tuned</source>
         <target state="translated" state-qualifier="leveraged-mt">चलता गेम, बारीकी से ट्यून</target>
-        <note>index: h3 52</note>
+        <note>index: h3 50</note>
       </trans-unit>
       <trans-unit id="9c73a96acc57">
         <source>Its nodes and values in the Live Visual Tree, changed while it plays and kept into the scene.</source>
         <target state="translated" state-qualifier="leveraged-mt">उसके नोड और वैल्यू लाइव विज़ुअल ट्री में, खेलते समय बदले गए और सीन में रखे गए।</target>
-        <note>index: p 79</note>
+        <note>index: p 86</note>
       </trans-unit>
       <trans-unit id="96bd1e80c4ca">
         <source>The rest</source>
         <target state="translated" state-qualifier="leveraged-mt">बाकी सब</target>
-        <note>index: p 80</note>
+        <note>index: p 87</note>
       </trans-unit>
       <trans-unit id="39c752a958f5">
         <source>Everything else a full .NET IDE has</source>
@@ -1145,32 +1175,32 @@
       <trans-unit id="5d6af92cacd7">
         <source>Passenger is .NET from the window to the debugger, over the libraries a C# IDE needs: Roslyn, MSBuild, ICorDebug, EventPipe, VSTest and Microsoft.Testing.Platform.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger विंडो से डीबगर तक .NET है, उन लाइब्रेरी पर बना जिनकी C# IDE को ज़रूरत होती है: Roslyn, MSBuild, ICorDebug, EventPipe, VSTest और Microsoft.Testing.Platform।</target>
-        <note>index: p 81</note>
+        <note>index: p 88</note>
       </trans-unit>
       <trans-unit id="41eb5eee0f90">
         <source>&lt;strong&gt;Coming from Visual Studio?&lt;/strong&gt; Visual Studio's keys are the default, chords included. Coming from VS Code, IntelliJ IDEA or Emacs, choose its keys at the first start or in Settings; from Vim, turn on &lt;a href="#vim"&gt;Vim mode&lt;/a&gt;. Coming from Rider, each keymap is the one Rider gives the same name, so its actions are where your hands expect them.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Visual Studio से आ रहे हैं?&lt;/strong&gt; Visual Studio की कुंजियाँ डिफ़ॉल्ट हैं, कॉर्ड समेत। VS Code, IntelliJ IDEA या Emacs से आ रहे हैं, तो पहली बार शुरू करते समय या सेटिंग्स में उनकी कुंजियाँ चुनें; Vim से, &lt;a href="#vim"&gt;Vim मोड&lt;/a&gt; चालू करें। Rider से आ रहे हैं, तो हर कीमैप वही है जिसे Rider उसी नाम से देता है, ताकि उसके एक्शन वहीं हों जहाँ आपके हाथ उम्मीद करते हैं।</target>
-        <note>index: p 82</note>
+        <note>index: p 89</note>
       </trans-unit>
       <trans-unit id="bfa296bfb763">
         <source>&lt;strong&gt;A full .NET IDE on the Mac.&lt;/strong&gt; Visual Studio for Mac was retired in August 2024. Passenger runs natively on Apple Silicon and Intel Macs, and its debugger attaches with nothing to set up.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;strong&gt;Mac पर पूरा .NET IDE।&lt;/strong&gt; Visual Studio for Mac अगस्त 2024 में बंद हो गया। Passenger Apple Silicon और Intel Mac पर नेटिव रूप से चलता है, और उसका डीबगर बिना किसी सेटअप के अटैच होता है।</target>
-        <note>index: p 83</note>
+        <note>index: p 90</note>
       </trans-unit>
       <trans-unit id="43c332c0840d">
         <source>The editor and C#</source>
         <target state="translated" state-qualifier="leveraged-mt">एडिटर और C#</target>
-        <note>index: h3 53</note>
+        <note>index: h3 51</note>
       </trans-unit>
       <trans-unit id="45f57efd413d">
         <source>A text control of its own over an immutable rope: multiple carets, folding, soft wrap, live, postfix and surround templates, inlay hints, and splits and tabs in windows of their own. A key costs what it changed, not the file's size.</source>
         <target state="translated" state-qualifier="leveraged-mt">एक अपरिवर्तनीय rope पर बना अपना टेक्स्ट कंट्रोल: कई कर्सर, फ़ोल्डिंग, सॉफ़्ट रैप, लाइव, पोस्टफ़िक्स और सराउंड टेम्पलेट, इनले हिंट, और अपनी विंडो में स्प्लिट और टैब। हर की-प्रेस की कीमत उतनी है जितना उसने बदला, फ़ाइल के साइज़ जितनी नहीं।</target>
-        <note>index: p 84</note>
+        <note>index: p 91</note>
       </trans-unit>
       <trans-unit id="c74c13b66831">
         <source>C# comes from Roslyn: diagnostics, completion, signature help, quick fixes and refactorings such as Change Signature, Extract Interface, Move and Safe Delete, Go to Declaration, Implementation and Base Symbols, Find Usages, hierarchies and decompiled library sources. Problems lists the whole solution's without a build, and Razor and Blazor files get C# and HTML help together. A regex, JSON or SQL in a string is colored as its own language.</source>
         <target state="translated" state-qualifier="leveraged-mt">C# Roslyn से आता है: डायग्नोस्टिक्स, कंप्लीशन, सिग्नेचर हेल्प, क्विक फ़िक्स और सिग्नेचर बदलें, इंटरफ़ेस एक्सट्रैक्ट करें, ले जाएँ और सुरक्षित रूप से हटाएँ जैसी रीफ़ैक्टरिंग, डिक्लेरेशन, इम्प्लीमेंटेशन और बेस सिंबल पर जाना, उपयोग ढूँढें, हायरार्की और डीकंपाइल किए गए लाइब्रेरी सोर्स। समस्याएँ पूरे सॉल्यूशन की समस्याएँ बिना बिल्ड के दिखाती है, और Razor और Blazor फ़ाइलों को C# और HTML दोनों की मदद एक साथ मिलती है। स्ट्रिंग के अंदर regex, JSON या SQL अपनी भाषा के रंग में दिखता है।</target>
-        <note>index: p 85</note>
+        <note>index: p 92</note>
       </trans-unit>
       <trans-unit id="f848ce9867a9">
         <source>Passenger's C# editor: completion open after a dot, inlay hints, and the change bars of uncommitted lines</source>
@@ -1180,7 +1210,7 @@
       <trans-unit id="f5692c7f467d">
         <source>The Commit window with its changes, where ticking changes in a file's diff commits only those, the log with its branch graph and branches, side-by-side diffs with the changed words marked, blame, change bars in the gutter that roll a change back, the history of a file, a folder or a selection, stashes, push, pull and fetch with the commits to pull and push in the status bar, conflicts resolved in a three-way merge, and commits signed with SSH, GPG or X.509. An interactive rebase shows the history it will make before it runs, and worktrees, tags, remotes and submodules each have a place, several repositories in one Commit window.</source>
         <target state="translated" state-qualifier="leveraged-mt">कमिट विंडो अपने बदलावों के साथ, जहाँ किसी फ़ाइल के डिफ़ में बदलावों पर टिक करने से सिर्फ़ वही कमिट होते हैं, ब्रांच ग्राफ़ और ब्रांच के साथ लॉग, बदले शब्द चिह्नित करते साथ-साथ डिफ़, ब्लेम, गटर में चेंज बार जो बदलाव वापस लेती हैं, किसी फ़ाइल, फ़ोल्डर या चयन का इतिहास, स्टैश, पुश, पुल और फ़ेच, स्टेटस बार में खींचने और भेजने वाले कमिट के साथ, थ्री-वे मर्ज में सुलझाए गए कॉन्फ़्लिक्ट, और SSH, GPG या X.509 से साइन किए गए कमिट। इंटरैक्टिव रीबेस चलने से पहले वह हिस्ट्री दिखाता है जो वह बनाएगा, और वर्कट्री, टैग, रिमोट और सबमॉड्यूल सबकी अपनी जगह है, एक कमिट विंडो में कई रिपॉज़िटरी।</target>
-        <note>index: p 86</note>
+        <note>index: p 93</note>
       </trans-unit>
       <trans-unit id="1d277a85acf6">
         <source>The Git window's log with its branch graph and a commit's details, beside the Commit window's changes</source>
@@ -1190,12 +1220,12 @@
       <trans-unit id="16b9c60dc938">
         <source>Find anything</source>
         <target state="translated" state-qualifier="leveraged-mt">कुछ भी ढूँढें</target>
-        <note>index: h3 54</note>
+        <note>index: h3 52</note>
       </trans-unit>
       <trans-unit id="b5f781f1d310">
         <source>Search Everywhere, Go to File, Go to Symbol and Find Action. Find and Replace in Files across the solution, a project, a folder or a scope, with a file mask and a preview. Find Usages in a window of its own, Recent Files and Recent Locations, bookmarks and File Structure.</source>
         <target state="translated" state-qualifier="leveraged-mt">हर जगह खोजें, फ़ाइल पर जाएँ, सिंबल पर जाएँ और एक्शन ढूँढें। पूरे सॉल्यूशन, किसी प्रोजेक्ट, फ़ोल्डर या स्कोप में फ़ाइलों में ढूँढें और बदलें, फ़ाइल मास्क और पूर्वावलोकन के साथ। अपनी अलग विंडो में उपयोग ढूँढें, हाल ही की फ़ाइलें और हाल ही के स्थान, बुकमार्क और फ़ाइल संरचना।</target>
-        <note>index: p 87</note>
+        <note>index: p 94</note>
       </trans-unit>
       <trans-unit id="8f012685ad96">
         <source>Find in Files across a .NET solution: every match with its file and line, the chosen one previewed below</source>
@@ -1205,12 +1235,12 @@
       <trans-unit id="925cf942df34">
         <source>Show Usages</source>
         <target state="translated" state-qualifier="leveraged-mt">उपयोग दिखाएँ</target>
-        <note>index: h3 55</note>
+        <note>index: h3 53</note>
       </trans-unit>
       <trans-unit id="0029185c4fb9">
         <source>Every use of the symbol at the caret in a popup over the code, its own file's first, each with its line, a C# member's uses in XAML among them. Choose one to go there, or keep them all in the Find window. A click with a modifier, or a mouse button of its own, runs any action you bind to it.</source>
         <target state="translated" state-qualifier="leveraged-mt">कर्सर वाले सिंबल का हर उपयोग कोड के ऊपर एक पॉपअप में, पहले उसी फ़ाइल वाले, हर एक अपनी पंक्ति के साथ, XAML में C# मेंबर के उपयोग भी। वहाँ जाने के लिए एक चुनें, या सबको ढूँढें विंडो में रखें। मॉडिफ़ायर के साथ क्लिक, या अलग माउस बटन, आपकी बाँधी हुई कोई भी एक्शन चलाता है।</target>
-        <note>index: p 88</note>
+        <note>index: p 95</note>
       </trans-unit>
       <trans-unit id="2abec383ead8">
         <source>Show Usages of a C# property: every place the solution uses it in a popup at the caret, each with its file and line</source>
@@ -1220,12 +1250,12 @@
       <trans-unit id="2a3d9a240c92">
         <source>Project files</source>
         <target state="translated" state-qualifier="leveraged-mt">प्रोजेक्ट फ़ाइलें</target>
-        <note>index: h3 56</note>
+        <note>index: h3 54</note>
       </trans-unit>
       <trans-unit id="bfb05729777e">
         <source>In a &lt;code&gt;.csproj&lt;/code&gt;, &lt;code&gt;.props&lt;/code&gt; or &lt;code&gt;.targets&lt;/code&gt;: completion of elements, properties, items and their values, and of package ids and versions from your feeds, the version going to &lt;code&gt;Directory.Packages.props&lt;/code&gt; under central package management. A property's hover shows its evaluated value and where it was set.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;code&gt;.csproj&lt;/code&gt;, &lt;code&gt;.props&lt;/code&gt; या &lt;code&gt;.targets&lt;/code&gt; में: एलिमेंट, प्रॉपर्टी, आइटम और उनकी वैल्यू का कंप्लीशन, और आपके फ़ीड से पैकेज ID और वर्ज़न का भी, सेंट्रल पैकेज मैनेजमेंट में वर्ज़न &lt;code&gt;Directory.Packages.props&lt;/code&gt; में जाता है। प्रॉपर्टी पर होवर करने से उसकी इवैल्युएट की गई वैल्यू और वह कहाँ सेट हुई, दिखता है।</target>
-        <note>index: p 89</note>
+        <note>index: p 96</note>
       </trans-unit>
       <trans-unit id="559f8b969968">
         <source>An MSBuild project file with code help: a property's evaluated value and where it is set</source>
@@ -1235,12 +1265,12 @@
       <trans-unit id="4e71c9c22fbc">
         <source>The web languages</source>
         <target state="translated" state-qualifier="leveraged-mt">वेब भाषाएँ</target>
-        <note>index: h3 57</note>
+        <note>index: h3 55</note>
       </trans-unit>
       <trans-unit id="394b57ba2273">
         <source>JavaScript, TypeScript, HTML, CSS, SCSS, Less, JSON, Dockerfiles and YAML through their language servers on Node.js or Bun: completion, checks, navigation and formatting, TypeScript on the project's own version and JSON against its schema. The project's own ESLint, Oxlint and Biome show their problems as you type with their fixes, its Prettier, Oxfmt or Biome formats on Reformat Code and on save, and a class attribute completes from every stylesheet the page uses.</source>
         <target state="translated" state-qualifier="leveraged-mt">JavaScript, TypeScript, HTML, CSS, SCSS, Less, JSON, Dockerfile और YAML, Node.js या Bun पर चलने वाले उनके लैंग्वेज सर्वर के ज़रिए: कंप्लीशन, जाँच, नेविगेशन और फ़ॉर्मेटिंग, TypeScript प्रोजेक्ट के अपने वर्ज़न पर और JSON उसके स्कीमा के सामने। प्रोजेक्ट का अपना ESLint, Oxlint और Biome टाइप करते समय अपनी समस्याएँ सुधारों के साथ दिखाते हैं, उसका Prettier, Oxfmt या Biome कोड फिर से फ़ॉर्मेट करें पर और सेव करते समय फ़ॉर्मेट करता है, और class एट्रिब्यूट पेज की हर स्टाइलशीट से पूरा होता है।</target>
-        <note>index: p 90</note>
+        <note>index: p 97</note>
       </trans-unit>
       <trans-unit id="9b7b058b7abc">
         <source>A TypeScript file with completion from its language server</source>
@@ -1250,12 +1280,12 @@
       <trans-unit id="13e4be19c919">
         <source>Your page, as you write it</source>
         <target state="translated" state-qualifier="leveraged-mt">आपका पेज, लिखते-लिखते</target>
-        <note>index: h3 58</note>
+        <note>index: h3 56</note>
       </trans-unit>
       <trans-unit id="e4e6d1ae2a53">
         <source>An HTML file previews beside its markup in your system's own web view, following each edit and keeping your place as you type. Markdown and SVG files preview beside their text the same way, an SVG with the images it names.</source>
         <target state="translated" state-qualifier="leveraged-mt">HTML फ़ाइल आपके सिस्टम के अपने वेब व्यू में अपने मार्कअप के बगल में पूर्वावलोकन होती है, हर एडिट के साथ चलती है और टाइप करते समय आपकी जगह बनाए रखती है। Markdown और SVG फ़ाइलें भी उसी तरह अपने टेक्स्ट के बगल में पूर्वावलोकन होती हैं, SVG उन तस्वीरों के साथ जिनका वह नाम लेता है।</target>
-        <note>index: p 91</note>
+        <note>index: p 98</note>
       </trans-unit>
       <trans-unit id="4e7e75b221f1">
         <source>An HTML file in Passenger with its live preview beside it: a styled landing page next to its markup</source>
@@ -1265,12 +1295,12 @@
       <trans-unit id="86e7f2d90004">
         <source>Resources and translations</source>
         <target state="translated" state-qualifier="leveraged-mt">रिसोर्स और अनुवाद</target>
-        <note>index: h3 59</note>
+        <note>index: h3 57</note>
       </trans-unit>
       <trans-unit id="86a9a1081d59">
         <source>A &lt;code&gt;.resx&lt;/code&gt; opens as a table of its keys, values and comments, each cell written in place, and an XLIFF file as its units' sources, targets and states. A localizer's keys complete in your C#, and a key a language lacks is warned of where the code reads it, its fix asking for the translation.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;code&gt;.resx&lt;/code&gt; अपनी की, वैल्यू और टिप्पणियों की तालिका के रूप में खुलती है, हर सेल वहीं एडिट हो सकता है, और XLIFF फ़ाइल अपनी इकाइयों के सोर्स, टार्गेट और स्थिति के रूप में। लोकलाइज़र की की आपके C# में पूरी होती हैं, और जिस की का किसी भाषा में अनुवाद नहीं है, उसकी चेतावनी वहाँ दी जाती है जहाँ कोड उसे पढ़ता है, उसका सुधार अनुवाद माँगता है।</target>
-        <note>index: p 92</note>
+        <note>index: p 99</note>
       </trans-unit>
       <trans-unit id="05c54a4e73f0">
         <source>An app's .resx strings as a table of keys, values and comments, in Passenger</source>
@@ -1280,117 +1310,117 @@
       <trans-unit id="18676f4d1322">
         <source>Signposts above each type and member count its usages, implementations and authors, a dependency map shows how your projects depend on each other with layer rules checked as you type, Find Code Clones finds what the solution repeats, Code Metrics measures it, and the Compiled Code and Syntax Tree windows show what the compiler makes of it.</source>
         <target state="translated" state-qualifier="leveraged-mt">हर टाइप और मेंबर के ऊपर साइनपोस्ट उसके उपयोग, इम्प्लीमेंटेशन और लेखक गिनते हैं, डिपेंडेंसी मैप दिखाता है कि आपके प्रोजेक्ट एक-दूसरे पर कैसे निर्भर हैं, टाइप करते समय लेयर नियमों की जाँच के साथ, कोड क्लोन ढूँढें बताता है कि सॉल्यूशन क्या दोहराता है, कोड मेट्रिक्स उसे मापता है, और कंपाइल किया गया कोड और सिंटैक्स ट्री विंडो दिखाती हैं कि कंपाइलर उससे क्या बनाता है।</target>
-        <note>index: p 93</note>
+        <note>index: p 100</note>
       </trans-unit>
       <trans-unit id="c67a784ee20f">
         <source>Turned on in Settings, live, in every editor: normal, insert, replace and visual modes (by characters, lines or a block), counts, motions, marks and search, the operators &lt;code&gt;d c y &amp;lt; &gt; = gq gu gU g~&lt;/code&gt; with text objects, registers with the clipboard as &lt;code&gt;+&lt;/code&gt; and &lt;code&gt;*&lt;/code&gt;, &lt;code&gt;.&lt;/code&gt;, macros, and ex commands from &lt;code&gt;:s&lt;/code&gt; and &lt;code&gt;:g&lt;/code&gt; to &lt;code&gt;:normal&lt;/code&gt;. &lt;code&gt;=&lt;/code&gt; lays code out as Reformat Code does, &lt;code&gt;:action&lt;/code&gt; runs any action of the IDE, and a &lt;code&gt;vimrc&lt;/code&gt; beside the settings keeps your mappings and leader. Completion, refactorings and multiple carets keep working, and each Ctrl key Vim and your keymap both want goes to the one you choose.</source>
         <target state="translated" state-qualifier="leveraged-mt">सेटिंग्स में चालू, लाइव, हर एडिटर में: नॉर्मल, इंसर्ट, रिप्लेस और विज़ुअल मोड (कैरेक्टर, पंक्ति या ब्लॉक के हिसाब से), काउंट, मोशन, मार्क और खोज, टेक्स्ट ऑब्जेक्ट के साथ ऑपरेटर &lt;code&gt;d c y &amp;lt; &amp;gt; = gq gu gU g~&lt;/code&gt;, क्लिपबोर्ड को &lt;code&gt;+&lt;/code&gt; और &lt;code&gt;*&lt;/code&gt; की तरह रखने वाले रजिस्टर, &lt;code&gt;.&lt;/code&gt;, मैक्रो, और &lt;code&gt;:s&lt;/code&gt; और &lt;code&gt;:g&lt;/code&gt; से &lt;code&gt;:normal&lt;/code&gt; तक ex कमांड। &lt;code&gt;=&lt;/code&gt; कोड को वैसे ही सजाता है जैसे कोड फिर से फ़ॉर्मेट करें, &lt;code&gt;:action&lt;/code&gt; IDE की कोई भी एक्शन चलाता है, और सेटिंग्स के बगल में रखी &lt;code&gt;vimrc&lt;/code&gt; आपकी मैपिंग और लीडर संभालती है। कंप्लीशन, रीफ़ैक्टरिंग और कई कर्सर काम करते रहते हैं, और जो Ctrl कुंजी Vim और आपका कीमैप दोनों चाहते हैं, वह उसी को जाती है जिसे आप चुनें।</target>
-        <note>index: p 94</note>
+        <note>index: p 101</note>
       </trans-unit>
       <trans-unit id="84256c6a3d67">
         <source>Build, run and publish</source>
         <target state="translated" state-qualifier="leveraged-mt">बिल्ड, रन और पब्लिश</target>
-        <note>index: h3 62</note>
+        <note>index: h3 60</note>
       </trans-unit>
       <trans-unit id="852ad4aae869">
         <source>A Solution view as MSBuild evaluates it, shared projects and source generators' files included, builds in the configuration and platform you choose with their errors in Problems, run configurations from your launch profiles and a Node package's scripts, runs of several parts started in order, Run Anything on a double Ctrl, consoles whose stack frames link to their lines, and Publish to a folder, a container image or an AppHost's own deploy steps.</source>
         <target state="translated" state-qualifier="leveraged-mt">MSBuild जैसे इवैल्युएट करता है वैसा सॉल्यूशन व्यू, शेयर किए गए प्रोजेक्ट और सोर्स जनरेटर की फ़ाइलें समेत, आपके चुने कॉन्फ़िगरेशन और प्लेटफ़ॉर्म में बिल्ड जिनकी त्रुटियाँ समस्याएँ में आती हैं, आपके लॉन्च प्रोफ़ाइल और Node पैकेज की स्क्रिप्ट से रन कॉन्फ़िगरेशन, क्रम से शुरू होने वाले कई हिस्सों वाले रन, दो बार Ctrl दबाने पर कुछ भी चलाएँ, ऐसे कंसोल जिनके स्टैक फ़्रेम अपनी पंक्तियों से जुड़े होते हैं, और फ़ोल्डर, कंटेनर इमेज या AppHost के अपने डिप्लॉय चरणों पर पब्लिश।</target>
-        <note>index: p 95</note>
+        <note>index: p 102</note>
       </trans-unit>
       <trans-unit id="e6ebeaeb81e4">
         <source>Unit tests</source>
         <target state="translated" state-qualifier="leveraged-mt">यूनिट टेस्ट</target>
-        <note>index: h3 63</note>
+        <note>index: h3 61</note>
       </trans-unit>
       <trans-unit id="45f9101b9e77">
         <source>xUnit, NUnit, MSTest and TUnit, through VSTest or Microsoft.Testing.Platform: found from the code before any build, run marks in the gutter, any test debugged, and results kept across restarts. Coverage marks the lines and branches a run reached, continuous testing reruns what your edit reaches as you save, sessions keep sets of tests, and Create Fake writes a test double. A failed Avalonia headless test (xUnit v3) carries a picture of each window as it was.</source>
         <target state="translated" state-qualifier="leveraged-mt">xUnit, NUnit, MSTest और TUnit, VSTest या Microsoft.Testing.Platform के ज़रिए: किसी भी बिल्ड से पहले कोड से ढूँढे गए, गटर में रन मार्क, कोई भी टेस्ट डीबग किया जा सकता है, और नतीजे रीस्टार्ट के बाद भी बने रहते हैं। कवरेज उन पंक्तियों और ब्रांच को चिह्नित करता है जहाँ तक कोई रन पहुँचा, कंटीन्यूअस टेस्टिंग सेव करते समय वह दोबारा चलाती है जहाँ तक आपका एडिट पहुँचता है, सेशन टेस्ट के सेट रखते हैं, और फ़ेक बनाएँ एक टेस्ट डबल लिखता है। फ़ेल हुआ Avalonia headless टेस्ट (xUnit v3) हर विंडो की उस समय की तस्वीर साथ लाता है।</target>
-        <note>index: p 96</note>
+        <note>index: p 103</note>
       </trans-unit>
       <trans-unit id="7df626ab2702">
         <source>A &lt;code&gt;.feature&lt;/code&gt; file checked as you type, each step matched to its definition with no build, completed, renamed and found everywhere, and an undefined one defined in a step. Run or debug a scenario from its line and every step shows how it went; a Step Library lists every definition.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;code&gt;.feature&lt;/code&gt; फ़ाइल टाइप करते समय जाँची जाती है, हर स्टेप बिना बिल्ड के अपनी डेफ़िनिशन से मिलाया जाता है, पूरा किया, नाम बदला और हर जगह ढूँढा जाता है, और अपरिभाषित स्टेप एक ही बार में परिभाषित होता है। किसी सिनेरियो को उसकी पंक्ति से चलाएँ या डीबग करें, और हर स्टेप बताता है कि वह कैसा गया; स्टेप लाइब्रेरी हर डेफ़िनिशन दिखाती है।</target>
-        <note>index: p 97</note>
+        <note>index: p 104</note>
       </trans-unit>
       <trans-unit id="4743adc66005">
         <source>Local History</source>
         <target state="translated" state-qualifier="leveraged-mt">स्थानीय इतिहास</target>
-        <note>index: h3 65</note>
+        <note>index: h3 63</note>
       </trans-unit>
       <trans-unit id="35e1d45b95d9">
         <source>Every version of your files Passenger has seen, for five days of work, whatever Git knows: compared, labeled and put back.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger ने आपकी फ़ाइलों का जो भी वर्ज़न देखा, पाँच दिन के काम तक, Git चाहे कुछ भी जानता हो: तुलना करें, लेबल दें और वापस लाएँ।</target>
-        <note>index: p 98</note>
+        <note>index: p 105</note>
       </trans-unit>
       <trans-unit id="892f0d95fb1b">
         <source>The feeds your &lt;code&gt;nuget.config&lt;/code&gt; names, packages installed, updated and removed per project or in every project at once, updates that keep to each reference's version range, central package management, what each package brings in, and deprecated or vulnerable versions marked before they go in, with the version to use instead.</source>
         <target state="translated" state-qualifier="leveraged-mt">आपकी &lt;code&gt;nuget.config&lt;/code&gt; में बताए फ़ीड, हर प्रोजेक्ट में या सभी प्रोजेक्ट में एक साथ पैकेज इंस्टॉल, अपडेट और हटाना, ऐसे अपडेट जो हर रेफ़रेंस की वर्ज़न रेंज में रहते हैं, सेंट्रल पैकेज मैनेजमेंट, हर पैकेज क्या-क्या साथ लाता है, और पुराने हो चुके या कमज़ोर वर्ज़न अंदर आने से पहले चिह्नित, बदले में इस्तेमाल करने वाले वर्ज़न के साथ।</target>
-        <note>index: p 99</note>
+        <note>index: p 106</note>
       </trans-unit>
       <trans-unit id="e0926fdac700">
         <source>Terminal</source>
         <target state="translated" state-qualifier="leveraged-mt">टर्मिनल</target>
-        <note>index: h3 66</note>
+        <note>index: h3 64</note>
       </trans-unit>
       <trans-unit id="2c7650f78874">
         <source>A terminal emulator of its own with a shell per tab, where vim, less and htop run full-screen. A console program can run and be debugged in it, and one drawn with Spectre.Console or Terminal.Gui runs there from the start.</source>
         <target state="translated" state-qualifier="leveraged-mt">अपना टर्मिनल एमुलेटर, हर टैब में एक शेल, जहाँ vim, less और htop फ़ुल-स्क्रीन चलते हैं। कंसोल प्रोग्राम इसमें चल और डीबग हो सकता है, और Spectre.Console या Terminal.Gui से बना प्रोग्राम शुरू से इसी में चलता है।</target>
-        <note>index: p 100</note>
+        <note>index: p 107</note>
       </trans-unit>
       <trans-unit id="479007965bc4">
         <source>Previews and tables</source>
         <target state="translated" state-qualifier="leveraged-mt">पूर्वावलोकन और तालिकाएँ</target>
-        <note>index: h3 67</note>
+        <note>index: h3 65</note>
       </trans-unit>
       <trans-unit id="6c62b0a9dfd1">
         <source>Images zoom, SVG and HTML files preview, fonts open as previews, and CSV, TSV and Excel workbooks open as tables that sort and that Find searches.</source>
         <target state="translated" state-qualifier="leveraged-mt">तस्वीरें ज़ूम होती हैं, SVG और HTML फ़ाइलें पूर्वावलोकन होती हैं, फ़ॉन्ट पूर्वावलोकन के रूप में खुलते हैं, और CSV, TSV और Excel वर्कबुक ऐसी तालिकाओं के रूप में खुलती हैं जिन्हें सॉर्ट किया जा सके और जिनमें ढूँढा जा सके।</target>
-        <note>index: p 101</note>
+        <note>index: p 108</note>
       </trans-unit>
       <trans-unit id="863541985fc6">
         <source>Windows and layout</source>
         <target state="translated" state-qualifier="leveraged-mt">विंडो और लेआउट</target>
-        <note>index: h3 68</note>
+        <note>index: h3 66</note>
       </trans-unit>
       <trans-unit id="ed4e06372d17">
         <source>Tool windows docked, floating or as tabs among your files, titled tabs, editor tabs split, down a side or in windows of their own, diffs beside your files, a layout for ultrawide screens, and the whole interface scaled larger.</source>
         <target state="translated" state-qualifier="leveraged-mt">टूल विंडो डॉक की हुई, तैरती हुई या आपकी फ़ाइलों के बीच टैब के रूप में, शीर्षक वाले टैब, बँटे हुए एडिटर टैब, एक तरफ़ या अपनी विंडो में, आपकी फ़ाइलों के बगल में डिफ़, अल्ट्रावाइड स्क्रीन के लिए लेआउट, और पूरा इंटरफ़ेस बड़ा किया हुआ।</target>
-        <note>index: p 102</note>
+        <note>index: p 109</note>
       </trans-unit>
       <trans-unit id="d4b91d59c393">
         <source>New projects</source>
         <target state="translated" state-qualifier="leveraged-mt">नए प्रोजेक्ट</target>
-        <note>index: h3 69</note>
+        <note>index: h3 67</note>
       </trans-unit>
       <trans-unit id="af1173b52c8f">
         <source>New Solution and New Project offer every template &lt;code&gt;dotnet&amp;nbsp;new&lt;/code&gt; has, with their options, the mobile ones with the workload they need, and a Godot 4 game of Passenger's own.</source>
         <target state="translated" state-qualifier="leveraged-mt">नया सॉल्यूशन और नया प्रोजेक्ट &lt;code&gt;dotnet&amp;nbsp;new&lt;/code&gt; का हर टेम्पलेट उसके विकल्पों के साथ देते हैं, मोबाइल वाले उनके ज़रूरी वर्कलोड के साथ, और Passenger का अपना Godot 4 गेम भी।</target>
-        <note>index: p 103</note>
+        <note>index: p 110</note>
       </trans-unit>
       <trans-unit id="22e2bada8f1c">
         <source>Updates</source>
         <target state="translated" state-qualifier="leveraged-mt">अपडेट</target>
-        <note>index: h3 70</note>
+        <note>index: h3 68</note>
       </trans-unit>
       <trans-unit id="b22e11d5b686">
         <source>Each new release downloads in the background and installs as Passenger closes, then shows what's new, on Windows, macOS and Linux.</source>
         <target state="translated" state-qualifier="leveraged-mt">हर नया रिलीज़ बैकग्राउंड में डाउनलोड होता है और Passenger बंद होने पर इंस्टॉल होता है, फिर दिखाता है कि नया क्या है, Windows, macOS और Linux पर।</target>
-        <note>index: p 104</note>
+        <note>index: p 111</note>
       </trans-unit>
       <trans-unit id="a60badf30197">
         <source>VoiceOver, Narrator, NVDA and JAWS read the code editor and the terminal, Read as Text opens the rest as plain text, sound cues mark errors and breakpoints, and a High Contrast theme comes on when your system asks for one.</source>
         <target state="translated" state-qualifier="leveraged-mt">VoiceOver, नैरेटर, NVDA और JAWS कोड एडिटर और टर्मिनल पढ़ते हैं, टेक्स्ट के रूप में पढ़ें बाकी चीज़ों को सादे टेक्स्ट में खोलता है, साउंड क्यू त्रुटियाँ और ब्रेकपॉइंट बताते हैं, और जब सिस्टम माँगे तो हाई कंट्रास्ट थीम चालू हो जाती है।</target>
-        <note>index: p 105</note>
+        <note>index: p 112</note>
       </trans-unit>
       <trans-unit id="f3681436398d">
         <source>What each system gets</source>
         <target state="translated" state-qualifier="leveraged-mt">हर सिस्टम को क्या मिलता है</target>
-        <note>index: a 21</note>
+        <note>index: a 22</note>
       </trans-unit>
       <trans-unit id="34ca8a4540f5">
         <source>Make it yours</source>
         <target state="translated" state-qualifier="leveraged-mt">इसे अपना बनाइए</target>
-        <note>index: p 106</note>
+        <note>index: p 113</note>
       </trans-unit>
       <trans-unit id="313448e31073">
         <source>Themes with character</source>
@@ -1400,7 +1430,7 @@
       <trans-unit id="2b09eaf6baf4">
         <source>A theme sets more than colors: the layout, the code's and the window's fonts, its shapes, colors for each language and a faint picture behind your code. Passenger carries its own theme and Cubicle, calm and dense for long days, and Settings offers eleven more from Passenger's themes repository, each with a character of its own.</source>
         <target state="translated" state-qualifier="leveraged-mt">थीम सिर्फ़ रंग तय नहीं करती: लेआउट, कोड और विंडो के फ़ॉन्ट, आकार, हर भाषा के रंग और आपके कोड के पीछे एक हल्की तस्वीर भी। Passenger अपनी थीम और Cubicle साथ लाता है, जो लंबे दिनों के लिए शांत और सघन है, और सेटिंग्स Passenger के थीम रिपॉज़िटरी से ग्यारह और देती हैं, हर एक का अपना किरदार।</target>
-        <note>index: p 107</note>
+        <note>index: p 114</note>
       </trans-unit>
       <trans-unit id="2c0ff6ec8524">
         <source>Passenger's window changing theme every two seconds, each named in its title bar: Passenger, Cubicle, Harbour, Sorbet, Nocturne, Saffron, Bonbon, Ledger, Slate, Orbit, Nightjar, Moss and Phosphor, the light page passing over Nocturne, Slate and Nightjar, which are dark only</source>
@@ -1410,37 +1440,37 @@
       <trans-unit id="770b1230767b">
         <source>Pictures, fonts and layouts</source>
         <target state="translated" state-qualifier="leveraged-mt">तस्वीरें, फ़ॉन्ट और लेआउट</target>
-        <note>index: h3 72</note>
+        <note>index: h3 70</note>
       </trans-unit>
       <trans-unit id="8f589ebf0b19">
         <source>Harbour's tide lines, Nocturne's crescent moon, Ledger's graph paper, Moss's ferns and Phosphor's scanlines, each theme with open fonts that suit it and the layout it opens on, its own colors checked for contrast.</source>
         <target state="translated" state-qualifier="leveraged-mt">Harbour की ज्वार की रेखाएँ, Nocturne का अर्धचंद्र, Ledger का ग्राफ़ पेपर, Moss के फ़र्न और Phosphor की स्कैनलाइन, हर थीम अपने से मेल खाते ओपन फ़ॉन्ट और उस लेआउट के साथ जिस पर वह खुलती है, उसके रंग कंट्रास्ट के लिए जाँचे गए।</target>
-        <note>index: p 108</note>
+        <note>index: p 115</note>
       </trans-unit>
       <trans-unit id="8e54689b77cb">
         <source>VS Code themes, from Open VSX</source>
         <target state="translated" state-qualifier="leveraged-mt">VS Code थीम, Open VSX से</target>
-        <note>index: h3 73</note>
+        <note>index: h3 71</note>
       </trans-unit>
       <trans-unit id="4cd6417129e3">
         <source>Browse VS Code Themes searches Open VSX and draws the theme you choose at once, and a Passenger theme can lay its shapes, fonts and pictures over a VS Code theme's colors. A theme is read as data, nothing of its extension run.</source>
         <target state="translated" state-qualifier="leveraged-mt">VS Code थीम ब्राउज़ करें Open VSX में खोजता है और आपकी चुनी थीम तुरंत दिखाता है, और Passenger थीम अपने आकार, फ़ॉन्ट और तस्वीरें किसी VS Code थीम के रंगों पर रख सकती है। थीम को डेटा की तरह पढ़ा जाता है, उसके एक्सटेंशन का कुछ भी नहीं चलता।</target>
-        <note>index: p 109</note>
+        <note>index: p 116</note>
       </trans-unit>
       <trans-unit id="d84c22198739">
         <source>Yours to add</source>
         <target state="translated" state-qualifier="leveraged-mt">आप भी जोड़ें</target>
-        <note>index: h3 74</note>
+        <note>index: h3 72</note>
       </trans-unit>
       <trans-unit id="60b063823646">
         <source>Themes come from a folder, a GitHub repository or an address you add in Settings, kept once chosen, so they draw offline. Every file has an icon of its own in each theme's colors, a theme can draw them from a VS Code icon theme such as Catppuccin's, and the editor's and the terminal's fonts are yours to choose.</source>
         <target state="translated" state-qualifier="leveraged-mt">थीम किसी फ़ोल्डर, GitHub रिपॉज़िटरी या सेटिंग्स में जोड़े गए पते से आती हैं, चुने जाने के बाद रखी जाती हैं, ताकि ऑफ़लाइन भी दिखें। हर फ़ाइल का हर थीम के रंगों में अपना आइकन है, थीम उन्हें Catppuccin जैसी किसी VS Code आइकन थीम से ले सकती है, और एडिटर और टर्मिनल के फ़ॉन्ट आपकी पसंद के हैं।</target>
-        <note>index: p 110</note>
+        <note>index: p 117</note>
       </trans-unit>
       <trans-unit id="7b11bd08f4db">
         <source>For teams</source>
         <target state="translated" state-qualifier="leveraged-mt">टीमों के लिए</target>
-        <note>index: p 111</note>
+        <note>index: p 118</note>
       </trans-unit>
       <trans-unit id="c79711086939">
         <source>Ready for your company's code</source>
@@ -1450,7 +1480,7 @@
       <trans-unit id="4d49eaa64a64">
         <source>Passenger works with what your team already has in the repository, and asks nothing of your company.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger उसी के साथ काम करता है जो आपकी टीम के पास रिपॉज़िटरी में पहले से है, और आपकी कंपनी से कुछ नहीं माँगता।</target>
-        <note>index: p 112</note>
+        <note>index: p 119</note>
       </trans-unit>
       <trans-unit id="12dc6c961bac">
         <source>Private feeds</source>
@@ -1517,9 +1547,9 @@
         <target state="translated" state-qualifier="leveraged-mt">पूरी टीम के लिए एजेंट</target>
         <note>index: dt 7</note>
       </trans-unit>
-      <trans-unit id="290c11cabe77">
-        <source>A &lt;code&gt;.mcp.json&lt;/code&gt; committed to the repository gives every Claude Code user there Passenger's tools.</source>
-        <target state="translated" state-qualifier="leveraged-mt">रिपॉज़िटरी में कमिट की गई &lt;code&gt;.mcp.json&lt;/code&gt; वहाँ हर Claude Code यूज़र को Passenger के टूल देती है।</target>
+      <trans-unit id="bd2cdd43c966">
+        <source>A &lt;code&gt;.mcp.json&lt;/code&gt; committed to the repository gives everyone there who uses Claude Code or GitHub Copilot Passenger's tools.</source>
+        <target state="translated" state-qualifier="leveraged-mt">रिपॉज़िटरी में कमिट की गई &lt;code&gt;.mcp.json&lt;/code&gt; वहाँ Claude Code या GitHub Copilot इस्तेमाल करने वाले हर व्यक्ति को Passenger के टूल देती है।</target>
         <note>index: dd 7</note>
       </trans-unit>
       <trans-unit id="a314918aae6e">
@@ -1555,7 +1585,7 @@
       <trans-unit id="c1e0e3028ebc">
         <source>It is free and open source under the MIT license, for work and personal projects alike, with no paid edition, no trial and no account. There is no catch to find in the code: it is all &lt;a href="https://github.com/Zaneris/passenger"&gt;on GitHub&lt;/a&gt;, and the notices list every package and asset it carries, each with its license: two Microsoft assemblies inside Roslyn's server aren't open source.</source>
         <target state="translated" state-qualifier="leveraged-mt">यह MIT लाइसेंस के तहत मुफ़्त और ओपन सोर्स है, काम और निजी दोनों प्रोजेक्ट के लिए, न कोई पेड एडिशन, न ट्रायल, न अकाउंट। कोड में कोई पेच नहीं ढूँढना पड़ेगा: सब कुछ &lt;a href="https://github.com/Zaneris/passenger"&gt;GitHub पर&lt;/a&gt; है, और नोटिस साथ आने वाले हर पैकेज और एसेट को उसके लाइसेंस के साथ बताते हैं: Roslyn के सर्वर के अंदर Microsoft की दो असेंबली ओपन सोर्स नहीं हैं।</target>
-        <note>index: p 113</note>
+        <note>index: p 120</note>
       </trans-unit>
       <trans-unit id="c1de44983cab">
         <source>Is it ready for daily work?</source>
@@ -1565,7 +1595,7 @@
       <trans-unit id="9cd0fe63675a">
         <source>Passenger is young (0.5.1), and its own development runs through it every day: the coding agents that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass on all three. Each release's notes say what it does and its known limits, so you can judge for your own projects.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger अभी नया है (0.5.1), और उसका अपना विकास हर दिन उसी में होता है: उसका ज़्यादातर कोड लिखने वाले कोडिंग एजेंट उसके MCP सर्वर से काम करते हैं। उसके टेस्ट पूरे IDE को चलाते हैं, असली कुंजियों और क्लिक वाली विंडो के साथ, macOS, Windows और Linux पर, और कोई रिलीज़ तभी आता है जब उसके मुख्य टेस्ट तीनों पर पास हों। हर रिलीज़ के नोट्स बताते हैं कि वह क्या करता है और उसकी ज्ञात सीमाएँ क्या हैं, ताकि आप अपने प्रोजेक्ट के लिए ख़ुद फ़ैसला कर सकें।</target>
-        <note>index: p 114</note>
+        <note>index: p 121</note>
       </trans-unit>
       <trans-unit id="6707ed22cdf8">
         <source>Which systems and projects does it run on?</source>
@@ -1575,7 +1605,7 @@
       <trans-unit id="52a5e5019bdc">
         <source>Windows (x64 and Arm64), macOS (Apple Silicon and Intel), and Linux (x64 and Arm64), with a .NET SDK from 8 for your projects. It works with modern .NET (CoreCLR): console, ASP.NET Core, Blazor, Avalonia, WPF and .NET MAUI projects, Windows Forms and WinUI apps on Windows, Android and iOS apps from .NET 11, Godot 4 games in C# and GDScript, and the services of a compose file or an Aspire AppHost. .NET Framework and Mono aren't Passenger's.</source>
         <target state="translated" state-qualifier="leveraged-mt">Windows (x64 और Arm64), macOS (Apple Silicon और Intel), और Linux (x64 और Arm64), आपके प्रोजेक्ट के लिए .NET SDK 8 या उसके बाद के साथ। यह मॉडर्न .NET (CoreCLR) के साथ काम करता है: कंसोल, ASP.NET Core, Blazor, Avalonia, WPF और .NET MAUI प्रोजेक्ट, Windows पर Windows Forms और WinUI ऐप्स, .NET 11 से Android और iOS ऐप्स, C# और GDScript में Godot 4 गेम, और Compose फ़ाइल या Aspire AppHost की सर्विस। .NET Framework और Mono, Passenger के दायरे में नहीं हैं।</target>
-        <note>index: p 115</note>
+        <note>index: p 122</note>
       </trans-unit>
       <trans-unit id="8afa8d963219">
         <source>Does it need an account or send data?</source>
@@ -1585,7 +1615,7 @@
       <trans-unit id="9304a37f61c0">
         <source>No account, no sign-in and no telemetry. Passenger reaches the network only for what you use (your package feeds, a JSON file's schema, a Dockerfile's base image) and once a day to ask GitHub whether a newer release is out, sending nothing but its version, which Settings can turn off.</source>
         <target state="translated" state-qualifier="leveraged-mt">न अकाउंट, न साइन-इन, न टेलीमेट्री। Passenger नेटवर्क पर सिर्फ़ उसी के लिए जाता है जो आप इस्तेमाल करते हैं (आपके पैकेज फ़ीड, किसी JSON फ़ाइल का स्कीमा, किसी Dockerfile की बेस इमेज), और दिन में एक बार GitHub से यह पूछने के लिए कि क्या नया रिलीज़ आया है, अपने वर्ज़न के सिवा कुछ भेजे बिना, और इसे सेटिंग्स में बंद किया जा सकता है।</target>
-        <note>index: p 116</note>
+        <note>index: p 123</note>
       </trans-unit>
       <trans-unit id="3f20ed00629a">
         <source>How are bugs reported and fixed?</source>
@@ -1595,7 +1625,7 @@
       <trans-unit id="3d0e65fa3696">
         <source>In &lt;a href="https://github.com/Zaneris/passenger/issues"&gt;GitHub's issues&lt;/a&gt;: say what you did, what you expected and what happened, with the log (Help, Show Log). Fixes land on &lt;code&gt;main&lt;/code&gt; and ship in the next release's notes.</source>
         <target state="translated" state-qualifier="leveraged-mt">&lt;a href="https://github.com/Zaneris/passenger/issues"&gt;GitHub के इश्यू&lt;/a&gt; में: बताएँ कि आपने क्या किया, क्या उम्मीद थी और क्या हुआ, लॉग के साथ (सहायता, लॉग दिखाएँ)। सुधार &lt;code&gt;main&lt;/code&gt; में आते हैं और अगले रिलीज़ के नोट्स में शामिल होते हैं।</target>
-        <note>index: p 117</note>
+        <note>index: p 124</note>
       </trans-unit>
       <trans-unit id="a7834fe06138">
         <source>Is it in my language?</source>
@@ -1605,7 +1635,7 @@
       <trans-unit id="4a8d22e15eb7">
         <source>Passenger speaks English, German, French, Spanish, Italian, Brazilian Portuguese, Turkish, Simplified Chinese, Japanese, Hindi and Punjabi, following your system's language by default. &lt;a href="/languages"&gt;The languages&lt;/a&gt;, and how to help make a translation better.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger अंग्रेज़ी, जर्मन, फ़्रेंच, स्पेनिश, इतालवी, ब्राज़ीलियाई पुर्तगाली, तुर्की, सरलीकृत चीनी, जापानी, हिन्दी और पंजाबी बोलता है, और डिफ़ॉल्ट रूप से आपके सिस्टम की भाषा अपनाता है। &lt;a href="/languages"&gt;भाषाएँ&lt;/a&gt;, और अनुवाद बेहतर बनाने में मदद कैसे करें।</target>
-        <note>index: p 118</note>
+        <note>index: p 125</note>
       </trans-unit>
       <trans-unit id="b938cfabc362">
         <source>Can I use it with a screen reader?</source>
@@ -1615,102 +1645,102 @@
       <trans-unit id="bef7fa38648e">
         <source>Yes, on Windows and macOS: Narrator, NVDA, JAWS and VoiceOver read the code editor and the terminal by character, word and line, and hear completion, status messages and the trees. On Linux, Orca reads the line the caret is on. &lt;a href="/accessibility"&gt;What each system gets&lt;/a&gt;, and what isn't there yet.</source>
         <target state="translated" state-qualifier="leveraged-mt">हाँ, Windows और macOS पर: नैरेटर, NVDA, JAWS और VoiceOver कोड एडिटर और टर्मिनल को अक्षर, शब्द और पंक्ति के हिसाब से पढ़ते हैं, और कंप्लीशन, स्टेटस मैसेज और ट्री सुनाते हैं। Linux पर Orca वह पंक्ति पढ़ता है जिस पर कर्सर है। &lt;a href="/accessibility"&gt;हर सिस्टम को क्या मिलता है&lt;/a&gt;, और क्या अभी नहीं है।</target>
-        <note>index: p 119</note>
+        <note>index: p 126</note>
       </trans-unit>
-      <trans-unit id="bb9d5de320f0">
-        <source>Can my coding agent use it?</source>
-        <target state="translated" state-qualifier="leveraged-mt">क्या मेरा कोडिंग एजेंट इसे इस्तेमाल कर सकता है?</target>
+      <trans-unit id="fbd45fb333a7">
+        <source>Can my AI coding agent use it?</source>
+        <target state="translated" state-qualifier="leveraged-mt">क्या मेरा AI कोडिंग एजेंट इसे इस्तेमाल कर सकता है?</target>
         <note>index: summary 8</note>
       </trans-unit>
-      <trans-unit id="baec746a3ac2">
-        <source>Yes: Passenger is an MCP server for Claude Code, Codex, OpenCode and any agent that can add one. &lt;a href="/agents"&gt;Set it up&lt;/a&gt; in a minute.</source>
-        <target state="translated" state-qualifier="leveraged-mt">हाँ: Passenger, Claude Code, Codex, OpenCode और ऐसे किसी भी एजेंट के लिए MCP सर्वर है जो MCP सर्वर जोड़ सकता है। एक मिनट में &lt;a href="/agents"&gt;सेट करें&lt;/a&gt;।</target>
-        <note>index: p 120</note>
+      <trans-unit id="81a591d0f3f6">
+        <source>Yes: Claude Code, Codex, GitHub Copilot, Antigravity and any agent that can add an MCP server use Passenger's tools. &lt;a href="/agents#setup"&gt;Set it up&lt;/a&gt; in a minute.</source>
+        <target state="translated" state-qualifier="leveraged-mt">हाँ: Claude Code, Codex, GitHub Copilot, Antigravity और MCP सर्वर जोड़ सकने वाला कोई भी एजेंट Passenger के टूल इस्तेमाल करता है। एक मिनट में &lt;a href="/agents#setup"&gt;इसे सेट अप करें&lt;/a&gt;।</target>
+        <note>index: p 127</note>
       </trans-unit>
       <trans-unit id="8a107f139f4d">
         <source>Apple Silicon &lt;span class="kind"&gt;.dmg&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">Apple Silicon &lt;span class="kind"&gt;.dmg&lt;/span&gt;</target>
-        <note>index: a 22</note>
+        <note>index: a 23</note>
       </trans-unit>
       <trans-unit id="803409b2a567">
         <source>Intel &lt;span class="kind"&gt;.dmg&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">Intel &lt;span class="kind"&gt;.dmg&lt;/span&gt;</target>
-        <note>index: a 23</note>
+        <note>index: a 24</note>
       </trans-unit>
       <trans-unit id="191925a09b83">
         <source>Apple Silicon for a Mac with an M chip, Intel for one with an Intel processor (About This Mac says which). Drag Passenger onto Applications, then choose Tools | Add the passenger-ide Command… for its &lt;code&gt;passenger-ide&lt;/code&gt; command in a terminal. Or install it with Homebrew, &lt;code&gt;brew install passenger-ide&lt;/code&gt;, which puts the command on your PATH too. Each new release downloads in the background and installs as Passenger closes.</source>
         <target state="translated" state-qualifier="leveraged-mt">M चिप वाले Mac के लिए Apple Silicon, Intel प्रोसेसर वाले के लिए Intel (इस Mac के बारे में बताता है कि कौन-सा)। Passenger को ऐप्लिकेशन में खींचें, फिर टर्मिनल में उसका &lt;code&gt;passenger-ide&lt;/code&gt; कमांड पाने के लिए टूल | passenger-ide कमांड जोड़ें&amp;hellip; चुनें। या इसे Homebrew से इंस्टॉल करें, &lt;code&gt;brew install passenger-ide&lt;/code&gt;, जो कमांड को आपके PATH में भी डाल देता है। हर नया रिलीज़ बैकग्राउंड में डाउनलोड होता है और Passenger बंद होने पर इंस्टॉल होता है।</target>
-        <note>index: p 121</note>
+        <note>index: p 128</note>
       </trans-unit>
       <trans-unit id="2cce2203dc5a">
         <source>x64 &lt;span class="kind"&gt;installer&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">x64 &lt;span class="kind"&gt;इंस्टॉलर&lt;/span&gt;</target>
-        <note>index: a 24</note>
+        <note>index: a 25</note>
       </trans-unit>
       <trans-unit id="2dcb9e721853">
         <source>Arm64 &lt;span class="kind"&gt;installer&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">Arm64 &lt;span class="kind"&gt;इंस्टॉलर&lt;/span&gt;</target>
-        <note>index: a 25</note>
+        <note>index: a 26</note>
       </trans-unit>
       <trans-unit id="9f9ed61ac3c1">
         <source>Arm64 for a PC with an Arm processor, such as a Snapdragon, x64 for one with Intel or AMD (Settings | System | About says which). Installs for you alone, with no administrator, and puts the &lt;code&gt;passenger-ide&lt;/code&gt; command on your Path. Or install it with WinGet, &lt;code&gt;winget install PassengerIDE.Passenger&lt;/code&gt;, which puts the command on your Path too. Each new release downloads in the background and installs as Passenger closes.</source>
         <target state="translated" state-qualifier="leveraged-mt">Snapdragon जैसे Arm प्रोसेसर वाले PC के लिए Arm64, Intel या AMD वाले के लिए x64 (सेटिंग्स | सिस्टम | के बारे में बताता है कि कौन-सा)। सिर्फ़ आपके लिए इंस्टॉल होता है, बिना एडमिनिस्ट्रेटर के, और &lt;code&gt;passenger-ide&lt;/code&gt; कमांड को आपके Path में डाल देता है। या इसे WinGet से इंस्टॉल करें, &lt;code&gt;winget install PassengerIDE.Passenger&lt;/code&gt;, जो कमांड को आपके Path में भी डाल देता है। हर नया रिलीज़ बैकग्राउंड में डाउनलोड होता है और Passenger बंद होने पर इंस्टॉल होता है।</target>
-        <note>index: p 122</note>
+        <note>index: p 129</note>
       </trans-unit>
       <trans-unit id="43c5f3a4f4e0">
         <source>x64 &lt;span class="kind"&gt;.tar.gz&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">x64 &lt;span class="kind"&gt;.tar.gz&lt;/span&gt;</target>
-        <note>index: a 26</note>
+        <note>index: a 27</note>
       </trans-unit>
       <trans-unit id="d51d95384617">
         <source>Arm64 &lt;span class="kind"&gt;.tar.gz&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">Arm64 &lt;span class="kind"&gt;.tar.gz&lt;/span&gt;</target>
-        <note>index: a 27</note>
+        <note>index: a 28</note>
       </trans-unit>
       <trans-unit id="eba0e1c29b7c">
         <source>Unpack it and run its &lt;code&gt;install.sh&lt;/code&gt;, for you alone or for everyone, which links the &lt;code&gt;passenger-ide&lt;/code&gt; command. Installed so, it updates itself as on macOS and Windows.</source>
         <target state="translated" state-qualifier="leveraged-mt">इसे अनपैक करें और इसकी &lt;code&gt;install.sh&lt;/code&gt; चलाएँ, सिर्फ़ अपने लिए या सबके लिए, जो &lt;code&gt;passenger-ide&lt;/code&gt; कमांड को लिंक करती है। इस तरह इंस्टॉल होने पर यह macOS और Windows की तरह ख़ुद अपडेट होता है।</target>
-        <note>index: p 123</note>
+        <note>index: p 130</note>
       </trans-unit>
       <trans-unit id="f67fc811d799">
         <source>How to install on Linux</source>
         <target state="translated" state-qualifier="leveraged-mt">Linux पर कैसे इंस्टॉल करें</target>
-        <note>index: a 28</note>
+        <note>index: a 29</note>
       </trans-unit>
       <trans-unit id="db6fbf13e454">
         <source>Portable</source>
         <target state="translated" state-qualifier="leveraged-mt">पोर्टेबल</target>
-        <note>index: h3 75</note>
+        <note>index: h3 73</note>
       </trans-unit>
       <trans-unit id="0f86cc019f70">
         <source>Windows x64 &lt;span class="kind"&gt;.zip&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">Windows x64 &lt;span class="kind"&gt;.zip&lt;/span&gt;</target>
-        <note>index: a 29</note>
+        <note>index: a 30</note>
       </trans-unit>
       <trans-unit id="1c2c313c12da">
         <source>Windows Arm64 &lt;span class="kind"&gt;.zip&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">Windows Arm64 &lt;span class="kind"&gt;.zip&lt;/span&gt;</target>
-        <note>index: a 30</note>
+        <note>index: a 31</note>
       </trans-unit>
       <trans-unit id="7a676e67c065">
         <source>macOS, Apple Silicon &lt;span class="kind"&gt;.zip&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">macOS, Apple Silicon &lt;span class="kind"&gt;.zip&lt;/span&gt;</target>
-        <note>index: a 31</note>
+        <note>index: a 32</note>
       </trans-unit>
       <trans-unit id="f19bdf5e8ed1">
         <source>macOS, Intel &lt;span class="kind"&gt;.zip&lt;/span&gt;</source>
         <target state="translated" state-qualifier="leveraged-mt">macOS, Intel &lt;span class="kind"&gt;.zip&lt;/span&gt;</target>
-        <note>index: a 32</note>
+        <note>index: a 33</note>
       </trans-unit>
       <trans-unit id="8c794761f925">
         <source>Unpack it anywhere, a USB stick included, and make a folder named &lt;code&gt;data&lt;/code&gt; in the Passenger folder it gives. That copy keeps its settings, layout, trusted folders and history there, never in your own folders, and says when a release is out without replacing itself. Linux's archive is portable the same way.</source>
         <target state="translated" state-qualifier="leveraged-mt">इसे कहीं भी अनपैक करें, USB स्टिक पर भी, और मिलने वाले Passenger फ़ोल्डर में &lt;code&gt;data&lt;/code&gt; नाम का फ़ोल्डर बनाएँ। वह कॉपी अपनी सेटिंग्स, लेआउट, भरोसेमंद फ़ोल्डर और इतिहास वहीं रखती है, आपके अपने फ़ोल्डर में कभी नहीं, और नया रिलीज़ आने पर बताती है, ख़ुद को बदले बिना। Linux का आर्काइव भी इसी तरह पोर्टेबल है।</target>
-        <note>index: p 124</note>
+        <note>index: p 131</note>
       </trans-unit>
       <trans-unit id="9cb5098bbe34">
         <source>Passenger needs:</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger को चाहिए:</target>
-        <note>index: p 125</note>
+        <note>index: p 132</note>
       </trans-unit>
       <trans-unit id="c7ab2a26f809">
         <source>&lt;strong&gt;A &lt;a href="https://dotnet.microsoft.com/download"&gt;.NET SDK&lt;/a&gt; for the projects you open, .NET 8 or later.&lt;/strong&gt; It builds and runs them with it; without one, it says what is missing and installs one in a step once you agree. Its own language server, project host and debugger run on the .NET it carries, whatever the machine has.</source>
@@ -1750,12 +1780,12 @@
       <trans-unit id="9d648af66fd6">
         <source>Every release, with its notes and its &lt;code&gt;SHA256SUMS&lt;/code&gt;, is on &lt;a href="https://github.com/Zaneris/passenger/releases"&gt;GitHub&lt;/a&gt;.</source>
         <target state="translated" state-qualifier="leveraged-mt">हर रिलीज़, उसके नोट्स और उसके &lt;code&gt;SHA256SUMS&lt;/code&gt; के साथ, &lt;a href="https://github.com/Zaneris/passenger/releases"&gt;GitHub&lt;/a&gt; पर है।</target>
-        <note>index: p 126</note>
+        <note>index: p 133</note>
       </trans-unit>
       <trans-unit id="1612fcae733f">
         <source>Passenger is free and open source under the MIT license. It is not affiliated with JetBrains, Microsoft or the Godot Foundation.</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger, MIT लाइसेंस के तहत मुफ़्त और ओपन सोर्स है। यह JetBrains, Microsoft या Godot Foundation से संबद्ध नहीं है।</target>
-        <note>index: p 127</note>
+        <note>index: p 134</note>
       </trans-unit>
       <trans-unit id="d47d7cb0e4f8">
         <source>More</source>
@@ -1765,17 +1795,17 @@
       <trans-unit id="47fc5bfb5680">
         <source>Debugging</source>
         <target state="translated" state-qualifier="leveraged-mt">डीबगिंग</target>
-        <note>index: a 33 (and 9 more pages)</note>
+        <note>index: a 34 (and 9 more pages)</note>
       </trans-unit>
       <trans-unit id="c011d6097bfb">
         <source>License</source>
         <target state="translated" state-qualifier="leveraged-mt">लाइसेंस</target>
-        <note>index: a 40 (and 9 more pages)</note>
+        <note>index: a 41 (and 9 more pages)</note>
       </trans-unit>
       <trans-unit id="8fadbc8de273">
         <source>Third-party notices</source>
         <target state="translated" state-qualifier="leveraged-mt">थर्ड-पार्टी नोटिस</target>
-        <note>index: a 41 (and 9 more pages)</note>
+        <note>index: a 42 (and 9 more pages)</note>
       </trans-unit>
       <trans-unit id="f9a5578366eb">
         <source>Passenger with a screen reader: accessibility in a free C# IDE</source>
@@ -1825,12 +1855,12 @@
       <trans-unit id="6a4b5ee11d67">
         <source>Download Passenger</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger डाउनलोड करें</target>
-        <note>accessibility: a 7 (and 7 more pages)</note>
+        <note>accessibility: a 8 (and 7 more pages)</note>
       </trans-unit>
       <trans-unit id="0b80b312e1b1">
         <source>Tell us what gets in your way</source>
         <target state="translated" state-qualifier="leveraged-mt">हमें बताएँ कि क्या रुकावट बनता है</target>
-        <note>accessibility: a 8</note>
+        <note>accessibility: a 9</note>
       </trans-unit>
       <trans-unit id="3a32e2d7cc5f">
         <source>Your screen reader, system by system</source>
@@ -2102,45 +2132,210 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger, MIT लाइसेंस के तहत मुफ़्त और ओपन सोर्स है।</target>
         <note>accessibility: p 14 (and 5 more pages)</note>
       </trans-unit>
-      <trans-unit id="84b3023eb7b8">
-        <source>Passenger: a C# and .NET MCP server for coding agents</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger: कोडिंग एजेंटों के लिए C# और .NET MCP सर्वर</target>
+      <trans-unit id="fdff5aa58714">
+        <source>Passenger: a whole C# IDE for your AI coding agent</source>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger: आपके AI कोडिंग एजेंट के लिए पूरा C# IDE</target>
         <note>agents: title 1</note>
       </trans-unit>
-      <trans-unit id="df4838947228">
-        <source>Give Claude Code, Codex or OpenCode a whole C# IDE: Passenger's MCP server builds, debugs, profiles and drives your app or Godot game. How to set it up.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Claude Code, Codex या OpenCode को एक पूरा C# IDE दें: Passenger का MCP सर्वर आपके ऐप या Godot गेम को बिल्ड, डीबग, प्रोफ़ाइल करता और चलाता है। इसे सेट करने का तरीका।</target>
+      <trans-unit id="971360e85523">
+        <source>Your AI coding agent debugs, tests, profiles and tries your C# app through Passenger, free. Connect Claude Code, Codex, GitHub Copilot, Antigravity or any MCP agent.</source>
+        <target state="translated" state-qualifier="leveraged-mt">आपका AI कोडिंग एजेंट Passenger के ज़रिए आपके C# ऐप को डीबग, टेस्ट और प्रोफ़ाइल करता है और उसे आज़माता है, मुफ़्त में। Claude Code, Codex, GitHub Copilot, Antigravity या कोई भी MCP एजेंट जोड़ें।</target>
         <note>agents: meta description 1</note>
+      </trans-unit>
+      <trans-unit id="e68ee04dff59">
+        <source>Examples</source>
+        <target state="translated" state-qualifier="leveraged-mt">उदाहरण</target>
+        <note>agents: a 3</note>
       </trans-unit>
       <trans-unit id="7013af4c42fe">
         <source>Setup</source>
         <target state="translated" state-qualifier="leveraged-mt">सेटअप</target>
         <note>agents: a 4</note>
       </trans-unit>
-      <trans-unit id="db713bceda76">
-        <source>For coding agents</source>
-        <target state="translated" state-qualifier="leveraged-mt">कोडिंग एजेंटों के लिए</target>
+      <trans-unit id="449630030429">
+        <source>For AI coding agents</source>
+        <target state="translated" state-qualifier="leveraged-mt">AI कोडिंग एजेंटों के लिए</target>
         <note>agents: p 1</note>
       </trans-unit>
-      <trans-unit id="e65aba621396">
-        <source>An MCP server that gives your agent a whole C# IDE</source>
-        <target state="translated" state-qualifier="leveraged-mt">ऐसा MCP सर्वर जो आपके एजेंट को पूरा C# IDE देता है</target>
+      <trans-unit id="3c28b6c2e345">
+        <source>Give your AI agent a whole C# IDE, free</source>
+        <target state="translated" state-qualifier="leveraged-mt">अपने AI एजेंट को पूरा C# IDE दें, मुफ़्त</target>
         <note>agents: h1 1</note>
       </trans-unit>
-      <trans-unit id="56f87662b41a">
-        <source>Connect Claude Code, Codex, OpenCode or any MCP agent to Passenger, and it works through the IDE, not only your files: it asks the language server rather than guessing from the text, and checks what it changed by building, testing, running and debugging it, as you would.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Claude Code, Codex, OpenCode या किसी भी MCP एजेंट को Passenger से जोड़ें, और वह सिर्फ़ आपकी फ़ाइलों में नहीं, IDE के ज़रिए काम करता है: वह टेक्स्ट से अंदाज़ा लगाने के बजाय लैंग्वेज सर्वर से पूछता है, और अपने बदलाव को बिल्ड, टेस्ट, रन और डीबग करके जाँचता है, जैसे आप करते।</target>
+      <trans-unit id="c25103d39e7e">
+        <source>Connect Claude Code, Codex, GitHub Copilot, Antigravity or another AI coding agent to Passenger, and it works as you do: it debugs, runs the tests, profiles and tries the app it changed, instead of guessing from the text.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Claude Code, Codex, GitHub Copilot, Antigravity या किसी और AI कोडिंग एजेंट को Passenger से जोड़ें, और वह आपकी तरह काम करता है: टेक्स्ट से अंदाज़ा लगाने के बजाय वह डीबग करता है, टेस्ट चलाता है, प्रोफ़ाइल करता है और अपने बदले हुए ऐप को आज़माता है।</target>
         <note>agents: p 2</note>
       </trans-unit>
-      <trans-unit id="a044b6731216">
-        <source>Set it up</source>
-        <target state="translated" state-qualifier="leveraged-mt">इसे सेट करें</target>
-        <note>agents: a 6</note>
+      <trans-unit id="7f87cd4d90b7">
+        <source>Set up in a minute: &lt;a href="#claude-code"&gt;Claude Code&lt;/a&gt;, &lt;a href="#claude-desktop"&gt;Claude Desktop&lt;/a&gt;, &lt;a href="#codex"&gt;Codex&lt;/a&gt;, &lt;a href="#copilot"&gt;GitHub Copilot&lt;/a&gt;, &lt;a href="#antigravity"&gt;Antigravity&lt;/a&gt;, &lt;a href="#grok-build"&gt;Grok Build&lt;/a&gt;, &lt;a href="#opencode"&gt;OpenCode&lt;/a&gt;, &lt;a href="#pi"&gt;Pi&lt;/a&gt; and &lt;a href="#t3-code"&gt;T3 Code&lt;/a&gt;.</source>
+        <target state="translated" state-qualifier="leveraged-mt">एक मिनट में सेट अप: &lt;a href="#claude-code"&gt;Claude Code&lt;/a&gt;, &lt;a href="#claude-desktop"&gt;Claude Desktop&lt;/a&gt;, &lt;a href="#codex"&gt;Codex&lt;/a&gt;, &lt;a href="#copilot"&gt;GitHub Copilot&lt;/a&gt;, &lt;a href="#antigravity"&gt;Antigravity&lt;/a&gt;, &lt;a href="#grok-build"&gt;Grok Build&lt;/a&gt;, &lt;a href="#opencode"&gt;OpenCode&lt;/a&gt;, &lt;a href="#pi"&gt;Pi&lt;/a&gt; और &lt;a href="#t3-code"&gt;T3 Code&lt;/a&gt;।</target>
+        <note>agents: p 3</note>
+      </trans-unit>
+      <trans-unit id="e34e58c34274">
+        <source>It connects over MCP, the standard way agents use tools, so any agent that can add an MCP server works with it.</source>
+        <target state="translated" state-qualifier="leveraged-mt">यह MCP के ज़रिए जुड़ता है, यानी एजेंटों के टूल इस्तेमाल करने का मानक तरीका, इसलिए MCP सर्वर जोड़ सकने वाला कोई भी एजेंट इसके साथ काम करता है।</target>
+        <note>agents: p 4</note>
+      </trans-unit>
+      <trans-unit id="7824d6123389">
+        <source>What you can ask your AI agent</source>
+        <target state="translated" state-qualifier="leveraged-mt">आप अपने AI एजेंट से क्या कह सकते हैं</target>
+        <note>agents: h2 1</note>
+      </trans-unit>
+      <trans-unit id="dca5233b8101">
+        <source>Ask in your own words. Your agent does the work through Passenger, in the window you have open, and asks you before it changes anything there.</source>
+        <target state="translated" state-qualifier="leveraged-mt">अपने शब्दों में कहें। आपका एजेंट Passenger के ज़रिए, आपकी खुली विंडो में काम करता है, और वहाँ कुछ भी बदलने से पहले आपसे पूछता है।</target>
+        <note>agents: p 5</note>
+      </trans-unit>
+      <trans-unit id="0f4cf4f3527a">
+        <source>Why does the report page take so long?</source>
+        <target state="translated" state-qualifier="leveraged-mt">रिपोर्ट पेज इतना समय क्यों लेता है?</target>
+        <note>agents: p 14</note>
+      </trans-unit>
+      <trans-unit id="733346793277">
+        <source>It profiles a run and reads the hot spots, each with its file and line, then speeds up the slow path and profiles it again.</source>
+        <target state="translated" state-qualifier="leveraged-mt">वह एक रन को प्रोफ़ाइल करता है और हॉट स्पॉट पढ़ता है, हर एक उसकी फ़ाइल और पंक्ति के साथ, फिर धीमे रास्ते को तेज़ करता है और दोबारा प्रोफ़ाइल करता है।</target>
+        <note>agents: p 15</note>
+      </trans-unit>
+      <trans-unit id="3db2cbb41893">
+        <source>How many orders came in yesterday?</source>
+        <target state="translated" state-qualifier="leveraged-mt">कल कितने ऑर्डर आए?</target>
+        <note>agents: p 16</note>
+      </trans-unit>
+      <trans-unit id="8944fe97ffbd">
+        <source>It reads your database through DB Deck: its tables, their columns and a query's rows. Read-only, so it can't change a row.</source>
+        <target state="translated" state-qualifier="leveraged-mt">वह DB डेक के ज़रिए आपका डेटाबेस पढ़ता है: उसकी टेबल, उनके कॉलम और किसी क्वेरी की पंक्तियाँ। सिर्फ़ पढ़ने के लिए, इसलिए वह कोई पंक्ति नहीं बदल सकता।</target>
+        <note>agents: p 17</note>
+      </trans-unit>
+      <trans-unit id="41f202c2e27c">
+        <source>The player falls through the floor after a jump. Why?</source>
+        <target state="translated" state-qualifier="leveraged-mt">जंप के बाद प्लेयर फ़र्श के आर-पार गिर जाता है। क्यों?</target>
+        <note>agents: p 18</note>
+      </trans-unit>
+      <trans-unit id="10e9565f3189">
+        <source>It runs your Godot game, pauses it, steps it a frame at a time and reads the player's node and its values at each one.</source>
+        <target state="translated" state-qualifier="leveraged-mt">वह आपका Godot गेम चलाता है, उसे रोकता है, एक-एक फ़्रेम आगे बढ़ाता है और हर फ़्रेम पर प्लेयर का नोड और उसकी वैल्यू पढ़ता है।</target>
+        <note>agents: p 19</note>
+      </trans-unit>
+      <trans-unit id="0d0da05168fa">
+        <source>Checkout fails whenever the database restarts. Why?</source>
+        <target state="translated" state-qualifier="leveraged-mt">जब भी डेटाबेस रीस्टार्ट होता है, चेकआउट फ़ेल हो जाता है। क्यों?</target>
+        <note>agents: p 20</note>
+      </trans-unit>
+      <trans-unit id="fa00e004d37e">
+        <source>It starts your Aspire AppHost or compose services, reads each one's logs and traces, and debugs the service that fails.</source>
+        <target state="translated" state-qualifier="leveraged-mt">वह आपका Aspire AppHost या आपकी Compose सर्विस शुरू करता है, हर एक के लॉग और ट्रेस पढ़ता है, और फ़ेल होने वाली सर्विस को डीबग करता है।</target>
+        <note>agents: p 21</note>
+      </trans-unit>
+      <trans-unit id="ae572c2acb57">
+        <source>The quickest way in: Passenger's Settings | Agents shows each agent's setup with your copy's own path filled in, each with a Copy button. The agent starts Passenger from where it is installed:</source>
+        <target state="translated" state-qualifier="leveraged-mt">सबसे तेज़ तरीका: Passenger की सेटिंग्स | एजेंट हर एजेंट का सेटअप आपकी कॉपी के अपने पाथ के साथ भरा हुआ दिखाती है, हर एक के साथ कॉपी बटन। एजेंट Passenger को वहीं से शुरू करता है जहाँ वह इंस्टॉल है:</target>
+        <note>agents: p 22</note>
+      </trans-unit>
+      <trans-unit id="cb971e354ca0">
+        <source>Installed for everyone on Linux, it is &lt;code&gt;/usr/local/bin/passenger-ide&lt;/code&gt;. Any other agent that can add an MCP server connects the same way: the command, then &lt;code&gt;--mcp-attach&lt;/code&gt;.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Linux पर सबके लिए इंस्टॉल होने पर यह &lt;code&gt;/usr/local/bin/passenger-ide&lt;/code&gt; है। MCP सर्वर जोड़ सकने वाला कोई भी दूसरा एजेंट इसी तरह जुड़ता है: कमांड, फिर &lt;code&gt;--mcp-attach&lt;/code&gt;।</target>
+        <note>agents: p 23</note>
+      </trans-unit>
+      <trans-unit id="f45fcfc99f34">
+        <source>In a JSON file on Windows, write each &lt;code&gt;\&lt;/code&gt; of Passenger.exe's path as &lt;code&gt;\\&lt;/code&gt;. Where an agent starts Passenger outside your project's folder, name the folder after &lt;code&gt;--mcp-attach&lt;/code&gt;, as Claude Desktop's setup does.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Windows पर JSON फ़ाइल में, Passenger.exe के पाथ के हर &lt;code&gt;\&lt;/code&gt; को &lt;code&gt;\\&lt;/code&gt; लिखें। अगर कोई एजेंट Passenger को आपके प्रोजेक्ट के फ़ोल्डर के बाहर शुरू करता है, तो Claude Desktop के सेटअप की तरह &lt;code&gt;--mcp-attach&lt;/code&gt; के बाद फ़ोल्डर बताएँ।</target>
+        <note>agents: p 24</note>
+      </trans-unit>
+      <trans-unit id="4f2266f30087">
+        <source>Or for everyone working in a repository, in its &lt;code&gt;.mcp.json&lt;/code&gt;:</source>
+        <target state="translated" state-qualifier="leveraged-mt">या किसी रिपॉज़िटरी में काम करने वाले सबके लिए, उसकी &lt;code&gt;.mcp.json&lt;/code&gt; में:</target>
+        <note>agents: p 25</note>
+      </trans-unit>
+      <trans-unit id="6a7fb1177a81">
+        <source>Claude Desktop</source>
+        <target state="translated" state-qualifier="leveraged-mt">Claude Desktop</target>
+        <note>agents: summary 1</note>
+      </trans-unit>
+      <trans-unit id="fe89ed125cd5">
+        <source>In Settings | Developer, choose Edit Config, add Passenger, then restart Claude. Claude Desktop starts it in no folder of yours, so name the one to work in after &lt;code&gt;--mcp-attach&lt;/code&gt;:</source>
+        <target state="translated" state-qualifier="leveraged-mt">Settings | Developer में Edit Config चुनें, Passenger जोड़ें, फिर Claude को दोबारा शुरू करें। Claude Desktop इसे आपके किसी फ़ोल्डर में शुरू नहीं करता, इसलिए &lt;code&gt;--mcp-attach&lt;/code&gt; के बाद काम वाला फ़ोल्डर बताएँ:</target>
+        <note>agents: p 26</note>
+      </trans-unit>
+      <trans-unit id="ddbfd197b92c">
+        <source>Codex CLI</source>
+        <target state="translated" state-qualifier="leveraged-mt">Codex CLI</target>
+        <note>agents: summary 2</note>
+      </trans-unit>
+      <trans-unit id="7ea13cac86c8">
+        <source>Codex's own time limit would cut off a long build or test run, so give a call 30 minutes in &lt;code&gt;~/.codex/config.toml&lt;/code&gt;, or add Passenger there whole:</source>
+        <target state="translated" state-qualifier="leveraged-mt">Codex की अपनी समय सीमा लंबे बिल्ड या टेस्ट रन को बीच में रोक देगी, इसलिए &lt;code&gt;~/.codex/config.toml&lt;/code&gt; में कॉल को 30 मिनट दें, या Passenger को वहीं पूरा जोड़ें:</target>
+        <note>agents: p 27</note>
+      </trans-unit>
+      <trans-unit id="4d8ef99b78a0">
+        <source>Codex desktop app</source>
+        <target state="translated" state-qualifier="leveraged-mt">Codex डेस्कटॉप ऐप</target>
+        <note>agents: summary 3</note>
+      </trans-unit>
+      <trans-unit id="99e1447b0da5">
+        <source>In Settings | MCP servers, choose Add server, name it &lt;code&gt;passenger&lt;/code&gt;, choose STDIO, give Passenger's path as the command and &lt;code&gt;--mcp-attach&lt;/code&gt; as its argument, then save and choose Restart. The app and the Codex CLI share their settings, so adding it in one adds it to both.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Settings | MCP servers में Add server चुनें, उसका नाम &lt;code&gt;passenger&lt;/code&gt; रखें, STDIO चुनें, कमांड के रूप में Passenger का पाथ और आर्ग्युमेंट के रूप में &lt;code&gt;--mcp-attach&lt;/code&gt; दें, फिर सेव करके Restart चुनें। ऐप और Codex CLI अपनी सेटिंग्स साझा करते हैं, इसलिए एक में जोड़ने से दोनों में जुड़ जाता है।</target>
+        <note>agents: p 28</note>
+      </trans-unit>
+      <trans-unit id="f05e70185b3b">
+        <source>Give a call 30 minutes in &lt;code&gt;~/.codex/config.toml&lt;/code&gt;, as for the CLI.</source>
+        <target state="translated" state-qualifier="leveraged-mt">CLI की तरह, &lt;code&gt;~/.codex/config.toml&lt;/code&gt; में कॉल को 30 मिनट दें।</target>
+        <note>agents: p 29</note>
+      </trans-unit>
+      <trans-unit id="011a2a0f8783">
+        <source>Copilot in VS Code and the Copilot CLI both read &lt;code&gt;~/.copilot/mcp-config.json&lt;/code&gt; (in VS Code, run MCP: Add Server, then choose Global, Copilot Global). The timeout gives a call 10 minutes, and ten times that while Passenger tells Copilot its progress:</source>
+        <target state="translated" state-qualifier="leveraged-mt">VS Code का Copilot और Copilot CLI दोनों &lt;code&gt;~/.copilot/mcp-config.json&lt;/code&gt; पढ़ते हैं (VS Code में MCP: Add Server चलाएँ, फिर Global, Copilot Global चुनें)। timeout एक कॉल को 10 मिनट देता है, और जब तक Passenger Copilot को अपनी प्रोग्रेस बताता है, उसका दस गुना:</target>
+        <note>agents: p 30</note>
+      </trans-unit>
+      <trans-unit id="1d0b47539f73">
+        <source>Or the Copilot CLI writes the same entry:</source>
+        <target state="translated" state-qualifier="leveraged-mt">या Copilot CLI वही एंट्री लिखता है:</target>
+        <note>agents: p 31</note>
+      </trans-unit>
+      <trans-unit id="89ece30aef66">
+        <source>Google Antigravity's app, IDE and CLI read &lt;code&gt;~/.gemini/config/mcp_config.json&lt;/code&gt;, or a project's &lt;code&gt;.agents/mcp_config.json&lt;/code&gt;. Antigravity stops a call after 3 minutes unless &lt;code&gt;timeoutSeconds&lt;/code&gt; gives it longer, here 30 minutes:</source>
+        <target state="translated" state-qualifier="leveraged-mt">Google Antigravity का ऐप, IDE और CLI &lt;code&gt;~/.gemini/config/mcp_config.json&lt;/code&gt;, या किसी प्रोजेक्ट की &lt;code&gt;.agents/mcp_config.json&lt;/code&gt; पढ़ते हैं। जब तक &lt;code&gt;timeoutSeconds&lt;/code&gt; ज़्यादा समय न दे, Antigravity 3 मिनट के बाद कॉल रोक देता है, यहाँ 30 मिनट:</target>
+        <note>agents: p 32</note>
+      </trans-unit>
+      <trans-unit id="0d19aa500b96">
+        <source>Grok Build, formerly Cursor, still reads Cursor's file: put this in your project's &lt;code&gt;.cursor/mcp.json&lt;/code&gt;, where &lt;code&gt;${workspaceFolder}&lt;/code&gt; names the project's folder for Passenger to work in:</source>
+        <target state="translated" state-qualifier="leveraged-mt">Grok Build, जो पहले Cursor था, अब भी Cursor की फ़ाइल पढ़ता है: इसे अपने प्रोजेक्ट की &lt;code&gt;.cursor/mcp.json&lt;/code&gt; में रखें, जहाँ &lt;code&gt;${workspaceFolder}&lt;/code&gt; प्रोजेक्ट का वह फ़ोल्डर बताता है जिसमें Passenger काम करे:</target>
+        <note>agents: p 33</note>
+      </trans-unit>
+      <trans-unit id="8fbf1e04b6dc">
+        <source>For Grok Build's terminal agent, which gives a call 100 minutes, run:</source>
+        <target state="translated" state-qualifier="leveraged-mt">Grok Build के टर्मिनल एजेंट के लिए, जो एक कॉल को 100 मिनट देता है, यह चलाएँ:</target>
+        <note>agents: p 34</note>
+      </trans-unit>
+      <trans-unit id="4135c276f754">
+        <source>In &lt;code&gt;opencode.json&lt;/code&gt;, at your project's root or in &lt;code&gt;~/.config/opencode/&lt;/code&gt; for every project, with a timeout of 10 minutes on a call:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;code&gt;opencode.json&lt;/code&gt; में, अपने प्रोजेक्ट की रूट में या हर प्रोजेक्ट के लिए &lt;code&gt;~/.config/opencode/&lt;/code&gt; में, हर कॉल के लिए 10 मिनट के टाइमआउट के साथ:</target>
+        <note>agents: p 35</note>
+      </trans-unit>
+      <trans-unit id="d5b5cd3d59d2">
+        <source>OpenCode 2 lists its servers under &lt;code&gt;mcp.servers&lt;/code&gt;. Turn Code Mode off for Passenger, so OpenCode calls its tools itself. OpenCode 2 counts a call's whole time whatever progress it hears, so a call that never comes back ends after 30 minutes rather than 12 hours:</source>
+        <target state="translated" state-qualifier="leveraged-mt">OpenCode 2 अपने सर्वर &lt;code&gt;mcp.servers&lt;/code&gt; के तहत रखता है। Passenger के लिए Code Mode बंद करें, ताकि OpenCode उसके टूल ख़ुद कॉल करे। OpenCode 2 किसी कॉल का पूरा समय गिनता है, चाहे उसे कोई भी प्रोग्रेस मिले, इसलिए जो कॉल कभी वापस न आए वह 12 घंटे के बजाय 30 मिनट बाद ख़त्म हो जाती है:</target>
+        <note>agents: p 36</note>
+      </trans-unit>
+      <trans-unit id="6d2be4646b45">
+        <source>With &lt;code&gt;--exposure direct&lt;/code&gt;, Pi calls Passenger's tools itself rather than from codemode's scripts, and a call runs on for as long as Passenger tells Pi its progress, every 10 seconds:</source>
+        <target state="translated" state-qualifier="leveraged-mt">&lt;code&gt;--exposure direct&lt;/code&gt; के साथ Pi, codemode की स्क्रिप्ट से नहीं, ख़ुद Passenger के टूल कॉल करता है, और कॉल तब तक चलती रहती है जब तक Passenger हर 10 सेकंड में Pi को अपनी प्रोग्रेस बताता है:</target>
+        <note>agents: p 37</note>
+      </trans-unit>
+      <trans-unit id="3e51cbb0816e">
+        <source>In T3 Code's Settings | Tools, or in &lt;code&gt;~/.t3/userdata/settings.json&lt;/code&gt;, Passenger reaches every agent T3 Code runs but Pi and Muse Code:</source>
+        <target state="translated" state-qualifier="leveraged-mt">T3 Code की Settings | Tools में, या &lt;code&gt;~/.t3/userdata/settings.json&lt;/code&gt; में, Passenger उन सभी एजेंट तक पहुँचता है जिन्हें T3 Code चलाता है, Pi और Muse Code को छोड़कर:</target>
+        <note>agents: p 38</note>
+      </trans-unit>
+      <trans-unit id="b1afbe4daa1c">
+        <source>T3 Code keeps no time limit for a call, so each agent's own applies. For long builds and test runs, set Passenger up in each agent instead, as above: T3 Code's sessions load each agent's own setup as it is.</source>
+        <target state="translated" state-qualifier="leveraged-mt">T3 Code कॉल के लिए अपनी कोई समय सीमा नहीं रखता, इसलिए हर एजेंट की अपनी सीमा लागू होती है। लंबे बिल्ड और टेस्ट रन के लिए, इसके बजाय ऊपर की तरह हर एजेंट में Passenger सेट अप करें: T3 Code के सेशन हर एजेंट का अपना सेटअप जैसा का तैसा लोड करते हैं।</target>
+        <note>agents: p 39</note>
       </trans-unit>
       <trans-unit id="55e8e93ff5d4">
         <source>What it can do</source>
         <target state="translated" state-qualifier="leveraged-mt">यह क्या कर सकता है</target>
-        <note>agents: h2 1</note>
+        <note>agents: h2 3</note>
       </trans-unit>
       <trans-unit id="94b0456b8f2d">
         <source>It tries the app it builds</source>
@@ -2150,12 +2345,12 @@
       <trans-unit id="6f8139be4c78">
         <source>When the program is an Avalonia app, or a WPF, WinUI or Windows Forms app on Windows, the agent sees it as a person testing it would: a picture of each window, the tree of its controls with their text and state, and clicks, typing, keys and scrolling sent to the window, which never takes your focus or moves your pointer. It reads the app's binding errors and can break on a property's change.</source>
         <target state="translated" state-qualifier="leveraged-mt">जब प्रोग्राम Avalonia ऐप हो, या Windows पर WPF, WinUI या Windows Forms ऐप, तो एजेंट उसे वैसे देखता है जैसे उसे टेस्ट करने वाला इंसान देखेगा: हर विंडो की तस्वीर, टेक्स्ट और स्थिति के साथ उसके कंट्रोल का ट्री, और विंडो को भेजे गए क्लिक, टाइपिंग, कुंजियाँ और स्क्रॉल, जो कभी आपका फ़ोकस नहीं छीनते और न आपका पॉइंटर हिलाते हैं। वह ऐप की बाइंडिंग त्रुटियाँ पढ़ता है और किसी प्रॉपर्टी के बदलने पर रुक सकता है।</target>
-        <note>agents: p 3</note>
+        <note>agents: p 40</note>
       </trans-unit>
       <trans-unit id="c5bdcdc1356c">
         <source>A .NET MAUI app it sees and taps where it runs, on an Android device or emulator, an iOS simulator or the Mac: its pages and their controls, a picture of its window, and taps that run as a finger's do.</source>
         <target state="translated" state-qualifier="leveraged-mt">.NET MAUI ऐप को वह वहीं देखता और टैप करता है जहाँ वह चलता है, Android डिवाइस या एमुलेटर, iOS सिम्युलेटर या Mac पर: उसके पेज और उनके कंट्रोल, उसकी विंडो की तस्वीर, और ऐसे टैप जो उंगली की तरह काम करते हैं।</target>
-        <note>agents: p 4</note>
+        <note>agents: p 41</note>
       </trans-unit>
       <trans-unit id="a8ad8e5af236">
         <source>It plays the game it builds</source>
@@ -2165,12 +2360,17 @@
       <trans-unit id="f7691ef21f09">
         <source>A Godot game is tried the same way: its scene tree and values, a picture of its frame, clicks and keys, a breakpoint's stop in C# or GDScript, and every copy running. On macOS, on Windows, and on Linux where Xvfb is installed, a game or an app it runs for itself puts no window on your screen. Through Passenger's addon it changes scenes in your Godot editor, each change one step of Godot's Undo.</source>
         <target state="translated" state-qualifier="leveraged-mt">Godot गेम भी इसी तरह आज़माया जाता है: उसका सीन ट्री और वैल्यू, उसके फ़्रेम की तस्वीर, क्लिक और कुंजियाँ, C# या GDScript में ब्रेकपॉइंट पर रुकना, और चल रही हर कॉपी। macOS, Windows और Xvfb इंस्टॉल वाले Linux पर, वह अपने लिए जो गेम या ऐप चलाता है वह आपकी स्क्रीन पर कोई विंडो नहीं खोलता। Passenger के ऐड-ऑन के ज़रिए वह आपके Godot एडिटर में सीन बदलता है, हर बदलाव Godot के पूर्ववत का एक चरण।</target>
-        <note>agents: p 5</note>
+        <note>agents: p 42</note>
+      </trans-unit>
+      <trans-unit id="b002e5a6e218">
+        <source>It works as you do</source>
+        <target state="translated" state-qualifier="leveraged-mt">वह आपकी तरह काम करता है</target>
+        <note>agents: h3 3</note>
       </trans-unit>
       <trans-unit id="7c87ab2ed0d4">
         <source>It finds where things are declared and used, reads the warnings, renames, fixes and formats code as the IDE does, in C#, Razor, XAML, the web languages and project files alike. It builds, runs and tests, sets breakpoints, steps, reads and changes variables, applies Hot Reload and profiles a run. It searches and replaces across files, commits, resolves conflicts, adds packages and types into the terminal.</source>
         <target state="translated" state-qualifier="leveraged-mt">वह ढूँढता है कि चीज़ें कहाँ घोषित और इस्तेमाल हुई हैं, चेतावनियाँ पढ़ता है, IDE की तरह कोड का नाम बदलता, सुधारता और फ़ॉर्मेट करता है, C#, Razor, XAML, वेब भाषाओं और प्रोजेक्ट फ़ाइलों में एक जैसा। वह बिल्ड, रन और टेस्ट करता है, ब्रेकपॉइंट लगाता है, स्टेप करता है, वेरिएबल पढ़ता और बदलता है, Hot Reload लागू करता है और किसी रन को प्रोफ़ाइल करता है। वह फ़ाइलों में खोजकर बदलता है, कमिट करता है, कॉन्फ़्लिक्ट सुलझाता है, पैकेज जोड़ता है और टर्मिनल में टाइप करता है।</target>
-        <note>agents: p 6</note>
+        <note>agents: p 43</note>
       </trans-unit>
       <trans-unit id="340f463033e0">
         <source>Code</source>
@@ -2260,7 +2460,7 @@
       <trans-unit id="235ad319e1e3">
         <source>Your window, or one of its own</source>
         <target state="translated" state-qualifier="leveraged-mt">आपकी विंडो, या उसकी अपनी</target>
-        <note>agents: h2 2</note>
+        <note>agents: h2 4</note>
       </trans-unit>
       <trans-unit id="3530e82ad2fa">
         <source>&lt;code&gt;--mcp-attach&lt;/code&gt;: your window</source>
@@ -2270,12 +2470,12 @@
       <trans-unit id="8d1a17ff2c50">
         <source>The agent joins the Passenger window you have open over the folder it works in. Its breakpoints and stops show in your editor, its runs in your Run window, and the status bar names what it is doing. Set it up before Passenger is even running: the agent has its tools from the start, and its first call opens the folder in Passenger, starting it if need be. It never joins a window on another folder, and its tools reach only the folder you have open and, once you trust it, the projects its solution names beside it.</source>
         <target state="translated" state-qualifier="leveraged-mt">एजेंट उस Passenger विंडो में शामिल होता है जो आपने उस फ़ोल्डर पर खोली है जिसमें वह काम करता है। उसके ब्रेकपॉइंट और स्टॉप आपके एडिटर में दिखते हैं, उसके रन आपकी रन विंडो में, और स्टेटस बार बताता है कि वह क्या कर रहा है। Passenger चलने से पहले ही इसे सेट करें: एजेंट के पास शुरू से अपने टूल होते हैं, और उसकी पहली कॉल Passenger में फ़ोल्डर खोलती है, ज़रूरत हो तो Passenger शुरू करके। वह किसी दूसरे फ़ोल्डर वाली विंडो में कभी शामिल नहीं होता, और उसके टूल सिर्फ़ आपके खोले फ़ोल्डर तक पहुँचते हैं और, आपके भरोसा करने के बाद, उन प्रोजेक्ट तक जिन्हें उसका सॉल्यूशन बगल में बताता है।</target>
-        <note>agents: p 7</note>
+        <note>agents: p 44</note>
       </trans-unit>
       <trans-unit id="e112d95c1647">
         <source>The window asks before it lets an agent in, through a socket in your own user's folder: Allow, Don't allow, or Always for this folder (or turn on Settings | Agents | Enable MCP Server). Either way, Passenger asks you before each call of a tool that changes anything, runs code in a paused program or opens another folder in your window, showing what the agent gave it: Allow Once for that call, or Allow for This Session for every call of that tool until the agent disconnects. An agent about to make several changes can ask once for every tool, which Allow for This Session lets it use unasked until it disconnects; Deny keeps each tool asking. A question nobody answers closes after two minutes, and the agent is told so.</source>
         <target state="translated" state-qualifier="leveraged-mt">विंडो किसी एजेंट को अंदर आने देने से पहले पूछती है, आपके अपने यूज़र फ़ोल्डर के सॉकेट के ज़रिए: अनुमति दें, अनुमति न दें, या इस फ़ोल्डर के लिए हमेशा (या सेटिंग्स | एजेंट | MCP सर्वर सक्षम करें चालू करें)। दोनों तरह, कुछ भी बदलने वाले, रुके हुए प्रोग्राम में कोड चलाने वाले या आपकी विंडो में दूसरा फ़ोल्डर खोलने वाले टूल की हर कॉल से पहले Passenger आपसे पूछता है, और दिखाता है कि एजेंट ने क्या दिया: उस कॉल के लिए एक बार अनुमति दें, या एजेंट के डिस्कनेक्ट होने तक उस टूल की हर कॉल के लिए इस सेशन के लिए अनुमति दें। कई बदलाव करने वाला एजेंट एक बार में सभी टूल माँग सकता है, जिन्हें इस सेशन के लिए अनुमति दें डिस्कनेक्ट होने तक बिना पूछे इस्तेमाल करने देता है; अस्वीकार करें हर टूल को पूछते रहने देता है। जिस सवाल का कोई जवाब न दे, वह दो मिनट बाद बंद हो जाता है, और एजेंट को बताया जाता है।</target>
-        <note>agents: p 8</note>
+        <note>agents: p 45</note>
       </trans-unit>
       <trans-unit id="d9f8f88ac2b2">
         <source>&lt;code&gt;--mcp FOLDER&lt;/code&gt;: one of its own</source>
@@ -2285,7 +2485,7 @@
       <trans-unit id="2a545a6eabfd">
         <source>The agent starts a Passenger of its own with no window, over a folder or solution, for work it does alone. It asks nothing, so it suits an agent you leave to work while you're away.</source>
         <target state="translated" state-qualifier="leveraged-mt">एजेंट किसी फ़ोल्डर या सॉल्यूशन पर बिना विंडो वाला अपना Passenger शुरू करता है, उस काम के लिए जो वह अकेले करता है। यह कुछ नहीं पूछता, इसलिए उस एजेंट के लिए ठीक है जिसे आप अपनी गैरमौजूदगी में काम पर छोड़ते हैं।</target>
-        <note>agents: p 9</note>
+        <note>agents: p 46</note>
       </trans-unit>
       <trans-unit id="2ffe32962f8a">
         <source>Long calls</source>
@@ -2295,77 +2495,17 @@
       <trans-unit id="ce31b474c342">
         <source>A call that takes a while (a build, a test run, a debug session waiting for a stop) tells the agent what it is doing every 10 seconds when the agent asks for progress, so an agent that gives up on a silent call waits on.</source>
         <target state="translated" state-qualifier="leveraged-mt">समय लेने वाली कॉल (बिल्ड, टेस्ट रन, स्टॉप का इंतज़ार करता डीबग सेशन) एजेंट के प्रोग्रेस माँगने पर हर 10 सेकंड में बताती है कि क्या चल रहा है, ताकि ख़ामोश कॉल पर हार मानने वाला एजेंट इंतज़ार करता रहे।</target>
-        <note>agents: p 10</note>
+        <note>agents: p 47</note>
       </trans-unit>
       <trans-unit id="fd3877468d88">
         <source>For the whole team</source>
         <target state="translated" state-qualifier="leveraged-mt">पूरी टीम के लिए</target>
         <note>agents: h3 7</note>
       </trans-unit>
-      <trans-unit id="09b5c5c6fabb">
-        <source>A &lt;code&gt;.mcp.json&lt;/code&gt; committed to your repository gives everyone who works there with Claude Code Passenger's tools.</source>
-        <target state="translated" state-qualifier="leveraged-mt">आपकी रिपॉज़िटरी में कमिट की गई &lt;code&gt;.mcp.json&lt;/code&gt; वहाँ Claude Code के साथ काम करने वाले हर व्यक्ति को Passenger के टूल देती है।</target>
-        <note>agents: p 11</note>
-      </trans-unit>
-      <trans-unit id="ae572c2acb57">
-        <source>The quickest way in: Passenger's Settings | Agents shows each agent's setup with your copy's own path filled in, each with a Copy button. The agent starts Passenger from where it is installed:</source>
-        <target state="translated" state-qualifier="leveraged-mt">सबसे तेज़ तरीका: Passenger की सेटिंग्स | एजेंट हर एजेंट का सेटअप आपकी कॉपी के अपने पाथ के साथ भरा हुआ दिखाती है, हर एक के साथ कॉपी बटन। एजेंट Passenger को वहीं से शुरू करता है जहाँ वह इंस्टॉल है:</target>
-        <note>agents: p 12</note>
-      </trans-unit>
-      <trans-unit id="cb971e354ca0">
-        <source>Installed for everyone on Linux, it is &lt;code&gt;/usr/local/bin/passenger-ide&lt;/code&gt;. Any other agent that can add an MCP server connects the same way: the command, then &lt;code&gt;--mcp-attach&lt;/code&gt;.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Linux पर सबके लिए इंस्टॉल होने पर यह &lt;code&gt;/usr/local/bin/passenger-ide&lt;/code&gt; है। MCP सर्वर जोड़ सकने वाला कोई भी दूसरा एजेंट इसी तरह जुड़ता है: कमांड, फिर &lt;code&gt;--mcp-attach&lt;/code&gt;।</target>
-        <note>agents: p 13</note>
-      </trans-unit>
-      <trans-unit id="4f2266f30087">
-        <source>Or for everyone working in a repository, in its &lt;code&gt;.mcp.json&lt;/code&gt;:</source>
-        <target state="translated" state-qualifier="leveraged-mt">या किसी रिपॉज़िटरी में काम करने वाले सबके लिए, उसकी &lt;code&gt;.mcp.json&lt;/code&gt; में:</target>
-        <note>agents: p 14</note>
-      </trans-unit>
-      <trans-unit id="6a7fb1177a81">
-        <source>Claude Desktop</source>
-        <target state="translated" state-qualifier="leveraged-mt">Claude Desktop</target>
-        <note>agents: summary 1</note>
-      </trans-unit>
-      <trans-unit id="fe89ed125cd5">
-        <source>In Settings | Developer, choose Edit Config, add Passenger, then restart Claude. Claude Desktop starts it in no folder of yours, so name the one to work in after &lt;code&gt;--mcp-attach&lt;/code&gt;:</source>
-        <target state="translated" state-qualifier="leveraged-mt">Settings | Developer में Edit Config चुनें, Passenger जोड़ें, फिर Claude को दोबारा शुरू करें। Claude Desktop इसे आपके किसी फ़ोल्डर में शुरू नहीं करता, इसलिए &lt;code&gt;--mcp-attach&lt;/code&gt; के बाद काम वाला फ़ोल्डर बताएँ:</target>
-        <note>agents: p 15</note>
-      </trans-unit>
-      <trans-unit id="2e47e26d7617">
-        <source>On Windows the command is Passenger.exe's full path, each &lt;code&gt;\&lt;/code&gt; written &lt;code&gt;\\&lt;/code&gt;.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Windows पर कमांड Passenger.exe का पूरा पाथ है, हर &lt;code&gt;\&lt;/code&gt; को &lt;code&gt;\\&lt;/code&gt; लिखकर।</target>
-        <note>agents: p 16</note>
-      </trans-unit>
-      <trans-unit id="ddbfd197b92c">
-        <source>Codex CLI</source>
-        <target state="translated" state-qualifier="leveraged-mt">Codex CLI</target>
-        <note>agents: summary 2</note>
-      </trans-unit>
-      <trans-unit id="05d4f14a8e35">
-        <source>Or in &lt;code&gt;~/.codex/config.toml&lt;/code&gt;:</source>
-        <target state="translated" state-qualifier="leveraged-mt">या &lt;code&gt;~/.codex/config.toml&lt;/code&gt; में:</target>
-        <note>agents: p 17</note>
-      </trans-unit>
-      <trans-unit id="4d8ef99b78a0">
-        <source>Codex desktop app</source>
-        <target state="translated" state-qualifier="leveraged-mt">Codex डेस्कटॉप ऐप</target>
-        <note>agents: summary 3</note>
-      </trans-unit>
-      <trans-unit id="99e1447b0da5">
-        <source>In Settings | MCP servers, choose Add server, name it &lt;code&gt;passenger&lt;/code&gt;, choose STDIO, give Passenger's path as the command and &lt;code&gt;--mcp-attach&lt;/code&gt; as its argument, then save and choose Restart. The app and the Codex CLI share their settings, so adding it in one adds it to both.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Settings | MCP servers में Add server चुनें, उसका नाम &lt;code&gt;passenger&lt;/code&gt; रखें, STDIO चुनें, कमांड के रूप में Passenger का पाथ और आर्ग्युमेंट के रूप में &lt;code&gt;--mcp-attach&lt;/code&gt; दें, फिर सेव करके Restart चुनें। ऐप और Codex CLI अपनी सेटिंग्स साझा करते हैं, इसलिए एक में जोड़ने से दोनों में जुड़ जाता है।</target>
-        <note>agents: p 18</note>
-      </trans-unit>
-      <trans-unit id="4135c276f754">
-        <source>In &lt;code&gt;opencode.json&lt;/code&gt;, at your project's root or in &lt;code&gt;~/.config/opencode/&lt;/code&gt; for every project, with a timeout of 10 minutes on a call:</source>
-        <target state="translated" state-qualifier="leveraged-mt">&lt;code&gt;opencode.json&lt;/code&gt; में, अपने प्रोजेक्ट की रूट में या हर प्रोजेक्ट के लिए &lt;code&gt;~/.config/opencode/&lt;/code&gt; में, हर कॉल के लिए 10 मिनट के टाइमआउट के साथ:</target>
-        <note>agents: p 19</note>
-      </trans-unit>
-      <trans-unit id="cf9462f52c76">
-        <source>OpenCode 2 lists its servers under &lt;code&gt;mcp.servers&lt;/code&gt;. Turn Code Mode off for Passenger, so OpenCode calls its tools itself, and give a call 30 minutes, since OpenCode 2 counts a call's whole time whatever progress it hears:</source>
-        <target state="translated" state-qualifier="leveraged-mt">OpenCode 2 अपने सर्वर &lt;code&gt;mcp.servers&lt;/code&gt; के तहत रखता है। Passenger के लिए Code Mode बंद करें, ताकि OpenCode उसके टूल ख़ुद कॉल करे, और एक कॉल को 30 मिनट दें, क्योंकि OpenCode 2 किसी कॉल का पूरा समय गिनता है, चाहे उसे कोई भी प्रोग्रेस मिले:</target>
-        <note>agents: p 20</note>
+      <trans-unit id="9ec8d356aaec">
+        <source>A &lt;code&gt;.mcp.json&lt;/code&gt; committed to your repository gives everyone who works there with Claude Code or GitHub Copilot Passenger's tools.</source>
+        <target state="translated" state-qualifier="leveraged-mt">आपकी रिपॉज़िटरी में कमिट की गई &lt;code&gt;.mcp.json&lt;/code&gt; वहाँ Claude Code या GitHub Copilot के साथ काम करने वाले हर व्यक्ति को Passenger के टूल देती है।</target>
+        <note>agents: p 48</note>
       </trans-unit>
       <trans-unit id="d3f71737c447">
         <source>Passenger: debug .NET in Docker Compose and Aspire, free</source>
@@ -3445,7 +3585,7 @@
       <trans-unit id="fd7555c04f66">
         <source>What's new in 0.3.0</source>
         <target state="translated" state-qualifier="leveraged-mt">0.3.0 में नया क्या है</target>
-        <note>godot: a 8</note>
+        <note>godot: a 9</note>
       </trans-unit>
       <trans-unit id="74b249a3b529">
         <source>A Godot 4 game running from Passenger: its C# script's properties and fields each with their value now after their lines, the tank's litres and the day changing as the game plays</source>
@@ -3700,7 +3840,7 @@
       <trans-unit id="093ea6d52c2f">
         <source>The profiler</source>
         <target state="translated" state-qualifier="leveraged-mt">प्रोफ़ाइलर</target>
-        <note>godot: a 9</note>
+        <note>godot: a 10</note>
       </trans-unit>
       <trans-unit id="c8332eeace94">
         <source>A Godot game profiled in Passenger: one call tree with the C# greenhouse's Forecast method and its calls above the GDScript plants' _process and grow functions, each with its time, the GDScript opened at its line</source>
@@ -3960,7 +4100,7 @@
       <trans-unit id="b481daf00dee">
         <source>How to translate Passenger</source>
         <target state="translated" state-qualifier="leveraged-mt">Passenger का अनुवाद कैसे करें</target>
-        <note>languages: a 9</note>
+        <note>languages: a 10</note>
       </trans-unit>
       <trans-unit id="6f9022ecb965">
         <source>Passenger on Linux: install the free C# and .NET IDE</source>

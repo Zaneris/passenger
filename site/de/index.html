@@ -4,7 +4,7 @@
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Passenger: kostenlose IDE für C# und .NET unter Windows, macOS und Linux</title>
-    <meta name="description" content="Eine kostenlose Open-Source-IDE für C# und .NET unter Windows, macOS und Linux: Schritt-zurück-Debugging, Hot Reload, ein Profiler, Datenbanktools, ein Windows Forms-Designer und ein MCP-Server für Agenten."/>
+    <meta name="description" content="Eine kostenlose Open-Source-IDE für C# und .NET unter Windows, macOS und Linux: Schritt-zurück-Debugging, Hot Reload, ein Profiler, Datenbanktools, ein Windows Forms-Designer und Tools, die dein KI-Coding-Agent nutzen kann."/>
     <link rel="canonical" href="https://passenger-ide.net/de/"/>
     <link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
     <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/"/>
@@ -36,7 +36,7 @@
     <meta property="og:locale:alternate" content="pa_IN"/>
     <meta property="og:url" content="https://passenger-ide.net/de/"/>
     <meta property="og:title" content="Passenger: kostenlose IDE für C# und .NET unter Windows, macOS und Linux"/>
-    <meta property="og:description" content="Eine kostenlose Open-Source-IDE für C# und .NET unter Windows, macOS und Linux: Schritt-zurück-Debugging, Hot Reload, ein Profiler, Datenbanktools, ein Windows Forms-Designer und ein MCP-Server für Agenten."/>
+    <meta property="og:description" content="Eine kostenlose Open-Source-IDE für C# und .NET unter Windows, macOS und Linux: Schritt-zurück-Debugging, Hot Reload, ein Profiler, Datenbanktools, ein Windows Forms-Designer und Tools, die dein KI-Coding-Agent nutzen kann."/>
     <meta property="og:image" content="https://passenger-ide.net/images/de/social-bb3ae8af.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
@@ -46,7 +46,7 @@
     <meta name="twitter:site" content="@Zaneris"/>
     <meta name="twitter:creator" content="@Zaneris"/>
     <meta name="twitter:title" content="Passenger: kostenlose IDE für C# und .NET unter Windows, macOS und Linux"/>
-    <meta name="twitter:description" content="Eine kostenlose Open-Source-IDE für C# und .NET unter Windows, macOS und Linux: Schritt-zurück-Debugging, Hot Reload, ein Profiler, Datenbanktools, ein Windows Forms-Designer und ein MCP-Server für Agenten."/>
+    <meta name="twitter:description" content="Eine kostenlose Open-Source-IDE für C# und .NET unter Windows, macOS und Linux: Schritt-zurück-Debugging, Hot Reload, ein Profiler, Datenbanktools, ein Windows Forms-Designer und Tools, die dein KI-Coding-Agent nutzen kann."/>
     <meta name="twitter:image" content="https://passenger-ide.net/images/de/social-bb3ae8af.png"/>
     <meta name="twitter:image:alt" content="C#-Code im Debugger von Passenger, an einem Haltepunkt angehalten: Der Code, den die aktuellen Werte nicht erreichen, ist ausgegraut, die kommenden Werte stehen daneben. Dazu der Schriftzug „Schritt-zurück-Debugging. Die kostenlose IDE für C# und .NET.“"/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
@@ -57,7 +57,7 @@
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "Passenger",
-    "description": "Eine kostenlose Open-Source-IDE für C# und .NET unter Windows, macOS und Linux: Schritt-zurück-Debugging, Hot Reload, ein Profiler, Datenbanktools, ein Windows Forms-Designer und ein MCP-Server für Agenten.",
+    "description": "Eine kostenlose Open-Source-IDE für C# und .NET unter Windows, macOS und Linux: Schritt-zurück-Debugging, Hot Reload, ein Profiler, Datenbanktools, ein Windows Forms-Designer und Tools, die dein KI-Coding-Agent nutzen kann.",
     "url": "https://passenger-ide.net/de/",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "Windows, macOS, Linux",
@@ -133,20 +133,22 @@
 </head>
 <body>
 <a class="skip" href="#main">Zum Inhalt springen</a>
-<script src="/_astro/site.DbV4_3eh.js"></script>
+<script src="/_astro/site.B5vRqp5f.js"></script>
 <header class="top">
     <div class="wrap">
         <a class="brand" href="/de/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
         <nav aria-label="Abschnitte">
-            <a class="wide" href="#new">Neu</a>
-            <a class="wide" href="/de/debugging">Debugger</a>
-            <a class="wide" href="/de/databases">DB-Deck</a>
-            <a class="wide" href="/de/designers">Designer</a>
-            <a class="wide" href="#mobile">Mobil</a>
-            <a class="wide" href="#agents">Agenten</a>
-            <a class="wide" href="/de/containers">Container</a>
-            <a class="wide" href="/de/languages">Sprachen</a>
-            <a class="wide" href="/de/accessibility">Barrierefreiheit</a>
+            <div class="sections">
+                <a href="#new">Neu</a>
+                <a href="/de/debugging">Debugger</a>
+                <a href="/de/databases">DB-Deck</a>
+                <a href="/de/designers">Designer</a>
+                <a href="#mobile">Mobil</a>
+                <a href="/de/containers">Container</a>
+                <a href="/de/languages">Sprachen</a>
+                <a href="/de/accessibility">Barrierefreiheit</a>
+            </div>
+            <a href="/de/agents">KI-Agenten</a>
             <a href="#download">Download</a>
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
         </nav>
@@ -306,8 +308,8 @@
                     <span>Aufrufbäume, Flame Graphs und Heap-Momentaufnahmen im Vergleich.</span></a></li>
                 <li><a href="#xaml"><strong>XAML-Vorschau und Livestrukturen</strong>
                     <span>Avalonia, WPF und MAUI beim Tippen gezeichnet, die Struktur der laufenden App, XAML Hot Reload.</span></a></li>
-                <li><a href="#agents"><strong>Ein Agent, der die IDE steuert</strong>
-                    <span>Claude Code, Codex oder OpenCode erstellen, debuggen und testen die laufende App über Passenger.</span></a></li>
+                <li><a href="#agents"><strong>Dein KI-Agent in der IDE</strong>
+                    <span>Claude Code, Codex, GitHub Copilot oder Antigravity debuggt, testet und probiert die laufende App darüber aus.</span></a></li>
                 <li><a href="#web"><strong>Live-Anforderungen mit ihrem SQL</strong>
                     <span>Jede Anforderung, die eine laufende App bedient, die Abfragen dazu, N+1 markiert.</span></a></li>
                 <li><a href="#migrations"><strong>EF Core-Migrationen</strong>
@@ -555,26 +557,29 @@
 
     <section id="agents">
         <div class="wrap">
-            <p class="kicker">Agenten</p>
-            <h2>Ein Coding-Agent, der die IDE nutzt und die App ausprobiert</h2>
-            <p class="intro">Passenger ist ein MCP-Server. Darüber arbeitet ein Agent in der IDE, nicht nur in deinen Dateien: Er fragt den Sprachserver, statt aus dem Text zu raten, und prüft seine Änderungen, indem er erstellt, testet und ausführt. Das funktioniert mit Claude Code, Codex, OpenCode und jedem MCP-Agenten.</p>
+            <p class="kicker">KI-Agenten</p>
+            <h2>Frag deinen KI-Agenten, und er nutzt die ganze IDE</h2>
+            <p class="intro">Verbinde Claude Code, Codex, GitHub Copilot, Antigravity oder einen anderen KI-Coding-Agenten mit Passenger, und er debuggt, testet und probiert deine App aus, wie du es tun würdest, statt aus dem Text zu raten. Er fragt dich, bevor er in deinem Fenster etwas ändert.</p>
 
-            <div class="feature">
-                <div class="text">
-                    <h3>Er probiert aus, was er baut</h3>
-                    <p>Ist das Programm eine Avalonia-App, ein Godot-Spiel oder unter Windows eine WPF-App, sieht der Agent es so, wie ein Mensch es beim Testen sieht: ein Bild jedes Fensters oder Frames, die Struktur seiner Steuerelemente oder Nodes, dazu Klicks, Eingaben und Tasten. Dabei nimmt er dir nie den Fokus und bewegt nie deinen Mauszeiger.</p>
-                    <h3>Er arbeitet wie du</h3>
-                    <p>Er findet, wo etwas deklariert und verwendet wird, und benennt um, korrigiert und formatiert wie die IDE. Er erstellt, führt aus und testet, debuggt und untersucht mit dem Profiler, startet einen Compose-Dienst oder eine Aspire-Ressource und ändert Szenen in deinem Godot-Editor, jede Änderung ein Schritt von Godots Rückgängig. In deinem eigenen Fenster fragt er dich vorher.</p>
-                    <a class="more" href="/de/agents">Agent einrichten</a>
-                </div>
-                <figure class="shot">
+            <ul class="asks">
+    <li><p class="ask">Die App stürzt ab, wenn ich eine leere Bestellung speichere. Finde heraus, warum.</p><p>Er führt die App im Debugger aus, hält dort an, wo die Ausnahme ausgelöst wird, liest die Werte dort, geht durch die Aufrufe zurück, die dazu geführt haben, und behebt die Ursache.</p></li>
+    <li><p class="ask">Graue Speichern aus, bis das Formular ausgefüllt ist, und prüfe, ob es funktioniert.</p><p>Er ändert den Code, wendet ihn mit Hot Reload auf die laufende App an, tippt dann in das Formular, klickt auf Speichern und sieht sich ein Bild des Fensters an.</p></li>
+    <li><p class="ask">Behebe die fehlschlagenden Tests.</p><p>Er führt die Tests aus, liest zu jedem Fehlschlag Meldung und Stapelüberwachung, korrigiert den Code und führt die fehlgeschlagenen erneut aus.</p></li>
+    <li><p class="ask">Füge CalculateTotal einen Währungsparameter hinzu und passe jeden Aufruf an.</p><p>Er ändert die Signatur in der ganzen Projektmappe, wie es das Refactoring der IDE tut, jeder Aufruf angepasst, in einem Schritt, den du rückgängig machen kannst.</p></li>
+</ul>
+
+            <div class="actions">
+                <a class="button primary" href="/de/agents#setup">Agenten verbinden</a>
+                <a class="button" href="/de/agents">Was er sonst noch kann</a>
+            </div>
+            <p class="under">Passenger ist ein MCP-Server, der Standardweg, auf dem Agenten Tools nutzen. Jeder Agent, der einen hinzufügen kann, funktioniert also damit.</p>
+            <figure class="shot">
     <picture>
         <source media="(prefers-color-scheme: light)" srcset="/images/de/agent-light.webp" width="2400" height="1500"/>
         <img src="/images/de/agent-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Ein Coding-Agent im Terminal von Passenger steuert über MCP die Avalonia-App, die er baut: Er startet die App im Debugger, findet ihre Schaltfläche „Water“, klickt darauf und liest die Feuchtigkeit der Pflanzen zurück, während die Visuelle Livestruktur die angeklickte Schaltfläche und das Fenster „Eigenschaften“ ihre Details zeigt"/>
     </picture>
 </figure>
 
-            </div>
         </div>
     </section>
 
@@ -996,7 +1001,7 @@
                 </div>
                 <div>
                     <dt>Agenten für das ganze Team</dt>
-                    <dd>Eine im Repository committete <code>.mcp.json</code> gibt allen Claude Code-Nutzern dort die Tools von Passenger.</dd>
+                    <dd>Eine im Repository committete <code>.mcp.json</code> gibt allen dort, die Claude Code oder GitHub Copilot nutzen, die Tools von Passenger.</dd>
                 </div>
                 <div>
                     <dt>Code, der auf dein Vertrauen wartet</dt>
@@ -1043,8 +1048,8 @@
                     <p>Ja, unter Windows und macOS: Die Windows-Sprachausgabe, NVDA, JAWS und VoiceOver lesen den Code-Editor und das Terminal zeichen-, wort- und zeilenweise und geben Codevervollständigung, Statusmeldungen und die Strukturen wieder. Unter Linux liest Orca die Zeile, in der der Cursor steht. <a href="/de/accessibility">Was jedes System bekommt</a> – und was noch fehlt.</p>
                 </details>
                 <details>
-                    <summary>Kann mein Coding-Agent es nutzen?</summary>
-                    <p>Ja: Passenger ist ein MCP-Server für Claude Code, Codex, OpenCode und jeden Agenten, der einen hinzufügen kann. <a href="/de/agents">In einer Minute eingerichtet</a>.</p>
+                    <summary>Kann mein KI-Coding-Agent es nutzen?</summary>
+                    <p>Ja: Claude Code, Codex, GitHub Copilot, Antigravity und jeder Agent, der einen MCP-Server hinzufügen kann, nutzen die Tools von Passenger. <a href="/de/agents#setup">Richte es ein</a>, in einer Minute.</p>
                 </details>
             </div>
         </div>
@@ -1120,7 +1125,7 @@
             <a href="/de/languages">Sprachen</a>
             <a href="/de/godot">Godot</a>
             <a href="/de/containers">Container und Aspire</a>
-            <a href="/de/agents">Agenten</a>
+            <a href="/de/agents">KI-Agenten</a>
             <a href="/de/linux">Linux</a>
             <a href="/de/accessibility">Barrierefreiheit</a>
             <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">Lizenz</a>

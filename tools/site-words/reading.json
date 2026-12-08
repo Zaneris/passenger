@@ -11,7 +11,8 @@
  "meta": ["description", "og:title", "og:description", "og:image:alt", "twitter:title", "twitter:description",
           "twitter:image:alt"],
  "names": ["Passenger", "GitHub", "X (@Zaneris)", "Godot", "Linux", "macOS", "Windows", "NuGet", "Git", "GDScript", "XAML",
-           "WinUI", "OpenCode", "Claude Code", "Codex", "Cursor", "VS Code", "Zed", "Copilot", "Aspire", "MAUI", "Avalonia",
+           "WinUI", "OpenCode", "Claude Code", "Codex", "Cursor", "VS Code", "Zed", "Copilot", "Antigravity", "Grok Build", "T3 Code",
+           "Pi", "Aspire", "MAUI", "Avalonia",
            "WPF", "Blazor", "Docker", "Podman", "Reqnroll", "SpecFlow", "Apple Silicon", "Intel", "Arm64", "x64", ".NET", "C#",
            "Vim", "JetBrains", "Rider", "Visual Studio"],
  "generated": [

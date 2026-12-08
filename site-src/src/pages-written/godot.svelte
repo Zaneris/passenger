@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger for Godot 4: a free C# and GDScript IDE";
     export const description = "A free, open-source IDE for Godot 4 games in C# and GDScript: C# checked against your scenes, GDScript read as Godot reads it, and the running game in your code.";
-    export const modified = "2026-12-03";
+    export const modified = "2026-12-08";
     export const nav = {
         label: "Pages",
         links: [

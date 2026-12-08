@@ -4,7 +4,7 @@
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title>Passenger: IDE gratuito de C# y .NET para Windows, macOS y Linux</title>
-    <meta name="description" content="Un IDE de C# y .NET gratuito y de código abierto para Windows, macOS y Linux: depuración con paso atrás, Recarga activa, un generador de perfiles, herramientas de bases de datos, un diseñador de Windows Forms y un servidor MCP para agentes."/>
+    <meta name="description" content="Un IDE de C# y .NET gratuito y de código abierto para Windows, macOS y Linux: depuración con paso atrás, Recarga activa, un generador de perfiles, herramientas de bases de datos, un diseñador de Windows Forms y herramientas que puede usar su agente de programación con IA."/>
     <link rel="canonical" href="https://passenger-ide.net/es/"/>
     <link rel="alternate" hreflang="en" href="https://passenger-ide.net/"/>
     <link rel="alternate" hreflang="de" href="https://passenger-ide.net/de/"/>
@@ -36,7 +36,7 @@
     <meta property="og:locale:alternate" content="pa_IN"/>
     <meta property="og:url" content="https://passenger-ide.net/es/"/>
     <meta property="og:title" content="Passenger: IDE gratuito de C# y .NET para Windows, macOS y Linux"/>
-    <meta property="og:description" content="Un IDE de C# y .NET gratuito y de código abierto para Windows, macOS y Linux: depuración con paso atrás, Recarga activa, un generador de perfiles, herramientas de bases de datos, un diseñador de Windows Forms y un servidor MCP para agentes."/>
+    <meta property="og:description" content="Un IDE de C# y .NET gratuito y de código abierto para Windows, macOS y Linux: depuración con paso atrás, Recarga activa, un generador de perfiles, herramientas de bases de datos, un diseñador de Windows Forms y herramientas que puede usar su agente de programación con IA."/>
     <meta property="og:image" content="https://passenger-ide.net/images/es/social-7a8279be.png"/>
     <meta property="og:image:type" content="image/png"/>
     <meta property="og:image:width" content="1200"/>
@@ -46,7 +46,7 @@
     <meta name="twitter:site" content="@Zaneris"/>
     <meta name="twitter:creator" content="@Zaneris"/>
     <meta name="twitter:title" content="Passenger: IDE gratuito de C# y .NET para Windows, macOS y Linux"/>
-    <meta name="twitter:description" content="Un IDE de C# y .NET gratuito y de código abierto para Windows, macOS y Linux: depuración con paso atrás, Recarga activa, un generador de perfiles, herramientas de bases de datos, un diseñador de Windows Forms y un servidor MCP para agentes."/>
+    <meta name="twitter:description" content="Un IDE de C# y .NET gratuito y de código abierto para Windows, macOS y Linux: depuración con paso atrás, Recarga activa, un generador de perfiles, herramientas de bases de datos, un diseñador de Windows Forms y herramientas que puede usar su agente de programación con IA."/>
     <meta name="twitter:image" content="https://passenger-ide.net/images/es/social-7a8279be.png"/>
     <meta name="twitter:image:alt" content="Código C# en el depurador de Passenger, detenido en un punto de interrupción: el código que los valores actuales no ejecutarán aparece atenuado y los valores que vienen se muestran al lado, junto al texto «Depuración con paso atrás. El IDE gratuito para C# y .NET.»"/>
     <meta name="theme-color" content="#0F131C" media="(prefers-color-scheme: dark)"/>
@@ -57,7 +57,7 @@
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "Passenger",
-    "description": "Un IDE de C# y .NET gratuito y de código abierto para Windows, macOS y Linux: depuración con paso atrás, Recarga activa, un generador de perfiles, herramientas de bases de datos, un diseñador de Windows Forms y un servidor MCP para agentes.",
+    "description": "Un IDE de C# y .NET gratuito y de código abierto para Windows, macOS y Linux: depuración con paso atrás, Recarga activa, un generador de perfiles, herramientas de bases de datos, un diseñador de Windows Forms y herramientas que puede usar su agente de programación con IA.",
     "url": "https://passenger-ide.net/es/",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "Windows, macOS, Linux",
@@ -133,20 +133,22 @@
 </head>
 <body>
 <a class="skip" href="#main">Ir al contenido</a>
-<script src="/_astro/site.DbV4_3eh.js"></script>
+<script src="/_astro/site.B5vRqp5f.js"></script>
 <header class="top">
     <div class="wrap">
         <a class="brand" href="/es/"><img src="/favicon.svg" alt="" width="28" height="28"/>Passenger</a>
         <nav aria-label="Secciones">
-            <a class="wide" href="#new">Novedades</a>
-            <a class="wide" href="/es/debugging">Depurador</a>
-            <a class="wide" href="/es/databases">Cubierta BD</a>
-            <a class="wide" href="/es/designers">Diseñadores</a>
-            <a class="wide" href="#mobile">Móvil</a>
-            <a class="wide" href="#agents">Agentes</a>
-            <a class="wide" href="/es/containers">Contenedores</a>
-            <a class="wide" href="/es/languages">Idiomas</a>
-            <a class="wide" href="/es/accessibility">Accesibilidad</a>
+            <div class="sections">
+                <a href="#new">Novedades</a>
+                <a href="/es/debugging">Depurador</a>
+                <a href="/es/databases">Cubierta BD</a>
+                <a href="/es/designers">Diseñadores</a>
+                <a href="#mobile">Móvil</a>
+                <a href="/es/containers">Contenedores</a>
+                <a href="/es/languages">Idiomas</a>
+                <a href="/es/accessibility">Accesibilidad</a>
+            </div>
+            <a href="/es/agents">Agentes de IA</a>
             <a href="#download">Descargar</a>
             <a href="https://github.com/Zaneris/passenger">GitHub</a>
         </nav>
@@ -306,8 +308,8 @@
                     <span>Árboles de llamadas, gráficos de llama e instantáneas del montón comparadas.</span></a></li>
                 <li><a href="#xaml"><strong>Vistas previas de XAML y árboles dinámicos</strong>
                     <span>Avalonia, WPF y MAUI dibujados mientras escribe, el árbol de la aplicación en ejecución, Recarga activa de XAML.</span></a></li>
-                <li><a href="#agents"><strong>Un agente que maneja el IDE</strong>
-                    <span>Claude Code, Codex u OpenCode compilan, depuran y prueban la aplicación en ejecución a través de él.</span></a></li>
+                <li><a href="#agents"><strong>Su agente de IA en el IDE</strong>
+                    <span>Claude Code, Codex, GitHub Copilot o Antigravity depura, ejecuta pruebas y prueba la aplicación en ejecución a través de él.</span></a></li>
                 <li><a href="#web"><strong>Solicitudes en vivo con su SQL</strong>
                     <span>Cada solicitud que atiende una aplicación en ejecución, las consultas que ejecutó, los N+1 marcados.</span></a></li>
                 <li><a href="#migrations"><strong>Migraciones de EF Core</strong>
@@ -555,26 +557,29 @@
 
     <section id="agents">
         <div class="wrap">
-            <p class="kicker">Agentes</p>
-            <h2>Un agente de programación que usa el IDE y prueba la aplicación</h2>
-            <p class="intro">Passenger es un servidor MCP. A través de él, un agente trabaja en el IDE, no solo en sus archivos: pregunta al servidor de lenguaje en lugar de adivinar a partir del texto, y comprueba lo que cambió compilando, probando y ejecutando. Funciona con Claude Code, Codex, OpenCode y cualquier agente MCP.</p>
+            <p class="kicker">Agentes de IA</p>
+            <h2>Pídaselo a su agente de IA, y él usa todo el IDE</h2>
+            <p class="intro">Conecte Claude Code, Codex, GitHub Copilot, Antigravity u otro agente de programación con IA a Passenger, y depura, ejecuta pruebas y prueba su aplicación como lo haría usted, en lugar de adivinar a partir del texto. Le pregunta antes de cambiar nada en su ventana.</p>
 
-            <div class="feature">
-                <div class="text">
-                    <h3>Prueba lo que construye</h3>
-                    <p>Cuando el programa es una aplicación Avalonia, un juego de Godot o una aplicación WPF en Windows, el agente lo ve como lo vería una persona que lo prueba: una imagen de cada ventana o fotograma, el árbol de sus controles o nodos, y clics, escritura y teclas que nunca le quitan el foco ni mueven su puntero.</p>
-                    <h3>Trabaja como usted</h3>
-                    <p>Encuentra dónde se declaran y usan las cosas, cambia nombres, corrige y da formato como el IDE, compila, ejecuta y prueba, depura y genera perfiles, inicia un servicio de Compose o un recurso de Aspire, y cambia escenas en su editor de Godot, cada cambio un paso del Deshacer de Godot. En su propia ventana, primero le pregunta a usted.</p>
-                    <a class="more" href="/es/agents">Configure su agente</a>
-                </div>
-                <figure class="shot">
+            <ul class="asks">
+    <li><p class="ask">La aplicación se bloquea cuando guardo un pedido vacío. Averigua por qué.</p><p>Ejecuta la aplicación bajo el depurador, se detiene donde se lanza la excepción, lee allí los valores, retrocede por las llamadas que llevaron a ella y corrige la causa.</p></li>
+    <li><p class="ask">Deshabilita Guardar hasta que el formulario esté completo, y comprueba que funciona.</p><p>Cambia el código, lo aplica a la aplicación en ejecución con la Recarga activa, luego escribe en el formulario, hace clic en Guardar y mira una imagen de la ventana.</p></li>
+    <li><p class="ask">Corrige las pruebas que fallan.</p><p>Ejecuta las pruebas, lee el mensaje y el seguimiento de la pila de cada error, corrige el código y vuelve a ejecutar las que fallaban.</p></li>
+    <li><p class="ask">Agrega un parámetro de moneda a CalculateTotal y actualiza todas las llamadas.</p><p>Cambia la firma en toda la solución como lo hace la refactorización del IDE, con todas las llamadas actualizadas, en un solo paso que usted puede deshacer.</p></li>
+</ul>
+
+            <div class="actions">
+                <a class="button primary" href="/es/agents#setup">Conecte su agente</a>
+                <a class="button" href="/es/agents">Qué más puede hacer</a>
+            </div>
+            <p class="under">Passenger es un servidor MCP, la forma estándar en que los agentes usan herramientas, así que cualquier agente que pueda agregar uno funciona con él.</p>
+            <figure class="shot">
     <picture>
         <source media="(prefers-color-scheme: light)" srcset="/images/es/agent-light.webp" width="2400" height="1500"/>
         <img src="/images/es/agent-dark.webp" width="2400" height="1500" loading="lazy" decoding="async" alt="Un agente de programación en el terminal de Passenger manejando por MCP la aplicación Avalonia que construye: la inicia bajo el depurador, encuentra su botón Water, hace clic en él y vuelve a leer la humedad de las plantas, mientras el Árbol visual dinámico muestra el botón pulsado y la ventana Propiedades sus detalles"/>
     </picture>
 </figure>
 
-            </div>
         </div>
     </section>
 
@@ -996,7 +1001,7 @@
                 </div>
                 <div>
                     <dt>Agentes para todo el equipo</dt>
-                    <dd>Un <code>.mcp.json</code> confirmado en el repositorio da las herramientas de Passenger a todos los usuarios de Claude Code que trabajen en él.</dd>
+                    <dd>Un <code>.mcp.json</code> confirmado en el repositorio da las herramientas de Passenger a todos los que usen allí Claude Code o GitHub Copilot.</dd>
                 </div>
                 <div>
                     <dt>Código que espera su confianza</dt>
@@ -1043,8 +1048,8 @@
                     <p>Sí, en Windows y macOS: Narrador, NVDA, JAWS y VoiceOver leen el editor de código y el terminal por carácter, palabra y línea, y anuncian el autocompletado, los mensajes de estado y los árboles. En Linux, Orca lee la línea donde está el cursor. <a href="/es/accessibility">Lo que recibe cada sistema</a>, y lo que aún falta.</p>
                 </details>
                 <details>
-                    <summary>¿Puede usarlo mi agente de programación?</summary>
-                    <p>Sí: Passenger es un servidor MCP para Claude Code, Codex, OpenCode y cualquier agente que pueda agregar uno. <a href="/es/agents">Configúrelo</a> en un minuto.</p>
+                    <summary>¿Puede usarlo mi agente de programación con IA?</summary>
+                    <p>Sí: Claude Code, Codex, GitHub Copilot, Antigravity y cualquier agente que pueda agregar un servidor MCP usan las herramientas de Passenger. <a href="/es/agents#setup">Configúrelo</a> en un minuto.</p>
                 </details>
             </div>
         </div>
@@ -1120,7 +1125,7 @@
             <a href="/es/languages">Idiomas</a>
             <a href="/es/godot">Godot</a>
             <a href="/es/containers">Contenedores y Aspire</a>
-            <a href="/es/agents">Agentes</a>
+            <a href="/es/agents">Agentes de IA</a>
             <a href="/es/linux">Linux</a>
             <a href="/es/accessibility">Accesibilidad</a>
             <a href="https://github.com/Zaneris/passenger/blob/main/LICENSE">Licencia</a>
