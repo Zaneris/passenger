@@ -98,11 +98,19 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
     {
         UiThread.Check();
         lifetime.Cancel();
-        SshTunnels.Close([.. Sources.Select(s => s.Id)]);
+        LetGoOf([.. Sources.Select(s => s.Id)]);
         foreach (SqlConsole console in consoles.Values)
         {
             LetGo(console);
         }
+    }
+
+    /// <summary>Lets go of what connections hold open between pieces of work, as each is closed, changed or forgotten, or the
+    /// window lets them go: their tunnels and their Cassandra clusters.</summary>
+    private static void LetGoOf(IReadOnlyCollection<Guid> connections)
+    {
+        SshTunnels.Close(connections);
+        CassandraClusters.Close(connections);
     }
 
     /// <summary>Closes a console's held connection, an open transaction rolled back as it closes.</summary>
@@ -119,7 +127,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
     {
         UiThread.Check();
         lifetime.Cancel();
-        SshTunnels.Close([.. Sources.Select(s => s.Id)]);
+        LetGoOf([.. Sources.Select(s => s.Id)]);
         lifetime = new CancellationTokenSource();
         session = next;
         kept = null;
@@ -710,7 +718,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
             });
             found = [.. found.Select(s => s.Id == original.Id ? given : s)];
             connected.Remove(original.Id);
-            SshTunnels.Close([original.Id]);
+            LetGoOf([original.Id]);
             Keep();
             TellWhereSecretsLast(given, overLasting);
             Changed?.Invoke(this, EventArgs.Empty);
@@ -730,7 +738,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         if (original.ConnectionString != changed.ConnectionString || original.Kind != changed.Kind || original.Tunnel != changed.Tunnel || original.SignIn != changed.SignIn)
         {
             connected.Remove(original.Id);
-            SshTunnels.Close([original.Id]);
+            LetGoOf([original.Id]);
         }
         Keep();
         TellWhereSecretsLast(changed, lasting);
@@ -750,7 +758,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
             SystemCredentials.Forget(CredentialService, source.Account);
             SystemCredentials.Forget(CredentialService, source.TunnelAccount);
         }
-        SshTunnels.Close([source.Id]);
+        LetGoOf([source.Id]);
         Keep();
         Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -815,7 +823,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
     {
         UiThread.Check();
         connected.Remove(source.Id);
-        SshTunnels.Close([source.Id]);
+        LetGoOf([source.Id]);
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -951,7 +959,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         IReadOnlyList<DatabaseSource> taken = [.. fresh.Select((s, at) => kept[at] is { } id ? s with { Id = id } : s)];
         found = [.. taken.Concat(asked.Where(a => !made.Concat(taken).Any(s => s.Kind == a.Kind && s.ConnectionString == a.ConnectionString))).Select(Marked)];
         connected.RemoveWhere(id => moved.Contains(id) || Find(id) is null);
-        SshTunnels.Close([.. moved]);
+        LetGoOf([.. moved, .. before.Select(old => old.Id).Where(id => Find(id) is null)]);
         if (quiet)
         {
             foreach (Guid gone in catalogs.Keys.Where(id => moved.Contains(id) || Find(id) is null).ToList())

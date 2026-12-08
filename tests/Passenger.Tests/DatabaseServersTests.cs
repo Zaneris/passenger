@@ -2042,11 +2042,14 @@ public sealed class DatabaseServersTests
             TestFolders.Write(folder, "Program.cs", "System.Console.WriteLine(1);");
             TestFolders.Write(folder, "appsettings.json", $$$"""{"ConnectionStrings":{"Orders":"Contact Points=127.0.0.1;Port={{{port}}};Default Keyspace=shop"}}""");
             MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+            int clusters = CassandraClusters.Made;
+            Guid orders;
             try
             {
                 window.ShowToolWindow(ToolWindowIds.Database);
                 Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s.Name == "Orders"), () => window.Database.Said.English);
                 Assert.Equal(DatabaseKind.Cassandra, window.Database.Sources.Single(s => s.Name == "Orders").Kind);
+                orders = window.Database.Sources.Single(s => s.Name == "Orders").Id;
                 foreach (string row in (string[])["Orders", "shop", "Tables", "orders", "Keys"])
                 {
                     DatabaseTests.Open(window, row);
@@ -2102,11 +2105,16 @@ public sealed class DatabaseServersTests
                 object read = Ui.Await(new Passenger.App.Mcp.PassengerTools(window).Database(connection: "Orders", sql: "SELECT qty FROM orders WHERE customer = 'ann' AND at = 1"),
                     "an agent's read of a row", TimeSpan.FromMinutes(1));
                 Assert.Equal("2", Assert.Single(Assert.IsType<Passenger.App.Mcp.DatabaseQueryResult[]>(read)).Sets[0].Rows[0][0]);
+
+                // One cluster, held for the connection, served the explorer, the tables' pages, the console, completion and the agent.
+                Assert.True(CassandraClusters.Made == clusters + 1 && CassandraClusters.Holds(orders),
+                    $"The connection's work made {CassandraClusters.Made - clusters} clusters, {(CassandraClusters.Holds(orders) ? "one held" : "none held")}, where one held served it all");
             }
             finally
             {
                 window.Close();
             }
+            Assert.False(CassandraClusters.Holds(orders), "The connection's cluster was still held once its window closed");
         }
         finally
         {
@@ -2482,10 +2490,10 @@ public sealed class DatabaseServersTests
     /// <summary>Whether Cassandra answers a query, not only takes a connection, the shop's orders made once it does.</summary>
     private static async Task<bool> CassandraMadeAsync(int port)
     {
-        // Heartbeats off, as DB Deck's own client has them: one written as the cluster shuts would fault unobserved.
+        // Made for one probe, it writes nothing of its own: no heartbeat, and, as DB Deck's client, none of the driver's reports.
         global::Cassandra.Cluster cluster = global::Cassandra.Cluster.Builder().AddContactPoint("127.0.0.1").WithPort(port)
             .WithMetadataSyncOptions(new global::Cassandra.MetadataSyncOptions().SetMetadataSyncEnabled(false))
-            .WithPoolingOptions(global::Cassandra.PoolingOptions.Create().SetHeartBeatInterval(0)).Build();
+            .WithPoolingOptions(global::Cassandra.PoolingOptions.Create().SetHeartBeatInterval(0)).WithMonitorReporting(false).Build();
         try
         {
             global::Cassandra.ISession session = await cluster.ConnectAsync();

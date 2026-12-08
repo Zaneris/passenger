@@ -17,7 +17,7 @@ internal static class CassandraClient
     public const int MostRows = 10000;
 
     /// <summary>The keyspaces, the connection's own first where it names one.</summary>
-    internal static async Task<IReadOnlyList<string>> DatabasesAsync(DatabaseSource source, CancellationToken cancel) => await Session<IReadOnlyList<string>>(source, null, async session =>
+    internal static async Task<IReadOnlyList<string>> DatabasesAsync(DatabaseSource source, CancellationToken cancel) => await Session<IReadOnlyList<string>>(source, null, cancel, async session =>
     {
         List<string> names = [.. (await ReadAsync(session, new SimpleStatement("SELECT keyspace_name FROM system_schema.keyspaces"), MostRows, cancel)).Rows
             .Select(r => (string)r[0]!).Where(name => !name.StartsWith("system", StringComparison.Ordinal))];
@@ -26,7 +26,7 @@ internal static class CassandraClient
 
     /// <summary>A keyspace's tables and materialized views.</summary>
     internal static async Task<IReadOnlyList<(string Schema, IReadOnlyList<DatabaseObject> Objects)>> TablesAsync(DatabaseSource source, CancellationToken cancel) =>
-        await Session<IReadOnlyList<(string, IReadOnlyList<DatabaseObject>)>>(source, null, async session =>
+        await Session<IReadOnlyList<(string, IReadOnlyList<DatabaseObject>)>>(source, null, cancel, async session =>
         {
             List<DatabaseObject> objects = [];
             objects.AddRange((await ReadAsync(session, new SimpleStatement("SELECT table_name FROM system_schema.tables WHERE keyspace_name = ?", source.Database), MostRows, cancel))
@@ -38,7 +38,7 @@ internal static class CassandraClient
 
     /// <summary>A table's columns as its schema says them: its partition key's in their order, its clustering columns' with
     /// their order, then the rest by name; its keys said, and its secondary indexes.</summary>
-    internal static async Task<DatabaseSchema> SchemaAsync(DatabaseSource source, DatabaseTable table, CancellationToken cancel) => await Session(source, null, async session =>
+    internal static async Task<DatabaseSchema> SchemaAsync(DatabaseSource source, DatabaseTable table, CancellationToken cancel) => await Session(source, null, cancel, async session =>
     {
         DatabaseRows read = await ReadAsync(session, new SimpleStatement(
             "SELECT column_name, kind, position, type, clustering_order FROM system_schema.columns WHERE keyspace_name = ? AND table_name = ?", source.Database, table.Name),
@@ -65,7 +65,7 @@ internal static class CassandraClient
     /// <summary>A page of a table's rows, read to as many as the page needs (to <see cref="MostRows"/> where it is filtered or
     /// sorted, which is done here).</summary>
     internal static async Task<DatabaseRows> PageAsync(DatabaseSource source, DatabaseSchema schema, int offset, CancellationToken cancel, DatabaseFilter? filter,
-        (string Column, bool Descending)? sort) => await Session(source, null, async session =>
+        (string Column, bool Descending)? sort) => await Session(source, null, cancel, async session =>
     {
         int wanted = filter is null && sort is null ? offset + DatabaseClient.PageSize + 1 : MostRows;
         DatabaseRows read = await ReadAsync(session, new SimpleStatement($"SELECT * FROM {Quoted(source.Database)}.{Quoted(schema.Table.Name)}"), wanted, cancel);
@@ -90,7 +90,7 @@ internal static class CassandraClient
     /// <summary>Runs each of a console's CQL statements in turn as <see cref="DatabaseClient.RunAsync"/> does, in the
     /// connection's keyspace, its rows (at most <paramref name="limit"/>) read a page at a time; a failure ends the run.</summary>
     internal static async Task RunAsync(DatabaseSource source, IReadOnlyList<string> runs, int limit, Action<SqlResult> told, CancellationToken cancel) =>
-        await Session(source, source.Database, async session =>
+        await Session(source, source.Database, cancel, async session =>
         {
             foreach (string run in runs)
             {
@@ -110,7 +110,7 @@ internal static class CassandraClient
         });
 
     /// <summary>The keyspace's tables and their columns, for a console's completion.</summary>
-    internal static async Task<SqlCatalog> CatalogAsync(DatabaseSource source, CancellationToken cancel) => await Session(source, null, async session =>
+    internal static async Task<SqlCatalog> CatalogAsync(DatabaseSource source, CancellationToken cancel) => await Session(source, null, cancel, async session =>
     {
         DatabaseRows read = await ReadAsync(session, new SimpleStatement(
             "SELECT table_name, column_name, type FROM system_schema.columns WHERE keyspace_name = ?", source.Database), 50000, cancel);
@@ -168,14 +168,33 @@ internal static class CassandraClient
     /// <summary>A keyspace's or table's name in CQL's quotes, as written.</summary>
     private static string Quoted(string name) => "\"" + name.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
 
-    /// <summary>Runs work on a session of the connection's cluster, in a keyspace where one is named, the cluster shut after;
-    /// the driver's failures said as an <see cref="IOException"/> holding no secret.</summary>
-    private static async Task<T> Session<T>(DatabaseSource source, string? keyspace, Func<ISession, Task<T>> work)
+    /// <summary>Runs work on a session of the connection's cluster, held for the connection's life (<see cref="CassandraClusters"/>):
+    /// a console's run in <paramref name="keyspace"/>, else a read; the driver's failures said as an <see cref="IOException"/>
+    /// holding no secret.</summary>
+    private static async Task<T> Session<T>(DatabaseSource source, string? keyspace, CancellationToken cancel, Func<ISession, Task<T>> work)
     {
         string connection = DatabaseClient.Whole(source);
         (string host, int port) = DatabaseKinds.Endpoint(DatabaseKind.Cassandra, connection);
+        string[] points = (DatabaseKinds.Value(connection, "Contact Points", "ContactPoints", "Host") ?? host).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        string? user = DatabaseKinds.Value(connection, "Username", "User");
+        string? password = user is null ? null : DatabaseKinds.Value(connection, "Password") ?? string.Empty;
+        string reach = string.Join('\n', [.. points, port.ToString(CultureInfo.InvariantCulture), user ?? string.Empty, password ?? string.Empty]);
+        try
+        {
+            return await CassandraClusters.WorkAsync(source.Id, reach, () => Built(points, port, user, password), keyspace, work, cancel);
+        }
+        catch (Exception failed) when (failed is DriverException or ArgumentException)
+        {
+            throw new IOException(Containers.ContainerSecrets.InSaid(failed.Message, known: [source.ConnectionString]), failed);
+        }
+    }
+
+    /// <summary>A cluster of the connection's contact points, signed in where it names a user: held while the connection is,
+    /// it keeps the driver's own heartbeat, which finds a connection the network dropped as it sat idle.</summary>
+    private static Cluster Built(string[] points, int port, string? user, string? password)
+    {
         Builder builder = Cluster.Builder()
-            .AddContactPoints((DatabaseKinds.Value(connection, "Contact Points", "ContactPoints", "Host") ?? host).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+            .AddContactPoints(points)
             .WithPort(port)
             .WithSocketOptions(new SocketOptions().SetConnectTimeoutMillis(10000).SetReadTimeoutMillis(30000))
             .WithQueryTimeout(30000)
@@ -183,26 +202,11 @@ internal static class CassandraClient
             .WithMetadataSyncOptions(new MetadataSyncOptions().SetMetadataSyncEnabled(false))
             // Rows come compressed, as every Cassandra since 2.0 sends them asked.
             .WithCompression(CompressionType.LZ4)
-            // Living for one piece of work, it writes nothing of its own: a heartbeat written as it shuts would fault unobserved.
-            .WithPoolingOptions(PoolingOptions.Create().SetHeartBeatInterval(0))
             .WithMonitorReporting(false);
-        if (DatabaseKinds.Value(connection, "Username", "User") is { } user)
+        if (user is not null)
         {
-            builder = builder.WithCredentials(user, DatabaseKinds.Value(connection, "Password") ?? string.Empty);
+            builder = builder.WithCredentials(user, password ?? string.Empty);
         }
-        Cluster cluster = builder.Build();
-        try
-        {
-            ISession session = keyspace is { Length: > 0 } named ? await cluster.ConnectAsync(named) : await cluster.ConnectAsync();
-            return await work(session);
-        }
-        catch (Exception failed) when (failed is DriverException or ArgumentException)
-        {
-            throw new IOException(Containers.ContainerSecrets.InSaid(failed.Message, known: [source.ConnectionString]), failed);
-        }
-        finally
-        {
-            await cluster.ShutdownAsync();
-        }
+        return builder.Build();
     }
 }

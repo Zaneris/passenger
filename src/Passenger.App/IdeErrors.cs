@@ -27,6 +27,9 @@ public static class IdeErrors
     private static int unlisted;
     private static bool installed;
 
+    /// <summary>Whether the log has said the Cassandra driver dropped a write as a connection was shut (<see cref="Database.CassandraFaults"/>).</summary>
+    private static int droppedWrite;
+
     /// <summary>The exceptions reported already: one the dispatcher caught also faults its operation's task, which nobody
     /// observes, so it comes round again as an unobserved task's.</summary>
     private static readonly ConditionalWeakTable<Exception, object> Seen = [];
@@ -91,7 +94,15 @@ public static class IdeErrors
         installed = true;
         TaskScheduler.UnobservedTaskException += (_, e) =>
         {
-            if (!Lsp.LanguageServer.IsDroppedAnswer(e.Exception))
+            if (Database.CassandraFaults.IsDroppedWrite(e.Exception))
+            {
+                // The driver's own, as a connection it held was shut: kept in the log once, never an error of the IDE's.
+                if (Interlocked.Exchange(ref droppedWrite, 1) == 0)
+                {
+                    Write($"The Cassandra driver dropped a write as a connection it held was shut: {Single(e.Exception).Message}");
+                }
+            }
+            else if (!Lsp.LanguageServer.IsDroppedAnswer(e.Exception))
             {
                 Report(Single(e.Exception), Unobserved);
             }
