@@ -18,19 +18,38 @@ public static class ProgramFiles
     /// program whose project it is.</summary>
     public const string RefMetadata = "FileBasedProgramsFromRefDirective";
 
+    /// <summary>The bytes a head's read takes at a time, a few hundred: most heads end within their first line, and a
+    /// folder's walk reads thousands of them.</summary>
+    private const int HeadBuffer = 256;
+
     /// <summary>A file's head: its <c>#!</c> line and each <c>#:</c> directive, trimmed, in order; none for a file not
     /// there or that does not read.</summary>
     public static List<string> Head(string path)
     {
         try
         {
-            using StreamReader reader = new(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
-            return Head(Lines(reader));
+            return HeadOf(path);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             return [];
         }
+    }
+
+    /// <summary>A file's head as <see cref="Head(string)"/> reads it, throwing as its read does.</summary>
+    public static List<string> HeadOf(string path)
+    {
+        // Unbuffered: the reader's own buffer is the one read into.
+        using FileStream file = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, bufferSize: 0);
+        return HeadOf(file);
+    }
+
+    /// <summary>The head of what a stream holds, read as a file's is (<see cref="Head(string)"/>): UTF-8 unless a byte order
+    /// mark says otherwise, <see cref="HeadBuffer"/> bytes at a time.</summary>
+    public static List<string> HeadOf(Stream stream)
+    {
+        using StreamReader reader = new(stream, System.Text.Encoding.UTF8, detectEncodingFromByteOrderMarks: true, HeadBuffer);
+        return Head(Lines(reader));
     }
 
     private static IEnumerable<string> Lines(StreamReader reader)

@@ -14,7 +14,31 @@ public class ProgramProjectsTests
         ("an include is the file msbuild compiles where a reference is the file the sdk found", An_include_is_the_file_msbuild_compiles_where_a_reference_is_the_file_the_sdk_found),
         ("a glob a list and a property are no file a directive named", A_glob_a_list_and_a_property_are_no_file_a_directive_named),
         ("a directives value is read apart from its item metadata as the sdk reads it (#2333)", A_directives_value_is_read_apart_from_its_item_metadata_as_the_sdk_reads_it),
-        ("a files project is found among many making nothing the nearest folder or the program it is", A_files_project_is_found_among_many_making_nothing_the_nearest_folder_or_the_program_it_is));
+        ("a files project is found among many making nothing the nearest folder or the program it is", A_files_project_is_found_among_many_making_nothing_the_nearest_folder_or_the_program_it_is),
+        ("a files head is read in a few hundred bytes whatever follows it (#2807)", A_files_head_is_read_in_a_few_hundred_bytes_whatever_follows_it));
+
+    /// <summary>A C# file's head is read in the same few hundred bytes whatever follows it: a folder's walk reads the head
+    /// of each C# file in it as the folder opens, thousands in a repository, each read's buffers made anew.</summary>
+    private void A_files_head_is_read_in_a_few_hundred_bytes_whatever_follows_it()
+    {
+        const string Head = "#!/usr/bin/env dotnet\n#:sdk Aspire.AppHost.Sdk@13.0.0\n// The shop's services.\nusing System;\n";
+        const string Statement = "Console.WriteLine(\"shop\");\n";
+        byte[] small = System.Text.Encoding.UTF8.GetBytes(Head + Statement);
+        byte[] large = System.Text.Encoding.UTF8.GetBytes(Head + string.Concat(Enumerable.Repeat(Statement, 10_000)));
+        Assert.Equal(["#!/usr/bin/env dotnet", "#:sdk Aspire.AppHost.Sdk@13.0.0"], ProgramFiles.HeadOf(new MemoryStream(large)));
+        long few = Allocated(small);
+        long all = Allocated(large);
+        Assert.True(all <= few && all <= 2_000, $"Reading a C# file's head allocated {few:N0} bytes for a file of 5 lines and {all:N0} for one of 10,004: "
+            + "a folder's walk reading each of its C# files' heads as it opens makes that again for every one, thousands in a repository");
+
+        static long Allocated(byte[] file)
+        {
+            MemoryStream stream = new(file);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            ProgramFiles.HeadOf(stream);
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }
+    }
 
     /// <summary>A file's project is looked up at each key in it: among 200 projects as among one it makes nothing, where it
     /// made each project's folder from its path twice and its extension once; the nearest folder's project, a program

@@ -88,5 +88,5 @@ public static class AspireAppHosts
     /// <summary>Whether a C# file is a single-file AppHost, as its head says (<see cref="Passenger.Host.AspireHosts.IsHead"/>);
     /// throws as its read does, so a file that could not be read keeps what was known of it.</summary>
     public static bool IsSingleFile(string path) => Passenger.Host.ProgramFiles.IsProgram(path)
-        && Passenger.Host.AspireHosts.IsHead(Passenger.Host.ProgramFiles.Head(SharedRead.Lines(path)));
+        && Passenger.Host.AspireHosts.IsHead(Passenger.Host.ProgramFiles.HeadOf(path));
 }
