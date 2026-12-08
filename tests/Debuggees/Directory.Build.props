@@ -10,5 +10,7 @@
     <!-- Their lock files say they take no packages, so CI fails one that gains one unseen (the repo's own, Directory.Build.props). -->
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
+    <!-- Their symbols name their sources' address in every clone (SourceLink.targets), read after the SDK's own. -->
+    <AfterMicrosoftNETSdkTargets>$(AfterMicrosoftNETSdkTargets);$(MSBuildThisFileDirectory)SourceLink.targets</AfterMicrosoftNETSdkTargets>
   </PropertyGroup>
 </Project>
