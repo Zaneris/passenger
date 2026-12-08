@@ -89,6 +89,48 @@ public static partial class JsonText
         return (text, null);
     }
 
+    /// <summary>The text with a member a path of members from its root names set (an agent's <c>mcpServers</c>,
+    /// <c>passenger</c>), names taken as written: its value laid out (<see cref="Laid"/>) where one stands, else added after
+    /// its object's last, each object the path lacks made around it; a null value takes the member out with its line, and
+    /// changes nothing where the path does not reach one. Null with why when the text does not read as JSON, or its root or a
+    /// member on the path is no object.</summary>
+    public static (string? Text, Words? Problem) SetMember(string text, IReadOnlyList<string> path, JsonNode? value)
+    {
+        (Node? root, Words? problem) = ObjectRoot(text);
+        if (root is null)
+        {
+            return (null, problem);
+        }
+        Layout layout = new(text, Unit(text, root));
+        Node holder = root;
+        for (int i = 0; i < path.Count; i++)
+        {
+            if (holder.Member(path[i]) is not { } member)
+            {
+                if (value is null)
+                {
+                    return (text, null);
+                }
+                JsonNode made = value.DeepClone();
+                for (int j = path.Count - 1; j > i; j--)
+                {
+                    made = new JsonObject { [path[j]] = made };
+                }
+                return (layout.Add(holder, path[i], made), null);
+            }
+            if (i == path.Count - 1)
+            {
+                return (value is null ? layout.Set(holder, path[i], null) : layout.RewriteLaid(member.Value, value), null);
+            }
+            if (member.Value.Kind != Kind.Object)
+            {
+                return (null, MemberNotObject(Words.Verbatim(path[i])));
+            }
+            holder = member.Value;
+        }
+        return (text, null);
+    }
+
     /// <summary>The text with an item put after the last of an array a path of members from its root names (a solution
     /// filter's <c>solution</c>, <c>projects</c>), as its items are laid out; a member the path lacks made, with the rest under
     /// it, as the file indents. Null with why when the text does not read as JSON, its root or a member on the path is no

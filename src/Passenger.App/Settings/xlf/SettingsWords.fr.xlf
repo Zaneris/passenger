@@ -4059,6 +4059,16 @@
         <target state="translated" state-qualifier="leveraged-mt">({description})</target>
         <note>A live template's description after its shortcut in Settings' list.</note>
       </trans-unit>
+      <trans-unit id="OfferAgentsLabel">
+        <source>Offer to connect installed agents</source>
+        <target state="translated" state-qualifier="leveraged-mt">Proposer de connecter les agents installés</target>
+        <note>Settings row label: OfferAgents.</note>
+      </trans-unit>
+      <trans-unit id="OfferAgentsNote">
+        <source>When a trusted folder with .NET projects opens, Passenger looks for the AI agents installed on this computer, by their commands and their own settings files, and offers once to connect those that aren't. It reads those files alone and sends nothing anywhere. Off, Passenger doesn't look, and this page lists no agents.</source>
+        <target state="translated" state-qualifier="leveraged-mt">À l’ouverture d’un dossier approuvé contenant des projets .NET, Passenger recherche les agents IA installés sur cet ordinateur, par leurs commandes et leurs propres fichiers de paramètres, et propose une fois de connecter ceux qui ne le sont pas. Il ne lit que ces fichiers et n’envoie rien nulle part. Désactivé, Passenger ne cherche pas, et cette page ne liste aucun agent.</target>
+        <note>Settings row note: OfferAgents.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

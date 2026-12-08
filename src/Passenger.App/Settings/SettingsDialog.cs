@@ -214,9 +214,10 @@ public sealed partial class SettingsDialog : IdeWindow
     /// <param name="trust">The folders the person answered for, which the Trusted Folders page shows, where the window keeps them.</param>
     /// <param name="questions">The window's first-time questions, whose answers their rows show and change.</param>
     public SettingsDialog(AppSettings current, ActionRegistry actions, Action<AppSettings, AppSettings> apply, Mcp.AgentSetup? agents = null, SettingsPreview? preview = null,
-        FolderEditorConfigs? editorConfigs = null, TrustAnswers? trust = null, FirstTimeQuestions? questions = null)
+        FolderEditorConfigs? editorConfigs = null, TrustAnswers? trust = null, FirstTimeQuestions? questions = null, Mcp.AgentConnector? connector = null)
     {
         this.apply = apply;
+        this.connector = connector;
         this.trust = trust;
         this.questions = questions;
         this.preview = preview;
@@ -586,7 +587,9 @@ public sealed partial class SettingsDialog : IdeWindow
             },
             [Declared.Eslint] = AddEslint,
             [Declared.Prettier] = AddPrettier,
-            [Declared.McpServer] = () => AddAgents(agents),
+            [Declared.OfferAgents] = () => AddAgents(agents),
+            // Its row stands among the Agents page's own, under the agents on this computer.
+            [Declared.McpServer] = () => { },
             [Declared.Keymap] = AddKeymap,
         };
         foreach (Setting setting in Declared.Every)

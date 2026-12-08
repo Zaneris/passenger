@@ -3017,6 +3017,11 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਕਤਾਰ ਮਿਟਾਉਣ ਲਈ ਨਿਸ਼ਾਨਬੱਧ ਹੈ: ਇਸ ਵਿੱਚ ਲਿਖਣ ਲਈ ਉਸ ਨੂੰ ਅਣਕੀਤਾ ਕਰੋ</target>
         <note>Enter, F2 or a double click on a cell of a row of a table in DB Deck, the databases' tool window, marked to be deleted when its changes are submitted.</note>
       </trans-unit>
+      <trans-unit id="ConnectingIsThePersons">
+        <source>Only the person connects an agent to Passenger or disconnects one, which changes the agent's own settings: ask them to, in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਿਸੇ ਏਜੰਟ ਨੂੰ Passenger ਨਾਲ ਕਨੈਕਟ ਜਾਂ ਡਿਸਕਨੈਕਟ ਸਿਰਫ਼ ਵਿਅਕਤੀ ਕਰਦਾ ਹੈ, ਜਿਸ ਨਾਲ ਏਜੰਟ ਦੀਆਂ ਆਪਣੀਆਂ ਸੈਟਿੰਗਾਂ ਬਦਲਦੀਆਂ ਹਨ: ਉਨ੍ਹਾਂ ਨੂੰ {place} ਵਿੱਚ ਅਜਿਹਾ ਕਰਨ ਲਈ ਕਹੋ</target>
+        <note>An attached agent's input into the question that connects or disconnects an AI agent, or into the question offering to connect the agents found: only the person answers it. {place} is the Settings page, as Settings | Agents.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

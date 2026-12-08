@@ -421,6 +421,7 @@ public partial class MainWindow
         {
             ShowDotnet();
             OfferGodotEditor();
+            OfferAgents();
             IdeErrors.Observe(OfferGodotTemplatesAsync());
             IdeErrors.Observe(LeaveGodotTemplatesOutAsync());
             ListenForGodotEditors();

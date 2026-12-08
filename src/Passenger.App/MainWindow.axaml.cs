@@ -1175,6 +1175,7 @@ public partial class MainWindow : IdeWindow
         }
         godotTemplatesStyle = kept.GodotTemplatesStyle;
         OfferGodotEditor();
+        OfferAgents();
         ListenForGodotEditors();
         ListenForUnityEditors();
     }

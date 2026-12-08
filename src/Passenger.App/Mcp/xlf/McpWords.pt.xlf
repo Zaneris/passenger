@@ -177,6 +177,211 @@
         <target state="translated" state-qualifier="leveraged-mt">Grok Build em um terminal</target>
         <note>The name Grok Build's terminal agent (its TUI) goes by wherever agents are listed: the heading of its setup in Settings | Agents, its row among the agents on this computer, the question offering to connect agents.</note>
       </trans-unit>
+      <trans-unit id="TomlWrittenOtherwise">
+        <source>it names Passenger in an inline table or by dotted keys, which Passenger doesn't change</source>
+        <target state="translated" state-qualifier="leveraged-mt">ele nomeia o Passenger em uma tabela embutida ou por chaves com pontos, o que o Passenger não altera</target>
+        <note>Why an agent's TOML settings file is left as it is, a clause said after a colon ({file} is left as it is: {this}).</note>
+      </trans-unit>
+      <trans-unit id="AgentFileUnread">
+        <source>{file} is left as it is: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} fica como está: {why}</target>
+        <note>Connecting or disconnecting an agent, refused: its settings file does not read, so nothing in it is changed. {file} is the file's path; {why} a clause saying what does not read (it does not read as JSON: …).</note>
+      </trans-unit>
+      <trans-unit id="FileNotRead">
+        <source>it could not be read</source>
+        <target state="translated" state-qualifier="leveraged-mt">não foi possível lê-lo</target>
+        <note>Why an agent's settings file is left as it is, a clause said after a colon ({file} is left as it is: {this}): the disk refused the read.</note>
+      </trans-unit>
+      <trans-unit id="AgentNeedsCommand">
+        <source>Only {agent}'s own command changes its settings, and {command} isn't on the PATH</source>
+        <target state="translated" state-qualifier="leveraged-mt">Somente o comando do próprio {agent} altera as configurações dele, e {command} não está no PATH</target>
+        <note>Connecting or disconnecting an agent, refused: the agent's own command line program writes its settings and was not found. {agent} is the agent's name (Claude Code), {command} its command's name (claude).</note>
+      </trans-unit>
+      <trans-unit id="AgentNotStarted">
+        <source>{agent} hasn't made its settings folder yet: start it once, then connect it</source>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} ainda não criou sua pasta de configurações: inicie-o uma vez e depois conecte-o</target>
+        <note>Connecting an agent, refused: the agent was found by its command, but has never run, so the folder its settings go in is not there. {agent} is the agent's name (Codex).</note>
+      </trans-unit>
+      <trans-unit id="AgentVersionUntold">
+        <source>Passenger can't tell which version of {agent} reads {file}: copy the setup for your version below</source>
+        <target state="translated" state-qualifier="leveraged-mt">O Passenger não consegue saber qual versão de {agent} lê {file}: copie abaixo a configuração da sua versão</target>
+        <note>Connecting an agent, refused: two versions of the agent read the same file in different forms, and nothing in the file says which is installed; the setups to copy by hand are lower on the same Settings page. {agent} is the agent's name (OpenCode), {file} its settings file's path.</note>
+      </trans-unit>
+      <trans-unit id="AgentNeedsFolder">
+        <source>{agent} works in one folder at a time: open the folder first</source>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} trabalha em uma pasta de cada vez: abra a pasta primeiro</target>
+        <note>Connecting an agent, refused: the agent's entry names the folder Passenger works in, and the window has no folder open. {agent} is the agent's name (Claude Desktop).</note>
+      </trans-unit>
+      <trans-unit id="AgentsHere">
+        <source>Agents on this computer</source>
+        <target state="translated" state-qualifier="leveraged-mt">Agentes neste computador</target>
+        <note>Settings | Agents: the heading over the list of AI agents Passenger knows, each with whether it is installed and connected.</note>
+      </trans-unit>
+      <trans-unit id="AgentsHereSays">
+        <source>Connected, an agent can build your code, run its tests, debug it and try your app through Passenger. Connect shows what it changes before it does: Passenger's own entry in the agent's settings, and nothing else there.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Conectado, um agente pode compilar seu código, executar os testes dele, depurá-lo e experimentar seu aplicativo por meio do Passenger. Conectar mostra antes o que altera: a entrada do próprio Passenger nas configurações do agente, e nada mais ali.</target>
+        <note>Settings | Agents: the paragraph under the heading Agents on this computer. Connect is the button's words.</note>
+      </trans-unit>
+      <trans-unit id="AgentsNotFound">
+        <source>Not found on this computer: {agents}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Não encontrados neste computador: {agents}</target>
+        <note>Settings | Agents, under the agents on this computer: the agents Passenger knows that are not installed; {agents} is their names, a list (Pi, T3 Code).</note>
+      </trans-unit>
+      <trans-unit id="AgentsLooking">
+        <source>Looking for agents…</source>
+        <target state="translated" state-qualifier="leveraged-mt">Procurando agentes…</target>
+        <note>Settings | Agents, under the heading Agents on this computer, while Passenger reads which agents are installed.</note>
+      </trans-unit>
+      <trans-unit id="AgentFound">
+        <source>Installed, not connected</source>
+        <target state="translated" state-qualifier="leveraged-mt">Instalado, não conectado</target>
+        <note>Settings | Agents, an agent's row: the agent is installed, and its settings do not name Passenger.</note>
+      </trans-unit>
+      <trans-unit id="AgentEverywhere">
+        <source>Connected for every folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">Conectado para todas as pastas</target>
+        <note>Settings | Agents, an agent's row: the agent's own settings name this Passenger, so it has Passenger's tools wherever it works.</note>
+      </trans-unit>
+      <trans-unit id="AgentThisProject">
+        <source>Connected for this project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Conectado para este projeto</target>
+        <note>Settings | Agents, an agent's row: a settings file in the open folder names this Passenger for the agent.</note>
+      </trans-unit>
+      <trans-unit id="AgentOneFolder">
+        <source>Connected for {folder}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Conectado para {folder}</target>
+        <note>Settings | Agents, an agent's row: the agent's settings name this Passenger and one folder it works in; {folder} is that folder's path.</note>
+      </trans-unit>
+      <trans-unit id="AgentStale">
+        <source>Names a Passenger that is gone: {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Nomeia um Passenger que não está mais lá: {path}</target>
+        <note>Settings | Agents, an agent's row: the agent's settings name a Passenger program that is no longer there (moved or reinstalled elsewhere); {path} is the path they name.</note>
+      </trans-unit>
+      <trans-unit id="Connect">
+        <source>Connect</source>
+        <target state="translated" state-qualifier="leveraged-mt">Conectar</target>
+        <note>Settings | Agents, an agent's row, and the question offering to connect agents: the button that connects the agent to Passenger.</note>
+      </trans-unit>
+      <trans-unit id="ConnectForProject">
+        <source>Connect for This Project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Conectar para Este Projeto</target>
+        <note>Settings | Agents, an agent's row: the button that connects the agent by a settings file in the open folder, which the team shares.</note>
+      </trans-unit>
+      <trans-unit id="Disconnect">
+        <source>Disconnect</source>
+        <target state="translated" state-qualifier="leveraged-mt">Desconectar</target>
+        <note>Settings | Agents, an agent's row: the button that takes Passenger out of the agent's settings.</note>
+      </trans-unit>
+      <trans-unit id="FixConnection">
+        <source>Fix</source>
+        <target state="translated" state-qualifier="leveraged-mt">Corrigir</target>
+        <note>Settings | Agents, an agent's row whose settings name a Passenger that is gone: the button that points the agent at this Passenger.</note>
+      </trans-unit>
+      <trans-unit id="ConnectAsked">
+        <source>Connect {agent}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Conectar {agent}?</target>
+        <note>The title of the question asked before Passenger connects an agent; {agent} is the agent's name (Codex).</note>
+      </trans-unit>
+      <trans-unit id="ConnectRuns">
+        <source>Passenger runs {agent}'s own command, which adds Passenger to its settings for every folder you work in:</source>
+        <target state="translated" state-qualifier="leveraged-mt">O Passenger executa o comando do próprio {agent}, que adiciona o Passenger às configurações dele para todas as pastas em que você trabalha:</target>
+        <note>The question Connect {agent}?: what happens, said over the command line shown as code; {agent} is the agent's name.</note>
+      </trans-unit>
+      <trans-unit id="ConnectWrites">
+        <source>Passenger writes its entry into {file} and leaves the rest of the file as it is:</source>
+        <target state="translated" state-qualifier="leveraged-mt">O Passenger grava sua entrada em {file} e deixa o restante do arquivo como está:</target>
+        <note>The question Connect {agent}?: what happens, said over the entry shown as code; {file} is the agent's settings file's path.</note>
+      </trans-unit>
+      <trans-unit id="ConnectWritesProject">
+        <source>Passenger writes its entry into {file} in this project and leaves the rest of the file as it is. Everyone who works in the project shares that file:</source>
+        <target state="translated" state-qualifier="leveraged-mt">O Passenger grava sua entrada em {file}, neste projeto, e deixa o restante do arquivo como está. Todos que trabalham no projeto compartilham esse arquivo:</target>
+        <note>The question Connect {agent}?, for this project: what happens, said over the entry shown as code; {file} is the file's path in the open folder (.mcp.json).</note>
+      </trans-unit>
+      <trans-unit id="ConnectStale">
+        <source>{agent}'s settings name a Passenger that is no longer at {path}.</source>
+        <target state="translated" state-qualifier="leveraged-mt">As configurações de {agent} nomeiam um Passenger que não está mais em {path}.</target>
+        <note>The question Connect {agent}?, where the agent's settings name a Passenger that is gone: said before what happens; {path} is the path they name.</note>
+      </trans-unit>
+      <trans-unit id="DisconnectAsked">
+        <source>Disconnect {agent}?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Desconectar {agent}?</target>
+        <note>The title of the question asked before Passenger takes itself out of an agent's settings; {agent} is the agent's name.</note>
+      </trans-unit>
+      <trans-unit id="DisconnectRuns">
+        <source>Passenger runs {agent}'s own command, which takes Passenger out of its settings:</source>
+        <target state="translated" state-qualifier="leveraged-mt">O Passenger executa o comando do próprio {agent}, que remove o Passenger das configurações dele:</target>
+        <note>The question Disconnect {agent}?: what happens, said over the command line shown as code.</note>
+      </trans-unit>
+      <trans-unit id="DisconnectWrites">
+        <source>Passenger takes its entry out of {file} and leaves the rest of the file as it is.</source>
+        <target state="translated" state-qualifier="leveraged-mt">O Passenger remove sua entrada de {file} e deixa o restante do arquivo como está.</target>
+        <note>The question Disconnect {agent}?: what happens; {file} is the agent's settings file's path.</note>
+      </trans-unit>
+      <trans-unit id="ConnectedAgents">
+        <source>Connected {agents}: Passenger's tools are there from an agent's next session</source>
+        <target state="translated" state-qualifier="leveraged-mt">Conectado: {agents}. As ferramentas do Passenger ficam disponíveis a partir da próxima sessão de um agente</target>
+        <note>Said in the status bar once the agents ticked in the question Let Your AI Agents Use Passenger? were connected; {agents} is their names, one or a list (Codex, Claude Code).</note>
+      </trans-unit>
+      <trans-unit id="AgentNotChanged">
+        <source>{agent} was not changed: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{agent} não foi alterado: {why}</target>
+        <note>Said in the status bar, or over the agents on this computer in Settings | Agents, where connecting or disconnecting an agent failed; {agent} is the agent's name, {why} a sentence saying why (its command's own words, or a file that could not be written).</note>
+      </trans-unit>
+      <trans-unit id="AgentCommandFailed">
+        <source>{command} failed: {said}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Falha em {command}: {said}</target>
+        <note>Why connecting or disconnecting an agent failed: the agent's own command did; {command} is its command line, {said} what the command wrote.</note>
+      </trans-unit>
+      <trans-unit id="AgentsFoundTitle">
+        <source>Let Your AI Agents Use Passenger?</source>
+        <target state="translated" state-qualifier="leveraged-mt">Permitir que Seus Agentes de IA Usem o Passenger?</target>
+        <note>The title of the question Passenger asks once when it finds AI agents installed that are not connected to it.</note>
+      </trans-unit>
+      <trans-unit id="AgentsFoundSays">
+        <source>Passenger found these on this computer. Connected, an agent can build your code, run its tests, debug it and try your app through Passenger.</source>
+        <target state="translated" state-qualifier="leveraged-mt">O Passenger encontrou estes neste computador. Conectado, um agente pode compilar seu código, executar os testes dele, depurá-lo e experimentar seu aplicativo por meio do Passenger.</target>
+        <note>The question Let Your AI Agents Use Passenger?: its words, over the list of agents found, each with a check box.</note>
+      </trans-unit>
+      <trans-unit id="AgentsFoundScopes">
+        <source>Everywhere: the agent has Passenger's tools in every session, wherever it runs. This project: Passenger adds a file to the folder, which your team shares.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Em todo lugar: o agente tem as ferramentas do Passenger em todas as sessões, onde quer que seja executado. Este projeto: o Passenger adiciona à pasta um arquivo que sua equipe compartilha.</target>
+        <note>The question Let Your AI Agents Use Passenger?: what the two choices beside an agent mean; Everywhere and This project are those choices' words.</note>
+      </trans-unit>
+      <trans-unit id="ScopeEverywhere">
+        <source>Everywhere</source>
+        <target state="translated" state-qualifier="leveraged-mt">Em todo lugar</target>
+        <note>The question Let Your AI Agents Use Passenger?: the choice beside an agent that connects it for every folder it works in.</note>
+      </trans-unit>
+      <trans-unit id="ScopeProject">
+        <source>This project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Este projeto</target>
+        <note>The question Let Your AI Agents Use Passenger?: the choice beside an agent that connects it for the open folder alone, by a file in it.</note>
+      </trans-unit>
+      <trans-unit id="AgentsFoundChanges">
+        <source>Connect changes only this:</source>
+        <target state="translated" state-qualifier="leveraged-mt">Conectar altera somente isto:</target>
+        <note>The question Let Your AI Agents Use Passenger?: said over the list of what Connect would do for each ticked agent (a command it runs, a file it writes). Connect is the button's words.</note>
+      </trans-unit>
+      <trans-unit id="PlanRuns">
+        <source>{agent}: runs {command}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{agent}: executa {command}</target>
+        <note>The question Let Your AI Agents Use Passenger?: one line of what Connect would do; {agent} is the agent's name, {command} the agent's own command line.</note>
+      </trans-unit>
+      <trans-unit id="PlanWrites">
+        <source>{agent}: writes Passenger's entry into {file}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{agent}: grava a entrada do Passenger em {file}</target>
+        <note>The question Let Your AI Agents Use Passenger?: one line of what Connect would do; {agent} is the agent's name, {file} the path of the settings file changed.</note>
+      </trans-unit>
+      <trans-unit id="AgentsFoundLater">
+        <source>{place} connects and disconnects them later.</source>
+        <target state="translated" state-qualifier="leveraged-mt">{place} conecta e desconecta esses agentes depois.</target>
+        <note>The question Let Your AI Agents Use Passenger?: its last line; {place} is the Settings page, as Settings | Agents.</note>
+      </trans-unit>
+      <trans-unit id="DontAskAgainAnswer">
+        <source>Don't Ask Again</source>
+        <target state="translated" state-qualifier="leveraged-mt">Não Perguntar Novamente</target>
+        <note>The question Let Your AI Agents Use Passenger?: the answer after which Passenger never offers to connect agents again.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

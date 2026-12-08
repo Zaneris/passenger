@@ -1,0 +1,134 @@
+using Passenger.App.Mcp;
+using Passenger.App.State;
+using Passenger.Core;
+using Passenger.Text;
+
+namespace Passenger.App;
+
+/// <summary>The window's connecting of the agents installed on this computer (<see cref="AgentConnector"/>), which Settings'
+/// Agents page lists; and its offer, made once as a trusted folder with projects opens: the agents installed that are not
+/// connected, or whose settings name a Passenger that is gone, each named once for Passenger's whole state, unless Settings
+/// turn the looking off or the person answered Don't Ask Again. Never in a window nobody sees, nor while an agent works in
+/// it.</summary>
+public partial class MainWindow
+{
+    private AgentConnector? connector;
+
+    /// <summary>The folder the agents were last looked for with, so a folder is looked at once a window.</summary>
+    private string? agentsLookedFor;
+
+    /// <summary>The offer showing now, which is not made again while it shows.</summary>
+    private AgentsFoundDialog? agentsOffered;
+
+    /// <summary>The window's connecting of agents.</summary>
+    public AgentConnector Connector => connector ??= new(() => Folder, () => settings, WriteAgentFileAsync);
+
+    /// <summary>The offer to connect the agents found, while it shows.</summary>
+    public AgentsFoundDialog? AgentsOffered => agentsOffered;
+
+    /// <summary>The last look for agents to offer, done once it has offered them or found none to.</summary>
+    public Task AgentsLooked { get; private set; } = Task.CompletedTask;
+
+    /// <summary>A project's own file for an agent changed from its text as it is now, as one command of Undo.</summary>
+    private Task<Words?> WriteAgentFileAsync(Words title, string file, Func<string?, (string? Text, Words? Problem)> change) =>
+        ChangeFileAsync(title, [file], () =>
+        {
+            FileText? now = File.Exists(file) ? FileText.Load(file) : null;
+            if (now is null && File.Exists(file))
+            {
+                return McpWords.AgentFileUnread(PathNames.Shown(file, Folder), McpWords.FileNotRead);
+            }
+            (string? text, Words? problem) = change(now?.Text);
+            if (text is not null)
+            {
+                _ = now is null ? FileText.SaveNew(file, text) : FileText.SaveOver(file, now, text);
+            }
+            return problem;
+        });
+
+    /// <summary>Looks for agents to offer once the window's folder is trusted and has projects, off the window's thread,
+    /// once a folder.</summary>
+    private void OfferAgents()
+    {
+        UiThread.Check();
+        if (Unseen || !settings.OfferAgents || Folder is not { } folder || agentsLookedFor == folder || !session.Trusted || Projects.Count == 0
+            || AgentAsks.Beside || AgentAsks.Inputting)
+        {
+            return;
+        }
+        agentsLookedFor = folder;
+        AgentsLooked = OfferAgentsAsync(folder, anew: false);
+        IdeErrors.Observe(AgentsLooked);
+    }
+
+    /// <summary>Looks for agents and shows the offer whoever sees the window and whatever it named before: a screenshot's.</summary>
+    public void ShowAgentsOffer()
+    {
+        UiThread.Check();
+        AgentsLooked = OfferAgentsAsync(Folder, anew: true);
+        IdeErrors.Observe(AgentsLooked);
+    }
+
+    /// <summary>Offers the agents installed and not connected, where the state has not named each of them already or
+    /// <paramref name="anew"/> asks whatever it named.</summary>
+    private async Task OfferAgentsAsync(string? folder, bool anew)
+    {
+        AgentOffersState kept = await Store().AgentOffers.ValueAsync();
+        if (kept.Never && !anew)
+        {
+            return;
+        }
+        AgentOffer[] offers = [.. (await Connector.ReadAsync()).Where(offer => offer.Offered)];
+        if (Folder != folder || agentsOffered is not null || offers.Length == 0
+            || (!anew && (!settings.OfferAgents || offers.All(offer => kept.Offered.Contains(AgentOffersState.KeyOf(offer.State), StringComparer.Ordinal)))))
+        {
+            return;
+        }
+        AgentsFoundDialog asking = new(offers, path => PathNames.Shown(path, Folder));
+        agentsOffered = asking;
+        asking.Closed += (_, _) =>
+        {
+            agentsOffered = null;
+            StateDocument<AgentOffersState> state = Store().AgentOffers;
+            state.Set(state.Value with
+            {
+                Offered = [.. state.Value.Offered.Union(offers.Select(offer => AgentOffersState.KeyOf(offer.State)), StringComparer.Ordinal)],
+                Never = state.Value.Never || asking.Answered == AgentsAnswer.Never,
+            });
+            if (asking.Answered == AgentsAnswer.Connect)
+            {
+                IdeErrors.Observe(ConnectAgentsAsync(asking.Chosen));
+            }
+        };
+        // It comes as the person works, so the keys stay where they are and no key meant for the editor answers it.
+        asking.ShowActivated = false;
+        asking.Show(this);
+    }
+
+    /// <summary>Connects each agent as its plan says, in turn, and says what it came to: those connected, or the first that
+    /// failed with why.</summary>
+    private async Task ConnectAgentsAsync(IReadOnlyList<AgentPlan> plans)
+    {
+        List<Words> connected = [];
+        Words? failed = null;
+        foreach (AgentPlan plan in plans)
+        {
+            if (await Connector.ApplyAsync(plan) is { } why)
+            {
+                failed ??= McpWords.AgentNotChanged(plan.Surface.Name, why);
+            }
+            else
+            {
+                connected.Add(plan.Surface.Name);
+            }
+        }
+        if (failed is not null)
+        {
+            Refuse(failed);
+        }
+        else if (connected.Count > 0)
+        {
+            Say(McpWords.ConnectedAgents(Words.Joined(", ", connected)));
+        }
+    }
+}

@@ -19,6 +19,7 @@ public class JsonTextTests
         ("Items are rewritten where they stand or taken out with their lines and commas the rest as it was", Items_are_rewritten_where_they_stand_or_taken_out_with_their_lines_and_commas_the_rest_as_it_was),
         ("Items changed on a path through a value that is no object or to one that is no array say so", Items_changed_on_a_path_through_a_value_that_is_no_object_or_to_one_that_is_no_array_say_so),
         ("A member set to nothing is taken out with its line and comma", A_member_set_to_nothing_is_taken_out_with_its_line_and_comma),
+        ("A member a path names is laid out where it stands or added with the objects the path lacks", A_member_a_path_names_is_laid_out_where_it_stands_or_added_with_the_objects_the_path_lacks),
         ("Values nested past what is read are said not to read and end nothing", Values_nested_past_what_is_read_are_said_not_to_read_and_end_nothing),
         ("Values as deep as are read read whole", Values_as_deep_as_are_read_read_whole));
 
@@ -87,6 +88,25 @@ public class JsonTextTests
         (string? changed, Words? problem) = JsonText.SetInRoot(text, "Parameters", "b", null);
         Assert.Null(problem);
         Assert.Equal(expected, changed);
+    });
+
+    private void A_member_a_path_names_is_laid_out_where_it_stands_or_added_with_the_objects_the_path_lacks() => Cases.Each<(string text, string? value, string? expected)>(
+    [
+        ("{\n  \"theme\": \"dark\"\n}\n", "{\"command\":\"p\",\"args\":[\"-a\"]}",
+            "{\n  \"theme\": \"dark\",\n  \"servers\": {\n    \"passenger\": {\n      \"command\": \"p\",\n      \"args\": [\n        \"-a\"\n      ]\n    }\n  }\n}\n"),
+        ("{\r\n    // mine\r\n    \"servers\": {\r\n        \"docs\": { \"url\": \"u\" },\r\n    },\r\n}\r\n", "{\"command\":\"p\"}",
+            "{\r\n    // mine\r\n    \"servers\": {\r\n        \"docs\": { \"url\": \"u\" },\r\n        \"passenger\": {\r\n            \"command\": \"p\"\r\n        },\r\n    },\r\n}\r\n"),
+        ("{\n  \"servers\": {\n    \"passenger\": { \"command\": \"old\", \"env\": {} },\n    \"z\": 1\n  }\n}\n", "{\"command\":\"p\"}",
+            "{\n  \"servers\": {\n    \"passenger\": {\n      \"command\": \"p\"\n    },\n    \"z\": 1\n  }\n}\n"),
+        ("{\n  \"servers\": {\n    \"passenger\": { \"command\": \"old\" },\n    \"z\": 1\n  }\n}\n", null, "{\n  \"servers\": {\n    \"z\": 1\n  }\n}\n"),
+        ("{ \"Servers\": {} }", null, "{ \"Servers\": {} }"),
+        ("{ \"servers\": [] }", "{}", null),
+        ("{ \"servers\": ", "{}", null),
+    ], row =>
+    {
+        (string? changed, Words? problem) = JsonText.SetMember(row.text, ["servers", "passenger"], row.value is null ? null : JsonNode.Parse(row.value));
+        Assert.Equal(row.expected is null, problem is not null);
+        Assert.Equal(row.expected, changed);
     });
 
     private static string Nested(string open, string inner, string close, int deep) =>

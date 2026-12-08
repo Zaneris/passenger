@@ -3017,6 +3017,11 @@ Dosyalarının adlandırdığı veritabanları</target>
         <target state="translated" state-qualifier="leveraged-mt">Bu satır silinmek üzere işaretli: içine yazmak için bunu geri alın</target>
         <note>Enter, F2 or a double click on a cell of a row of a table in DB Deck, the databases' tool window, marked to be deleted when its changes are submitted.</note>
       </trans-unit>
+      <trans-unit id="ConnectingIsThePersons">
+        <source>Only the person connects an agent to Passenger or disconnects one, which changes the agent's own settings: ask them to, in {place}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Bir ajanı Passenger’a yalnızca kişi bağlar veya bağlantısını keser; bu, ajanın kendi ayarlarını değiştirir: bunu ondan isteyin, {place} sayfasında</target>
+        <note>An attached agent's input into the question that connects or disconnects an AI agent, or into the question offering to connect the agents found: only the person answers it. {place} is the Settings page, as Settings | Agents.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

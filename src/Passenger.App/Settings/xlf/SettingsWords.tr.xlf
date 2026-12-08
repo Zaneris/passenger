@@ -4059,6 +4059,16 @@
         <target state="translated" state-qualifier="leveraged-mt">({description})</target>
         <note>A live template's description after its shortcut in Settings' list.</note>
       </trans-unit>
+      <trans-unit id="OfferAgentsLabel">
+        <source>Offer to connect installed agents</source>
+        <target state="translated" state-qualifier="leveraged-mt">Yüklü ajanları bağlamayı öner</target>
+        <note>Settings row label: OfferAgents.</note>
+      </trans-unit>
+      <trans-unit id="OfferAgentsNote">
+        <source>When a trusted folder with .NET projects opens, Passenger looks for the AI agents installed on this computer, by their commands and their own settings files, and offers once to connect those that aren't. It reads those files alone and sends nothing anywhere. Off, Passenger doesn't look, and this page lists no agents.</source>
+        <target state="translated" state-qualifier="leveraged-mt">Güvenilen ve .NET projeleri içeren bir klasör açıldığında Passenger, bu bilgisayarda yüklü yapay zekâ ajanlarını komutlarına ve kendi ayar dosyalarına bakarak arar ve bağlı olmayanları bağlamayı bir kez önerir. Yalnızca bu dosyaları okur ve hiçbir yere hiçbir şey göndermez. Kapalıyken Passenger aramaz ve bu sayfa hiçbir ajanı listelemez.</target>
+        <note>Settings row note: OfferAgents.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>
