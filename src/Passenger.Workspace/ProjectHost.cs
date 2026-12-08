@@ -63,6 +63,9 @@ public sealed class ProjectHost : IAsyncDisposable
     /// <summary>The first line of what the runtime wrote as the host crashed, for the words of its end.</summary>
     private volatile string? crashed;
 
+    /// <summary>The watch on what the host holds of the machine's memory, which ends it past a helper's bound.</summary>
+    private readonly IDisposable memory;
+
     /// <summary>The folder the host was started for, with the global.json over it as it stood (<see cref="Dotnet.GlobalJsonOver"/>).</summary>
     private readonly (string Folder, string GlobalJson) startedFor;
 
@@ -75,6 +78,7 @@ public sealed class ProjectHost : IAsyncDisposable
         Sdk = ready.Sdk;
         Version = ready.Version;
         startedFor = (folder, globalJson);
+        memory = HelperMemory.Watch(process, () => HelperMemory.Bound, held => UnawaitedWork.Observe(ProjectHosts.EndHeldTooMuchAsync(this, held)));
     }
 
     /// <summary>The folders the host was handed out for (<see cref="ProjectHosts.ForAsync"/>), whose MSBuild files it may
@@ -634,6 +638,7 @@ public sealed class ProjectHost : IAsyncDisposable
     public void End(Words why)
     {
         PassengerLog.Write(string.Create(CultureInfo.InvariantCulture, $"Project host (process {ProcessId}) was ended: {why.English}"));
+        memory.Dispose();
         Fail(ProjectHostWords.WasEnded(why));
         ChildProcesses.Kill(process);
     }
@@ -648,6 +653,7 @@ public sealed class ProjectHost : IAsyncDisposable
     /// <summary>Closes the host's input, which ends it, and ends it outright if it has not gone a moment later.</summary>
     public async ValueTask DisposeAsync()
     {
+        memory.Dispose();
         Fail(ProjectHostWords.HasEnded, ended: false);
         await ChildProcesses.EndThroughInputAsync(process, TimeSpan.FromSeconds(2)).ConfigureAwait(false);
         // Whatever it started goes with it, whether or not it ended by itself.
@@ -735,6 +741,31 @@ public static class ProjectHosts
         return string.Join('\n', ((string[])[asked, gate]).Where(l => l.Length > 0));
     }
 
+    /// <summary>A host held more of the machine's memory than a helper may (<see cref="HelperMemory.Bound"/>) and was ended:
+    /// the folders it served, and what it held. Raised on any thread.</summary>
+    public static event EventHandler<HostHeldTooMuch>? HeldTooMuch;
+
+    /// <summary>Ends a host that held more of the machine's memory than a helper may, at once: what was asked of it fails as
+    /// at a host's own end, and the next ask starts one anew. Said in the log and to the windows of the folders it served.</summary>
+    internal static async Task EndHeldTooMuchAsync(ProjectHost host, long held)
+    {
+        PassengerLog.Write(string.Create(CultureInfo.InvariantCulture,
+            $"Project host (process {host.ProcessId}) held {Sizes.Said(held)}, past the {Sizes.Said(HelperMemory.Bound)} a helper may hold"));
+        host.End(ProjectHostWords.HeldTooMuch(Sizes.Words(held)));
+        string[] served;
+        await Gate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            Running.Remove(host);
+            served = [.. host.Served];
+        }
+        finally
+        {
+            Gate.Release();
+        }
+        HeldTooMuch?.Invoke(null, new HostHeldTooMuch(served, held));
+    }
+
     /// <summary>Ends the hosts handed out for a folder or one under it (one whose trust was taken back), which may hold its
     /// tasks loaded: what each was asked fails as at a host's own end, so another window's asks go to a host started anew.</summary>
     public static async Task EndServingAsync(string folder, Words why)
@@ -774,3 +805,7 @@ public static class ProjectHosts
         }
     }
 }
+
+/// <summary>A project host ended for holding more of the machine's memory than a helper may: the folders it served, and
+/// the bytes it held.</summary>
+public sealed record HostHeldTooMuch(IReadOnlyList<string> Folders, long Held);

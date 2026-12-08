@@ -647,6 +647,11 @@
         <target state="translated" state-qualifier="leveraged-mt">C# sunucusu yanıt vermiyor</target>
         <note>What stopped the C# language server, said with whether it was started again: it stopped answering and was ended.</note>
       </trans-unit>
+      <trans-unit id="ServerHeldTooMuch">
+        <source>The C# language server grew to {size} of memory</source>
+        <target state="translated" state-qualifier="leveraged-mt">C# dil sunucusunun belleği {size} boyutuna ulaştı</target>
+        <note>What stopped the C# language server, said with whether it was started again: it held more of the computer's memory than Passenger lets one of its helpers hold, and was ended; {size} is how much (32 GB).</note>
+      </trans-unit>
       <trans-unit id="LoadedWithoutProblems">
         <source>{project} loaded without problems</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} sorunsuz yüklendi</target>

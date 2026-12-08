@@ -137,6 +137,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{name} सर्वर उत्तर नहीं दे रहा</target>
         <note>The status bar where a web language's server stopped answering; {name} is the language's.</note>
       </trans-unit>
+      <trans-unit id="ServerHeldTooMuch">
+        <source>The {name} language server grew to {size} of memory</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name} लैंग्वेज सर्वर की मेमोरी {size} तक बढ़ गई</target>
+        <note>The status bar where a web language's server held more of the computer's memory than Passenger lets one of its helpers hold, and was ended; {name} is the language's, {size} how much (32 GB).</note>
+      </trans-unit>
       <trans-unit id="StoppedOften">
         <source>its language server stopped {often}</source>
         <target state="translated" state-qualifier="leveraged-mt">इसका लैंग्वेज सर्वर {often} रुका</target>

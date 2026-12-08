@@ -647,6 +647,11 @@
         <target state="translated" state-qualifier="leveraged-mt">C# सर्वर उत्तर नहीं दे रहा</target>
         <note>What stopped the C# language server, said with whether it was started again: it stopped answering and was ended.</note>
       </trans-unit>
+      <trans-unit id="ServerHeldTooMuch">
+        <source>The C# language server grew to {size} of memory</source>
+        <target state="translated" state-qualifier="leveraged-mt">C# लैंग्वेज सर्वर की मेमोरी {size} तक बढ़ गई</target>
+        <note>What stopped the C# language server, said with whether it was started again: it held more of the computer's memory than Passenger lets one of its helpers hold, and was ended; {size} is how much (32 GB).</note>
+      </trans-unit>
       <trans-unit id="LoadedWithoutProblems">
         <source>{project} loaded without problems</source>
         <target state="translated" state-qualifier="leveraged-mt">{project} बिना समस्या के लोड हुआ</target>

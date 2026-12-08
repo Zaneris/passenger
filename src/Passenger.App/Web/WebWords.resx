@@ -120,6 +120,10 @@
     <value>{name} server not responding</value>
     <comment>The status bar where a web language's server stopped answering; {name} is the language's.</comment>
   </data>
+  <data name="ServerHeldTooMuch" xml:space="preserve">
+    <value>The {name} language server grew to {size} of memory</value>
+    <comment>The status bar where a web language's server held more of the computer's memory than Passenger lets one of its helpers hold, and was ended; {name} is the language's, {size} how much (32 GB).</comment>
+  </data>
   <data name="StoppedOften" xml:space="preserve">
     <value>its language server stopped {often}</value>
     <comment>Why a web file has its colours only; {often} is how often (4 times in 5 minutes).</comment>

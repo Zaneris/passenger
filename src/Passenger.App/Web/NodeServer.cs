@@ -349,6 +349,16 @@ internal sealed class NodeServer
                 Lost?.Invoke(WebWords.ServerNotResponding(Name));
             }
         });
+        server.HeldTooMuch += (_, held) => UiThread.Post(() =>
+        {
+            if (!ended && Session == started)
+            {
+                IdeErrors.Write(string.Create(CultureInfo.InvariantCulture,
+                    $"The {Name} language server (process {server.ProcessId}) held {Sizes.Said(held)}, past the {Sizes.Said(server.MemoryBound)} a helper may hold, so it was ended"));
+                server.Kill();
+                Lost?.Invoke(WebWords.ServerHeldTooMuch(Name, Sizes.Words(held)));
+            }
+        });
         server.Busy += (_, spell) => IdeErrors.Write(spell.Over
             ? string.Create(CultureInfo.InvariantCulture, $"The {Name} language server (process {server.ProcessId}) is no longer busy: {spell.Asked}")
             : string.Create(CultureInfo.InvariantCulture, $"The {Name} language server (process {server.ProcessId}) is busy, so it is waited for: {spell.Asked}, and it {spell.Working}: {spell.Conversation}"));

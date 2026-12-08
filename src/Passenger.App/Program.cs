@@ -120,6 +120,7 @@ internal static class Program
             _ = Passenger.Profiler.SessionStarts.Limit;
             _ = Languages.TextMate.TextMateHighlighter.LineTime;
             _ = Waits.Scale;
+            _ = HelperMemory.Bound;
         }
         catch (FormatException error)
         {

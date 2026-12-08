@@ -137,6 +137,11 @@
         <target state="translated" state-qualifier="leveraged-mt">O servidor {name} não está respondendo</target>
         <note>The status bar where a web language's server stopped answering; {name} is the language's.</note>
       </trans-unit>
+      <trans-unit id="ServerHeldTooMuch">
+        <source>The {name} language server grew to {size} of memory</source>
+        <target state="translated" state-qualifier="leveraged-mt">O servidor de linguagem {name} chegou a {size} de memória</target>
+        <note>The status bar where a web language's server held more of the computer's memory than Passenger lets one of its helpers hold, and was ended; {name} is the language's, {size} how much (32 GB).</note>
+      </trans-unit>
       <trans-unit id="StoppedOften">
         <source>its language server stopped {often}</source>
         <target state="translated" state-qualifier="leveraged-mt">o servidor de linguagem dele parou {often}</target>

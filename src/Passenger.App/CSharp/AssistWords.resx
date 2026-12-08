@@ -528,6 +528,10 @@
     <value>C# server not responding</value>
     <comment>What stopped the C# language server, said with whether it was started again: it stopped answering and was ended.</comment>
   </data>
+  <data name="ServerHeldTooMuch" xml:space="preserve">
+    <value>The C# language server grew to {size} of memory</value>
+    <comment>What stopped the C# language server, said with whether it was started again: it held more of the computer's memory than Passenger lets one of its helpers hold, and was ended; {size} is how much (32 GB).</comment>
+  </data>
   <data name="LoadedWithoutProblems" xml:space="preserve">
     <value>{project} loaded without problems</value>
     <comment>The status bar once a project named for a load problem loads cleanly: {project} is the project.</comment>
