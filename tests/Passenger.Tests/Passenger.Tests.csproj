@@ -90,7 +90,7 @@
     <!-- Aspire 13's dashboard and orchestrator for this machine (about 900 MB more), which its AppHost's SDK references. -->
     <PackageDownload Include="Aspire.Dashboard.Sdk.$(NETCoreSdkRuntimeIdentifier)" Version="[$(Aspire13Version)]" />
     <PackageDownload Include="Aspire.Hosting.Orchestration.$(NETCoreSdkRuntimeIdentifier)" Version="[$(Aspire13Version)]" />
-    <AssemblyMetadata Include="AspireCli" Value="$(NuGetPackageRoot)aspire.cli.$(NETCoreSdkRuntimeIdentifier.ToLowerInvariant())/$(AspireTemplatesVersion)/tools/any/$(NETCoreSdkRuntimeIdentifier)/aspire" />
+    <AssemblyMetadata Include="AspireCli" Value="$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))aspire.cli.$(NETCoreSdkRuntimeIdentifier.ToLowerInvariant())/$(AspireTemplatesVersion)/tools/any/$(NETCoreSdkRuntimeIdentifier)/aspire" />
   </ItemGroup>
   <ItemGroup>
     <AssemblyMetadata Include="AspireRuntime" Value="$(PassengerAspireRuntime)" />

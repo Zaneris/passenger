@@ -1,10 +1,11 @@
+using System.Reflection;
 using System.Text.RegularExpressions;
 using Passenger.Tests.Debugging.Helpers;
 
 namespace Passenger.Tests;
 
-/// <summary>How a test points at the window and has a stand-in record its calls, each the one way the rig gives (Rig.cs),
-/// read from the tests' code as written.</summary>
+/// <summary>How a test points at the window, has a stand-in record its calls and names the .NET its projects target, each
+/// the one way the rig gives (Rig.cs, tests/FrameworkGraphs), read from the tests' code as written.</summary>
 [Collection(Beside.Name)]
 [SameOnEverySystem]
 public sealed class RigRulesTests
@@ -122,6 +123,46 @@ public sealed class RigRulesTests
             + $"so a call made beside another is never recorded: write the line with TestFolders.RecordsCmd(record):\n{string.Join('\n', found)}");
 
         bool Appends(string statement) => ofCmd.IsMatch(statement) && appended.IsMatch(statement);
+    }
+
+    /// <summary>Every .NET a test's code names is the SDK's own, whose packs the SDK carries, or one FrameworkGraphs.Programs
+    /// targets, whose packs the solution's restore downloads: a test folder's restore names no feed, so a project of any
+    /// other .NET restores only where an earlier restore left its packs in the package cache, and fails on a machine whose
+    /// cache is new. A package's folder of a framework's name (lib/net8.0) is no project's target.</summary>
+    [Fact]
+    public void Every_dotnet_a_tests_code_names_is_the_SDKs_own_or_one_whose_packs_a_graph_restores()
+    {
+        string graph = Path.Combine(Debuggees.Root, "tests", "FrameworkGraphs", "Programs", "FrameworkGraphs.Programs.csproj");
+        string program = File.ReadAllText(graph);
+        string[] restored = Regex.Match(program, "<TargetFrameworks>([^<]+)</TargetFrameworks>").Groups[1].Value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        Assert.True(restored.Length > 0, $"{graph} names no TargetFrameworks, so the rule no longer reads what it restores");
+        // What a project of a .NET takes of it: its reference pack, ASP.NET Core's where it is a web project, and this machine's apphost where it is a program.
+        Assert.True(program.Contains("Sdk=\"Microsoft.NET.Sdk.Web\"", StringComparison.Ordinal),
+            $"{graph} is no web project, so Microsoft.AspNetCore.App.Ref of {string.Join(", ", restored)} is restored by no graph, and a web project a test writes for one restores only where the package cache holds it");
+        Assert.True(program.Contains("<OutputType>Exe</OutputType>", StringComparison.Ordinal),
+            $"{graph} is no program, so the apphost (Microsoft.NETCore.App.Host) of {string.Join(", ", restored)} is restored by no graph, and a program a test writes for one restores only where the package cache holds it");
+        string own = typeof(RigRulesTests).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Single(value => value.Key == "TargetFramework").Value!;
+        Assert.True(restored.Contains(TestProjects.Framework), $"{TestProjects.Framework}, which every project a test writes targets, is none of those {graph} restores the packs of ({string.Join(", ", restored)})");
+        Regex named = new(@"(?<![\w./\\])net(?:coreapp)?\d+\.\d+(?![\w.])");
+        Dictionary<string, List<string>> found = new(StringComparer.Ordinal);
+        int read = 0;
+        foreach ((string relative, string text) in TestsCode())
+        {
+            read++;
+            foreach (Match framework in named.Matches(text))
+            {
+                if (framework.Value != own && !restored.Contains(framework.Value))
+                {
+                    found.TryAdd(framework.Value, []);
+                    found[framework.Value].Add($"{relative}:{text.AsSpan(0, framework.Index).Count('\n') + 1}");
+                }
+            }
+        }
+        Assert.True(read > 300, $"Only {read} files of the tests were read: the rule no longer finds them");
+        Assert.True(found.Count == 0, $"A test's code names a .NET that is neither the SDK's own ({own}) nor one tests/FrameworkGraphs restores the packs of "
+            + $"({string.Join(", ", restored)}): its reference packs and apphost are named by no graph, so a project of it restores only from a package cache "
+            + "that already holds them. Target TestProjects.Framework, or add it to FrameworkGraphs.Programs' TargetFrameworks and its lock file:\n"
+            + string.Join('\n', found.OrderBy(f => f.Key, StringComparer.Ordinal).Select(f => $"  {f.Key}: {string.Join(", ", f.Value)}")));
     }
 
     /// <summary>The tests' own C# but this file, whose rules name what they refuse, each by its path from the repository's root.</summary>
