@@ -151,100 +151,39 @@ public sealed partial class EditorArea : UserControl
         }
     }
 
-    private PaneLayout markdownLayout;
+    /// <summary>Each kind's layout, as its files open until another is chosen.</summary>
+    private readonly Dictionary<PaneKind, PaneLayout> layouts = Enum.GetValues<PaneKind>().ToDictionary(kind => kind, new PreviewsState().Of);
 
-    /// <summary>Whether a Markdown file shows its preview, beside its editor or alone, in every group showing one; turned on,
-    /// the preview stands beside the editor.</summary>
-    public bool ShowsMarkdownPreview
+    /// <summary>Another layout was set for a kind of file (<see cref="SetLayout"/>), and whether it is one to keep.</summary>
+    internal event EventHandler<(PaneKind Kind, bool Keep)>? LayoutChanged;
+
+    /// <summary>What a file of a kind shows, its editor, its pane or both, and how both stand, in every group showing one.</summary>
+    public PaneLayout LayoutOf(PaneKind kind) => layouts[kind];
+
+    /// <summary>Sets what every file of a kind shows; <paramref name="keep"/> false for a layout the person did not choose,
+    /// which the next window does not open on.</summary>
+    public void SetLayout(PaneKind kind, PaneLayout layout, bool keep = true)
     {
-        get => MarkdownLayout.View != PaneView.Editor;
-        set
+        if (layouts[kind] == layout)
         {
-            if (value != ShowsMarkdownPreview)
-            {
-                MarkdownLayout = MarkdownLayout with { View = value ? PaneView.Split : PaneView.Editor };
-            }
+            return;
         }
+        layouts[kind] = layout;
+        foreach (EditorGroup group in AllGroups)
+        {
+            group.FollowSidePreview();
+        }
+        LayoutChanged?.Invoke(this, (kind, keep));
     }
 
-    /// <summary>Another Markdown layout was chosen (<see cref="MarkdownLayout"/>).</summary>
-    internal event EventHandler? MarkdownLayoutChanged;
-
-    /// <summary>What a Markdown file shows, its editor, its preview or both, and how both stand, in every group showing one.</summary>
-    internal PaneLayout MarkdownLayout
-    {
-        get => markdownLayout;
-        set
-        {
-            if (markdownLayout == value)
-            {
-                return;
-            }
-            markdownLayout = value;
-            foreach (EditorGroup group in AllGroups)
-            {
-                group.FollowSidePreview();
-            }
-            MarkdownLayoutChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
-    private PaneLayout formLayout = new(OperatingSystem.IsWindows() ? PaneView.Preview : PaneView.Editor);
-
-    /// <summary>Another form's layout was chosen (<see cref="FormLayout"/>).</summary>
-    internal event EventHandler? FormLayoutChanged;
-
-    /// <summary>What a Windows Forms form's file shows, its code, its design or both, and how both stand, in every group showing
-    /// one.</summary>
-    public PaneLayout FormLayout
-    {
-        get => formLayout;
-        set
-        {
-            if (formLayout == value)
-            {
-                return;
-            }
-            formLayout = value;
-            foreach (EditorGroup group in AllGroups)
-            {
-                group.FollowSidePreview();
-            }
-            FormLayoutChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
-    private bool showsSvgPreview = true;
-
-    /// <summary>Whether an SVG file shows its picture beside its editor, in every group showing one.</summary>
-    public bool ShowsSvgPreview
-    {
-        get => showsSvgPreview;
-        set
-        {
-            showsSvgPreview = value;
-            foreach (EditorGroup group in AllGroups)
-            {
-                group.FollowSidePreview();
-            }
-        }
-    }
-
-    private bool showsHtmlPreview;
-
-    /// <summary>Whether an HTML file shows its page beside its editor, in every group showing one.</summary>
-    public bool ShowsHtmlPreview
-    {
-        get => showsHtmlPreview;
-        set
-        {
-            showsHtmlPreview = value;
-            foreach (EditorGroup group in AllGroups)
-            {
-                group.FollowSidePreview();
-            }
-        }
-    }
+    /// <summary>The kind of pane a file has beside its editor: a form's design, a Markdown file's preview, an SVG's picture, an
+    /// HTML file's page, the preview of a XAML file the window's previewer draws; null for a file with none.</summary>
+    public PaneKind? KindOf(OpenDocument document) => Designs(document) ? PaneKind.Form
+        : document.Language == Languages.Language.Markdown ? PaneKind.Markdown
+        : IsSvg(document) ? PaneKind.Svg
+        : document.Language == Languages.Language.Html ? PaneKind.Html
+        : HasXamlPreview(document) ? PaneKind.Xaml
+        : null;
 
     /// <summary>Where an open file's outline comes from for the navigation bar over its editors, null for a file with none.
     /// Asked on the UI thread.</summary>
@@ -294,7 +233,7 @@ public sealed partial class EditorArea : UserControl
     /// <summary>Whether a file is an SVG, which shows its picture beside its text.</summary>
     public static bool IsSvg(OpenDocument document) => document.Path.EndsWith(".svg", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>A button on a group's tab strip pressed (its preview toggle, a Markdown file's layouts), for the window to
+    /// <summary>A button on a group's tab strip pressed (a layout of a file with a pane of its own), for the window to
     /// run the button's action in that group: nothing outside the group holds the button, so a closed split goes with it.</summary>
     public event EventHandler<string>? ActionAsked;
 
@@ -319,21 +258,9 @@ public sealed partial class EditorArea : UserControl
     /// <summary>Whether the window's previewer draws an open XAML file.</summary>
     public Func<OpenDocument, bool> HasXamlPreview { get; set; } = _ => false;
 
-    private bool showsXamlPreview;
-
-    /// <summary>Whether XAML files show their preview beside their editor, as View, XAML Preview has it.</summary>
-    public bool ShowsXamlPreview
-    {
-        get => showsXamlPreview;
-        set
-        {
-            showsXamlPreview = value;
-            foreach (EditorGroup group in AllGroups)
-            {
-                group.FollowPreviewToggle();
-            }
-        }
-    }
+    /// <summary>The preview pane of a XAML file the window's previewer draws, made as it is first asked for; null for any
+    /// other file.</summary>
+    public Func<OpenDocument, Control?>? XamlPaneOf { get; set; }
 
     /// <summary>The commands that changed several files at once or moved one (a rename), which Undo takes back whole.</summary>
     public CommandHistory Commands { get; }
@@ -357,7 +284,7 @@ public sealed partial class EditorArea : UserControl
     /// null for any other file.</summary>
     public Func<OpenDocument, WinForms.FormDesignPane?>? DesignOf { get; set; }
 
-    /// <summary>Whether a file is a Windows Forms form's, whose group shows its design by <see cref="FormLayout"/>.</summary>
+    /// <summary>Whether a file is a Windows Forms form's, whose group shows its design by its kind's layout.</summary>
     public Func<OpenDocument, bool> Designs { get; set; } = _ => false;
 
     /// <summary>The mark of the database connection a tab works on (a table's data, a console), which its tab shows.</summary>

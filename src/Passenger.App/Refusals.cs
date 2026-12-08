@@ -15,6 +15,16 @@ namespace Passenger.App;
 /// here choose among them or give them what they name.</summary>
 public static partial class Refusals
 {
+    /// <summary>A preview's action asked of a file of no kind it takes, naming the kinds it takes: one kind's own action
+    /// its kind, a layout of any file with a preview each of them.</summary>
+    public static Words PreviewIsFor(params IReadOnlyList<State.PaneKind> kinds) => PreviewIsForKinds(Plural.Listed([.. kinds.Select(kind => kind switch
+    {
+        State.PaneKind.Markdown => PreviewedMarkdown,
+        State.PaneKind.Svg => PreviewedSvg,
+        State.PaneKind.Html => PreviewedHtml,
+        _ => PreviewedXaml,
+    })]));
+
     /// <summary>The window's scale is at the end of Settings' Display scale, for Zoom In and Zoom Out.</summary>
     public static Words ZoomedAsFarAsItGoes(bool up) => up ? WindowAsLargeAsItGoes : WindowAsSmallAsItGoes;
 

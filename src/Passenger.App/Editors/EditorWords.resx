@@ -66,10 +66,6 @@ Follows the file chosen in the Commit window; pin the tab or edit in it to keep 
     <value>{file} ({apart})</value>
     <comment>A file's name in a window's title where another tab shows a file of the same name: {file} the name (Program.cs), {apart} what tells it apart, its project's name or the end of its folder's path (Shop.Web, Models).</comment>
   </data>
-  <data name="Preview" xml:space="preserve">
-    <value>Preview</value>
-    <comment>The tip of the button over a file's tabs that shows or hides its preview (an SVG's, an HTML page's, a XAML view's).</comment>
-  </data>
   <data name="HiddenTabs" xml:space="preserve">
     <value>Hidden Tabs</value>
     <comment>The tip of the button over the tabs listing those the strip has no room to show.</comment>

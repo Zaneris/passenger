@@ -71,11 +71,6 @@ Commit penceresinde seçilen dosyayı izler; korumak için sekmeyi sabitleyin ve
         <target state="translated" state-qualifier="leveraged-mt">{file} ({apart})</target>
         <note>A file's name in a window's title where another tab shows a file of the same name: {file} the name (Program.cs), {apart} what tells it apart, its project's name or the end of its folder's path (Shop.Web, Models).</note>
       </trans-unit>
-      <trans-unit id="Preview">
-        <source>Preview</source>
-        <target state="translated" state-qualifier="leveraged-mt">Önizleme</target>
-        <note>The tip of the button over a file's tabs that shows or hides its preview (an SVG's, an HTML page's, a XAML view's).</note>
-      </trans-unit>
       <trans-unit id="HiddenTabs">
         <source>Hidden Tabs</source>
         <target state="translated" state-qualifier="leveraged-mt">Gizli Sekmeler</target>

@@ -59,16 +59,15 @@ public sealed class EditorGroup : DockPanel
     private readonly Dictionary<OpenDocument, (SelectionSet Selections, Vector Scroll)> views = [];
     private readonly Border tabBar;
 
-    /// <summary>A Markdown file's layouts on the tab strip, shown while the group shows one.</summary>
-    private readonly StackPanel markdownModes;
-    private readonly ToggleButton markdownEditor;
-    private readonly ToggleButton markdownSplit;
-    private readonly ToggleButton markdownOnly;
+    /// <summary>The layouts of a file with a pane of its own on the tab strip, shown while the group shows one.</summary>
+    private readonly StackPanel layoutModes;
+    private readonly ToggleButton editorOnly;
+    private readonly ToggleButton editorAndPane;
+    private readonly ToggleButton paneOnly;
 
-    /// <summary>The mark of a file shown with its preview, Editor and Preview's and the preview toggle's, each turned a
-    /// quarter while the preview stands under the editor; the preview's own mark is Preview Only's.</summary>
-    private readonly PathIcon splitMark = SplitMark(), toggleMark = SplitMark();
-
+    /// <summary>The mark of a file shown with its pane, Editor and Preview's, turned a quarter while the pane stands under
+    /// the editor; the pane's own mark is Preview Only's.</summary>
+    private readonly PathIcon splitMark = SplitMark();
 
     private readonly ItemsControl strip;
     private readonly ScrollViewer stripView;
@@ -114,23 +113,13 @@ public sealed class EditorGroup : DockPanel
             ItemsPanel = new FuncTemplate<Panel?>(() => new StackPanel { Orientation = Orientation.Horizontal }),
         };
         ReusedRows.Use(strip, Tab);
-        PreviewToggle = ToolButtons.Give(new ToggleButton(), toggleMark, EditorWords.Preview);
-        PreviewToggle.Classes.Add(StyleClasses.TabStripTool);
-        PreviewToggle.IsVisible = false;
-        PreviewToggle[DockProperty] = Dock.Right;
-        PreviewToggle.Click += (_, _) =>
-        {
-            area.Ask(this, PreviewAction ?? AppActions.XamlPreview);
-            // It says what is in force once its action ran, or was refused.
-            FollowPreviewToggle();
-        };
-        markdownEditor = MarkdownButton(ToolButtons.Toggle(IconKeys.DocumentText, ActionTitles.MarkdownEditorOnly), PaneView.Editor);
-        markdownSplit = MarkdownButton(ToolButtons.Give(new ToggleButton(), splitMark, ActionTitles.MarkdownEditorAndPreview), PaneView.Split);
-        markdownOnly = MarkdownButton(ToolButtons.Toggle(IconKeys.Preview, ActionTitles.MarkdownPreviewOnly), PaneView.Preview);
-        markdownModes = new StackPanel
+        editorOnly = LayoutButton(ToolButtons.Toggle(IconKeys.DocumentText, ActionTitles.EditorOnly), PaneView.Editor);
+        editorAndPane = LayoutButton(ToolButtons.Give(new ToggleButton(), splitMark, ActionTitles.EditorAndPreview), PaneView.Split);
+        paneOnly = LayoutButton(ToolButtons.Toggle(IconKeys.Preview, ActionTitles.PreviewOnly), PaneView.Preview);
+        layoutModes = new StackPanel
         {
             Orientation = Orientation.Horizontal, IsVisible = false, [DockProperty] = Dock.Right,
-            Children = { markdownEditor, markdownSplit, markdownOnly },
+            Children = { editorOnly, editorAndPane, paneOnly },
         };
         stripView = TabStrips.ScrollingAcross(strip);
         // A narrower strip may leave the active tab out of sight.
@@ -150,7 +139,7 @@ public sealed class EditorGroup : DockPanel
             {
                 Children =
                 {
-                    new DockPanel { Children = { hiddenTabs, markdownModes, PreviewToggle, stripView } },
+                    new DockPanel { Children = { hiddenTabs, layoutModes, stripView } },
                     new ThemeBackdrop(BackgroundPlaces.Frame),
                 },
             },
@@ -177,7 +166,7 @@ public sealed class EditorGroup : DockPanel
         body = new ToolWindows.PaneSplit(new Panel { Children = { editorPlace, new ThemeBackdrop(BackgroundPlaces.Editor) } }, null, "*,1,*");
         body.DirectionChanged += (_, _) =>
         {
-            splitMark.RenderTransform = toggleMark.RenderTransform = body.IsStacked ? new RotateTransform(90) : null;
+            splitMark.RenderTransform = body.IsStacked ? new RotateTransform(90) : null;
             FollowSplitWords();
         };
         Children.Add(body);
@@ -213,46 +202,47 @@ public sealed class EditorGroup : DockPanel
         AddHandler(PointerPressedEvent, (_, _) => area.SetActiveGroup(this), RoutingStrategies.Tunnel, handledEventsToo: true);
     }
 
-    /// <summary>A layout's button on the tab strip of a file with a pane of its own (a Markdown file, a form's), asking for its
-    /// kind's action as its keys do, pressed while its layout is in force.</summary>
-    private ToggleButton MarkdownButton(ToggleButton button, PaneView view)
+    /// <summary>A layout's button on the tab strip of a file with a pane of its own, asking for its kind's action as its keys
+    /// do, pressed while its layout is in force.</summary>
+    private ToggleButton LayoutButton(ToggleButton button, PaneView view)
     {
         button.Classes.Add(StyleClasses.TabStripTool);
         button.Click += (_, _) =>
         {
             area.Ask(this, PaneActions(view).Action);
-            FollowPreviewToggle();
+            // It says what is in force once its action ran, or was refused.
+            FollowLayouts();
         };
         return button;
     }
 
-    /// <summary>Whether the file shown is a form's, whose layouts are its design's rather than a Markdown preview's.</summary>
-    private bool ShowsForm => active?.Document is { } shown && InEditor(shown) && area.Designs(shown);
+    /// <summary>The kind of pane the file shown has beside its editor, null while the group shows a file with none.</summary>
+    private PaneKind? ShownKind => active?.Document is { } shown && InEditor(shown) ? area.KindOf(shown) : null;
 
-    /// <summary>A layout's action and title for the kind of file shown: a form's code and design, else a Markdown file's.</summary>
-    private (string Action, Words Title) PaneActions(PaneView view) => (ShowsForm, view) switch
+    /// <summary>A layout's action and title for the kind of file shown: a form's code and design, else a file's editor and
+    /// preview.</summary>
+    private (string Action, Words Title) PaneActions(PaneView view) => (ShownKind == PaneKind.Form, view) switch
     {
         (true, PaneView.Editor) => (AppActions.FormCodeOnly, EditorWords.CodeOnly),
         (true, PaneView.Split) => (AppActions.FormCodeAndDesign, EditorWords.CodeAndDesign),
         (true, _) => (AppActions.FormDesignOnly, EditorWords.DesignOnly),
-        (false, PaneView.Editor) => (AppActions.MarkdownEditorOnly, ActionTitles.MarkdownEditorOnly),
-        (false, PaneView.Split) => (AppActions.MarkdownEditorAndPreview, ActionTitles.MarkdownEditorAndPreview),
-        _ => (AppActions.MarkdownPreviewOnly, ActionTitles.MarkdownPreviewOnly),
+        (false, PaneView.Editor) => (AppActions.EditorOnly, ActionTitles.EditorOnly),
+        (false, PaneView.Split) => (AppActions.EditorAndPreview, ActionTitles.EditorAndPreview),
+        _ => (AppActions.PreviewOnly, ActionTitles.PreviewOnly),
     };
 
     /// <summary>The layout buttons' words: what a press does, which for both shown is to turn them.</summary>
     private void FollowSplitWords()
     {
-        bool form = ShowsForm;
-        foreach ((ToggleButton button, PaneView view) in (ReadOnlySpan<(ToggleButton, PaneView)>)[(markdownEditor, PaneView.Editor), (markdownOnly, PaneView.Preview)])
+        PaneKind? kind = ShownKind;
+        foreach ((ToggleButton button, PaneView view) in (ReadOnlySpan<(ToggleButton, PaneView)>)[(editorOnly, PaneView.Editor), (paneOnly, PaneView.Preview)])
         {
             (string action, Words title) = PaneActions(view);
             ActionTips.Set(button, action, title);
         }
-        PaneView shown = form ? area.FormLayout.View : area.MarkdownLayout.View;
         (string split, Words both) = PaneActions(PaneView.Split);
-        ActionTips.Set(markdownSplit, split, shown != PaneView.Split ? both
-            : form ? SideUnder ? EditorWords.DesignBesideCode : EditorWords.DesignUnderCode
+        ActionTips.Set(editorAndPane, split, kind is not { } of || area.LayoutOf(of).View != PaneView.Split ? both
+            : of == PaneKind.Form ? SideUnder ? EditorWords.DesignBesideCode : EditorWords.DesignUnderCode
             : SideUnder ? EditorWords.PreviewBesideEditor : EditorWords.PreviewUnderEditor);
     }
 
@@ -283,7 +273,7 @@ public sealed class EditorGroup : DockPanel
     /// <summary>The columns of the editor's gutter, fed from the file it shows.</summary>
     public EditorGutter Gutter { get; }
 
-    /// <summary>A pane for the file the editor shows (a XAML file's preview, a Markdown file's), half the group at first
+    /// <summary>The pane of the file the editor shows (a XAML file's preview, a Markdown file's), half the group at first
     /// and resized by the hairline between them: beside the editor, or under it where the group is narrow and tall as
     /// a tool window's two panes stand (<see cref="ToolWindows.PaneSplit"/>), so each keeps a width to read; null for none.
     /// Another file's pane takes the place the last one was given.</summary>
@@ -306,13 +296,10 @@ public sealed class EditorGroup : DockPanel
 
     public FindBar Find { get; }
 
-    /// <summary>The tab strip's preview toggle for SVG, HTML and XAML files.</summary>
-    public ToggleButton PreviewToggle { get; }
-
     /// <summary>The group's own preview of its Markdown file, made as it first shows one.</summary>
     private MarkdownPreview? markdown;
 
-    /// <summary>Whether the Markdown file's preview stands alone in its editor's place.</summary>
+    /// <summary>Whether the file's pane stands alone in its editor's place.</summary>
     private bool previewAlone;
 
     /// <summary>The group's own picture of its SVG file, made as it first shows one.</summary>
@@ -333,131 +320,64 @@ public sealed class EditorGroup : DockPanel
     /// <summary>The picture beside the editor while it shows one of an SVG file, else null.</summary>
     public SvgPreview? Svg => Side as SvgPreview;
 
-    /// <summary>A Markdown, SVG or HTML file shown in the editor has its preview beside it while the area shows that kind's
-    /// previews, and its toggle on the strip either way, a Windows Forms form's file its design as the form layout says, and a
-    /// SQL console its results under it; any other file none.</summary>
+    /// <summary>A file shown in the editor that has a pane of its own (<see cref="EditorArea.KindOf"/>) shows its editor, the
+    /// pane or both as its kind's layout says, the keys going with what is left where they were in what went; a SQL console
+    /// has its results under it; any other file has none.</summary>
     internal void FollowSidePreview()
     {
         OpenDocument? document = active?.Document is { } shown && InEditor(shown) ? shown : null;
-        FollowPreviewToggle();
-        bool isMarkdown = document?.Language == Languages.Language.Markdown;
-        bool isForm = document is not null && area.Designs(document);
-        PaneLayout layout = isForm ? area.FormLayout : area.MarkdownLayout;
-        bool previewOnly = (isMarkdown || isForm) && layout.View == PaneView.Preview;
-        bool moveKeys = previewOnly ? Editor.IsKeyboardFocusWithin
-            : (Markdown?.IsKeyboardFocusWithin == true || Side is WinForms.FormDesignPane { IsKeyboardFocusWithin: true }) && layout.View == PaneView.Editor;
+        FollowLayouts();
+        PaneKind? kind = document is null ? null : area.KindOf(document);
+        PaneLayout layout = kind is { } of ? area.LayoutOf(of) : default;
         Database.SqlConsole? console = document is not null && Database.SqlConsole.Speaks(document.Language) ? area.ConsoleOf?.Invoke(document) : null;
-        body.SetPresentation(isMarkdown || isForm ? layout.Stacked : console is not null ? true : null, previewOnly);
-        if (isMarkdown && layout.View != PaneView.Editor)
+        Control? pane = kind is null || layout.View == PaneView.Editor ? null : kind switch
         {
-            markdown ??= new MarkdownPreview(Editor, area);
-            Side = markdown;
-            markdown.Show(document);
-            if (previewAlone && !previewOnly)
-            {
-                markdown.EditorShown();
-            }
-        }
-        else
+            PaneKind.Markdown => markdown ??= new MarkdownPreview(Editor, area),
+            PaneKind.Svg => svg ??= new SvgPreview(),
+            PaneKind.Html => html ??= new HtmlPreview(area),
+            PaneKind.Form => area.DesignOf?.Invoke(document!),
+            _ => area.XamlPaneOf?.Invoke(document!),
+        };
+        if (console is not null && area.MakeConsoleView is { } make)
         {
-            if (Side is MarkdownPreview)
-            {
-                Side = null;
-            }
-            markdown?.Show(null);
-            if (area.MarkdownLayout.View == PaneView.Editor)
-            {
-                markdown?.Forget();
-            }
+            pane = consoleView ??= make();
         }
-        if (isForm && layout.View != PaneView.Editor && area.DesignOf?.Invoke(document!) is { } design)
+        bool previewOnly = kind is not null && pane is not null && layout.View == PaneView.Preview;
+        bool moveKeys = previewOnly ? Editor.IsKeyboardFocusWithin : kind is not null && layout.View == PaneView.Editor && Side is { IsKeyboardFocusWithin: true };
+        body.SetPresentation(kind is not null ? layout.Stacked : console is not null ? true : null, previewOnly);
+        Side = pane;
+        markdown?.Show(pane == markdown ? document : null);
+        if (pane is MarkdownPreview page && previewAlone && !previewOnly)
         {
-            Side = design;
+            page.EditorShown();
         }
-        else if (Side is WinForms.FormDesignPane)
+        if (area.LayoutOf(PaneKind.Markdown).View == PaneView.Editor)
         {
-            Side = null;
+            markdown?.Forget();
         }
+        svg?.Show(pane == svg ? document : null);
+        html?.Show(pane == html ? document : null);
+        consoleView?.Show(pane == consoleView ? console : null);
         previewAlone = previewOnly;
         if (moveKeys)
         {
             FocusShown();
-        }
-        if (document is not null && EditorArea.IsSvg(document) && area.ShowsSvgPreview)
-        {
-            svg ??= new SvgPreview();
-            Side = svg;
-            svg.Show(document);
-        }
-        else
-        {
-            if (Side is SvgPreview)
-            {
-                Side = null;
-            }
-            svg?.Show(null);
-        }
-        if (document?.Language == Languages.Language.Html && area.ShowsHtmlPreview)
-        {
-            html ??= new HtmlPreview(area);
-            Side = html;
-            html.Show(document);
-        }
-        else
-        {
-            if (Side is HtmlPreview)
-            {
-                Side = null;
-            }
-            html?.Show(null);
-        }
-        if (console is not null && area.MakeConsoleView is { } make)
-        {
-            consoleView ??= make();
-            Side = consoleView;
-            consoleView.Show(console);
-        }
-        else
-        {
-            if (Side is Database.SqlConsoleView)
-            {
-                Side = null;
-            }
-            consoleView?.Show(null);
         }
     }
 
     /// <summary>The results of the console the group shows, under its SQL, while it shows one.</summary>
     public Database.SqlConsoleView? Console => Side as Database.SqlConsoleView;
 
-    /// <summary>The action the strip's preview toggle runs for the file shown, null while it shows none.</summary>
-    public string? PreviewAction { get; private set; }
-
-    /// <summary>The strip's preview toggle shows for an SVG, an HTML file or a XAML file the previewer draws, pressed while
-    /// that kind's preview is on, its tip naming the action it runs; a Markdown file's layouts show for one, the layout in
-    /// force pressed.</summary>
-    internal void FollowPreviewToggle()
+    /// <summary>The strip's layouts show for a file with a pane of its own, the one in force pressed, each tip naming the
+    /// action it runs.</summary>
+    internal void FollowLayouts()
     {
-        OpenDocument? document = active is { } shown && InEditor(shown.Document) ? shown.Document : null;
-        bool form = document is not null && area.Designs(document);
-        PaneView view = form ? area.FormLayout.View : area.MarkdownLayout.View;
-        markdownModes.IsVisible = form || document?.Language == Languages.Language.Markdown;
-        markdownEditor.IsChecked = view == PaneView.Editor;
-        markdownSplit.IsChecked = view == PaneView.Split;
-        markdownOnly.IsChecked = view == PaneView.Preview;
+        PaneView? view = ShownKind is { } kind ? area.LayoutOf(kind).View : null;
+        layoutModes.IsVisible = view is not null;
+        editorOnly.IsChecked = view == PaneView.Editor;
+        editorAndPane.IsChecked = view == PaneView.Split;
+        paneOnly.IsChecked = view == PaneView.Preview;
         FollowSplitWords();
-        (string Action, Words Title, bool On)? toggle = document is null ? null
-            : EditorArea.IsSvg(document) ? (AppActions.SvgPreview, ActionTitles.SvgPreview, area.ShowsSvgPreview)
-            : document.Language == Languages.Language.Html ? (AppActions.HtmlPreview, ActionTitles.HtmlPreview, area.ShowsHtmlPreview)
-            : area.HasXamlPreview(document) ? (AppActions.XamlPreview, ActionTitles.XamlPreview, area.ShowsXamlPreview)
-            : null;
-        PreviewAction = toggle?.Action;
-        PreviewToggle.IsVisible = toggle is not null;
-        PreviewToggle.IsChecked = toggle?.On == true;
-        if (toggle is { } shownToggle)
-        {
-            ActionTips.Set(PreviewToggle, shownToggle.Action, shownToggle.Title);
-        }
     }
 
     public IReadOnlyList<EditorTab> Tabs => tabs;
@@ -496,8 +416,7 @@ public sealed class EditorGroup : DockPanel
             stripView.HorizontalScrollBarVisibility = down ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Hidden;
             stripView.VerticalScrollBarVisibility = down ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
             hiddenTabs[DockProperty] = down ? Dock.Bottom : Dock.Right;
-            PreviewToggle[DockProperty] = down ? Dock.Top : Dock.Right;
-            markdownModes[DockProperty] = down ? Dock.Top : Dock.Right;
+            layoutModes[DockProperty] = down ? Dock.Top : Dock.Right;
             tabBar.Styles.Clear();
             if (down)
             {
@@ -656,8 +575,7 @@ public sealed class EditorGroup : DockPanel
         Vcs.DiffView diff => diff.Keyed.Focus(method),
         ToolTabView tool => tool.Window.TakeKeys(method),
         not null => preview.Focus(method),
-        _ when Markdown is { } page && area.MarkdownLayout.View == PaneView.Preview => page.Focus(method),
-        _ when Side is WinForms.FormDesignPane design && area.FormLayout.View == PaneView.Preview => design.Focus(method),
+        _ when previewAlone && Side is { } pane => pane.Focus(method),
         _ => Editor.Focus(method),
     };
 

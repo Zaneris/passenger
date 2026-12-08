@@ -2649,6 +2649,12 @@ public static class Ui
         Press(window, shortcut.Notation(), settle);
     }
 
+    /// <summary>A layout's button on a group's tab strip for the file it shows, by the action it runs: Editor Only, Editor
+    /// and Preview or Preview Only for a file with a preview, a form's View Code, Code and Design or View Designer.</summary>
+    public static Avalonia.Controls.Primitives.ToggleButton Layout(Passenger.App.Editors.EditorGroup group, string action) =>
+        Avalonia.LogicalTree.LogicalExtensions.GetLogicalDescendants(group.TabStrip).OfType<Avalonia.Controls.Primitives.ToggleButton>()
+            .Single(b => Passenger.App.ActionTips.ActionOf(b) == action);
+
     /// <summary>The first shortcut the platform's keymap gives an IDE action, in keymap notation: its first keystroke, or a
     /// double tap whole.</summary>
     public static string Shortcut(string action) => Passenger.App.AppActions.Keymap().ShortcutsFor(action)[0] is { IsDoubleTap: true } tap

@@ -42,6 +42,31 @@
         <target state="translated" state-qualifier="leveraged-mt">未打开窗体：请打开 Windows Forms 窗体或用户控件的代码，或其 .Designer.cs</target>
         <note>A form's layout asked for of a file that is no Windows Forms form's.</note>
       </trans-unit>
+      <trans-unit id="PreviewIsForKinds">
+        <source>The preview is for {kinds}</source>
+        <target state="translated" state-qualifier="leveraged-mt">预览仅适用于 {kinds}</target>
+        <note>Why a preview's action is greyed (Editor Only, Editor and Preview, Preview Only; Markdown, SVG, HTML or XAML Preview; Build for XAML Preview): the file shown is of no kind the action takes. {kinds} lists the kinds it takes, each in its own words: "Markdown files", or "Markdown files, SVG files, HTML files and the XAML of an Avalonia, WPF or .NET MAUI project".</note>
+      </trans-unit>
+      <trans-unit id="PreviewedMarkdown">
+        <source>Markdown files</source>
+        <target state="translated" state-qualifier="leveraged-mt">Markdown 文件</target>
+        <note>A kind of file with a preview, said after "The preview is for", alone or in a list of the kinds.</note>
+      </trans-unit>
+      <trans-unit id="PreviewedSvg">
+        <source>SVG files</source>
+        <target state="translated" state-qualifier="leveraged-mt">SVG 文件</target>
+        <note>A kind of file with a preview, said after "The preview is for", alone or in a list of the kinds.</note>
+      </trans-unit>
+      <trans-unit id="PreviewedHtml">
+        <source>HTML files</source>
+        <target state="translated" state-qualifier="leveraged-mt">HTML 文件</target>
+        <note>A kind of file with a preview, said after "The preview is for", alone or in a list of the kinds.</note>
+      </trans-unit>
+      <trans-unit id="PreviewedXaml">
+        <source>the XAML of an Avalonia, WPF or .NET MAUI project</source>
+        <target state="translated" state-qualifier="leveraged-mt">Avalonia、WPF 或 .NET MAUI 项目的 XAML</target>
+        <note>A kind of file with a preview, said after "The preview is for", alone or in a list of the kinds: a XAML file of a project whose framework Passenger previews.</note>
+      </trans-unit>
       <trans-unit id="FormsDrawOnWindows">
         <source>Windows Forms draws only on Windows, where its designer runs</source>
         <target state="translated" state-qualifier="leveraged-mt">Windows Forms 仅在 Windows 上绘制，其设计器也在 Windows 上运行</target>

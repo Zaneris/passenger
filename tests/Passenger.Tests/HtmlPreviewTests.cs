@@ -60,12 +60,12 @@ public sealed partial class HtmlPreviewTests : IDisposable
         Assert.Null(window.OpenFile(Path.Combine(folder, "index.html")));
         Ui.Settle();
         EditorGroup group = window.EditorArea.ActiveGroup;
-        Assert.True(group.PreviewToggle.IsVisible && group.PreviewToggle.IsChecked == false && ActionTips.Of(group.PreviewToggle) == "HTML Preview",
-            $"The HTML file's tab strip offers no HTML Preview toggle, off (shown {group.PreviewToggle.IsVisible}, tip {ActionTips.Of(group.PreviewToggle)})");
+        Assert.True(Ui.Layout(group, AppActions.EditorAndPreview).IsVisible && Ui.Layout(group, AppActions.EditorOnly).IsChecked == true,
+            "The HTML file's tab strip offers no layouts of its page, or shows the page, whose scripts run, before it is turned on");
         Assert.Null(group.Html);
 
-        Ui.Click(group.PreviewToggle);
-        HtmlPreview preview = group.Html ?? throw new Xunit.Sdk.XunitException("The toggle showed no page beside the HTML file");
+        Ui.Click(Ui.Layout(group, AppActions.EditorAndPreview));
+        HtmlPreview preview = group.Html ?? throw new Xunit.Sdk.XunitException("Editor and Preview showed no page beside the HTML file");
         Assert.True(group.Editor.IsEffectivelyVisible, "The HTML file's text went for its page, which stands beside it");
         if (HtmlPreview.WhyNone() is { } why)
         {
@@ -91,8 +91,15 @@ public sealed partial class HtmlPreviewTests : IDisposable
         Assert.True(preview.Loads == 2, $"The page was given the text {preview.Loads - 1} times once typing paused, where once gives it all");
         Assert.Equal(Page.Replace("Hello", "Hello, shop", StringComparison.Ordinal), preview.Given!.Value.Html);
 
-        Ui.Click(group.PreviewToggle);
-        Assert.Null(group.Html);
+        // Its layouts as a Markdown file's: the page alone holds the keys, given nothing again; turned off under View it ends (#2761).
+        window.EditorArea.CodeEditor.Focus();
+        Ui.Click(Ui.Layout(group, AppActions.PreviewOnly));
+        Assert.True(!group.Editor.IsEffectivelyVisible && preview.IsEffectivelyVisible && preview.IsKeyboardFocusWithin && preview.Loads == 2,
+            $"Preview Only left the HTML file's text shown {group.Editor.IsEffectivelyVisible}, its page {preview.IsEffectivelyVisible}, the keys in it {preview.IsKeyboardFocusWithin}, given {preview.Loads} times");
+        Assert.True(window.Perform(AppActions.HtmlPreview), "View, HTML Preview did not run on the HTML file");
+        Ui.Settle();
+        Assert.True(group.Html is null && group.Editor.IsKeyboardFocusWithin && Ui.Layout(group, AppActions.EditorOnly).IsChecked == true,
+            "HTML Preview turned off left the page shown, or the keys out of the text");
         window.Close();
     }
 
@@ -106,8 +113,8 @@ public sealed partial class HtmlPreviewTests : IDisposable
         Assert.Null(window.OpenFile(index));
         Ui.Settle();
         EditorGroup group = window.EditorArea.ActiveGroup;
-        Ui.Click(group.PreviewToggle);
-        HtmlPreview preview = group.Html ?? throw new Xunit.Sdk.XunitException("The toggle showed no page beside the HTML file");
+        Ui.Click(Ui.Layout(group, AppActions.EditorAndPreview));
+        HtmlPreview preview = group.Html ?? throw new Xunit.Sdk.XunitException("Editor and Preview showed no page beside the HTML file");
         if (HtmlPreview.WhyNone() is { } why)
         {
             window.Close();
@@ -157,8 +164,8 @@ public sealed partial class HtmlPreviewTests : IDisposable
         Assert.Null(window.OpenFile(index));
         Ui.Settle();
         EditorGroup group = window.EditorArea.ActiveGroup;
-        Ui.Click(group.PreviewToggle);
-        HtmlPreview preview = group.Html ?? throw new Xunit.Sdk.XunitException("The toggle showed no page beside the HTML file");
+        Ui.Click(Ui.Layout(group, AppActions.EditorAndPreview));
+        HtmlPreview preview = group.Html ?? throw new Xunit.Sdk.XunitException("Editor and Preview showed no page beside the HTML file");
         if (HtmlPreview.WhyNone() is { } why)
         {
             window.Close();
@@ -242,8 +249,8 @@ public sealed partial class HtmlPreviewTests : IDisposable
         Assert.Null(window.OpenFile(index));
         Ui.Settle();
         EditorGroup group = window.EditorArea.ActiveGroup;
-        Ui.Click(group.PreviewToggle);
-        HtmlPreview preview = group.Html ?? throw new Xunit.Sdk.XunitException("The toggle showed no page beside the HTML file");
+        Ui.Click(Ui.Layout(group, AppActions.EditorAndPreview));
+        HtmlPreview preview = group.Html ?? throw new Xunit.Sdk.XunitException("Editor and Preview showed no page beside the HTML file");
         NativeWebView web = Assert.Single(preview.GetLogicalChildren().OfType<NativeWebView>());
         Ui.WaitFor(() => preview.Landed == 1, () => $"the page's first load ({preview.Loads} given, {preview.Landed} loaded)");
         CheckLoaded(web);

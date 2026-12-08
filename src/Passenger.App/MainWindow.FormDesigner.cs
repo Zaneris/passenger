@@ -56,16 +56,15 @@ public partial class MainWindow
         AddFormLayout(A.FormDesignOnly, ActionTitles.FormDesignOnly, PaneView.Preview, ["Design Only", "Windows Forms Designer", "Form Designer"]);
         Editors.Designs = document => FormOf(document) is not null;
         Editors.DesignOf = DesignOf;
-        Editors.FormLayoutChanged += (_, _) =>
+        Editors.LayoutChanged += (_, changed) =>
         {
-            if (keepsWorkspace && state is not null)
+            if (changed.Kind == PaneKind.Form)
             {
-                state.Previews.Set(state.Previews.Value with { FormLayout = Editors.FormLayout });
+                FollowDesigners();
+                structure?.FollowActive();
             }
-            FollowDesigners();
         };
         Editors.ActiveChanged += (_, _) => FollowDesigners();
-        Editors.FormLayoutChanged += (_, _) => structure?.FollowActive();
         AddDesignEdits();
         // Built as it is first shown, over the design shown then.
         Dock.Add(new Docking.ToolWindow(ToolWindowIds.Toolbox, ToolWindowTitles.Toolbox, IconKeys.FormsApp, () =>
@@ -123,19 +122,12 @@ public partial class MainWindow
         FollowDesigners();
     }
 
-    /// <summary>A form's layout as an action, checked while it is in force: Code and Design chosen while it is turns the
-    /// split, the design under the code or beside it, back to as the group's shape stands it.</summary>
+    /// <summary>A form's layout as an action, checked while it is in force (<see cref="ChooseLayout"/>).</summary>
     private void AddFormLayout(string id, Words title, PaneView view, IReadOnlyList<string> words) =>
-        actions!.Add(new IdeAction(id, title, ActionGroups.Editor, _ =>
-        {
-            PaneLayout layout = Editors.FormLayout;
-            Editors.FormLayout = view == PaneView.Split && layout.View == view
-                ? layout with { Stacked = Editors.ActiveGroup.TurnedSplit }
-                : layout with { View = view };
-        })
+        actions!.Add(new IdeAction(id, title, ActionGroups.Editor, _ => ChooseLayout(PaneKind.Form, view))
         {
             WhyNot = context => context.File is null ? Refusals.NoFile : FormOf(context.File) is null ? Refusals.NoForm : null,
-            IsChecked = context => context.File is { } file && FormOf(file) is not null && Editors.FormLayout.View == view,
+            IsChecked = context => context.File is { } file && FormOf(file) is not null && Editors.LayoutOf(PaneKind.Form).View == view,
             Menus = view == PaneView.Preview ? [new MenuPlace("View", 4, 4)] : [],
             Words = words,
         });
@@ -207,10 +199,10 @@ public partial class MainWindow
         PaneView? asked = opened == OpenedAs.AtPlace ? PaneView.Editor
             : !OperatingSystem.IsWindows() ? null
             : settings.OpenFormsInDesigner && PathNames.Same(document.Path, files.Code) ? PaneView.Preview : PaneView.Editor;
-        PaneLayout layout = Editors.FormLayout;
+        PaneLayout layout = Editors.LayoutOf(PaneKind.Form);
         if (asked is { } view && layout.View != PaneView.Split && layout.View != view)
         {
-            Editors.FormLayout = layout with { View = view };
+            Editors.SetLayout(PaneKind.Form, layout with { View = view });
         }
     }
 

@@ -683,7 +683,7 @@ public partial class MainWindow
     /// <summary>A key the keymap gives one action where another takes it by place (<see cref="AppActions.KeysIn"/>): New
     /// Item in the Explorer, Rerun in the Run window, Edit Breakpoint on a breakpoint's line, Stop Statement in a console
     /// running one, Query History in a console, New Branch in the Commit and Git windows, Cancel Build while one runs, View Designer in a form's file while the debugger has not stopped,
-    /// Open in Browser on an HTML page. True once taken.</summary>
+    /// Open in Browser on an HTML page, SVG, HTML or XAML Preview in a file of its kind. True once taken.</summary>
     private bool PlaceTakes(string action)
     {
         ActionContext context = actions!.Context();
@@ -698,6 +698,9 @@ public partial class MainWindow
             ?? Here(A.CancelBuild, session.Builder.IsRunning)
             ?? Here(A.FormDesignOnly, context is { ToolWindow: null, File: { } form } && FormOf(form) is not null && session.Debug.Session is not { State: Debugging.DebugState.Paused })
             ?? Here(A.OpenInBrowser, PathOnDisk(context) is { } page && Languages.Language.ForPath(page) == Languages.Language.Html)
+            ?? Here(A.SvgPreview, Shows(context, State.PaneKind.Svg))
+            ?? Here(A.HtmlPreview, Shows(context, State.PaneKind.Html))
+            ?? Here(A.XamlPreview, Shows(context, State.PaneKind.Xaml))
             ?? Here(A.MarkObject, debugView?.VariablesList.IsKeyboardFocusWithin == true)
             ?? Here(A.NextOverload, assist.StepsOverloads)
             ?? Here(A.PreviousOverload, assist.StepsOverloads);
@@ -709,6 +712,8 @@ public partial class MainWindow
         return true;
 
         string? Here(string id, bool place) => place && id != action && AppActions.KeysIn(id) == action ? id : null;
+
+        bool Shows(ActionContext context, State.PaneKind kind) => context is { ToolWindow: null, File: { } shown } && Editors.KindOf(shown) == kind;
     }
 
     /// <summary>Adds one of the window's actions, listed in one place of the menus if given.</summary>

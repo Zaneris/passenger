@@ -68,6 +68,8 @@ public sealed class HtmlPreview : DockPanel
     internal HtmlPreview(EditorArea area)
     {
         this.area = area;
+        // Alone in its editor's place it holds the keys, so the keymap's run from it.
+        Focusable = true;
         typing = new Debounce(TypingPauses.Previews, GiveAsync);
         followed = FollowedDocument.OfText(OnChanged);
         Bind(BackgroundProperty, this.GetResourceObservable(TokenKeys.Editor_Background));

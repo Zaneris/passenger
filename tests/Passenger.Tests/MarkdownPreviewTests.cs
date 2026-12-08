@@ -12,6 +12,7 @@ using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Editors;
 using Passenger.App.Navigation;
+using Passenger.App.State;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
@@ -265,35 +266,35 @@ public sealed class MarkdownPreviewTests
     }
 
     /// <summary>The README's layouts on its tab strip: its editor alone, as the preview kept off before there were layouts
-    /// opens; both, Editor and Preview pressed again turning them and once more turning them back; its preview alone over
-    /// the group, the keys going with it, going where a navigation takes the editor behind it, which shows that place as
-    /// both come back; the next window opening on the layout left, the actions by their ids choosing as the buttons do;
-    /// none of it offered for a C# file; and an SVG's preview toggle marked as Editor and Preview is.</summary>
+    /// opens; both, pressed again turning them and once more turning them back; its preview alone, the keys going with it
+    /// and going where a navigation takes the editor behind it; the next window opening on the layout left, the actions by
+    /// their ids choosing as the buttons do; none offered for a C# file, which says the kinds they are for; and an SVG's
+    /// the same three and keys, its own kept apart, its picture kept off before it had layouts its editor alone (#2761).</summary>
     private void A_READMEs_layouts_show_its_editor_its_preview_or_both_turn_the_split_and_open_as_last_left()
     {
         (string folder, string readme) = Shop();
         string state = TestFolders.Create("markdown-state-");
-        File.WriteAllText(Path.Combine(state, "previews.json"), """{"version":1,"markdown":false}""");
+        File.WriteAllText(Path.Combine(state, "previews.json"), """{"version":1,"markdown":false,"svg":false,"html":true,"xaml":true}""");
         MainWindow window = Started(state, folder);
         Assert.Null(window.OpenFile(readme));
         Ui.Settle();
         EditorGroup group = window.EditorArea.ActiveGroup;
-        ToggleButton Layout(string action) => group.TabStrip.GetLogicalDescendants().OfType<ToggleButton>().Single(b => ActionTips.ActionOf(b) == action);
-        Assert.True(group.Markdown is null && Layout(AppActions.MarkdownEditorOnly).IsChecked == true,
+        ToggleButton Layout(string action) => Ui.Layout(group, action);
+        Assert.True(group.Markdown is null && Layout(AppActions.EditorOnly).IsChecked == true,
             "The preview kept off before there were layouts did not open as the README's editor alone");
 
-        Ui.Click(Layout(AppActions.MarkdownEditorAndPreview));
+        Ui.Click(Layout(AppActions.EditorAndPreview));
         Shown(group);
         bool under = group.SideUnder;
-        Ui.Click(Layout(AppActions.MarkdownEditorAndPreview));
-        Assert.True(group.SideUnder != under && Layout(AppActions.MarkdownEditorAndPreview).IsChecked == true,
+        Ui.Click(Layout(AppActions.EditorAndPreview));
+        Assert.True(group.SideUnder != under && Layout(AppActions.EditorAndPreview).IsChecked == true,
             $"Editor and Preview pressed again left the preview {(under ? "under" : "beside")} the editor");
         string turnBack = under ? "Preview Under the Editor" : "Preview Beside the Editor";
-        Assert.True(ActionTips.Of(Layout(AppActions.MarkdownEditorAndPreview)) == turnBack,
-            $"With the split turned, Editor and Preview's tip says '{ActionTips.Of(Layout(AppActions.MarkdownEditorAndPreview))}', not '{turnBack}'");
+        Assert.True(ActionTips.Of(Layout(AppActions.EditorAndPreview)) == turnBack,
+            $"With the split turned, Editor and Preview's tip says '{ActionTips.Of(Layout(AppActions.EditorAndPreview))}', not '{turnBack}'");
 
         group.Editor.Focus();
-        Ui.Click(Layout(AppActions.MarkdownPreviewOnly));
+        Ui.Click(Layout(AppActions.PreviewOnly));
         MarkdownPreview preview = Shown(group);
         Control body = (Control)preview.Parent!;
         Assert.True(!group.Editor.IsEffectivelyVisible && Math.Abs(preview.Bounds.Width - body.Bounds.Width) < 1 && preview.IsKeyboardFocusWithin,
@@ -305,10 +306,38 @@ public sealed class MarkdownPreviewTests
         Control twelve = preview.BlockAt(line) ?? throw new Xunit.Sdk.XunitException($"Gone to Section 12, the preview alone draws no block of line {line}");
         Assert.True(Math.Abs(preview.Offset.Y - preview.TopOf(twelve)) < 1,
             $"Gone to Section 12, the preview alone stands at {preview.Offset.Y:0}, not that heading's {preview.TopOf(twelve):0}");
-        Ui.Click(Layout(AppActions.MarkdownEditorAndPreview));
+        Ui.Click(Layout(AppActions.EditorAndPreview));
         Assert.True(group.Editor.IsEffectivelyVisible && editor.LinesShown.First <= line && line <= editor.LinesShown.Last,
             $"Back beside the preview, the editor shows lines {editor.LinesShown.First} to {editor.LinesShown.Last}, not Section 12's {line}");
-        Ui.Click(Layout(AppActions.MarkdownPreviewOnly));
+
+        // An SVG's picture kept off before it had layouts is its editor alone, an HTML page and a XAML preview kept on both.
+        string picture = Path.Combine(folder, "mark.svg");
+        File.WriteAllText(picture, """<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>""");
+        Assert.Null(window.OpenFile(picture));
+        Ui.Settle();
+        EditorArea area = window.EditorArea;
+        Assert.True(group.Svg is null && Layout(AppActions.EditorOnly).IsChecked == true && group.Editor.IsEffectivelyVisible,
+            $"An SVG whose picture was kept off before it had layouts opened {(group.Svg is null ? "with no picture" : "with its picture")}, Editor Only "
+                + $"{(Layout(AppActions.EditorOnly).IsChecked == true ? "pressed" : "not pressed")}: the update would bring back a picture the person had turned off");
+        Assert.True(area.LayoutOf(PaneKind.Html).View == PaneView.Split && area.LayoutOf(PaneKind.Xaml).View == PaneView.Split,
+            $"An HTML page and a XAML preview kept on before they had layouts open as {area.LayoutOf(PaneKind.Html).View} and {area.LayoutOf(PaneKind.Xaml).View}, not beside their editors as they were left");
+        Ui.Click(Layout(AppActions.EditorAndPreview));
+        SvgPreview drawn = group.Svg ?? throw new Xunit.Sdk.XunitException("Editor and Preview showed no picture beside the SVG");
+        Assert.True(group.Editor.IsEffectivelyVisible && drawn.IsEffectivelyVisible && group.SideUnder == under && Layout(AppActions.EditorAndPreview).IsChecked == true,
+            $"Editor and Preview on the SVG left its editor shown {group.Editor.IsEffectivelyVisible}, its picture {drawn.IsEffectivelyVisible}, "
+                + $"{(group.SideUnder ? "under" : "beside")} the editor, where the README's turn of its own split is the README's alone");
+        Ui.Click(Layout(AppActions.EditorAndPreview));
+        Assert.True(group.SideUnder != under && ActionTips.Of(Layout(AppActions.EditorAndPreview)) == turnBack,
+            $"Editor and Preview pressed again left the SVG's picture {(under ? "under" : "beside")} the editor, its tip '{ActionTips.Of(Layout(AppActions.EditorAndPreview))}'");
+        group.Editor.Focus();
+        Ui.Click(Layout(AppActions.PreviewOnly));
+        Assert.True(!group.Editor.IsEffectivelyVisible && Math.Abs(drawn.Bounds.Width - body.Bounds.Width) < 1 && drawn.IsKeyboardFocusWithin,
+            $"Preview Only left the SVG's editor shown {group.Editor.IsEffectivelyVisible}, its picture {drawn.Bounds.Width:0} wide of {body.Bounds.Width:0}, the keys in it {drawn.IsKeyboardFocusWithin}");
+        Assert.True(area.LayoutOf(PaneKind.Markdown).View == PaneView.Split, $"The SVG's layouts left the README's as {area.LayoutOf(PaneKind.Markdown).View}, where each kind keeps its own");
+
+        Assert.Null(window.OpenFile(readme));
+        Ui.Settle();
+        Ui.Click(Layout(AppActions.PreviewOnly));
         window.Close();
         Ui.Settle();
 
@@ -316,33 +345,58 @@ public sealed class MarkdownPreviewTests
         Assert.Null(window.OpenFile(readme));
         Ui.Settle();
         group = window.EditorArea.ActiveGroup;
-        Assert.True(Layout(AppActions.MarkdownPreviewOnly).IsChecked == true && !group.Editor.IsEffectivelyVisible && Shown(group).IsEffectivelyVisible,
+        Assert.True(Layout(AppActions.PreviewOnly).IsChecked == true && !group.Editor.IsEffectivelyVisible && Shown(group).IsEffectivelyVisible,
             "The next window did not open the README as its preview alone, as the last was left");
-        Assert.True(window.Perform(AppActions.MarkdownEditorAndPreview), "Editor and Preview did not run by its id, as its keys run it");
+        Assert.True(window.Perform(AppActions.EditorAndPreview), "Editor and Preview did not run by its id, as its keys run it");
         Ui.Settle();
-        Assert.True(group.Editor.IsEffectivelyVisible && group.SideUnder != under && Layout(AppActions.MarkdownEditorAndPreview).IsChecked == true,
+        Assert.True(group.Editor.IsEffectivelyVisible && group.SideUnder != under && Layout(AppActions.EditorAndPreview).IsChecked == true,
             "The next window's Editor and Preview did not show both, turned as the last window left them");
-        Assert.True(window.Perform(AppActions.MarkdownEditorAndPreview));
+        Assert.True(window.Perform(AppActions.EditorAndPreview));
         Ui.Settle();
         Assert.True(group.SideUnder == under, "Editor and Preview pressed once more did not turn the split back to as the group's shape stands it");
         Shown(group).Focus();
-        Ui.Click(Layout(AppActions.MarkdownEditorOnly));
+        Ui.Click(Layout(AppActions.EditorOnly));
         Assert.True(group.Markdown is null && group.Editor.IsKeyboardFocusWithin, "Editor Only left the preview shown, or the keys out of the editor");
 
         Assert.Null(window.OpenFile(Path.Combine(folder, "Program.cs")));
         Ui.Settle();
-        Assert.True(!Layout(AppActions.MarkdownPreviewOnly).IsEffectivelyVisible && !window.Perform(AppActions.MarkdownPreviewOnly),
+        Assert.True(!Layout(AppActions.PreviewOnly).IsEffectivelyVisible && !window.Perform(AppActions.PreviewOnly),
             "A C# file's tab strip offers the README's layouts, or Preview Only ran on it");
+        // One pattern says which kinds a preview's action takes: a layout every kind with a preview, a kind's own toggle its kind.
+        Assert.Equal("The preview is for Markdown files, SVG files, HTML files and the XAML of an Avalonia, WPF or .NET MAUI project",
+            window.Actions.WhyNot(AppActions.PreviewOnly, window.Actions.Context())?.English);
+        Assert.Equal("The preview is for SVG files", window.Actions.WhyNot(AppActions.SvgPreview, window.Actions.Context())?.English);
 
-        // An SVG's toggle shows its picture beside the editor, so it bears Editor and Preview's mark, turned as it is (#2731).
-        string picture = Path.Combine(folder, "mark.svg");
-        File.WriteAllText(picture, """<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>""");
-        Assert.Null(window.OpenFile(picture));
+        // The SVG opens as the last window left it; its layouts choose by their ids, and View, SVG Preview turns it off and on.
+        Assert.Null(window.OpenFile(Path.Combine(folder, "mark.svg")));
         Ui.Settle();
-        PathIcon toggled = Assert.IsType<PathIcon>(group.PreviewToggle.Content);
-        PathIcon split = Assert.IsType<PathIcon>(Layout(AppActions.MarkdownEditorAndPreview).Content);
-        Assert.True(group.PreviewToggle.IsVisible && toggled.Data is not null && toggled.Data == split.Data && (toggled.RenderTransform is null) == (split.RenderTransform is null),
-            "An SVG's preview toggle, which shows its picture beside the editor, bears another mark than Editor and Preview's, as Preview Only's mark did");
+        Assert.True(Layout(AppActions.PreviewOnly).IsChecked == true && !group.Editor.IsEffectivelyVisible && group.Svg is { IsEffectivelyVisible: true },
+            "The next window did not open the SVG as its picture alone, as the last was left");
+        Assert.True(window.Perform(AppActions.EditorOnly), "Editor Only did not run on the SVG by its id");
+        Ui.Settle();
+        Assert.True(group.Svg is null && group.Editor.IsEffectivelyVisible && Layout(AppActions.EditorOnly).IsChecked == true && window.EditorArea.LayoutOf(PaneKind.Markdown).View == PaneView.Editor,
+            $"Editor Only left the SVG's picture shown, or its editor hidden; the README's layout is {window.EditorArea.LayoutOf(PaneKind.Markdown).View}");
+        Assert.True(window.Perform(AppActions.SvgPreview), "View, SVG Preview did not run on the SVG");
+        Ui.Settle();
+        Assert.True(group.Svg is { IsEffectivelyVisible: true } && group.Editor.IsEffectivelyVisible && group.SideUnder != under && Layout(AppActions.EditorAndPreview).IsChecked == true,
+            "SVG Preview did not show the picture with its editor, turned as the last window left them");
+
+        // The keys the VS Code keymap gives a Markdown file's preview are every preview's, its toggle's and Preview Only's.
+        Passenger.App.Settings.AppSettings settings = window.Settings;
+        window.ApplySettings(settings with { Keymap = KeymapPreset.VSCode });
+        try
+        {
+            group.Editor.Focus();
+            Ui.Run(window, AppActions.MarkdownPreview);
+            Assert.True(group.Svg is null && window.EditorArea.LayoutOf(PaneKind.Markdown).View == PaneView.Editor,
+                $"On an SVG, the Markdown preview's keys left its picture shown, or turned the README's preview to {window.EditorArea.LayoutOf(PaneKind.Markdown).View}: {window.Status}");
+            Ui.Run(window, AppActions.PreviewOnly);
+            Assert.True(group.Svg is { IsEffectivelyVisible: true } && !group.Editor.IsEffectivelyVisible, $"On an SVG, Preview Only's keys did not show its picture alone: {window.Status}");
+        }
+        finally
+        {
+            window.ApplySettings(settings);
+        }
         window.Close();
     }
 

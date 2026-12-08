@@ -1916,17 +1916,17 @@
     <value>Markdown Preview</value>
     <comment>The title of the action app.editor.markdownPreview, as the menus, Find Action and its tips show it.</comment>
   </data>
-  <data name="MarkdownEditorOnly" xml:space="preserve">
+  <data name="EditorOnly" xml:space="preserve">
     <value>Editor Only</value>
-    <comment>The title of the action app.editor.markdownEditorOnly, as the menus, Find Action and its tips show it.</comment>
+    <comment>The title of the action app.editor.editorOnly, as the menus, Find Action and its tips show it.</comment>
   </data>
-  <data name="MarkdownEditorAndPreview" xml:space="preserve">
+  <data name="EditorAndPreview" xml:space="preserve">
     <value>Editor and Preview</value>
-    <comment>The title of the action app.editor.markdownEditorAndPreview, as the menus, Find Action and its tips show it.</comment>
+    <comment>The title of the action app.editor.editorAndPreview, as the menus, Find Action and its tips show it.</comment>
   </data>
-  <data name="MarkdownPreviewOnly" xml:space="preserve">
+  <data name="PreviewOnly" xml:space="preserve">
     <value>Preview Only</value>
-    <comment>The title of the action app.editor.markdownPreviewOnly, as the menus, Find Action and its tips show it.</comment>
+    <comment>The title of the action app.editor.previewOnly, as the menus, Find Action and its tips show it.</comment>
   </data>
   <data name="FormCodeOnly" xml:space="preserve">
     <value>View Code</value>

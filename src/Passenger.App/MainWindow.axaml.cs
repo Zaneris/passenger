@@ -974,11 +974,10 @@ public partial class MainWindow : IdeWindow
         {
             find.Alone = findSettings.UsagesAlone;
         }
-        Editors.MarkdownLayout = store.Previews.Value.MarkdownLayout;
-        Editors.FormLayout = store.Previews.Value.FormLayoutOrDefault;
-        Editors.ShowsSvgPreview = store.Previews.Value.Svg;
-        Editors.ShowsHtmlPreview = store.Previews.Value.Html;
-        ShowPreviews(store.Previews.Value.Xaml);
+        foreach (State.PaneKind kind in Enum.GetValues<State.PaneKind>())
+        {
+            Editors.SetLayout(kind, store.Previews.Value.Of(kind));
+        }
         liveTree!.KeepSplits(store.LiveTree.Value, kept => state?.LiveTree.Set(kept));
         assist.RenameSettings = store.Refactorings.Value;
         assist.RenameSettingsChanged += (_, _) => state?.Refactorings.Set(assist.RenameSettings);

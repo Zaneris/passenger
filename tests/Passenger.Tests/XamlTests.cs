@@ -1981,8 +1981,8 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Ui.Run(window, AppActions.Build);
         Ui.Settle();
         Passenger.App.Editors.EditorGroup group = window.EditorArea.ActiveGroup;
-        Assert.True(group.PreviewToggle.IsVisible && group.PreviewToggle.IsChecked == false && ActionTips.Of(group.PreviewToggle) == "XAML Preview",
-            $"The XAML file's tab strip offers no XAML Preview toggle (shown {group.PreviewToggle.IsVisible}, tip {ActionTips.Of(group.PreviewToggle)})");
+        Assert.True(Ui.Layout(group, AppActions.EditorAndPreview).IsVisible && Ui.Layout(group, AppActions.EditorOnly).IsChecked == true,
+            "The XAML file's tab strip offers no layouts of its preview, or shows one before it is turned on");
         Ui.Run(window, AppActions.FindAction);
         Passenger.App.Navigation.ActionPopup popup = Assert.IsType<Passenger.App.Navigation.ActionPopup>(window.Popup);
         popup.Query = "xaml preview";
@@ -1991,7 +1991,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Ui.Press(window, "ENTER");
         Ui.Settle();
         Passenger.App.Xaml.XamlPreview preview = window.PreviewOf(document) ?? throw new InvalidOperationException("XAML Preview showed no preview beside the file");
-        Assert.True(group.PreviewToggle.IsChecked == true, "The tab strip's preview toggle stayed up while XAML Preview was on");
+        Assert.True(Ui.Layout(group, AppActions.EditorAndPreview).IsChecked == true, "The tab strip's Editor and Preview stayed up while XAML Preview was on");
         Ui.WaitFor(() => preview.Frame is not null, "the previewer's first frame", TimeSpan.FromSeconds(60));
         Ui.Settle();
         Assert.Null(preview.Error);
@@ -2027,9 +2027,9 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Avalonia.Controls.Image button = window.PreviewPaneOf(shown)!.Frame;
         Ui.WaitFor(() => button.TranslatePoint(new Point(24, styled.FrameSize.Height / 2), window) is { } inside && Ui.Pixel(window, inside) == orange,
             "the button Design.PreviewWith holds drawn in the style's colour", TimeSpan.FromSeconds(30));
-        Ui.Click(group.PreviewToggle);
+        Ui.Click(Ui.Layout(group, AppActions.EditorOnly));
         Ui.Settle();
-        Assert.True(window.PreviewOf(shown) is null && group.PreviewToggle.IsChecked == false, "The tab strip's toggle left XAML Preview on");
+        Assert.True(window.PreviewOf(shown) is null && Ui.Layout(group, AppActions.EditorOnly).IsChecked == true, "The tab strip's Editor Only left XAML Preview on");
         window.Close();
     }
 
@@ -2072,7 +2072,27 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Ui.PlaceAfter(editor, "<Wind");
         Ui.Settle();
         Assert.True(Placed("<Window") is { } root && pane.Outlined == root.Box && root.Box.Width > 0, $"The window's tag outlined {pane.Outlined}, not the window");
-        Assert.True(window.Perform(AppActions.XamlPreview) && window.PreviewOf(document) is null, "XAML Preview stayed on");
+
+        // Its layouts as a Markdown file's: alone, the preview holds the keys and a click in it still chooses its element (#2761).
+        Passenger.App.Editors.EditorGroup group = window.EditorArea.ActiveGroup;
+        editor.Focus();
+        Ui.Click(Ui.Layout(group, AppActions.PreviewOnly));
+        Ui.Settle();
+        Assert.True(!editor.IsEffectivelyVisible && pane.IsEffectivelyVisible && pane.IsKeyboardFocusWithin && Ui.Layout(group, AppActions.PreviewOnly).IsChecked == true,
+            $"Preview Only left the XAML's editor shown {editor.IsEffectivelyVisible}, its preview {pane.IsEffectivelyVisible}, the keys in it {pane.IsKeyboardFocusWithin}");
+        Passenger.App.Xaml.PreviewElement go = Placed("<Button Name=\"Go\"") ?? throw new InvalidOperationException("The preview alone places no Go button");
+        Point inGo = pane.Frame.TranslatePoint(go.Box.Center, window) ?? throw new InvalidOperationException("The preview's frame is not on the window");
+        window.MouseDown(inGo, MouseButton.Left);
+        window.MouseUp(inGo, MouseButton.Left);
+        Ui.WaitFor(() => window.XamlValuesShown is { Shown.Element: "Button #Go" } && pane.Outlined == go.Box,
+            () => $"a click on the Go button in the preview alone to choose it, the Properties window following: it shows {window.XamlValuesShown?.Shown.Element}, {pane.Outlined} outlined");
+        Assert.True(pane.IsKeyboardFocusWithin && !editor.IsEffectivelyVisible, "A click in the preview alone took the keys from it, or brought the editor back");
+        Ui.Click(Ui.Layout(group, AppActions.EditorAndPreview));
+        Ui.Settle();
+        Assert.True(editor.IsEffectivelyVisible && pane.IsEffectivelyVisible && window.PreviewOf(document) == preview, "Editor and Preview did not show the XAML's editor with the preview it had");
+        Ui.Click(Ui.Layout(group, AppActions.EditorOnly));
+        Ui.Settle();
+        Assert.True(window.PreviewOf(document) is null && group.Side is null && Ui.Layout(group, AppActions.EditorOnly).IsChecked == true, "Editor Only left the XAML's preview on");
         window.Close();
     }
 
@@ -2130,7 +2150,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
             $"At the window's least size the Properties window is {properties.Bounds.Width:0.#} px of the {properties.WidthWanted:0.#} it wants for {Fits} whole, the name "
                 + $"{(whole.TextLayout.TextLines.Any(l => l.HasCollapsed) ? "cut" : "whole")} in {whole.Bounds.Width:0.#} px, the frame's columns "
                 + string.Join(", ", dock.ColumnDefinitions.Select(c => $"{c.ActualWidth:0.##} (least {c.MinWidth:0.##})")));
-        // The open tab stands whole beside the strip's XAML Preview toggle, its name cut short where it must be, its × in sight.
+        // The open tab stands whole beside the strip's layouts, its name cut short where it must be, its × in sight.
         EditorGroup group = window.EditorArea.ActiveGroup;
         Avalonia.Controls.Border open = group.TabStrip.GetVisualDescendants().OfType<Avalonia.Controls.Border>()
             .Single(b => b.Classes.Contains(StyleClasses.Tab) && b.Classes.Contains(StyleClasses.Active));
@@ -2138,11 +2158,12 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Avalonia.Controls.ScrollViewer tabs = group.TabStrip.GetVisualDescendants().OfType<Avalonia.Controls.ScrollViewer>().First();
         double tabStart = open.TranslatePoint(default, group.TabStrip)?.X ?? double.NaN;
         double tabEnd = close.TranslatePoint(new Avalonia.Point(close.Bounds.Width, 0), group.TabStrip)?.X ?? double.NaN;
-        double toggle = group.PreviewToggle.TranslatePoint(default, group.TabStrip)?.X ?? double.NaN;
+        Avalonia.Controls.Primitives.ToggleButton first = Ui.Layout(group, AppActions.EditorOnly);
+        double toggle = first.TranslatePoint(default, group.TabStrip)?.X ?? double.NaN;
         double sight = tabs.TranslatePoint(default, group.TabStrip)?.X ?? double.NaN;
-        Assert.True(group.PreviewToggle.IsVisible && tabStart >= sight - 0.5 && tabEnd <= toggle + 0.5,
+        Assert.True(first.IsVisible && tabStart >= sight - 0.5 && tabEnd <= toggle + 0.5,
             $"At the window's least size the open tab runs from {tabStart:0.#} to its × at {tabEnd:0.#} px in a strip whose sight begins at {sight:0.#} px, "
-                + $"under the XAML Preview toggle at {toggle:0.#} px (shown {group.PreviewToggle.IsVisible}), its name cut or under the toggle");
+                + $"under the preview's layouts from {toggle:0.#} px (shown {first.IsVisible}), its name cut or under them");
 
         // An attached property's name longer than the frame holds beside the Explorer and the editors leaves the window whole:
         // the Properties window within it, its header and the stripe beside it, the name cut.
@@ -2315,7 +2336,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         Ui.Settle();
         OpenDocument document = window.EditorArea.Active!;
         Passenger.App.Editors.EditorGroup group = window.EditorArea.ActiveGroup;
-        Ui.Click(group.PreviewToggle);
+        Ui.Click(Ui.Layout(group, AppActions.EditorAndPreview));
         Ui.Settle();
         Passenger.App.Xaml.XamlPreview preview = window.PreviewOf(document) ?? throw new InvalidOperationException("The tab strip's toggle showed no preview beside the file");
         Assert.StartsWith("Build Eleven to preview its XAML", preview.Status.English, StringComparison.Ordinal);
@@ -2393,7 +2414,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         {
             for (int round = 1; round <= 20; round++)
             {
-                Ui.Click(group.PreviewToggle);
+                Ui.Click(Ui.Layout(group, AppActions.EditorAndPreview));
                 Passenger.App.Xaml.XamlPreview preview = window.PreviewOf(document) ?? throw new InvalidOperationException($"Round {round}: the toggle showed no preview");
                 if (round % 2 == 1)
                 {
@@ -2403,7 +2424,7 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
                 {
                     Ui.WaitFor(() => preview.Frame is not null, $"round {round}'s previewer to draw the view ({preview.Status})", TimeSpan.FromSeconds(60));
                 }
-                Ui.Click(group.PreviewToggle);
+                Ui.Click(Ui.Layout(group, AppActions.EditorOnly));
                 Ui.Settle();
                 Assert.True(window.PreviewOf(document) is null, $"Round {round}: the toggle left the preview on");
             }
@@ -2472,12 +2493,12 @@ public sealed class XamlTests : IClassFixture<XamlTests.Gallery>
         {
             for (int round = 1; round <= 3; round++)
             {
-                Ui.Click(group.PreviewToggle);
+                Ui.Click(Ui.Layout(group, AppActions.EditorAndPreview));
                 Passenger.App.Xaml.XamlPreview preview = window.PreviewOf(document) ?? throw new InvalidOperationException($"Round {round}: the toggle showed no preview");
                 Ui.WaitFor(() => preview.Status.English.StartsWith("The previewer ended ", StringComparison.Ordinal),
                     () => $"round {round}'s previewer to end, the pane saying so, not '{preview.Status}'", TimeSpan.FromSeconds(60));
                 Assert.Equal("The previewer ended with exit code 3: the previewer's last words", preview.Status.English);
-                Ui.Click(group.PreviewToggle);
+                Ui.Click(Ui.Layout(group, AppActions.EditorOnly));
                 Ui.Settle();
             }
         }

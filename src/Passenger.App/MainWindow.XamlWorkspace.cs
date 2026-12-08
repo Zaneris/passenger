@@ -1,6 +1,7 @@
 using Passenger.App.Editors;
 using Passenger.App.LiveTree;
 using Passenger.App.Settings;
+using Passenger.App.State;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
@@ -100,9 +101,10 @@ public partial class MainWindow
                 }
             };
         }
-        if (!previewing)
+        if (!Previewing)
         {
-            ShowPreviews(true);
+            // The workspace's own turn, never the person's choice: the next window opens on the layout they left.
+            Editors.SetLayout(PaneKind.Xaml, Editors.LayoutOf(PaneKind.Xaml) with { View = PaneView.Split }, keep: false);
         }
         caretMoved = Editors.CodeEditor;
         caretRested?.Restart();
@@ -113,7 +115,7 @@ public partial class MainWindow
     }
 
     /// <summary>Whether the caret's element is followed: in the workspace, or beside a preview.</summary>
-    private bool FollowsCaretsElement => settings.XamlWorkspace || previewing;
+    private bool FollowsCaretsElement => settings.XamlWorkspace || Previewing;
 
     private void CaretMoved(CodeEditor editor)
     {

@@ -2382,20 +2382,20 @@
         <target state="translated" state-qualifier="leveraged-mt">Markdown 预览</target>
         <note>The title of the action app.editor.markdownPreview, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
-      <trans-unit id="MarkdownEditorOnly">
+      <trans-unit id="EditorOnly">
         <source>Editor Only</source>
         <target state="translated" state-qualifier="leveraged-mt">仅编辑器</target>
-        <note>The title of the action app.editor.markdownEditorOnly, as the menus, Find Action and its tips show it.</note>
+        <note>The title of the action app.editor.editorOnly, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
-      <trans-unit id="MarkdownEditorAndPreview">
+      <trans-unit id="EditorAndPreview">
         <source>Editor and Preview</source>
         <target state="translated" state-qualifier="leveraged-mt">编辑器和预览</target>
-        <note>The title of the action app.editor.markdownEditorAndPreview, as the menus, Find Action and its tips show it.</note>
+        <note>The title of the action app.editor.editorAndPreview, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
-      <trans-unit id="MarkdownPreviewOnly">
+      <trans-unit id="PreviewOnly">
         <source>Preview Only</source>
         <target state="translated" state-qualifier="leveraged-mt">仅预览</target>
-        <note>The title of the action app.editor.markdownPreviewOnly, as the menus, Find Action and its tips show it.</note>
+        <note>The title of the action app.editor.previewOnly, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
       <trans-unit id="FormCodeOnly">
         <source>View Code</source>

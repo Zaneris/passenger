@@ -614,7 +614,7 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         FormDesignPane pane = Drawn(window);
         DesignedBox count = Component(pane, "Count");
         Ui.DoubleClick(pane.Frame, new Point(count.X + (count.Width / 2), count.Y + (count.Height / 2)));
-        Ui.WaitFor(() => window.EditorArea.FormLayout.View == PaneView.Editor, () => $"a double click on Count to show its handler's code, where the status bar says {window.Status}");
+        Ui.WaitFor(() => window.EditorArea.LayoutOf(PaneKind.Form).View == PaneView.Editor, () => $"a double click on Count to show its handler's code, where the status bar says {window.Status}");
         int onCount = Array.FindIndex(before.written.Split('\n'), l => l.Contains("void OnCount(", StringComparison.Ordinal));
         Assert.Equal(onCount + 2, window.EditorArea.CodeEditor.CaretPosition.Line);
         Assert.Equal(before, (File.ReadAllText(designer), File.ReadAllText(code)));
@@ -637,7 +637,7 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         string handled = window.EditorArea.TextOf(code)!.ToString().ReplaceLineEndings("\n");
         Assert.True(handled.Contains("    private void Count_MouseEnter(object? sender, EventArgs e)\n    {\n\n    }\n}", StringComparison.Ordinal),
             $"MouseEnter's handler is not declared at MainForm's end, which reads:\n{handled[Math.Max(0, handled.Length - 400)..]}");
-        Ui.WaitFor(() => window.EditorArea.FormLayout.View == PaneView.Editor, "the new handler's code to be shown");
+        Ui.WaitFor(() => window.EditorArea.LayoutOf(PaneKind.Form).View == PaneView.Editor, "the new handler's code to be shown");
 
         // A handler the code has already, typed for another event, is hooked by its name.
         Ui.Press(window, "shift F7");
@@ -762,11 +762,11 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         EditorGroup group = window.EditorArea.ActiveGroup;
         if (!OperatingSystem.IsWindows())
         {
-            Assert.True(window.EditorArea.FormLayout.View == PaneView.Editor && group.Side is not FormDesignPane, "A form's code showed its design where nothing draws it");
+            Assert.True(window.EditorArea.LayoutOf(PaneKind.Form).View == PaneView.Editor && group.Side is not FormDesignPane, "A form's code showed its design where nothing draws it");
             window.ShowToolWindow(ToolWindowIds.Toolbox);
             Ui.Settle();
             Assert.Equal(Refusals.NoFormDesign.English, Said(window.ToolboxWindow));
-            Ui.Click(Layout(group, AppActions.FormCodeAndDesign));
+            Ui.Click(Ui.Layout(group, AppActions.FormCodeAndDesign));
             FormDesignPane elsewhere = Assert.IsType<FormDesignPane>(group.Side);
             Assert.Equal(Refusals.FormsDrawOnWindows.English, elsewhere.Design.Status.English);
             // Said once, in the design's place where nothing is drawn; the Toolbox and the Properties window point to it.
@@ -780,28 +780,28 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
             Assert.True(said == 1, $"Why no design is drawn shows {said} times at once, where the design's place alone says it");
             // Closed by the person, the Properties window stays closed as a design shows again.
             dock.Close(ToolWindowIds.Properties);
-            Ui.Click(Layout(group, AppActions.FormCodeOnly));
-            Ui.Click(Layout(group, AppActions.FormCodeAndDesign));
+            Ui.Click(Ui.Layout(group, AppActions.FormCodeOnly));
+            Ui.Click(Ui.Layout(group, AppActions.FormCodeAndDesign));
             Assert.IsType<FormDesignPane>(group.Side);
             Assert.False(dock.IsShown(ToolWindowIds.Properties), "The Properties window the person closed came back as the design showed again");
             Assert.True(dock.Capture().Windows[ToolWindowIds.Properties].Offered, "The layout kept does not record that the Properties window came by itself once");
             // A line of its code gone to shows the code there, wherever the design was shown alone.
-            Ui.Click(Layout(group, AppActions.FormDesignOnly));
+            Ui.Click(Ui.Layout(group, AppActions.FormDesignOnly));
             int line = Array.FindIndex(File.ReadAllLines(app.PathOf("MainForm.cs")), l => l.Contains("void OnCount(", StringComparison.Ordinal));
             GoToFile(window, $"MainForm.cs:{line + 1}");
-            Assert.True(window.EditorArea.FormLayout.View == PaneView.Editor && window.EditorArea.CodeEditor.CaretPosition.Line == line,
-                $"A line of the form's code gone to from Go to File left it showing {window.EditorArea.FormLayout.View}, the caret on line {window.EditorArea.CodeEditor.CaretPosition.Line + 1}, not its code at line {line + 1}");
+            Assert.True(window.EditorArea.LayoutOf(PaneKind.Form).View == PaneView.Editor && window.EditorArea.CodeEditor.CaretPosition.Line == line,
+                $"A line of the form's code gone to from Go to File left it showing {window.EditorArea.LayoutOf(PaneKind.Form).View}, the caret on line {window.EditorArea.CodeEditor.CaretPosition.Line + 1}, not its code at line {line + 1}");
             Assert.Skip(OnlyOnWindows);
         }
-        Assert.Equal(PaneView.Preview, window.EditorArea.FormLayout.View);
+        Assert.Equal(PaneView.Preview, window.EditorArea.LayoutOf(PaneKind.Form).View);
         FormDesignPane pane = Drawn(window);
         DesignedBox count = Component(pane, "Count");
         Assert.True(count is { Type: "Button", Width: 100, Height: 30, Parent: "" }, $"The button is drawn as {count}");
         Assert.Contains(pane.Design.Components, c => c is { Field: "HelpItem", Type: "ToolStripMenuItem", Parent: "Strip" });
         Ui.Press(window, "F7");
-        Assert.True(window.EditorArea.FormLayout.View == PaneView.Editor && group.Side is null, "View Code left the design shown");
+        Assert.True(window.EditorArea.LayoutOf(PaneKind.Form).View == PaneView.Editor && group.Side is null, "View Code left the design shown");
         Ui.Press(window, "shift F7");
-        Assert.True(window.EditorArea.FormLayout.View == PaneView.Preview && group.Side is FormDesignPane, "View Designer did not show the design");
+        Assert.True(window.EditorArea.LayoutOf(PaneKind.Form).View == PaneView.Preview && group.Side is FormDesignPane, "View Designer did not show the design");
         window.Close();
     }
 
@@ -818,27 +818,27 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         {
             Ui.WaitFor(() => window.ExplorerView.Tree.Rows.Any(r => r.Kind == Passenger.App.Explorer.NodeKind.Project), "the Solution view's project");
             // As View Code left it, in a window before.
-            area.FormLayout = new PaneLayout(PaneView.Editor);
+            area.SetLayout(PaneKind.Form, new PaneLayout(PaneView.Editor));
             Ui.DoubleClick(Ui.Row(window.ExplorerView, ExplorerRow(window, code)));
             Drawn(window);
-            Assert.True(area.FormLayout.View == PaneView.Preview && window.DockHost.IsShown(ToolWindowIds.Toolbox),
-                $"A form opened from the Explorer showed {area.FormLayout.View}, the Toolbox {(window.DockHost.IsShown(ToolWindowIds.Toolbox) ? "shown" : "not shown")}, not its design with the Toolbox");
+            Assert.True(area.LayoutOf(PaneKind.Form).View == PaneView.Preview && window.DockHost.IsShown(ToolWindowIds.Toolbox),
+                $"A form opened from the Explorer showed {area.LayoutOf(PaneKind.Form).View}, the Toolbox {(window.DockHost.IsShown(ToolWindowIds.Toolbox) ? "shown" : "not shown")}, not its design with the Toolbox");
             int line = Array.FindIndex(File.ReadAllLines(code), l => l.Contains("void OnCount(", StringComparison.Ordinal));
             GoToFile(window, $"MainForm.cs:{line + 1}");
-            Assert.True(area.FormLayout.View == PaneView.Editor && area.ActiveGroup.Side is null && area.CodeEditor.CaretPosition.Line == line,
-                $"A line of the form's code gone to showed {area.FormLayout.View}, the caret on line {area.CodeEditor.CaretPosition.Line + 1}, not the code at line {line + 1}");
+            Assert.True(area.LayoutOf(PaneKind.Form).View == PaneView.Editor && area.ActiveGroup.Side is null && area.CodeEditor.CaretPosition.Line == line,
+                $"A line of the form's code gone to showed {area.LayoutOf(PaneKind.Form).View}, the caret on line {area.CodeEditor.CaretPosition.Line + 1}, not the code at line {line + 1}");
             GoToFile(window, "MainForm.cs");
-            Assert.True(area.FormLayout.View == PaneView.Preview && area.ActiveGroup.Side is FormDesignPane, $"The form opened whole from Go to File showed {area.FormLayout.View}, not its design");
+            Assert.True(area.LayoutOf(PaneKind.Form).View == PaneView.Preview && area.ActiveGroup.Side is FormDesignPane, $"The form opened whole from Go to File showed {area.LayoutOf(PaneKind.Form).View}, not its design");
             string designer = PathNames.Canonical(app.PathOf("MainForm.Designer.cs"));
             Ui.DoubleClick(Ui.Row(window.ExplorerView, ExplorerRow(window, designer)));
-            Ui.WaitFor(() => area.Active?.Path == designer && area.FormLayout.View == PaneView.Editor,
-                () => $"the form's designer file opened from the Explorer to show its code, not {area.Active?.Name} as {area.FormLayout.View}");
+            Ui.WaitFor(() => area.Active?.Path == designer && area.LayoutOf(PaneKind.Form).View == PaneView.Editor,
+                () => $"the form's designer file opened from the Explorer to show its code, not {area.Active?.Name} as {area.LayoutOf(PaneKind.Form).View}");
             window.ApplySettings(window.Settings with { OpenFormsInDesigner = false });
             // As View Designer left it.
-            area.FormLayout = new PaneLayout(PaneView.Preview);
+            area.SetLayout(PaneKind.Form, new PaneLayout(PaneView.Preview));
             Ui.DoubleClick(Ui.Row(window.ExplorerView, ExplorerRow(window, code)));
-            Assert.True(area.Active?.Path == code && area.FormLayout.View == PaneView.Editor && area.ActiveGroup.Side is null,
-                $"With Open Forms in the Designer off, the form opened from the Explorer showed {area.Active?.Name} as {area.FormLayout.View}, not its code");
+            Assert.True(area.Active?.Path == code && area.LayoutOf(PaneKind.Form).View == PaneView.Editor && area.ActiveGroup.Side is null,
+                $"With Open Forms in the Designer off, the form opened from the Explorer showed {area.Active?.Name} as {area.LayoutOf(PaneKind.Form).View}, not its code");
         }
         finally
         {
@@ -944,7 +944,7 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
     private void A_hand_edit_is_drawn_said_at_its_line_and_drawn_again_by_a_new_designer_once_its_designer_ends(Func<int[]> designers)
     {
         MainWindow window = app.Open(app.PathOf("MainForm.Designer.cs"), languageServer: false);
-        Ui.Click(Layout(window.EditorArea.ActiveGroup, AppActions.FormCodeAndDesign));
+        Ui.Click(Ui.Layout(window.EditorArea.ActiveGroup, AppActions.FormCodeAndDesign));
         FormDesignPane pane = Drawn(window);
         CodeEditor editor = window.EditorArea.CodeEditor;
         Replace(editor, "Count.Location = new Point(12, 36);", "Count.Location = new Point(40, 36);");
@@ -1015,10 +1015,6 @@ public sealed class WinFormsDesignerTests : IClassFixture<WinFormsDesignerTests.
         Assert.True(ListKeys.Hold(list), $"The row of {row} could not take the keys ({(list.IsEffectivelyVisible ? $"its list shown at {list.Bounds}" : "its list not shown")})");
         Ui.Settle();
     }
-
-    /// <summary>A form layout's button on a group's tab strip, by the action it runs.</summary>
-    private static ToggleButton Layout(EditorGroup group, string action) =>
-        group.TabStrip.GetLogicalDescendants().OfType<ToggleButton>().Single(b => ActionTips.ActionOf(b) == action);
 
     /// <summary>The design shown beside or in place of the active file, once the designer has drawn it.</summary>
     internal static FormDesignPane Drawn(MainWindow window)
