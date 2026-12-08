@@ -42,12 +42,19 @@ public sealed class LineStartsTests
         ("a\n    b", 2, 6),
         ("a\n  ", 2, 4),
         ("a\n\r\n", 2, 2),
+        ("a\n" + new string('\t', 130) + "b", 2, 132),
+        (new string(' ', 64) + "\n" + new string(' ', 200), 65, 265),
     ], row =>
     {
         (string text, int lineStart, int end) = row;
         TextSnapshot document = TextSnapshot.From(text);
         Assert.Equal(end, TextNavigation.IndentEnd(text, lineStart));
-        Assert.Equal(TextNavigation.IndentEnd(document, document.GetLine(document.GetLineFromOffset(lineStart))), TextNavigation.IndentEnd(text, lineStart));
+        LineSpan line = document.GetLine(document.GetLineFromOffset(lineStart));
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        int inSnapshot = TextNavigation.IndentEnd(document, line);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.Equal(end, inSnapshot);
+        Assert.True(allocated == 0, $"Reading where a line's indentation ends allocated {allocated} bytes: every Enter, signpost and declaration read pays it for each line it asks of");
     });
 
     private void A_lines_indentation_in_a_string_is_what_its_snapshot_gives_the_line() => Cases.Each<(string text, int offset, string indent)>(
