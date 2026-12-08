@@ -1,3 +1,4 @@
+using System.Buffers;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Editor;
@@ -31,8 +32,8 @@ public sealed class TestGutter
     private readonly Dictionary<OpenDocument, Declared> files = [];
 
     /// <summary>The tree's methods by their full names (nested types' '+' as '.'), and by every type they are under.</summary>
-    private readonly Dictionary<string, HashSet<TestNode>> byMethod = [];
-    private readonly Dictionary<string, HashSet<TestNode>> byType = [];
+    private readonly Dictionary<string, HashSet<TestNode>> byMethod = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, HashSet<TestNode>> byType = new(StringComparer.Ordinal);
 
     /// <summary>The tree's methods by the file a runner found them in, each with the lines it gave their tests.</summary>
     private readonly Dictionary<string, List<(TestLine At, TestNode Method)>> byFile = new(PathNames.Comparer);
@@ -384,9 +385,7 @@ public sealed class TestGutter
         HashSet<TestNode>? MethodsOf(DeclaredPlace place)
         {
             HashSet<TestNode>? methods = null;
-            Dictionary<string, HashSet<TestNode>> index = place.Method is null ? byType : byMethod;
-            if (index.Count > 0 && index.TryGetValue(place.Method is null ? place.Type.Replace('+', '.') : $"{place.Type.Replace('+', '.')}.{place.Method}",
-                out HashSet<TestNode>? named))
+            if (Named(place) is { } named)
             {
                 projects ??= ProjectsOf?.Invoke(document.Path) ?? NoProjects;
                 foreach (TestNode each in named)
@@ -406,6 +405,33 @@ public sealed class TestGutter
             }
             return methods;
         }
+    }
+
+    /// <summary>The tests indexed by a place's name, a nested type's '+' read as '.': looked up by its characters, so a place
+    /// no test is known by makes no string.</summary>
+    private HashSet<TestNode>? Named(DeclaredPlace place)
+    {
+        Dictionary<string, HashSet<TestNode>> index = place.Method is null ? byType : byMethod;
+        if (index.Count == 0)
+        {
+            return null;
+        }
+        int length = place.Type.Length + (place.Method is null ? 0 : place.Method.Length + 1);
+        char[]? rented = length > 256 ? ArrayPool<char>.Shared.Rent(length) : null;
+        Span<char> name = rented is null ? stackalloc char[256] : rented;
+        name = name[..length];
+        place.Type.AsSpan().Replace(name, '+', '.');
+        if (place.Method is not null)
+        {
+            name[place.Type.Length] = '.';
+            place.Method.CopyTo(name[(place.Type.Length + 1)..]);
+        }
+        index.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(name, out HashSet<TestNode>? named);
+        if (rented is not null)
+        {
+            ArrayPool<char>.Shared.Return(rented);
+        }
+        return named;
     }
 
     /// <summary>The methods a file without tests is known to hold: none, never added to.</summary>
