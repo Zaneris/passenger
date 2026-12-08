@@ -334,7 +334,7 @@ public sealed partial class CodeEditor
         {
             return true;
         }
-        if (was.Count != now.Count || (was.Wraps is null) != (now.Wraps is null) || !was.Folds.Hidden.AsSpan().SequenceEqual(now.Folds.Hidden))
+        if (was.Count != now.Count || (was.Wraps is null) != (now.Wraps is null) || !was.Folds.Hidden.SameAs(now.Folds.Hidden))
         {
             return false;
         }

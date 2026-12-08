@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
@@ -9,16 +10,15 @@ namespace Passenger.Editor;
 /// <summary>Code folding: the host names the regions that fold (a member's body, a type's, the usings), a folded one
 /// hides the lines after its first and shows its placeholder at that line's end, and the gutter's last column has its
 /// chevrons. Everything that turns a line into a height goes through rows (<see cref="Rows"/>): the lines left showing,
-/// looked up in <see cref="FoldLines"/>, made once for each text and set of regions, each one row or as many as soft
-/// wrap makes it. A caret that lands in folded lines unfolds them, but for the place after a placeholder (the end of the
-/// last line it hides), where a click past it, End and the arrows put the caret; the pointer resting on a placeholder
-/// shows the lines it hides on a card (<see cref="FoldPreviewText"/>).</summary>
+/// looked up in the document's <see cref="FoldLines"/>, read for each set of regions and carried through each edit, each
+/// one row or as many as soft wrap makes it. A caret that lands in folded lines unfolds them, but for the place after a
+/// placeholder (the end of the last line it hides), where a click past it, End and the arrows put the caret; the pointer
+/// resting on a placeholder shows the lines it hides on a card (<see cref="FoldPreviewText"/>).</summary>
 public sealed partial class CodeEditor
 {
     /// <summary>The gutter's folding column, at its right edge against the code.</summary>
     private const double FoldWidth = 12;
 
-    private FoldLines? foldLines;
     private bool overGutter;
 
     /// <summary>The regions that fold, in offset order, each saying whether it is folded: the decorations', which every
@@ -50,32 +50,40 @@ public sealed partial class CodeEditor
         }
     }
 
-    /// <summary>The regions in lines for the text as it stands.</summary>
-    private FoldLines Folding
+    /// <summary>The regions in lines for the text as it stands: the decorations', which every editor of the document reads.</summary>
+    private FoldLines Folding => decorations.FoldLines;
+
+    /// <summary>How the folds' lines or the rows, carried through the edits since they were read, differ from those read
+    /// afresh of the text and the regions as they stand, and of the wraps and rows above lines the rows were made of; null
+    /// where they are the same, which tests hold the carrying to.</summary>
+    internal string? CarriedRowsMisread()
     {
-        get
+        FoldLines carried = Folding;
+        FoldLines read = new(document.Snapshot, FoldRegions);
+        for (int k = 0; k <= read.Hidden.Count && carried.Hidden.Count == read.Hidden.Count; k++)
         {
-            TextSnapshot text = document.Snapshot;
-            if (foldLines is not { } known || !ReferenceEquals(known.Text, text) || !ReferenceEquals(known.Folds, FoldRegions))
+            if ((k < read.Hidden.Count && carried.Hidden[k] != read.Hidden[k]) || carried.Hidden.LinesBefore(k) != read.Hidden.LinesBefore(k))
             {
-                foldLines = known = new FoldLines(text, FoldRegions);
+                return string.Create(CultureInfo.InvariantCulture, $"folded range {k} is carried as {(k < read.Hidden.Count ? carried.Hidden[k] : default)} after {carried.Hidden.LinesBefore(k)} hidden lines, where it is {(k < read.Hidden.Count ? read.Hidden[k] : default)} after {read.Hidden.LinesBefore(k)}");
             }
-            return known;
         }
+        if (carried.Hidden.Count != read.Hidden.Count)
+        {
+            return string.Create(CultureInfo.InvariantCulture, $"{carried.Hidden.Count} folded ranges are carried, where the regions fold {read.Hidden.Count}");
+        }
+        // The rows last made, where they are of these folds: asking for them here would make them, and wrap lines for them.
+        return rowMap is { } rows && ReferenceEquals(rows.Folds, carried) ? rows.Misread(new RowMap(read, rows.Wraps, rows.Above)) : null;
     }
 
-    /// <summary>The folded region whose placeholder ends a line, if any.</summary>
-    private FoldRegion? FoldedAt(int line) => Folding.Placeholders.TryGetValue(line, out int index) ? FoldRegions[index] : null;
+    /// <summary>The folded region whose placeholder ends a line, if any: the widest folded one starting on it that hides
+    /// lines, looked for only where a fold hides the line after.</summary>
+    private FoldRegion? FoldedAt(int line) => Folding.IsHidden(line + 1) && OutermostAt(line, static r => r.Folded) is int index ? FoldRegions[index] : null;
 
     /// <summary>The place after a shown line's placeholder: the end of the last line the fold hides, where the next line
     /// shown begins; null for a line no placeholder ends.</summary>
     private int? AfterFold(TextSnapshot text, int line)
     {
         FoldLines map = Folding;
-        if (!map.Placeholders.ContainsKey(line))
-        {
-            return null;
-        }
         int k = map.RangeAtOrBefore(line + 1);
         return k >= 0 && map.Hidden[k].First == line + 1 ? text.GetLine(map.Hidden[k].Last).End : null;
     }
@@ -84,7 +92,7 @@ public sealed partial class CodeEditor
     private int? FoldBefore(TextSnapshot text, int offset)
     {
         FoldLines map = Folding;
-        if (map.Hidden.Length == 0 || offset > text.Length)
+        if (map.Hidden.Count == 0 || offset > text.Length)
         {
             return null;
         }
@@ -290,7 +298,7 @@ public sealed partial class CodeEditor
     /// <summary>Unfolds whatever hides a caret, but for one standing after a placeholder.</summary>
     private void UnfoldAroundCarets(SelectionSet carets)
     {
-        if (Folding.Hidden.Length == 0)
+        if (Folding.Hidden.Count == 0)
         {
             return;
         }
@@ -304,7 +312,7 @@ public sealed partial class CodeEditor
     /// move whole moves folded (<see cref="FollowMoves"/>).</summary>
     private void UnfoldEditedAfter(EditPlan plan)
     {
-        if (plan.Moved.Count > 0 || Folding.Hidden.Length == 0)
+        if (plan.Moved.Count > 0 || Folding.Hidden.Count == 0)
         {
             return;
         }
@@ -337,7 +345,7 @@ public sealed partial class CodeEditor
     /// <summary>Carets standing after a placeholder moved before it, for normal mode, whose caret stands on a character shown.</summary>
     private SelectionSet BeforeFolds(TextSnapshot text, SelectionSet carets)
     {
-        if (Folding.Hidden.Length == 0)
+        if (Folding.Hidden.Count == 0)
         {
             return carets;
         }
@@ -412,7 +420,7 @@ public sealed partial class CodeEditor
     {
         double x = gutter - FoldWidth + 2;
         FoldLines map = Folding;
-        if (!overGutter && map.Placeholders.Count == 0)
+        if (!overGutter && map.Hidden.Count == 0)
         {
             return;
         }
@@ -425,7 +433,8 @@ public sealed partial class CodeEditor
             {
                 continue;
             }
-            bool folded = map.Placeholders.ContainsKey(line);
+            // The line shows: a fold hides the one after it only where a folded region starts here.
+            bool folded = map.IsHidden(line + 1);
             double middle = TopOf(line) - gutterTop + metrics.LineHeight / 2;
             ShapeKey key = new(folded ? ShapeKind.Folded : ShapeKind.Open, 0, 0, 0, 0);
             if (!shapes.TryGet(key, out StreamGeometry? chevron))
@@ -586,102 +595,5 @@ public sealed partial class CodeEditor
     {
         int offset = line < text.LineCount ? text.GetLineStart(line) : text.Length + 1;
         return Sorted.FirstAtOrAfter(FoldRegions, static r => r.Start, offset);
-    }
-
-    /// <summary>The folded regions of one text in its lines: the folded lines as ranges in order with the lines folded
-    /// before each, and the widest folded region starting on each line, whose placeholder ends it. Made for each change
-    /// to the text, so it reads only the folded regions (of a <see cref="FoldList"/>, passing over its runs with none); the
-    /// others' lines are found when one is drawn or asked for.</summary>
-    private sealed class FoldLines
-    {
-        public FoldLines(TextSnapshot text, IReadOnlyList<FoldRegion> folds)
-        {
-            Text = text;
-            Folds = folds;
-            List<(int First, int Last)> ranges = [];
-            FoldList? runs = folds as FoldList;
-            for (int i = runs?.NextFolded(0) ?? 0; i < folds.Count; i = runs?.NextFolded(i + 1) ?? i + 1)
-            {
-                FoldRegion region = folds[i];
-                if (!region.Folded)
-                {
-                    continue;
-                }
-                int start = StartLineOf(text, region);
-                int first = start + 1;
-                int last = EndLineOf(text, region);
-                // A region that hides nothing (its lines deleted, waiting for the regions found again) shows no placeholder.
-                if (start == int.MaxValue || last < first)
-                {
-                    continue;
-                }
-                if (!Placeholders.TryGetValue(start, out int widest) || region.End > folds[widest].End)
-                {
-                    Placeholders[start] = i;
-                }
-                TextEditing.Join(ranges, first, last);
-            }
-            Hidden = [.. ranges];
-            HiddenBefore = new int[Hidden.Length + 1];
-            for (int k = 0; k < Hidden.Length; k++)
-            {
-                HiddenBefore[k + 1] = HiddenBefore[k] + Hidden[k].Last - Hidden[k].First + 1;
-            }
-        }
-
-        public TextSnapshot Text { get; }
-
-        public IReadOnlyList<FoldRegion> Folds { get; }
-
-        public (int First, int Last)[] Hidden { get; }
-
-        /// <summary>How many lines the ranges before each one hide; one more than the ranges, the last all of them.</summary>
-        public int[] HiddenBefore { get; }
-
-        public int HiddenCount => HiddenBefore[^1];
-
-        public Dictionary<int, int> Placeholders { get; } = [];
-
-        /// <summary>A region's first line; past every line for one starting past the text.</summary>
-        public static int StartLineOf(TextSnapshot text, FoldRegion region) => region.Start <= text.Length ? text.GetLineFromOffset(region.Start) : int.MaxValue;
-
-        /// <summary>A region's last line; none for one ending past the text.</summary>
-        public static int EndLineOf(TextSnapshot text, FoldRegion region) => region.End <= text.Length ? text.GetLineFromOffset(region.End) : -1;
-
-        /// <summary>Whether a fold hides a line.</summary>
-        public bool IsHidden(int line)
-        {
-            int k = RangeAtOrBefore(line);
-            return k >= 0 && line <= Hidden[k].Last;
-        }
-
-        /// <summary>The line itself, or for one a fold hides the line its fold starts on, which shows.</summary>
-        public int Shown(int line)
-        {
-            int k = RangeAtOrBefore(line);
-            return k >= 0 && line <= Hidden[k].Last ? Hidden[k].First - 1 : line;
-        }
-
-        /// <summary>The row a line shows on among the lines left showing; a folded line is on its fold's first line's.</summary>
-        public int RowOf(int line)
-        {
-            int k = RangeAtOrBefore(line);
-            if (k < 0)
-            {
-                return line;
-            }
-            return line <= Hidden[k].Last ? Hidden[k].First - 1 - HiddenBefore[k] : line - HiddenBefore[k + 1];
-        }
-
-        /// <summary>The line a row of the lines left showing is, past the last row the lines past the end.</summary>
-        public int LineOfRow(int row)
-        {
-            // A range comes before the row's line when its first line, less the lines folded before it, is at most the row.
-            int low = Sorted.FirstAfter(Hidden.Length, this, static (lines, k) => lines.Hidden[k].First - lines.HiddenBefore[k], row);
-            return row + HiddenBefore[low];
-        }
-
-        /// <summary>The last folded range starting at or before a line, or -1.</summary>
-        public int RangeAtOrBefore(int line) => Sorted.FirstAfter(Hidden, static r => r.First, line) - 1;
     }
 }

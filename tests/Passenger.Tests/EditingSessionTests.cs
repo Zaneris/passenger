@@ -65,7 +65,7 @@ public sealed class EditingSessionTests
     /// word and text moves, Tab, line and comment commands, case, cut, copy, paste (of either break), folding, Undo, Redo.
     /// Whatever a key does: no key fails, no caret leaves the text, every break stays the file's, the line index reads its
     /// lines, an undo gives back the text before its step and a redo the text after it, the rows are a fresh editor's, the
-    /// folds in runs are those carried one by one, and the file undoes to itself and redoes to the last text.</summary>
+    /// folds, their lines and the rows as carried are those read afresh, and the file undoes and redoes to itself.</summary>
     [Gate]
     [AvaloniaTheory]
     [InlineData(3, "\n")]
@@ -79,8 +79,11 @@ public sealed class EditingSessionTests
         EditorRig rig = new(initial);
         // Carried through each edit as the open file carries them, the editor told of them, and kept as the editor folds them.
         CarriedFolds folds = new();
+        string? misread = null;
         rig.Document.Changed += (_, change) =>
         {
+            // The editor's own folds, their lines and rows carried through the edit, before it is told of the folds again.
+            misread ??= rig.Editor.CarriedRowsMisread();
             if (folds.Regions.Count > 0)
             {
                 folds.Through(change.Edits);
@@ -103,6 +106,7 @@ public sealed class EditingSessionTests
             string key = AnyKey(random, rig, folds, ending);
             string where = $"seed {seed}, {said}, step {step}, after {key}";
             folds.Check(where);
+            Assert.True(misread is null, $"Carried through the edit, {misread} ({where})");
             string text = rig.Text;
             Assert.All(rig.Editor.Selections.Items, s => Assert.True(Math.Max(s.Anchor, s.Caret) <= text.Length, $"A caret was left past the text's end ({where})"));
             int? stray = StrayBreak(text, ending);

@@ -352,6 +352,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Le vidage du tas du runtime a indiqué moins de références que n’en contiennent ses objets, il ne peut donc pas être lu</target>
         <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar.</note>
       </trans-unit>
+      <trans-unit id="HeapTooLarge">
+        <source>The heap is too large for a memory snapshot here: the {objects} objects read so far need {needed}, and there is room for {room}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le tas est trop grand pour un instantané de la mémoire ici : les {objects} objets lus jusqu’ici ont besoin de {needed}, et il y a de la place pour {room}</target>
+        <note>Why profiling or a memory snapshot failed, said in the Performance Profiler and the status bar: {objects} how many of the heap's objects were read, a number in the thousands or millions; {needed} the memory a snapshot of them needs and {room} the memory it may take here, sizes (1.2 GB).</note>
+      </trans-unit>
       <trans-unit id="DumpWithoutRuntime">
         <source>The dump has no .NET runtime in it</source>
         <target state="translated" state-qualifier="leveraged-mt">Le vidage ne contient aucun runtime .NET</target>

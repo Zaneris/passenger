@@ -682,7 +682,6 @@ public sealed partial class CodeEditor : Control
         Document = new TextDocument();
         SetHighlights([], -1);
         SetUsageHighlights([]);
-        foldLines = null;
         stripeBuild = null;
         stripeDrawn = default;
     }

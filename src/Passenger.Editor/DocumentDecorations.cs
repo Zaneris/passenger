@@ -21,10 +21,10 @@ public enum DecorationKind
 /// <summary>What is drawn on one document's text for whoever shows it: its markers, inlay hints, folds, rows above lines,
 /// line-end annotations, change marks, bookmarks and links. Every editor showing the document reads this one
 /// (<see cref="CodeEditor.Show"/>), so a split or another window draws what the first does; an editor given a text alone has
-/// one of its own. The markers, the hints, the folds and the rows above are carried through each change ahead of everyone
-/// who hears of it, as runs an edit moves only where it reaches; the rest are set again by their owners. Each list
-/// is replaced, never changed in place, and kept in order by line, so a frame reads only what is on screen. Read and
-/// changed on the thread that changes the document.</summary>
+/// one of its own. The markers, the hints, the folds with their lines and the rows above are carried through each change
+/// ahead of everyone who hears of it, as runs an edit moves only where it reaches; the rest are set again by their
+/// owners. Each list is replaced, never changed in place, and kept in order by line, so a frame reads only what is on
+/// screen. Read and changed on the thread that changes the document.</summary>
 public sealed class DocumentDecorations
 {
     private static readonly LineOrdered<LineAnnotation> NoAnnotations = new([], static a => a.Line, static a => a.Line);
@@ -35,6 +35,12 @@ public sealed class DocumentDecorations
 
     /// <summary>The document's version the hints and folds were last carried to.</summary>
     private int carried;
+
+    /// <summary>The folds' lines for the text and the regions they were last asked of, or carried to.</summary>
+    private FoldLines? foldLines;
+
+    /// <summary>The folds' lines and the rows above lines the last change carried, and what it carried each to.</summary>
+    private (FoldLines? FoldsFrom, FoldLines? FoldsTo, RowAboveList? AboveFrom, RowAboveList? AboveTo) followed;
 
     public DocumentDecorations(TextDocument text)
     {
@@ -63,6 +69,27 @@ public sealed class DocumentDecorations
 
     /// <summary>The regions that fold, in offset order, each saying whether it is folded.</summary>
     public IReadOnlyList<FoldRegion> FoldRegions { get; private set; } = [];
+
+    /// <summary>The folded regions in the lines of the text as it stands: read as first asked of the regions set, and
+    /// carried through each change after as the regions are.</summary>
+    internal FoldLines FoldLines
+    {
+        get
+        {
+            TextSnapshot text = Text.Snapshot;
+            if (foldLines is not { } known || !ReferenceEquals(known.Text, text) || !ReferenceEquals(known.Folds, FoldRegions))
+            {
+                foldLines = known = new FoldLines(text, FoldRegions);
+            }
+            return known;
+        }
+    }
+
+    /// <summary>Whether the folds' lines and the rows above lines standing now are those given carried through the change
+    /// last followed, so what an editor made of those can be carried through it too.</summary>
+    internal bool CarriedFrom(FoldLines folds, RowAboveList above) =>
+        ReferenceEquals(followed.FoldsFrom, folds) && ReferenceEquals(followed.AboveFrom, above)
+        && ReferenceEquals(followed.FoldsTo, FoldLines) && ReferenceEquals(followed.AboveTo, RowsAbove);
 
     /// <summary>Text after lines' code.</summary>
     public IReadOnlyList<LineAnnotation> LineAnnotations => AnnotationsByLine.Items;
@@ -225,6 +252,8 @@ public sealed class DocumentDecorations
             return;
         }
         carried = change.Version;
+        FoldLines? lines = foldLines is { } known && ReferenceEquals(known.Text, change.Before) && ReferenceEquals(known.Folds, FoldRegions) ? known : null;
+        RowAboveList above = RowsAbove;
         // What the owner faded stood for the text before; the owner sets it again for the text as it stands.
         Faded = [];
         if (Markers.Count > 0)
@@ -239,10 +268,12 @@ public sealed class DocumentDecorations
         {
             FoldRegions = FoldList.Of(FoldRegions).Through(change.Edits);
         }
+        foldLines = lines?.Through(change, FoldRegions);
         if (RowsAbove.Count > 0)
         {
             RowsAbove = RowsAbove.Through(change);
         }
+        followed = (lines, foldLines, above, RowsAbove);
     }
 
     /// <summary>Stops following the text, for decorations no editor shows any more.</summary>
