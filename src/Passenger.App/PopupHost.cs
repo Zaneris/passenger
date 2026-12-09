@@ -11,9 +11,9 @@ namespace Passenger.App;
 
 /// <summary>The popups over the window the person works in (Go to File, Find Action, a breakpoint's properties, a
 /// change's old lines): one at a time, on the main window's layer or another of the IDE's windows'
-/// (<see cref="IdeKeys"/>), centred under its top or beside a point of it, kept inside it. A click outside one or
-/// Escape dismisses it, a breakpoint's popup and window keeping what was typed in them; closed, what had the keys has
-/// them again. A UI-thread object of the window.</summary>
+/// (<see cref="IdeKeys"/>), centred under its top or beside a point of it, kept inside it, the keys kept in it while it
+/// is open (<see cref="PopupFrame.HoldKeys"/>). A click outside one or Escape dismisses it, a breakpoint's popup and
+/// window keeping what was typed in them; closed, what had the keys has them again. A UI-thread object of the window.</summary>
 public sealed class PopupHost
 {
     /// <summary>How far below the main window's top its popups open: under its toolbar.</summary>
@@ -57,6 +57,7 @@ public sealed class PopupHost
         this.overlayHost = overlayHost;
         this.editors = editors;
         this.breakpoints = breakpoints;
+        PopupFrame.HoldKeys(overlayHost);
         overlay.PointerPressed += OnLayerPressed;
         overlay.SizeChanged += (_, _) => Refit(overlay, overlayHost);
     }
@@ -259,6 +260,7 @@ public sealed class PopupHost
     public void Attach(TopLevel window)
     {
         ContentControl host = new() { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
+        PopupFrame.HoldKeys(host);
         Panel layer = new() { IsVisible = false, Background = Brushes.Transparent, Children = { host } };
         layer.PointerPressed += OnLayerPressed;
         layer.SizeChanged += (_, _) => Refit(layer, host);

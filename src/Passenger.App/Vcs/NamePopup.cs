@@ -11,10 +11,11 @@ using Passenger.Editor;
 namespace Passenger.App.Vcs;
 
 /// <summary>Asks for a name: Enter tries it, and when that fails the reason shows under the box and the name stays to
-/// correct; Escape gives up. With kinds to choose from (New Class/Interface), they are listed under the box, the first
-/// chosen, and Up and Down choose another while the name is typed. With an option (a file's Rename type), it is a check
-/// box under the box, clicked while the keys stay with the name. A name that takes a while to try (a program making it)
-/// says what is being done under the box meanwhile.</summary>
+/// correct; Escape gives up, wherever the keys are in it. With kinds to choose from (New Class/Interface), they are listed
+/// under the box, the first chosen, and Up and Down choose another while the name is typed. With an option (a file's
+/// Rename type), it is a check box under the box (<see cref="PopupFrame.Option"/>), clicked while the keys stay with the
+/// name, or reached by Tab and turned by Space. A name that takes a while to try (a program making it) says what is being
+/// done under the box meanwhile.</summary>
 public sealed class NamePopup : UserControl, IAnswers<bool>
 {
     private readonly TextBox name;
@@ -74,7 +75,7 @@ public sealed class NamePopup : UserControl, IAnswers<bool>
             Padding = PopupFrame.Inset,
             Child = body,
         };
-        name.AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
+        AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
         Dispatcher.UIThread.Post(() =>
         {
             name.Focus();

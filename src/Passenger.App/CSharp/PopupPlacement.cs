@@ -15,8 +15,8 @@ namespace Passenger.App.CSharp;
 /// <summary>Where the code assistance's popups sit: on the layer over the active editor's window, placed at a line of
 /// the editor and kept inside it, and the one list of choices or rename box open at a time, which a press in its window
 /// outside it dismisses and whose answer is carried out as background work. Each is what a screen reader meets it as
-/// (<see cref="IHeardPopup"/>), and what it says reaches the reader through the window's <see cref="Announcer"/>
-/// (<see cref="Tell"/>).</summary>
+/// (<see cref="IHeardPopup"/>), keeps the keys it has (<see cref="PopupFrame.HoldKeys"/>), and what it says reaches the
+/// reader through the window's <see cref="Announcer"/> (<see cref="Tell"/>).</summary>
 internal sealed class PopupPlacement
 {
     private readonly AssistContext context;
@@ -214,6 +214,7 @@ internal sealed class PopupPlacement
     private bool PlaceOn(Control popup, Passenger.Editor.CodeEditor editor, Canvas onto, Point at, bool above, Rect? held = null)
     {
         Heard(popup);
+        PopupFrame.HoldKeys(popup);
         at = editor.TranslatePoint(at, onto) ?? at;
         Rect room = held ?? HeldIn(editor, onto);
         (popup as IHeldToEditor)?.Within(Math.Max(0, room.Width - RightEdge));

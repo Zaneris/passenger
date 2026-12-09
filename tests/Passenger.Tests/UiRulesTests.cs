@@ -1066,6 +1066,88 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         }
     }
 
+    /// <summary>Every popup keeps the keys while it is open, one way (<see cref="PopupFrame.HoldKeys"/>, #2879): Tab and
+    /// Shift+Tab, pressed round it and past its ends, give them to nothing behind it, and each of its options
+    /// (<see cref="PopupOption"/>) is one of the stops they reach; nothing else sets how Tab goes round a part.</summary>
+    [AvaloniaFact]
+    public void Every_popup_keeps_the_keys_Tab_moves_round_it_and_reaches_each_of_its_options() => Cases.All(
+        ("Tab and Shift+Tab keep the keys in every popup and reach each of its options", Tab_and_Shift_Tab_keep_the_keys_in_every_popup_and_reach_each_of_its_options),
+        ("Nothing but PopupFrame sets how Tab goes round a part", Nothing_but_PopupFrame_sets_how_Tab_goes_round_a_part));
+
+    /// <summary>The searches with a switch and without, Find in Files, Stash Changes, Rename's box offering its files, and a
+    /// list of choices placed at the caret's line, each pressed round with Tab, then Shift+Tab, a few more times than it has
+    /// stops.</summary>
+    private void Tab_and_Shift_Tab_keep_the_keys_in_every_popup_and_reach_each_of_its_options()
+    {
+        MainWindow window = Open(1400, 900);
+        List<string> wrong = [];
+        try
+        {
+            window.OpenFile(project.PathOf("Program.cs"));
+            Ui.Settle();
+            Held("Find Action", () => window.Perform(AppActions.FindAction), () => window.Popup);
+            Held("Recent Files", () => window.ShowRecentFiles(), () => window.Popup);
+            Held("Recent Locations", () => window.Perform(AppActions.RecentLocations), () => window.Popup);
+            Held("Find in Files", () => window.ShowFindInFiles(false), () => window.Popup);
+            Held("Stash Changes", () => window.Perform(AppActions.Stash), () => window.Popup);
+            Held("Rename's box offering its files", () =>
+            {
+                Passenger.App.CSharp.RenameBox box = new("Greeter");
+                box.OfferFiles([project.PathOf("Program.cs")], on: true);
+                window.Popups.Show(box);
+            }, () => window.Popup);
+            Held("A list of fixes at the caret's line", () => window.Assist.OfferAtCaret(Passenger.Core.Words.Verbatim("Fixes"),
+                [new("Add using System;", string.Empty, 1), new("Fully qualify", string.Empty, 2)], _ => Task.CompletedTask),
+                () => window.GetVisualDescendants().OfType<Passenger.App.CSharp.ChoicePopup>().FirstOrDefault(p => p.IsEffectivelyVisible));
+        }
+        finally
+        {
+            window.Close();
+        }
+        Assert.True(wrong.Count == 0, $"{wrong.Count} popups let the keys go to the window behind them or keep an option from them:\n{string.Join("\n", wrong)}");
+
+        void Held(string what, Action open, Func<Control?> shown)
+        {
+            open();
+            Ui.Settle();
+            Control popup = shown() ?? throw new Xunit.Sdk.XunitException($"{what} did not open");
+            int stops = popup.GetVisualDescendants().OfType<Control>().Count(c => c.Focusable && c.IsEffectivelyVisible && KeyboardNavigation.GetIsTabStop(c) && c is not ListBoxItem);
+            HashSet<object> reached = [];
+            foreach (string key in (string[])["TAB", "shift TAB"])
+            {
+                for (int i = 0; i <= stops + 1; i++)
+                {
+                    Ui.Press(window, key);
+                    object? focused = window.FocusManager?.GetFocusedElement();
+                    if (focused is not Visual at || !(at == popup || popup.IsVisualAncestorOf(at)))
+                    {
+                        wrong.Add($"{what}: {key}, pressed {i + 1} times, gave the keys to {(focused as Control)?.GetType().Name ?? "nothing"} {(focused as Control)?.Name} behind it");
+                        Ui.Press(window, "ESCAPE");
+                        return;
+                    }
+                    reached.Add(at);
+                }
+            }
+            foreach (PopupOption option in popup.GetVisualDescendants().OfType<PopupOption>().Where(o => o.IsEffectivelyVisible && !reached.Contains(o)))
+            {
+                wrong.Add($"{what}: its option \"{option.Content}\" is no stop of Tab or Shift+Tab, so it can't be turned by keys");
+            }
+            Ui.Press(window, "ESCAPE");
+            Ui.WaitFor(() => shown() is not { IsEffectivelyVisible: true }, $"{what} to close at Escape");
+        }
+    }
+
+    /// <summary>How Tab goes round a part is set only in PopupFrame (<see cref="PopupFrame.HoldKeys"/>): a popup or page that
+    /// set its own would keep the keys some other way.</summary>
+    private static void Nothing_but_PopupFrame_sets_how_Tab_goes_round_a_part()
+    {
+        string[] found = [.. UiFiles().Where(f => !f.Path.EndsWith("/PopupFrame.cs", StringComparison.Ordinal))
+            .SelectMany(f => f.Text.Split('\n').Select((line, at) => (f.Path, Line: at + 1, Text: line)))
+            .Where(l => l.Text.Contains("TabNavigation", StringComparison.Ordinal))
+            .Select(l => $"{l.Path}:{l.Line}: {l.Text.Trim()}")];
+        Assert.True(found.Length == 0, $"{found.Length} places set how Tab goes round a part of their own, where a popup keeps its keys through PopupFrame.HoldKeys:\n{string.Join("\n", found)}");
+    }
+
     /// <summary>A Godot form's tuner that hears nothing: the form is shown, not used.</summary>
     private sealed class SilentTuner : Passenger.App.Godot.IGodotTuner
     {

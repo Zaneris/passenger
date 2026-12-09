@@ -272,8 +272,7 @@ public sealed partial class SettingsDialog
             Classes = { StyleClasses.Popup },
             Child = new StackPanel { Spacing = Gaps.Normal, Children = { title, filterKeys } },
         };
-        // Tab goes round the popup's own fields, never on to the page under it.
-        KeyboardNavigation.SetTabNavigation(popup, KeyboardNavigationMode.Cycle);
+        PopupFrame.HoldKeys(popup);
         popup.AddHandler(KeyDownEvent, (_, e) =>
         {
             // Escape, and Enter once a keystroke is in, close it; the shortcut stays the filter.

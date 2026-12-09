@@ -61,7 +61,8 @@ public sealed class FirstStartView : UserControl, IOwnKeys
         this.titleOf = titleOf;
         Classes.Add(StyleClasses.FirstStart);
         Focusable = true;
-        KeyboardNavigation.SetTabNavigation(this, KeyboardNavigationMode.Cycle);
+        // Over the whole window, it keeps the keys as a popup does.
+        PopupFrame.HoldKeys(this);
         Looks = [.. Carried()];
 
         Image mark = new() { Classes = { StyleClasses.WelcomeMark }, Source = new Bitmap(AssetLoader.Open(new Uri("avares://Passenger/Assets/passenger.png"))) };

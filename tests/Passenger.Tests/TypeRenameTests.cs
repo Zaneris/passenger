@@ -214,8 +214,8 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
     }
 
     /// <summary>Every part of a partial class in a file named after it is renamed with it, a part named otherwise is not;
-    /// then, with Also rename files to reflect this change turned off, only the code is renamed, and the option stays off
-    /// for the next rename.</summary>
+    /// then, with Also rename files to reflect this change turned off, by a click and by Tab and Space in the box, which
+    /// keeps the keys, Enter on it renaming, only the code is renamed, and the option stays off for the next rename.</summary>
     private void Each_partial_part_named_after_its_class_is_renamed_with_it_and_with_the_file_option_turned_off_only_the_code_is_and_it_stays_off()
     {
         MainWindow window = Open("Basket.Lines.cs");
@@ -239,6 +239,17 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
         Ui.Click(option);
         Assert.False(option.IsChecked, "A click did not clear Also rename files to reflect this change");
         window.KeyTextInput("Purchase");
+        Control box = option.FindAncestorOfType<Passenger.App.CSharp.RenameBox>() ?? throw new Xunit.Sdk.XunitException("The option stands in no rename box");
+        TextBox name = box.GetVisualDescendants().OfType<TextBox>().Single();
+        KeysGo(window, box, "TAB", option);
+        Ui.Press(window, "SPACE");
+        Assert.True(option.IsChecked, "Space on Also rename files did not check it");
+        KeysGo(window, box, "shift TAB", name);
+        Assert.True(name.Text == "Purchase" && name.CaretIndex == "Purchase".Length && name.SelectedText.Length == 0,
+            $"Back in the box the name reads \"{name.Text}\", its caret at {name.CaretIndex} choosing \"{name.SelectedText}\", where it stood after Purchase as typed");
+        KeysGo(window, box, "TAB", option);
+        Ui.Press(window, "SPACE");
+        Assert.False(option.IsChecked, "Space on Also rename files did not clear it again");
         Ui.Press(window, "ENTER");
         Ui.Settle();
 
@@ -301,11 +312,11 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
         }
     }
 
-    /// <summary>Rename on a file in the Solution view offers to rename the class it is named after, which renames it and its
-    /// uses, every row but the file's own staying the row it was, and Undo there takes both back, asked first in words that
-    /// name the file's name going back too; a form's files nested under it go along; and a file holding types of other
-    /// names keeps its name when one of them is renamed, is renamed alone in the Solution view, and named back by Undo
-    /// there.</summary>
+    /// <summary>Rename on a file in the Solution view offers to rename the class it is named after (Tab and Space reach and
+    /// turn it in the popup), which renames it and its uses, every other row staying, and Undo there takes both back, asked
+    /// first in words that name the file's name going back too; a form's files nested under it go along; and a file holding
+    /// types of other names keeps its name when one of them is renamed, is renamed alone in the Solution view, and named
+    /// back by Undo there.</summary>
     private void Renaming_a_file_in_the_solution_view_offers_to_rename_its_class_takes_a_forms_nested_files_and_renames_a_file_of_other_types_alone()
     {
         MainWindow window = Open("Till.cs");
@@ -317,6 +328,16 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
         CheckBox option = popup.Option ?? throw new Xunit.Sdk.XunitException("Renaming Order.cs did not offer to rename the class Order");
         Assert.Equal("Rename type 'Order' to match the new file name", Ui.WordsOf(option));
         Assert.True(option.IsChecked, "Rider renames the type with its file unless asked not to");
+        TextBox name = popup.GetVisualDescendants().OfType<TextBox>().Single();
+        KeysGo(window, popup, "TAB", option);
+        Ui.Press(window, "SPACE");
+        Assert.False(option.IsChecked, "Space on Rename type did not clear it");
+        KeysGo(window, popup, "TAB", name);
+        KeysGo(window, popup, "shift TAB", option);
+        Ui.Press(window, "SPACE");
+        Assert.True(option.IsChecked, "Space on Rename type did not check it again");
+        KeysGo(window, popup, "shift TAB", name);
+        Assert.True(name.SelectedText == "Order", $"Back in the name its keys chose \"{name.SelectedText}\", where the stem Order stood chosen as they left");
         window.KeyTextInput("Purchase");
         FilesFollowed.Check(window, "Renaming Order.cs with its class", [OrderPath, PurchasePath], () =>
         {
@@ -840,6 +861,15 @@ public sealed class TypeRenameTests : IClassFixture<RestoredFolders>, IDisposabl
         Ui.Press(window, "ENTER");
         Ui.Settle();
         return files;
+    }
+
+    /// <summary>Presses a key in a popup, which keeps its keys: they go to <paramref name="lands"/>, inside it.</summary>
+    private static void KeysGo(MainWindow window, Control popup, string key, Control lands)
+    {
+        Ui.Press(window, key);
+        object? focused = window.FocusManager?.GetFocusedElement();
+        Assert.True(focused == lands, $"{key} in {popup.GetType().Name} gave the keys to {focused?.GetType().Name ?? "nothing"}"
+            + $"{(focused is Visual { } at && !popup.IsVisualAncestorOf(at) ? ", outside it" : string.Empty)}, where they go to its {lands.GetType().Name}");
     }
 
     private static CheckBox Option(MainWindow window, string text) =>

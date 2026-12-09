@@ -982,10 +982,10 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
 /// chooses it, if it has one.</summary>
 public sealed record Choice(Words Text, Words Detail, object Value, bool DetailIsCode = false, char? Mnemonic = null);
 
-/// <summary>Inline rename: the name in a box over itself, all of it selected; Enter renames (a new name's box, under its
-/// own caption, names what a refactoring makes). For a
-/// type declared in files named after it, Also rename files to reflect this change is a check box under it, with the
-/// files it would rename, clicked while the keys stay with the name.</summary>
+/// <summary>Inline rename: the name in a box over itself, all of it selected; Enter renames, wherever the keys are in it (a
+/// new name's box, under its own caption, names what a refactoring makes). For a type declared in files named after it,
+/// Also rename files to reflect this change is a check box under it (<see cref="PopupFrame.Option"/>), with the files it
+/// would rename, clicked while the keys stay with the name, or reached by Tab and turned by Space.</summary>
 public sealed class RenameBox : Border, IHeardPopup, IGivesWayInHeight
 {
     private const int VisibleNameLimit = 6;
@@ -1015,7 +1015,7 @@ public sealed class RenameBox : Border, IHeardPopup, IGivesWayInHeight
             },
         };
         Child = body;
-        name.AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
+        AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
         Dispatcher.UIThread.Post(() =>
         {
             name.Focus();

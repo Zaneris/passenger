@@ -62,6 +62,7 @@ public abstract class SearchPopup<T> : UserControl, IAnswers<T?>
         results.SelectionChanged += (_, _) => ChoiceMoved();
         TypedText.Hear(query, QueryChanged);
         query.AddHandler(KeyDownEvent, OnQueryKeyDown, RoutingStrategies.Tunnel);
+        AddHandler(KeyDownEvent, OnPopupKeyDown, RoutingStrategies.Bubble);
         if (option is { } shown)
         {
             this.option = PopupFrame.Option(shown.Label, shown.Checked);
@@ -285,6 +286,13 @@ public abstract class SearchPopup<T> : UserControl, IAnswers<T?>
             e.Handled = true;
             return;
         }
+        OnPopupKeyDown(sender, e);
+    }
+
+    /// <summary>Enter chooses and Escape gives up wherever the keys are in the popup (its query, its switch), where nothing
+    /// there took the key itself.</summary>
+    private void OnPopupKeyDown(object? sender, KeyEventArgs e)
+    {
         switch (e.Key)
         {
             case Key.Enter:
