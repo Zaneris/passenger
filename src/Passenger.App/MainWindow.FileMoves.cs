@@ -607,9 +607,10 @@ public partial class MainWindow
     private CommandHistory.Recording? MakingThere(OpenDocument? document, bool asks) =>
         asks && document is not null ? Editors.Commands.MakingOver(document) : Editors.Commands.Making(document);
 
-    /// <summary>Whether Undo or Redo in a file's editor reached a command that left that file.</summary>
-    private static bool LeftBy(CommandHistory.Command command, OpenDocument? document) =>
-        document is not null && !command.Texts.Any(t => t.Document == document);
+    /// <summary>The file's editor Undo or Redo reached a command from that the command left; null where it changed that
+    /// file or was reached from no file's editor.</summary>
+    private static OpenDocument? LeftBy(CommandHistory.Command command, OpenDocument? document) =>
+        document is not null && !command.Texts.Any(t => t.Document == document) ? document : null;
 
     /// <summary>Undo (Redo, given true) in an editor whose file has none of its own to take, where the latest command can't
     /// be taken back from there: the status bar says why (<see cref="Cannot"/>); false where there is no such command.</summary>
@@ -625,10 +626,11 @@ public partial class MainWindow
         return true;
     }
 
-    /// <summary>Takes a command back (or makes it again), asked first unless <paramref name="asks"/> is false; one refused
-    /// where it was reached from an editor of a file it left (<paramref name="left"/>) is passed over by those editors from
-    /// then on (<see cref="CommandHistory.PassOver"/>), so their own steps stay theirs to take.</summary>
-    private async Task UndoCommandAsync(CommandHistory.Command command, bool redo, bool asks, bool left)
+    /// <summary>Takes a command back (or makes it again), asked first unless <paramref name="asks"/> is false. Reached from
+    /// an editor of a file it left (<paramref name="left"/>): declined, that editor takes its file's own step at once and
+    /// passes the command over from then on (<see cref="CommandHistory.Decline"/>); refused, every such editor passes it
+    /// over (<see cref="CommandHistory.PassOver"/>), so a file's own steps stay its own to take.</summary>
+    private async Task UndoCommandAsync(CommandHistory.Command command, bool redo, bool asks, OpenDocument? left)
     {
         Words verb = redo ? EditorWords.Redo : EditorWords.Undo;
         if (await Editors.Commands.BlockedAsync(command, redo) is { } changed)
@@ -644,6 +646,14 @@ public partial class MainWindow
             [.. command.Copied.Select(c => c.Path)]);
         if (asks && !await ConfirmAsync(verb, question, verb, null))
         {
+            if (left is not null)
+            {
+                CommandHistory.Decline(command, left);
+                if (Editors.Documents.Contains(left))
+                {
+                    Editors.Step(left, redo);
+                }
+            }
             return;
         }
         // What may come or go, with the folders over it, as they stand before: a part may make or take away a folder.
@@ -673,7 +683,7 @@ public partial class MainWindow
 
         void Refused(Words why)
         {
-            if (left)
+            if (left is not null)
             {
                 CommandHistory.PassOver(command, why);
             }

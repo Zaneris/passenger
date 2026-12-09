@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using Passenger.App.History;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -205,7 +206,8 @@ public sealed class CommandHistory
 
     /// <summary>The latest command (taken back, given true) a file's editor reaches over its own steps: none of the file's
     /// own has moved its way since the command did (<see cref="TextDocument.MovedAt"/>), and the command changed that file,
-    /// or no put of it from an editor of a file it left was refused (<see cref="Command.PassedOver"/>); null where none is.</summary>
+    /// or no put of it from an editor of a file it left was refused (<see cref="Command.PassedOver"/>) nor declined in this
+    /// one (<see cref="Command.DeclinedIn"/>); null where none is.</summary>
     public Command? Latest(OpenDocument document, bool redo)
     {
         if ((redo ? undone : done) is not [.., Command latest])
@@ -213,7 +215,8 @@ public sealed class CommandHistory
             return null;
         }
         bool newer = TextDocument.MovedAt(redo ? document.Text.NextRedo : document.Text.NextUndo) > latest.At;
-        return newer || (latest.PassedOver is not null && !latest.Texts.Any(t => t.Document == document)) ? null : latest;
+        bool passed = !latest.Texts.Any(t => t.Document == document) && (latest.PassedOver is not null || latest.DeclinedIn(document));
+        return newer || passed ? null : latest;
     }
 
     /// <summary>Why what the window holds keeps a command from being taken back (or made again) now, as
@@ -223,6 +226,10 @@ public sealed class CommandHistory
     /// <summary>Notes that a put of a command from an editor of a file it left was refused, with why, so those editors' Undo
     /// and Redo go on to their own steps until it is put from elsewhere.</summary>
     public static void PassOver(Command command, Words why) => command.PassedOver = why;
+
+    /// <summary>Notes that the person declined a command's Undo or Redo in an editor of a file it left, so that editor's Undo
+    /// and Redo take its file's own steps over it until it is put from elsewhere or a newer command comes.</summary>
+    public static void Decline(Command command, OpenDocument document) => command.Decline(document);
 
     /// <summary>Forgets every command, as a folder closing does.</summary>
     public void Clear()
@@ -333,6 +340,7 @@ public sealed class CommandHistory
             {
                 command.At = began;
                 command.PassedOver = null;
+                command.ClearDeclines();
             }
             return (failed, true);
         }
@@ -1022,6 +1030,17 @@ public sealed class CommandHistory
         /// <summary>Why its last put from an editor of a file it left was refused, which those editors' Undo and Redo then pass
         /// over; null once it is put.</summary>
         public Words? PassedOver { get; internal set; }
+
+        /// <summary>The editors whose files it left where the person declined its Undo or Redo, held no longer than each.</summary>
+        private readonly ConditionalWeakTable<OpenDocument, object> declined = [];
+
+        /// <summary>Whether the person declined its Undo or Redo in a file's editor (<see cref="Decline"/>), which then
+        /// passes it over; forgotten once it is put.</summary>
+        public bool DeclinedIn(OpenDocument document) => declined.TryGetValue(document, out _);
+
+        internal void Decline(OpenDocument document) => declined.AddOrUpdate(document, document);
+
+        internal void ClearDeclines() => declined.Clear();
 
         /// <summary>Where a path is once the command's moves are made.</summary>
         public string Moved(string path)

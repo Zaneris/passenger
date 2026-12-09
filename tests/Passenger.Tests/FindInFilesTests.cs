@@ -69,9 +69,9 @@ public sealed class FindInFilesTests : IDisposable
 
     /// <summary>Replace in Files writes each file as its bytes hold (8-bit, UTF-16, binary passed over) and replaces
     /// each match, past the list's thousand too or none once stopped, as one step of Undo and one change set, an
-    /// agent's too, which Undo in an editor whose file it left reaches as well; an Undo a closed file refused names it and
-    /// leaves both files as the replace left them, a file a link leads outside the folder is left, and large closed files
-    /// cost the window's thread what small ones do.</summary>
+    /// agent's too, which Undo in an editor whose file it left reaches as well, declined there leaving that file its own;
+    /// an Undo a closed file refused names it and leaves both files as the replace left them, a file a link leads outside
+    /// the folder is left, and large closed files cost the window's thread what small ones do.</summary>
     [AvaloniaFact]
     public void Replace_in_files_writes_each_file_as_its_bytes_hold_and_is_one_undo_that_never_loses_a_change()
     {
@@ -82,6 +82,7 @@ public sealed class FindInFilesTests : IDisposable
         Flow.StepApart<FindInFilesTests>("Replace All past the list's thousand matches is stopped by Stop while it finds them replacing nothing", t => t.Replace_all_past_the_lists_thousand_matches_is_stopped_by_Stop_while_it_finds_them_replacing_nothing());
         Flow.StepApart<FindInFilesTests>("Replace All across open and closed files is one undo and one change set named for it", t => t.Replace_all_across_open_and_closed_files_is_one_undo_and_one_change_set_named_for_it());
         Flow.StepApart<FindInFilesTests>("Undo in an editor whose file had no match takes the replace back asked and one it cannot take back is said then passed over", t => t.Undo_in_an_editor_whose_file_had_no_match_takes_the_replace_back_asked_and_one_it_cannot_take_back_is_said_then_passed_over());
+        Flow.StepApart<FindInFilesTests>("declining Undo's question in an editor whose file had no match takes its own typing back and asks no more there", t => t.Declining_undos_question_in_an_editor_whose_file_had_no_match_takes_its_own_typing_back_and_asks_no_more_there());
         Flow.StepApart<FindInFilesTests>("an agent's Replace in Files is one undo across the files it changed", t => t.An_agents_replace_in_files_is_one_undo_across_the_files_it_changed());
         Flow.StepApart<FindInFilesTests>("undo of a replace is refused naming a closed file changed while its question was open", t => t.Undo_of_a_replace_is_refused_naming_a_closed_file_changed_while_its_question_was_open());
         Flow.StepApart<FindInFilesTests>("undo of a replace refused by its closed file leaves both files as the replace left them with undo offered", t => t.Undo_of_a_replace_refused_by_its_closed_file_leaves_both_files_as_the_replace_left_them_with_undo_offered());
@@ -623,6 +624,55 @@ public sealed class FindInFilesTests : IDisposable
             Ui.Run(window, EditorActions.Undo);
             Assert.True(open.Text.Snapshot.ToString() == "nothing to find here\n" && asked == 2,
                 $"Undo in Notes.txt once the replace was refused left it reading '{open.Text.Snapshot}' and asked {asked} times in all, where it takes the typing back unasked");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>Declining the question Undo asks in an editor whose file Replace in Files left takes back that file's own
+    /// typing, older than the replace, in the same press, the replace staying; the next Undo there asks nothing, and Redo
+    /// makes the typing again unasked. Where declining left the question to come again, the typing was out of reach.</summary>
+    private void Declining_undos_question_in_an_editor_whose_file_had_no_match_takes_its_own_typing_back_and_asks_no_more_there()
+    {
+        string alpha = Path.Combine(folder, "Alpha.cs");
+        const string Had = "nothing to find here\n";
+        string notes = TestFolders.Write(folder, "Notes.txt", Had);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.OpenFile(notes);
+            Ui.Settle();
+            OpenDocument open = window.EditorArea.Active!;
+            window.EditorArea.CodeEditor.Focus();
+            window.KeyTextInput("typed ");
+            string typed = open.Text.Snapshot.ToString();
+            window.Confirm = (_, _, _) => Task.FromResult(true);
+            FindInFilesPopup popup = window.ShowFindInFiles(replace: true)!;
+            popup.Words = true;
+            Ui.Search(popup, "count");
+            popup.Replacement = "total";
+            popup.RequestReplace();
+            Ui.WaitFor(() => window.Status?.StartsWith("Replaced", StringComparison.Ordinal) == true, () => $"the replacement; the status says '{window.Status}'");
+            Ui.Press(window, "ESCAPE");
+
+            int asked = 0;
+            window.Confirm = (_, _, _) =>
+            {
+                asked++;
+                return Task.FromResult(false);
+            };
+            window.EditorArea.CodeEditor.Focus();
+            Ui.Run(window, EditorActions.Undo);
+            Ui.WaitFor(() => open.Text.Snapshot.ToString() == Had, () => $"Undo, its question declined, to take Notes.txt's typing back; it reads '{open.Text.Snapshot}' after {asked} questions");
+            Assert.True(asked == 1 && File.ReadAllText(alpha).Contains("int total;", StringComparison.Ordinal),
+                $"Undo in Notes.txt asked {asked} times and left Alpha.cs reading '{File.ReadAllText(alpha)}', where it asks once and, declined, leaves the replace");
+
+            Ui.Run(window, EditorActions.Undo);
+            Ui.Run(window, EditorActions.Redo);
+            Assert.True(asked == 1 && open.Text.Snapshot.ToString() == typed,
+                $"Undo and Redo in Notes.txt once its question was declined asked {asked} times in all and left it reading '{open.Text.Snapshot}', where neither asks again and Redo makes the typing again");
         }
         finally
         {
