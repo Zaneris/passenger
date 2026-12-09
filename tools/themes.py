@@ -15,6 +15,9 @@ import os
 import re
 import sys
 
+# Piped on Windows, each is the ANSI code page otherwise, which has no character for many a word, path or name.
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 THEME = os.path.join(ROOT, "src", "Passenger.App", "Theme")
 

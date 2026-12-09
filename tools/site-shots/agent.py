@@ -9,6 +9,9 @@ import os
 import subprocess
 import sys
 
+# Piped on Windows, each is the ANSI code page otherwise, which has no character for many a word, path or name.
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
 BOLD, DIM, CYAN, GREEN, RED, PLAIN = "\x1b[1m", "\x1b[2m", "\x1b[36m", "\x1b[32m", "\x1b[31m", "\x1b[0m"
 # The widest line the Terminal tab shows without wrapping, at the site's window size.
 WIDEST = 132

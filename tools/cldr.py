@@ -12,8 +12,12 @@ artifacts/cldr/<version>/. THIRD_PARTY_NOTICES.md carries the Unicode licence.
 import importlib.util
 import os
 import re
+import sys
 import xml.etree.ElementTree as ElementTree
 
+# Piped on Windows, each is the ANSI code page otherwise, which has no character for many a word, path or name.
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
 _spec = importlib.util.spec_from_file_location("fetched", os.path.join(os.path.dirname(os.path.abspath(__file__)), "fetched.py"))
 fetched = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(fetched)

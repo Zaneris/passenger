@@ -144,8 +144,9 @@ DECLARATION = re.compile(r"^(?P<attributes>(?:\[[^\n]*\][ \t]*\r?\n)*)(?:(?:publ
                          r"|file)\s+)*class\s+(?P<name>\w+)(?P<rest>[^\n{]*)", re.M)
 NAMESPACE = re.compile(r"^namespace\s+(?P<name>[\w.]+)\s*;", re.M)
 
-# Piped on Windows, standard output is the ANSI code page (cp1252), which has no character of many a test's name or words.
+# Piped on Windows, each is the ANSI code page otherwise, which has no character for many a word, path or name.
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
 # test-times.py's .trx reading, loaded by its file since -I keeps this folder off the path, leaving no __pycache__.
 sys.dont_write_bytecode = True
 _spec = importlib.util.spec_from_file_location("test_times", os.path.join(os.path.dirname(os.path.abspath(__file__)),

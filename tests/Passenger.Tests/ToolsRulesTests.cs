@@ -1,11 +1,13 @@
 using System.Text.RegularExpressions;
+using Passenger.Core;
 using Passenger.Tests.Debugging.Helpers;
 
 namespace Passenger.Tests;
 
 /// <summary>What the tools' recipes share is written once: a fetch of another project's file, and the Godot commit the
 /// GDScript port's tables are read at, in tools/fetched.py; a failure said, the checkout's root and a Release publish in
-/// tools/release-common.sh. Read from the scripts as written, comments passed over.</summary>
+/// tools/release-common.sh; and each Python script writes its standard output and error as UTF-8 by the same two lines.
+/// Read from the scripts as written, comments passed over.</summary>
 [Collection(Beside.Name)]
 [SameOnEverySystem]
 public sealed partial class ToolsRulesTests
@@ -44,6 +46,41 @@ public sealed partial class ToolsRulesTests
             + $"or its publish restores unlocked and leaves MSBuild's nodes running: take fail, checkout_root and publish_project from release-common.sh:\n{string.Join('\n', found)}");
     }
 
+    /// <summary>Every Python script of the tools that is run by itself or writes sets its standard output and error to
+    /// UTF-8 by the two lines all share, after its imports and before any function: piped on Windows each is the ANSI code
+    /// page otherwise, so a word, a path or a name with a character outside it stops the script, or reaches standard error
+    /// as escapes, and a recipe's python3 -I reads no PYTHONUTF8 or PYTHONIOENCODING that would say it for the script. A
+    /// module the others load, which writes nothing itself, is held to none.</summary>
+    [Fact]
+    public void Every_Python_tool_writes_its_standard_output_and_error_as_UTF8()
+    {
+        const string lines = "\nsys.stdout.reconfigure(encoding=\"utf-8\", errors=\"replace\")\nsys.stderr.reconfigure(encoding=\"utf-8\", errors=\"backslashreplace\")\n";
+        string tools = Path.Combine(Debuggees.Root, "tools");
+        Assert.True(PythonWrites().IsMatch("        print(f\"wrote {shown(path)}\")") && PythonWrites().IsMatch("    sys.exit(check())") && PythonDeclares().IsMatch("def main():"),
+            "The rule no longer knows a Python script's write or function when it reads one");
+        List<string> found = [];
+        int read = 0;
+        foreach (string script in Directory.EnumerateFiles(tools, "*.py", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        {
+            string text = File.ReadAllText(script).ReplaceLineEndings("\n");
+            if (!text.StartsWith("#!", StringComparison.Ordinal) && !text.Contains("__main__", StringComparison.Ordinal) && !PythonWrites().IsMatch(text))
+            {
+                continue;
+            }
+            read++;
+            int at = text.IndexOf(lines, StringComparison.Ordinal);
+            string before = at < 0 ? string.Empty : text[..(at + 1)];
+            if (at < 0 || PythonWrites().IsMatch(before) || PythonDeclares().IsMatch(before))
+            {
+                found.Add($"{PathNames.Relative(script, Debuggees.Root)}: {(at < 0 ? "has no such lines" : "writes or declares a function before them")}");
+            }
+        }
+        Assert.True(read >= 20, $"Only {read} Python scripts of the tools were read: the rule no longer finds them");
+        Assert.True(found.Count == 0, "A Python tool writes in the system's code page, so with its output piped on Windows it stops at a word, a path or a name "
+            + "with a character outside that page (UnicodeEncodeError), or writes it to standard error as escapes: after its imports, before any function, "
+            + $"give it the two lines the others have:{lines}{string.Join('\n', found)}");
+    }
+
     /// <summary>Each line of the tools' own folder's files of a pattern but one, outside comments, that matches.</summary>
     private static List<string> Lines(string tools, string pattern, string home, string comment, Func<string, bool> matches) =>
         [.. Directory.EnumerateFiles(tools, pattern).Where(file => Path.GetFileName(file) != home).Order(StringComparer.Ordinal)
@@ -56,4 +93,10 @@ public sealed partial class ToolsRulesTests
 
     [GeneratedRegex(@"^\s*fail\s*\(\s*\)")]
     private static partial Regex FailDeclared();
+
+    [GeneratedRegex(@"\b(?:print|sys\.exit)\(|\bsys\.std(?:out|err)\.(?!reconfigure\()|\bSystemExit\b")]
+    private static partial Regex PythonWrites();
+
+    [GeneratedRegex(@"^(?:async def|def|class) ", RegexOptions.Multiline)]
+    private static partial Regex PythonDeclares();
 }
