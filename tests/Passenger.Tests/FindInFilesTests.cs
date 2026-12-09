@@ -69,9 +69,9 @@ public sealed class FindInFilesTests : IDisposable
 
     /// <summary>Replace in Files writes each file as its bytes hold (8-bit, UTF-16, binary passed over) and replaces
     /// each match, past the list's thousand too or none once stopped, as one step of Undo and one change set, an
-    /// agent's too; an Undo a closed file refused names it and leaves both files as the replace left them, a file a
-    /// link leads outside the folder is left, and large closed files cost the window's thread what small ones
-    /// do.</summary>
+    /// agent's too, which Undo in an editor whose file it left reaches as well; an Undo a closed file refused names it and
+    /// leaves both files as the replace left them, a file a link leads outside the folder is left, and large closed files
+    /// cost the window's thread what small ones do.</summary>
     [AvaloniaFact]
     public void Replace_in_files_writes_each_file_as_its_bytes_hold_and_is_one_undo_that_never_loses_a_change()
     {
@@ -81,6 +81,7 @@ public sealed class FindInFilesTests : IDisposable
         Flow.StepApart<FindInFilesTests>("Replace All past the list's thousand matches replaces every match in the scope and says how many", t => t.Replace_all_past_the_lists_thousand_matches_replaces_every_match_in_the_scope_and_says_how_many());
         Flow.StepApart<FindInFilesTests>("Replace All past the list's thousand matches is stopped by Stop while it finds them replacing nothing", t => t.Replace_all_past_the_lists_thousand_matches_is_stopped_by_Stop_while_it_finds_them_replacing_nothing());
         Flow.StepApart<FindInFilesTests>("Replace All across open and closed files is one undo and one change set named for it", t => t.Replace_all_across_open_and_closed_files_is_one_undo_and_one_change_set_named_for_it());
+        Flow.StepApart<FindInFilesTests>("Undo in an editor whose file had no match takes the replace back asked and one it cannot take back is said then passed over", t => t.Undo_in_an_editor_whose_file_had_no_match_takes_the_replace_back_asked_and_one_it_cannot_take_back_is_said_then_passed_over());
         Flow.StepApart<FindInFilesTests>("an agent's Replace in Files is one undo across the files it changed", t => t.An_agents_replace_in_files_is_one_undo_across_the_files_it_changed());
         Flow.StepApart<FindInFilesTests>("undo of a replace is refused naming a closed file changed while its question was open", t => t.Undo_of_a_replace_is_refused_naming_a_closed_file_changed_while_its_question_was_open());
         Flow.StepApart<FindInFilesTests>("undo of a replace refused by its closed file leaves both files as the replace left them with undo offered", t => t.Undo_of_a_replace_refused_by_its_closed_file_leaves_both_files_as_the_replace_left_them_with_undo_offered());
@@ -564,6 +565,69 @@ public sealed class FindInFilesTests : IDisposable
         Assert.Equal("class Gamma { int total; }\n", File.ReadAllText(gamma));
         Assert.Contains("void total()", beta.Text.Snapshot.ToString(), StringComparison.Ordinal);
         window.Close();
+    }
+
+    /// <summary>#2864: after Replace in Files, Undo in an editor whose file had no match, its own typing older than the
+    /// replace, asks once and takes every file back, its typing kept, and Redo there makes the replace again, where both did
+    /// nothing and said nothing. Once a file of the replace changed on disk, Undo there says why it cannot take the replace
+    /// back, and the next Undo there takes the file's own typing.</summary>
+    private void Undo_in_an_editor_whose_file_had_no_match_takes_the_replace_back_asked_and_one_it_cannot_take_back_is_said_then_passed_over()
+    {
+        const string Named = "Replace 'count' with 'total'";
+        string alpha = Path.Combine(folder, "Alpha.cs");
+        string beta = Path.Combine(folder, "Beta.cs");
+        string betaBefore = File.ReadAllText(beta);
+        string notes = TestFolders.Write(folder, "Notes.txt", "nothing to find here\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        try
+        {
+            window.OpenFile(notes);
+            Ui.Settle();
+            OpenDocument open = window.EditorArea.Active!;
+            window.EditorArea.CodeEditor.Focus();
+            window.KeyTextInput("typed ");
+            string typed = open.Text.Snapshot.ToString();
+            int asked = 0;
+            window.Confirm = (_, _, _) =>
+            {
+                asked++;
+                return Task.FromResult(true);
+            };
+            FindInFilesPopup popup = window.ShowFindInFiles(replace: true)!;
+            popup.Words = true;
+            Ui.Search(popup, "count");
+            popup.Replacement = "total";
+            popup.RequestReplace();
+            Ui.WaitFor(() => window.Status?.StartsWith("Replaced", StringComparison.Ordinal) == true, () => $"the replacement; the status says '{window.Status}'");
+            Assert.Equal("Replaced 3 matches in 2 files", window.Status);
+            Ui.Press(window, "ESCAPE");
+            Assert.Equal(PathNames.Canonical(notes), window.EditorArea.Active?.Path);
+
+            asked = 0;
+            window.EditorArea.CodeEditor.Focus();
+            Ui.Run(window, EditorActions.Undo);
+            Ui.WaitFor(() => window.Status == $"Undone: {Named}", () => $"Undo in Notes.txt to take the replace back; the status says '{window.Status}'");
+            Assert.True(asked == 1 && File.ReadAllText(beta) == betaBefore && open.Text.Snapshot.ToString() == typed,
+                $"Undo in Notes.txt asked {asked} times, left Beta.cs reading '{File.ReadAllText(beta)}' and Notes.txt '{open.Text.Snapshot}', where it asks once, puts the replace back and keeps the typing");
+            Assert.Equal("class Alpha\n{\n    int count;\n}\n", File.ReadAllText(alpha));
+
+            Ui.Run(window, EditorActions.Redo);
+            Ui.WaitFor(() => window.Status == $"Redone: {Named}", () => $"Redo in Notes.txt to make the replace again; the status says '{window.Status}'");
+            Assert.True(asked == 2 && File.ReadAllText(alpha) == "class Alpha\n{\n    int total;\n}\n", $"Redo in Notes.txt asked {asked} times in all and left Alpha.cs reading '{File.ReadAllText(alpha)}'");
+
+            File.AppendAllText(alpha, "// changed elsewhere\n");
+            Ui.Run(window, EditorActions.Undo);
+            Ui.WaitFor(() => window.Status?.StartsWith("Cannot undo", StringComparison.Ordinal) == true, () => $"Undo to be refused; the status says '{window.Status}'");
+            Assert.Equal($"Cannot undo {Named}: Alpha.cs has been changed since", window.Status);
+            Assert.Equal(typed, open.Text.Snapshot.ToString());
+            Ui.Run(window, EditorActions.Undo);
+            Assert.True(open.Text.Snapshot.ToString() == "nothing to find here\n" && asked == 2,
+                $"Undo in Notes.txt once the replace was refused left it reading '{open.Text.Snapshot}' and asked {asked} times in all, where it takes the typing back unasked");
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>An agent's replace_in_files is the same one command, its open file saved: one Undo in the window takes every

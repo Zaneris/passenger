@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Passenger.App.History;
 using Passenger.App.Workspace;
 using Passenger.Core;
@@ -7,12 +8,12 @@ using Passenger.Text;
 namespace Passenger.App.Editors;
 
 /// <summary>Undo of a command that changed more than one file, moved, made one or changed more than files (a
-/// <see cref="Part"/>), as a rename or Write to Launch Profile does: Undo where it is the last change (an editor of one
-/// of its files, or the Solution view) takes all of it back at once, the files it moved going back, every file's text
-/// as it was and the files it made or copied gone, and Redo makes all of it again, each only while every file is still
-/// as the command left it. One that changed one open file's text alone is that file's own undo step; one file not open,
-/// with no undo of its own, is one. The files not open are read and written off the window's thread, every write of
-/// them (a command's, Replace in Files', Undo's and Redo's) in one order (<see cref="InTurnAsync"/>).</summary>
+/// <see cref="Part"/>), as a rename or Write to Launch Profile does: Undo where it is the last change (the Solution view,
+/// or an editor whose file holds nothing of its own newer) takes all of it back at once, the files it moved going back,
+/// every file's text as it was and the files it made or copied gone, and Redo makes all of it again, each only while
+/// every file is still as the command left it. One that changed one open file's text alone is that file's own undo step;
+/// one file not open, with no undo of its own, is one. The files not open are read and written off the window's thread,
+/// every write of them (a command's, Replace in Files', Undo's and Redo's) in one order (<see cref="InTurnAsync"/>).</summary>
 public sealed class CommandHistory
 {
     /// <summary>The most commands kept, the oldest going first.</summary>
@@ -66,6 +67,12 @@ public sealed class CommandHistory
     /// <summary>The command being made that Undo or Redo there waits for: in a file's editor, one whose change is what that
     /// file's next undo step would take; in the Solution view (no file), the first being made that has changed anything.</summary>
     public Recording? Making(OpenDocument? document) => making.FirstOrDefault(r => r.Changed(document));
+
+    /// <summary>The command being made that Undo or Redo in a file's editor waits for where it would reach the latest command
+    /// over the file's own steps (<see cref="Reaching"/>): its file's own, else the first that has changed anything, begun
+    /// since the file's own last step moved.</summary>
+    public Recording? MakingOver(OpenDocument document) => Making(document)
+        ?? making.FirstOrDefault(r => r.Changed(null) && !(TextDocument.MovedAt(document.Text.NextUndo) > r.Started));
 
     /// <summary>Whether a command is being made, its recording not yet ended, or taken back or made again.</summary>
     public bool IsMaking => making.Count > 0 || putting is not null;
@@ -190,6 +197,33 @@ public sealed class CommandHistory
     /// <summary>The command Redo makes again there, as <see cref="ToUndo"/> finds it.</summary>
     public Command? ToRedo(OpenDocument? document) => Find(undone, document, redo: true);
 
+    /// <summary>The command Undo (Redo, given true) takes back in a file's editor that asks before it does: the latest
+    /// (<see cref="Latest"/>), where nothing the window holds keeps it from being put (<see cref="HeldBack"/>), else the one
+    /// whose change is the file's next step (<see cref="ToUndo"/>); null where Undo there is the file's own.</summary>
+    public Command? Reaching(OpenDocument document, bool redo) =>
+        Latest(document, redo) is { } latest && HeldBack(latest, redo) is null ? latest : redo ? ToRedo(document) : ToUndo(document);
+
+    /// <summary>The latest command (taken back, given true) a file's editor reaches over its own steps: none of the file's
+    /// own has moved its way since the command did (<see cref="TextDocument.MovedAt"/>), and the command changed that file,
+    /// or no put of it from an editor of a file it left was refused (<see cref="Command.PassedOver"/>); null where none is.</summary>
+    public Command? Latest(OpenDocument document, bool redo)
+    {
+        if ((redo ? undone : done) is not [.., Command latest])
+        {
+            return null;
+        }
+        bool newer = TextDocument.MovedAt(redo ? document.Text.NextRedo : document.Text.NextUndo) > latest.At;
+        return newer || (latest.PassedOver is not null && !latest.Texts.Any(t => t.Document == document)) ? null : latest;
+    }
+
+    /// <summary>Why what the window holds keeps a command from being taken back (or made again) now, as
+    /// <see cref="BlockedAsync"/> first asks it, none of its files read: null where nothing does.</summary>
+    public Words? HeldBack(Command command, bool redo) => Blocked(command, redo, null);
+
+    /// <summary>Notes that a put of a command from an editor of a file it left was refused, with why, so those editors' Undo
+    /// and Redo go on to their own steps until it is put from elsewhere.</summary>
+    public static void PassOver(Command command, Words why) => command.PassedOver = why;
+
     /// <summary>Forgets every command, as a folder closing does.</summary>
     public void Clear()
     {
@@ -287,12 +321,18 @@ public sealed class CommandHistory
         TaskCompletionSource ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
         putting = (command, ended.Task);
         puts++;
+        long began = Stopwatch.GetTimestamp();
         try
         {
             Words? failed = redo ? await RedoAsync(command, looks, moving) : await UndoAsync(command, looks, moving);
             if (failed is not null && to.Remove(command))
             {
                 from.Insert(Math.Min(at, from.Count), command);
+            }
+            else if (failed is null)
+            {
+                command.At = began;
+                command.PassedOver = null;
             }
             return (failed, true);
         }
@@ -975,6 +1015,14 @@ public sealed class CommandHistory
 
         public IReadOnlyList<(string From, string To)> Moves { get; } = moves;
 
+        /// <summary>When it was last begun, made, taken back or made again, a timestamp of Stopwatch's: what the files'
+        /// own steps are set against (<see cref="Latest"/>).</summary>
+        public long At { get; internal set; }
+
+        /// <summary>Why its last put from an editor of a file it left was refused, which those editors' Undo and Redo then pass
+        /// over; null once it is put.</summary>
+        public Words? PassedOver { get; internal set; }
+
         /// <summary>Where a path is once the command's moves are made.</summary>
         public string Moved(string path)
         {
@@ -1087,6 +1135,9 @@ public sealed class CommandHistory
         private bool writes = true;
         private bool ended;
         private bool takenBack;
+        /// <summary>When it began, a timestamp of Stopwatch's, so what is typed meanwhile in a file it leaves is newer than
+        /// the command (<see cref="Command.At"/>).</summary>
+        internal long Started { get; } = Stopwatch.GetTimestamp();
 
         internal Recording(CommandHistory history, EditorArea editors, Words name, bool ownWrites)
         {
@@ -1564,7 +1615,7 @@ public sealed class CommandHistory
             if (texts.Count > 1 || texts.Any(t => t.Document is null) || moves.Count > 0 || created.Count > 0 || parts.Count > 0 || deletions.Count > 0
                 || copies.Count > 0)
             {
-                history.Keep(new Command(name, texts, made.Moves, created, [.. parts], [.. deletions], [.. copies]));
+                history.Keep(new Command(name, texts, made.Moves, created, [.. parts], [.. deletions], [.. copies]) { At = Started });
             }
         }
 
