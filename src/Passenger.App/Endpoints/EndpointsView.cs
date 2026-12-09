@@ -522,7 +522,8 @@ public sealed class EndpointsView : DockPanel
         DockPanel.SetDock(outcome, Dock.Left);
         Border method = MethodTag(string.Empty);
         DockPanel.SetDock(method, Dock.Left);
-        TextBlock title = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        // A request is heard by its title, after its method.
+        TextBlock title = ReusedRows.Names(new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
         // What follows the title (a named request's URL, an unnamed one's host) shows after it, muted, ending in an ellipsis first.
         TextBlock url = new() { Classes = { StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(Gaps.Normal, 0, 0, 0) };
         url.Classes.Add(StyleClasses.Muted);
@@ -560,7 +561,7 @@ public sealed class EndpointsView : DockPanel
         Border method = MethodTag(string.Empty);
         DockPanel.SetDock(method, Dock.Left);
         // The template first: what declares it takes the room it leaves, and goes before the template ends in an ellipsis.
-        TextBlock template = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        TextBlock template = ReusedRows.Names(new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
         DockPanel.SetDock(template, Dock.Left);
         TextBlock kind = new() { Classes = { StyleClasses.Caption }, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(Gaps.Normal, 0, Gaps.Tight, 0), TextAlignment = TextAlignment.Right, TextTrimming = TextTrimming.CharacterEllipsis };
         kind.Classes.Add(StyleClasses.Muted);

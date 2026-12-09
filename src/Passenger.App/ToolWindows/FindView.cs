@@ -722,7 +722,8 @@ public sealed class FindView : DockPanel
         number.Classes.Add(StyleClasses.Muted);
         RowExpander chevron = RowExpander.Of<FindRow>(Toggle);
         RowIcon icon = new() { Margin = new Thickness(0, 0, Gaps.Small, 0) };
-        TextBlock label = new() { VerticalAlignment = VerticalAlignment.Center };
+        // A usage is heard by its line, after its number.
+        TextBlock label = ReusedRows.Names(new TextBlock { VerticalAlignment = VerticalAlignment.Center });
         TextBlock count = new() { Classes = { StyleClasses.Caption }, Margin = new Thickness(Gaps.Wide, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         count.Classes.Add(StyleClasses.Muted);
         ShrinkingRow.SetKeepsWidth(number, true);

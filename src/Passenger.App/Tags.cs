@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -8,7 +9,8 @@ namespace Passenger.App;
 /// <summary>Every tag and badge beside what a row or a page says, made one way (Shell.axaml's <c>Border.tag</c>,
 /// <c>Border.kindBadge</c> and <c>Border.initials</c>): a tag's words at the caption's step, muted unless it is given a
 /// colour, on a ground only where it is given one, a method's alone bold; a symbol kind's letter on its colour; a solution's
-/// initials. UiRulesTests refuses their classes named anywhere else.</summary>
+/// initials, both marks rather than words, which a screen reader hears nothing of. UiRulesTests refuses their classes named
+/// anywhere else.</summary>
 public static class Tags
 {
     /// <summary>How wide and tall a symbol kind's badge is, in every list.</summary>
@@ -65,6 +67,7 @@ public static class Tags
     {
         letter = new TextBlock { Classes = { StyleClasses.BadgeText }, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         letter.Bind(TextBlock.ForegroundProperty, letter.GetResourceObservable(TokenKeys.BadgeText));
+        AutomationProperties.SetAccessibilityView(letter, AccessibilityView.Raw);
         return new Border { Width = KindSize, Height = KindSize, Classes = { StyleClasses.KindBadge }, VerticalAlignment = VerticalAlignment.Center, Child = letter };
     }
 
@@ -72,6 +75,7 @@ public static class Tags
     public static Border Initials(out TextBlock letters)
     {
         letters = new TextBlock { Classes = { StyleClasses.BadgeText } };
+        AutomationProperties.SetAccessibilityView(letters, AccessibilityView.Raw);
         return new Border { Classes = { StyleClasses.Initials }, VerticalAlignment = VerticalAlignment.Center, Child = letters };
     }
 }

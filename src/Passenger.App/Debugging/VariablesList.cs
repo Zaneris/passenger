@@ -292,7 +292,8 @@ public sealed class VariablesList : TreeList
         // In the icon's place, a member's kind as a badge marks it everywhere: a field apart from a property.
         Border badge = Tags.Kind(out TextBlock letter);
         badge.Margin = new Thickness(0, 0, Gaps.Small, 0);
-        TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center };
+        // A reader hears it by its name, never by the value or type after it.
+        TextBlock name = ReusedRows.Names(new TextBlock { VerticalAlignment = VerticalAlignment.Center });
         TypeWords type = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         type.Classes.Add(StyleClasses.Muted);
         TextBlock value = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 900 };
@@ -309,8 +310,6 @@ public sealed class VariablesList : TreeList
             Height = ListRow.Height,
             Children = { chevron, icon, swatch, badge, name, new TextBlock { Text = InlineValues.Between, VerticalAlignment = VerticalAlignment.Center }, type, again, value, mark, editor },
         };
-        // A reader names it by its name, never the badge's letter before it.
-        Avalonia.Automation.AutomationProperties.SetLabeledBy(row, name);
         again.Click += (_, e) =>
         {
             if (row.DataContext is VariableNode { NeedsThreads: true, Expression: not null } node)

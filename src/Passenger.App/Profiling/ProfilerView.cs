@@ -314,7 +314,7 @@ public sealed class ProfilerView : DockPanel
     {
         TextBlock when = Mono(Muted(string.Empty, 160));
         TextBlock size = Mono(Muted(string.Empty, 100));
-        TextBlock program = new() { Classes = { StyleClasses.Strong }, VerticalAlignment = VerticalAlignment.Center };
+        TextBlock program = ReusedRows.Names(new TextBlock { Classes = { StyleClasses.Strong }, VerticalAlignment = VerticalAlignment.Center });
         ShrinkingRow row = new() { Height = ListRow.Height, Margin = new Thickness(Gaps.Small, 0), Children = { when, size, program } };
         return row.Showing<SnapshotFile>(file =>
         {
@@ -590,7 +590,7 @@ public sealed class ProfilerView : DockPanel
     private Control Allocated()
     {
         TextBlock size = Mono(Muted(string.Empty, 170));
-        TextBlock name = new() { Classes = { StyleClasses.Strong }, VerticalAlignment = VerticalAlignment.Center };
+        TextBlock name = ReusedRows.Names(new TextBlock { Classes = { StyleClasses.Strong }, VerticalAlignment = VerticalAlignment.Center });
         ShrinkingRow row = new() { Height = ListRow.Height, Margin = new Thickness(Gaps.Small, 0), Children = { size, name } };
         return row.Showing<AllocatedType>(type =>
         {
@@ -797,7 +797,8 @@ public sealed class ProfilerView : DockPanel
     private sealed class MethodName
     {
         private readonly TextBlock before = Muted(string.Empty, double.NaN);
-        private readonly TextBlock own = new() { VerticalAlignment = VerticalAlignment.Center };
+        /// <summary>Its own name, which a reader hears a row of it by, after the row's figures.</summary>
+        private readonly TextBlock own = ReusedRows.Names(new TextBlock { VerticalAlignment = VerticalAlignment.Center });
 
         public MethodName() => Row = new ShrinkingRow { Children = { before, own } };
 

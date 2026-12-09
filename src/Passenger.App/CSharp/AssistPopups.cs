@@ -847,7 +847,6 @@ internal sealed class CompletionRowView : Decorator
         detail.Foreground = InfoCard.Brush(TokenKeys.TextMuted);
         detail.MaxWidth = 200;
         Child = new ShrinkingRow { Children = { badge, label, detail } };
-        AutomationProperties.SetLabeledBy(this, label);
         this.Showing<CompletionSlot>(slot =>
         {
             if (slot.Row is { } row)
@@ -946,11 +945,10 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
     private static Control ChoiceRow(bool numbered)
     {
         TextBlock digit = new() { Classes = { StyleClasses.Code }, Width = 10, IsVisible = numbered, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Normal, 0) };
-        TextBlock text = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        TextBlock text = ReusedRows.Names(new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
         TextBlock detail = ListRow.DetailText();
         detail.MaxWidth = 460;
         ShrinkingRow row = new() { Height = ListRow.Height, Children = { digit, text, detail } };
-        AutomationProperties.SetLabeledBy(row, text);
         return row.Showing<Choice>(choice =>
         {
             digit.Text = choice.Mnemonic?.ToString();

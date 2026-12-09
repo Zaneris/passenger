@@ -211,7 +211,7 @@ public sealed class ChangedFileList
             shown.Line.Margin = grouped ? default : inset;
             toggle.Expands = item.Expands;
             toggle.IsOpen = item.IsExpanded;
-            folderLine.ShowIn(row, shown, item is FolderRow);
+            folderLine.ShowIn(shown, item is FolderRow);
             if (item is FolderRow folder)
             {
                 folderLine.ShowFolder(folder.Name, folder.IsExpanded, folder.Count);

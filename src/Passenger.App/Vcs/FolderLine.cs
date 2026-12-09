@@ -1,5 +1,4 @@
 using Avalonia;
-using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Passenger.App.ToolWindows;
@@ -38,13 +37,12 @@ public sealed class FolderLine
         Classes = { StyleClasses.Caption },
     };
 
-    /// <summary>Shows this line in a row, or a file's in its place where the row shows a file, the row named for a screen
-    /// reader by the words of the line shown.</summary>
-    public void ShowIn(Control row, ChangedFileRow file, bool folder)
+    /// <summary>Shows this line in a row, or a file's in its place where the row shows a file, the row heard by the words of
+    /// the line shown (<see cref="ReusedRows"/>).</summary>
+    public void ShowIn(ChangedFileRow file, bool folder)
     {
         Line.IsVisible = folder;
         file.Line.IsVisible = !folder;
-        AutomationProperties.SetLabeledBy(row, folder ? Name : file.Name);
     }
 
     /// <summary>Shows a folder by its shown name ("src/App"), its icon open or closed, and the files under it.</summary>

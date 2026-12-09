@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
@@ -15,7 +16,8 @@ namespace Passenger.App;
 /// <summary>A list whose row is its container's own template, made once with the container and handed each item the list
 /// shows there as its DataContext, so scrolling makes no row again: a list clears an item template's row from its
 /// container as the item scrolls away and builds another for the next. A row given here shows whatever its DataContext
-/// is, and follows its item's changes only while it is shown (<see cref="Showing{T}"/>).</summary>
+/// is, follows its item's changes only while it is shown (<see cref="Showing{T}"/>), and is heard by a screen reader by
+/// the words it shows (<see cref="Holder"/>).</summary>
 public static class ReusedRows
 {
     public static void Use(ListBox list, Func<Control> row) => Contain<ListBoxItem>(list, row, foreground: false);
@@ -32,27 +34,116 @@ public static class ReusedRows
     /// the first time a presenter shows it, and handed it as its DataContext.</summary>
     public static void Use(ItemsControl strip, Func<Control> tab) => strip.ItemTemplate = new Kept(tab);
 
-    /// <summary>A list's containers given a template of the list's own whose presenter holds a row made once, the theme's
-    /// template with its chosen mark (<see cref="ChosenMark.Template"/>; the drop-down's binding its foreground too, as the
-    /// theme's does).</summary>
+    /// <summary>A list's containers given a template of the list's own whose presenter holds a row made once (<see
+    /// cref="Holder"/>), the theme's template with its chosen mark (<see cref="ChosenMark.Template"/>; the drop-down's binding
+    /// its foreground too, as the theme's does).</summary>
     private static void Contain<TContainer>(ItemsControl list, Func<Control> row, bool foreground)
         where TContainer : ContentControl
     {
         Style style = new(x => x.OfType<TContainer>());
-        style.Setters.Add(new Setter(TemplatedControl.TemplateProperty, ChosenMark.Template(() => NamedByWords(row()), foreground)));
+        style.Setters.Add(new Setter(TemplatedControl.TemplateProperty, ChosenMark.Template(() => new Holder(row()), foreground)));
         list.Styles.Add(style);
     }
 
-    /// <summary>A row a screen reader names by the first words it shows, read as it asks, where its list's container would
-    /// say its item's type; a row that names itself (by the words it labels itself with) keeps its own.</summary>
-    private static Control NamedByWords(Control row)
+    /// <summary>Whether a list's row is one made here, held in its container's presenter (<see cref="Holder"/>).</summary>
+    public static bool Holds(Control row) => row.GetVisualParent() is Holder;
+
+    /// <summary>Whether a row's words name it where they show, before the words it shows first: a row whose first words are
+    /// no name (a usage's line number, a commit's branches, a call's share of the time) marks its name (<see cref="Names"/>).</summary>
+    public static readonly AttachedProperty<bool> NamesRowProperty = AvaloniaProperty.RegisterAttached<TextBlock, bool>("NamesRow", typeof(ReusedRows));
+
+    /// <summary>Marks the words that name their row while they show (<see cref="NamesRowProperty"/>).</summary>
+    public static TextBlock Names(TextBlock words)
     {
-        if (row is not TextBlock && AutomationProperties.GetLabeledBy(row) is null && AutomationProperties.GetName(row) is null
-            && row.GetLogicalDescendants().OfType<TextBlock>().FirstOrDefault() is { } words)
+        words.SetValue(NamesRowProperty, true);
+        return words;
+    }
+
+    /// <summary>The words a screen reader names a row by: those it marks as its name where they show (<see cref="Names"/>),
+    /// else those it shows first as they are read, the top line's from its start; null where it shows none. Words are
+    /// shown where they say something a reader hears (a kind's letter on a badge is no words), each part holding them in
+    /// the row visible, and they take room.</summary>
+    public static string? WordsShown(Control row)
+    {
+        (TextBlock Words, Rect At)? first = null;
+        foreach (TextBlock words in row.GetLogicalDescendants().OfType<TextBlock>())
         {
-            AutomationProperties.SetLabeledBy(row, words);
+            if (Said(words) is not { } said || !ShownIn(words, row) || words.TranslatePoint(default, row) is not { } at)
+            {
+                continue;
+            }
+            if (words.GetValue(NamesRowProperty))
+            {
+                return said;
+            }
+            Rect place = new(at, words.Bounds.Size);
+            if (first is not { } before || ReadBefore(place, before.At))
+            {
+                first = (words, place);
+            }
         }
-        return row;
+        return first is { Words: { } named } ? Said(named) : null;
+    }
+
+    /// <summary>What a row's words say to a reader: their text, or their runs' where they are runs; null where they say
+    /// nothing or a reader hears nothing of them.</summary>
+    private static string? Said(TextBlock words)
+    {
+        string? text = words.Inlines is { Count: > 0 } runs ? runs.Text : words.Text;
+        return string.IsNullOrWhiteSpace(text) || AutomationProperties.GetAccessibilityView(words) == AccessibilityView.Raw ? null : text;
+    }
+
+    /// <summary>Whether words placed at <paramref name="place"/> are read before those at <paramref name="other"/>: on a
+    /// line above them, or further to its start on theirs.</summary>
+    private static bool ReadBefore(Rect place, Rect other) =>
+        place.Bottom <= other.Top || (place.Top < other.Bottom && other.Top < place.Bottom && place.X < other.X);
+
+    /// <summary>Whether a part of a row is shown in it: it and each part between it and the row visible, and, once the row is
+    /// laid out, given room.</summary>
+    public static bool ShownIn(Visual part, Visual row)
+    {
+        if (row.Bounds.Width > 0 && part.Bounds.Width <= 0)
+        {
+            return false;
+        }
+        for (Visual? at = part; at is not null; at = at.GetVisualParent())
+        {
+            if (!at.IsVisible)
+            {
+                return false;
+            }
+            if (at == row)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>A container's presenter holding its row, which a screen reader names the row by where the row names itself
+    /// in no words of its own (its name, or the words it labels itself with): the words it shows (<see cref="WordsShown"/>),
+    /// read as the reader asks, so neither a line it hides for an item, nor one left empty, nor its item's type, which its
+    /// list's container would say, ever names it.</summary>
+    private sealed class Holder : ContentPresenter
+    {
+        public Holder(Control row)
+        {
+            Content = row;
+            if (row is not TextBlock && AutomationProperties.GetLabeledBy(row) is null && AutomationProperties.GetName(row) is null)
+            {
+                AutomationProperties.SetLabeledBy(row, this);
+            }
+        }
+
+        protected override Type StyleKeyOverride => typeof(ContentPresenter);
+
+        protected override AutomationPeer OnCreateAutomationPeer() => new HolderPeer(this);
+    }
+
+    private sealed class HolderPeer(Holder owner) : ControlAutomationPeer(owner)
+    {
+        protected override string? GetNameCore() => base.GetNameCore() is { Length: > 0 } own ? own
+            : Owner is ContentPresenter { Content: Control row } ? WordsShown(row) : null;
     }
 
     /// <summary>Has a row made once show each item its list hands it: <paramref name="show"/> is given the item as it

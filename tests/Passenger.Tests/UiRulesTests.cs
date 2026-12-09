@@ -1819,7 +1819,132 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
     [AvaloniaFact]
     public void Every_button_and_field_in_the_window_its_tool_windows_and_Settings_is_named() => Cases.All(
         ("No button in the window or a tool window goes unnamed", No_button_in_the_window_or_a_tool_window_goes_unnamed),
-        ("Every field in the window its tool windows and Settings is named and a controls height", Every_field_in_the_window_its_tool_windows_and_Settings_is_named_and_a_controls_height));
+        ("Every field in the window its tool windows and Settings is named and a controls height", Every_field_in_the_window_its_tool_windows_and_Settings_is_named_and_a_controls_height),
+        ("Every list row in the window its tool windows and Settings is heard by words it shows", Every_list_row_in_the_window_its_tool_windows_and_Settings_is_heard_by_words_it_shows),
+        ("A reused row is heard by the words it shows never a line it hides or leaves empty or a badges letter", A_reused_row_is_heard_by_the_words_it_shows_never_a_line_it_hides_or_leaves_empty_or_a_badges_letter));
+
+    /// <summary>Every row a list made once (ReusedRows) shows in the window, its tool windows and every page of Settings is
+    /// heard by words it shows (#2871): those ReusedRows names it by, or a label of its own it shows.</summary>
+    private void Every_list_row_in_the_window_its_tool_windows_and_Settings_is_heard_by_words_it_shows()
+    {
+        MainWindow window = Open(1400, 880);
+        SettingsDialog? settings = null;
+        try
+        {
+            window.OpenFile(project.PathOf("Program.cs"));
+            Ui.Settle();
+            List<string> faults = [];
+            HashSet<Control> seen = [];
+            void Check(string where, Visual within)
+            {
+                foreach (ListBoxItem item in within.GetVisualDescendants().OfType<ListBoxItem>().Where(i => i.IsEffectivelyVisible && i.Bounds.Width > 0))
+                {
+                    if (item.Presenter?.Child is Control row && ReusedRows.Holds(row) && seen.Add(row) && HeardFault(row) is { } fault)
+                    {
+                        faults.Add($"{where}: {fault}");
+                    }
+                }
+            }
+            foreach (Passenger.App.Docking.ToolWindow tool in window.DockHost.Windows.ToList())
+            {
+                window.DockHost.Show(tool.Id);
+                Ui.Settle();
+                Check(tool.Title.English, window);
+            }
+            settings = window.ShowSettings();
+            Ui.Settle();
+            foreach (string page in settings.Pages.ToList())
+            {
+                settings.Page = page;
+                Ui.Settle();
+                Check($"Settings | {page}", settings);
+            }
+            Assert.True(seen.Count >= 40, $"Only {seen.Count} list rows were found in the window, its tool windows and Settings");
+            Assert.True(faults.Count == 0, $"{faults.Count} list rows are heard by words they don't show: name a row by what it shows (ReusedRows.Names), never a label it hides:\n{string.Join("\n", faults)}");
+        }
+        finally
+        {
+            settings?.Close();
+            Ui.Settle();
+            window.Close();
+        }
+    }
+
+    /// <summary>A reused row is heard by the words it shows, as the shared rows ask: never a line it hides for its item, one it
+    /// leaves empty, a kind's letter on a badge or a count docked at its end, but its marked name after a line's number;
+    /// and the rule above finds a row labelled by words it hides.</summary>
+    private void A_reused_row_is_heard_by_the_words_it_shows_never_a_line_it_hides_or_leaves_empty_or_a_badges_letter()
+    {
+        (string Kind, string Heard)[] rows = [("hidden", "Util.cs"), ("empty", "Util.cs"), ("badge", "Customer"), ("count", "Boom"), ("number", "var x = 1;")];
+        MainWindow window = Open(1400, 880);
+        try
+        {
+            ListBox list = new() { Classes = { StyleClasses.Tree }, ItemsSource = rows.Select(r => r.Kind).ToArray() };
+            ReusedRows.Use(list, () =>
+            {
+                TextBlock folder = new() { Text = "Lib/Deep" };
+                Border badge = Tags.Kind(out TextBlock letter);
+                letter.Text = "C";
+                TextBlock number = new() { Text = "12" };
+                TextBlock file = new();
+                TextBlock name = ReusedRows.Names(new TextBlock());
+                TextBlock count = new() { Text = "3 times", [DockPanel.DockProperty] = Avalonia.Controls.Dock.Right };
+                DockPanel line = new() { Children = { count, badge, number, file, name } };
+                foreach (Control part in (Control[])[badge, number, file])
+                {
+                    DockPanel.SetDock(part, Avalonia.Controls.Dock.Left);
+                }
+                Panel row = new() { Height = ListRow.Height, Children = { folder, line } };
+                return row.Showing<string>(kind =>
+                {
+                    // The folder's line first, hidden for a file but for one whose line shows and says nothing.
+                    folder.IsVisible = kind == "empty";
+                    folder.Text = kind == "empty" ? " " : "Lib/Deep";
+                    badge.IsVisible = kind == "badge";
+                    count.IsVisible = kind == "count";
+                    number.IsVisible = name.IsVisible = kind == "number";
+                    file.Text = kind switch { "badge" => "Customer", "count" => "Boom", "number" => null, _ => "Util.cs" };
+                    name.Text = "var x = 1;";
+                });
+            });
+            window.Popups.Show(new Border { Width = PopupFrame.Medium, Child = list });
+            Ui.Settle();
+            foreach ((string kind, string heard) in rows)
+            {
+                Control row = ((ListBoxItem)list.ContainerFromItem(kind)!).Presenter!.Child!;
+                string said = Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(row).GetName();
+                Assert.True(said == heard && HeardFault(row) is null, $"The row of a {kind} line is heard as \"{said}\", where it shows {heard}");
+            }
+            Control labelled = ((ListBoxItem)list.ContainerFromItem("hidden")!).Presenter!.Child!;
+            TextBlock hidden = labelled.GetLogicalDescendants().OfType<TextBlock>().First(t => t.Text == "Lib/Deep");
+            AutomationProperties.SetLabeledBy(labelled, hidden);
+            Assert.True(HeardFault(labelled) is not null, "A row labelled by a line it hides passes the rule of rows heard by what they show");
+            window.Popups.Close();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>Why a reused row is heard by words it doesn't show, or null where it is heard by what it shows: by its own name
+    /// given whole, a label of its own it shows, or the words ReusedRows names it by.</summary>
+    internal static string? HeardFault(Control row)
+    {
+        if (row is TextBlock || AutomationProperties.GetName(row) is { Length: > 0 })
+        {
+            return null;
+        }
+        string heard = Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(row).GetName();
+        if (AutomationProperties.GetLabeledBy(row) is { } label && label != row.GetVisualParent())
+        {
+            return ReusedRows.ShownIn(label, row) ? null : $"a row is heard as \"{heard}\" by its {label.GetType().Name}, which it hides";
+        }
+        string[] shown = [.. row.GetLogicalDescendants().OfType<TextBlock>().Where(t => ReusedRows.ShownIn(t, row))
+            .Select(t => t.Inlines is { Count: > 0 } runs ? runs.Text : t.Text).OfType<string>().Where(w => !string.IsNullOrWhiteSpace(w))];
+        return shown.Contains(heard) || (heard.Length == 0 && shown.Length == 0) ? null
+            : $"a row is heard as \"{heard}\", where it shows {(shown.Length == 0 ? "no words" : string.Join(", ", shown.Select(w => $"\"{w}\"")))}";
+    }
 
     /// <summary>Every button a person meets in the window and its tool windows has words a screen reader says: its own, or a
     /// name given where it was made (<see cref="ToolButtons.Tip"/>), never only an icon. Its peer's name is what each

@@ -80,30 +80,24 @@ public sealed class ChosenMark : Control
         }
     }
 
-    /// <summary>A container's template with the mark beside its presenter: the presenter shows its host's content, or holds
-    /// a row made once where <paramref name="row"/> makes one (ReusedRows); <paramref name="foreground"/> where the theme's
-    /// presenter takes its host's foreground.</summary>
-    public static IControlTemplate Template(Func<Control>? row, bool foreground) => new FuncControlTemplate<ContentControl>((_, _) =>
+    /// <summary>A container's template with the mark beside its presenter: the presenter shows its host's content, or is
+    /// one <paramref name="holding"/> makes, holding a row made once (ReusedRows); <paramref name="foreground"/> where the
+    /// theme's presenter takes its host's foreground.</summary>
+    public static IControlTemplate Template(Func<ContentPresenter>? holding, bool foreground) => new FuncControlTemplate<ContentControl>((_, _) =>
     {
-        ContentPresenter presenter = new()
-        {
-            Name = "PART_ContentPresenter",
-            [!ContentPresenter.BackgroundProperty] = new TemplateBinding(TemplatedControl.BackgroundProperty),
-            [!ContentPresenter.BorderBrushProperty] = new TemplateBinding(TemplatedControl.BorderBrushProperty),
-            [!ContentPresenter.BorderThicknessProperty] = new TemplateBinding(TemplatedControl.BorderThicknessProperty),
-            [!ContentPresenter.CornerRadiusProperty] = new TemplateBinding(TemplatedControl.CornerRadiusProperty),
-            [!ContentPresenter.PaddingProperty] = new TemplateBinding(TemplatedControl.PaddingProperty),
-            [!ContentPresenter.VerticalContentAlignmentProperty] = new TemplateBinding(ContentControl.VerticalContentAlignmentProperty),
-            [!ContentPresenter.HorizontalContentAlignmentProperty] = new TemplateBinding(ContentControl.HorizontalContentAlignmentProperty),
-        };
-        if (row is null)
+        ContentPresenter presenter = holding?.Invoke() ?? new ContentPresenter();
+        presenter.Name = "PART_ContentPresenter";
+        presenter[!ContentPresenter.BackgroundProperty] = new TemplateBinding(TemplatedControl.BackgroundProperty);
+        presenter[!ContentPresenter.BorderBrushProperty] = new TemplateBinding(TemplatedControl.BorderBrushProperty);
+        presenter[!ContentPresenter.BorderThicknessProperty] = new TemplateBinding(TemplatedControl.BorderThicknessProperty);
+        presenter[!ContentPresenter.CornerRadiusProperty] = new TemplateBinding(TemplatedControl.CornerRadiusProperty);
+        presenter[!ContentPresenter.PaddingProperty] = new TemplateBinding(TemplatedControl.PaddingProperty);
+        presenter[!ContentPresenter.VerticalContentAlignmentProperty] = new TemplateBinding(ContentControl.VerticalContentAlignmentProperty);
+        presenter[!ContentPresenter.HorizontalContentAlignmentProperty] = new TemplateBinding(ContentControl.HorizontalContentAlignmentProperty);
+        if (holding is null)
         {
             presenter[!ContentPresenter.ContentProperty] = new TemplateBinding(ContentControl.ContentProperty);
             presenter[!ContentPresenter.ContentTemplateProperty] = new TemplateBinding(ContentControl.ContentTemplateProperty);
-        }
-        else
-        {
-            presenter.Content = row();
         }
         if (foreground)
         {

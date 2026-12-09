@@ -527,7 +527,8 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         TextBlock then = Muted();
         then[DockProperty] = Dock.Right;
         then.MaxWidth = 280;
-        TextBlock words = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        // A commit is heard by its subject, after its branches.
+        TextBlock words = ReusedRows.Names(new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
         RowIcon mark = new() { [DockProperty] = Dock.Right, IsVisible = false, Margin = new Thickness(Gaps.Small, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         string? marked = null;
         subject.Children.Add(mark);

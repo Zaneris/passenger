@@ -217,7 +217,8 @@ public sealed class RequestsView : DockPanel
         private readonly Border method = EndpointsView.MethodTag(string.Empty);
         private readonly TextBlock outcome = Muted(string.Empty);
         private readonly Border repeated = Marked(Words.Verbatim("N+1"), TokenKeys.Warning);
-        private readonly TextBlock path = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        /// <summary>The path, which a reader hears the row by, after its method.</summary>
+        private readonly TextBlock path = ReusedRows.Names(new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
         private string? methodColour = EndpointsView.MethodColour(string.Empty);
         private string? outcomeColour;
 
