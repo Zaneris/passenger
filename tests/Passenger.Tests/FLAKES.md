@@ -39,6 +39,32 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   runner it landed after the answers and was taken for the person's return. A probe on the Mac keeping the window's
   thread busy until the answers landed failed with the same words each time, the coming in front 1 ms after them. The
   window asks again only once it was left, and the step brings its second window in front again, never left (1b3bd9ad5).
+- `McpNavigationTests`' `An_agent_finds_symbols_usages_and_hierarchies_the_persons_first_and_a_generators_answered_from_its_text`,
+  step 2, CI 48205769970 (Windows report shard 3), at 914d39e52, its first run on Windows since the check came: "A
+  generated class's member read in Saying.cs is not described by its .resx's words (… neutral: Beside {thing} …) or does
+  not lead to its entry ([… {"path":"Said\\Clauses.resx","line":5,"column":15, …}])". **The test**, since 4de8a895d:
+  it looks for the entry's path as "Said/Clauses.resx", where an agent's answer names a path below the open folder with
+  the system's separator (`PassengerTools.Relative`), a backslash on Windows; the words and the place were right. Not
+  changed: an issue asks for the path compared as the system names it.
+- `McpUnityTests`' `An_agents_own_passenger_links_only_an_editor_started_on_its_state_and_reads_the_scenes_it_plays`,
+  step 3, CI 48205769970 (Windows gate shard 2's report lane), at 914d39e52, its first run on Windows since the step
+  came: "Go to Declaration on a Unity package's type did not land on it in the package's source under
+  Library/PackageCache, as its build's symbols name it: [{"path":"Library\\PackageCache\\com.example.kit\\Kit.cs",
+  "line":3,"column":25,"text":"public sealed class Wheel"}]". **The test**, since 906a475d4: it compares the path with
+  "Library/PackageCache/com.example.kit/Kit.cs", and Windows' answer names it with backslashes; the place was right.
+  The step's last check, an agent's edit of the package's file refused, was not reached there. Not changed: an issue
+  asks for the path compared as the system names it.
+- Ten classes unreached in CI 48205769970 (Linux report shard 2), at 914d39e52: AspireContainersTests,
+  AspireFunctionsTests, AspireTests, GDScriptColoursTests, GodotScriptScenesTests, McpGoDotTestTests,
+  McpGodotScriptTests, UnitTestsDebuggingTests, UnityLiveTests and WpfXamlHotReloadTests: "The action 'Test' has timed
+  out after 60 minutes". **Outside the code: the shard's deal stands at its step's limit**, and no test failed, hung or
+  ended its host: the two processes at once took 29.9 and 31.4 minutes and the classes run alone 28.7 more when the limit
+  came, six seconds after GodotExportTests' skip. The same step took 57 min 11 s at c4ad0bf12 (CI 48178885249, every
+  class reached) and 47 min 57 s at v0.5.1 (CI 47795039187); this runner ran the same tests about a fifth slower (the 47
+  of the alone part it reached: 1,627 s against 1,349 s), the same run's shard 3 nine minutes quicker than before.
+  TestTimes.json dates from 2026-11-22. Six of the ten passed on Windows in the same run; the three Aspire classes run
+  on Linux alone and last passed at c4ad0bf12. Not changed: an issue asks for the times written again and the lane
+  dealt with room to spare.
 - `DiffTabsTests`' `A_diff_opens_in_a_tab_that_follows_the_Commit_window_saves_its_edits_and_lets_go_once_closed`, step
   11, CI 48178885249 (Linux report shard 2), at c4ad0bf12, and on the Mac at once: "Waited 180 s for Shop.cs's document,
   closed after its diff's tab, to be let go". **The IDE**: since 423773b87 a signpost's words are made when first read
