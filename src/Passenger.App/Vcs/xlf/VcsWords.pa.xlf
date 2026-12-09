@@ -2719,6 +2719,11 @@ Git ਵਿੰਡੋ ਵਿੱਚ {branch} ਦੀ {upstream} ਨਾਲ ਤੁਲ�
         <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ worktree ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ</target>
         <note>Open Worktree's list when nothing matches its search.</note>
       </trans-unit>
+      <trans-unit id="OpenInAnotherWindow">
+        <source>open in another window</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਿਸੇ ਹੋਰ ਵਿੰਡੋ ਵਿੱਚ ਖੁੱਲ੍ਹਾ ਹੈ</target>
+        <note>Muted after a worktree's folder in Open Worktree's list, after a comma, where another window of Passenger has that worktree open.</note>
+      </trans-unit>
       <trans-unit id="RemoveWorktreeTitle">
         <source>Remove Worktree</source>
         <target state="translated" state-qualifier="leveraged-mt">worktree ਹਟਾਓ</target>

@@ -2176,6 +2176,10 @@ Click to compare {branch} with {upstream} in the Git window</value>
     <value>No worktree matches</value>
     <comment>Open Worktree's list when nothing matches its search.</comment>
   </data>
+  <data name="OpenInAnotherWindow" xml:space="preserve">
+    <value>open in another window</value>
+    <comment>Muted after a worktree's folder in Open Worktree's list, after a comma, where another window of Passenger has that worktree open.</comment>
+  </data>
   <data name="RemoveWorktreeTitle" xml:space="preserve">
     <value>Remove Worktree</value>
     <comment>The title of Remove Worktree's question.</comment>

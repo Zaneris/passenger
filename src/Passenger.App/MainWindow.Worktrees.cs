@@ -53,7 +53,8 @@ public partial class MainWindow
     }
 
     /// <summary>Open Worktree…: the repository's worktrees to choose from, each by what it has checked out with its folder's
-    /// name beside it, this window's first and marked so; another chosen opens through <see cref="OpenWorktree"/>, in a
+    /// name beside it, this window's first and marked so, then the last used first (opened in Passenger, as the recent list
+    /// keeps it, else made), one another window shows saying so; another chosen opens through <see cref="OpenWorktree"/>, in a
     /// window of its own where asked (<see cref="WorktreesPopup.InNewWindow"/>), and its Delete removes the one chosen as
     /// Remove Worktree… does, the rest read again. Null, said, with no other worktree or the action under way.</summary>
     public async Task<WorktreesPopup?> ShowWorktreesAsync()
@@ -85,8 +86,12 @@ public partial class MainWindow
         });
         return popup;
 
-        IReadOnlyList<WorktreeRow> Listed(IReadOnlyList<WorktreeInfo> read) => [.. read.Where(w => w.Gone is null)
-            .Select(w => new WorktreeRow(ToolWindows.BranchesPanel.CheckedOut(w), ToolWindows.BranchesPanel.Named(w, read), w, vcs.Shows(w)))];
+        IReadOnlyList<WorktreeRow> Listed(IReadOnlyList<WorktreeInfo> read)
+        {
+            IReadOnlyDictionary<WorktreeInfo, DateTimeOffset> opened = WorktreeRow.LastOpened(read, RecentKept?.Value ?? new());
+            return [.. read.Where(w => w.Gone is null).Select(w => new WorktreeRow(ToolWindows.BranchesPanel.CheckedOut(w), ToolWindows.BranchesPanel.Named(w, read), w, vcs.Shows(w),
+                Elsewhere: PassengerApp.Windows.Any(other => other != this && other.Vcs.Shows(w)), Used: opened.TryGetValue(w, out DateTimeOffset at) ? at : w.Made))];
+        }
     }
 
     /// <summary>The one way a worktree opens (Open Worktree…, the branches panel's Open, New Worktree…): showing what this

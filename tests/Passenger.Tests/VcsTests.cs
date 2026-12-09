@@ -144,6 +144,7 @@ public sealed partial class VcsTests : IDisposable
         Flow.StepApart<VcsTests>("a worktree chosen in Open Worktree or the branches panel opens showing what this window shows of the repository (false)", t => t.A_worktree_chosen_in_Open_Worktree_or_the_branches_panel_opens_showing_what_this_window_shows_of_the_repository(false));
         Flow.StepApart<VcsTests>("a worktree chosen in Open Worktree or the branches panel opens showing what this window shows of the repository (true)", t => t.A_worktree_chosen_in_Open_Worktree_or_the_branches_panel_opens_showing_what_this_window_shows_of_the_repository(true));
         Flow.StepApart<VcsTests>("delete in Open Worktree removes the worktree chosen once asked and keeps the rest listed", t => t.Delete_in_Open_Worktree_removes_the_worktree_chosen_once_asked_and_keeps_the_rest_listed());
+        Flow.StepApart<VcsTests>("Open Worktree lists the worktrees last used first and marks one another window has open", t => t.Open_Worktree_lists_the_worktrees_last_used_first_and_marks_one_another_window_has_open());
         Flow.StepApart<VcsTests>("a submodules move is told in the commit window and the log its folder marked and update submodules checks out the recorded commit", t => t.A_submodules_move_is_told_in_the_commit_window_and_the_log_its_folder_marked_and_Update_Submodules_checks_out_the_recorded_commit());
     }
 
@@ -2850,13 +2851,13 @@ public sealed partial class VcsTests : IDisposable
             Git("worktree", "add", "-q", "-b", "feature", tree);
             Assert.Null(window.Actions.WhyNot(AppActions.Worktrees, window.Actions.Context())?.Shown);
             string? shown = window.Folder;
-            WorktreesPopup Listed()
+            WorktreesPopup Listed(bool elsewhere = false)
             {
                 Assert.True(window.Perform(AppActions.Worktrees), window.Status);
                 Ui.WaitFor(() => window.Popup is WorktreesPopup, () => $"Open Worktree's list: the status bar says \"{window.Status}\"");
                 WorktreesPopup listed = (WorktreesPopup)window.Popup!;
                 Assert.Equal([$"main {Path.GetFileName(PathNames.Canonical(folder))} here", "feature feature"], listed.Rows.Select(r => $"{r.Label} {r.Detail}{(r.Here ? " here" : "")}"));
-                Assert.Equal(["main, this window"], Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(listed).OfType<ShrinkingRow>()
+                Assert.Equal(elsewhere ? ["main, this window", "feature, open in another window"] : ["main, this window"], Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(listed).OfType<ShrinkingRow>()
                     .Select(Avalonia.Automation.AutomationProperties.GetName).Where(name => name is not null));
                 Assert.Equal([IconKeys.Check, null], Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(listed).OfType<ShrinkingRow>()
                     .Where(row => row.Children is [RowIcon, RowIcon, ..]).Select(row => ((RowIcon)row.Children[0]).DataKey));
@@ -2874,7 +2875,7 @@ public sealed partial class VcsTests : IDisposable
                 if (chosenAgain)
                 {
                     PassengerApp.BringForward(window);
-                    Listed();
+                    Listed(elsewhere: true);
                     Ui.Press(window, "ENTER");
                     Ui.WaitFor(() => PassengerApp.Front == other, () => $"the worktree's own window brought forward: {PassengerApp.Front?.Folder ?? "none"} is in front");
                     Assert.Equal(2, PassengerApp.Windows.Count);
@@ -2956,9 +2957,12 @@ public sealed partial class VcsTests : IDisposable
         {
             string here = Path.GetFileName(PathNames.Canonical(folder));
             string one = PathNames.Canonical(Path.Combine(worktrees, "one"));
-            foreach (string name in (string[])["one", "two", "three"])
+            // Each made an hour before the one listed above it, so the list's order is one, three, two whatever the clock's grain.
+            foreach ((string name, int hours) in ((string, int)[])[("one", 0), ("two", 2), ("three", 1)])
             {
                 Git("worktree", "add", "-q", "-b", name, Path.Combine(worktrees, name));
+                string made = Path.Combine(folder, ".git", "worktrees", name, "gitdir");
+                File.SetLastWriteTimeUtc(made, File.GetLastWriteTimeUtc(made).AddHours(-hours));
             }
             MainWindow window = Ui.OpenFolder(folder, languageServer: false);
             Ui.Landed(() => window.Vcs.Branch == "main", "the window's repository read");
@@ -3122,6 +3126,95 @@ public sealed partial class VcsTests : IDisposable
         finally
         {
             TestFolders.Delete(worktrees);
+        }
+    }
+
+    /// <summary>Open Worktree… lists, after this window's, the worktrees last used first: one never opened by when git made
+    /// it, which a status, a commit and a checkout there leave alone on every system, and one opened by when it last was;
+    /// a worktree another window has open says so beside its folder, in its row's name too.</summary>
+    private void Open_Worktree_lists_the_worktrees_last_used_first_and_marks_one_another_window_has_open()
+    {
+        string worktrees = TestFolders.Create("git-worktree-");
+        string settings = TestFolders.Create("git-worktree-state-");
+        try
+        {
+            string main = PathNames.Canonical(folder);
+            string Tree(string name) => PathNames.Canonical(Path.Combine(worktrees, name));
+            string MadeFile(string name) => Path.Combine(folder, ".git", "worktrees", name, "gitdir");
+            // Two made long ago, the one git lists first the later: the order is by when each was made, not git's.
+            Git("worktree", "add", "-q", "-b", "one", Path.Combine(worktrees, "one"));
+            Git("worktree", "add", "-q", "-b", "two", Path.Combine(worktrees, "two"));
+            File.SetLastWriteTimeUtc(MadeFile("one"), File.GetLastWriteTimeUtc(MadeFile("one")).AddHours(-1));
+            File.SetLastWriteTimeUtc(MadeFile("two"), File.GetLastWriteTimeUtc(MadeFile("two")).AddHours(-2));
+            MainWindow window = Ui.Keeping(folder, settings);
+            window.ApplySettings(window.Settings with { OpenProjectIn = Passenger.App.Settings.OpenProjectIn.CurrentWindow });
+            Ui.Landed(() => window.Vcs.Branch == "main", "the window's repository read");
+            WorktreesPopup Listed()
+            {
+                Assert.True(window.Perform(AppActions.Worktrees), window.Status);
+                Ui.WaitFor(() => window.Popup is WorktreesPopup, () => $"Open Worktree's list: the status bar says \"{window.Status}\"");
+                return (WorktreesPopup)window.Popup!;
+            }
+            string Rows(WorktreesPopup listed) => string.Join(", ", listed.Rows.Select(r => r.Label.Shown));
+            void Opens(string tree)
+            {
+                Ui.Press(window, "ENTER");
+                Ui.WaitFor(() => window.Folder is { } shown && PathNames.Same(shown, tree) && window.Vcs.Repository is { } read && PathNames.Same(read.Root, tree),
+                    () => $"this window on {tree}: it shows {window.Folder ?? "nothing"}");
+                Ui.Settle();
+            }
+
+            WorktreesPopup popup = Listed();
+            Assert.Equal("main, one, two", Rows(popup));
+
+            // One opened in a window of its own, then one made a moment ago and never opened: the new one is second.
+            Ui.Press(window, Ui.Command("ENTER"));
+            Ui.WaitFor(() => PassengerApp.Windows.Any(w => w != window && w.Folder is { } shown && PathNames.Same(shown, Tree("one"))), "the worktree one in a window of its own");
+            MainWindow other = PassengerApp.Windows.Single(w => w != window);
+            Git("worktree", "add", "-q", "-b", "three", Path.Combine(worktrees, "three"));
+            DateTime made = File.GetLastWriteTimeUtc(MadeFile("three"));
+            TestGit.Run(Tree("three"), "status");
+            File.WriteAllText(Path.Combine(Tree("three"), "Notes.txt"), "notes\n");
+            TestGit.Run(Tree("three"), "add", "-A");
+            TestGit.Run(Tree("three"), "commit", "-q", "-m", "Notes");
+            TestGit.Run(Tree("three"), "checkout", "-q", "-b", "four");
+            TestGit.Run(Tree("three"), "checkout", "-q", "three");
+            Assert.True(made == File.GetLastWriteTimeUtc(MadeFile("three")),
+                $"A status, a commit and a checkout in a worktree moved its gitdir file's time from {made:O} to {File.GetLastWriteTimeUtc(MadeFile("three")):O}, so worktrees worked in would be listed as just made");
+            PassengerApp.BringForward(window);
+            popup = Listed();
+            Assert.Equal("main, three, one, two", Rows(popup));
+            Assert.Equal(["one"], popup.Rows.Where(r => r.Elsewhere).Select(r => r.Label.Shown));
+            Assert.Equal(["one, open in another window"], Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(popup).OfType<TextBlock>()
+                .Select(text => text.Text).Where(text => text is not null && text.Contains("another window", StringComparison.Ordinal)));
+            Assert.Equal(["main, this window", "one, open in another window"], Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(popup).OfType<ShrinkingRow>()
+                .Select(Avalonia.Automation.AutomationProperties.GetName).Where(name => name is not null));
+            Ui.Press(window, "ESCAPE");
+            other.Close();
+            Ui.Settle();
+
+            // The oldest opened in this window comes after it by when each was opened or made; left again, it is second.
+            popup = Listed();
+            window.KeyTextInput("two");
+            Ui.Settle();
+            Assert.Equal("two", Rows(popup));
+            Opens(Tree("two"));
+            popup = Listed();
+            Assert.Equal("two, three, one, main", Rows(popup));
+            window.KeyTextInput("main");
+            Ui.Settle();
+            Assert.Equal("main", Rows(popup));
+            Opens(main);
+            popup = Listed();
+            Assert.Equal("main, two, three, one", Rows(popup));
+            Assert.DoesNotContain(popup.Rows, r => r.Elsewhere);
+            Ui.Press(window, "ESCAPE");
+            window.Close();
+        }
+        finally
+        {
+            TestFolders.Delete(worktrees);
+            TestFolders.Delete(settings);
         }
     }
 
