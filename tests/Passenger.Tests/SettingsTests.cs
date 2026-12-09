@@ -1042,9 +1042,17 @@ public sealed class SettingsTests : IDisposable
 
         SettingsDialog dialog = window.ShowSettings();
         Ui.Settle();
-        dialog.Change(s => s with { EditorFontSize = 17, ShowLineNumbers = false, TerminalFontSize = 15 });
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        long restyles = editor.Restyles;
+        dialog.Change(s => s with { ShowLineNumbers = false, TerminalFontSize = 15 });
+        dialog.Apply();
+        Ui.Settle();
+        Assert.True(editor.Restyles == restyles,
+            $"An Apply that changed nothing of how code is drawn laid out the editor's every line again {editor.Restyles - restyles} times");
+        dialog.Change(s => s with { EditorFontSize = 17 });
         dialog.Ok();
         Ui.Settle();
+        Assert.True(editor.Restyles == restyles + 1, $"An Apply of a new code size laid out the editor's every line {editor.Restyles - restyles} times, where once is all it needs");
         Assert.Equal(17, window.EditorArea.CodeEditor.FontSize);
         Assert.False(window.EditorArea.CodeEditor.ShowLineNumbers);
         Assert.Equal(15, window.TerminalPanel.View.FontSize);

@@ -49,6 +49,10 @@ public sealed partial class CodeEditor
     /// <summary>The caret's blinks, a frame asked for each, which a count of a key's frames leaves out.</summary>
     public long Blinks { get; private set; }
 
+    /// <summary>How many new looks the editor has taken (a font, a theme, a tab's width, a setting of how text is drawn),
+    /// each laying out every line again: what a change of settings costs it.</summary>
+    public long Restyles { get; private set; }
+
     /// <summary>The views of the rows a frame shows: the ones they had while their text and colours (and a long line's
     /// window) still serve, the rest made, their colours asked for a run of neighbouring rows at a time.</summary>
     private LineView[] ViewsOf(TextSnapshot text, List<RowSpan> shown, double viewLeft, double viewWidth)

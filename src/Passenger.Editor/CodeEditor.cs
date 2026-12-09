@@ -394,8 +394,11 @@ public sealed partial class CodeEditor : Control
         get => ligatures;
         set
         {
-            ligatures = value;
-            RefreshStyle();
+            if (ligatures != value)
+            {
+                ligatures = value;
+                RefreshStyle();
+            }
         }
     }
 
@@ -1184,6 +1187,7 @@ public sealed partial class CodeEditor : Control
     {
         // The font and the tab are what the wraps measured with.
         look++;
+        Restyles++;
         palette = Palette.From(this);
         hintRun = null;
         runProperties.Clear();
