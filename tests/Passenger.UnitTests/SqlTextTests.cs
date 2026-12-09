@@ -243,6 +243,25 @@ public sealed class SqlTextTests
             ("where the session says no schema of several, each table written with its own", null, ["other.orders", "public.orders"]),
         }, row => Assert.Equal(row.Inserts, SqlCompletions.At("SELECT * FROM ord", 17, DatabaseKind.Postgres, schemas with { Default = row.Default }).Items
             .Where(i => i is { Kind: SqlCompletions.Kind.Table, Label: "orders" }).Select(i => i.Insert)), row => row.Holds);
+        SqlCatalog netezza = new([new SqlTableInfo("ADMIN", "ORDERS", [("ID", "INTEGER"), ("TOTAL", "NUMERIC(10,2)")]),
+            new SqlTableInfo("SALES", "CUSTOMERS", [("ID", "INTEGER")]), new SqlTableInfo("SALES", "ORDERS", [("ID", "INTEGER")])],
+            Default: "SALES", Database: "MYDB", DatabaseDefaultSchema: "ADMIN");
+        Cases.Each(new (string Holds, string Sql, SqlCompletions.Kind Kind, string[] Inserts)[]
+        {
+            ("Netezza's DB..TABLE offers only its default schema's tables, each written bare, where the session schema is another", "SELECT * FROM MYDB..", SqlCompletions.Kind.Table, ["ORDERS"]),
+            ("Netezza's DB..TABLE with a table part typed offers the same tables", "SELECT * FROM MYDB..ORD", SqlCompletions.Kind.Table, ["ORDERS"]),
+            ("Netezza's DB..TABLE in a database Passenger holds no catalog for offers nothing", "SELECT * FROM OTHERDB..ORD", SqlCompletions.Kind.Table, []),
+            ("Netezza's DB. offers every schema, its default schema's too", "SELECT * FROM MYDB.", SqlCompletions.Kind.Schema, ["ADMIN", "SALES"]),
+            ("Netezza's DB. with part of a schema typed still offers every schema for the popup to narrow", "SELECT * FROM MYDB.SA", SqlCompletions.Kind.Schema, ["ADMIN", "SALES"]),
+            ("Netezza's SCHEMA.TABLE still offers that schema's tables", "SELECT * FROM SALES.CUST", SqlCompletions.Kind.Table, ["CUSTOMERS", "ORDERS"]),
+        }, row => Assert.Equal(row.Inserts, SqlCompletions.At(row.Sql, row.Sql.Length, DatabaseKind.Netezza, netezza).Items
+            .Where(i => i.Kind == row.Kind).Select(i => i.Insert)), row => row.Holds);
+        Cases.Each(new (string Holds, string Sql, string[] Columns)[]
+        {
+            ("a table named DB..TABLE after FROM names its columns for what follows", "SELECT * FROM MYDB..ORDERS WHERE ", ["ID", "TOTAL"]),
+            ("a table named DB.SCHEMA.TABLE after FROM still names its columns for what follows", "SELECT * FROM MYDB.ADMIN.ORDERS WHERE ", ["ID", "TOTAL"]),
+        }, row => Assert.Equal(row.Columns, SqlCompletions.At(row.Sql, row.Sql.Length, DatabaseKind.Netezza, netezza).Items
+            .Where(i => i.Kind == SqlCompletions.Kind.Column).Select(i => i.Label).Distinct()), row => row.Holds);
         Cases.Each(new (string Holds, string Sql, string Typed)[]
         {
             ("a name of Latin letters, digits and an underscore", "SELECT order_2", "order_2"),

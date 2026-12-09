@@ -704,8 +704,15 @@ internal static partial class DatabaseClient
             _ => "SELECT CURRENT_SCHEMA()",
         } is { Length: > 0 } asked ? (await ReadAsync(connection, asked, [], cancel, limit: 1)).Rows is [[{ } value, ..], ..] && value is not DBNull ? Text(value) : null
             : string.Empty;
+        // Netezza's DB..TABLE resolves in the named database's DEFSCHEMA, which need not be the session schema read above.
+        string? databaseDefaultSchema = null;
+        if (source.Kind == DatabaseKind.Netezza)
+        {
+            DatabaseRows defaults = await ReadAsync(connection, "SELECT DEFSCHEMA FROM _v_database WHERE DATABASE=@db", named, cancel, limit: 1);
+            databaseDefaultSchema = defaults.Rows is [[{ } defValue, ..], ..] && defValue is not DBNull ? Text(defValue) : null;
+        }
         return new SqlCatalog([.. rows.Rows.GroupBy(r => (Schema: Text(r[0]), Table: Text(r[1])))
-            .Select(g => new SqlTableInfo(g.Key.Schema, g.Key.Table, [.. g.Select(r => (Text(r[2]), Text(r[3])))]))], own);
+            .Select(g => new SqlTableInfo(g.Key.Schema, g.Key.Table, [.. g.Select(r => (Text(r[2]), Text(r[3])))]))], own, source.Database, databaseDefaultSchema);
 
         static string Text(object? value) => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
     }
