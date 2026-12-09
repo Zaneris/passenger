@@ -36,6 +36,7 @@ public sealed partial class CodeEditor
             if (UsesVim != value)
             {
                 vim = value ? new Vim(vimRegisters) : null;
+                vimPlayedOpen = null;
                 FollowVimTimeout();
                 FollowVimMode();
                 SetSelections(selections, reveal: false);
@@ -161,8 +162,8 @@ public sealed partial class CodeEditor
         return Task.CompletedTask;
     }
 
-    /// <summary>A command line run as if typed after ':' (one of :bufdo's, in the file shown), what it does done and asked of
-    /// the host; the words it said, null for none or with Vim mode off.</summary>
+    /// <summary>A command line run as if typed after ':' (one of :bufdo's, in the file shown), what it does done (an undo
+    /// or redo by the editor's own) and asked of the host; the words it said, null for none or with Vim mode off.</summary>
     public VimMessage? RunVimCommand(string line)
     {
         if (vim is null)
@@ -171,6 +172,10 @@ public sealed partial class CodeEditor
         }
         VimResult result = vim.RunCommand(line, document.Snapshot, selections, VimView);
         FollowVim(result, vim.Mode);
+        for (int r = 0; result.Action is { } action && r < result.Repeat; r++)
+        {
+            TryExecute(action);
+        }
         return result.Message is { } said ? new VimMessage(said, result.MessageIsError) : null;
     }
 
@@ -269,6 +274,14 @@ public sealed partial class CodeEditor
             // A change of nothing is a step of undo all the same, which typing joins where it began insert mode.
             document.Unchanged(before, selections, StepOf(EditKind.Other));
         }
+        if (was is VimMode.Insert or VimMode.Replace && vim?.Mode is not (VimMode.Insert or VimMode.Replace) && vimPlayedOpen is { } open)
+        {
+            vimPlayedOpen = null;
+            if (open.Document == document)
+            {
+                document.JoinUndoSince(open.Place);
+            }
+        }
         if (!entering && vim?.Mode != was)
         {
             FollowVimMode();
@@ -296,7 +309,7 @@ public sealed partial class CodeEditor
         }
         if (result.Replay is { } keys)
         {
-            ReplayVim(keys);
+            ReplayVim(keys, result.Played);
         }
         if (result.Request is { } asked)
         {
@@ -365,8 +378,10 @@ public sealed partial class CodeEditor
     }
 
     /// <summary>A macro's keys pressed in turn as typed, insert mode's typing done as the keymap's Enter, Backspace and
-    /// Tab do; a macro's own @ pressing its keys in their place, up to <see cref="Vim.MostReplayed"/> keys in all.</summary>
-    private void ReplayVim(IReadOnlyList<string> keys)
+    /// Tab do, a key that types nothing as the keymap has it; a macro's own @ pressing its keys in their place, up to
+    /// <see cref="Vim.MostReplayed"/> keys in all; what the first <paramref name="played"/> keys change one step of undo
+    /// (<see cref="VimResult.Played"/>).</summary>
+    private void ReplayVim(IReadOnlyList<string> keys, int played)
     {
         List<string> queue = [.. keys];
         if (vim is not null)
@@ -375,7 +390,7 @@ public sealed partial class CodeEditor
         }
         try
         {
-            PressInTurn(queue);
+            PressInTurn(queue, played);
         }
         finally
         {
@@ -387,8 +402,10 @@ public sealed partial class CodeEditor
         VimModeChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private void PressInTurn(List<string> queue)
+    private void PressInTurn(List<string> queue, int played)
     {
+        // Each run of played keys under way: where it ends in the queue, and where the history stood as it began.
+        List<(int End, long Place)> runs = played > 0 ? [(played, document.UndoPlace)] : [];
         for (int i = 0; vim is not null && i < queue.Count && i < Vim.MostReplayed; i++)
         {
             string key = queue[i];
@@ -396,7 +413,13 @@ public sealed partial class CodeEditor
             VimResult result = vim.Press(key, document.Snapshot, selections, VimView);
             if (result.Replay is { } more)
             {
-                queue.InsertRange(i + 1, more.Take(Vim.MostReplayed - queue.Count));
+                List<string> taken = [.. more.Take(Vim.MostReplayed - queue.Count)];
+                queue.InsertRange(i + 1, taken);
+                runs = [.. runs.Select(run => (run.End + taken.Count, run.Place))];
+                if (Math.Min(result.Played, taken.Count) is int count and > 0)
+                {
+                    runs.Add((i + 1 + count, document.UndoPlace));
+                }
                 result = result with { Replay = null };
             }
             FollowVimResult(result, was);
@@ -404,19 +427,54 @@ public sealed partial class CodeEditor
             {
                 TryExecute(action);
             }
-            if (!result.Taken && vim.Mode == VimMode.Insert)
+            string? typing = key switch { VimKeys.Enter => EditorActions.NewLine, VimKeys.Backspace => EditorActions.Backspace, VimKeys.Tab => EditorActions.Indent, _ => null };
+            if (!result.Taken && vim.Mode == VimMode.Insert && typing is not null)
             {
-                string? action = key switch { VimKeys.Enter => EditorActions.NewLine, VimKeys.Backspace => EditorActions.Backspace, VimKeys.Tab => EditorActions.Indent, _ => null };
-                if (action is not null)
-                {
-                    TryExecute(action);
-                }
-                else if (VimKeys.IsTyped(key))
-                {
-                    Type(key);
-                }
+                TryExecute(typing);
+            }
+            else if (!result.Taken && vim.Mode == VimMode.Insert && VimKeys.IsTyped(key))
+            {
+                Type(key);
+            }
+            else if (!result.Taken && Array.FindIndex(NamedKeys, named => named.Name == key) is int at and >= 0)
+            {
+                PressAsKeymapHasIt(new Keystroke(NamedKeys[at].Key, NamedKeys[at].Held));
+            }
+            for (; runs.Count > 0 && runs[^1].End <= i + 1; runs.RemoveAt(runs.Count - 1))
+            {
+                EndPlayed(runs[^1].Place);
             }
         }
+        for (; runs.Count > 0; runs.RemoveAt(runs.Count - 1))
+        {
+            EndPlayed(runs[^1].Place);
+        }
+    }
+
+    /// <summary>A key a mapping's or a macro's keys press that Vim mode left: what the keymap binds it to, run here where it
+    /// is the editor's own action, else asked of the host.</summary>
+    private void PressAsKeymapHasIt(Keystroke stroke)
+    {
+        if (GesturesKeymap?.ActionFor(new Shortcut(stroke)) is { } action && !TryExecute(action))
+        {
+            VimAsked?.Invoke(this, new VimRequest(VimRequestKind.Action, action));
+        }
+    }
+
+    /// <summary>Where the history stood as played keys began that left an insert session open, in the document they played
+    /// in: what they changed joins one step with what the session types, once it ends (<see cref="EndPlayed"/>).</summary>
+    private (TextDocument Document, long Place)? vimPlayedOpen;
+
+    /// <summary>Played keys done (<see cref="VimResult.Played"/>): what they changed since <paramref name="place"/> joined into
+    /// one step of undo, as Vim's undo takes them; where they left an insert session open, once it ends.</summary>
+    private void EndPlayed(long place)
+    {
+        if (vim is { Mode: VimMode.Insert or VimMode.Replace })
+        {
+            vimPlayedOpen = (document, vimPlayedOpen is { } open && open.Document == document ? Math.Min(open.Place, place) : place);
+            return;
+        }
+        document.JoinUndoSince(place);
     }
 
     /// <summary>A put from + or *: the system clipboard's text, read as Paste reads it, put as Vim puts it.</summary>
@@ -436,18 +494,35 @@ public sealed partial class CodeEditor
         && ((e.KeyModifiers & ~KeyModifiers.Shift) == KeyModifiers.None || KeymapDispatcher.IsAltGrTyping(e)
             || (OperatingSystem.IsMacOS() && (e.KeyModifiers & ~KeyModifiers.Shift) == KeyModifiers.Alt));
 
+    /// <summary>The keys Vim mode names that type nothing and that its modes leave to the keymap where no mapping takes them
+    /// (Delete but in normal and visual mode, Up and Down but on the command line), each with its key and the modifier its
+    /// name needs (Shift held or not but for Shift+Tab): a press of the key gives its name, and a mapping's or a macro's
+    /// keys press the key a name names.</summary>
+    private static readonly (Key Key, KeyModifiers Held, string Name)[] NamedKeys =
+    [
+        (Key.Delete, KeyModifiers.None, VimKeys.Delete), (Key.Up, KeyModifiers.None, VimKeys.Up), (Key.Down, KeyModifiers.None, VimKeys.Down),
+        (Key.Left, KeyModifiers.None, VimKeys.Left), (Key.Right, KeyModifiers.None, VimKeys.Right), (Key.Home, KeyModifiers.None, VimKeys.Home),
+        (Key.End, KeyModifiers.None, VimKeys.End), (Key.PageUp, KeyModifiers.None, VimKeys.PageUp), (Key.PageDown, KeyModifiers.None, VimKeys.PageDown),
+        (Key.Tab, KeyModifiers.Shift, VimKeys.ShiftTab),
+        .. VimKeys.Functions.Select((name, at) => (Key.F1 + at, KeyModifiers.None, name)),
+    ];
+
     /// <summary>A key press in Vim's notation: a character typed with no modifier but Shift (or the AltGr a layout types
-    /// it with), Escape, Backspace, Enter, Delete, Tab, Ctrl+R; anything else a name Vim mode leaves to the keymap.</summary>
+    /// it with), Escape, Backspace, Enter, Tab, Ctrl and a letter, one of <see cref="NamedKeys"/>; anything else a name Vim
+    /// mode leaves to the keymap.</summary>
     private static string VimKey(KeyEventArgs e)
     {
         KeyModifiers held = e.KeyModifiers & ~KeyModifiers.Shift;
+        if (held == KeyModifiers.None && Array.FindIndex(NamedKeys, named => named.Key == e.Key && (named.Held == KeyModifiers.None || named.Held == e.KeyModifiers)) is int at and >= 0)
+        {
+            return NamedKeys[at].Name;
+        }
         return held switch
         {
             KeyModifiers.None when e.Key == Key.Escape => VimKeys.Escape,
-            // Named so normal mode takes them: on to the keymap they would type a line break or a tab, or delete.
+            // Named so normal mode takes them: on to the keymap they would type a line break or a tab.
             KeyModifiers.None when e.Key == Key.Back => VimKeys.Backspace,
             KeyModifiers.None when e.Key == Key.Enter => VimKeys.Enter,
-            KeyModifiers.None when e.Key == Key.Delete => VimKeys.Delete,
             KeyModifiers.None when e.Key == Key.Tab => VimKeys.Tab,
             KeyModifiers.Control when e.Key == Key.R => VimKeys.CtrlR,
             KeyModifiers.Control when e.Key == Key.V => VimKeys.CtrlV,
@@ -457,8 +532,6 @@ public sealed partial class CodeEditor
             KeyModifiers.Control when e.Key == Key.W => VimKeys.CtrlW,
             // Any other Ctrl and a letter by its name, which a mapping may take and Vim mode otherwise leaves to the keymap.
             KeyModifiers.Control when e.Key is >= Key.A and <= Key.Z => VimKeys.Ctrl((char)('a' + (e.Key - Key.A))),
-            KeyModifiers.None when e.Key == Key.Up => VimKeys.Up,
-            KeyModifiers.None when e.Key == Key.Down => VimKeys.Down,
             KeyModifiers.None when e.KeySymbol is { Length: 1 } typed && !char.IsControl(typed[0]) => typed,
             _ when KeymapDispatcher.IsAltGrTyping(e) && e.KeySymbol is { Length: 1 } typed => typed,
             // A press whose platform gives no symbol: letters and digits by their key, as punctuation's differs by layout.

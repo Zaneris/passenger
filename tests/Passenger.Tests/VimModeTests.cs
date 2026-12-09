@@ -39,26 +39,37 @@ public sealed class VimModeTests : IDisposable
         (":bufdo and :windo change every file as one command of undo", Bufdo_and_windo_change_every_file_as_one_command_of_undo));
 
     /// <summary>The mappings file in the state folder is read as Vim mode comes on and again as it changes: its mappings
-    /// take keys in their modes, the leader it sets among them, a line it cannot read said in the status bar and passed over.</summary>
+    /// take keys in their modes, the leader it sets among them and Shift+Tab, press an arrow as the keymap has it, and are
+    /// undone as one change; a line it cannot read said in the status bar and passed over.</summary>
     [AvaloniaFact]
     public void The_mappings_file_maps_keys_and_is_read_again_as_it_changes()
     {
         string state = Path.Combine(folder, "state");
         Directory.CreateDirectory(state);
         string vimrc = Path.Combine(state, "vimrc");
-        File.WriteAllText(vimrc, "let mapleader = \",\"\nnnoremap <leader>d dd\ninoremap jk <Esc>\n");
+        File.WriteAllText(vimrc, "let mapleader = \",\"\nnnoremap <leader>d dd\ninoremap jk <Esc>\ninoremap <C-l> <Right>\nnnoremap <S-Tab> xx\n");
         (MainWindow window, CodeEditor editor) = Open("one\ntwo\nthree\n", state: state);
         try
         {
             Assert.Equal(PathNames.Canonical(vimrc), PathNames.Canonical(window.VimMappingsPath));
             window.ApplySettings(window.Settings with { VimMode = true });
-            Ui.WaitFor(() => window.VimMappings.All.Count == 2, "the mappings file read as Vim mode came on");
+            Ui.WaitFor(() => window.VimMappings.All.Count == 4, "the mappings file read as Vim mode came on");
             Keys(window, ",d", together: true);
             Assert.Equal("two\nthree\n", Text(editor));
             Keys(window, "ix");
             Keys(window, "jk", together: true);
             Assert.Equal(("NORMAL", "1:1"), Status(window));
             Assert.Equal("xtwo\nthree\n", Text(editor));
+            // A key a mapping presses that types nothing is pressed as the keymap has it, and such a key maps as Vim names it.
+            Keys(window, "a");
+            Ui.Press(window, "control L");
+            Keys(window, "y<Esc>");
+            Assert.Equal("xtywo\nthree\n", Text(editor));
+            Ui.Press(window, "shift TAB");
+            Assert.Equal("xto\nthree\n", Text(editor));
+            // u takes back all a mapping changed.
+            Keys(window, "u");
+            Ui.WaitFor(() => Text(editor) == "xtywo\nthree\n", () => $"u after a mapping of two changes left \"{Text(editor)}\", not both taken back");
 
             File.WriteAllText(vimrc, "nnoremap Q dd\nnmap\n");
             Ui.WaitFor(() => window.VimMappings.All.Count == 1, "the mappings file read again as it changed");
@@ -417,7 +428,8 @@ public sealed class VimModeTests : IDisposable
         }
     }
 
-    /// <summary>:s over a range is one step of undo, :m carries a line's mark with it, a mark J joins to the line above
+    /// <summary>:s over a range is one step of undo, which :red makes again and :u takes back, as u takes back all a macro
+    /// changed; :m carries a line's mark with it, a mark J joins to the line above
     /// stays on its character there, its indent gone, whatever is taken before it later, : in visual mode names its lines,
     /// :w saves as Save does, :e opens a file and :q closes its tab as Close Tab does.</summary>
     private void Ex_commands_substitute_as_one_step_save_open_and_close()
@@ -433,7 +445,14 @@ public sealed class VimModeTests : IDisposable
             Assert.Equal("one 2\nfoo 2\n2 three\n", Text(editor));
             Keys(window, "u");
             Ui.WaitFor(() => Text(editor) == "one two\nfoo two\ntwo three\n", () => $"u took back part of :s, leaving \"{Text(editor)}\"");
-            Keys(window, "ggma:1m$<CR>gg'a");
+            Keys(window, ":red<CR>");
+            Ui.WaitFor(() => Text(editor) == "one 2\nfoo 2\n2 three\n", () => $":red left \"{Text(editor)}\", not :s made again");
+            Keys(window, ":u<CR>");
+            Ui.WaitFor(() => Text(editor) == "one two\nfoo two\ntwo three\n", () => $":u left \"{Text(editor)}\", not :s taken back");
+            // u takes back all a macro changed.
+            Keys(window, "gg0qaxxqj0@au");
+            Ui.WaitFor(() => Text(editor) == "e two\nfoo two\ntwo three\n", () => $"u after a macro left \"{Text(editor)}\", not all it changed taken back");
+            Keys(window, "uuggma:1m$<CR>gg'a");
             Assert.Equal(("foo two\ntwo three\none two\n", "3:1"), (Text(editor), Status(window).Caret));
             Keys(window, "ugg");
             Ui.WaitFor(() => Text(editor) == "one two\nfoo two\ntwo three\n", () => $"u took back :m, leaving \"{Text(editor)}\"");

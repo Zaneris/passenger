@@ -32,6 +32,10 @@
     <value>:s's c flag (asking at each match) is not done; Find and Replace asks match by match</value>
     <comment>Vim mode's answer to :s with the c flag, which it does not take.</comment>
   </data>
+  <data name="NoReplacementExpression" xml:space="preserve">
+    <value>:s's \= (a replacement worked out by a Vim script expression) is not done; Vim mode runs no Vim script</value>
+    <comment>Vim mode's answer to :s whose replacement begins with \= (a Vim script expression worked out at each match), which it does not take; \= and :s are Vim's own and stay as written.</comment>
+  </data>
   <data name="PatternUnread" xml:space="preserve">
     <value>The pattern can't be read</value>
     <comment>Vim mode's answer to a search whose pattern it could not read, where nothing more is known.</comment>

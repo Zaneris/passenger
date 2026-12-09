@@ -27,6 +27,11 @@
         <target state="translated" state-qualifier="leveraged-mt">L’indicateur c de :s (demander à chaque correspondance) n’est pas pris en charge ; Rechercher et remplacer demande correspondance par correspondance</target>
         <note>Vim mode's answer to :s with the c flag, which it does not take.</note>
       </trans-unit>
+      <trans-unit id="NoReplacementExpression">
+        <source>:s's \= (a replacement worked out by a Vim script expression) is not done; Vim mode runs no Vim script</source>
+        <target state="translated" state-qualifier="leveraged-mt">Le \= de :s (un remplacement calculé par une expression Vim script) n’est pas pris en charge ; le mode Vim n’exécute aucun Vim script</target>
+        <note>Vim mode's answer to :s whose replacement begins with \= (a Vim script expression worked out at each match), which it does not take; \= and :s are Vim's own and stay as written.</note>
+      </trans-unit>
       <trans-unit id="PatternUnread">
         <source>The pattern can't be read</source>
         <target state="translated" state-qualifier="leveraged-mt">Le motif ne peut pas être lu</target>

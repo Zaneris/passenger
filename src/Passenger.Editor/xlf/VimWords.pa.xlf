@@ -27,6 +27,11 @@
         <target state="translated" state-qualifier="leveraged-mt">:s ਦਾ c ਫਲੈਗ (ਹਰ ਮੇਲ 'ਤੇ ਪੁੱਛਣਾ) ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ; ਲੱਭੋ ਅਤੇ ਬਦਲੋ ਹਰ ਮੇਲ 'ਤੇ ਪੁੱਛਦਾ ਹੈ</target>
         <note>Vim mode's answer to :s with the c flag, which it does not take.</note>
       </trans-unit>
+      <trans-unit id="NoReplacementExpression">
+        <source>:s's \= (a replacement worked out by a Vim script expression) is not done; Vim mode runs no Vim script</source>
+        <target state="translated" state-qualifier="leveraged-mt">:s ਦਾ \= (Vim ਸਕ੍ਰਿਪਟ ਦੇ ਐਕਸਪ੍ਰੈਸ਼ਨ ਨਾਲ ਕੱਢੀ ਬਦਲੀ) ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ; Vim ਮੋਡ ਕੋਈ Vim ਸਕ੍ਰਿਪਟ ਨਹੀਂ ਚਲਾਉਂਦਾ</target>
+        <note>Vim mode's answer to :s whose replacement begins with \= (a Vim script expression worked out at each match), which it does not take; \= and :s are Vim's own and stay as written.</note>
+      </trans-unit>
       <trans-unit id="PatternUnread">
         <source>The pattern can't be read</source>
         <target state="translated" state-qualifier="leveraged-mt">ਪੈਟਰਨ ਪੜ੍ਹਿਆ ਨਹੀਂ ਜਾ ਸਕਦਾ</target>

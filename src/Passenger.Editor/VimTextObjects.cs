@@ -702,10 +702,16 @@ public static class VimTextObjects
         return new VimSpan(start, end, false);
     }
 
-    /// <summary>A tag block, the <paramref name="n"/>th around the caret: inner, what is between its start and end tags;
-    /// outer, the tags too. Names match whatever their case; a tag closed on itself (&lt;br/&gt;) is no block.</summary>
+    /// <summary>A tag block, the <paramref name="n"/>th around the caret, from the blanks opening a line around its first
+    /// non-blank: inner, what is between its start and end tags; outer, the tags too. Names match whatever their case; a
+    /// tag closed on itself (&lt;br/&gt;) is no block.</summary>
     private static VimSpan? Tag(TextSnapshot text, int caret, int n, bool inner)
     {
+        LineSpan line = VimMotions.LineOf(text, caret);
+        if (TextNavigation.IndentEnd(text, line) is int indented && caret < indented && indented < line.End)
+        {
+            caret = indented;
+        }
         int from = caret;
         if (TagAt(text, caret) is { } on && !on.Closing && !on.SelfClosed)
         {

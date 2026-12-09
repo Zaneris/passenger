@@ -82,7 +82,7 @@ public sealed partial class Vim
         unmappedLeft = !mapping.Remaps ? mapping.To.Count
             : mapping.To.Count >= mapping.Keys.Count && mapping.To.Take(mapping.Keys.Count).SequenceEqual(mapping.Keys) ? mapping.Keys.Count : 0;
         List<string> keys = [.. mapping.To, .. after];
-        return keys.Count == 0 ? VimResult.Held : new VimResult(true) { Replay = keys };
+        return keys.Count == 0 ? VimResult.Held : new VimResult(true) { Replay = keys, Played = mapping.To.Count };
     }
 
     /// <summary>The mode mappings take the next key in: none on the command line, nor where a command waits for a

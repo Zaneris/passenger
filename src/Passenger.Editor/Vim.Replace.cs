@@ -265,7 +265,8 @@ public sealed partial class Vim
         lastPlayed = played;
         List<string> keys = VimKeys.Pressed(macro.Text);
         int times = Math.Clamp(command.Count, 1, Math.Max(1, MostReplayed / Math.Max(1, keys.Count)));
-        return new VimResult(true) { Replay = [.. Enumerable.Repeat(keys, times).SelectMany(k => k)] };
+        List<string> replay = [.. Enumerable.Repeat(keys, times).SelectMany(k => k)];
+        return new VimResult(true) { Replay = replay, Played = replay.Count };
     }
 
     /// <summary>The key just pressed recorded, while q records; the q ending it ends the recording instead, keeping
@@ -282,7 +283,7 @@ public sealed partial class Vim
             recording = null;
             return true;
         }
-        if (key is not (VimKeys.Other or VimKeys.Up or VimKeys.Down))
+        if (VimKeys.Recordable(key))
         {
             r.Keys.Add(key);
         }

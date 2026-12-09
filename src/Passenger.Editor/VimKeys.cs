@@ -16,6 +16,13 @@ public static class VimKeys
     public const string Delete = "<Del>";
     public const string Up = "<Up>";
     public const string Down = "<Down>";
+    public const string Left = "<Left>";
+    public const string Right = "<Right>";
+    public const string Home = "<Home>";
+    public const string End = "<End>";
+    public const string PageUp = "<PageUp>";
+    public const string PageDown = "<PageDown>";
+    public const string ShiftTab = "<S-Tab>";
     public const string CtrlR = "<C-r>";
     public const string CtrlV = "<C-v>";
     public const string CtrlO = "<C-o>";
@@ -35,6 +42,13 @@ public static class VimKeys
 
     /// <summary>The letter of Ctrl and a letter (<see cref="Ctrl"/>), null for any other key.</summary>
     public static char? CtrlLetter(string key) => key is ['<', 'C', '-', >= 'a' and <= 'z', '>'] ? key[3] : null;
+
+    /// <summary>The function keys Vim mode names, F1 to F12, in turn.</summary>
+    public static readonly IReadOnlyList<string> Functions = [.. Enumerable.Range(1, 12).Select(n => string.Create(CultureInfo.InvariantCulture, $"<F{n}>"))];
+
+    /// <summary>Whether a register's text can hold a key: never one it has no character for (an arrow, Home, End, a Page key,
+    /// a function key, any other), which a macro does not record.</summary>
+    public static bool Recordable(string key) => key is not (Other or Up or Down or Left or Right or Home or End or PageUp or PageDown) && !Functions.Contains(key);
 
     /// <summary>Whether a key types one character: one char, or a surrogate pair's two.</summary>
     public static bool IsTyped(string key) => key.Length == 1 || (key.Length == 2 && char.IsSurrogatePair(key[0], key[1]));
@@ -60,7 +74,7 @@ public static class VimKeys
                 Escape => "\u001b",
                 Enter => "\r",
                 Backspace => "\b",
-                Tab => "\t",
+                Tab or ShiftTab => "\t",
                 Delete => "\u007f",
                 _ when CtrlLetter(key) is { } letter => ((char)(letter - 'a' + 1)).ToString(),
                 _ => key,
@@ -145,7 +159,26 @@ public static class VimKeys
                 return Up;
             case "down":
                 return Down;
+            case "left":
+                return Left;
+            case "right":
+                return Right;
+            case "home":
+                return Home;
+            case "end":
+                return End;
+            case "pageup":
+                return PageUp;
+            case "pagedown":
+                return PageDown;
+            case "s-tab":
+                return ShiftTab;
         }
-        return lower.Length == 3 && lower[0] == 'c' && lower[1] == '-' && char.IsAsciiLetter(lower[2]) ? Ctrl(lower[2]) : null;
+        if (lower.Length == 3 && lower[0] == 'c' && lower[1] == '-' && char.IsAsciiLetter(lower[2]))
+        {
+            return Ctrl(lower[2]);
+        }
+        string function = $"<{name.ToUpperInvariant()}>";
+        return Functions.Contains(function) ? function : null;
     }
 }

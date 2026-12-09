@@ -30,6 +30,11 @@ public sealed record VimResult(bool Taken, SelectionSet? Selections = null, IRea
     /// <summary>Keys for the editor to press in turn, as typed (a macro's): insert mode's typing its own to do.</summary>
     public IReadOnlyList<string>? Replay { get; init; }
 
+    /// <summary>How many of <see cref="Replay"/>'s first keys are played (a macro's, :normal's, a mapping's), whose changes
+    /// are one step of undo, as Vim's undo takes them, an insert session they leave open joining it; the rest, typed ahead
+    /// of a mapping, are each their own.</summary>
+    public int Played { get; init; }
+
     /// <summary>A search's matches for the editor to show by its own find; an empty query to show none (:noh); null to
     /// leave what is shown.</summary>
     public SearchQuery? Highlight { get; init; }
@@ -239,6 +244,8 @@ public sealed partial class Vim(VimRegisters registers)
         {
             return mapped;
         }
+        // Shift+Tab is Tab but to a mapping, as Vim's insert mode takes it.
+        key = key == VimKeys.ShiftTab ? VimKeys.Tab : key;
         if (commandLine is not null)
         {
             return PressCommandLine(key, text, selections, view);
@@ -1608,7 +1615,7 @@ public sealed partial class Vim(VimRegisters registers)
         }
         if (plans.Count == 0)
         {
-            return new VimResult(true, carets) { Request = asked, Replay = pressedAfter };
+            return new VimResult(true, carets) { Request = asked, Replay = pressedAfter, Played = pressedAfter?.Count ?? 0 };
         }
         plans[^1] = plans[^1] with { Selections = carets };
         return new VimResult(true, Edits: [.. plans.Select(p => p with { Kind = EditKind.Joined })]) { Request = asked };
