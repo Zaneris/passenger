@@ -30,6 +30,15 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-12-08
 
+- `MobileNeedsWindowTests`' `An_iOS_projects_Xcode_refused_or_lacking_a_simulator_runtime_is_said_with_how_to_get_one`,
+  step 3, CI 48178885249 (macOS report shard 2), at c4ad0bf12: "A second window on the project asked MSBuild 3 questions
+  the first was answered …: Ios.csproj: _GetRequiredWorkloads; Ios.csproj (net11.0-ios): _DetectSdkLocations; Ios.csproj
+  (net11.0-ios): _DetectSdkLocations _DetectAppManifest". **A race in the IDE**: a window asked again whenever it came in
+  front with its banner saying something an install could change, its own first coming in front too, which the headless
+  window posts as it shows (on the Mac 107 ms after Show, the second window's kept answers in hand by 363 ms); on the
+  runner it landed after the answers and was taken for the person's return. A probe on the Mac keeping the window's
+  thread busy until the answers landed failed with the same words each time, the coming in front 1 ms after them. The
+  window asks again only once it was left, and the step brings its second window in front again, never left (1b3bd9ad5).
 - `DiffTabsTests`' `A_diff_opens_in_a_tab_that_follows_the_Commit_window_saves_its_edits_and_lets_go_once_closed`, step
   11, CI 48178885249 (Linux report shard 2), at c4ad0bf12, and on the Mac at once: "Waited 180 s for Shop.cs's document,
   closed after its diff's tab, to be let go". **The IDE**: since 423773b87 a signpost's words are made when first read
