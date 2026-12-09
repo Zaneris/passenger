@@ -39,16 +39,24 @@ jobs:
       matrix:
         lane: ${{ fromJSON(inputs.report && '["gate", "report"]' || '["gate"]') }}
         system: [macOS, Windows, Linux]
-        # The layout, every system's: the gate's shards are its jobs of the numbers below up to gate_shards (the exclude
-        # drops the other), and the report lane's, report_shards in all, are its own jobs of these numbers and then one
-        # in each gate job once its gate tests end. Five test jobs a system, as GitHub runs five macOS jobs at once: there
-        # one waits out the debug relay's minute, and the disk images wait for a test job to end.
+        # The layout: the gate's shards, every system's, are its jobs of the numbers below up to gate_shards, and the
+        # report lane's, its system's report_shards in all, its own jobs of these numbers up to report_shards less
+        # gate_shards, then one in each gate job once its gate tests end; the exclude drops the rest. Five test jobs on
+        # macOS, as GitHub runs five macOS jobs at once: there one waits out the debug relay's minute, and the disk
+        # images wait for a test job to end.
         gate_shards: [2]
-        report_shards: [5]
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
         exclude:
           - lane: gate
             shard: 3
+          - lane: gate
+            shard: 4
+          # Linux's report lane alone has a fourth job of its own, as dealt to five shards it ends within minutes of
+          # TEST_MINUTES on a slow runner: each system keeps report_shards less gate_shards report jobs of its own.
+          - system: macOS
+            shard: 4
+          - system: Windows
+            shard: 4
         # time_scale multiplies every test's wall-clock limit, written as the Mac's time (PASSENGER_TEST_TIME_SCALE):
         # the 90th percentile, to the nearest half, of how much longer a test of 1 s or more took on the runner
         # (October: macOS 2.23, Windows 2.64, Linux 1.96). processes is how many test processes run a job's window and
@@ -60,18 +68,21 @@ jobs:
             os: macos-latest
             time_scale: 2
             processes: 2
+            report_shards: 5
             mobile_shards: '1 3'
           - system: Windows
             name: Windows (x64)
             os: windows-latest
             time_scale: 2.5
             processes: 3
+            report_shards: 5
             mobile_shards: ''
           - system: Linux
             name: Linux (x64)
             os: ubuntu-26.04
             time_scale: 2
             processes: 2
+            report_shards: 6
             mobile_shards: '1'
     # The report lane's shards on macOS that run the classes needing iOS's simulators and Mac Catalyst (mobile_shards)
     # are on the image with Xcode 27, whose SDKs .NET 11's iOS workload builds with; their minutes of set-up before the
