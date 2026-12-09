@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Primitives.PopupPositioning;
 using Avalonia.Data;
 using Avalonia.Input;
@@ -26,8 +27,9 @@ public static class PointerTips
 
     public static void Install()
     {
-        InputElement.PointerMovedEvent.AddClassHandler<TopLevel>(
-            (top, e) => Pointers.GetValue(top, static _ => new StrongBox<Point>()).Value = e.GetPosition(top), RoutingStrategies.Tunnel, handledEventsToo: true);
+        InputElement.PointerMovedEvent.AddClassHandler<TopLevel>(Moved, RoutingStrategies.Tunnel, handledEventsToo: true);
+        // A popup drawn in its window's own layer (a window nobody sees draws its menus so) is no part of the window's route.
+        InputElement.PointerMovedEvent.AddClassHandler<OverlayPopupHost>(Moved, RoutingStrategies.Tunnel, handledEventsToo: true);
         ToolTip.ToolTipOpeningEvent.AddClassHandler<Control>(Opening);
         ToolTip.IsOpenProperty.Changed.AddClassHandler<Control>((host, change) =>
         {
@@ -37,6 +39,14 @@ public static class PointerTips
                 laid.Dispose();
             }
         });
+    }
+
+    private static void Moved(Visual over, PointerEventArgs e)
+    {
+        if (TopLevel.GetTopLevel(over) is { } top)
+        {
+            Pointers.GetValue(top, static _ => new StrongBox<Point>()).Value = e.GetPosition(top);
+        }
     }
 
     private static void Opening(Control host, CancelRoutedEventArgs e)
