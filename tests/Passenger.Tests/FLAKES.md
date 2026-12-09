@@ -66,7 +66,7 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   TestTimes.json dates from 2026-11-22. Six of the ten passed on Windows in the same run; the three Aspire classes run
   on Linux alone and last passed at c4ad0bf12. TestTimes.json is written again from CI 48205769970, 48196772258 and
   48178885249, which deals each of Linux's five report shards 47.4 minutes (34aa360a5); a runner a fifth slower brings
-  that to 57, so room to spare takes a sixth shard (39.2 minutes each) or a longer limit, test.yml's choice.
+  that to 57, so Linux's report lane is dealt to six shards, 39.2 minutes each, its fourth job of its own (829da8937).
 - `RunConfigurationsTests`' `Run_configurations_are_chosen_and_run_as_their_projects_and_launch_profiles_make_them`,
   step 11, CI 48205769970 and 48196772258 (Windows report shard 2), at 914d39e52 and b62c3740c, and every run on the
   Windows VM: "Waited 225 s for the tip saying Hello: WW….Second whole". **The IDE**, since 307a44ac4: PointerTips took
