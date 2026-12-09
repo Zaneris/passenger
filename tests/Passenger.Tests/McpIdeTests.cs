@@ -14,6 +14,7 @@ namespace Passenger.Tests;
 /// and reverted, what Problems and the Build window list beyond a build's answer, the person's settings read and changed as
 /// Settings changes them, and a Razor component's errors, names and usages. Attach Profiler on a program already running
 /// is <see cref="McpIdeProfilingTests"/>'.</summary>
+[AboutMacOS]
 public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
 {
     /// <summary>The fixture each step of a flow takes for an instance of its own.</summary>
