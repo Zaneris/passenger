@@ -1498,7 +1498,7 @@ public sealed class ExplorerFilesTests : IDisposable
         ChoiceDialog question = CopyOrLinkAsked(window);
         Assert.Equal("Extra.cs and Order.cs are outside 'Models'. Copy them here, or add them to Lib as links to where they are?", Said(question));
         Ui.ClickButton(question, "Copy Here");
-        string copied = Path.Combine(folder, "Lib", "Models", "Extra.cs");
+        string copied = PathNames.Canonical(Path.Combine(folder, "Lib", "Models", "Extra.cs"));
         Ui.WaitFor(() => Holds(window, copied), () => $"Lib to hold Extra.cs copied into Models: {window.Status}");
         Assert.True(asked.SequenceEqual(["Order.cs with the same name already exists in 'Models'. Replace?"]), $"Copy Here asked [{string.Join(" | ", asked)}], not whether to replace Order.cs");
         Assert.True(File.ReadAllText(order) == Ordered, "Copy Here replaced Order.cs though the person declined");
