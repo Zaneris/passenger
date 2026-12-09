@@ -116,8 +116,8 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
 
     /// <summary>What a statement's ';' typed on a new line of its own in Last() allocates on the UI thread from its change
     /// to the end of its handling, and the most a frame does from then until it is laid out, each frame the headless input
-    /// draws as it settles taking its share; the least of three rounds. The file's blame lands first, its annotations open,
-    /// each round's naming the typed line as not committed yet, as wide as their longest label. Folded, every region is
+    /// draws as it settles taking its share; the least of three rounds. The file's annotations open on its blame, each round's
+    /// naming the typed line as not committed yet, none of their labels measured again for the keys. Folded, every region is
     /// folded first but those around Last(), and the folds' lines and rows carried through the keys are read afresh.</summary>
     private (long Key, long Frame) LaidOut(MainWindow window, string file, bool folded = false, bool wrapped = false)
     {
@@ -151,9 +151,11 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
         Ui.Press(window, "ENTER");
         window.KeyTextInput("int n=1");
         (long Key, long Frame) least = (long.MaxValue, long.MaxValue);
+        long? measured = null;
         for (int round = 0; round < 3; round++)
         {
             Ui.Settle();
+            measured ??= editor.GutterLabelsMeasured;
             GC.Collect(1, GCCollectionMode.Forced, blocking: true);
             GC.WaitForPendingFinalizers();
             // From the key's change to its handling's end: the work and frames the input runs before and after it are not the key's.
@@ -193,6 +195,9 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
             least = (Math.Min(least.Key, key), Math.Min(least.Frame, frame));
             Ui.Run(window, EditorActions.Undo);
         }
+        Ui.Settle();
+        long remeasured = editor.GutterLabelsMeasured - measured!.Value;
+        Assert.True(remeasured == 0, $"The keys typed in {file}'s line not committed yet had the annotations' column lay out {remeasured} labels again, where every label they show was measured already");
         string? misread = editor.CarriedRowsMisread();
         Assert.True(misread is null, $"Carried through the keys typed in {file}, {misread}");
         return least;

@@ -8,15 +8,23 @@ using Passenger.Editor;
 namespace Passenger.App.Vcs;
 
 /// <summary>The gutter's annotations column at its left edge (Git blame): each line's commit muted, on a ground of its own
-/// with a rule after it, as wide as the widest rendered label (<see cref="BlameLabels.Distinct"/>); none while the file
-/// shows none. Read from the file shown as it changes them, a row's label as it is drawn. A click on a line is
-/// <see cref="Pressed"/>'s.</summary>
+/// with a rule after it, as wide as the widest label of the file's commits drawn in the editor's font
+/// (<see cref="BlameLabels.Distinct"/>), each label held to its ground; none while the file shows none. Read from the file
+/// shown as it changes them, a row's label as it is drawn. A click on a line is <see cref="Pressed"/>'s.</summary>
 public sealed class BlameColumn : IGutterColumn
 {
-    private const double TextPad = Gaps.Normal;
-    private const double StripGap = Gaps.Small;
+    /// <summary>The room on a label's ground before it and after it, and the room left bare after the ground.</summary>
+    private const double Before = Gaps.Normal;
+    private const double After = Gaps.Tight;
+    private const double Bare = Gaps.Small;
+
+    /// <summary>How many widths are kept beside those of the labels shown before all are let go.</summary>
+    private const int MostKeptBeside = 256;
 
     private readonly FollowedDocument file;
+
+    /// <summary>How wide each label draws in <see cref="measuredFont"/>, so a label is laid out once for a font.</summary>
+    private readonly Dictionary<string, double> widths = new(StringComparer.Ordinal);
     private IReadOnlyList<string>? measured;
     private GutterFont measuredFont;
     private double width;
@@ -48,6 +56,8 @@ public sealed class BlameColumn : IGutterColumn
         }
     }
 
+    /// <summary>As wide as the widest label of the commits shown, each measured once for a font: the labels are measured
+    /// again only as the commits the file's lines hold change, and only those not measured yet.</summary>
     public double Width(GutterFont font)
     {
         IReadOnlyList<string> distinct = Labels.Distinct;
@@ -57,14 +67,23 @@ public sealed class BlameColumn : IGutterColumn
         }
         if (!ReferenceEquals(distinct, measured) || font != measuredFont)
         {
-            double widest = 0;
-            for (int i = 0; i < distinct.Count; i++)
+            // Another font's widths, or those of labels long gone (another file's), are let go.
+            if (font != measuredFont || widths.Count > distinct.Count + MostKeptBeside)
             {
-                widest = Math.Max(widest, font.Measure(distinct[i]));
+                widths.Clear();
+            }
+            double widest = 0;
+            foreach (string label in distinct)
+            {
+                if (!widths.TryGetValue(label, out double wide))
+                {
+                    widths[label] = wide = font.Measure(label);
+                }
+                widest = Math.Max(widest, wide);
             }
             measured = distinct;
             measuredFont = font;
-            width = widest > 0 ? Math.Ceiling(widest) + (TextPad * 2) + StripGap : 0;
+            width = Before + Math.Ceiling(widest) + After + Bare;
         }
         return width;
     }
@@ -75,7 +94,7 @@ public sealed class BlameColumn : IGutterColumn
         {
             return;
         }
-        Rect strip = new(frame.Left, 0, Math.Max(0, frame.Width - StripGap), frame.Height);
+        Rect strip = new(frame.Left, 0, Math.Max(0, frame.Width - Bare), frame.Height);
         frame.Context.FillRectangle(frame.Brush(TokenKeys.Editor_CurrentLine), strip);
         using DrawingContext.PushedState clip = frame.Context.PushClip(strip);
         BlameLabels labels = Labels;
@@ -86,7 +105,7 @@ public sealed class BlameColumn : IGutterColumn
                 continue;
             }
             TextLine text = frame.Label(label, TokenKeys.Editor_LineNumber);
-            text.Draw(frame.Context, new Point(frame.Left + TextPad, shown.Top + (frame.LineHeight - text.Height) / 2));
+            text.Draw(frame.Context, new Point(frame.Left + Before, shown.Top + (frame.LineHeight - text.Height) / 2));
         }
     }
 
