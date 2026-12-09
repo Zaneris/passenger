@@ -38,22 +38,23 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   window posts as it shows (on the Mac 107 ms after Show, the second window's kept answers in hand by 363 ms); on the
   runner it landed after the answers and was taken for the person's return. A probe on the Mac keeping the window's
   thread busy until the answers landed failed with the same words each time, the coming in front 1 ms after them. The
-  window asks again only once it was left, and the step brings its second window in front again, never left (1b3bd9ad5).
+  window asks again only once it was left, and the step brings its second window in front again, never left (1a39d251a).
 - `McpNavigationTests`' `An_agent_finds_symbols_usages_and_hierarchies_the_persons_first_and_a_generators_answered_from_its_text`,
   step 2, CI 48205769970 (Windows report shard 3), at 914d39e52, its first run on Windows since the check came: "A
   generated class's member read in Saying.cs is not described by its .resx's words (… neutral: Beside {thing} …) or does
   not lead to its entry ([… {"path":"Said\\Clauses.resx","line":5,"column":15, …}])". **The test**, since 4de8a895d:
   it looks for the entry's path as "Said/Clauses.resx", where an agent's answer names a path below the open folder with
-  the system's separator (`PassengerTools.Relative`), a backslash on Windows; the words and the place were right. Not
-  changed: an issue asks for the path compared as the system names it.
+  the system's separator (`PassengerTools.Relative`), a backslash on Windows; the words and the place were right. The
+  step writes the path it expects with Path.Combine, as McpContainerDebuggingTests' stop location now is, the one other
+  such compare of an agent's path (8c34da8c2).
 - `McpUnityTests`' `An_agents_own_passenger_links_only_an_editor_started_on_its_state_and_reads_the_scenes_it_plays`,
   step 3, CI 48205769970 (Windows gate shard 2's report lane), at 914d39e52, its first run on Windows since the step
   came: "Go to Declaration on a Unity package's type did not land on it in the package's source under
   Library/PackageCache, as its build's symbols name it: [{"path":"Library\\PackageCache\\com.example.kit\\Kit.cs",
   "line":3,"column":25,"text":"public sealed class Wheel"}]". **The test**, since 906a475d4: it compares the path with
   "Library/PackageCache/com.example.kit/Kit.cs", and Windows' answer names it with backslashes; the place was right.
-  The step's last check, an agent's edit of the package's file refused, was not reached there. Not changed: an issue
-  asks for the path compared as the system names it.
+  The step names the file from UnityProject.PackageCache with Path.Combine and passes whole on the Windows VM, its last
+  check, an agent's edit of the package's file refused as Unity's, reached there too (7bdd983aa).
 - Ten classes unreached in CI 48205769970 (Linux report shard 2), at 914d39e52: AspireContainersTests,
   AspireFunctionsTests, AspireTests, GDScriptColoursTests, GodotScriptScenesTests, McpGoDotTestTests,
   McpGodotScriptTests, UnitTestsDebuggingTests, UnityLiveTests and WpfXamlHotReloadTests: "The action 'Test' has timed
@@ -63,8 +64,19 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   class reached) and 47 min 57 s at v0.5.1 (CI 47795039187); this runner ran the same tests about a fifth slower (the 47
   of the alone part it reached: 1,627 s against 1,349 s), the same run's shard 3 nine minutes quicker than before.
   TestTimes.json dates from 2026-11-22. Six of the ten passed on Windows in the same run; the three Aspire classes run
-  on Linux alone and last passed at c4ad0bf12. Not changed: an issue asks for the times written again and the lane
-  dealt with room to spare.
+  on Linux alone and last passed at c4ad0bf12. TestTimes.json is written again from CI 48205769970, 48196772258 and
+  48178885249, which deals each of Linux's five report shards 47.4 minutes (34aa360a5); a runner a fifth slower brings
+  that to 57, so room to spare takes a sixth shard (39.2 minutes each) or a longer limit, test.yml's choice.
+- `RunConfigurationsTests`' `Run_configurations_are_chosen_and_run_as_their_projects_and_launch_profiles_make_them`,
+  step 11, CI 48205769970 and 48196772258 (Windows report shard 2), at 914d39e52 and b62c3740c, and every run on the
+  Windows VM: "Waited 225 s for the tip saying Hello: WW….Second whole". **The IDE**, since 307a44ac4: PointerTips took
+  the pointer's place from the moves the window's route carried, and in a window nobody sees a menu is a popup drawn in
+  the window's own layer, outside that route, so the chooser's second row's tip opened where the toolbar widget was last
+  hovered; on Windows the widget stands left of the rows, so the tip lay over the pointer resting on the row, the row
+  was left for the tip, TrimmedTip took its words back, the tip closed, and the tooltip service, still on the row, never
+  opened it again (the VM's probe: the row's tip open, the row left 3 ms later for the tip at 746, 61). A person's menus
+  are windows of their own, followed all along. PointerTips takes the place from moves over such popups too
+  (56b34a68d), and the wait says what the tooltip service and the pointer are on (d57d35097).
 - `DiffTabsTests`' `A_diff_opens_in_a_tab_that_follows_the_Commit_window_saves_its_edits_and_lets_go_once_closed`, step
   11, CI 48178885249 (Linux report shard 2), at c4ad0bf12, and on the Mac at once: "Waited 180 s for Shop.cs's document,
   closed after its diff's tab, to be let go". **The IDE**: since 423773b87 a signpost's words are made when first read
@@ -95,7 +107,8 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   processors and 7 GB with 0.8 GB free at the least, load averages 178 to 450 as the simulator first booted; each flow
   is one test of about 8 minutes where it passes. On macOS the host's own end, the run's 10 minutes less 1, comes before
   the tests' own limit (`Limits.BeginHang`, 10 minutes less 30 s), so no wait named itself and the tests after went
-  unreached. Not changed: an issue asks for the two limits in order and the flows dealt into shorter tests.
+  unreached. The two limits are in order since 2a6ab956e, the test's own time ending half a minute before the host's on
+  macOS; each flow is still one test.
 - No test: the Restore step of every Windows shard, CI 48178885249 and the Release dry run 48184061965:
   "BlazorGraphs.Wasm.csproj : error NU1004: The package reference Microsoft.NET.Sdk.WebAssembly.Pack version has changed
   from [10.0.16, ) to [10.0.15, )", the other 87 projects restored. **Outside the code**: setup-dotnet's installer on
