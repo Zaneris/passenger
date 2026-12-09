@@ -38,7 +38,7 @@ KEPT = ["Passenger", ".NET", "C#", "F#", "NuGet", "MSBuild", "Roslyn", "Git", "G
         "Chrome", "Chromium", "MCP", "SDK", "Dockerfile", "dotnet", "Mac Catalyst", "Windows Forms", "Open VSX"]
 # The owner's names: DB Deck in each language, and words step back debugging is never called.
 DB_DECK = {"de": "DB-Deck", "fr": "Pont BDD", "es": "Cubierta BD", "it": "Ponte DB", "pt": "Convés BD",
-           "zh-Hans": "数据库甲板", "hi": "DB डेक", "pa": "DB ਡੈੱਕ", "ja": "DB デッキ", "tr": "DB Güvertesi"}
+           "zh-Hans": "数据库工作台", "hi": "DB डेक", "pa": "DB ਡੈੱਕ", "ja": "DB デッキ", "tr": "DB Güvertesi"}
 NEVER = {"de": ["verlaufsbezogenes Debuggen", "Verlaufsdebugging", "historisches Debugging"], "fr": ["débogage historique"],
          "es": ["depuración histórica", "depuración del historial"], "it": ["debug cronologico", "debug storico"],
          "pt": ["depuração histórica", "depuração de histórico"], "zh-Hans": ["历史调试", "历史记录调试"],

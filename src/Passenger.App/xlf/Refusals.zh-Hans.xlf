@@ -1009,7 +1009,7 @@ Godot 的无界面编辑器
       </trans-unit>
       <trans-unit id="AgentWroteConnection">
         <source>{connection} was found in a file an agent wrote, so it may reach a server the agent chose with your credentials: an agent connects it only once you have connected it in DB Deck yourself</source>
-        <target state="translated" state-qualifier="leveraged-mt">{connection} 是在代理写入的文件中找到的，因此可能会用你的凭据连接到代理所选的服务器：只有在你亲自于 DB Deck 中连接过它之后，代理才会连接它</target>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} 是在代理写入的文件中找到的，因此可能会用你的凭据连接到代理所选的服务器：只有在你亲自于“数据库工作台”中连接过它之后，代理才会连接它</target>
         <note>An AI agent's connection to a database in DB Deck, the databases' tool window, refused because the connection string was found in a file (appsettings.json, a launch profile, a compose file) an agent's edit wrote, until the person connects it themselves. {connection} the connection's name.</note>
       </trans-unit>
       <trans-unit id="NotSql">
@@ -1154,7 +1154,7 @@ Godot 的无界面编辑器
       </trans-unit>
       <trans-unit id="NoDefinition">
         <source>The database gives no definition of {name}: read it again in DB Deck</source>
-        <target state="translated" state-qualifier="leveraged-mt">数据库未提供 {name} 的定义：请在“数据库甲板”中重新读取</target>
+        <target state="translated" state-qualifier="leveraged-mt">数据库未提供 {name} 的定义：请在“数据库工作台”中重新读取</target>
         <note>Show DDL, or a script made from it, of an object its database gives no definition of (dropped since it was read). DB Deck is the databases' tool window, named as its title is.</note>
       </trans-unit>
       <trans-unit id="NoDatabaseObject">
@@ -1344,7 +1344,7 @@ Godot 的无界面编辑器
       </trans-unit>
       <trans-unit id="NoDatabaseOf">
         <source>{connection} names no SQLite, PostgreSQL, SQL Server or MySQL database DB Deck opens</source>
-        <target state="translated" state-qualifier="leveraged-mt">{connection} 未指定“数据库甲板”可打开的 SQLite、PostgreSQL、SQL Server 或 MySQL 数据库</target>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} 未指定“数据库工作台”可打开的 SQLite、PostgreSQL、SQL Server 或 MySQL 数据库</target>
         <note>A connection string asked to open in DB Deck, the databases' tool window named as its title is, that names no database of a kind it opens.</note>
       </trans-unit>
       <trans-unit id="AgentsQueryWrites">
@@ -1364,7 +1364,7 @@ Godot 的无界面编辑器
       </trans-unit>
       <trans-unit id="NoConnectionReaching">
         <source>No connection in DB Deck reaches {database} at {at}: add one with New Database Connection…</source>
-        <target state="translated" state-qualifier="leveraged-mt">“数据库甲板”中没有连接可访问位于 {at} 的 {database}：请使用“新建数据库连接…”添加一个</target>
+        <target state="translated" state-qualifier="leveraged-mt">“数据库工作台”中没有连接可访问位于 {at} 的 {database}：请使用“新建数据库连接…”添加一个</target>
         <note>A command's database that no connection of DB Deck, the databases' tool window named as its title is, reaches.</note>
       </trans-unit>
       <trans-unit id="NoEfConnection">

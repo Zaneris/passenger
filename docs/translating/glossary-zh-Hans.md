@@ -365,7 +365,7 @@ takes it off by that character); never …… or ...
 | logs, traces, metrics | 日志, 跟踪, 指标 |  |  |
 | structured logs | 结构化日志 |  |  |
 | telemetry | 遥测 |  |  |
-| endpoint | 终结点 |  |  |
+| endpoint | 终结点 |  | Visual Studio's word (终结点资源管理器) and Microsoft's ASP.NET Core documentation's, kept over everyday 端点 (decisions.md #9) |
 | request, response | 请求, 响应 |  |  |
 | port | 端口 |  |  |
 | volume | 卷 |  | a container volume |
@@ -387,7 +387,7 @@ takes it off by that character); never …… or ...
 | English | 中文(简体) | Keep | Note |
 |---|---|---|---|
 | database | 数据库 |  |  |
-| DB Deck | 数据库甲板 |  | Passenger's database tool window: the language's short form for database, and a ship's deck |
+| DB Deck | 数据库工作台 |  | Passenger's database tool window: a workbench (工作台), as 甲板 is a ship's deck alone (decisions.md #5) |
 | connection | 连接 |  | a database connection |
 | connection string | 连接字符串 |  |  |
 | table, row | 表, 行 |  |  |

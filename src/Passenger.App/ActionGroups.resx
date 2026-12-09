@@ -38,7 +38,7 @@
   </data>
   <data name="Database" xml:space="preserve">
     <value>DB Deck</value>
-    <comment>The group Find Action lists DB Deck's actions under, after each title. DB is the language's own short form for database (BD in French, Spanish and Portuguese; DB in German and Italian), and Deck its word for a ship's deck (Deck, pont, cubierta, ponte, convés, 甲板), keeping the sense of being on board; the same words as the DB Deck window's name.</comment>
+    <comment>The group Find Action lists DB Deck's actions under, after each title. DB is the language's own short form for database (BD in French, Spanish and Portuguese; DB in German and Italian), and Deck its word for a ship's deck (Deck, pont, cubierta, ponte, convés), keeping the sense of being on board; Chinese, whose 甲板 is a ship's deck alone, takes its word for a workbench (数据库工作台); the same words as the DB Deck window's name.</comment>
   </data>
   <data name="Debug" xml:space="preserve">
     <value>Debug</value>

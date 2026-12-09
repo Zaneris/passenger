@@ -74,7 +74,7 @@
       </trans-unit>
       <trans-unit id="ConnectionChanged">
         <source>The connection changed. Reopen this table from DB Deck.</source>
-        <target state="translated" state-qualifier="leveraged-mt">连接已更改。请从数据库甲板重新打开此表。</target>
+        <target state="translated" state-qualifier="leveraged-mt">连接已更改。请从数据库工作台重新打开此表。</target>
         <note>What a table tab says once its connection was edited or removed. DB Deck is the databases' tool window, named as its title is.</note>
       </trans-unit>
       <trans-unit id="RowsShown">

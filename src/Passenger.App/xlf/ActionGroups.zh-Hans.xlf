@@ -34,8 +34,8 @@
       </trans-unit>
       <trans-unit id="Database">
         <source>DB Deck</source>
-        <target state="translated" state-qualifier="leveraged-mt">数据库甲板</target>
-        <note>The group Find Action lists DB Deck's actions under, after each title. DB is the language's own short form for database (BD in French, Spanish and Portuguese; DB in German and Italian), and Deck its word for a ship's deck (Deck, pont, cubierta, ponte, convés, 甲板), keeping the sense of being on board; the same words as the DB Deck window's name.</note>
+        <target state="translated" state-qualifier="leveraged-mt">数据库工作台</target>
+        <note>The group Find Action lists DB Deck's actions under, after each title. DB is the language's own short form for database (BD in French, Spanish and Portuguese; DB in German and Italian), and Deck its word for a ship's deck (Deck, pont, cubierta, ponte, convés), keeping the sense of being on board; Chinese, whose 甲板 is a ship's deck alone, takes its word for a workbench (数据库工作台); the same words as the DB Deck window's name.</note>
       </trans-unit>
       <trans-unit id="Debug">
         <source>Debug</source>

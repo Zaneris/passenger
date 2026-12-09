@@ -739,7 +739,7 @@
       </trans-unit>
       <trans-unit id="DatabaseShown">
         <source>{context}'s migrations use {connection}, DB Deck's connection {name}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{context} 的迁移使用 {connection}，即数据库甲板的连接 {name}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{context} 的迁移使用 {connection}，即数据库工作台的连接 {name}</target>
         <note>The context's database opened in DB Deck, the databases' tool window named as its title is: the connection its migrations use and DB Deck's name for it.</note>
       </trans-unit>
       <trans-unit id="ForModelChanges">

@@ -24,7 +24,7 @@
       </trans-unit>
       <trans-unit id="e807998f6d56">
         <source>DB Deck: database tools for SQL Server, PostgreSQL, MySQL, SQLite, Azure, AWS, MongoDB, Redis, DynamoDB and more</source>
-        <target state="translated" state-qualifier="leveraged-mt">数据库甲板：适用于 SQL Server、PostgreSQL、MySQL、SQLite、Azure、AWS、MongoDB、Redis、DynamoDB 等的数据库工具</target>
+        <target state="translated" state-qualifier="leveraged-mt">数据库工作台：适用于 SQL Server、PostgreSQL、MySQL、SQLite、Azure、AWS、MongoDB、Redis、DynamoDB 等的数据库工具</target>
         <note>index: JSON-LD featureList 2</note>
       </trans-unit>
       <trans-unit id="061186806ade">
@@ -129,7 +129,7 @@
       </trans-unit>
       <trans-unit id="f43f31969cd9">
         <source>DB Deck</source>
-        <target state="translated" state-qualifier="leveraged-mt">数据库甲板</target>
+        <target state="translated" state-qualifier="leveraged-mt">数据库工作台</target>
         <note>index: a 4 (and 9 more pages)</note>
       </trans-unit>
       <trans-unit id="98dd4483a254">
@@ -379,7 +379,7 @@
       </trans-unit>
       <trans-unit id="c2622ca97bb7">
         <source>DB Deck, for SQL Server, PostgreSQL, MongoDB, Redis and more, Azure's and AWS's too.</source>
-        <target state="translated" state-qualifier="leveraged-mt">数据库甲板，支持 SQL Server、PostgreSQL、MongoDB、Redis 等，也支持 Azure 和 AWS 上的数据库。</target>
+        <target state="translated" state-qualifier="leveraged-mt">数据库工作台，支持 SQL Server、PostgreSQL、MongoDB、Redis 等，也支持 Azure 和 AWS 上的数据库。</target>
         <note>index: span 5</note>
       </trans-unit>
       <trans-unit id="12e565ff4bb0">
@@ -974,7 +974,7 @@
       </trans-unit>
       <trans-unit id="b6aa91acc6eb">
         <source>Your databases, in DB Deck</source>
-        <target state="translated" state-qualifier="leveraged-mt">你的数据库，尽在数据库甲板</target>
+        <target state="translated" state-qualifier="leveraged-mt">你的数据库，尽在数据库工作台</target>
         <note>index: h3 36</note>
       </trans-unit>
       <trans-unit id="cd97152321a1">
@@ -1539,7 +1539,7 @@
       </trans-unit>
       <trans-unit id="f804b530fdb8">
         <source>DB Deck keeps passwords in your system's credential store, never in a file, and a production connection asks before any statement that changes data.</source>
-        <target state="translated" state-qualifier="leveraged-mt">数据库甲板把密码保存在系统的凭据存储中，绝不写入文件；生产连接会在任何修改数据的语句执行前先询问。</target>
+        <target state="translated" state-qualifier="leveraged-mt">数据库工作台把密码保存在系统的凭据存储中，绝不写入文件；生产连接会在任何修改数据的语句执行前先询问。</target>
         <note>index: dd 6</note>
       </trans-unit>
       <trans-unit id="93b9a643062d">
@@ -2204,7 +2204,7 @@
       </trans-unit>
       <trans-unit id="8944fe97ffbd">
         <source>It reads your database through DB Deck: its tables, their columns and a query's rows. Read-only, so it can't change a row.</source>
-        <target state="translated" state-qualifier="leveraged-mt">它通过数据库甲板读取你的数据库：表、表的列以及查询返回的行。只读，所以它无法更改任何一行。</target>
+        <target state="translated" state-qualifier="leveraged-mt">它通过数据库工作台读取你的数据库：表、表的列以及查询返回的行。只读，所以它无法更改任何一行。</target>
         <note>agents: p 17</note>
       </trans-unit>
       <trans-unit id="41f202c2e27c">
@@ -2424,7 +2424,7 @@
       </trans-unit>
       <trans-unit id="7ee1ffa1cc35">
         <source>A web app's routes, its live requests and their SQL, the EF Core migrations' actions and fixes, and DB Deck's connections, schemas and queries, read-only.</source>
-        <target state="translated" state-qualifier="leveraged-mt">Web 应用的路由、实时请求及其 SQL、EF Core 迁移的操作与修复，以及数据库甲板的连接、架构和查询（只读）。</target>
+        <target state="translated" state-qualifier="leveraged-mt">Web 应用的路由、实时请求及其 SQL、EF Core 迁移的操作与修复，以及数据库工作台的连接、架构和查询（只读）。</target>
         <note>agents: dd 5</note>
       </trans-unit>
       <trans-unit id="d494f204e8e6">
@@ -2759,7 +2759,7 @@
       </trans-unit>
       <trans-unit id="5f6b8f6dbd5e">
         <source>The Requests window follows the services of a compose run or an AppHost, as it follows a program you run: each request they serve, the SQL each ran, N+1s and slow commands marked. The Migrations window works on the database the run uses, at the port the engine published it on, and &lt;a href="/databases"&gt;DB Deck&lt;/a&gt; lists every database the run starts while it runs, to browse and query.</source>
-        <target state="translated" state-qualifier="leveraged-mt">“请求”窗口跟踪 Compose 运行或 AppHost 中的服务，就像跟踪你启动的程序一样：它们处理的每个请求、每个请求运行的 SQL，并标出 N+1 和慢命令。“迁移”窗口处理该运行所用的数据库（位于引擎发布它的端口上），&lt;a href="/databases"&gt;数据库甲板&lt;/a&gt;会在运行期间列出该运行启动的每个数据库，供你浏览和查询。</target>
+        <target state="translated" state-qualifier="leveraged-mt">“请求”窗口跟踪 Compose 运行或 AppHost 中的服务，就像跟踪你启动的程序一样：它们处理的每个请求、每个请求运行的 SQL，并标出 N+1 和慢命令。“迁移”窗口处理该运行所用的数据库（位于引擎发布它的端口上），&lt;a href="/databases"&gt;数据库工作台&lt;/a&gt;会在运行期间列出该运行启动的每个数据库，供你浏览和查询。</target>
         <note>containers: p 25</note>
       </trans-unit>
       <trans-unit id="1f4b93d3f303">
@@ -2809,7 +2809,7 @@
       </trans-unit>
       <trans-unit id="031f4f66cc3a">
         <source>DB Deck: free database tools in Passenger, the C# IDE</source>
-        <target state="translated" state-qualifier="leveraged-mt">数据库甲板：C# IDE Passenger 中的免费数据库工具</target>
+        <target state="translated" state-qualifier="leveraged-mt">数据库工作台：C# IDE Passenger 中的免费数据库工具</target>
         <note>databases: title 1</note>
       </trans-unit>
       <trans-unit id="36db1a1bbb92">
@@ -2839,12 +2839,12 @@
       </trans-unit>
       <trans-unit id="b38772eee735">
         <source>DB Deck is Passenger's database tools: connect to the databases you use, in the cloud too, browse their schemas, write SQL with completion from the live database, and read and edit their data, without a second tool or a second license. It finds the connections your app already uses. Free and open source, on Windows, macOS and Linux.</source>
-        <target state="translated" state-qualifier="leveraged-mt">数据库甲板是 Passenger 的数据库工具：连接你使用的数据库（云端的也可以），浏览其架构，借助来自实时数据库的补全编写 SQL，读取和编辑其数据，无需第二个工具，也无需第二份许可证。它还能找到你的应用已在使用的连接。免费开源，支持 Windows、macOS 和 Linux。</target>
+        <target state="translated" state-qualifier="leveraged-mt">数据库工作台是 Passenger 的数据库工具：连接你使用的数据库（云端的也可以），浏览其架构，借助来自实时数据库的补全编写 SQL，读取和编辑其数据，无需第二个工具，也无需第二份许可证。它还能找到你的应用已在使用的连接。免费开源，支持 Windows、macOS 和 Linux。</target>
         <note>databases: p 2</note>
       </trans-unit>
       <trans-unit id="1d2353ad4e50">
         <source>DB Deck in Passenger: the API's SQLite database, found from the connection string in its appsettings.json, open in the tree on the right with its Plants and Waterings tables, and the Plants table's rows in a grid among the editor's tabs, with the grid's tools to add, delete, filter and submit</source>
-        <target state="translated" state-qualifier="leveraged-mt">Passenger 中的数据库甲板：根据 API 的 appsettings.json 中的连接字符串找到其 SQLite 数据库，在右侧的树中打开，显示 Plants 和 Waterings 表；Plants 表的行以网格形式显示在编辑器的选项卡之间，网格工具可添加、删除、筛选和提交</target>
+        <target state="translated" state-qualifier="leveraged-mt">Passenger 中的数据库工作台：根据 API 的 appsettings.json 中的连接字符串找到其 SQLite 数据库，在右侧的树中打开，显示 Plants 和 Waterings 表；Plants 表的行以网格形式显示在编辑器的选项卡之间，网格工具可添加、删除、筛选和提交</target>
         <note>databases: img alt 1</note>
       </trans-unit>
       <trans-unit id="9a786477b959">
@@ -2989,7 +2989,7 @@
       </trans-unit>
       <trans-unit id="5bdaa0295fe9">
         <source>DB Deck lists the connection strings your projects read, from &lt;code&gt;appsettings.json&lt;/code&gt;, user secrets and your run configurations, and every database a Compose or Aspire run starts, while it runs, at the port it was given, and finds them again as those files change.</source>
-        <target state="translated" state-qualifier="leveraged-mt">数据库甲板会列出你的项目从 &lt;code&gt;appsettings.json&lt;/code&gt;、用户机密和运行配置中读取的连接字符串，以及 Compose 或 Aspire 运行期间启动的每个数据库（位于分配给它的端口上），并在这些文件变化时重新找到它们。</target>
+        <target state="translated" state-qualifier="leveraged-mt">数据库工作台会列出你的项目从 &lt;code&gt;appsettings.json&lt;/code&gt;、用户机密和运行配置中读取的连接字符串，以及 Compose 或 Aspire 运行期间启动的每个数据库（位于分配给它的端口上），并在这些文件变化时重新找到它们。</target>
         <note>databases: p 16</note>
       </trans-unit>
       <trans-unit id="1c4bbc8dabdb">
@@ -4314,7 +4314,7 @@
       </trans-unit>
       <trans-unit id="73d19b189a4c">
         <source>DB Deck for your databases, a Windows Forms designer, tests that rerun as you edit, and eleven languages, with your coding agent driving it all.</source>
-        <target state="translated" state-qualifier="leveraged-mt">用数据库甲板管理数据库，还有 Windows 窗体设计器、边编辑边重跑的测试和十一种语言，这一切都可以交给你的编码代理来操作。</target>
+        <target state="translated" state-qualifier="leveraged-mt">用数据库工作台管理数据库，还有 Windows 窗体设计器、边编辑边重跑的测试和十一种语言，这一切都可以交给你的编码代理来操作。</target>
         <note>social-card: p 1</note>
       </trans-unit>
       <trans-unit id="078be6f76791">

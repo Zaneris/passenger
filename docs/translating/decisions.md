@@ -21,8 +21,10 @@ it reaches, in the same change.
    none (never あなた), its sentences polite (です/ます) as Microsoft's Japanese is.
 5. **DB Deck**, Passenger's database tool window, is "DB" as the language's usual short form for database and "Deck" as
    a ship's deck: DB-Deck (de), Pont BDD (fr, as *BD* reads as comics), Cubierta BD (es), Ponte DB (it), Convés BD (pt),
-   数据库甲板 (zh-Hans), DB डेक (hi), DB ਡੈੱਕ (pa), DB デッキ (ja), DB Güvertesi (tr, DB as Turkish developers write it). The
-   same words wherever DB Deck is named.
+   DB डेक (hi), DB ਡੈੱਕ (pa), DB デッキ (ja), DB Güvertesi (tr, DB as Turkish developers write it). Chinese alone takes
+   another picture, 数据库工作台 (zh-Hans), a workbench: its 甲板 is a ship's or a tank's deck and nothing more, so
+   数据库甲板 reads as a ship rather than a window, where a bench that lists schemas, tables and rows and runs queries
+   beside them is what the window is. The same words wherever DB Deck is named.
 6. **Step back debugging**, what Record Calls and Step Back make, is never called historical debugging in any
    language: never *verlaufsbezogenes Debuggen* or *Verlaufsdebugging* (de), *débogage historique* (fr), *depuración
    histórica* (es), *debug cronologico* (it), *depuração histórica* (pt), 历史调试 (zh-Hans), 履歴デバッグ (ja, Visual

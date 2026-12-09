@@ -160,7 +160,7 @@
       <trans-unit id="Database">
         <source>DB Deck</source>
         <target state="translated" state-qualifier="leveraged-mt">Pont BDD</target>
-        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. The databases' connections, tables and queries. DB is the language's own short form for database (BD in French, Spanish and Portuguese; DB in German and Italian), and Deck its word for a ship's deck (Deck, pont, cubierta, ponte, convés, 甲板), keeping the sense of being on board.</note>
+        <note>A tool window's name on its header, tab and stripe button, in View | Tool Windows and in Find Action. The databases' connections, tables and queries. DB is the language's own short form for database (BD in French, Spanish and Portuguese; DB in German and Italian), and Deck its word for a ship's deck (Deck, pont, cubierta, ponte, convés), keeping the sense of being on board; Chinese, whose 甲板 is a ship's deck alone, takes its word for a workbench (数据库工作台).</note>
       </trans-unit>
       <trans-unit id="Clones">
         <source>Clones</source>
