@@ -36,10 +36,12 @@ public sealed class McpUnityTests : McpRig
     /// <summary>A Unity project of Unity's MSBuild compilation, stood in for as Unity compiled it (no Unity needed): its own
     /// project references a package's under Library/PackageCache, in a folder named as Unity names one, both built in Release
     /// as its compilation data says. Each fresh start reads it in one round of design-time builds, in Release alone, its script
-    /// clean; the package's type is declared in its source, its usages each listed once, and no agent may change that file.</summary>
+    /// clean; the package's type is declared in its source, its usages each listed once, and no agent may change that file, from
+    /// a window on the project or on the folder above it.</summary>
     internal async Task A_Unity_projects_code_is_read_as_Unity_compiled_it_and_a_packages_type_declared_in_its_source()
     {
-        string project = PathNames.Canonical(TestFolders.Create("unity-mcp-compiled-"));
+        string outer = PathNames.Canonical(TestFolders.Create("unity-mcp-compiled-"));
+        string project = Path.Combine(outer, "Game");
         try
         {
             const string Kit = "com.example.kit@1.2.0";
@@ -113,10 +115,17 @@ public sealed class McpUnityTests : McpRig
                     $"Usages of a Unity package's type asked from {path} did not list its declaration in the package's source and its use, each once: {used}");
             }
             await client!.DisposeAsync();
+
+            // A Unity project's fetched packages are read-only to a window whose folder only holds it, as to one opened on it.
+            await using McpClient above = await Start(["--mcp", outer], languageServer: false, environment: new() { [StateStore.Variable] = FreshState() });
+            CallToolResult held = await Result(above, McpTools.Edit, new() { ["path"] = Path.Combine("Game", source), ["oldText"] = "Wheel", ["newText"] = "Tyre" });
+            Assert.True(held.IsError == true && Text(held).Contains(Refusals.OfUnityPackage("Kit.cs", "com.example.kit").English, StringComparison.Ordinal)
+                && File.ReadAllText(Path.Combine(project, source)).Contains("class Wheel", StringComparison.Ordinal),
+                $"A file of a package Unity fetched into a project below the open folder was changed by an agent, or its refusal did not say whose it is: {Text(held)}");
         }
         finally
         {
-            TestFolders.Delete(project);
+            TestFolders.Delete(outer);
         }
     }
 
