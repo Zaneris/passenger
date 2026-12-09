@@ -30,6 +30,37 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-12-08
 
+- `DiffTabsTests`' `A_diff_opens_in_a_tab_that_follows_the_Commit_window_saves_its_edits_and_lets_go_once_closed`, step
+  11, CI 48178885249 (Linux report shard 2), at c4ad0bf12, and on the Mac at once: "Waited 180 s for Shop.cs's document,
+  closed after its diff's tab, to be let go". **The IDE**: since 423773b87 a signpost's words are made when first read
+  from what its file keeps, and the editor's slots for the rows above lines kept the last row each drew, a slot let go
+  too, which an editor hidden as its last tab closed never gave another: the closed file's document stayed reachable
+  from the window (CodeEditor.aboveSlots → RowAbove.Words → Signposts.KeptRow → Kept → OpenDocument, as a walk from the
+  window over every field found it). A slot let go lets go of its row, and the editor of them all as it takes other
+  decorations (a4e8541eb).
+- `ExplorerFilesTests`' `Add_Existing_Item_takes_files_into_a_project_copied_linked_or_in_place`, step 1, CI 48178885249
+  (macOS report shard 2), at c4ad0bf12: "Waited 180 s for Lib to hold Extra.cs copied into Models: Added Extra.cs to
+  Lib". **The test**, new in 4cca442f5, looked for the copy by a path made from the temporary folder as the runner
+  spells it, /var/folders/…, a link to /private/var, where the evaluation names the file by its real path; `just test`
+  names its own temporary folder under /private/tmp, so it passed on the Mac, and failed there with CI's words once the
+  temporary folder was left as the shell gives it. The path is canonical now, as the step's other files' are (5d4701af7).
+- `MenuTests`' `The_menus_show_each_actions_keys_run_what_is_chosen_and_give_the_keys_back`, step 1, CI 48178885249
+  (Linux report shard 2, macOS report shard 2), at c4ad0bf12: "Menu entries share a place, so their order is their
+  registration's: Git (0, 12): app.vcs.worktrees, app.vcs.resolveConflicts". **The IDE**: Open Worktree… (422d609bd)
+  took the place Resolve Conflicts… held; the conflicts' and the rebase's entries stand one place on each, in the order
+  the menu showed them (b1d3e62a4).
+- `AboutMacOSRulesTests`, CI 48178885249 (Linux gate shard 2's report lane), at c4ad0bf12: "McpIdeTests reaches macOS's
+  own behaviour, yet macOS's report lane passes it over: it asks whether it runs on macOS: … McpRig.PersonsStateIn →
+  System.OperatingSystem::IsMacOS". **The test**: the step 63095dc13 gave McpIdeTests holds where a Passenger given a
+  home keeps the person's state on macOS, as McpUnityTests does; it is marked [AboutMacOS] now (877470876).
+- `MauiCatalystTests` and `MauiSimulatorTests`, unreached in CI 48178885249 (macOS report shard 3: 1 of 3 and 0 of 1 of
+  their tests ran), as in 47795039187: "No test began or ended for 9 minutes: the test host ends itself before blame
+  would dump it whole", the Catalyst flow 1.2 minutes into its third app's build, the simulator flow starting its second
+  app's debugging after a 1-minute boot and a 1.2-minute install. **Outside the code: the runner starved**, three
+  processors and 7 GB with 0.8 GB free at the least, load averages 178 to 450 as the simulator first booted; each flow
+  is one test of about 8 minutes where it passes. On macOS the host's own end, the run's 10 minutes less 1, comes before
+  the tests' own limit (`Limits.BeginHang`, 10 minutes less 30 s), so no wait named itself and the tests after went
+  unreached. Not changed: an issue asks for the two limits in order and the flows dealt into shorter tests.
 - No test: the Restore step of every Windows shard, CI 48178885249 and the Release dry run 48184061965:
   "BlazorGraphs.Wasm.csproj : error NU1004: The package reference Microsoft.NET.Sdk.WebAssembly.Pack version has changed
   from [10.0.16, ) to [10.0.15, )", the other 87 projects restored. **Outside the code**: setup-dotnet's installer on
