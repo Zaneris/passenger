@@ -181,6 +181,7 @@ public sealed class CodeAssist
                 {
                     completion.CaretMoved();
                     parameterInfo.CaretMoved();
+                    quickInfo.CaretMoved();
                 }
             };
         });
@@ -406,6 +407,9 @@ public sealed class CodeAssist
 
     /// <summary>The hover card while it shows, its frame the popups' (<c>Border.popup</c>).</summary>
     public Border? HoverCard => quickInfo.Card;
+
+    /// <summary>The words of the link the keys stepped to in the hover card, while it has them; null otherwise.</summary>
+    public string? HoverLink => quickInfo.SteppedLink;
 
     /// <summary>What Parameter Info's card says, while it shows.</summary>
     public string? SignatureText => parameterInfo.Text;

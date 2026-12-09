@@ -57,7 +57,12 @@ public sealed class FocusRing : Control
                 return (edge, radius);
             }
         }
-        return (whole, adorned is TemplatedControl templated ? templated.CornerRadius.TopLeft : 0);
+        return (whole, adorned switch
+        {
+            TemplatedControl templated => templated.CornerRadius.TopLeft,
+            Border frame => frame.CornerRadius.TopLeft,
+            _ => 0,
+        });
     }
 
     protected override Size ArrangeOverride(Size finalSize)

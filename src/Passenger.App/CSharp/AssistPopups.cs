@@ -23,9 +23,10 @@ namespace Passenger.App.CSharp;
 /// completion list's item. Code is drawn as the editor draws it (<see cref="ColouredCode"/>), a signature too long for the
 /// card a parameter a line, prose in the interface's font, a problem in its severity's colour; as wide as what it holds,
 /// up to the popups' Medium, a width words read well at. It takes the pointer, its words and code selectable and copied as
-/// any words to read are (<see cref="SelectableWords"/>), taking the keys only once the person moves into it. A paused
-/// program's value with members is its row of the stop's values (<see cref="AddValues"/>), up to the popups' Wide. A
-/// screen reader meets it as a tooltip called by what it is for (Parameter Info).</summary>
+/// any words to read are (<see cref="SelectableWords"/>), taking the keys only once the person moves into it or Quick
+/// Documentation gives them (<see cref="TakeKeys"/>). A paused program's value with members is its row of the stop's
+/// values (<see cref="AddValues"/>), up to the popups' Wide. A screen reader meets it as a tooltip called by what it is
+/// for (Parameter Info).</summary>
 internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
 {
     /// <summary>The most rows of a value the card shows before it scrolls.</summary>
@@ -116,6 +117,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
 
     public void Clear()
     {
+        stepped = null;
         parts.Children.Clear();
         Into = parts;
         foreach (Avalonia.Media.Imaging.Bitmap picture in pictures)
@@ -133,6 +135,106 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
     /// value is being typed in it.</summary>
     public bool InUse => IsKeyboardFocusWithin || Values?.IsInUse == true
         || parts.GetVisualDescendants().OfType<SelectableWords>().Any(words => words.ContextFlyout is { IsOpen: true } menu && menu.Target == words);
+
+    /// <summary>The card given the keys, as Quick Documentation pressed again gives them: a value's rows at their row, else
+    /// the card itself, which keeps them as its words do (<see cref="OnKeyDown"/>) until Escape takes it away.</summary>
+    public void TakeKeys()
+    {
+        if (Values is { } values)
+        {
+            values.FocusRow();
+            return;
+        }
+        Focusable = true;
+        Focus(NavigationMethod.Directional);
+    }
+
+    /// <summary>The link the keys stepped to, in the words drawing it; null until Tab is pressed in the card.</summary>
+    private (SelectableWords Words, WordsLink Link)? stepped;
+
+    /// <summary>A link the keys stepped to, by its words; a screen reader is told them.</summary>
+    public event EventHandler<string>? LinkStepped;
+
+    /// <summary>The words of the link the keys stepped to, while the card has them; null for none.</summary>
+    public string? SteppedLink => stepped is ({ } words, var link) && IsKeyboardFocusWithin ? words.TextOf(link) : null;
+
+    /// <summary>The keys in a card of words, however they came there (Quick Documentation's, a click in its words): the arrows
+    /// and the Page keys, Home and End scroll it where it scrolls, Tab and Shift+Tab step through its links round from either
+    /// end, Enter follows the one stepped to; none of them leaves the card. A value's rows take their own.</summary>
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (e.Handled || Values is not null)
+        {
+            return;
+        }
+        ScrollViewer? scrolled = Scrolling;
+        e.Handled = (e.Key, e.KeyModifiers) switch
+        {
+            (Key.Tab, KeyModifiers.None) => Step(1),
+            (Key.Tab, KeyModifiers.Shift) => Step(-1),
+            (Key.Enter, KeyModifiers.None) => FollowStepped(),
+            (Key.Up, KeyModifiers.None) => Scrolled(() => scrolled?.LineUp()),
+            (Key.Down, KeyModifiers.None) => Scrolled(() => scrolled?.LineDown()),
+            (Key.PageUp, KeyModifiers.None) => Scrolled(() => scrolled?.PageUp()),
+            (Key.PageDown, KeyModifiers.None) => Scrolled(() => scrolled?.PageDown()),
+            (Key.Home, KeyModifiers.None) => Scrolled(() => scrolled?.ScrollToHome()),
+            (Key.End, KeyModifiers.None) => Scrolled(() => scrolled?.ScrollToEnd()),
+            (Key.Left or Key.Right, KeyModifiers.None) => true,
+            _ => false,
+        };
+
+        static bool Scrolled(Action scroll)
+        {
+            scroll();
+            return true;
+        }
+    }
+
+    /// <summary>What scrolls the card's words where it was held lower than they are tall; null where they show whole.</summary>
+    private protected virtual ScrollViewer? Scrolling => lowered;
+
+    /// <summary>The keys stepped to the next link of the card's words (back for a negative step), round past either end,
+    /// scrolled into sight; the first or last where none was stepped to.</summary>
+    private bool Step(int by)
+    {
+        List<(SelectableWords Words, WordsLink Link)> links = [.. this.GetVisualDescendants().OfType<SelectableWords>().Where(w => w.IsEffectivelyVisible)
+            .SelectMany(w => w.WordLinks.OrderBy(l => l.Start).Select(l => (w, l)))];
+        if (links.Count == 0)
+        {
+            return true;
+        }
+        int at = stepped is { } now ? links.IndexOf(now) : -1;
+        (SelectableWords words, WordsLink link) = links[at < 0 ? (by > 0 ? 0 : links.Count - 1) : (at + by + links.Count) % links.Count];
+        stepped?.Words.Stepped = null;
+        stepped = (words, link);
+        words.Stepped = link;
+        words.BringIntoView(words.BoundsOf(link));
+        LinkStepped?.Invoke(this, words.TextOf(link));
+        return true;
+    }
+
+    /// <summary>The link stepped to followed, as a click on it follows it.</summary>
+    private bool FollowStepped()
+    {
+        if (stepped is ({ } words, var link))
+        {
+            words.Follow?.Invoke(link);
+        }
+        return true;
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == IsKeyboardFocusWithinProperty && change.NewValue is false)
+        {
+            // The keys gone, the card takes them again only when given them, and marks no link.
+            Focusable = false;
+            stepped?.Words.Stepped = null;
+            stepped = null;
+        }
+    }
 
     /// <summary>Held to a room narrower than it would be, its words wrapping to it; as wide as it takes of itself, up to
     /// <see cref="Widest"/>, in a wider one.</summary>
@@ -446,6 +548,8 @@ internal sealed class SignatureCard(Words called, Action<Uri> browse) : InfoCard
         Parts.Children.Add(scroller);
         Into = below;
     }
+
+    private protected override ScrollViewer? Scrolling => scroller.Parent is null ? null : scroller;
 
     /// <summary>Held to a room lower than it would be, what lies under the signature scrolled, down to
     /// <see cref="LeastBelow"/>; as tall as it is of itself in a taller one.</summary>

@@ -120,7 +120,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Flow.StepApart("Go to Symbol lists a generated method's own declaration alone, and what only a generator wrote after", () => new CodeAssistTests(project), t => t.Go_to_Symbol_lists_a_generated_methods_own_declaration_alone_and_what_only_a_generator_wrote_after());
         Flow.StepApart("parameter info shows every overload, setting back those the arguments no longer fit", () => new CodeAssistTests(project), t => t.Parameter_info_shows_every_overload_setting_back_those_the_arguments_no_longer_fit());
         Flow.StepApart("parameter info typed mid-editor stands off the line typed, its parameter strong", () => new CodeAssistTests(project), t => t.Parameter_info_typed_mid_editor_stands_off_the_line_typed_its_parameter_strong());
-        Flow.StepApart("Quick Documentation of a long description stands inside the editor, its words scrolling", () => new CodeAssistTests(project), t => t.Quick_documentation_of_a_long_description_stands_inside_the_editor_its_words_scrolling());
+        Flow.StepApart("Quick Documentation of a long description stands inside the editor, and pressed again gives its card the keys to read it and follow a link", () => new CodeAssistTests(project),
+            t => t.Quick_documentation_of_a_long_description_stands_inside_the_editor_and_pressed_again_gives_its_card_the_keys_to_read_it_and_follow_a_link());
         Flow.StepApart("the peeks show an interface member's implementation, the caret line's problem, an expression's type and the file's folders", () => new CodeAssistTests(project), t => t.The_peeks_show_an_interface_members_implementation_the_caret_lines_problem_an_expressions_type_and_the_files_folders());
         Flow.StepApart("paste from history pastes a line copied before the one the clipboard holds now", () => new CodeAssistTests(project), t => t.Paste_from_history_pastes_a_line_copied_before_the_one_the_clipboard_holds_now());
         Flow.StepApart("copy reference names the symbol at the caret whole and elsewhere the file's place", () => new CodeAssistTests(project), t => t.Copy_reference_names_the_symbol_at_the_caret_whole_and_elsewhere_the_files_place());
@@ -1225,11 +1226,14 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     }
 
     /// <summary>Quick Documentation of a member documented at length stands inside the editor's rows and clear of the line
-    /// it is of, its words scrolling in the card to their end where they are taller than the room.</summary>
-    private void Quick_documentation_of_a_long_description_stands_inside_the_editor_its_words_scrolling()
+    /// it is of, its words scrolling in the card where they are taller than the room. Pressed again it gives the card the
+    /// keys (#2859): Down and Page Down read it to its end, Home back, Tab steps to a link and Enter follows it, the code
+    /// unchanged; and a card the caret moves off the word of is gone.</summary>
+    private void Quick_documentation_of_a_long_description_stands_inside_the_editor_and_pressed_again_gives_its_card_the_keys_to_read_it_and_follow_a_link()
     {
         MainWindow window = project.Open("Scenes.cs", height: 500);
         CodeEditor editor = window.EditorArea.CodeEditor;
+        string code = editor.Document.Snapshot.ToString();
         Ui.PlaceAfter(editor, "public void AddCh");
         editor.Focus();
         Ui.Run(window, AppActions.QuickDocumentation);
@@ -1244,12 +1248,40 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         ScrollViewer words = Assert.Single(card.GetVisualDescendants().OfType<ScrollViewer>(), s => s.Content is StackPanel);
         Assert.True(words.Extent.Height > words.Viewport.Height + 1,
             $"The card's words show whole ({words.Extent.Height:0.#} in {words.Viewport.Height:0.#}), so the room was not short for them");
-        words.Offset = new Vector(0, words.Extent.Height);
-        Ui.Settle();
+
+        Ui.Run(window, AppActions.QuickDocumentation);
+        Assert.True(card.IsKeyboardFocusWithin, "Quick Documentation pressed again left the keys in the editor, not the card");
+        Ui.Press(window, "DOWN");
+        Assert.True(words.Offset.Y > 0, "Down in the card moved nothing of its words");
+        for (int i = 0; i < 30 && words.Offset.Y < words.Extent.Height - words.Viewport.Height - 0.5; i++)
+        {
+            Ui.Press(window, "PAGE_DOWN");
+        }
         Control last = card.GetVisualDescendants().OfType<TextBlock>().Last(t => t.IsEffectivelyVisible && t.Bounds.Height > 0);
         Rect end = new(last.TranslatePoint(default, window)!.Value, last.Bounds.Size);
-        Assert.True(end.Bottom <= at.Bottom + 0.5 && end.Bottom > at.Top, $"Scrolled to its end, the card at {at} shows its last words at {end}, not inside it");
-        Ui.Press(window, "ESCAPE");
+        Assert.True(end.Bottom <= at.Bottom + 0.5 && end.Bottom > at.Top, $"Paged to its end, the card at {at} shows its last words at {end}, not inside it");
+        Ui.Press(window, "HOME");
+        Assert.True(words.Offset.Y == 0, $"Home in the card left its words {words.Offset.Y:0.#} down");
+
+        for (int i = 0; i < 40 && window.Assist.HoverLink != "Disabled"; i++)
+        {
+            Ui.Press(window, "TAB");
+        }
+        Assert.True(window.Assist.HoverLink == "Disabled", $"Tab in the card never stepped to InternalMode.Disabled's link, stopping at {window.Assist.HoverLink ?? "none"}");
+        Ui.Press(window, "ENTER");
+        TextSnapshot text = editor.Document.Snapshot;
+        int disabled = text.GetLineFromOffset(code.IndexOf("Disabled,", StringComparison.Ordinal));
+        Ui.WaitFor(() => editor.CaretPosition.Line == disabled, () => $"the caret at InternalMode.Disabled's line once Enter followed its link, not at line {editor.CaretPosition.Line + 1}");
+        Assert.Null(window.Assist.HoverCard);
+        Assert.True(editor.Document.Snapshot.ToString() == code, "The keys given the card reached the code, which changed");
+
+        Ui.PlaceAfter(editor, "bool forceRead");
+        Ui.Run(window, AppActions.QuickDocumentation);
+        Ui.WaitFor(() => window.Assist.HoverCard is not null, "forceReadableName's card at Quick Documentation");
+        Ui.Press(window, "RIGHT");
+        Assert.True(window.Assist.HoverCard is not null, "A card went as the caret moved within the word it is of");
+        Ui.Press(window, "END");
+        Ui.WaitFor(() => window.Assist.HoverCard is null, "the card gone once the caret moved off the word it is of");
         window.Close();
     }
 

@@ -34,6 +34,10 @@ internal sealed class QuickInfo
     /// <summary>The diff's side the card was last asked for, while it is one (<see cref="ShowIn"/>); null for the active editor.</summary>
     private DiffSide? side;
 
+    /// <summary>The word Quick Documentation showed the card at the caret for, in the text then: the card goes once the
+    /// caret leaves it (<see cref="CaretMoved"/>); null for a card the pointer brought.</summary>
+    private (TextSnapshot Text, TextRange Word)? ofCaret;
+
     /// <summary>The hover card on the layer, which never shows over an open completion list (<paramref name="completing"/>).</summary>
     public QuickInfo(AssistContext context, PopupPlacement popups, Func<bool> completing)
     {
@@ -61,6 +65,7 @@ internal sealed class QuickInfo
             }
         };
         hoverCard.SizeChanged += (_, _) => KeepValuesPlaced();
+        hoverCard.LinkStepped += (_, link) => popups.Tell(link, Urgency.Polite, hoverCard);
     }
 
     private CodeEditor Editor => context.Editor;
@@ -75,6 +80,9 @@ internal sealed class QuickInfo
 
     /// <summary>The hover card while it shows, its frame the popups' (<c>Border.popup</c>).</summary>
     public Avalonia.Controls.Border? Card => hoverCard.IsVisible ? hoverCard : null;
+
+    /// <summary>The words of the link the keys stepped to in the card, while it shows and has them; null otherwise.</summary>
+    public string? SteppedLink => hoverCard.IsVisible ? hoverCard.SteppedLink : null;
 
     /// <summary>While the debugger is paused, the value of what the pointer rests on, which the hover card shows
     /// instead of the symbol's description; in a debugged app's .axaml file, a binding's.</summary>
@@ -135,15 +143,27 @@ internal sealed class QuickInfo
     }
 
     /// <summary>Quick Documentation: the card for what is at the caret (its problems, a paused program's value, the symbol's
-    /// description); pressed again while a value's card shows, the card takes the keys, its rows to open with the arrows.</summary>
+    /// description); pressed again while it shows, or while a value's card shows, the card takes the keys
+    /// (<see cref="InfoCard.TakeKeys"/>): a value's rows to open with the arrows, words to scroll and links to step through.</summary>
     public void QuickDocumentation()
     {
-        if (hoverCard.IsVisible && hoverCard.Values is { } values)
+        if (hoverCard.IsVisible && (hoverCard.Values is not null || ofCaret is not null))
         {
-            values.FocusRow();
+            hoverCard.TakeKeys();
             return;
         }
         IdeErrors.Observe(Show(context.Caret, Editor.PointOf(context.Caret), byKey: true));
+    }
+
+    /// <summary>The caret moved in the active editor: a card Quick Documentation showed goes once the caret is off the word
+    /// it is of, or the text changed under it.</summary>
+    public void CaretMoved()
+    {
+        if (hoverCard.IsVisible && ofCaret is { } of
+            && (Editor.Document.Snapshot != of.Text || context.Caret < of.Word.Start || context.Caret > of.Word.End))
+        {
+            Hide();
+        }
     }
 
     /// <summary>What is at an offset as plain text: a paused program's value as its card shows it, while one does; else each
@@ -282,6 +302,11 @@ internal sealed class QuickInfo
             return;
         }
         Place(offset, point, values, debuggerValue, over);
+        if (byKey && over is null)
+        {
+            TextSnapshot text = Editor.Document.Snapshot;
+            ofCaret = (text, TextNavigation.WordAt(text, Math.Min(offset, text.Length)));
+        }
         if (byKey)
         {
             Said();
@@ -444,13 +469,14 @@ internal sealed class QuickInfo
         }
     }
 
-    /// <summary>Lets go of the value the card showed: its pause before going, its stop, its place, and the diff's side
-    /// it showed over.</summary>
+    /// <summary>Lets go of the value the card showed: its pause before going, its stop, its place, the diff's side it
+    /// showed over, and the word at the caret it was of.</summary>
     private void ForgetValues()
     {
         declarationOrigin = null;
         hoverCard.OpenDeclaration = null;
         side = null;
+        ofCaret = null;
         leaving.Stop();
         hoverGone.Dispose();
         hoverGone = default;

@@ -14,7 +14,7 @@ public readonly record struct WordsLink(int Start, int End, object Target);
 /// its own, so given its own measured width (as a box sized to them gives it wherever that width falls on a pixel at the
 /// scale in force, code's at 1.25 and 2) it wraps the line's last word to a line there is no height for, cutting the words
 /// short. Their links (<see cref="WordLinks"/>) are one way everywhere: the hand and an underline over the one the pointer
-/// is on, and a click on it that selected nothing following it.</summary>
+/// is on, a click on it that selected nothing following it, and the one the keys stepped to ringed (<see cref="Stepped"/>).</summary>
 public class SelectableWords : SelectableTextBlock
 {
     /// <summary>A millionth of a unit: far above a line's error in summing its advances, far below a pixel at any scale.</summary>
@@ -30,6 +30,9 @@ public class SelectableWords : SelectableTextBlock
 
     /// <summary>The link the pointer is on, underlined; null for none.</summary>
     private WordsLink? pointed;
+
+    /// <summary>The link the keys stepped to (<see cref="Stepped"/>); null for none.</summary>
+    private WordsLink? stepped;
 
     /// <summary>The link a press began on, followed where the press ends as a click on it.</summary>
     private WordsLink? pressed;
@@ -52,6 +55,29 @@ public class SelectableWords : SelectableTextBlock
 
     /// <summary>Follows a link clicked; nothing without.</summary>
     public Action<WordsLink>? Follow { get; set; }
+
+    /// <summary>The link the keys stepped to among words that hold them (a card's Tab), which Enter follows: underlined as
+    /// the pointer's is and ringed as what has the keys is (<see cref="FocusRing"/>); null for none.</summary>
+    public WordsLink? Stepped
+    {
+        get => stepped;
+        set
+        {
+            if (stepped != value)
+            {
+                stepped = value;
+                InvalidateVisual();
+            }
+        }
+    }
+
+    /// <summary>A link's words, as drawn.</summary>
+    public string TextOf(WordsLink link) => ((Inlines is { Count: > 0 } runs ? runs.Text : Text) ?? string.Empty)[link.Start..link.End];
+
+    /// <summary>Where a link is drawn among the words, every line of it within.</summary>
+    public Rect BoundsOf(WordsLink link) =>
+        TextLayout.HitTestTextRange(link.Start, link.End - link.Start).Aggregate(default(Rect), (all, run) => all == default ? run : all.Union(run))
+            .Translate(new Vector(Padding.Left, Padding.Top));
 
     /// <summary>The link drawn at a point of the words, or null: the one whose words are drawn there, on any of its lines.</summary>
     public WordsLink? WordLinkAt(Point point)
@@ -90,15 +116,35 @@ public class SelectableWords : SelectableTextBlock
     protected override void RenderTextLayout(DrawingContext context, Point origin)
     {
         base.RenderTextLayout(context, origin);
-        if (pointed is not { } link || Foreground is not { } ink)
+        if (Foreground is not { } ink)
         {
             return;
         }
-        Pen pen = new(ink);
-        foreach (Rect run in TextLayout.HitTestTextRange(link.Start, link.End - link.Start))
+        if (pointed is { } link)
         {
-            double y = origin.Y + run.Bottom - 1;
-            context.DrawLine(pen, new Point(origin.X + run.Left, y), new Point(origin.X + run.Right, y));
+            Underline(link);
+        }
+        if (stepped is { } held)
+        {
+            if (held != pointed)
+            {
+                Underline(held);
+            }
+            Pen ring = new(Tokens.Brush(this, TokenKeys.Focus), FocusRing.RingWidth);
+            foreach (Rect run in TextLayout.HitTestTextRange(held.Start, held.End - held.Start))
+            {
+                context.DrawRectangle(null, ring, new RoundedRect(run.Translate(origin).Inflate(FocusRing.RingWidth / 2), FocusRing.RingWidth));
+            }
+        }
+
+        void Underline(WordsLink under)
+        {
+            Pen pen = new(ink);
+            foreach (Rect run in TextLayout.HitTestTextRange(under.Start, under.End - under.Start))
+            {
+                double y = origin.Y + run.Bottom - 1;
+                context.DrawLine(pen, new Point(origin.X + run.Left, y), new Point(origin.X + run.Right, y));
+            }
         }
     }
 
