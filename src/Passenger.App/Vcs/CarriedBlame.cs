@@ -139,20 +139,17 @@ internal sealed class CarriedBlame(IReadOnlyList<BlameLine> lines, TextSnapshot 
             {
                 BlameLine gone = lines[k];
                 (BlameLine line, int count) = commits[gone.Hash];
-                int next = count - 1;
-                commits[gone.Hash] = (line, next);
-                if (next == 0)
+                commits[gone.Hash] = (line, count - 1);
+                if (count == 1)
                 {
                     activeLabels = null;
                 }
             }
             if (splice.Added > 0)
             {
-                bool hadUncommitted = commits.TryGetValue(Uncommitted.Hash, out (BlameLine Line, int Count) uncommitted);
-                commits[Uncommitted.Hash] = hadUncommitted
-                    ? (uncommitted.Line, uncommitted.Count + splice.Added)
-                    : (Uncommitted, splice.Added);
-                if (!hadUncommitted || uncommitted.Count == 0)
+                int before = commits.TryGetValue(Uncommitted.Hash, out (BlameLine Line, int Count) uncommitted) ? uncommitted.Count : 0;
+                commits[Uncommitted.Hash] = (Uncommitted, before + splice.Added);
+                if (before == 0)
                 {
                     activeLabels = null;
                 }

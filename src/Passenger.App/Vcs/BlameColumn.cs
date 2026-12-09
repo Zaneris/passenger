@@ -17,10 +17,9 @@ public sealed class BlameColumn : IGutterColumn
     private const double StripGap = Gaps.Small;
 
     private readonly FollowedDocument file;
-    private readonly Dictionary<string, double> measuredLabels = new(StringComparer.Ordinal);
-    private BlameLabels? cachedFor;
-    private GutterFont cachedFont;
-    private double cachedWidth;
+    private IReadOnlyList<string>? measured;
+    private GutterFont measuredFont;
+    private double width;
 
     public BlameColumn() => file = FollowedDocument.OfProperties(OnFileChanged);
 
@@ -37,7 +36,7 @@ public sealed class BlameColumn : IGutterColumn
     {
         if (file.Show(document))
         {
-            Measure();
+            Changed?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -45,52 +44,29 @@ public sealed class BlameColumn : IGutterColumn
     {
         if (e.PropertyName == nameof(OpenDocument.GutterAnnotations))
         {
-            Measure();
+            Changed?.Invoke(this, EventArgs.Empty);
         }
-    }
-
-    /// <summary>Invalidates the cached column width and has the editor measure and draw again.</summary>
-    private void Measure()
-    {
-        cachedFor = null;
-        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     public double Width(GutterFont font)
     {
-        BlameLabels labels = Labels;
-        if (labels.Count == 0 || labels.Distinct.Count == 0)
+        IReadOnlyList<string> distinct = Labels.Distinct;
+        if (distinct.Count == 0)
         {
-            cachedFor = labels;
-            cachedFont = font;
-            cachedWidth = 0;
             return 0;
         }
-        if (ReferenceEquals(labels, cachedFor) && font == cachedFont)
+        if (!ReferenceEquals(distinct, measured) || font != measuredFont)
         {
-            return cachedWidth;
-        }
-        if (font != cachedFont || measuredLabels.Count > 512)
-        {
-            measuredLabels.Clear();
-            cachedFont = font;
-        }
-        double widest = 0;
-        foreach (string text in labels.Distinct)
-        {
-            if (!measuredLabels.TryGetValue(text, out double width))
+            double widest = 0;
+            for (int i = 0; i < distinct.Count; i++)
             {
-                width = font.Measure(text);
-                measuredLabels[text] = width;
+                widest = Math.Max(widest, font.Measure(distinct[i]));
             }
-            if (width > widest)
-            {
-                widest = width;
-            }
+            measured = distinct;
+            measuredFont = font;
+            width = widest > 0 ? Math.Ceiling(widest) + (TextPad * 2) + StripGap : 0;
         }
-        cachedFor = labels;
-        cachedWidth = widest > 0 ? Math.Ceiling(widest) + (TextPad * 2) + StripGap : 0;
-        return cachedWidth;
+        return width;
     }
 
     public void Draw(GutterFrame frame)

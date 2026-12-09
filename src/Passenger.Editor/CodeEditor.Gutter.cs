@@ -34,9 +34,7 @@ public sealed partial class CodeEditor
     private readonly Dictionary<(string Key, double Thickness, PenLineCap Cap, PenLineJoin Join), IPen> gutterPens = [];
     private readonly Dictionary<Color, IBrush> gutterColours = [];
     private readonly FrameKept<(string Text, string Key, double Scale, bool Bold), TextLine> gutterLabels = new();
-    private int gutterFontGeneration;
-    private TextRunProperties? gutterMeasureRun;
-    private Func<string, double>? gutterMeasure;
+    private GutterFont? gutterFont;
 
     /// <summary>Sets the host's columns: those left of the numbers, outermost first, and those right of them, nearest first.</summary>
     public void SetGutterColumns(IReadOnlyList<IGutterColumn> left, IReadOnlyList<IGutterColumn> right)
@@ -252,16 +250,22 @@ public sealed partial class CodeEditor
         gutterPens.Clear();
         gutterFrame?.ForgetShapes();
         gutterLabels.Clear();
-        gutterMeasureRun = null;
-        gutterFontGeneration++;
+        gutterFont = null;
         MeasureColumns();
     }
 
-    private GutterFont CurrentGutterFont() => new(metrics.CharWidth, metrics.LineHeight, gutterMeasure ??= MeasureGutterText, gutterFontGeneration);
-
-    private double MeasureGutterText(string text)
+    private GutterFont CurrentGutterFont()
     {
-        TextRunProperties run = gutterMeasureRun ??= new GenericTextRunProperties(Typeface, FontSize, fontFeatures: ligatures ? null : NoLigatures);
+        if (gutterFont is { } current)
+        {
+            return current;
+        }
+        TextRunProperties run = new GenericTextRunProperties(Typeface, FontSize, fontFeatures: ligatures ? null : NoLigatures);
+        return (gutterFont = new(metrics.CharWidth, metrics.LineHeight, text => MeasureGutterText(text, run))).Value;
+    }
+
+    private double MeasureGutterText(string text, TextRunProperties run)
+    {
         using TextLine line = TextFormatter.Current.FormatLine(new SingleRun(text, run), 0, double.PositiveInfinity, new LineProperties(run, TabStop))!;
         return line.WidthIncludingTrailingWhitespace;
     }

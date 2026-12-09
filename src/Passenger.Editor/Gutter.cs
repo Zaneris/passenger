@@ -59,14 +59,9 @@ public enum GutterAnswer
 public readonly record struct GutterFont(double CharWidth, double LineHeight)
 {
     private readonly Func<string, double>? measure;
-    private readonly int generation;
 
-    internal GutterFont(double charWidth, double lineHeight, Func<string, double> measure, int generation)
-        : this(charWidth, lineHeight)
-    {
-        this.measure = measure;
-        this.generation = generation;
-    }
+    internal GutterFont(double charWidth, double lineHeight, Func<string, double> measure)
+        : this(charWidth, lineHeight) => this.measure = measure;
 
     /// <summary>How wide a single-line label draws in this font, in pixels: measured by the editor when attached, or by
     /// <see cref="CharWidth"/> per character otherwise.</summary>
