@@ -26,6 +26,9 @@ public sealed record SearchLine(IReadOnlyList<SearchMatch> Matches)
 
     public string Name => First.Name;
 
+    /// <summary>Its matches' stretches of the line, in its order, each a column and a length.</summary>
+    public IReadOnlyList<TextRange> Places => [.. Matches.Select(m => new TextRange(m.Column, m.Length))];
+
     /// <summary>Matches as a search gives them, file by file in each file's order, gathered into their lines.</summary>
     public static IReadOnlyList<SearchLine> Of(IReadOnlyList<SearchMatch> matches)
     {

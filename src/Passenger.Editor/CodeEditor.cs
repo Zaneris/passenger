@@ -67,9 +67,11 @@ public sealed partial class CodeEditor : Control
     private bool caretOn = true;
     private bool updatingBars;
     private bool editing;
-    private int? pendingGoTo;
+    /// <summary>A GoTo waiting for layout: the place it goes to at its start, and the range it brings across
+    /// (<see cref="GoTo(TextRange)"/>; empty for a place alone).</summary>
+    private TextRange? pendingGoTo;
 
-    /// <summary>Where <see cref="GoTo"/> last put the caret on screen: in which text, the caret, the view's top it went from,
+    /// <summary>Where <see cref="GoTo(TextPosition)"/> last put the caret on screen: in which text, the caret, the view's top it went from,
     /// its top since, and whether the jump left the view still (<see cref="PlaceFor"/>).</summary>
     private (TextSnapshot Text, int Caret, double From, double Top, bool Still)? placed;
     private bool pendingEnd;
@@ -570,7 +572,43 @@ public sealed partial class CodeEditor : Control
         WentTo?.Invoke(this, offset);
     }
 
-    /// <summary>Raised as <see cref="GoTo"/> takes the caret to a place, with its offset, for a view laid over the text to
+    /// <summary>How many characters of what leads to a range a jump to it shows before it, where it brings it across.</summary>
+    private const int LeadIn = 16;
+
+    /// <summary>Goes to a range's start as <see cref="GoTo(TextPosition)"/> does, the whole range in sight where it fits the
+    /// view's width: one that would end past the view's right edge is brought across to stand a little in from its left,
+    /// what leads to it before it, as a match far along a long line is shown.</summary>
+    public void GoTo(TextRange range)
+    {
+        GoTo(document.Snapshot.GetPosition(range.Start));
+        if (pendingGoTo is not null)
+        {
+            pendingGoTo = range;
+            return;
+        }
+        BringAcross(range);
+    }
+
+    /// <summary>Scrolls a range that would end past the view's right edge across, to stand <see cref="LeadIn"/> characters in
+    /// from its left, or as far as its line's end lets it; one in sight stays where it is.</summary>
+    private void BringAcross(TextRange range)
+    {
+        TextSnapshot text = document.Snapshot;
+        double width = Viewport.Width - TextPadLeft - vertical.DesiredSize.Width;
+        if (range.Length == 0 || Bounds.Width <= 0 || Place(text, range.End, LeansBack(range.End)).X <= scroll.X + width)
+        {
+            return;
+        }
+        int line = text.GetLineFromOffset(range.End);
+        int lineEnd = text.GetLineStart(line) + text.GetLine(line).Length;
+        double last = Place(text, lineEnd, LeansBack(lineEnd)).X;
+        // The view's scroll reaches as far as the line it is brought to runs.
+        widestLine = Math.Max(widestLine, last);
+        double start = Place(text, range.Start, LeansBack(range.Start)).X;
+        ScrollTo(new Vector(Math.Max(0, Math.Min(start - (LeadIn * metrics.CharWidth), last + (metrics.CharWidth * 4) - width)), scroll.Y));
+    }
+
+    /// <summary>Raised as <see cref="GoTo(TextPosition)"/> takes the caret to a place, with its offset, for a view laid over the text to
     /// show that place too.</summary>
     public event EventHandler<int>? WentTo;
 
@@ -613,13 +651,13 @@ public sealed partial class CodeEditor : Control
         return Math.Min(y - Viewport.Height / 3, lastAtFoot);
     }
 
-    /// <summary>Scrolls to show an offset as <see cref="GoTo"/> does (<see cref="PlaceFor"/>); not laid out yet, the first
+    /// <summary>Scrolls to show an offset as <see cref="GoTo(TextPosition)"/> does (<see cref="PlaceFor"/>); not laid out yet, the first
     /// arrange does it, leaving the carets as they stand then (a selection made after the GoTo).</summary>
     private void ScrollToPlace(int offset)
     {
         if (Bounds.Height <= 0)
         {
-            pendingGoTo = offset;
+            pendingGoTo = new TextRange(offset, 0);
             return;
         }
         double from = scroll.Y;
@@ -630,7 +668,7 @@ public sealed partial class CodeEditor : Control
     }
 
     /// <summary>Rows come or gone (folds landing, rows above lines), while neither the view, the caret nor the text has moved
-    /// since a <see cref="GoTo"/>: a view it left still is placed again as the jump would place it from where it went from
+    /// since a <see cref="GoTo(TextPosition)"/>: a view it left still is placed again as the jump would place it from where it went from
     /// (<see cref="PlaceFor"/>), one it scrolled keeps the caret a third of the way down; else the view's top line stays.</summary>
     private void KeepPlace()
     {
@@ -811,10 +849,15 @@ public sealed partial class CodeEditor : Control
             pendingEnd = false;
             Dispatcher.UIThread.Post(ScrollToEnd);
         }
-        if (pendingGoTo is { } offset)
+        if (pendingGoTo is { } waiting)
         {
             pendingGoTo = null;
-            Dispatcher.UIThread.Post(() => ScrollToPlace(Math.Min(offset, document.Snapshot.Length)));
+            Dispatcher.UIThread.Post(() =>
+            {
+                int length = document.Snapshot.Length;
+                ScrollToPlace(Math.Min(waiting.Start, length));
+                BringAcross(TextRange.FromBounds(Math.Min(waiting.Start, length), Math.Min(waiting.End, length)));
+            });
         }
         // The gutter's width, and with it the caret's x, follows the text's line count and the font.
         FollowInputMethod();

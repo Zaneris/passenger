@@ -91,8 +91,8 @@ public sealed class FindInFilesTests : IDisposable
     /// <summary>Find in Files searches and replaces only in the scope chosen: a directory scope inside node_modules or
     /// bin is searched though the folder's search passes over it, Find and Replace in Files turn the open popup to each
     /// other keeping what it was asked and found, its preview shows nothing until a match is chosen, the popup closed is let
-    /// go with its preview and the file it showed, and the matches it keeps in the Find window end a name too long for its
-    /// row in an ellipsis.</summary>
+    /// go with its preview and the file it showed, a match far along a long line stands bold in sight in its rows and its
+    /// preview, and the matches it keeps in the Find window end a name too long for its row in an ellipsis.</summary>
     [AvaloniaFact]
     public void Find_in_files_searches_and_replaces_only_in_the_scope_chosen_and_lets_go_once_closed()
     {
@@ -100,6 +100,7 @@ public sealed class FindInFilesTests : IDisposable
         Flow.StepApart<FindInFilesTests>("Find and Replace in Files turn the open popup to each other keeping what it was asked and found", t => t.Find_and_replace_in_files_turn_the_open_popup_to_each_other_keeping_what_it_was_asked_and_found());
         Flow.StepApart<FindInFilesTests>("Find in Files' preview shows nothing until a match is chosen, and closed is let go with the file it showed", t => t.Find_in_files_preview_shows_nothing_until_a_match_is_chosen_and_closed_is_let_go_with_the_file_it_showed());
         Flow.StepApart<FindInFilesTests>("matches in files of one name are told apart by their folders as their tabs are", t => t.Matches_in_files_of_one_name_are_told_apart_by_their_folders_as_their_tabs_are());
+        Flow.StepApart<FindInFilesTests>("a match far along a long line is shown bold among its neighbors in the popup its preview and the Find window", t => t.A_match_far_along_a_long_line_is_shown_bold_among_its_neighbors_in_the_popup_its_preview_and_the_find_window());
         Flow.StepApart<FindInFilesTests>("Next and Previous Occurrence step through the Find window's matches from the editor wrapping and opening their groups", t => t.Next_and_previous_occurrence_step_through_the_find_windows_matches_from_the_editor_wrapping_and_opening_their_groups());
         Flow.StepApart<FindInFilesTests>("where the Find window lists nothing Next and Previous Occurrence step through the problems Problems lists", t => t.Where_the_find_window_lists_nothing_next_and_previous_occurrence_step_through_the_problems_problems_lists());
         Flow.StepApart<FindInFilesTests>("in the pseudo locale at the least width a file's name too long for its row in the Find window ends in an ellipsis with its whole words in its tip and its count whole", t => t.In_the_pseudo_locale_at_the_least_width_a_files_name_too_long_for_its_row_in_the_find_window_ends_in_an_ellipsis_with_its_whole_words_in_its_tip_and_its_count_whole());
@@ -1268,6 +1269,51 @@ public sealed class FindInFilesTests : IDisposable
         Assert.True(places.SequenceEqual(["Single.cs 3", "Twin.cs 3 (Left)", "Twin.cs 3 (Right)"]),
             $"Find in Files named the matches' files [{string.Join(", ", places)}], where the two Twin.cs are told apart by their folders");
         window.Close();
+    }
+
+    /// <summary>#2862: a match 5,000 characters along a minified line is shown in its row bold among what stands around it,
+    /// the line cut before it with an "…", in sight in the popup's row and in the Find window's, where both showed the line's
+    /// first characters to the row's end; the popup's preview scrolls across to it.</summary>
+    private void A_match_far_along_a_long_line_is_shown_bold_among_its_neighbors_in_the_popup_its_preview_and_the_find_window()
+    {
+        string filler = string.Concat(Enumerable.Repeat("x=x+1;", 834));
+        string line = $"{filler}needle(42);{filler}";
+        File.WriteAllText(Path.Combine(folder, "bundle.js"), line + "\n");
+        MainWindow window = Ui.OpenFolder(folder, MainWindow.SmallestWidth, 768, languageServer: false);
+        try
+        {
+            FindInFilesPopup popup = window.ShowFindInFiles(replace: false)!;
+            Ui.Search(popup, "needle");
+            Ui.Settle();
+            SearchLine found = Assert.Single(popup.Lines);
+            ListBox rows = popup.GetVisualDescendants().OfType<ListBox>().Single(l => l.ItemsSource is IEnumerable<SearchLine>);
+            Shows(Ui.Row(rows, found), "the popup's row");
+            CodeEditor preview = popup.GetVisualDescendants().OfType<CodeEditor>().Single();
+            int match = preview.Document.Snapshot.GetOffset(new TextPosition(0, found.First.Column));
+            (double from, double to) = (preview.PointOf(match).X, preview.PointOf(match + "needle".Length).X);
+            Assert.True(from >= 0 && to <= preview.Bounds.Width, $"The popup's preview shows the match from x {from:0} to {to:0} of its {preview.Bounds.Width:0} px, where it is whole in sight");
+
+            Ui.Press(window, Ui.Command("ENTER"));
+            Passenger.App.ToolWindows.FindView find = window.Find;
+            Ui.Landed(() => find.Rows.Any(r => r.Usage is not null), "the match's row in the Find window");
+            Shows(Ui.Row(find.GetVisualDescendants().OfType<TreeList>().Single(), find.Rows.First(r => r.Usage is not null)), "the Find window's row");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        static void Shows(Control row, string where)
+        {
+            TextBlock code = row.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Inlines is { Count: > 0 });
+            string text = code.Inlines!.Text ?? string.Empty;
+            string[] bold = [.. code.Inlines!.OfType<Avalonia.Controls.Documents.Run>().Where(r => r.FontWeight == FontWeight.Bold).Select(r => r.Text ?? string.Empty)];
+            int needle = text.IndexOf("needle", StringComparison.Ordinal);
+            Assert.True(text.StartsWith('…') && bold.SequenceEqual(["needle"]) && text.Contains("x=x+1;needle(42);x=x+1;", StringComparison.Ordinal),
+                $"{where} reads '{TextCuts.To(text, 120)}' with [{string.Join(", ", bold)}] bold, where the line is shown cut before the match, bold among its neighbors");
+            double end = code.TextLayout.HitTestTextPosition(needle + "needle".Length).X;
+            Assert.True(end <= code.Bounds.Width, $"{where} draws the match's end at x {end:0} of its {code.Bounds.Width:0} px, out of sight");
+        }
     }
 
     /// <summary>Searches for a text and waits for the search in force to show its matches: the box tells of its new text

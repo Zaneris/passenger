@@ -194,28 +194,9 @@ public static class AgentAnswers
     public static int LinesWithin(IReadOnlyList<string> lines, int room) => Fitting(lines, l => l.Length, room);
 
     /// <summary>A place's line as an answer shows it: trimmed, and where longer than <see cref="LineLength"/> the part around
-    /// <paramref name="column"/> (from 1, in the line as given), "…" where it was cut.</summary>
-    public static string Line(string line, int column)
-    {
-        string trimmed = line.Trim();
-        if (trimmed.Length <= LineLength)
-        {
-            return trimmed;
-        }
-        int lead = line.Length - line.TrimStart().Length;
-        int at = Math.Clamp(column - 1 - lead, 0, trimmed.Length);
-        int start = Math.Clamp(at - LineLength / 4, 0, trimmed.Length - LineLength);
-        int end = start + LineLength;
-        if (start > 0 && char.IsLowSurrogate(trimmed[start]))
-        {
-            start++;
-        }
-        if (end < trimmed.Length && char.IsLowSurrogate(trimmed[end]))
-        {
-            end--;
-        }
-        return $"{(start > 0 ? "…" : string.Empty)}{trimmed[start..end].Trim()}{(end < trimmed.Length ? "…" : string.Empty)}";
-    }
+    /// <paramref name="column"/> (from 1, in the line as given), "…" where it was cut, as a person's list shows it
+    /// (<see cref="TextCuts.Around"/>).</summary>
+    public static string Line(string line, int column) => TextCuts.Around(line, column - 1, LineLength, LineLength / 4).Text;
 
     /// <summary>A list's first <paramref name="most"/> entries, and words saying how many more it left out and how to read
     /// them (<paramref name="how"/>), null when it left none.</summary>

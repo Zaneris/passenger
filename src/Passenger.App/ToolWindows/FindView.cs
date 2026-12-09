@@ -19,6 +19,9 @@ public sealed record Usage(string Path, int Line, int Column, int Length, string
 {
     /// <summary>Whether it is in generated code: a source generator's, or a file Roslyn takes for one a tool wrote.</summary>
     public bool Generated { get; init; }
+
+    /// <summary>The stretches of its line its row marks, each a column and a length.</summary>
+    public IReadOnlyList<TextRange> Marked => [new TextRange(Column, Length)];
 }
 
 /// <summary>The usages of a search the Find window shows alone, where the search has both: those in the person's own
@@ -707,28 +710,30 @@ public sealed class FindView : DockPanel
         TextSnapshot snapshot = preview.Document.Snapshot;
         int start = snapshot.GetOffset(new TextPosition(Math.Min(usage.Line, snapshot.LineCount - 1), usage.Column));
         preview.SetHighlights([new TextRange(start, Math.Min(usage.Length, snapshot.Length - start))], 0);
-        preview.GoTo(snapshot.GetPosition(start));
+        preview.GoTo(new TextRange(start, Math.Min(usage.Length, snapshot.Length - start)));
     }
 
     /// <summary>A group opened or closed is the one chosen.</summary>
     private void Choose(FindRow row) => list.SelectedItem = row;
 
     /// <summary>A row for whichever group or usage the list hands its container: a group's chevron, a file's icon, its
-    /// name and count; a usage's line number and code. Narrowed, the name or code ends in an ellipsis, its whole words in
-    /// its tip, the line number and count kept whole.</summary>
+    /// name and count; a usage's line number and its code around it, the usage bold (<see cref="MarkedCode"/>). Narrowed,
+    /// the name or code ends in an ellipsis, a name's whole words in its tip, the line number and count kept whole.</summary>
     private Control Row()
     {
         TextBlock number = new TextBlock { Classes = { StyleClasses.Code }, MinWidth = 36, VerticalAlignment = VerticalAlignment.Center };
         number.Classes.Add(StyleClasses.Muted);
         RowExpander chevron = RowExpander.Of<FindRow>(Toggle);
         RowIcon icon = new() { Margin = new Thickness(0, 0, Gaps.Small, 0) };
+        TextBlock label = new() { VerticalAlignment = VerticalAlignment.Center };
         // A usage is heard by its line, after its number.
-        TextBlock label = ReusedRows.Names(new TextBlock { VerticalAlignment = VerticalAlignment.Center });
+        MarkedCode code = new();
+        ReusedRows.Names(code.Words);
         TextBlock count = new() { Classes = { StyleClasses.Caption }, Margin = new Thickness(Gaps.Wide, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         count.Classes.Add(StyleClasses.Muted);
         ShrinkingRow.SetKeepsWidth(number, true);
         ShrinkingRow.SetKeepsWidth(count, true);
-        ShrinkingRow panel = new() { Height = ListRow.Height, Children = { number, chevron, icon, label, count } };
+        ShrinkingRow panel = new() { Height = ListRow.Height, Children = { number, chevron, icon, label, code.Words, count } };
         return panel.Showing<FindRow>(row =>
         {
             panel.Margin = ListRow.Indent(row.Depth);
@@ -741,9 +746,14 @@ public sealed class FindView : DockPanel
             icon.IsVisible = file is not null;
             icon.DataKey = file is { Usage: { } first } ? Explorer.FileIcons.FileKey(first.Path) : null;
             icon.ForegroundKey = file is { Usage: { } at } ? Explorer.FileIcons.FileBrushKey(at.Path) : null;
-            ShownWords.Set(label, TextBlock.TextProperty, row.Said);
-            label.Classes.Set(StyleClasses.Strong, !usage && row.Depth == 0);
-            label.Classes.Set(StyleClasses.Code, usage);
+            label.IsVisible = !usage;
+            ShownWords.Set(label, TextBlock.TextProperty, usage ? null : row.Said);
+            label.Classes.Set(StyleClasses.Strong, row.Depth == 0);
+            code.Words.IsVisible = usage;
+            if (row.Usage is { } shown)
+            {
+                code.Show(shown.LineText, shown.Marked);
+            }
             count.IsVisible = !usage;
             ShownWords.Set(count, TextBlock.TextProperty, usage ? null : row.DetailSaid);
         });

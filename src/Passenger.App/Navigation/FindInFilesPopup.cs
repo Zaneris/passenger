@@ -563,7 +563,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         {
             int start = shown.Snapshot.GetLineStart(line.Line);
             preview.SetHighlights([.. line.Matches.Select(m => new TextRange(start + m.Column, m.Length))], 0);
-            preview.GoTo(new TextPosition(line.Line, line.First.Column));
+            preview.GoTo(new TextRange(start + line.First.Column, line.First.Length));
         }
     }
 
@@ -633,71 +633,22 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         HorizontalAlignment = HorizontalAlignment.Stretch,
     };
 
-    /// <summary>A line's row for whichever line the list hands its container: its text, every match on it in bold, and
-    /// where it is, its file told apart from another of its name (<see cref="Workspace.NamesApart"/>). Its runs are its own,
-    /// kept from one line to the next and added to for a line with more matches.</summary>
+    /// <summary>A line's row for whichever line the list hands its container: its code around its first match, every match
+    /// on it in bold (<see cref="MarkedCode"/>), and where it is, its file told apart from another of its name
+    /// (<see cref="Workspace.NamesApart"/>).</summary>
     private Control Row(bool ligatures)
     {
-        List<Avalonia.Controls.Documents.Run> runs = [];
-        TextBlock text = new TextBlock
-        {
-            VerticalAlignment = VerticalAlignment.Center,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            Classes = { StyleClasses.Code },
-            FontFeatures = CSharp.Fonts.Features(ligatures),
-            Inlines = [],
-        };
+        MarkedCode code = new(ligatures);
         // Where the line is stays whole, its code giving way.
         TextBlock where = ListRow.DetailText();
         ShrinkingRow.SetKeepsWidth(where, true);
-        ShrinkingRow row = new() { Height = ListRow.Height, Margin = ListRow.Inset, Children = { text, where } };
+        ShrinkingRow row = new() { Height = ListRow.Height, Margin = ListRow.Inset, Children = { code.Words, where } };
         return row.Showing<SearchLine>(line =>
         {
-            string whole = line.LineText;
-            int indent = whole.Length - whole.TrimStart().Length;
-            string trimmed = whole[indent..];
-            int used = 0;
-            int at = 0;
-            foreach (SearchMatch match in line.Matches)
-            {
-                int start = Math.Clamp(match.Column - indent, at, trimmed.Length);
-                int end = Math.Clamp(match.Column + match.Length - indent, start, trimmed.Length);
-                Piece(trimmed[at..start], bold: false);
-                Piece(trimmed[start..end], bold: true);
-                at = end;
-            }
-            Piece(trimmed[at..], bold: false);
-            // The text shows the first of the runs, as many as the line uses.
-            Avalonia.Controls.Documents.InlineCollection inlines = text.Inlines!;
-            while (inlines.Count > used)
-            {
-                inlines.RemoveAt(inlines.Count - 1);
-            }
-            while (inlines.Count < used)
-            {
-                inlines.Add(runs[inlines.Count]);
-            }
+            code.Show(line.LineText, line.Places);
             Passenger.Core.Words place = Passenger.Core.Words.Verbatim(string.Create(CultureInfo.InvariantCulture, $"{line.Name} {line.Line + 1}"));
             ShownWords.Set(where, TextBlock.TextProperty, apart.TryGetValue(line.Path, out string? told) ? Editors.EditorWords.FileToldApart(place, Passenger.Core.Words.Verbatim(told)) : place);
             ShownWords.Set(row, ToolTip.TipProperty, Passenger.Core.Words.Verbatim(line.Path));
-
-            void Piece(string said, bool bold)
-            {
-                if (used == runs.Count)
-                {
-                    runs.Add(new Avalonia.Controls.Documents.Run());
-                }
-                Avalonia.Controls.Documents.Run run = runs[used++];
-                run.Text = said;
-                if (bold)
-                {
-                    run.FontWeight = FontWeight.Bold;
-                }
-                else
-                {
-                    run.ClearValue(Avalonia.Controls.Documents.TextElement.FontWeightProperty);
-                }
-            }
         });
     }
 }

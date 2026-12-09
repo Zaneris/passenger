@@ -23,4 +23,94 @@ public static class TextCuts
         }
         return text[..end] + mark;
     }
+
+    /// <summary>A line as a place in it is shown: its white space at either end left out and, where it still holds more than
+    /// <paramref name="longest"/> characters, the part from <paramref name="before"/> characters before column
+    /// <paramref name="at"/> (from 0, in the line as given) to <paramref name="longest"/> in all, nearer its start where the
+    /// line ends sooner, each end it cuts marked, cut at whole characters and at no white space.</summary>
+    public static LineCut Around(string line, int at, int longest, int before, string mark = "…")
+    {
+        int start = line.Length - line.AsSpan().TrimStart().Length;
+        int end = Math.Max(start, line.AsSpan().TrimEnd().Length);
+        if (end - start <= longest)
+        {
+            return new LineCut(line[start..end], -start, 0, end - start);
+        }
+        int from = Math.Clamp(at - before, start, end - longest);
+        int to = from + longest;
+        if (from > start)
+        {
+            from = WholeFrom(line, from, start);
+            while (from < to && char.IsWhiteSpace(line[from]))
+            {
+                from++;
+            }
+        }
+        if (to < end)
+        {
+            to = WholeBefore(line, to, from);
+            while (to > from && char.IsWhiteSpace(line[to - 1]))
+            {
+                to--;
+            }
+        }
+        string head = from > start ? mark : string.Empty;
+        string tail = to < end ? mark : string.Empty;
+        return new LineCut(string.Concat(head, line.AsSpan(from, to - from), tail), head.Length - from, head.Length, head.Length + to - from);
+    }
+
+    /// <summary>The first place at or after <paramref name="index"/> where a character begins, read from the nearest place
+    /// before it that surely begins one: an ASCII character's, else <paramref name="floor"/>'s.</summary>
+    private static int WholeFrom(string text, int index, int floor)
+    {
+        int at = Begun(text, index, floor);
+        while (at < index)
+        {
+            at += Math.Max(1, StringInfo.GetNextTextElementLength(text.AsSpan(at)));
+        }
+        return Math.Min(at, text.Length);
+    }
+
+    /// <summary>The last place at or before <paramref name="index"/> where a character begins, no nearer the start than
+    /// <paramref name="floor"/>.</summary>
+    private static int WholeBefore(string text, int index, int floor)
+    {
+        int at = Begun(text, index, floor);
+        while (at < index && at + Math.Max(1, StringInfo.GetNextTextElementLength(text.AsSpan(at))) is var next && next <= index)
+        {
+            at = next;
+        }
+        return at;
+    }
+
+    /// <summary>How far back a character's marks and joiners are looked through for where it begins.</summary>
+    private const int LookBack = 256;
+
+    /// <summary>The nearest place at or before <paramref name="index"/>, and no nearer the start than <paramref name="floor"/>,
+    /// where a character surely begins: an ASCII character but a line feed, which no mark or joiner before it holds to it;
+    /// else <see cref="LookBack"/> before it, so a long line is never read from its start.</summary>
+    private static int Begun(string text, int index, int floor)
+    {
+        int least = Math.Max(floor, index - LookBack);
+        for (int at = Math.Min(index, text.Length - 1); at > least; at--)
+        {
+            if (text[at] < 0x80 && text[at] != '\n')
+            {
+                return at;
+            }
+        }
+        return least;
+    }
+}
+
+/// <summary>A line cut around a place in it (<see cref="TextCuts.Around"/>): the text shown, and where in it the line's own
+/// characters stand, its marks outside them.</summary>
+/// <param name="Shift">How far a column of the line moves in <see cref="Text"/>.</param>
+/// <param name="First">Where the line's characters begin in <see cref="Text"/>, after the mark of a start cut away.</param>
+/// <param name="Last">Where they end, before the mark of an end cut away.</param>
+public readonly record struct LineCut(string Text, int Shift, int First, int Last)
+{
+    /// <summary>Where a column of the line (from 0) stands in <see cref="Text"/>: one cut away before or after what is shown
+    /// at that end of it.</summary>
+    public int Of(int column) => Math.Clamp(column + Shift, First, Last);
 }
