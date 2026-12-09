@@ -5,16 +5,16 @@ using Passenger.Tests.Debugging.Helpers;
 
 namespace Passenger.Tests;
 
-/// <summary>The check a release makes of Passenger's words (tools/words.py --check, release.yml's), run as the release runs
-/// it, in a checkout of its own once just words wrote it: words under src/ translated in every language a translation file
-/// there names pass, one read as its English told and never refused, the unit tests' own words outside src/ passed over
-/// however unfinished; a unit untranslated, translated as nothing or older than its English in one language, a .resx
-/// without one language's file, a file of the desktop's words (the Linux desktop entry, a macOS bundle's language) written
-/// before a translation changed, or a unit a commit an agent made marked a person's review, is refused, naming each unit or
-/// file and its language; one a person's commit marked passes, and one no commit wrote yet is told. A release's notes are
-/// held to every language the same way (tools/release-notes.sh, publishing): a version translated in each from the English
-/// as it stands passes, one a language's notes are missing in, still the stand-in in, translated from an earlier English
-/// in, or written unmarked by an agent's commit is refused naming it.</summary>
+/// <summary>The check a release makes of Passenger's words (tools/words.py --check, release.yml's), run as the release
+/// runs it, in a checkout of its own once just words wrote it: words under src/ translated in every language a
+/// translation file there names pass, one read as its English told, the unit tests' own words outside src/ passed over
+/// however unfinished; a unit untranslated, translated as nothing, left as an English sentence's words or older than its
+/// English in one language, a .resx without one language's file, a file of the desktop's words (the Linux desktop entry,
+/// a macOS bundle's language) written before a translation changed, or a unit an agent's commit marked a person's
+/// review, is refused, naming each unit or file and its language; one a person's commit marked passes, one no commit
+/// wrote yet is told. A release's notes are held to every language alike (tools/release-notes.sh, publishing): a version
+/// translated in each from the English as it stands passes, one a language's notes are missing in, still the stand-in
+/// in, translated from an earlier English in, or written unmarked by an agent's commit is refused naming it.</summary>
 [Collection(Beside.Name)]
 public sealed class WordsCheckTests
 {
@@ -36,6 +36,18 @@ public sealed class WordsCheckTests
                     ("Farewell", "Goodbye {name}", "new", "Goodbye {name}")) }, null, true,
                 ["  de: src/Lib/xlf/LibWords.de.xlf: Farewell is untranslated", "1 unit unfinished, 0 units marked a person's review by an agent and 0 files missing"],
                 ["fr: src/Lib", "TestWords"]),
+            ("a unit translated as its English where that English is a sentence's words is refused, naming it and its language, one German writes as English does told",
+                new()
+                {
+                    ["src/Other/OtherWords.resx"] = Resx(("Moved", "It moved"), ("Found", "found in {place}"), ("Kept", "{name} in .env")),
+                    ["src/Other/xlf/OtherWords.fr.xlf"] = Translation("fr", "OtherWords", ("Moved", "It moved", "translated", "Il a bougé"),
+                        ("Found", "found in {place}", "translated", "trouvé dans {place}"), ("Kept", "{name} in .env", "translated", "{name} dans .env")),
+                    ["src/Other/xlf/OtherWords.de.xlf"] = Translation("de", "OtherWords", ("Moved", "It moved", "translated", "Es wurde verschoben"),
+                        ("Found", "found in {place}", "translated", "found in {place}"), ("Kept", "{name} in .env", "translated", "{name} in .env")),
+                }, null, true,
+                ["  de: src/Other/xlf/OtherWords.de.xlf: Found is left as its English, words a person reads in their own language: found in {place}",
+                    "  src/Lib/LibWords.resx: Product in de, fr: Passenger", "  src/Other/OtherWords.resx: Kept in de: {name} in .env", "1 unit unfinished"],
+                ["fr: src/Other", "Kept is left"]),
             ("a unit translated as nothing and one older than its English are refused, each named",
                 new() { ["src/Lib/xlf/LibWords.fr.xlf"] = Translation("fr", "LibWords", ("Greeting", "Hello", "translated", " "), ("Product", "Passenger", "translated", "Passenger"),
                     ("Farewell", "Goodbye", "translated", "Au revoir {name}")) }, null, true,
@@ -62,6 +74,7 @@ public sealed class WordsCheckTests
         {
             string root = TestFolders.Create("words-check-");
             string script = TestFolders.Write(root, "tools/words.py", File.ReadAllText(Path.Combine(Debuggees.Root, "tools", "words.py")));
+            TestFolders.Write(root, "tools/xlf.py", File.ReadAllText(Path.Combine(Debuggees.Root, "tools", "xlf.py")));
             foreach ((string path, string? text) in Complete())
             {
                 TestFolders.Write(root, path, text!);

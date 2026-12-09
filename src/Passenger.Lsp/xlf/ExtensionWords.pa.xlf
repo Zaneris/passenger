@@ -234,7 +234,7 @@
       </trans-unit>
       <trans-unit id="PassedByValue">
         <source>by value</source>
-        <target state="translated" state-qualifier="leveraged-mt">by value</target>
+        <target state="translated" state-qualifier="leveraged-mt">ਮੁੱਲ ਨਾਲ</target>
         <note>How a parameter takes its argument, after 'passed'.</note>
       </trans-unit>
       <trans-unit id="PassedAsOut">
@@ -244,7 +244,7 @@
       </trans-unit>
       <trans-unit id="PassedByRef">
         <source>by ref</source>
-        <target state="translated" state-qualifier="leveraged-mt">by ref</target>
+        <target state="translated" state-qualifier="leveraged-mt">ref ਨਾਲ</target>
         <note>How a parameter takes its argument, after 'passed': as C#'s ref.</note>
       </trans-unit>
       <trans-unit id="PassedAsIn">

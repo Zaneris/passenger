@@ -482,7 +482,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
   </data>
   <data name="FoundIn" xml:space="preserve">
     <value>found in {from}</value>
-    <comment>Where a connection was found: a run configuration's or project's settings ({from} is its name). Kept as written in English as what Passenger keeps of the connection is keyed.</comment>
+    <comment>Where a connection was found: a run configuration's or project's settings ({from} is its name).</comment>
   </data>
   <data name="FoundInRunningService" xml:space="preserve">
     <value>found in {project} · running service</value>
@@ -510,7 +510,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
   </data>
   <data name="UsedByRequests" xml:space="preserve">
     <value>used by {app}'s requests</value>
-    <comment>Where a connection was found: the SQLite file a running app's requests used, from the Requests window. Kept as written in English as what Passenger keeps of the connection is keyed.</comment>
+    <comment>Where a connection was found: the SQLite file a running app's requests used, from the Requests window.</comment>
   </data>
   <data name="SigningInToAws" xml:space="preserve">
     <value>Signing in to AWS profile {profile}…</value>

@@ -592,8 +592,8 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="FoundIn">
         <source>found in {from}</source>
-        <target state="translated" state-qualifier="leveraged-mt">found in {from}</target>
-        <note>Where a connection was found: a run configuration's or project's settings ({from} is its name). Kept as written in English as what Passenger keeps of the connection is keyed.</note>
+        <target state="translated" state-qualifier="leveraged-mt">trovata in {from}</target>
+        <note>Where a connection was found: a run configuration's or project's settings ({from} is its name).</note>
       </trans-unit>
       <trans-unit id="FoundInRunningService">
         <source>found in {project} · running service</source>
@@ -627,8 +627,8 @@ Scrivi ed esegui commit invia le modifiche delle tabelle ed esegue il commit del
       </trans-unit>
       <trans-unit id="UsedByRequests">
         <source>used by {app}'s requests</source>
-        <target state="translated" state-qualifier="leveraged-mt">used by {app}'s requests</target>
-        <note>Where a connection was found: the SQLite file a running app's requests used, from the Requests window. Kept as written in English as what Passenger keeps of the connection is keyed.</note>
+        <target state="translated" state-qualifier="leveraged-mt">usata dalle richieste di {app}</target>
+        <note>Where a connection was found: the SQLite file a running app's requests used, from the Requests window.</note>
       </trans-unit>
       <trans-unit id="SigningInToAws">
         <source>Signing in to AWS profile {profile}…</source>

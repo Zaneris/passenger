@@ -593,7 +593,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       <trans-unit id="FoundIn">
         <source>found in {from}</source>
         <target state="translated" state-qualifier="leveraged-mt">{from} で検出</target>
-        <note>Where a connection was found: a run configuration's or project's settings ({from} is its name). Kept as written in English as what Passenger keeps of the connection is keyed.</note>
+        <note>Where a connection was found: a run configuration's or project's settings ({from} is its name).</note>
       </trans-unit>
       <trans-unit id="FoundInRunningService">
         <source>found in {project} · running service</source>
@@ -628,7 +628,7 @@ Write and Commit submits the tables' changes and commits the transactions; Disca
       <trans-unit id="UsedByRequests">
         <source>used by {app}'s requests</source>
         <target state="translated" state-qualifier="leveraged-mt">{app} のリクエストで使用</target>
-        <note>Where a connection was found: the SQLite file a running app's requests used, from the Requests window. Kept as written in English as what Passenger keeps of the connection is keyed.</note>
+        <note>Where a connection was found: the SQLite file a running app's requests used, from the Requests window.</note>
       </trans-unit>
       <trans-unit id="SigningInToAws">
         <source>Signing in to AWS profile {profile}…</source>

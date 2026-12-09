@@ -153,7 +153,10 @@ Every value is a message as ICU's MessageFormat writes it (`src/Passenger.Core/M
 - **Gherkin's keywords** Given, When, Then where a message names them as keywords, and Gherkin's own words in a step.
 
 Everything else is translated, Passenger's own feature names included (Local History, Live Visual Tree, Step Library),
-by the glossary. `decisions.md` names the few words chosen once for every language (DB Deck, step back debugging).
+by the glossary. `decisions.md` names the few words chosen once for every language (DB Deck, step back debugging). A
+release refuses a unit left as its English where that English is a sentence's words (two words or more beside its
+names and code, one of them a word such as of, in, by or the): code that reads so stays only where `tools/words.py`'s
+`KEPT_AS_CODE` names it.
 
 ## Length
 

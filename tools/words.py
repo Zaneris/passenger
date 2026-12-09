@@ -10,6 +10,7 @@ which What's New shows in that language, each naming the English it was translat
 from the words (--notes), as notes are written at its end. Its command line is main's.
 """
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -64,6 +65,19 @@ MADE_NOTES_BY_AGENT = f"marked a person's review by a commit an agent made: an a
 NOTES_FROM = "<!-- translated-from:"
 NOTES_FROM_LINE = (NOTES_FROM + " sha256 {} of the English notes; this line stays through a person's review, and is written again "
                    "once the notes follow a changed English (docs/translating/README.md). -->")
+# Why a unit read as its English is refused, and English's function words, which no name or term holds: beside another
+# word, what tells a sentence left untranslated (as_english), as no language Passenger carries writes one as English does.
+AS_ENGLISH = "left as its English, words a person reads in their own language"
+FUNCTION_WORDS = {"a", "an", "the", "of", "in", "on", "at", "to", "from", "by", "for", "with", "without", "into", "onto", "about",
+                  "after", "before", "over", "under", "between", "through", "and", "or", "but", "nor", "not", "no", "is", "are",
+                  "was", "were", "be", "been", "being", "has", "have", "had", "do", "does", "did", "can", "cannot", "could", "will",
+                  "would", "should", "may", "might", "must", "it", "its", "this", "that", "these", "those", "there", "here",
+                  "which", "who", "whom", "whose", "what", "when", "where", "while", "why", "how", "than", "then", "as", "if",
+                  "so", "yet", "still", "already", "some", "any", "each", "every", "all", "none", "more", "most", "less", "only",
+                  "also", "very", "you", "your", "we", "our", "they", "their", "he", "she", "his", "her"}
+# A unit whose English reads as a sentence's words but is code, read as written in every language (docs/translating/
+# README.md, "What stays as written"), by its .resx and key, with why.
+KEPT_AS_CODE = {("DatabaseWords", "ColumnNotNull"): "SQL's NOT NULL, written as the schema's own code"}
 # A language Passenger carries by its script, as Linux's locales name the regions writing it: zh-Hans is Simplified
 # Chinese, which zh_TW never reads, as .NET's fallback never crosses a script.
 LOCALES = {"zh-Hans": ["zh_CN", "zh_SG"], "zh-Hant": ["zh_TW", "zh_HK"]}
@@ -417,10 +431,37 @@ def write_desktop():
             print(f"removed {shown(folder)}, a language Passenger carries no more")
 
 
+def xlf_tool():
+    """tools/xlf.py, beside this script: its reading of a message (Pattern) and the names written as they are (KEPT)."""
+    spec = importlib.util.spec_from_file_location("passenger_xlf", os.path.join(os.path.dirname(os.path.abspath(__file__)), "xlf.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def as_english(xlf, english):
+    """Whether a unit's English, translated as it is, is words left untranslated: once its arguments, the names written as
+    they are in every language (xlf.py's KEPT) and its code (a word of other characters than letters, a capital after a
+    small letter, or capitals throughout: .env, launchSettings.json) are left out, two words or more remain, one of them
+    English's function words (FUNCTION_WORDS: of, in, by, the...). A name or term holds none (Caps Lock, Hot Reload), and a
+    lone word may be the language's own too (Code, Build; in, in German's {name} in .env), so neither is refused."""
+    try:
+        text = xlf.text_of(xlf.Pattern(english).parts)
+    except xlf.Wrong:
+        text = english
+    for name in sorted(xlf.KEPT, key=len, reverse=True):
+        text = re.sub(r"(?<![\w.])" + re.escape(name) + r"(?!\w)", " ", text)
+    plain = [word for word in (token.lstrip("([{\"“‘").rstrip(")]}\"”’:;,.!?…") for token in re.split(r"[\s\x00]+", text))
+             if re.fullmatch(r"[A-Za-z]+(?:['’][a-z]+)?", word) and not re.search(r"[a-z][A-Z]", word) and not re.fullmatch(r"[A-Z]{2,}s?", word)]
+    return len(plain) >= 2 and any(word in FUNCTION_WORDS for word in plain)
+
+
 def check():
-    """Fails naming each language's file a .resx of Passenger's words lacks, each unit unfinished in one, and each marked a
-    person's review by a commit an agent made, writing nothing; tells first, never failing for them, the units translated
-    as their English, as a name may be, and those marked a person's that history cannot tell of yet."""
+    """Fails naming each language's file a .resx of Passenger's words lacks, each unit unfinished in one, each translated
+    as its English where that English is a sentence's words (as_english), and each marked a person's review by a commit an
+    agent made, writing nothing; tells first, never failing for them, the other units translated as their English, as a
+    name may be, and those marked a person's that history cannot tell of yet."""
+    xlf = xlf_tool()
     languages = sorted(carried())
     refused, same, untold = [], {}, []
     missing = marked = unhistoried = 0
@@ -439,6 +480,8 @@ def check():
             for key, english, target, why, _ in stands:
                 if why:
                     refused.append((culture, f"{shown(path)}: {key} is {why}"))
+                elif target == english and (stem, key) not in KEPT_AS_CODE and as_english(xlf, english):
+                    refused.append((culture, f"{shown(path)}: {key} is {AS_ENGLISH}: {english}".replace("\n", "\\n")))
                 elif target == english:
                     same.setdefault((shown(resx), key, english), []).append(culture)
             for key, by in marked_by(path, persons_marks(path, units)).items():
