@@ -15,6 +15,9 @@ import subprocess
 import sys
 import time
 
+# Piped on Windows, each is the ANSI code page otherwise, which has no character for many a word, path or name.
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
 passenger, folder, state, configuration, file, caret, out = sys.argv[1:8]
 themes = sys.argv[8:]
 here = os.path.dirname(os.path.abspath(__file__))

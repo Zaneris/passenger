@@ -16,6 +16,9 @@ import sys
 import xml.etree.ElementTree as ElementTree
 from datetime import datetime, timedelta, timezone
 
+# Piped on Windows, each is the ANSI code page otherwise, which has no character for many a word, path or name.
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
 TRX = "{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}"
 PREFIX = "Passenger.Tests."
 # The folder a system's results come in, as its shard's job names its artifact (with its lane since there are two) and a

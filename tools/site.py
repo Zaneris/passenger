@@ -24,6 +24,9 @@ import threading
 import time
 from html import unescape
 
+# Piped on Windows, each is the ANSI code page otherwise, which has no character for many a word, path or name.
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE = os.path.join(ROOT, "site-src")
 SITE = os.path.join(ROOT, "site")

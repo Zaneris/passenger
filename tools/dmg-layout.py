@@ -14,6 +14,9 @@ import plistlib
 import struct
 import sys
 
+# Piped on Windows, each is the ANSI code page otherwise, which has no character for many a word, path or name.
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
 APP = "Passenger.app"
 # x, y, width, height on the screen, the title bar included, y counted up from the screen's bottom as Cocoa counts.
 WINDOW = (200, 120, 600, 360)

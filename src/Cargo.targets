@@ -39,7 +39,9 @@
   </Target>
 
   <!-- Where no cargo home holds cargo, the first on the PATH: rustup's where a package manager put it apart from the cargo
-       home it keeps (Homebrew's, a Linux distribution's), or a cargo of the system's own. -->
+       home it keeps (Homebrew's, a Linux distribution's), or a cargo of the system's own. An entry that is no full path
+       (a variable Windows left as written, %NVM_HOME%; a folder by its name alone) is passed over: MSBuild's Exists()
+       ends the build on one, or looks for it from the project's folder (C:bin). -->
   <Target Name="FindCargo" Condition="'$(Cargo)' == ''">
     <PropertyGroup>
       <_CargoProgram Condition="'$(OS)' == 'Windows_NT'">cargo.exe</_CargoProgram>
@@ -48,6 +50,7 @@
     </PropertyGroup>
     <ItemGroup>
       <_CargoFolder Include="$(PATH.Split('$(_PathSeparator)'))" />
+      <_CargoFolder Remove="@(_CargoFolder)" Condition="!$([System.IO.Path]::IsPathFullyQualified('%(Identity)'))" />
       <_CargoOnPath Include="@(_CargoFolder->Combine('$(_CargoProgram)')->Exists())" />
     </ItemGroup>
     <PropertyGroup>
