@@ -770,7 +770,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         JsonElement read = await Call(client, McpTools.Diagnostics, new() { ["path"] = "Greeting.cs" });
         Assert.True(read.EnumerateArray().All(d => d.GetProperty("severity").GetString() != "error"), $"Greeting.cs, which uses Strings, is marked: {read.GetRawText()}");
         // A member of either class at a call site says its words and leads to its .resx's entry, as a key read through a localizer does.
-        foreach ((string file, int column, string words, string entry) in ((string, int, string, string)[])[("Greeting.cs", 46, "neutral: Hello", "Strings.resx"), ("Saying.cs", 52, "neutral: Beside {thing}", "Said/Clauses.resx")])
+        foreach ((string file, int column, string words, string entry) in ((string, int, string, string)[])[("Greeting.cs", 46, "neutral: Hello", "Strings.resx"), ("Saying.cs", 52, "neutral: Beside {thing}", Path.Combine("Said", "Clauses.resx"))])
         {
             string described = (await Call(client, McpTools.SymbolInfo, new() { ["path"] = file, ["line"] = 3, ["column"] = column })).GetString()!;
             JsonElement declared = await Call(client, McpTools.Definition, new() { ["path"] = file, ["line"] = 3, ["column"] = column });

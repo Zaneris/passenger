@@ -264,7 +264,7 @@ public sealed class McpContainerDebuggingTests(ContainerRunDebuggingTests.Tools 
             string apiStarted = await ContainerRunsTests.StartedAsync(project, "api");
 
             JsonElement stop = await Call(client, McpTools.DebugStart, new() { ["resource"] = "web", ["waitSeconds"] = 120 });
-            Assert.True(stop.GetProperty("state").GetString() == "paused" && stop.GetProperty("location").GetString()!.Contains("Web/Program.cs:1:", StringComparison.Ordinal),
+            Assert.True(stop.GetProperty("state").GetString() == "paused" && stop.GetProperty("location").GetString()!.Contains($"{Path.Combine("Web", "Program.cs")}:1:", StringComparison.Ordinal),
                 $"debug_start of web, marked Don't start, answered: {stop}");
             states = await ContainerRunsTests.StatesAsync(project);
             Assert.True(states.GetValueOrDefault("web") == "running" && states.GetValueOrDefault("api") == "running", $"debug_start of web left these: {string.Join(", ", states)}");
