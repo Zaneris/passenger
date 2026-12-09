@@ -320,9 +320,9 @@ public sealed class AspireClient(string? program = null)
     internal static Words SanitizeDiagnostic(string value, params string[] secrets)
     {
         // Bounded before it is read through: nothing past what is shown is said.
-        value = ContainerSecrets.InSaid(value[..Math.Min(value.Length, 16384)], known: secrets);
+        value = ContainerSecrets.InSaid(TextCuts.To(value, 16384, string.Empty), known: secrets);
         value = new string(value.Select(character => char.IsControl(character) ? ' ' : character).ToArray()).Trim();
-        return value.Length == 0 ? AspireWords.NoDiagnostic : Words.Verbatim(value[..Math.Min(value.Length, 2048)]);
+        return value.Length == 0 ? AspireWords.NoDiagnostic : Words.Verbatim(TextCuts.To(value, 2048));
     }
 }
 

@@ -78,7 +78,8 @@ public sealed record EndpointResponse
         {
             if (Body.Length > MostShown)
             {
-                return $"{Body[..MostShown]}\n{EndpointWords.MoreCharacters(Body.Length - MostShown).Shown}";
+                string shown = TextCuts.To(Body, MostShown, string.Empty);
+                return $"{shown}\n{EndpointWords.MoreCharacters(Body.Length - shown.Length).Shown}";
             }
             string trimmed = Body.TrimStart();
             if (trimmed.StartsWith('{') || trimmed.StartsWith('['))

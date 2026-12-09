@@ -25,6 +25,7 @@ PSG0017 | Passenger | Disabled | WordsThroughStrings
 PSG0018 | Passenger | Warning | LinkChains
 PSG0019 | Passenger | Warning | CultureText
 PSG0020 | Passenger | Warning | CultureReads
+PSG0021 | Passenger | Warning | TextCutsByHand
 PSG9001 | Passenger | Error | ResourceKeys
 PSG9002 | Passenger | Error | StyleClassNames
 PSG9003 | Passenger | Error | WordsResources

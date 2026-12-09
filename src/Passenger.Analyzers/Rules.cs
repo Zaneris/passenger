@@ -268,6 +268,19 @@ internal static class Rules
             + "reads alike in every culture. A whole number reads alike in every culture, and a provider the code names is its "
             + "choice.");
 
+    public static readonly DiagnosticDescriptor TextCutByHand = new(
+        "PSG0021",
+        "A text is cut short past TextCuts",
+        "{0} is cut short where it runs long by a count of its code units, which may split a character: cut it with TextCuts.To",
+        Category,
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        description: "A string cut where it runs long, its leading part taken by a range, Substring or Remove at a count under a "
+            + "condition on its length, or at most its length by Math.Min, is cut at a count of UTF-16 code units, so it may "
+            + "split a surrogate pair (an emoji, a rarer CJK character) or a letter from its marks, and a person reads the "
+            + "broken character. TextCuts.To cuts at a whole character, with its mark or none. A program's own text read in "
+            + "part (a time stamp parsed, a name compared) is read as a span, which cuts nothing.");
+
     public static readonly DiagnosticDescriptor KeysUnread = new(
         "PSG9001",
         "A resource keys file is not read",

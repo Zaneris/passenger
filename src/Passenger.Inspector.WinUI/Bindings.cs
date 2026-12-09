@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Passenger.Core;
 
 namespace Passenger.Inspector.WinUI;
 
@@ -55,7 +56,7 @@ internal static partial class Bindings
             }
             foreach (string message in inspector is null ? [] : FailedBefore(inspector).Where(m => !told.Contains(m)))
             {
-                InspectorTrace.Step($"a binding had failed before: {message[..Math.Min(message.Length, 300)]}");
+                InspectorTrace.Step($"a binding had failed before: {TextCuts.To(message, 300)}");
                 Tell(message);
             }
         }
@@ -81,7 +82,7 @@ internal static partial class Bindings
         try
         {
             string message = Projected.Get(args, "Message") as string ?? string.Empty;
-            InspectorTrace.Step($"a binding failed{(early is null ? string.Empty : " before the tree was known")}: {message[..Math.Min(message.Length, 300)]}");
+            InspectorTrace.Step($"a binding failed{(early is null ? string.Empty : " before the tree was known")}: {TextCuts.To(message, 300)}");
             told.Add(message);
             if (early is { } held)
             {

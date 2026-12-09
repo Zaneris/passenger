@@ -220,7 +220,7 @@ public sealed class PrettierService : IAsyncDisposable
             {
                 // After a line that is not this request's answer, every answer would be the request's before: the runner goes.
                 End(running);
-                string said = line[..Math.Min(line.Length, 200)];
+                string said = TextCuts.To(line, 200);
                 IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"Prettier's runner (process {running.ProcessId}) wrote what is not its answer for {path}, so it was ended: {said}"));
                 return new PrettierAnswer(Error: WebWords.PrettierWroteOther(Path.GetFileName(path), said));
             }

@@ -24,6 +24,18 @@ public static class TextCuts
         return text[..end] + mark;
     }
 
+    /// <summary>A text's first <paramref name="characters"/> whole characters, a surrogate pair or a letter with its marks
+    /// each one; all of a shorter text.</summary>
+    public static string First(string text, int characters)
+    {
+        int end = 0;
+        for (int taken = 0; taken < characters && end < text.Length; taken++)
+        {
+            end += StringInfo.GetNextTextElementLength(text.AsSpan(end));
+        }
+        return text[..end];
+    }
+
     /// <summary>A line as a place in it is shown: its white space at either end left out and, where it still holds more than
     /// <paramref name="longest"/> characters, the part from <paramref name="before"/> characters before column
     /// <paramref name="at"/> (from 0, in the line as given) to <paramref name="longest"/> in all, nearer its start where the

@@ -39,4 +39,17 @@ public sealed class TextCutsTests
         Assert.True(cut.Text == shown && cut.Of(at) == place,
             $"'{line}' cut to {longest} around column {at} reads '{cut.Text}' with the column at {cut.Of(at)}, where '{shown}' keeps it at {place}");
     });
+
+    [Fact]
+    public void A_texts_first_characters_are_whole_however_many_code_units_each_takes() => Cases.Each(
+    [
+        ("Passenger", 2, "Pa"),
+        ("\U0001F600ab", 2, "\U0001F600a"),
+        ("e\u0301tude", 1, "e\u0301"),
+        ("a", 2, "a"),
+    ], row =>
+    {
+        string first = TextCuts.First(row.Item1, row.Item2);
+        Assert.True(first == row.Item3, $"'{row.Item1}''s first {row.Item2} characters read '{first}', where '{row.Item3}' splits none of them");
+    });
 }

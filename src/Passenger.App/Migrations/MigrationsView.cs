@@ -287,7 +287,7 @@ public sealed class MigrationsView : DockPanel
         return line.Showing<MigrationRow>(row =>
         {
             // Its id's timestamp (yyyyMMddHHmmss, UTC as dotnet ef writes it), said as a date.
-            Words? stamp = row.Id.Length > 15 && row.Id[14] == '_' && DateTime.TryParseExact(row.Id[..14], "yyyyMMddHHmmss", System.Globalization.CultureInfo.InvariantCulture,
+            Words? stamp = row.Id.Length > 15 && row.Id[14] == '_' && DateTime.TryParseExact(row.Id.AsSpan(0, 14), "yyyyMMddHHmmss", System.Globalization.CultureInfo.InvariantCulture,
                 System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal, out DateTime made)
                 ? Moments.Words(new DateTimeOffset(made, TimeSpan.Zero)) : null;
             ShownWords.Set(state, TextBlock.TextProperty, row.Applied switch { true => MigrationsWords.Applied, false => MigrationsWords.Pending, null => MigrationsWords.NotRead });

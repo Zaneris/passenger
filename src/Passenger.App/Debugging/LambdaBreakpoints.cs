@@ -133,7 +133,7 @@ public static class LambdaBreakpoints
             }
         }
         string shown = name.ToString().TrimEnd();
-        return shown.Length > LongestName ? $"{shown[..(LongestName - 1)].TrimEnd()}…" : end < lambda.Range.End ? $"{shown}…" : shown;
+        return shown.Length > LongestName ? $"{TextCuts.To(shown, LongestName - 1, string.Empty).TrimEnd()}…" : end < lambda.Range.End ? $"{shown}…" : shown;
     }
 
     /// <summary>A lambda's range as its breakpoint tints it: the part on the line its body begins on.</summary>

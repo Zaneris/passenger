@@ -210,5 +210,5 @@ internal static class ErrorLines
 
     /// <summary>The last line of a text that says something, cut at <see cref="Longest"/>; null for none.</summary>
     public static string? Last(string text) =>
-        text.Split('\n').Select(l => l.Trim()).LastOrDefault(l => l.Length > 0) is { } last ? last.Length > Longest ? last[..Longest] : last : null;
+        text.Split('\n').Select(l => l.Trim()).LastOrDefault(l => l.Length > 0) is { } last ? TextCuts.To(last, Longest) : null;
 }

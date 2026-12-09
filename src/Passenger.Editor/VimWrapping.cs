@@ -192,7 +192,7 @@ public static class VimWrapping
         }
         if (rest.Length >= 2 && rest[0] is '*' or '-' && rest[1] is ' ' or '\t' && !rest.StartsWith("*/", StringComparison.Ordinal))
         {
-            return rest[..1];
+            return rest[0] == '*' ? "*" : "-";
         }
         return rest == "*" ? rest : string.Empty;
     }

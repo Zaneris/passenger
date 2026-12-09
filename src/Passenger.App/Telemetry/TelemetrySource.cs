@@ -45,6 +45,6 @@ public sealed record TelemetrySource(Uri Endpoint, string ApiKey)
         }
         string reason = Containers.ContainerSecrets.InValue(error.Message.Replace(ApiKey, Containers.ContainerSecrets.Masked, StringComparison.Ordinal))
             .Replace('\r', ' ').Replace('\n', ' ').TrimEnd('.');
-        return TelemetryWords.Unread(Words.Verbatim(reason.Length > 512 ? reason[..512] : reason));
+        return TelemetryWords.Unread(Words.Verbatim(TextCuts.To(reason, 512)));
     }
 }

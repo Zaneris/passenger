@@ -284,7 +284,7 @@ public sealed class DatabaseController(ActionWork work, Action<Words> say, Actio
         List<SqlRan> history = [.. State.History.GetValueOrDefault(source.HistoryKey) ?? []];
         foreach (SqlResult result in results)
         {
-            string statement = result.Statement.Length > DatabaseState.LongestRun ? result.Statement[..DatabaseState.LongestRun] : result.Statement;
+            string statement = TextCuts.To(result.Statement, DatabaseState.LongestRun);
             history.RemoveAll(r => r.Statement == statement);
             Words outcome = SqlConsole.Outcome(result);
             history.Insert(0, new SqlRan(statement, DateTime.UtcNow, outcome.English, result.Error is not null, outcome.Keep()));

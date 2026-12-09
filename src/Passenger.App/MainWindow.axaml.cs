@@ -1532,8 +1532,8 @@ public partial class MainWindow : IdeWindow
         string letters = words.Length switch
         {
             0 => "?",
-            1 => words[0][..Math.Min(2, words[0].Length)],
-            _ => $"{words[0][0]}{words[1][0]}",
+            1 => TextCuts.First(words[0], 2),
+            _ => TextCuts.First(words[0], 1) + TextCuts.First(words[1], 1),
         };
         return letters.ToUpperInvariant();
     }

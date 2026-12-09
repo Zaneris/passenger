@@ -63,7 +63,7 @@ internal sealed partial class RuntimeThreads(int processId)
     /// <summary>Whether a thread of the program is the runtime's tiering worker.</summary>
     public bool IsTieringWorker(ICorDebugProcess process, ICorDebugThread thread) =>
         OperatingSystem.IsWindows() ? NameOnWindows(ProcessId, thread.Id) is { } name && TieringWorkerNames.Contains(name)
-        : OperatingSystem.IsLinux() ? NameOnLinux(ProcessId, thread.Id) is { } kept && TieringWorkerNames.Any(name => name[..Math.Min(name.Length, LinuxNameLength)] == kept)
+        : OperatingSystem.IsLinux() ? NameOnLinux(ProcessId, thread.Id) is { } kept && TieringWorkerNames.Any(name => name.AsSpan(0, Math.Min(name.Length, LinuxNameLength)).SequenceEqual(kept))
         : OperatingSystem.IsMacOS() && StartedAtWorkerOnMac(process, thread);
 
     /// <summary>Whether a thread was started at the tiering worker's routine: its stack above the runtime's frame at its base
