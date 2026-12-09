@@ -127,11 +127,44 @@ jobs:
           architecture: x86
           skip-lts-prepass: true
 
+      # setup-dotnet's installer on Windows writes nothing into a versioned folder the image already holds, an SDK band's
+      # workload manifests among them (sdk-manifests/11.0.100, there with the image's SDK 11.0.100): a later SDK of the
+      # band would read the earlier one's, and the tests' Blazor apps take the month before's WebAssembly and runtime
+      # packs. So the image's stand aside while .NET is set up; where they can't, the SDK reads them, which is said.
+      - name: Set the image's workload manifests aside
+        if: runner.os == 'Windows'
+        run: |
+          dotnet=$(cygpath -u "$PROGRAMFILES")/dotnet
+          [ ! -d "$dotnet/sdk-manifests" ] || mv "$dotnet/sdk-manifests" "$dotnet/sdk-manifests-of-image" \
+            || echo "::warning title=Workload manifests::The image's stayed in place, so a newer SDK reads them, not its own"
+
       # The SDK global.json names exactly, and .NET 10 for the debuggees and the tests' projects.
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
           dotnet-version: 10.0.x
+
+      # Back beside what the installer wrote, as an SDK's own installer leaves an earlier SDK's: every band, manifest and
+      # version the installer didn't write (Visual Studio's too), never into one it did, which the log lists first.
+      - name: Put the image's workload manifests back
+        if: runner.os == 'Windows'
+        run: |
+          dotnet=$(cygpath -u "$PROGRAMFILES")/dotnet
+          back() {
+            local entry
+            for entry in "$1"/*; do
+              if [ ! -e "$entry" ]; then continue
+              elif [ ! -e "$2/${entry##*/}" ]; then mv "$entry" "$2/"
+              elif [ "$3" -gt 1 ]; then back "$entry" "$2/${entry##*/}" $(($3 - 1))
+              fi
+            done
+          }
+          ls -d "$dotnet"/sdk-manifests/*/*/* 2>/dev/null || echo "The installer wrote no workload manifests"
+          if [ -d "$dotnet/sdk-manifests-of-image" ]; then
+            mkdir -p "$dotnet/sdk-manifests"
+            back "$dotnet/sdk-manifests-of-image" "$dotnet/sdk-manifests" 3
+            rm -r -f "$dotnet/sdk-manifests-of-image"
+          fi
 
       # setup-dotnet puts another processor's .NET in a folder beneath the one given; an x86 apphost and the IDE read
       # DOTNET_ROOT_X86 first. Its runtimes are listed, for a step that still skips.
