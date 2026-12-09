@@ -74,6 +74,25 @@ public sealed record FilesFound(IReadOnlyList<SearchMatch> Matches, IReadOnlyLis
     /// <summary>Where the search stopped, each file named as <paramref name="name"/> gives it; null when it stopped nowhere.</summary>
     public Words? StoppedIn(Func<string, string> name) =>
         Stopped.Count == 0 ? null : Refusals.RegexStoppedIn(Words.Verbatim(string.Join(", ", Stopped.Select(name))));
+
+    /// <summary>Whether the search stopped at the most matches it was asked for: the file it stopped in may hold more, and
+    /// the files after it were not searched.</summary>
+    public bool CutShort { get; init; }
+
+    /// <summary>How many matches it found, a thousand and more where it stopped at the most (<see cref="CutShort"/>).</summary>
+    public Words Counted => CutShort ? Navigation.NavigationWords.MostMatches(Matches.Count) : Navigation.NavigationWords.Matches(Matches.Count);
+
+    /// <summary>The files whose matches are listed in part: those a regex stopped in, and the one the most matches did.</summary>
+    public IReadOnlyCollection<string> InPart => CutShort && Matches.Count > 0 ? [.. Stopped, Matches[^1].Path] : Stopped;
+
+    /// <summary>What the search found, as Find in Files says it wherever it lists the matches: how many in how many files
+    /// (<see cref="Counted"/>), and where a regex stopped, each file named as <paramref name="name"/> gives it.</summary>
+    public Words Said(Func<string, string> name)
+    {
+        Words said = Matches.Count == 0 ? Navigation.NavigationWords.NothingFound
+            : Navigation.NavigationWords.FoundIn(Counted, Matches.Select(m => m.Path).Distinct().Count());
+        return StoppedIn(name) is { } stopped ? Navigation.NavigationWords.FoundStopped(said, stopped) : said;
+    }
 }
 
 /// <summary>What Replace in Files did beyond the matches: the files written as UTF-8 since their encoding could not hold
@@ -197,7 +216,7 @@ public static class FileSearch
                 break;
             }
         }
-        return new FilesFound(found, stopped) { Outside = outside, Generated = generated };
+        return new FilesFound(found, stopped) { Outside = outside, Generated = generated, CutShort = found.Count >= most };
     }, cancellation);
 
     /// <summary>A closed file's text as the editor reads it (<see cref="Editors.EditorArea.ReadText"/>); null for one that

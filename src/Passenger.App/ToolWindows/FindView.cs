@@ -20,8 +20,15 @@ public sealed record Usage(string Path, int Line, int Column, int Length, string
     /// <summary>Whether it is in generated code: a source generator's, or a file Roslyn takes for one a tool wrote.</summary>
     public bool Generated { get; init; }
 
-    /// <summary>The stretches of its line its row marks, each a column and a length.</summary>
-    public IReadOnlyList<TextRange> Marked => [new TextRange(Column, Length)];
+    /// <summary>Every stretch of its line a search of text matched, in the line's order, each a column and a length, its
+    /// first the usage's own; null for the usage's own alone.</summary>
+    public IReadOnlyList<TextRange>? Places { get; init; }
+
+    /// <summary>The stretches of its line its row marks, each a column and a length: <see cref="Places"/>, else its own.</summary>
+    public IReadOnlyList<TextRange> Marked => Places ?? [new TextRange(Column, Length)];
+
+    /// <summary>How many matches it stands for: a line's of a search of text, else one.</summary>
+    public int Count => Places?.Count ?? 1;
 }
 
 /// <summary>The usages of a search the Find window shows alone, where the search has both: those in the person's own
@@ -86,7 +93,8 @@ public sealed class FindRow(Words said, Words? detail, int depth, Usage? usage, 
     public IReadOnlyList<FindRow> Children { get; } = children;
 
     /// <summary>Reads the usage's place from its anchor and its line from its file's text as it is now, after a change or
-    /// as the file is followed; a row shown hears only of what reads otherwise.</summary>
+    /// as the file is followed, the line's other matches let go of once it reads otherwise; a row shown hears only of what
+    /// reads otherwise.</summary>
     internal void Follow(TextSnapshot text)
     {
         if (usage is null || Place is null)
@@ -100,7 +108,8 @@ public sealed class FindRow(Words said, Words? detail, int depth, Usage? usage, 
             return;
         }
         string now = text.GetLineText(line);
-        usage = usage with { Line = line, Column = Math.Min(Place.Column ?? usage.Column, now.Length), LineText = now };
+        bool same = now == usage.LineText;
+        usage = usage with { Line = line, Column = Math.Min(Place.Column ?? usage.Column, now.Length), LineText = now, Places = same ? usage.Places : null };
         Said = Words.Verbatim(now.Trim());
         DetailSaid = Words.Verbatim((line + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
@@ -162,7 +171,7 @@ public sealed class FindView : DockPanel
     private readonly CodeEditor preview;
     private readonly EmptyState placeholder;
 
-    /// <summary>What the search shown went without, above its usages, while it went without anything.</summary>
+    /// <summary>What the search shown went without, or where it stopped short, above its rows while it did.</summary>
     private readonly TextBlock note;
     private readonly Func<string, string?> textOf;
     private readonly Func<string, CSharpParseOptions> parseOptions;
@@ -469,7 +478,8 @@ public sealed class FindView : DockPanel
         }
     }
 
-    /// <summary>What the search shown went without, as it says above its usages; null when it went without nothing.</summary>
+    /// <summary>What the search shown went without, or where a search of text stopped short, as it says above its rows;
+    /// null when it did neither.</summary>
     public Words? Without => current?.Without;
 
     /// <summary>The code beside the tree: the chosen usage's file, scrolled to it.</summary>
@@ -497,9 +507,16 @@ public sealed class FindView : DockPanel
         Keep(new Search(title, Kinds(yours, 0), yours.Count, made, generated.Count, without));
     }
 
-    /// <summary>A text search's matches in a tab of their own, grouped by project, then file, the first chosen.</summary>
-    public void ShowMatches(Words title, IReadOnlyList<Usage> matches) =>
-        Keep(new Search(title, Projects(matches, 0, ToolWindowWords.MatchesCounted), matches.Count, null, 0, null));
+    /// <summary>A text search's lines with matches in a tab of their own, a row a line with each match on it
+    /// (<see cref="Usage.Places"/>), grouped by project, then file, the first chosen; each group counts its matches, with a
+    /// "+" where it holds a file listed only in part (<paramref name="inPart"/>), and what the search said of where it
+    /// stopped short (<paramref name="stopped"/>) stands above them.</summary>
+    public void ShowMatches(Words title, IReadOnlyList<Usage> lines, Words? stopped = null, IReadOnlyCollection<string>? inPart = null) =>
+        Keep(new Search(title, Projects(lines, 0, group =>
+        {
+            int count = group.Sum(u => u.Count);
+            return group.Any(u => inPart?.Contains(u.Path, PathNames.Comparer) == true) ? Navigation.NavigationWords.MostMatches(count) : ToolWindowWords.MatchesCounted(count);
+        }), lines.Sum(u => u.Count), null, 0, stopped));
 
     /// <summary>A new search in a tab of its own, shown, its usages following their open files; the oldest goes past the
     /// limit.</summary>
@@ -526,17 +543,17 @@ public sealed class FindView : DockPanel
             {
                 continue;
             }
-            roots.Add(new FindRow(name, ToolWindowWords.UsagesCounted(ofKind.Count), depth, null, Projects(ofKind, depth + 1, ToolWindowWords.UsagesCounted)));
+            roots.Add(new FindRow(name, ToolWindowWords.UsagesCounted(ofKind.Count), depth, null, Projects(ofKind, depth + 1, group => ToolWindowWords.UsagesCounted(group.Count))));
         }
         return roots;
     }
 
-    /// <summary>Usages or matches grouped by project, then file, at a depth, each group counting them as
-    /// <paramref name="counted"/> says.</summary>
-    private static List<FindRow> Projects(IReadOnlyList<Usage> usages, int depth, Func<double, Words> counted) =>
+    /// <summary>Usages or lines of matches grouped by project, then file, at a depth, each group counted as
+    /// <paramref name="counted"/> says of its rows.</summary>
+    private static List<FindRow> Projects(IReadOnlyList<Usage> usages, int depth, Func<IReadOnlyCollection<Usage>, Words> counted) =>
         [.. usages.GroupBy(u => u.Project).OrderBy(g => g.Key, StringComparer.Ordinal).Select(project =>
-            new FindRow(Words.Verbatim(project.Key), counted(project.Count()), depth, null, [.. project.GroupBy(u => u.Path).OrderBy(g => g.Key, StringComparer.Ordinal).Select(file =>
-                new FindRow(Words.Verbatim(Path.GetFileName(file.Key)), counted(file.Count()), depth + 1, null, [.. file.OrderBy(u => u.Line).ThenBy(u => u.Column).Select(u =>
+            new FindRow(Words.Verbatim(project.Key), counted([.. project]), depth, null, [.. project.GroupBy(u => u.Path).OrderBy(g => g.Key, StringComparer.Ordinal).Select(file =>
+                new FindRow(Words.Verbatim(Path.GetFileName(file.Key)), counted([.. file]), depth + 1, null, [.. file.OrderBy(u => u.Line).ThenBy(u => u.Column).Select(u =>
                     new FindRow(Words.Verbatim(u.LineText.Trim()), Words.Verbatim((u.Line + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)), depth + 2, u, []))]))]))];
 
     /// <summary>Shows a kept search again, as a click on its tab does, by its title in English.</summary>
@@ -707,10 +724,14 @@ public sealed class FindView : DockPanel
             preview.Highlighter = Languages.Highlighters.For(Languages.Language.ForPath(usage.Path), document, parseOptions(usage.Path));
             preview.Tag = usage.Path;
         }
+        // Every place its row marks, each held to the text and to its line.
         TextSnapshot snapshot = preview.Document.Snapshot;
-        int start = snapshot.GetOffset(new TextPosition(Math.Min(usage.Line, snapshot.LineCount - 1), usage.Column));
-        preview.SetHighlights([new TextRange(start, Math.Min(usage.Length, snapshot.Length - start))], 0);
-        preview.GoTo(new TextRange(start, Math.Min(usage.Length, snapshot.Length - start)));
+        int line = Math.Min(usage.Line, snapshot.LineCount - 1);
+        int lineStart = snapshot.GetLineStart(line);
+        int width = snapshot.GetLine(line).Length;
+        preview.SetHighlights([.. usage.Marked.Select(m => new TextRange(lineStart + Math.Min(m.Start, width), Math.Clamp(m.Length, 0, Math.Max(0, width - m.Start))))], 0);
+        int column = Math.Min(usage.Column, width);
+        preview.GoTo(new TextRange(lineStart + column, Math.Clamp(usage.Length, 0, width - column)));
     }
 
     /// <summary>A group opened or closed is the one chosen.</summary>

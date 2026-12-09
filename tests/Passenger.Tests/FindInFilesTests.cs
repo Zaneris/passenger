@@ -101,6 +101,7 @@ public sealed class FindInFilesTests : IDisposable
         Flow.StepApart<FindInFilesTests>("Find in Files' preview shows nothing until a match is chosen, and closed is let go with the file it showed", t => t.Find_in_files_preview_shows_nothing_until_a_match_is_chosen_and_closed_is_let_go_with_the_file_it_showed());
         Flow.StepApart<FindInFilesTests>("matches in files of one name are told apart by their folders as their tabs are", t => t.Matches_in_files_of_one_name_are_told_apart_by_their_folders_as_their_tabs_are());
         Flow.StepApart<FindInFilesTests>("a match far along a long line is shown bold among its neighbors in the popup its preview and the Find window", t => t.A_match_far_along_a_long_line_is_shown_bold_among_its_neighbors_in_the_popup_its_preview_and_the_find_window());
+        Flow.StepApart<FindInFilesTests>("a deep directory is shown from the open folder with its own name in sight at the least width", t => t.A_deep_directory_is_shown_from_the_open_folder_with_its_own_name_in_sight_at_the_least_width());
         Flow.StepApart<FindInFilesTests>("Next and Previous Occurrence step through the Find window's matches from the editor wrapping and opening their groups", t => t.Next_and_previous_occurrence_step_through_the_find_windows_matches_from_the_editor_wrapping_and_opening_their_groups());
         Flow.StepApart<FindInFilesTests>("where the Find window lists nothing Next and Previous Occurrence step through the problems Problems lists", t => t.Where_the_find_window_lists_nothing_next_and_previous_occurrence_step_through_the_problems_problems_lists());
         Flow.StepApart<FindInFilesTests>("in the pseudo locale at the least width a file's name too long for its row in the Find window ends in an ellipsis with its whole words in its tip and its count whole", t => t.In_the_pseudo_locale_at_the_least_width_a_files_name_too_long_for_its_row_in_the_find_window_ends_in_an_ellipsis_with_its_whole_words_in_its_tip_and_its_count_whole());
@@ -274,7 +275,8 @@ public sealed class FindInFilesTests : IDisposable
     }
 
     /// <summary>A line with three matches is one row, each of them bold, the count still counting matches; the keys move
-    /// row by row, the preview marking every match on the row's line, Enter going to its first; Replace All replaces each.</summary>
+    /// row by row, the preview marking every match on the row's line, Enter going to its first; Replace All replaces each;
+    /// and kept in the Find window, the line is one row there too, where it was a row for each match.</summary>
     private void A_line_with_three_matches_is_one_row_with_each_bold_and_replace_all_still_replaces_each()
     {
         string gamma = Path.Combine(folder, "Gamma.cs");
@@ -316,6 +318,21 @@ public sealed class FindInFilesTests : IDisposable
         TextPosition start = window.EditorArea.CodeEditor.Document.Snapshot.GetPosition(chosen.Start);
         Assert.True(start == new TextPosition(2, 8) && chosen.Length == "total".Length,
             $"Enter on the row of three matches chose {chosen.Length} characters from {start}, where its first match is");
+
+        // #2863: kept in the Find window, the line is one row there too, each match bold, its file counting the matches.
+        popup = window.ShowFindInFiles(replace: false)!;
+        Ui.Search(popup, "total");
+        Ui.Settle();
+        Ui.Press(window, Ui.Command("ENTER"));
+        Passenger.App.ToolWindows.FindView find = window.Find;
+        Ui.Landed(() => find.Rows.Any(r => r.Usage is not null), "the matches' rows in the Find window");
+        Passenger.App.ToolWindows.FindRow[] kept = [.. find.Rows.Where(r => r.Usage is not null)];
+        TextBlock code = Ui.Row(find.GetVisualDescendants().OfType<TreeList>().Single(), kept[0]).GetVisualDescendants().OfType<TextBlock>().Single(t => t.Inlines is { Count: > 0 });
+        string[] marked = [.. code.Inlines!.OfType<Avalonia.Controls.Documents.Run>().Where(r => r.FontWeight == FontWeight.Bold).Select(r => r.Text ?? string.Empty)];
+        Assert.True(kept.Length == 2 && code.Inlines!.Text == "int total = total + total;" && marked.SequenceEqual(["total", "total", "total"])
+            && find.Rows.Any(r => r.Label == "Gamma.cs" && r.Detail == "4 matches") && find.Preview.Highlights.Count == 3,
+            $"The Find window lists {kept.Length} rows for Gamma.cs's two lines, the first reading '{code.Inlines!.Text}' with [{string.Join(", ", marked)}] bold, its file counting "
+            + $"'{find.Rows.FirstOrDefault(r => r.Label == "Gamma.cs")?.Detail}' and its preview marking {find.Preview.Highlights.Count}, where a line is a row with each of its matches bold as in the popup");
         window.Close();
 
         static IEnumerable<(int Line, int Column)> Marked(CodeEditor preview) =>
@@ -342,8 +359,8 @@ public sealed class FindInFilesTests : IDisposable
         window.Close();
     }
 
-    /// <summary>1,100 matches, ten to a file: the list stops at 1,000, so ten files' matches are past it, for the popup's
-    /// Replace All and an agent's replace_in_files alike.</summary>
+    /// <summary>1,100 matches, ten to a file: the list stops at 1,000, which the Find window keeps saying with its "+", so ten
+    /// files' matches are past it, for the popup's Replace All and an agent's replace_in_files alike.</summary>
     private void Replace_all_past_the_lists_thousand_matches_replaces_every_match_in_the_scope_and_says_how_many()
     {
         TestFolders.WriteAll(folder, Enumerable.Range(0, 110).Select(file =>
@@ -353,6 +370,17 @@ public sealed class FindInFilesTests : IDisposable
         FindInFilesPopup popup = window.ShowFindInFiles(replace: true)!;
         Ui.Search(popup, "tally");
         Assert.Equal(FileSearch.MostMatches, popup.Matches.Count);
+
+        // #2863: kept in the Find window, the search's count keeps the "+" of one that stopped at its most.
+        string most = $"{Numbers.Said(FileSearch.MostMatches)}+ matches";
+        Assert.Equal($"{most} in 100 files", popup.Status);
+        Ui.Click(popup.FindWindow);
+        Passenger.App.ToolWindows.FindView find = window.Find;
+        Ui.Landed(() => find.Rows.Any(r => r.Usage is not null), "the matches' rows in the Find window");
+        Assert.True(find.Without?.Shown == $"{most} in 100 files" && find.Rows.Any(r => r.Depth == 0 && r.Detail == most) && window.Status == $"Occurrences of 'tally' kept in the Find window: {most}",
+            $"The Find window says '{find.Without?.Shown}' above its matches, its top group '{find.Rows.FirstOrDefault()?.Detail}', and the status bar '{window.Status}', where each keeps the popup's '{most}'");
+        popup = window.ShowFindInFiles(replace: true)!;
+        Ui.Search(popup, "tally");
 
         List<string> asked = [];
         window.Confirm = (_, question, _) =>
@@ -1313,6 +1341,35 @@ public sealed class FindInFilesTests : IDisposable
                 $"{where} reads '{TextCuts.To(text, 120)}' with [{string.Join(", ", bold)}] bold, where the line is shown cut before the match, bold among its neighbors");
             double end = code.TextLayout.HitTestTextPosition(needle + "needle".Length).X;
             Assert.True(end <= code.Bounds.Width, $"{where} draws the match's end at x {end:0} of its {code.Bounds.Width:0} px, out of sight");
+        }
+    }
+
+    /// <summary>#2863: a directory deep inside the open folder is shown in the Directory box from the open folder, its own name
+    /// in sight at the window's least width, where its whole path showed from its start and the name was cut off; the
+    /// directory it names is the one searched.</summary>
+    private void A_deep_directory_is_shown_from_the_open_folder_with_its_own_name_in_sight_at_the_least_width()
+    {
+        string deep = Path.Combine(PathNames.Canonical(folder), "src", "Shop.Web", "Areas", "Admin", "Controllers", "Reports");
+        TestFolders.Write(deep, "Ledger.cs", "class Ledger { int count; }\n");
+        MainWindow window = Ui.OpenFolder(folder, MainWindow.SmallestWidth, 768, languageServer: false);
+        try
+        {
+            FindInFilesPopup popup = window.ShowFindInFiles(replace: false)!;
+            popup.ScopeKind = SearchScopeKind.Directory;
+            popup.Directory = deep;
+            Ui.Search(popup, "count");
+            Ui.Settle();
+            TextBox box = popup.GetVisualDescendants().OfType<ComboBox>().Where(c => c.IsEditable && c.IsEffectivelyVisible)
+                .SelectMany(c => c.GetVisualDescendants().OfType<TextBox>()).Single(t => t.Text?.Contains("Reports", StringComparison.Ordinal) == true);
+            ScrollViewer scroll = box.GetVisualDescendants().OfType<ScrollViewer>().First();
+            Assert.True(box.Text == Path.Combine("src", "Shop.Web", "Areas", "Admin", "Controllers", "Reports") && scroll.Extent.Width <= scroll.Viewport.Width + 0.5,
+                $"The Directory box at {MainWindow.SmallestWidth} wide shows '{box.Text}', {scroll.Extent.Width:0} px of text in {scroll.Viewport.Width:0}, where it shows the directory from the open folder, its own name in sight");
+            Assert.True(popup.Directory == deep && popup.Matches.Select(m => m.Name).SequenceEqual(["Ledger.cs"]),
+                $"The Directory box named {popup.Directory} and found [{string.Join(", ", popup.Matches.Select(m => m.Name))}], where it searches {deep}");
+        }
+        finally
+        {
+            window.Close();
         }
     }
 

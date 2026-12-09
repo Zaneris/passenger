@@ -19,9 +19,10 @@ namespace Passenger.App.Navigation;
 
 /// <summary>What Find in Files' scope offers and where it starts: the scope kept (or asked for from the Solution view),
 /// the solution's projects, the directories and file masks used lately, the latest first, and the named scopes by their
-/// keys, each shown by its words (<paramref name="ScopeWords"/>).</summary>
+/// keys, each shown by its words (<paramref name="ScopeWords"/>); a directory inside the open folder
+/// (<paramref name="Folder"/>) is shown from it.</summary>
 public sealed record FindChoices(SearchScope Start, IReadOnlyList<ProjectModel> Projects, IReadOnlyList<string> Directories,
-    IReadOnlyList<string> Scopes, IReadOnlyList<string> Masks, Func<string, Words> ScopeWords);
+    IReadOnlyList<string> Scopes, IReadOnlyList<string> Masks, Func<string, Words> ScopeWords, string? Folder);
 
 /// <summary>Find in Files (and Replace in Files): the query with Match case, Words and Regex (Alt+C, Alt+O, Alt+X), the
 /// scope (Solution, Project, Directory with Recursively, or a named Scope: Alt+U, Alt+P, Alt+D, Alt+S, Alt+Y) and the
@@ -67,6 +68,12 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
     private readonly Dictionary<SearchScopeKind, Control> details = [];
     private readonly IReadOnlyList<ProjectModel> projects;
     private readonly ComboBox projectBox;
+
+    /// <summary>The open folder, from which a directory inside it is shown and a directory typed is read.</summary>
+    private readonly string? folder;
+
+    /// <summary>The Directory scope's directory, one inside the open folder shown from it (<see cref="Shown"/>), so a deep
+    /// one's own name stands in sight.</summary>
     private readonly ComboBox directoryBox;
     private readonly ToggleButton recursive;
     private readonly ComboBox scopeBox;
@@ -145,8 +152,9 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
             return named.Showing<ProjectModel>(named.Show);
         });
         projectBox.SelectedItem = choices.Projects.FirstOrDefault(p => p.Path == choices.Start.Project) ?? choices.Projects.FirstOrDefault();
-        directoryBox = Field(choices.Directories, editable: true);
-        directoryBox.Text = choices.Start.Directory ?? string.Empty;
+        folder = choices.Folder;
+        directoryBox = Field(choices.Directories.Select(Shown).ToList(), editable: true);
+        directoryBox.Text = choices.Start.Directory is { } start ? Shown(start) : string.Empty;
         recursive = OptionToggles.Of(OptionToggles.Recursively);
         recursive.IsChecked = choices.Start.Recursive;
         Button browse = ToolButtons.Of(IconKeys.FolderOpen, NavigationWords.ChooseDirectory, () => IdeErrors.Observe(BrowseAsync()));
@@ -294,7 +302,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
     public SearchQuery Query => new(query.Text ?? string.Empty, matchCase.IsChecked == true, words.IsChecked == true, regex.IsChecked == true);
 
     /// <summary>Where the popup looks as it stands: the scope chosen, what each scope names, and the mask while it is on.</summary>
-    public SearchScope Scope => new(kind, (projectBox.SelectedItem as ProjectModel)?.Path, directoryBox.Text?.Trim(), recursive.IsChecked == true,
+    public SearchScope Scope => new(kind, (projectBox.SelectedItem as ProjectModel)?.Path, Directory, recursive.IsChecked == true,
         scopeBox.SelectedItem as string, maskOn.IsChecked == true ? maskBox.Text ?? string.Empty : null);
 
     /// <summary>The scope chosen, as its tab (or its Alt key) chooses it.</summary>
@@ -319,12 +327,17 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         set => projectBox.SelectedItem = projects.FirstOrDefault(p => p.Path == value);
     }
 
-    /// <summary>The directory the Directory scope searches.</summary>
+    /// <summary>The directory the Directory scope searches, whole: one typed from the open folder is read from it.</summary>
     public string? Directory
     {
-        get => directoryBox.Text;
-        set => directoryBox.Text = value;
+        get => directoryBox.Text?.Trim() is { Length: > 0 } typed && folder is not null && !System.IO.Path.IsPathRooted(typed)
+            ? System.IO.Path.Combine(folder, typed) : directoryBox.Text?.Trim();
+        set => directoryBox.Text = value is null ? null : Shown(value);
     }
+
+    /// <summary>A directory as the Directory box shows it: from the open folder where it lies inside it, else whole.</summary>
+    private string Shown(string directory) =>
+        folder is not null && PathNames.IsUnder(directory, folder) ? PathNames.Shown(directory, folder) : directory;
 
     /// <summary>Whether the Directory scope searches the directory's subdirectories too.</summary>
     public bool Recursive
@@ -353,10 +366,6 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
             maskOn.IsChecked = value is not null;
         }
     }
-
-    /// <summary>The matches' number: a thousand and more past the limit.</summary>
-    private static Words Count(int found) =>
-        found >= FileSearch.MostMatches ? NavigationWords.MostMatches(FileSearch.MostMatches) : NavigationWords.Matches(found);
 
     public string Text
     {
@@ -517,10 +526,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
             {
                 return;
             }
-            IReadOnlyList<SearchMatch> each = searched.Matches;
-            int files = each.Select(m => m.Path).Distinct().Count();
-            Words said = each.Count == 0 ? NavigationWords.NothingFound : NavigationWords.FoundIn(Count(each.Count), files);
-            Show(searched, searched.StoppedIn(System.IO.Path.GetFileName) is { } stopped ? NavigationWords.FoundStopped(said, stopped) : said, (asked, where));
+            Show(searched, searched.Said(System.IO.Path.GetFileName), (asked, where));
         }
         catch (OperationCanceledException)
         {
