@@ -2750,6 +2750,7 @@ public sealed partial class VcsTests : IDisposable
             Ui.Landed(() => window.WorktreeWindow is null && PassengerApp.Windows.Any(w => w.Folder is { } shown && PathNames.Same(shown, beside)), "the worktree's own window");
             MainWindow other = PassengerApp.Windows.Single(w => w.Folder is { } shown && PathNames.Same(shown, beside));
             Ui.Landed(() => other.Vcs.Branch == "feature", "the worktree's window on feature");
+            Ui.Landed(() => panel.Worktrees.Any(w => PathNames.Same(PathNames.Canonical(w.Folder), beside)), "the worktree just made listed in the branches panel, before any commit moves a branch");
 
             File.WriteAllText(Path.Combine(beside, "Shop.cs"), Original.Replace("count++", "count += 3", StringComparison.Ordinal));
             other.Perform(AppActions.Commit);
@@ -2788,6 +2789,8 @@ public sealed partial class VcsTests : IDisposable
                 window.Status, StringComparison.Ordinal);
             Assert.DoesNotContain(Path.GetFileName(beside), Git("worktree", "list"), StringComparison.Ordinal);
             Assert.Contains("feature", Git("branch", "--list", "feature"), StringComparison.Ordinal);
+            Ui.Landed(() => panel.Worktrees.All(w => w.IsMain) && panel.Branches.Single(b => b.Name == "feature").Worktree is null,
+                "the removed worktree gone from the branches panel, and feature read as checked out nowhere");
             window.Close();
         }
         finally
