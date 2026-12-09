@@ -121,6 +121,16 @@ public sealed partial class CodeEditor
         }
     }
 
+    /// <summary>Lets go of every row above a line the slots drew, those of decorations shown no more: no frame may come to
+    /// place them again (an editor hidden as its last tab closed), and a row's words are the host's, with all they reach.</summary>
+    private void ForgetRowsAbove()
+    {
+        foreach (AboveSlot slot in aboveSlots)
+        {
+            slot.LetGo();
+        }
+    }
+
     /// <summary>Where a row above a line starts, from the text's left edge: at its offset's column on the line's first row.</summary>
     private double AboveX(TextSnapshot text, int line, int offset)
     {
@@ -317,6 +327,7 @@ public sealed partial class CodeEditor
         public void LetGo()
         {
             Span = null;
+            Above = default;
             WordBoxes.Clear();
             Visual.Redraw();
         }

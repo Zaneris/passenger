@@ -238,6 +238,7 @@ public sealed partial class CodeEditor : Control
             decorations = shown;
             decorations.Changed += OnDecorationsChanged;
             ForgetLinks();
+            ForgetRowsAbove();
         }
         ownsDecorations = owned;
         wrappedHints = decorations.InlayHints;
