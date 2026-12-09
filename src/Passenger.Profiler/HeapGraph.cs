@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using Microsoft.Diagnostics.Runtime;
+using Microsoft.Diagnostics.Runtime.DataReaders.Implementation;
 using Passenger.Core;
 
 namespace Passenger.Profiler;
@@ -205,7 +206,16 @@ internal sealed class HeapGraph
     public static HeapGraph Read(string dump, CancellationToken cancel = default)
     {
         Stopwatch clock = Stopwatch.StartNew();
-        using DataTarget target = DataTarget.LoadDump(dump, new DataTargetOptions { FileLocator = NothingDownloaded.Locator });
+        using DataTarget target = DataTarget.LoadDump(dump, new DataTargetOptions
+        {
+            FileLocator = NothingDownloaded.Locator,
+            CacheOptions = new CacheOptions { MaxDumpCacheSize = Room.DumpCache },
+        });
+        if (target.DataReader is IThreadReader threads)
+        {
+            // First: ClrMD reads a minidump's threads on a task of its own, through the file the dump's memory is read from.
+            threads.EnumerateOSThreadIds();
+        }
         if (target.ClrVersions.Length == 0)
         {
             throw new ProfilerFailure(ProfilerWords.DumpWithoutRuntime);
@@ -1460,11 +1470,16 @@ internal sealed class HeapGraph
 
     /// <summary>The bytes a read of a heap may hold at its most, and what its objects and references need of them: for each
     /// object the graph kept (56 bytes, and 8 a reference) and over it the dominator tree's working arrays, the read's
-    /// most. A heap needing more is refused in words as soon as the objects found say so.</summary>
+    /// most, with what ClrMD keeps of the dump. A heap needing more is refused in words as soon as the objects found say so.</summary>
     internal sealed class Room(long bytes)
     {
         public const int BytesAnObject = 92;
         public const int BytesAReference = 12;
+
+        /// <summary>The bytes of the dump ClrMD may keep while it is read, counted in what a heap needs: none, so a dump is
+        /// read through its file on every system, a Windows minidump too, none of it mapped into the read's memory or
+        /// copied into its heap, and a read holds what its own arrays need.</summary>
+        public const long DumpCache = 0;
 
         public long Bytes { get; } = bytes;
 
@@ -1473,7 +1488,7 @@ internal sealed class HeapGraph
         public static Room AtHand() => new((GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 2) - GC.GetTotalMemory(forceFullCollection: false));
 
         /// <summary>The bytes a heap of so many objects and references needs read.</summary>
-        public static long Needed(long objects, long references) => (objects * BytesAnObject) + (references * BytesAReference);
+        public static long Needed(long objects, long references) => DumpCache + (objects * BytesAnObject) + (references * BytesAReference);
 
         /// <summary>Refuses a heap in which so many objects and references are found already, where they need more than this.</summary>
         public void Holds(long objects, long references)
