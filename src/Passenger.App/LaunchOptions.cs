@@ -8,12 +8,13 @@ using Passenger.Workspace;
 
 namespace Passenger.App;
 
-/// <summary>The command line: <c>passenger [PATH] [--file F]... [--caret L:C [--zero-based]] [--theme T] [--look L|SOURCE::NAME] [--scheme S|SOURCE::NAME] [--language TAG]
+/// <summary>The command line: <c>passenger [PATH | --worktree NAME] [--file F]... [--caret L:C [--zero-based]] [--theme T] [--look L|SOURCE::NAME] [--scheme S|SOURCE::NAME] [--language TAG]
 /// [--run [NAME] | --debug [NAME]]</c>, PATH a folder, a file, or a solution or project opened as the workspace, whose run
 /// configuration NAME (as Edit Configurations names it; the one chosen without) Run or Debug starts once its projects are
-/// read, a name none has fatal; a screenshot with the steps before it, <c>--run</c> and <c>--debug</c> steps too, and pictures
-/// along the way in another language or theme (<c>--set-language</c>, <c>--set-theme</c>, <c>--set-look</c>, <c>--set-scheme</c>,
-/// <c>--picture</c>); or the Model Context Protocol server: <c>--mcp [PATH]</c> (an IDE with no window, on standard input and output),
+/// read, a name none has fatal, <c>--worktree</c> naming by its branch or folder a worktree of the repository Passenger is started in,
+/// opened as Open Worktree… opens one (<see cref="WorktreeLaunch"/>); a screenshot with the steps before it, <c>--run</c> and <c>--debug</c> steps too, and pictures
+/// along the way in another language or theme (<c>--set-language</c>, <c>--set-theme</c>, <c>--set-look</c>, <c>--set-scheme</c>, <c>--picture</c>); or the
+/// Model Context Protocol server: <c>--mcp [PATH]</c> (an IDE with no window, on standard input and output),
 /// <c>--mcp-attach [PID] [FOLDER]</c> (the agent's server, joining the window over the folder at its first call), and
 /// <c>--no-mcp</c> (a window that never lets agents in; a screenshot's lets in only its own <c>--agent</c>);
 /// <c>--headless</c> is a person's window with nobody at it; <c>--new-window</c> a window with nothing open. A flag it does not know, a value it cannot read or out of
@@ -67,6 +68,11 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
     /// <see cref="Folder"/>, its own folder.</summary>
     public string? Workspace { get; init; }
 
+    /// <summary>Every worktree's folder of the repository <c>--worktree</c> names one of, <see cref="Folder"/>, or null for
+    /// a launch naming none: a running Passenger's window on any of them chooses what opens there over <see cref="Workspace"/>,
+    /// which Recent Solutions chose.</summary>
+    public IReadOnlyList<string>? Worktrees { get; init; }
+
     /// <summary>The theme <c>--look</c> names over the one kept, or null for that one: Passenger's own, one it carries, one
     /// it carried before its themes moved to its themes repository, read from there, or any by <c>SOURCE::NAME</c>.</summary>
     public NamedTheme? Look { get; init; }
@@ -109,6 +115,7 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
         List<string> given = [];
         HashSet<string> once = [];
         string? path = null;
+        string? worktreeName = null;
         List<string> named = [];
         string? caretText = null;
         bool zeroBased = false;
@@ -183,6 +190,9 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
                     break;
                 case "--no-mcp":
                     listen = false;
+                    break;
+                case "--worktree":
+                    worktreeName = Value(args, ref i, flag);
                     break;
                 case "--file":
                     named.Add(Value(args, ref i, flag));
@@ -337,7 +347,20 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
         {
             throw new MalformedException(CommandLineWords.NewWindowAlone(Words.Verbatim(NewWindowFlag), Words.Verbatim(more)));
         }
+        WorktreeLaunch.Found? worktree = null;
+        if (worktreeName is not null)
+        {
+            // The repository is the one Passenger is started in, so a path would name a second place to open.
+            if (path is not null)
+            {
+                throw new MalformedException(CommandLineWords.WorktreeTakesNoPath(Words.Verbatim(path)));
+            }
+            worktree = WorktreeLaunch.Find(worktreeName, Environment.CurrentDirectory);
+            path = worktree.Folder;
+        }
+        // A worktree's files are read from its top, whatever lies below it that the window opens.
         (string? folder, string? workspace, List<string> files) = Opened(path, named);
+        workspace = worktree is null ? workspace : worktree.Workspace;
         if (mcp == McpMode.Attach && files.Count > 0)
         {
             throw new MalformedException(CommandLineWords.AttachFile(Words.Verbatim(path!)));
@@ -353,7 +376,7 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
         ScreenshotOptions? screenshot = shot is null ? null : Checked(new ScreenshotOptions(shot, size, scale, steps, crop) { WindowButtons = windowButtons, Untrusted = untrusted }, cropText, points);
         return new LaunchOptions(folder, files, caret, theme, screenshot)
         {
-            Workspace = workspace, Mcp = mcp, AttachTo = attachTo, ListenForAgents = listen, Headless = headless, Look = look, Scheme = scheme, Language = language, NewWindow = newWindow,
+            Workspace = workspace, Worktrees = worktree?.Worktrees, Mcp = mcp, AttachTo = attachTo, ListenForAgents = listen, Headless = headless, Look = look, Scheme = scheme, Language = language, NewWindow = newWindow,
             Starts = shot is null ? start : null,
         };
     }

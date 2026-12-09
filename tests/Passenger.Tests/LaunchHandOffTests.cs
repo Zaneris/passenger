@@ -28,6 +28,124 @@ public sealed class LaunchHandOffTests
         Flow.StepApart<LaunchHandOffTests>("a launch for a folder no window has is opened by the running Passenger in a window of its own", t => t.A_launch_for_a_folder_no_window_has_is_opened_by_the_running_Passenger_in_a_window_of_its_own());
         Flow.StepApart<LaunchHandOffTests>("a recent solution s shortcut opens it in the running Passenger and New Window makes a window with nothing open", t => t.A_recent_solution_s_shortcut_opens_it_in_the_running_Passenger_and_New_Window_makes_a_window_with_nothing_open());
         Flow.StepApart<LaunchHandOffTests>("with no Passenger running a launch is the Passenger and the next launch goes to it", t => t.With_no_Passenger_running_a_launch_is_the_Passenger_and_the_next_launch_goes_to_it());
+        Flow.StepApart<LaunchHandOffTests>("a worktree named by its branch opens on the solution its repository s window shows comes forward again with its file at the caret and a name none has is refused", t => t.A_worktree_named_by_its_branch_opens_on_the_solution_its_repository_s_window_shows_comes_forward_again_with_its_file_at_the_caret_and_a_name_none_has_is_refused());
+        Flow.StepApart<LaunchHandOffTests>("with no Passenger running a worktree opens on the solution Recent Solutions last had for its repository", t => t.With_no_Passenger_running_a_worktree_opens_on_the_solution_Recent_Solutions_last_had_for_its_repository());
+    }
+
+    /// <summary>Where a worktree launch's solution lies below the repository's top, so a window on it is told from one on
+    /// the worktree's folder by the folder it holds.</summary>
+    private const string Below = "src/App.slnx";
+
+    /// <summary>A repository on main holding <see cref="Below"/> and a file of 30 lines beside it, with a worktree on
+    /// feature-x in a folder of another name and one on other in a folder named feature-x, both in <paramref name="worktrees"/>:
+    /// the worktree on feature-x's folder.</summary>
+    private static string Repository(string main, string worktrees)
+    {
+        TestFolders.Write(main, Below, "<Solution />\n");
+        TestFolders.Write(main, "src/Foo.cs", string.Concat(Enumerable.Range(1, 30).Select(n => $"// line {n}\n")));
+        TestGit.Init(main);
+        string tree = PathNames.Canonical(Path.Combine(worktrees, "app-feature-x"));
+        TestGit.Run(main, "worktree", "add", "-q", "-b", "feature-x", tree);
+        TestGit.Run(main, "worktree", "add", "-q", "-b", "other", Path.Combine(worktrees, "feature-x"));
+        return tree;
+    }
+
+    /// <summary><c>passenger --worktree feature-x</c> from the main worktree's folder, as an agent finishing there runs it:
+    /// the worktree on that branch, not the one whose folder is named so, opens in a window of its own on the solution the
+    /// repository's window shows; again, with a file of it from its top and a caret, that window comes forward with the
+    /// file at the caret; a name no worktree has is refused, naming the worktrees there are.</summary>
+    private void A_worktree_named_by_its_branch_opens_on_the_solution_its_repository_s_window_shows_comes_forward_again_with_its_file_at_the_caret_and_a_name_none_has_is_refused()
+    {
+        string main = TestFolders.Create("launch-repo-");
+        string worktrees = TestFolders.Create("launch-worktrees-");
+        try
+        {
+            string tree = Repository(main, worktrees);
+            string solution = PathNames.Canonical(Path.Combine(tree, Below));
+            MainWindow window = Ui.OpenFolder(Path.Combine(main, Below), languageServer: false);
+            Ui.Landed(() => window.Vcs.Branch == "main", "the window's repository read");
+
+            Launched(["--worktree", "feature-x"], StateStore.DefaultRoot, from: main);
+
+            Ui.WaitFor(() => PassengerApp.Windows.Any(w => w != window && w.WorkspaceModel?.OpenedAs is { } shown && PathNames.Same(shown, solution)),
+                () => $"a window of its own on {solution}; the windows have {string.Join(", ", PassengerApp.Windows.Select(w => w.WorkspaceModel?.OpenedAs ?? w.Folder ?? "nothing"))} open");
+            MainWindow opened = PassengerApp.Windows.Single(w => w.WorkspaceModel?.OpenedAs is { } shown && PathNames.Same(shown, solution));
+            int windows = PassengerApp.Windows.Count;
+            PassengerApp.BringForward(window);
+            Ui.Settle();
+
+            Launched(["--worktree", "feature-x", "--file", "src/Foo.cs", "--caret", "20:4"], StateStore.DefaultRoot, from: main);
+
+            Ui.WaitFor(() => Caret(opened) == (PathNames.Canonical(Path.Combine(tree, "src", "Foo.cs")), new TextPosition(19, 3)),
+                () => $"the worktree's src/Foo.cs at 20:4 in its window; it shows {opened.EditorArea.Active?.Path ?? "nothing"} at {Caret(opened).At}");
+            Assert.True(PassengerApp.Windows.Count == windows && PassengerApp.Front == opened,
+                $"The second launch was to bring the worktree's window forward with no other window made; {PassengerApp.Windows.Count} windows are open where {windows} were, the front one on {PassengerApp.Front?.Folder}");
+
+            (int code, string said) = Ended(["--worktree", "no-such"], StateStore.DefaultRoot, main);
+            string[] listed = [$"main ({Path.GetFileName(PathNames.Canonical(main))})", "feature-x (app-feature-x)", "other (feature-x)"];
+            Assert.True(code == 2 && said.StartsWith("passenger: no worktree of the repository has the branch or folder 'no-such'; its worktrees are ", StringComparison.Ordinal)
+                && listed.All(l => said.Contains(l, StringComparison.Ordinal)),
+                $"A name no worktree has was to be refused with exit code 2, naming {string.Join(", ", listed)}; it exited {code} and wrote:\n{said}");
+            opened.Close();
+            Ui.Settle();
+        }
+        finally
+        {
+            TestFolders.Delete(worktrees);
+        }
+    }
+
+    /// <summary>With no Passenger running there is no window to take the solution's path from: the launch is the Passenger,
+    /// on the worktree's solution at the path of the one Recent Solutions last had for the repository, which a second
+    /// launch for the worktree finds open.</summary>
+    private void With_no_Passenger_running_a_worktree_opens_on_the_solution_Recent_Solutions_last_had_for_its_repository()
+    {
+        string state = TestFolders.Create("launch-state-");
+        string main = TestFolders.Create("launch-repo-");
+        string worktrees = TestFolders.Create("launch-worktrees-");
+        try
+        {
+            string tree = Repository(main, worktrees);
+            MainWindow window = Keeping(state, main);
+            window.OpenFolder(Path.Combine(main, Below));
+            Ui.Settle();
+            window.Close();
+            Ui.Settle();
+            StateStore.LandWaiting();
+            string held = PathNames.Canonical(Path.Combine(tree, "src"));
+
+            using Process first = Start(["--worktree", "feature-x"], state, main);
+            Task<string> said = first.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
+            try
+            {
+                string sockets = SocketFolders.For(state);
+                Ui.PumpUntil(() => Directory.Exists(sockets) && Directory.EnumerateFiles(sockets, "*.open").Any() || !DotnetProcesses.Runs(first),
+                    $"the Passenger the worktree's launch started to listen for launches in {sockets}", TimeSpan.FromMinutes(2));
+                if (!DotnetProcesses.Runs(first))
+                {
+                    Assert.Fail($"The worktree's launch, with no Passenger running, ended with exit code {first.ExitCode} rather than being the Passenger");
+                }
+
+                string log = Path.Combine(state, "logs", "passenger.log");
+                Launched(["--worktree", "feature-x"], state, () => File.Exists(log) ? Ui.Shared(log) : "no log", main);
+
+                Ui.PumpUntil(() => File.Exists(log) && Ui.Shared(log).Contains("taken by the window on " + held, StringComparison.Ordinal),
+                    $"the first launch's Passenger to say in its log that its window on the worktree's solution, in {held}, took the second launch");
+            }
+            finally
+            {
+                first.StandardInput.Close();
+                if (!Ui.Pumped(() => !DotnetProcesses.Runs(first), TimeSpan.FromSeconds(30)))
+                {
+                    OwnProcess.Of(first).Kill();
+                }
+                Ui.AwaitPumped(said, "the first launch's standard error to end");
+            }
+        }
+        finally
+        {
+            TestFolders.Delete(worktrees);
+        }
     }
 
     private void A_second_launch_with_a_file_and_caret_goes_to_the_window_on_its_folder_at_its_line_with_no_second_window()
@@ -168,9 +286,9 @@ public sealed class LaunchHandOffTests
 
     /// <summary>A launch run with its input left open, so one that started a Passenger of its own rather than handing itself
     /// over would never end: fails unless it ended with exit code 0 within the limit, its window's loop run meanwhile.</summary>
-    private static void Launched(IReadOnlyList<string> arguments, string state, Func<string>? running = null)
+    private static void Launched(IReadOnlyList<string> arguments, string state, Func<string>? running = null, string? from = null)
     {
-        using Process launch = Start(arguments, state);
+        using Process launch = Start(arguments, state, from);
         Task<string> error = launch.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
         try
         {
@@ -188,13 +306,34 @@ public sealed class LaunchHandOffTests
         }
     }
 
-    /// <summary>Passenger's executable started with these arguments in the state given, its input kept and its errors read.</summary>
-    private static Process Start(IReadOnlyList<string> arguments, string state)
+    /// <summary>A launch refused before anything starts: its exit code and what it wrote on standard error.</summary>
+    private static (int Code, string Said) Ended(IReadOnlyList<string> arguments, string state, string from)
+    {
+        using Process launch = Start(arguments, state, from);
+        Task<string> error = launch.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
+        try
+        {
+            Assert.True(Ui.Pumped(() => !DotnetProcesses.Runs(launch), TimeSpan.FromSeconds(60)), "The launch was still running after 60 s where it was to be refused");
+            return (launch.ExitCode, Ui.AwaitPumped(error, "the launch's standard error to end"));
+        }
+        finally
+        {
+            if (DotnetProcesses.Runs(launch))
+            {
+                OwnProcess.Of(launch).Kill();
+            }
+        }
+    }
+
+    /// <summary>Passenger's executable started with these arguments in the state given, in the folder
+    /// <paramref name="from"/> where given, its input kept and its errors read.</summary>
+    private static Process Start(IReadOnlyList<string> arguments, string state, string? from = null)
     {
         ProcessStartInfo start = new(Passenger)
         {
             RedirectStandardInput = true,
             RedirectStandardError = true,
+            WorkingDirectory = from ?? string.Empty,
         };
         foreach (string argument in arguments)
         {
