@@ -76,7 +76,7 @@ public sealed class McpUnityTests : McpRig
                 $"A script using a package's type was read with errors, as if Unity had compiled the package in Debug: {string.Join("; ", found.Select(d => d.ToString()))}");
 
             // The package's type, declared where the package's build says its source is.
-            const string source = "Library/PackageCache/com.example.kit/Kit.cs";
+            string source = Path.Combine(UnityProject.PackageCache, "com.example.kit", "Kit.cs");
             JsonElement declared = await Call(client, McpTools.Definition, new() { ["path"] = "Assets/Mover.cs", ["line"] = 5, ["column"] = 12 });
             Assert.True(declared.EnumerateArray().ToArray() is [{ } place] && JsonMembers.Text(place, "path") == source && JsonMembers.Number(place, "line") == 3
                 && JsonMembers.Number(place, "column") == 25,
