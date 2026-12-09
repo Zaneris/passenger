@@ -13,7 +13,7 @@ namespace Passenger.UnitTests.Xaml;
 /// <summary>What source generators add to a type of the project's C#, as the language server tells it, is part of that
 /// type for its XAML: a binding to a generated member is checked as one to a member the C# declares. A type generated
 /// code alone declares is the project's own, as the language server tells it, else as the project's last build holds it
-/// beyond the files of its own folders.</summary>
+/// beyond the files of its own folders; and so is an assembly attribute only generated code declares (an XmlnsDefinition).</summary>
 public sealed class GeneratedPartTests
 {
     private const string ViewModel = """
@@ -65,8 +65,8 @@ public sealed class GeneratedPartTests
         ("a type the language server says generated code alone declares is the project's own with its members",
             A_type_the_language_server_says_generated_code_alone_declares_is_the_projects_own_with_its_members),
         ("a type the C# declares stands over one of its name generated code is said to declare", A_type_the_csharp_declares_stands_over_one_of_its_name_generated_code_is_said_to_declare),
-        ("a build's types and members placed in no file of the project's own folders are its own until the language server tells what its generators make",
-            A_builds_types_and_members_placed_in_no_file_of_the_projects_own_folders_are_its_own_until_the_language_server_tells_what_its_generators_make));
+        ("a build's types, members and xmlns definitions placed in no file of the project's own folders are its own until the language server tells what its generators make",
+            A_builds_types_members_and_xmlns_definitions_placed_in_no_file_of_the_projects_own_folders_are_its_own_until_the_language_server_tells_what_its_generators_make));
 
     private static GeneratedShape StaticClass(string name) =>
         new("App", name, null, ClrTypeKind.Class, TypeRef.Named("System.Object"), [], [], IsAbstract: false, IsStatic: true, HasDefaultConstructor: false, []);
@@ -92,8 +92,9 @@ public sealed class GeneratedPartTests
 
     /// <summary>A WPF project whose build was compiled from a C# file of its own folders, one deleted from them since, and a
     /// generator's file under obj/ declaring a static class, an internal enum and a class of constants alone (whose PDB
-    /// places them by the documents of a type with no method body), and a property and an event of the own file's class.</summary>
-    private void A_builds_types_and_members_placed_in_no_file_of_the_projects_own_folders_are_its_own_until_the_language_server_tells_what_its_generators_make()
+    /// places them by the documents of a type with no method body), a property and an event of the own file's class, and an
+    /// XmlnsDefinition mapping WPF's own namespace, its code embedded in the PDB as the compiler embeds a generator's.</summary>
+    private void A_builds_types_members_and_xmlns_definitions_placed_in_no_file_of_the_projects_own_folders_are_its_own_until_the_language_server_tells_what_its_generators_make()
     {
         string top = PathNames.Canonical(Directory.CreateTempSubdirectory("passenger-unit-").FullName);
         try
@@ -107,9 +108,13 @@ public sealed class GeneratedPartTests
             [
                 Parse(Kept, Path.Join(folder, "Kept.cs")),
                 Parse("namespace App;\n\npublic class Gone\n{\n    public int Size { get; set; }\n}\n", Path.Join(folder, "Gone.cs")),
-                Parse("namespace App;\n\npublic static class Words\n{\n    public static string Tea => \"Tea\";\n}\n\ninternal enum Sizes\n{\n    Small,\n    Large,\n}\n\n"
+                Parse($"[assembly: System.Windows.Markup.XmlnsDefinition(\"{Passenger.Xaml.Dialects.WpfDialect.Uri}\", \"App.Design\")]\n\n"
+                    + "namespace App;\n\npublic static class Words\n{\n    public static string Tea => \"Tea\";\n}\n\ninternal enum Sizes\n{\n    Small,\n    Large,\n}\n\n"
                     + "public static class Names\n{\n    public const string Shop = \"Shop\";\n}\n\npublic partial class Kept\n{\n    public string Weight { get => \"Heavy\"; set { } }\n\n"
                     + "    public event System.EventHandler? Weighed { add { } remove { } }\n}\n", Path.Join(folder, "obj", "Debug", "net11.0", "Words", "Words.Generator", "Words.g.cs")),
+                Parse("namespace System.Windows.Markup;\n\n[System.AttributeUsage(System.AttributeTargets.Assembly, AllowMultiple = true)]\n"
+                    + "public sealed class XmlnsDefinitionAttribute : System.Attribute\n{\n    public XmlnsDefinitionAttribute(string uri, string clr)\n    {\n    }\n}\n",
+                    Path.Join(folder, "obj", "Debug", "net11.0", "Words", "Words.Generator", "Markup.g.cs")),
             ];
             string output = Directory.CreateDirectory(Path.Join(folder, "bin", "Debug", "net11.0")).FullName;
             CSharpCompilation compilation = CSharpCompilation.Create("App", trees, [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)],
@@ -117,7 +122,8 @@ public sealed class GeneratedPartTests
             using (FileStream assembly = File.Create(Path.Join(output, "App.dll")))
             using (FileStream pdb = File.Create(Path.Join(output, "App.pdb")))
             {
-                EmitResult emitted = compilation.Emit(assembly, pdb, options: new EmitOptions(debugInformationFormat: DebugInformationFormat.PortablePdb));
+                EmitResult emitted = compilation.Emit(assembly, pdb, options: new EmitOptions(debugInformationFormat: DebugInformationFormat.PortablePdb),
+                    embeddedTexts: [.. trees.Skip(2).Select(t => EmbeddedText.FromSource(t.FilePath, t.GetText()))]);
                 Assert.True(emitted.Success, string.Join("; ", emitted.Diagnostics));
             }
             File.WriteAllText(Path.Join(output, "App.deps.json"), "{}");
@@ -134,9 +140,16 @@ public sealed class GeneratedPartTests
                 .SequenceEqual([("Size", MemberKind.Property, true), ("Weighed", MemberKind.Event, false), ("Weight", MemberKind.Property, false)]),
                 $"the own class's members are not its own file's and the generator's: {string.Join(", ", kept.Members.Select(m => $"{m.Kind} {m.Name} at {m.Place}"))}");
 
+            XmlnsDefinition design = new(Passenger.Xaml.Dialects.WpfDialect.Uri, "App.Design", "App");
+            Assert.Contains(design, types.XmlnsDefinitions);
+
             TypeSystem told = builder.Generated([], files: null)!.Types;
             Assert.Null(told.Find("App.Words"));
             Assert.Equal(["Size"], told.Find("App.Kept")!.Members.Select(m => m.Name));
+            Assert.DoesNotContain(design, told.XmlnsDefinitions);
+            ClrAttribute declared = new("System.Windows.Markup.XmlnsDefinitionAttribute", [design.Uri, design.ClrNamespace], []);
+            Assert.Contains(design, builder.Generated([], files: null, [declared])!.Types.XmlnsDefinitions);
+            Assert.Null(builder.Generated([], files: null, [declared]));
         }
         finally
         {

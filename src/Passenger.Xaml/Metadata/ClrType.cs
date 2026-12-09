@@ -83,6 +83,9 @@ public sealed record ClrAttribute(string TypeName, IReadOnlyList<object?> Argume
     }
 
     public string? StringArgument(int index) => index < Arguments.Count ? Arguments[index] as string : null;
+
+    /// <summary>What it says, as one string, to tell whether a new answer says anything new.</summary>
+    internal string Signature => $"{TypeName}({string.Join(',', Arguments)}{string.Concat(Named.Select(n => $",{n.Key}={n.Value}"))})";
 }
 
 /// <summary>A member of a type that XAML can reach: a property, a field (an Avalonia or WPF property's static field, an

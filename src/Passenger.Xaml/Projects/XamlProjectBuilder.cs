@@ -31,6 +31,10 @@ public sealed class XamlProjectBuilder
     /// (<see cref="Generated"/>).</summary>
     private Dictionary<string, GeneratedPart> generated = new(StringComparer.Ordinal);
 
+    /// <summary>The assembly attributes the language server's source generators declare, as last told whole
+    /// (<see cref="Generated"/>).</summary>
+    private IReadOnlyList<ClrAttribute> generatorAttributes = [];
+
     /// <summary>Whether the language server has told what its generators make of every type (<see cref="Generated"/>), which
     /// then stands for what they make in place of <see cref="beyond"/>.</summary>
     private bool told;
@@ -150,7 +154,8 @@ public sealed class XamlProjectBuilder
             themeKeys = ThemeKeys(assemblies, Dialect.ThemeFiles(inputs.References));
             referenced = [];
             CollectReferences(inputs, new HashSet<string>(PathNames.Comparer) { inputs.ProjectPath });
-            beyond = [.. new[] { Reading(() => Beyond(inputs, own: true)) }.Concat(referenced.Select(r => Reading(() => Beyond(r.Inputs, own: false)))).OfType<MadeOutsideCode>()];
+            beyond = [.. new[] { Reading(() => Beyond(inputs, own: true, ParsingOf(inputs))) }
+                .Concat(referenced.Select(r => Reading(() => Beyond(r.Inputs, own: false, ParsingOf(r.Inputs))))).OfType<MadeOutsideCode>()];
             sources.Clear();
             List<(string Path, ProjectInputs Project)> cs = [.. inputs.SourceFiles.Select(f => (f, inputs))];
             cs.AddRange(referenced.SelectMany(r => r.Inputs.SourceFiles.Select(f => (f, r.Inputs))));
@@ -239,9 +244,10 @@ public sealed class XamlProjectBuilder
 
     /// <summary>What the language server's source generators add to the C#'s types, and the types they alone declare, as its
     /// compilation has it now: in place of all that was known, the builds' types beyond the C# too, where
-    /// <paramref name="files"/> is null (the projects' every type asked), else of what was known of the types those C# files
-    /// declare. Null where it says nothing new.</summary>
-    public XamlProject? Generated(IReadOnlyList<GeneratedPart> found, IReadOnlyCollection<string>? files)
+    /// <paramref name="files"/> is null (the projects' every type asked), with the assembly attributes the generators declare
+    /// (<paramref name="attributes"/>), else of what was known of the types those C# files declare. Null where it says
+    /// nothing new.</summary>
+    public XamlProject? Generated(IReadOnlyList<GeneratedPart> found, IReadOnlyCollection<string>? files, IReadOnlyList<ClrAttribute>? attributes = null)
     {
         lock (gate)
         {
@@ -251,12 +257,15 @@ public sealed class XamlProjectBuilder
             {
                 now[part.FullName] = part;
             }
+            IReadOnlyList<ClrAttribute> declaring = files is null ? attributes ?? [] : generatorAttributes;
             if ((files is not null || told) && now.Count == generated.Count
-                && now.All(g => generated.TryGetValue(g.Key, out GeneratedPart? known) && known.Signature == g.Value.Signature))
+                && now.All(g => generated.TryGetValue(g.Key, out GeneratedPart? known) && known.Signature == g.Value.Signature)
+                && declaring.Select(a => a.Signature).SequenceEqual(generatorAttributes.Select(a => a.Signature), StringComparer.Ordinal))
             {
                 return null;
             }
             generated = now;
+            generatorAttributes = declaring;
             told |= files is null;
             return built = Make();
         }
@@ -313,10 +322,12 @@ public sealed class XamlProjectBuilder
         // A class a XAML file's x:Class names is that file's, its compiler's code for it in the build though it is.
         HashSet<string> named = [.. files.Values.Select(f => f.Class).OfType<string>()];
         IReadOnlyList<ClrType> outside = told ? [] : [.. beyond.SelectMany(b => b.Types).Where(t => !named.Contains(t.FullName))];
-        TypeSystem types = new(assemblies, [.. sources.Values], inputs.AssemblyName, inputs.ImplicitUsings, implied, made, outside);
+        // The assembly attributes generators declare read as those the C# declares, as the dialect's compiler reads them all.
+        IReadOnlyList<SourceTypes> code = [.. sources.Values, SourceTypes.Attributing(inputs.ProjectPath, told ? generatorAttributes : [.. beyond.SelectMany(b => b.Attributes)])];
+        TypeSystem types = new(assemblies, code, inputs.AssemblyName, inputs.ImplicitUsings, implied, made, outside);
         if (XamlClasses(types) is { Count: > 0 } declared)
         {
-            types = new TypeSystem(assemblies, [.. sources.Values, .. declared], inputs.AssemblyName, inputs.ImplicitUsings, implied, made, outside);
+            types = new TypeSystem(assemblies, [.. code, .. declared], inputs.AssemblyName, inputs.ImplicitUsings, implied, made, outside);
         }
         classes = ClassesSaid();
         return With(types);
@@ -362,9 +373,10 @@ public sealed class XamlProjectBuilder
     }
 
     /// <summary>What a project's newest build holds that no file of its own folders declares (what its source generators and
-    /// build steps made), types and members of its C#'s types: its internal ones too where they are the XAML's
-    /// <paramref name="own"/> project's, each folder asked once whether it is the project's own; none without a build.</summary>
-    private static MadeOutsideCode Beyond(ProjectInputs project, bool own)
+    /// build steps made), types and members of its C#'s types, and assembly attributes, read as its C# is parsed: its internal
+    /// ones too where they are the XAML's <paramref name="own"/> project's, each folder asked once whether it is the project's
+    /// own; none without a build.</summary>
+    private static MadeOutsideCode Beyond(ProjectInputs project, bool own, CSharpParseOptions parsing)
     {
         if (project.Builds() is not [{ } newest, ..] || (own ? AssemblyTypes.Own(newest) : AssemblyTypes.Get(newest)) is not { } assembly)
         {
@@ -372,7 +384,7 @@ public sealed class XamlProjectBuilder
         }
         Dictionary<string, bool> folders = new(PathNames.Comparer);
         return assembly.MadeOutside(document => Path.GetDirectoryName(document) is { } folder
-            && (folders.TryGetValue(folder, out bool known) ? known : folders[folder] = ProjectFolders.Holds(project.Folder, document)));
+            && (folders.TryGetValue(folder, out bool known) ? known : folders[folder] = ProjectFolders.Holds(project.Folder, document)), parsing);
     }
 
     private void CollectReferences(ProjectInputs from, HashSet<string> seen)

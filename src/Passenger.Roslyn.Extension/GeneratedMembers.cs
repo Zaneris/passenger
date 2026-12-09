@@ -9,8 +9,9 @@ namespace Passenger.Roslyn.Extension;
 /// <summary>What source generators add to the types the solution's own files declare, as the compilation has it, whichever
 /// generator made it: each member declared in generated code alone that the asking project's code reaches (XAML compiled into
 /// it among that code), with where a person goes to it in the type's own files; and, of a project asked whole, each type
-/// generated code alone declares that the asking project's code reaches, with its members, and the files given its
-/// generators. A multi-targeted project's frameworks are each read, a member or type any of them makes counted once.</summary>
+/// generated code alone declares that the asking project's code reaches, with its members, the assembly attributes generated
+/// code declares, and the files given its generators. A multi-targeted project's frameworks are each read, a member, type or
+/// attribute any of them makes counted once.</summary>
 public sealed class GeneratedMembers : IExtensionWorkspaceMessageHandler<GeneratedMembersAsked, GeneratedMembersFound>
 {
     public async Task<GeneratedMembersFound> ExecuteAsync(GeneratedMembersAsked message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken)
@@ -20,6 +21,7 @@ public sealed class GeneratedMembers : IExtensionWorkspaceMessageHandler<Generat
             && await asker.GetCompilationAsync(cancellationToken).ConfigureAwait(false) is { } its ? its.Assembly : null;
         Dictionary<string, Found> found = new(StringComparer.Ordinal);
         HashSet<string> inputs = new(StringComparer.Ordinal);
+        Dictionary<string, MemberAttribute> attributes = new(StringComparer.Ordinal);
         foreach (Project project in solution.Projects.Where(p => message.Projects.Any(path => SamePath(p.FilePath, path))))
         {
             if (await project.GetCompilationAsync(cancellationToken).ConfigureAwait(false) is not { } compilation)
@@ -27,14 +29,23 @@ public sealed class GeneratedMembers : IExtensionWorkspaceMessageHandler<Generat
                 continue;
             }
             HashSet<INamedTypeSymbol> types = new(SymbolEqualityComparer.Default);
+            HashSet<string> made = new(StringComparer.Ordinal);
             foreach (SourceGeneratedDocument generated in await project.GetSourceGeneratedDocumentsAsync(cancellationToken).ConfigureAwait(false))
             {
                 if (await generated.GetSyntaxTreeAsync(cancellationToken).ConfigureAwait(false) is { } tree)
                 {
+                    made.Add(tree.FilePath);
                     TypesDeclaredIn(compilation.GetSemanticModel(tree), await tree.GetRootAsync(cancellationToken).ConfigureAwait(false), types, partialOnly: false, cancellationToken);
                 }
             }
             Add(solution, compilation, types, found, Internals(compilation.Assembly, asking), cancellationToken);
+            foreach (AttributeData declared in compilation.Assembly.GetAttributes())
+            {
+                if (declared.ApplicationSyntaxReference?.SyntaxTree.FilePath is { } file && made.Contains(file) && Attribute(declared) is { } attribute)
+                {
+                    attributes.TryAdd($"{attribute.Name}({string.Join(',', attribute.Arguments)}{string.Concat((attribute.Named ?? []).Select(n => $",{n.Name}={n.Value}"))})", attribute);
+                }
+            }
             if (project.AnalyzerReferences.Any(r => !r.GetGenerators(project.Language).IsEmpty))
             {
                 inputs.UnionWith(project.AdditionalDocuments.Concat<TextDocument>(project.AnalyzerConfigDocuments).Select(d => d.FilePath).OfType<string>());
@@ -57,7 +68,7 @@ public sealed class GeneratedMembers : IExtensionWorkspaceMessageHandler<Generat
             }
         }
         return new GeneratedMembersFound([.. found.Where(t => t.Value.Members.Count > 0 || t.Value.Shape is not null)
-            .Select(t => new GeneratedType(t.Key, t.Value.Files, [.. t.Value.Members.Values], t.Value.Shape))], [.. inputs.Order(StringComparer.Ordinal)]);
+            .Select(t => new GeneratedType(t.Key, t.Value.Files, [.. t.Value.Members.Values], t.Value.Shape))], [.. inputs.Order(StringComparer.Ordinal)], [.. attributes.Values]);
     }
 
     /// <summary>Whether the asking project's code reaches an assembly's internal symbols: its own (any framework's), or one
@@ -282,14 +293,18 @@ public sealed class GeneratedMembers : IExtensionWorkspaceMessageHandler<Generat
         return type.ContainingNamespace is { IsGlobalNamespace: false } space ? $"{space.ToDisplayString()}.{type.MetadataName}" : type.MetadataName;
     }
 
-    /// <summary>An attribute by its class's metadata name, its constructor's arguments as text; none for one whose class is
-    /// unknown.</summary>
+    /// <summary>An attribute by its class's metadata name, its constructor's and named arguments as text; none for one whose
+    /// class is unknown.</summary>
     private static MemberAttribute? Attribute(AttributeData attribute) => attribute.AttributeClass is { } named
-        ? new MemberAttribute(MetadataNameOf(named), [.. attribute.ConstructorArguments.Select(argument => argument switch
-        {
-            { Kind: TypedConstantKind.Type, Value: INamedTypeSymbol type } => MetadataNameOf(type),
-            { Kind: TypedConstantKind.Primitive or TypedConstantKind.Enum, Value: { } value } => Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture),
-            _ => null,
-        })])
+        ? new MemberAttribute(MetadataNameOf(named), [.. attribute.ConstructorArguments.Select(Text)],
+            [.. attribute.NamedArguments.Select(argument => new NamedArgument(argument.Key, Text(argument.Value)))])
         : null;
+
+    /// <summary>An attribute's argument as text: a <c>typeof</c> as the type's metadata name; null for one that is not a constant.</summary>
+    private static string? Text(TypedConstant argument) => argument switch
+    {
+        { Kind: TypedConstantKind.Type, Value: INamedTypeSymbol type } => MetadataNameOf(type),
+        { Kind: TypedConstantKind.Primitive or TypedConstantKind.Enum, Value: { } value } => Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture),
+        _ => null,
+    };
 }

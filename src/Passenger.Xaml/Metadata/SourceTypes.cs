@@ -57,6 +57,24 @@ public sealed class SourceTypes
         return new SourceTypes(path, reader.Types, reader.GlobalUsings, reader.AssemblyAttributes, parsing);
     }
 
+    /// <summary>Only the assembly attributes a C# text declares (a source generator's code a build embeds), read as
+    /// <see cref="Read"/> reads a file's: none for a text that never writes <c>assembly</c>, left unparsed.</summary>
+    public static IReadOnlyList<ClrAttribute> AssemblyAttributesOf(string path, string text, CSharpParseOptions parsing)
+    {
+        if (!text.Contains("assembly", StringComparison.Ordinal))
+        {
+            return [];
+        }
+        SyntaxTree tree = CodeBrackets.Parse(SourceText.From(text), parsing.WithDocumentationMode(DocumentationMode.None), path);
+        Reader reader = new(path, tree, string.Empty);
+        reader.Attributes(tree.GetCompilationUnitRoot());
+        return reader.AssemblyAttributes;
+    }
+
+    /// <summary>Assembly attributes a project's C# files do not declare (what its source generators do), at
+    /// <paramref name="path"/>, to be read as those its files declare are.</summary>
+    public static SourceTypes Attributing(string path, IReadOnlyList<ClrAttribute> attributes) => new(path, [], [], attributes, null);
+
     private sealed class Reader(string path, SyntaxTree tree, string assemblyName)
     {
         public List<ClrType> Types { get; } = [];
@@ -70,6 +88,14 @@ public sealed class SourceTypes
             List<string> usings = [];
             Dictionary<string, string> aliases = new(StringComparer.Ordinal);
             Usings(root.Usings, usings, aliases);
+            Attributes(root);
+            string? fileNamespace = root.Members.OfType<FileScopedNamespaceDeclarationSyntax>().FirstOrDefault()?.Name.ToString() is { } named ? Strip(named) : null;
+            Members(root.Members, fileNamespace, usings, aliases, []);
+        }
+
+        /// <summary>The assembly attributes a file declares, which stand before any namespace or type it declares.</summary>
+        public void Attributes(CompilationUnitSyntax root)
+        {
             foreach (AttributeListSyntax list in root.AttributeLists)
             {
                 if (list.Target?.Identifier.Text == "assembly")
@@ -77,8 +103,6 @@ public sealed class SourceTypes
                     AssemblyAttributes.AddRange(list.Attributes.Select(Attribute));
                 }
             }
-            string? fileNamespace = root.Members.OfType<FileScopedNamespaceDeclarationSyntax>().FirstOrDefault()?.Name.ToString() is { } named ? Strip(named) : null;
-            Members(root.Members, fileNamespace, usings, aliases, []);
         }
 
         private void Usings(SyntaxList<UsingDirectiveSyntax> directives, List<string> usings, Dictionary<string, string> aliases)

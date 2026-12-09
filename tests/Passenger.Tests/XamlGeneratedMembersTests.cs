@@ -9,13 +9,15 @@ using Passenger.Xaml.Localization;
 namespace Passenger.Tests;
 
 /// <summary>XAML knows a view model's members and the app's classes as the build does, whichever source generator made
-/// them, on an app from Avalonia's template whose view model uses ReactiveUI's generators (their packages from the package
-/// cache, running in the language server) and whose own generator makes a class of the keys of its .resx: a binding to a
-/// <c>[Reactive]</c> field's property or a <c>[ReactiveCommand]</c> method's command and an <c>x:Static</c> of the generated
-/// class are not marked, completion offers both members, Go to Declaration from each lands on the field or method it is
-/// made of and Find Usages from that lists it, while a binding to a name nothing declares or generates is still marked; a
-/// command typed into the open view model is known to a binding to it once the generators have made it, and a key written
-/// into the .resx to an x:Static of it, whose Go to Declaration lands in the generator's code.</summary>
+/// them, on an app from Avalonia's template whose view model uses ReactiveUI's generators (their packages from the
+/// package cache, running in the language server), whose own generator makes a class of the keys of its .resx, and
+/// whose other generator maps a design context's markup extension into Avalonia's own namespace by an XmlnsDefinition
+/// of its code: a binding to a <c>[Reactive]</c> field's property or a <c>[ReactiveCommand]</c> method's command, an
+/// <c>x:Static</c> of the generated class and the extension written with no prefix are not marked, completion offers
+/// the members and the extension, Go to Declaration from each binding lands on the field or method it is made of and
+/// Find Usages from that lists it, while a binding to a name nothing declares or generates is still marked; a command
+/// typed into the open view model is known to a binding to it once the generators have made it, and a key written into
+/// the .resx to an x:Static of it, whose Go to Declaration lands in the generator's code.</summary>
 public sealed class XamlGeneratedMembersTests : IClassFixture<XamlGeneratedMembersTests.Reactive>
 {
     private const string ViewModel = """
@@ -43,7 +45,8 @@ public sealed class XamlGeneratedMembersTests : IClassFixture<XamlGeneratedMembe
                 xmlns:vm="using:Shop.ViewModels"
                 xmlns:words="using:Shop.Words"
                 x:Class="Shop.MainWindow"
-                x:DataType="vm:MainViewModel">
+                x:DataType="vm:MainViewModel"
+                Design.DataContext="{DesignContext}">
             <StackPanel>
                 <TextBox Text="{Binding Offer}" />
                 <Button Command="{Binding SaveCommand}" />
@@ -74,11 +77,11 @@ public sealed class XamlGeneratedMembersTests : IClassFixture<XamlGeneratedMembe
         Flow.StepApart("a key written into the .resx the app's generator reads is known to an x:Static of it, which leads to the generator's code", () => new XamlGeneratedMembersTests(project), t => t.A_key_written_into_the_resx_the_apps_generator_reads_is_known_to_an_x_static_of_it_which_leads_to_the_generators_code());
     }
 
-    /// <summary>Once the language server has loaded the app, the bindings to what ReactiveUI's generators make and the
-    /// x:Static of the class the app's own generator makes are not marked, and the binding to a property nothing makes is,
-    /// though the app was never built; completion in a binding offers the generated property and command, Go to
-    /// Declaration from each binding lands on the field or method it is made of, and Find Usages from the method lists the
-    /// binding to its command.</summary>
+    /// <summary>Once the language server has loaded the app, the bindings to what ReactiveUI's generators make, the x:Static
+    /// of the class the app's own generator makes and the design context's extension its other generator maps are not
+    /// marked, and the binding to a property nothing makes is, though the app was never built; completion in a binding offers
+    /// the generated property and command, and in a markup extension the design context's, Go to Declaration from each
+    /// binding lands on the field or method it is made of, and Find Usages from the method lists the binding to its command.</summary>
     private void Bindings_to_what_reactiveuis_generators_make_are_known_offered_and_lead_to_the_field_or_method_they_are_made_of()
     {
         MainWindow window = project.Open(project.PathOf("MainWindow.axaml"));
@@ -94,6 +97,12 @@ public sealed class XamlGeneratedMembersTests : IClassFixture<XamlGeneratedMembe
         Assert.Contains("Offer", window.Assist.CompletionLabels);
         Ui.Press(window, "ESCAPE");
 
+        Ui.PlaceAfter(editor, "Design.DataContext=\"{");
+        Ui.Run(window, AppActions.Complete);
+        Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("DesignContext"),
+            () => $"the extension a generator maps into Avalonia's namespace offered with no prefix: [{string.Join(", ", window.Assist.CompletionLabels)}]");
+        Ui.Press(window, "ESCAPE");
+
         Ui.PlaceAfter(editor, "{Binding SaveComm");
         Ui.Run(window, AppActions.GoToDeclaration);
         Ui.WaitFor(() => window.EditorArea.Active?.Name == "MainViewModel.cs", () => $"Go to Declaration of the command to open the view model: {window.Status}");
@@ -107,7 +116,7 @@ public sealed class XamlGeneratedMembersTests : IClassFixture<XamlGeneratedMembe
         Assert.Contains("private string |_offer", XamlTests.CaretLine(window.EditorArea.CodeEditor), StringComparison.Ordinal);
 
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "private void Sa");
-        Assert.Contains("MainWindow.axaml:9 <Button Command=\"{Binding SaveCommand}\" />", XamlTests.FoundUsages(window));
+        Assert.Contains("MainWindow.axaml:10 <Button Command=\"{Binding SaveCommand}\" />", XamlTests.FoundUsages(window));
         window.Close();
     }
 
@@ -183,9 +192,13 @@ public sealed class XamlGeneratedMembersTests : IClassFixture<XamlGeneratedMembe
             File.WriteAllText(project, File.ReadAllText(project).Replace("</Project>",
                 $"  <ItemGroup>\n    <PackageReference Include=\"ReactiveUI\" Version=\"{AvaloniaApp.Metadata("ReactiveUiVersion")}\" />\n"
                 + $"    <PackageReference Include=\"ReactiveUI.SourceGenerators\" Version=\"{AvaloniaApp.Metadata("ReactiveUiGeneratorsVersion")}\" />\n"
-                + "    <Analyzer Include=\"Generators/ShopWords.dll\" />\n    <AdditionalFiles Include=\"Words.resx\" />\n  </ItemGroup>\n</Project>",
+                + "    <Analyzer Include=\"Generators/ShopWords.dll\" />\n    <Analyzer Include=\"Generators/ShopDesign.dll\" />\n"
+                + "    <AdditionalFiles Include=\"Words.resx\" />\n  </ItemGroup>\n</Project>",
                 StringComparison.Ordinal));
-            TestProjects.WordsGenerator(Path.Combine(Directory.CreateDirectory(Path.Combine(folder, "Generators")).FullName, "ShopWords.dll"), "Shop.Words.Offers");
+            string generators = Directory.CreateDirectory(Path.Combine(folder, "Generators")).FullName;
+            TestProjects.WordsGenerator(Path.Combine(generators, "ShopWords.dll"), "Shop.Words.Offers");
+            TestProjects.CompileLibrary(Path.Combine(generators, "ShopDesign.dll"), DesignGenerator, "the design context's generator",
+                typeof(Microsoft.CodeAnalysis.IIncrementalGenerator).Assembly.Location);
             Directory.CreateDirectory(Path.Combine(folder, "ViewModels"));
             File.WriteAllText(Path.Combine(folder, "ViewModels/MainViewModel.cs"), ViewModel);
             File.WriteAllText(Path.Combine(folder, "MainWindow.axaml"), Window);
@@ -193,6 +206,22 @@ public sealed class XamlGeneratedMembersTests : IClassFixture<XamlGeneratedMembe
             // The first build makes bin, which a reset would take for a file the test added: made now, the folder stays as reset.
             Directory.CreateDirectory(Path.Combine(folder, "bin"));
         }
+
+        /// <summary>A generator that maps its design context's internal markup extension into Avalonia's own namespace by an
+        /// assembly attribute of its code.</summary>
+        private const string DesignGenerator = """
+            using Microsoft.CodeAnalysis;
+
+            [Generator]
+            public sealed class Design : IIncrementalGenerator
+            {
+                public void Initialize(IncrementalGeneratorInitializationContext context) =>
+                    context.RegisterPostInitializationOutput(output => output.AddSource("DesignContext.g.cs",
+                        "[assembly: global::Avalonia.Metadata.XmlnsDefinition(\"https://github.com/avaloniaui\", \"Shop.Design\")]\n\nnamespace Shop.Design;\n\n"
+                        + "internal sealed class DesignContextExtension : global::Avalonia.Markup.Xaml.MarkupExtension\n{\n"
+                        + "    public override object ProvideValue(global::System.IServiceProvider serviceProvider) => new global::Shop.ViewModels.MainViewModel();\n}\n"));
+            }
+            """;
 
         /// <summary>The shop's words, of which its generator makes a class.</summary>
         private const string Words = """

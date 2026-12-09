@@ -713,7 +713,8 @@ public sealed class XamlService : IDisposable
             generatorInputs[loading.ProjectPath] = new HashSet<string>(found.Inputs ?? [], PathNames.Comparer);
         }
         List<Passenger.Xaml.Metadata.GeneratedPart> parts = [.. found.Types.Select(Part)];
-        await ChangeAsync(loading, b => b.Generated(parts, files));
+        List<Passenger.Xaml.Metadata.ClrAttribute> attributes = [.. (found.Attributes ?? []).Select(Attribute)];
+        await ChangeAsync(loading, b => b.Generated(parts, files, attributes));
     }
 
     /// <summary>Done once the server holds the files given as the disk has them (one it holds no document of passed over), or
@@ -757,7 +758,8 @@ public sealed class XamlService : IDisposable
                     shape.IsAbstract, shape.IsStatic, shape.HasDefaultConstructor, shape.GenericParameters)
                 : null);
 
-    private static Passenger.Xaml.Metadata.ClrAttribute Attribute(Roslyn.Extension.MemberAttribute attribute) => new(attribute.Name, [.. attribute.Arguments], []);
+    private static Passenger.Xaml.Metadata.ClrAttribute Attribute(Roslyn.Extension.MemberAttribute attribute) =>
+        new(attribute.Name, [.. attribute.Arguments], [.. (attribute.Named ?? []).Select(n => new KeyValuePair<string, object?>(n.Name, n.Value))]);
 
     /// <summary>A type as the language server names it, nested no deeper than its answer's JSON was read.</summary>
     private static Passenger.Xaml.Metadata.TypeRef Reference(Roslyn.Extension.MemberType type) =>

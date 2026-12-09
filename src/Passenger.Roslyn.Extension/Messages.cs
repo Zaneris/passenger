@@ -1350,11 +1350,13 @@ public sealed record GeneratedMembersAsked(
     [property: JsonPropertyName("files")] IReadOnlyList<string> Files,
     [property: JsonPropertyName("asking")] string? Asking = null);
 
-/// <summary>Each type asked of that generators add members to; and the files the projects asked whole give their source
-/// generators (<paramref name="Inputs"/>: additional and analyzer config files), whose change changes what they make.</summary>
+/// <summary>Each type asked of that generators add members to; the files the projects asked whole give their source
+/// generators (<paramref name="Inputs"/>: additional and analyzer config files), whose change changes what they make; and the
+/// assembly attributes their generated code declares (<paramref name="Attributes"/>: an XmlnsDefinition).</summary>
 public sealed record GeneratedMembersFound(
     [property: JsonPropertyName("types")] IReadOnlyList<GeneratedType> Types,
-    [property: JsonPropertyName("inputs")] IReadOnlyList<string>? Inputs = null);
+    [property: JsonPropertyName("inputs")] IReadOnlyList<string>? Inputs = null,
+    [property: JsonPropertyName("attributes")] IReadOnlyList<MemberAttribute>? Attributes = null);
 
 /// <summary>A type of the solution's own files by its metadata name (a nested one's after its declaring type's and a '+'),
 /// the files of its own that declare it, and the members only generators declare; of a type generated code alone declares,
@@ -1406,11 +1408,18 @@ public sealed record MemberType(
     [property: JsonPropertyName("array")] bool IsArray,
     [property: JsonPropertyName("parameter")] bool IsParameter);
 
-/// <summary>An attribute on a generated member by its class's full name, with its constructor's arguments written as text
-/// (a <c>typeof</c> as the type's full name), null for one that is not a constant.</summary>
+/// <summary>An attribute of generated code (a member's, a type's, the assembly's) by its class's full name, with its
+/// constructor's arguments and its named ones written as text (a <c>typeof</c> as the type's full name), null for one that is
+/// not a constant.</summary>
 public sealed record MemberAttribute(
     [property: JsonPropertyName("name")] string Name,
-    [property: JsonPropertyName("arguments")] IReadOnlyList<string?> Arguments);
+    [property: JsonPropertyName("arguments")] IReadOnlyList<string?> Arguments,
+    [property: JsonPropertyName("named")] IReadOnlyList<NamedArgument>? Named = null);
+
+/// <summary>An attribute's argument given by the name of its property or field (<c>AssemblyName = "…"</c>), its value as text.</summary>
+public sealed record NamedArgument(
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("value")] string? Value);
 
 /// <summary>Where a use of a member the MVVM Toolkit makes is written, and the name it takes.</summary>
 public sealed record ToolkitUse(

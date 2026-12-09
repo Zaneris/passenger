@@ -27,7 +27,7 @@ public sealed record GeneratedShape(string Namespace, string MetadataName, strin
     IReadOnlyList<ClrAttribute> Attributes, bool IsAbstract, bool IsStatic, bool HasDefaultConstructor, IReadOnlyList<string> GenericParameters)
 {
     internal string Signature => string.Join(':', [Namespace, MetadataName, DeclaringTypeName ?? string.Empty, Kind.ToString(), Base is null ? string.Empty : GeneratedMember.Said(Base),
-        .. Interfaces.Select(GeneratedMember.Said), .. Attributes.Select(a => $"{a.TypeName}({string.Join(',', a.Arguments)})"), IsAbstract.ToString(), IsStatic.ToString(),
+        .. Interfaces.Select(GeneratedMember.Said), .. Attributes.Select(a => a.Signature), IsAbstract.ToString(), IsStatic.ToString(),
         HasDefaultConstructor.ToString(), .. GenericParameters]);
 }
 
@@ -37,7 +37,7 @@ public sealed record GeneratedMember(string Name, MemberKind Kind, TypeRef Type,
     IReadOnlyList<string> ParameterNames, IReadOnlyList<ClrAttribute> Attributes, SourcePlace? Place)
 {
     internal string Signature => string.Join(':', [Name, Kind.ToString(), Said(Type), IsStatic.ToString(), CanWrite.ToString(), .. Parameters.Select(Said),
-        .. ParameterNames, .. Attributes.Select(a => $"{a.TypeName}({string.Join(',', a.Arguments)})"), Place?.Path ?? string.Empty,
+        .. ParameterNames, .. Attributes.Select(a => a.Signature), Place?.Path ?? string.Empty,
         Place?.Line.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty, Place?.Column.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty]);
 
     internal static string Said(TypeRef type) =>

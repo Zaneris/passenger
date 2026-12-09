@@ -25,18 +25,9 @@ public static class PortablePdbs
             foreach (DocumentHandle handle in reader.Documents)
             {
                 string name = reader.GetString(reader.GetDocument(handle).Name);
-                if (!named(name))
+                if (named(name) && EmbeddedText(reader, handle) is { } text)
                 {
-                    continue;
-                }
-                foreach (CustomDebugInformationHandle information in reader.GetCustomDebugInformation(handle))
-                {
-                    CustomDebugInformation embedded = reader.GetCustomDebugInformation(information);
-                    if (reader.GetGuid(embedded.Kind) == EmbeddedSource)
-                    {
-                        byte[] blob = reader.GetBlobBytes(embedded.Value);
-                        found.Add((name, Encoding.UTF8.GetString(BitConverter.ToInt32(blob, 0) == 0 ? blob[4..] : Inflated(blob[4..]))));
-                    }
+                    found.Add((name, text));
                 }
             }
         }
@@ -45,6 +36,22 @@ public static class PortablePdbs
             // No PDB a build finished writing: nothing of it is read.
         }
         return found;
+    }
+
+    /// <summary>The text a PDB's reader embeds of one of its documents; null where it embeds none. A blob that does not
+    /// inflate throws <see cref="InvalidDataException"/>, one cut short <see cref="BadImageFormatException"/>.</summary>
+    public static string? EmbeddedText(MetadataReader reader, DocumentHandle document)
+    {
+        foreach (CustomDebugInformationHandle information in reader.GetCustomDebugInformation(document))
+        {
+            CustomDebugInformation embedded = reader.GetCustomDebugInformation(information);
+            if (reader.GetGuid(embedded.Kind) == EmbeddedSource)
+            {
+                byte[] blob = reader.GetBlobBytes(embedded.Value);
+                return Encoding.UTF8.GetString(BitConverter.ToInt32(blob, 0) == 0 ? blob[4..] : Inflated(blob[4..]));
+            }
+        }
+        return null;
     }
 
     private static byte[] Inflated(byte[] compressed)
