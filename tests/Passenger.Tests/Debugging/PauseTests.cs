@@ -221,8 +221,10 @@ public class PauseTests(ITestOutputHelper testOutputHelper)
         await Start(host, ["parallel"], host => host.BreakpointsAsync(Debuggees.Source(Looping, "Program.cs"),
             [new DapSourceBreakpoint(Debuggees.Line(Looping, "each iteration"), Condition: "i.ToString() == \"377\"")]));
         StoppedEvent stopped = await host.WaitForStoppedEvent();
-        Assert.Equal(StopReasons.Breakpoint, stopped.Reason);
-        Assert.Equal("377", Assert.Single(await host.LocalsAsync(stopped), v => v.Name == "i").Value);
+        string? iteration = stopped.Reason == StopReasons.Breakpoint ? (await host.LocalsAsync(stopped)).SingleOrDefault(v => v.Name == "i")?.Value : null;
+        Assert.True(iteration == "377",
+            $"The parallel loop stopped for {stopped.Reason} at line {stopped.Line} ({stopped.Description}: {stopped.Text}) on iteration {iteration ?? "unread"}, not on 377, "
+            + $"where its condition holds; the engine's log ends:\n{string.Join('\n', host.EngineLog().Split('\n').TakeLast(80))}");
     }
 
     /// <summary>A thread made while a breakpoint's condition is evaluated, as a parallel loop's next worker can be, waits with
