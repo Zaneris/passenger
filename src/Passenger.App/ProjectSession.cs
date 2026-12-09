@@ -342,8 +342,11 @@ public sealed class ProjectSession : IAsyncDisposable
         if (changed.Count > 0)
         {
             workspace = before.WithProjects(project => changed.GetValueOrDefault(project.Path, project));
+            // The XAML of a project whose builds wrote other code reads the assembly attributes MSBuild writes from it.
+            FollowEvaluations();
             ProjectsBuilt?.Invoke(this, [.. changed.Values]);
         }
+        Xaml.MadeWritten();
     }
 
     /// <summary>The files its projects' builds made, in place of those named before, the open ones read-only as they say now.</summary>
@@ -667,6 +670,7 @@ public sealed class ProjectSession : IAsyncDisposable
                     Parsing = CompilationSymbols.Of(project, framework),
                     TargetFramework = framework,
                     Packs = [.. chosen?.TargetingPacks.Select(p => new ReferencePack(p.Framework, p.Name, p.Version)) ?? []],
+                    Made = [.. project.Made.Where(m => m.Path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)).Select(m => m.Path)],
                 };
             }
         }
@@ -690,7 +694,7 @@ public sealed class ProjectSession : IAsyncDisposable
 
         static bool Same(ProjectEvaluation a, ProjectEvaluation b) =>
             a.AssetsFile == b.AssetsFile && a.PackageRoot == b.PackageRoot && a.TargetPath == b.TargetPath && ReferenceEquals(a.Parsing, b.Parsing)
-            && a.TargetFramework == b.TargetFramework && a.Packs.SequenceEqual(b.Packs) && a.Versions.Count == b.Versions.Count
+            && a.TargetFramework == b.TargetFramework && a.Packs.SequenceEqual(b.Packs) && a.Made.SequenceEqual(b.Made, StringComparer.Ordinal) && a.Versions.Count == b.Versions.Count
             && a.Versions.All(v => b.Versions.TryGetValue(v.Key, out string? version) && version == v.Value);
     }
 

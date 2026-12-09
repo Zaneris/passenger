@@ -9,15 +9,15 @@ using Passenger.Xaml.Localization;
 namespace Passenger.Tests;
 
 /// <summary>XAML knows a view model's members and the app's classes as the build does, whichever source generator made
-/// them, on an app from Avalonia's template whose view model uses ReactiveUI's generators (their packages from the
-/// package cache, running in the language server), whose own generator makes a class of the keys of its .resx, and
-/// whose other generator maps a design context's markup extension into Avalonia's own namespace by an XmlnsDefinition
-/// of its code: a binding to a <c>[Reactive]</c> field's property or a <c>[ReactiveCommand]</c> method's command, an
-/// <c>x:Static</c> of the generated class and the extension written with no prefix are not marked, completion offers
-/// the members and the extension, Go to Declaration from each binding lands on the field or method it is made of and
-/// Find Usages from that lists it, while a binding to a name nothing declares or generates is still marked; a command
-/// typed into the open view model is known to a binding to it once the generators have made it, and a key written into
-/// the .resx to an x:Static of it, whose Go to Declaration lands in the generator's code.</summary>
+/// them, on an app from Avalonia's template whose view model uses ReactiveUI's generators (run in the language server),
+/// whose own generator makes a class of the keys of its .resx, and whose other generator maps a design context's markup
+/// extension into Avalonia's own namespace by an XmlnsDefinition of its code, as an AssemblyAttribute item of its
+/// project maps its accent's: a binding to a <c>[Reactive]</c> field's property or a <c>[ReactiveCommand]</c> method's
+/// command, an <c>x:Static</c> of the generated class and the extensions written with no prefix are not marked,
+/// completion offers the members and the extensions, Go to Declaration and Find Usages lead between each binding and
+/// the field or method it is made of, while a binding to a name nothing declares or generates is still marked; a
+/// command typed into the open view model is known to a binding to it once the generators have made it, and a key
+/// written into the .resx to an x:Static of it, whose Go to Declaration lands in the generator's code.</summary>
 public sealed class XamlGeneratedMembersTests : IClassFixture<XamlGeneratedMembersTests.Reactive>
 {
     private const string ViewModel = """
@@ -77,11 +77,11 @@ public sealed class XamlGeneratedMembersTests : IClassFixture<XamlGeneratedMembe
         Flow.StepApart("a key written into the .resx the app's generator reads is known to an x:Static of it, which leads to the generator's code", () => new XamlGeneratedMembersTests(project), t => t.A_key_written_into_the_resx_the_apps_generator_reads_is_known_to_an_x_static_of_it_which_leads_to_the_generators_code());
     }
 
-    /// <summary>Once the language server has loaded the app, the bindings to what ReactiveUI's generators make, the x:Static
-    /// of the class the app's own generator makes and the design context's extension its other generator maps are not
-    /// marked, and the binding to a property nothing makes is, though the app was never built; completion in a binding offers
-    /// the generated property and command, and in a markup extension the design context's, Go to Declaration from each
-    /// binding lands on the field or method it is made of, and Find Usages from the method lists the binding to its command.</summary>
+    /// <summary>Once the language server has loaded the app, the bindings to what ReactiveUI's generators make, the
+    /// x:Static of the generator's class and the extensions a generator and an AssemblyAttribute map are not marked,
+    /// the binding to a property nothing makes is, though the app was never built; completion offers the generated
+    /// property and command and both extensions, Go to Declaration from each binding lands on the field or method it is
+    /// made of, and Find Usages from the method lists the binding to its command.</summary>
     private void Bindings_to_what_reactiveuis_generators_make_are_known_offered_and_lead_to_the_field_or_method_they_are_made_of()
     {
         MainWindow window = project.Open(project.PathOf("MainWindow.axaml"));
@@ -117,6 +117,18 @@ public sealed class XamlGeneratedMembersTests : IClassFixture<XamlGeneratedMembe
 
         Ui.PlaceAfter(window.EditorArea.CodeEditor, "private void Sa");
         Assert.Contains("MainWindow.axaml:10 <Button Command=\"{Binding SaveCommand}\" />", XamlTests.FoundUsages(window));
+
+        // The design-time build's AssemblyInfo.cs maps the accent's namespace as the project file's AssemblyAttribute says.
+        window.OpenFile(project.PathOf("AccentStyles.axaml"));
+        Ui.Settle();
+        OpenDocument styles = window.EditorArea.Active!;
+        Ui.WaitFor(() => styles.Markers.Select(m => m.Message).SequenceEqual(["Cannot resolve markup extension 'Hue'"]),
+            () => $"only the extension nothing declares marked, the accent's mapped by an AssemblyAttribute item known: [{string.Join(", ", styles.Markers.Select(m => m.Message))}]");
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, "Value=\"{");
+        Ui.Run(window, AppActions.Complete);
+        Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Accent"),
+            () => $"the extension an AssemblyAttribute item maps into Avalonia's namespace offered with no prefix: [{string.Join(", ", window.Assist.CompletionLabels)}]");
+        Ui.Press(window, "ESCAPE");
         window.Close();
     }
 
@@ -193,12 +205,16 @@ public sealed class XamlGeneratedMembersTests : IClassFixture<XamlGeneratedMembe
                 $"  <ItemGroup>\n    <PackageReference Include=\"ReactiveUI\" Version=\"{AvaloniaApp.Metadata("ReactiveUiVersion")}\" />\n"
                 + $"    <PackageReference Include=\"ReactiveUI.SourceGenerators\" Version=\"{AvaloniaApp.Metadata("ReactiveUiGeneratorsVersion")}\" />\n"
                 + "    <Analyzer Include=\"Generators/ShopWords.dll\" />\n    <Analyzer Include=\"Generators/ShopDesign.dll\" />\n"
-                + "    <AdditionalFiles Include=\"Words.resx\" />\n  </ItemGroup>\n</Project>",
+                + "    <AdditionalFiles Include=\"Words.resx\" />\n    <AssemblyAttribute Include=\"Avalonia.Metadata.XmlnsDefinitionAttribute\">\n"
+                + "      <_Parameter1>https://github.com/avaloniaui</_Parameter1>\n      <_Parameter2>Shop.Theme</_Parameter2>\n    </AssemblyAttribute>\n  </ItemGroup>\n</Project>",
                 StringComparison.Ordinal));
             string generators = Directory.CreateDirectory(Path.Combine(folder, "Generators")).FullName;
             TestProjects.WordsGenerator(Path.Combine(generators, "ShopWords.dll"), "Shop.Words.Offers");
             TestProjects.CompileLibrary(Path.Combine(generators, "ShopDesign.dll"), DesignGenerator, "the design context's generator",
                 typeof(Microsoft.CodeAnalysis.IIncrementalGenerator).Assembly.Location);
+            Directory.CreateDirectory(Path.Combine(folder, "Theme"));
+            File.WriteAllText(Path.Combine(folder, "Theme/AccentExtension.cs"), Accent);
+            File.WriteAllText(Path.Combine(folder, "AccentStyles.axaml"), AccentStyles);
             Directory.CreateDirectory(Path.Combine(folder, "ViewModels"));
             File.WriteAllText(Path.Combine(folder, "ViewModels/MainViewModel.cs"), ViewModel);
             File.WriteAllText(Path.Combine(folder, "MainWindow.axaml"), Window);
@@ -221,6 +237,28 @@ public sealed class XamlGeneratedMembersTests : IClassFixture<XamlGeneratedMembe
                         + "internal sealed class DesignContextExtension : global::Avalonia.Markup.Xaml.MarkupExtension\n{\n"
                         + "    public override object ProvideValue(global::System.IServiceProvider serviceProvider) => new global::Shop.ViewModels.MainViewModel();\n}\n"));
             }
+            """;
+
+        /// <summary>The shop's accent, a markup extension its project file maps into Avalonia's own namespace.</summary>
+        private const string Accent = """
+            namespace Shop.Theme;
+
+            public sealed class AccentExtension : global::Avalonia.Markup.Xaml.MarkupExtension
+            {
+                public override object ProvideValue(global::System.IServiceProvider serviceProvider) => global::Avalonia.Media.Brushes.Teal;
+            }
+
+            """;
+
+        /// <summary>Styles giving text the accent, and a hue nothing declares.</summary>
+        private const string AccentStyles = """
+            <Styles xmlns="https://github.com/avaloniaui">
+                <Style Selector="TextBlock.accent">
+                    <Setter Property="Foreground" Value="{Accent}" />
+                    <Setter Property="Background" Value="{Hue}" />
+                </Style>
+            </Styles>
+
             """;
 
         /// <summary>The shop's words, of which its generator makes a class.</summary>

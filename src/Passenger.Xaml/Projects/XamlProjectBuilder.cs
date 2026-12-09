@@ -35,6 +35,10 @@ public sealed class XamlProjectBuilder
     /// (<see cref="Generated"/>).</summary>
     private IReadOnlyList<ClrAttribute> generatorAttributes = [];
 
+    /// <summary>The assembly attributes MSBuild writes for the project to compile (its AssemblyAttribute items', in the
+    /// AssemblyInfo.cs of its intermediate output), by the file its design-time build wrote them in (<see cref="ProjectInputs.Made"/>).</summary>
+    private IReadOnlyList<SourceTypes> written = [];
+
     /// <summary>Whether the language server has told what its generators make of every type (<see cref="Generated"/>), which
     /// then stands for what they make in place of <see cref="beyond"/>.</summary>
     private bool told;
@@ -156,6 +160,7 @@ public sealed class XamlProjectBuilder
             CollectReferences(inputs, new HashSet<string>(PathNames.Comparer) { inputs.ProjectPath });
             beyond = [.. new[] { Reading(() => Beyond(inputs, own: true, ParsingOf(inputs))) }
                 .Concat(referenced.Select(r => Reading(() => Beyond(r.Inputs, own: false, ParsingOf(r.Inputs))))).OfType<MadeOutsideCode>()];
+            written = Written();
             sources.Clear();
             List<(string Path, ProjectInputs Project)> cs = [.. inputs.SourceFiles.Select(f => (f, inputs))];
             cs.AddRange(referenced.SelectMany(r => r.Inputs.SourceFiles.Select(f => (f, r.Inputs))));
@@ -271,6 +276,29 @@ public sealed class XamlProjectBuilder
         }
     }
 
+    /// <summary>The project's design-time builds wrote its code again: the assembly attributes MSBuild writes for it read
+    /// again, null where they say nothing new.</summary>
+    public XamlProject? MadeWritten()
+    {
+        lock (gate)
+        {
+            IReadOnlyList<SourceTypes> now = Written();
+            if (now.Select(w => w.Path).SequenceEqual(written.Select(w => w.Path), StringComparer.Ordinal)
+                && now.SelectMany(w => w.Attributes).Select(a => a.Signature).SequenceEqual(written.SelectMany(w => w.Attributes).Select(a => a.Signature), StringComparer.Ordinal))
+            {
+                return null;
+            }
+            written = now;
+            return built = Make();
+        }
+    }
+
+    /// <summary>The assembly attributes of each C# file the project's builds wrote for it (<see cref="ProjectInputs.Made"/>),
+    /// as its own files' are read; a file gone or unread passed over.</summary>
+    private IReadOnlyList<SourceTypes> Written() =>
+        [.. inputs.Made.Where(File.Exists).Select(path => Reading(() => SourceTypes.Attributing(path, SourceTypes.AssemblyAttributesOf(path, ReadText(path), ParsingOf(inputs)))))
+            .OfType<SourceTypes>().Where(w => w.Attributes.Count > 0)];
+
     /// <summary>A XAML file's text changed: its summary is made again; a file deleted goes.</summary>
     public XamlProject XamlChanged(string path, string? text, XmlTree? tree = null)
     {
@@ -322,8 +350,8 @@ public sealed class XamlProjectBuilder
         // A class a XAML file's x:Class names is that file's, its compiler's code for it in the build though it is.
         HashSet<string> named = [.. files.Values.Select(f => f.Class).OfType<string>()];
         IReadOnlyList<ClrType> outside = told ? [] : [.. beyond.SelectMany(b => b.Types).Where(t => !named.Contains(t.FullName))];
-        // The assembly attributes generators declare read as those the C# declares, as the dialect's compiler reads them all.
-        IReadOnlyList<SourceTypes> code = [.. sources.Values, SourceTypes.Attributing(inputs.ProjectPath, told ? generatorAttributes : [.. beyond.SelectMany(b => b.Attributes)])];
+        // The assembly attributes generators declare and MSBuild writes read as those the C# declares, as the dialect's compiler reads them all.
+        IReadOnlyList<SourceTypes> code = [.. sources.Values, .. written, SourceTypes.Attributing(inputs.ProjectPath, told ? generatorAttributes : [.. beyond.SelectMany(b => b.Attributes)])];
         TypeSystem types = new(assemblies, code, inputs.AssemblyName, inputs.ImplicitUsings, implied, made, outside);
         if (XamlClasses(types) is { Count: > 0 } declared)
         {

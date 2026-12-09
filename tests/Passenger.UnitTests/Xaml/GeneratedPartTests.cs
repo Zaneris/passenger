@@ -13,7 +13,8 @@ namespace Passenger.UnitTests.Xaml;
 /// <summary>What source generators add to a type of the project's C#, as the language server tells it, is part of that
 /// type for its XAML: a binding to a generated member is checked as one to a member the C# declares. A type generated
 /// code alone declares is the project's own, as the language server tells it, else as the project's last build holds it
-/// beyond the files of its own folders; and so is an assembly attribute only generated code declares (an XmlnsDefinition).</summary>
+/// beyond the files of its own folders; and so is an assembly attribute only generated code declares (an XmlnsDefinition),
+/// and one MSBuild writes for it (an AssemblyAttribute item's, in the AssemblyInfo.cs its design-time build writes).</summary>
 public sealed class GeneratedPartTests
 {
     private const string ViewModel = """
@@ -65,7 +66,8 @@ public sealed class GeneratedPartTests
         ("a type the language server says generated code alone declares is the project's own with its members",
             A_type_the_language_server_says_generated_code_alone_declares_is_the_projects_own_with_its_members),
         ("a type the C# declares stands over one of its name generated code is said to declare", A_type_the_csharp_declares_stands_over_one_of_its_name_generated_code_is_said_to_declare),
-        ("a build's types, members and xmlns definitions placed in no file of the project's own folders are its own until the language server tells what its generators make",
+        ("a build's types, members and xmlns definitions placed in no file of the project's own folders are its own until the language server tells what its generators make, "
+            + "and an xmlns definition MSBuild writes for it is its own as long as its AssemblyInfo.cs says it",
             A_builds_types_members_and_xmlns_definitions_placed_in_no_file_of_the_projects_own_folders_are_its_own_until_the_language_server_tells_what_its_generators_make));
 
     private static GeneratedShape StaticClass(string name) =>
@@ -93,7 +95,8 @@ public sealed class GeneratedPartTests
     /// <summary>A WPF project whose build was compiled from a C# file of its own folders, one deleted from them since, and a
     /// generator's file under obj/ declaring a static class, an internal enum and a class of constants alone (whose PDB
     /// places them by the documents of a type with no method body), a property and an event of the own file's class, and an
-    /// XmlnsDefinition mapping WPF's own namespace, its code embedded in the PDB as the compiler embeds a generator's.</summary>
+    /// XmlnsDefinition mapping WPF's own namespace, its code embedded in the PDB as the compiler embeds a generator's; and an
+    /// AssemblyInfo.cs its design-time build wrote under obj/ of an AssemblyAttribute item mapping another, as MSBuild writes it.</summary>
     private void A_builds_types_members_and_xmlns_definitions_placed_in_no_file_of_the_projects_own_folders_are_its_own_until_the_language_server_tells_what_its_generators_make()
     {
         string top = PathNames.Canonical(Directory.CreateTempSubdirectory("passenger-unit-").FullName);
@@ -128,8 +131,13 @@ public sealed class GeneratedPartTests
             }
             File.WriteAllText(Path.Join(output, "App.deps.json"), "{}");
 
-            XamlProjectBuilder builder = XamlProjectBuilder.For(project, null, CSharpParseOptions.Default)!;
+            string info = Path.Join(Directory.CreateDirectory(Path.Join(folder, "obj", "Debug", "net11.0")).FullName, "App.AssemblyInfo.cs");
+            File.WriteAllText(info, AssemblyInfo("App.Written"));
+            XamlProjectBuilder builder = XamlProjectBuilder.For(project, null, CSharpParseOptions.Default,
+                evaluations: _ => new ProjectEvaluation(null, null, new Dictionary<string, string>()) { Made = [info] })!;
             TypeSystem types = builder.Load().Types;
+            XmlnsDefinition written = new(Passenger.Xaml.Dialects.WpfDialect.Uri, "App.Written", "App");
+            Assert.Contains(written, types.XmlnsDefinitions);
             Assert.True(types.Find("App.Words")?.Members.SingleOrDefault() is { Name: "Tea", IsStatic: true }, "the generated class is not read from the build");
             Assert.True(types.Find("App.Sizes")?.Members.Where(m => m.IsStatic).Select(m => m.Name).SequenceEqual(["Small", "Large"]), "the generated internal enum is not read from the build");
             Assert.True(types.Find("App.Names")?.Members.SingleOrDefault() is { Name: "Shop" }, "the generated class of constants alone is not read from the build");
@@ -150,12 +158,26 @@ public sealed class GeneratedPartTests
             ClrAttribute declared = new("System.Windows.Markup.XmlnsDefinitionAttribute", [design.Uri, design.ClrNamespace], []);
             Assert.Contains(design, builder.Generated([], files: null, [declared])!.Types.XmlnsDefinitions);
             Assert.Null(builder.Generated([], files: null, [declared]));
+            Assert.Contains(written, told.XmlnsDefinitions);
+
+            Assert.Null(builder.MadeWritten());
+            File.WriteAllText(info, AssemblyInfo("App.Rewritten"));
+            TypeSystem rewritten = builder.MadeWritten()!.Types;
+            Assert.Contains(written with { ClrNamespace = "App.Rewritten" }, rewritten.XmlnsDefinitions);
+            Assert.DoesNotContain(written, rewritten.XmlnsDefinitions);
         }
         finally
         {
             Directory.Delete(top, recursive: true);
         }
     }
+
+    /// <summary>The AssemblyInfo.cs MSBuild writes of an AssemblyAttribute item mapping WPF's namespace to <paramref name="clr"/>.</summary>
+    private static string AssemblyInfo(string clr) =>
+        "//------------------------------------------------------------------------------\n// <auto-generated>\n// </auto-generated>\n"
+        + "//------------------------------------------------------------------------------\n\nusing System;\nusing System.Reflection;\n\n"
+        + $"[assembly: System.Windows.Markup.XmlnsDefinitionAttribute(\"{Passenger.Xaml.Dialects.WpfDialect.Uri}\", \"{clr}\")]\n"
+        + "[assembly: System.Reflection.AssemblyCompanyAttribute(\"App\")]\n";
 
     /// <summary>A C# file's text as the compiler reads it from the file at a path, its encoding known for the PDB.</summary>
     private static SyntaxTree Parse(string text, string path) => CSharpSyntaxTree.ParseText(SourceText.From(text, System.Text.Encoding.UTF8), path: path);

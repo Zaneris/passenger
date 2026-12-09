@@ -120,6 +120,18 @@ public sealed class XamlService : IDisposable
         }
     }
 
+    /// <summary>The design-time builds landed, writing the code they make again: each project read reads the assembly
+    /// attributes MSBuild writes for it again (<see cref="XamlProjectBuilder.MadeWritten"/>), its XAML checked again where
+    /// they changed.</summary>
+    public void MadeWritten()
+    {
+        UiThread.Check();
+        foreach (XamlLoading loading in projects.Values.ToList())
+        {
+            IdeErrors.Observe(UpdateAsync(loading, builder => builder.MadeWritten()));
+        }
+    }
+
     /// <summary>The C# language server of the session, which checks a MAUI file's expressions and reruns MAUI's source
     /// generator over it as it is typed; null before one has started.</summary>
     public Func<Passenger.Lsp.RoslynSession?>? Server { get; set; }

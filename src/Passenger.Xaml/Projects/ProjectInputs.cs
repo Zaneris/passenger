@@ -24,6 +24,10 @@ public sealed record ProjectEvaluation(string? AssetsFile, string? PackageRoot, 
 
     /// <summary>The reference pack of each shared framework that framework references, as the SDK names it.</summary>
     public IReadOnlyList<ReferencePack> Packs { get; init; } = [];
+
+    /// <summary>The C# its design-time builds wrote under its intermediate output for it to compile, which its own folders
+    /// leave out: the AssemblyInfo.cs MSBuild writes of its AssemblyAttribute items among them.</summary>
+    public IReadOnlyList<string> Made { get; init; } = [];
 }
 
 /// <summary>A shared framework's reference pack as the SDK names it (<c>Microsoft.Android.Ref.37</c> for
@@ -64,6 +68,9 @@ public sealed record ProjectInputs(
     /// whose restore it is read from and whose build alone is previewed; null for a project of one.</summary>
     public string? ChosenFramework { get; init; }
 
+    /// <summary>The C# its builds write for it to compile outside its own folders (<see cref="ProjectEvaluation.Made"/>).</summary>
+    public IReadOnlyList<string> Made { get; init; } = [];
+
     /// <summary>Where each package its restore resolved is, by id: the folder of its version in the package cache.</summary>
     public IReadOnlyDictionary<string, string> PackageFolders { get; init; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
@@ -86,6 +93,7 @@ public sealed record ProjectInputs(
             ProjectReferences = [],
             SourceFiles = [],
             ImplicitUsings = [],
+            Made = [],
             TargetPath = null,
             Parsing = null,
             ReadFor = ProjectPath,
@@ -198,6 +206,7 @@ public sealed record ProjectInputs(
             Parsing = evaluation?.Parsing,
             FrameworkReferences = read?.FrameworkReferences ?? [],
             ChosenFramework = chosen,
+            Made = evaluation?.Made ?? [],
         };
     }
 
