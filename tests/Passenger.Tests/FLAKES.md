@@ -28,6 +28,23 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   - Outside the code: 7 (the runner, GitHub, xunit, Rosetta).
   - Unlabelled: 7.
 
+## 2026-12-09
+
+- `SameOnEverySystemRulesTests`' `A_class_marked_same_on_every_system_runs_nothing_that_behaves_otherwise_on_another`,
+  CI 48398997614 (Linux report shard 3, Windows report shard 3), at c053ec86f: "ActiveEditorTests asks which system it
+  runs on: … Ui.WaitFor → Limits.SpentSaid → Limits.get_TestsTime → System.OperatingSystem::IsMacOS", 18 more classes
+  the same, and "RigRulesTests's words name a system (macOS)", "ToolsRulesTests's words name a system (Windows)". **The
+  test**: since 2a6ab956e (#2876) a test's own time is the rig's by system, so every wait asked which system it ran on,
+  and two rule tests' new words (#2876, #2875) named one; the rule passes over that time as the rig's own, a row still
+  failing a class that asks the system, and the words name none (e2e8ec76a). The Mac, reading the same IL, named the
+  same 19 classes before and passes after.
+- `UnityEditorLinkTests`' `The_Unity_Editor_linked_through_Passengers_package_plays_pauses_and_stops_from_here_and_opens_its_scripts_here`,
+  CI 48398997614 (Linux report shard 4), at c053ec86f: "System.InvalidOperationException : The stream is currently in
+  use by a previous operation on the stream." from the stand-in's reading, rethrown as it was disposed. **The test's
+  stand-in**: the Unity Editor's stand-in wrote the window's answers from its reading and its test's tells from another
+  thread to one writer, which refuses a write while another is in flight, ending the reading; its writes now go out in
+  turn, its writer let go once none is in flight (f5ea57110).
+
 ## 2026-12-08
 
 - `MobileNeedsWindowTests`' `An_iOS_projects_Xcode_refused_or_lacking_a_simulator_runtime_is_said_with_how_to_get_one`,

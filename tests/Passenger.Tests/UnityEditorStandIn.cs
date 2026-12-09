@@ -15,6 +15,11 @@ internal sealed class UnityEditorStandIn : IDisposable, IAsyncDisposable
     private readonly TcpClient client;
     private readonly StreamReader reader;
     private readonly StreamWriter writer;
+
+    /// <summary>Held by each line as it is written: the test's asks and tells and the reading's answers come on threads of
+    /// their own, and a writer takes one write at a time.</summary>
+    private readonly SemaphoreSlim writing = new(1, 1);
+
     private readonly ConcurrentDictionary<int, TaskCompletionSource<JsonElement?>> answers = new();
     private readonly Task reading;
     private int asked = 100;
@@ -94,7 +99,7 @@ internal sealed class UnityEditorStandIn : IDisposable, IAsyncDisposable
     }
 
     /// <summary>Tells the window what needs no answer.</summary>
-    public Task TellAsync(string method, JsonObject parameters) => writer.WriteLineAsync(new JsonObject { ["method"] = method, ["params"] = parameters }.ToJsonString());
+    public Task TellAsync(string method, JsonObject parameters) => WriteAsync(new JsonObject { ["method"] = method, ["params"] = parameters });
 
     /// <summary>Asks the window: its answer's result, or null where it refused or went.</summary>
     public async Task<JsonElement?> AskAsync(string method, JsonObject parameters)
@@ -102,7 +107,7 @@ internal sealed class UnityEditorStandIn : IDisposable, IAsyncDisposable
         int id = Interlocked.Increment(ref asked);
         TaskCompletionSource<JsonElement?> answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
         answers[id] = answer;
-        await writer.WriteLineAsync(new JsonObject { ["id"] = id, ["method"] = method, ["params"] = parameters }.ToJsonString());
+        await WriteAsync(new JsonObject { ["id"] = id, ["method"] = method, ["params"] = parameters });
         return await answer.Task;
     }
 
@@ -121,7 +126,7 @@ internal sealed class UnityEditorStandIn : IDisposable, IAsyncDisposable
                     Params[method] = JsonMembers.Object(message, "params")?.Clone() ?? default;
                     Asked.Enqueue(method);
                     JsonObject result = Results.TryGetValue(method, out Func<JsonObject>? made) ? made() : new JsonObject();
-                    await writer.WriteLineAsync(new JsonObject { ["id"] = id, ["result"] = result }.ToJsonString());
+                    await WriteAsync(new JsonObject { ["id"] = id, ["result"] = result });
                     foreach ((string told, JsonObject parameters) in Told.TryGetValue(method, out Func<JsonElement, IReadOnlyList<(string Method, JsonObject Params)>>? after) ? after(Params[method]) : [])
                     {
                         await TellAsync(told, parameters);
@@ -143,6 +148,24 @@ internal sealed class UnityEditorStandIn : IDisposable, IAsyncDisposable
             {
                 waiting.TrySetResult(null);
             }
+            // The writer goes with the link once no line is being written, as one refuses to be let go mid-write.
+            await writing.WaitAsync();
+            writer.Dispose();
+            writing.Release();
+        }
+    }
+
+    /// <summary>Writes a line to the window once the line before it is written (<see cref="writing"/>).</summary>
+    private async Task WriteAsync(JsonObject message)
+    {
+        await writing.WaitAsync();
+        try
+        {
+            await writer.WriteLineAsync(message.ToJsonString());
+        }
+        finally
+        {
+            writing.Release();
         }
     }
 
@@ -159,10 +182,10 @@ internal sealed class UnityEditorStandIn : IDisposable, IAsyncDisposable
         Assert.True(await Waiting.Within(reading, TimeSpan.FromSeconds(30)), "The stand-in's reading did not end with its link");
     }
 
+    /// <summary>Ends the link, which ends the reading, and with it the writer (<see cref="ReadAsync"/>).</summary>
     private void Close()
     {
         client.Dispose();
         reader.Dispose();
-        writer.Dispose();
     }
 }
