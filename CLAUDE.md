@@ -894,8 +894,8 @@ a later test the folder the first taker's `write` made: every test of a class wr
 C# opens without the language server (`languageServer: false`).
 
 **Runs.** `just test` deals the classes outside Alone to N processes by `TestTimes.json`, then the Alone classes; CI
-deals each system's gate to two shards and its report lane to five, two of them in the gate's jobs once their tests end
-(test.yml); a report class marked `[SameOnEverySystem]` runs on Linux alone. Blame stops a test after test-shards.py's
+deals each system's gate to two shards and its report lane to its `report_shards` (five, Linux six), two of them in the
+gate's jobs once their tests end (test.yml); a report class marked `[SameOnEverySystem]` runs on Linux alone. Blame stops a test after test-shards.py's
 `HANG` (10 min): a flow ends well within it, and a test of minutes begins `Limits.BeginHang`, so its waits fail first,
 naming themselves (half a minute before its host is ended as hung, on macOS the host's own end at its report: `HangReportsAttribute.HostEnds`). Tests hold to no time budget (the owner's choice): a class taking far longer than its work needs is a
 bug, never held to a limit. A test needing an MSBuild node waits for `Processes.MSBuildNodesCounted` or skips saying
