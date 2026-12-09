@@ -182,7 +182,12 @@ public sealed partial record Expectation(string Kind, string Subject, string Op,
         return new ExpectationResult(this, passed, actual is null ? EndpointWords.Nothing : Words.Verbatim(Shortened(actual)));
     }
 
-    private ExpectationResult Json(string body)
+    private ExpectationResult Json(string body) =>
+        JsonText(body, Subject) is (true, var found) ? Text(found) : new ExpectationResult(this, false, EndpointWords.NoJson);
+
+    /// <summary>What a path (<see cref="Walk"/>) names in a JSON body, as text: a string's own, any other value as JSON
+    /// writes it; null where it names nothing there, and <c>Json</c> false where the body is no JSON.</summary>
+    internal static (bool Json, string? Found) JsonText(string body, string path)
     {
         JsonDocument document;
         try
@@ -191,17 +196,17 @@ public sealed partial record Expectation(string Kind, string Subject, string Op,
         }
         catch (JsonException)
         {
-            return new ExpectationResult(this, false, EndpointWords.NoJson);
+            return (false, null);
         }
         using (document)
         {
-            if (Walk(document.RootElement, Subject) is not { } found)
-            {
-                return Text(null);
-            }
-            return Text(found.ValueKind == JsonValueKind.String ? found.GetString() : found.GetRawText());
+            return (true, Walk(document.RootElement, path) is not { } found ? null
+                : found.ValueKind == JsonValueKind.String ? found.GetString() : found.GetRawText());
         }
     }
+
+    /// <summary>Whether a path reads as one whose steps cover it whole (<see cref="Steps"/>).</summary>
+    internal static bool IsPath(string path) => Steps(path) is not null;
 
     /// <summary>The element a path names ($.a.b[0], a.b[0], or $ for the root), or null where there is none or the path is
     /// none (<see cref="Steps"/>).</summary>

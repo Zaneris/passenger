@@ -29,6 +29,9 @@ public sealed record EndpointCall(string Method, string Url, IReadOnlyList<KeyVa
 
     public IReadOnlyList<EndpointRead> Reads { get; init; } = [];
 
+    /// <summary>The values its request variables took from earlier requests' exchanges, each with the header it went in.</summary>
+    public IReadOnlyList<RequestValue> Taken { get; init; } = [];
+
     /// <summary>Where it goes: the URL's host and port, as the question names it and the folder's state keeps it.</summary>
     public string Host => new Uri(Url).Authority;
 }
@@ -51,6 +54,9 @@ public sealed record EndpointResponse
     public IReadOnlyList<KeyValuePair<string, string>> Headers { get; init; } = [];
     public string Body { get; init; } = string.Empty;
     public long Size { get; init; }
+
+    /// <summary>The body the request went with: as written, or its file's text, read as it was sent.</summary>
+    public string RequestBody { get; init; } = string.Empty;
 
     /// <summary>Whether the body is only the first <see cref="EndpointClient.MostRead"/> bytes of a longer answer.</summary>
     public bool Cut { get; init; }
@@ -122,25 +128,44 @@ public static class EndpointClient
         "Content-MD5", "Content-Range", "Content-Type", "Expires", "Last-Modified",
     };
 
-    /// <summary>A request of a file made ready in an environment's variables, or why it cannot be sent; what it reads of
-    /// the person's environment, and a body's file outside <paramref name="root"/>, are its <see cref="EndpointCall.Reads"/>.
+    /// <summary>A request of a file made ready in an environment's variables and its file's requests' last exchanges, or
+    /// why it cannot be sent, with the request to send first where a request variable's has not been; what it reads of the
+    /// person's environment, and a body's file outside <paramref name="root"/>, are its <see cref="EndpointCall.Reads"/>.
     /// Reads env files' values already given and no file, so it can run anywhere.</summary>
-    public static (EndpointCall? Call, Words? Problem) Prepare(EndpointRequest request, string method, string url,
-        IEnumerable<KeyValuePair<string, string>> headers, string body, IReadOnlyDictionary<string, string> variables, string? root)
+    public static (EndpointCall? Call, Words? Problem, string? SendFirst) Prepare(EndpointRequest request, string method, string url,
+        IEnumerable<KeyValuePair<string, string>> headers, string body, IReadOnlyDictionary<string, string> variables, string? root,
+        FileRequests? requests = null)
     {
-        HttpVariables.Filling filling = new();
+        HttpVariables.Filling filling = new() { Requests = requests ?? FileRequests.None };
         string resolvedUrl = HttpVariables.Resolve(url, variables, filling).Trim();
-        List<KeyValuePair<string, string>> resolvedHeaders = [.. headers.Select(h => new KeyValuePair<string, string>(
-            HttpVariables.Resolve(h.Key, variables, filling), HttpVariables.Resolve(h.Value, variables, filling)))];
+        List<KeyValuePair<string, string>> resolvedHeaders = [];
+        foreach ((string name, string value) in headers)
+        {
+            int taken = filling.Taken.Count;
+            KeyValuePair<string, string> resolved = new(HttpVariables.Resolve(name, variables, filling), HttpVariables.Resolve(value, variables, filling));
+            for (int i = taken; i < filling.Taken.Count; i++)
+            {
+                filling.Taken[i] = filling.Taken[i] with { Header = resolved.Key };
+            }
+            resolvedHeaders.Add(resolved);
+        }
         string resolvedBody = HttpVariables.Resolve(body, variables, filling);
         if (filling.Overflowed)
         {
-            return (null, EndpointWords.VariablesOverflow(HttpVariables.MostFilledIn));
+            return (null, EndpointWords.VariablesOverflow(HttpVariables.MostFilledIn), null);
         }
         HashSet<string> unresolved = filling.Unresolved;
         if (unresolved.Count > 0)
         {
-            return (null, EndpointWords.NoValueFor(string.Join(", ", unresolved.Select(u => "{{" + u + "}}")), unresolved.First(), HttpVariables.PublicFile));
+            return (null, EndpointWords.NoValueFor(string.Join(", ", unresolved.Select(u => "{{" + u + "}}")), unresolved.First(), HttpVariables.PublicFile), null);
+        }
+        if (filling.Unread is [(string unread, Words why), ..])
+        {
+            return (null, EndpointWords.RequestValueMissing(Words.Code(unread), why), null);
+        }
+        if (filling.Unsent is [(string unsent, string first), ..])
+        {
+            return (null, EndpointWords.RequestNotSent(Words.Code(unsent), Words.Code(first)), first);
         }
         List<EndpointRead> reads = [.. filling.Environment.Select(name => new EndpointRead(IsFile: false, name, filling.Unset.Contains(name)))];
         if (resolvedHeaders.FirstOrDefault(h => h.Key.Equals("Content-Type", StringComparison.OrdinalIgnoreCase)).Value is { } contentType)
@@ -161,9 +186,15 @@ public static class EndpointClient
         resolvedUrl = WithScheme(resolvedUrl);
         if (!Uri.TryCreate(resolvedUrl, UriKind.Absolute, out Uri? uri) || uri.Scheme is not ("http" or "https"))
         {
-            return (null, EndpointWords.NoHttpUrl(resolvedUrl));
+            // As written where an earlier exchange gave it a value, which may be a secret.
+            return (null, EndpointWords.NoHttpUrl(filling.Taken.Count > 0 ? url.Trim() : resolvedUrl), null);
         }
-        return (new EndpointCall(method.Trim().ToUpperInvariant(), uri.AbsoluteUri, resolvedHeaders, resolvedBody) { BodyFile = bodyFile, Reads = reads }, null);
+        return (new EndpointCall(method.Trim().ToUpperInvariant(), uri.AbsoluteUri, resolvedHeaders, resolvedBody)
+        {
+            BodyFile = bodyFile,
+            Reads = reads,
+            Taken = filling.Taken,
+        }, null, null);
     }
 
     /// <summary>A resolved URL as it goes: http's where it names no scheme.</summary>
@@ -198,6 +229,7 @@ public static class EndpointClient
                 return new EndpointResponse { Error = EndpointWords.BodyFileNotReadIn(file, Durations.Words(options.Timeout)), Elapsed = clock.Elapsed };
             }
         }
+        string sent = body;
         try
         {
             using SocketsHttpHandler handler = new()
@@ -273,6 +305,7 @@ public static class EndpointClient
                     Headers = [.. Flatten(response.Headers), .. Flatten(response.Content.Headers)],
                     Body = Decode(bytes, response.Content.Headers.ContentType),
                     Size = bytes.LongLength,
+                    RequestBody = sent,
                     Cut = cut,
                     Notes = notes,
                     Elapsed = clock.Elapsed,

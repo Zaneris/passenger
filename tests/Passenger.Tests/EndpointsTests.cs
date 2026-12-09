@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.VisualTree;
@@ -23,7 +24,8 @@ public sealed class EndpointsTests : IDisposable
     public void Dispose() => api.Dispose();
 
     /// <summary>The Endpoints window lists a folder's requests and sends each as written, holding its answer to its
-    /// file's criteria, and a route's to an app not running once it runs.</summary>
+    /// file's criteria, one taking a value from an earlier request's answer once that one is sent, and a route's to an app
+    /// not running once it runs.</summary>
     [AvaloniaFact]
     public void The_endpoints_window_lists_and_tests_a_folders_requests()
     {
@@ -35,6 +37,9 @@ public sealed class EndpointsTests : IDisposable
         OpenWindows.CloseAll();
         Flow.StepApart<EndpointsTests>(nameof(The_icon_on_an_http_files_request_line_sends_that_request),
             test => test.The_icon_on_an_http_files_request_line_sends_that_request());
+        OpenWindows.CloseAll();
+        Flow.StepApart<EndpointsTests>(nameof(A_request_variable_takes_its_value_from_its_requests_answer_once_the_person_sends_that_one),
+            test => test.A_request_variable_takes_its_value_from_its_requests_answer_once_the_person_sends_that_one());
         OpenWindows.CloseAll();
         Flow.StepApart<EndpointsTests>(nameof(Send_on_a_route_of_an_app_not_running_offers_to_run_it_and_sends_once_it_answers),
             test => test.Send_on_a_route_of_an_app_not_running_offers_to_run_it_and_sends_once_it_answers());
@@ -146,6 +151,72 @@ public sealed class EndpointsTests : IDisposable
             () => $"the request's answer; the Endpoints window says {window.Endpoints.Response.Summary}");
         Assert.Equal("GET /items", api.Received[0].Line);
         Assert.True(window.Endpoints.Response.Passed, $"The answer met none of its criteria: {window.Endpoints.Response.Summary}");
+        window.Close();
+    }
+
+    /// <summary>The issue's example (#2904): a request whose Authorization header takes the access token of the file's request
+    /// named token is refused, naming that request, until the person sends it, by the offer over the refusal, which then
+    /// sends the first again with the token; the URL said with the token in it hides it. Completion between braces offers
+    /// the file's requests and variables, then each part of a request variable, the last answer's members among them.</summary>
+    private void A_request_variable_takes_its_value_from_its_requests_answer_once_the_person_sends_that_one()
+    {
+        string folder = Folder();
+        File.WriteAllText(Path.Combine(folder, "token.http"), """
+            @clientId = test
+            @clientSecret = secret
+
+            # @name token
+            POST {{base}}/oauth/token
+            Content-Type: application/json
+
+            {"clientId":"{{clientId}}", "clientSecret": "{{clientSecret}}"}
+
+            ###
+
+            GET {{base}}/SomeEndpoint?session={{token.response.body.$.accessToken}}
+            Authorization: Bearer {{token.response.body.$.accessToken}}
+
+            ###
+            GET {{base}}/items?q=
+            """);
+        MainWindow window = Open(folder);
+        window.ShowToolWindow(ToolWindowIds.Endpoints);
+        Ui.WaitFor(() => window.Endpoints.Requests.Count == 6, "the requests of both files");
+        EndpointRequest some = window.Endpoints.Requests.Single(r => r.Url.Contains("/SomeEndpoint", StringComparison.Ordinal));
+
+        Ui.Click(RowButton(window, some, "endpointTest"));
+        Assert.Empty(api.Received);
+        Assert.Equal("No value for {{token.response.body.$.accessToken}}: token has not been sent since the folder opened", window.Endpoints.Response.Summary);
+        Assert.Equal("Needs the last answer of token", window.Endpoints.Response.Offered);
+        Ui.Click(window.Endpoints.Response.GetVisualDescendants().OfType<Button>().Single(b => b.Content is string words && words == "Send token First"));
+        Ui.WaitFor(() => api.Received.Count == 2 && window.Endpoints.Busy is null,
+            () => $"token, then the request taking its token, sent; the server had {string.Join(", ", api.Received.Select(r => r.Line))}");
+        Assert.Equal(["POST /oauth/token", $"GET /SomeEndpoint?session={StandInApi.Token}"], api.Received.Select(r => r.Line));
+        Assert.Equal("""{"clientId":"test", "clientSecret": "secret"}""", api.Received[0].Body);
+        Assert.Equal($"Bearer {StandInApi.Token}", api.Received[1].Header("Authorization"));
+        Assert.True(window.Endpoints.Response.Passed, $"The request taking token's token was not answered as sent: {window.Endpoints.Response.Summary}");
+        Assert.True(window.Status?.Contains(Passenger.App.Containers.ContainerSecrets.Masked, StringComparison.Ordinal) == true
+            && !window.Status.Contains(StandInApi.Token, StringComparison.Ordinal), $"The URL said with token's token in it showed it: {window.Status}");
+
+        Assert.Null(window.OpenFile(Path.Combine(folder, "token.http")));
+        Ui.Settle();
+        Passenger.Editor.CodeEditor editor = window.EditorArea.CodeEditor;
+        Ui.PlaceAfter(editor, "/items?q=");
+        window.KeyTextInput("{");
+        window.KeyTextInput("{");
+        Ui.WaitFor(() => window.Assist.CompletionLabels.SequenceEqual(["token", "clientId", "clientSecret", "base"]),
+            () => $"the file's request, its variables and its environment's offered between braces: {string.Join(", ", window.Assist.CompletionLabels)}");
+        window.KeyTextInput("to");
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => window.Assist.CompletionLabels.SequenceEqual(["response", "request"]), () => $"a request's parts: {string.Join(", ", window.Assist.CompletionLabels)}");
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => window.Assist.CompletionLabels.SequenceEqual(["body", "headers"]), () => $"an answer's parts: {string.Join(", ", window.Assist.CompletionLabels)}");
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => window.Assist.CompletionLabels.SequenceEqual(["*", "$.accessToken", "$.expiresIn"]),
+            () => $"the whole body and its last answer's members: {string.Join(", ", window.Assist.CompletionLabels)}");
+        window.KeyTextInput("$.acc");
+        Ui.Press(window, "ENTER");
+        Assert.EndsWith("GET {{base}}/items?q={{token.response.body.$.accessToken}}", editor.Document.Snapshot.ToString().TrimEnd(), StringComparison.Ordinal);
         window.Close();
     }
 
@@ -595,7 +666,7 @@ public sealed class EndpointsTests : IDisposable
     /// <summary>A small JSON API on a loopback port: GET /items lists one item, POST and PUT /items answer 201 with the
     /// body sent, QUERY /items 200 with it, GET /moved redirects to /items and GET /elsewhere to it under the name localhost, GET and POST
     /// /other-port to <see cref="RedirectRoot"/>'s /items (a 302 and a 307), GET /slow answers only as the test ends,
-    /// anything else 404. It keeps every request with the connection it came on, and counts connections made and still
+    /// POST /oauth/token an access token, GET /SomeEndpoint with any query 200, anything else 404. It keeps every request with the connection it came on, and counts connections made and still
     /// open, so a test sees whether a client was kept.</summary>
     private sealed class StandInApi : IDisposable
     {
@@ -607,6 +678,9 @@ public sealed class EndpointsTests : IDisposable
         private readonly StandInHttp http;
         private readonly List<Request> received = [];
         private readonly TaskCompletionSource held = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>The access token POST /oauth/token answers.</summary>
+        public const string Token = "passenger-request-variable-token";
 
         public StandInApi() => http = new StandInHttp(AnswerAsync, keepAlive: true);
 
@@ -671,6 +745,8 @@ public sealed class EndpointsTests : IDisposable
             "GET /huge" => (200, string.Concat(Enumerable.Repeat(new string('a', 99) + "\n", (EndpointClient.MostRead / 100) + 10_000))),
             "POST /items" or "PUT /items" => (201, request.Body),
             "QUERY /items" => (200, request.Body),
+            "POST /oauth/token" => (200, $$"""{"accessToken":"{{Token}}","expiresIn":3600}"""),
+            string line when line.StartsWith("GET /SomeEndpoint", StringComparison.Ordinal) => (200, """{"some":"thing"}"""),
             _ => (404, """{"error":"not found"}"""),
         };
     }

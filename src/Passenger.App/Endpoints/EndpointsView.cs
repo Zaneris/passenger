@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Passenger.App.Containers;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
@@ -11,9 +12,10 @@ using Passenger.Roslyn.Extension;
 namespace Passenger.App.Endpoints;
 
 /// <summary>What the Endpoints window works with: the window's actions' work (a test is one), the open folder's answers
-/// to what its requests may take from the person's computer, the status bar, its rows' menus' items of the window's
-/// actions (greyed with why), and the OpenAPI documents its answers are held to.</summary>
-public sealed record EndpointsParts(ActionWork Work, Func<EndpointGrants> Grants, StatusSay Say, Func<string, MenuItem> Item)
+/// to what its requests may take from the person's computer, the session's named requests' last exchanges, the status
+/// bar, its rows' menus' items of the window's actions (greyed with why), and the OpenAPI documents its answers are held
+/// to.</summary>
+public sealed record EndpointsParts(ActionWork Work, Func<EndpointGrants> Grants, Func<SentRequests> Sent, StatusSay Say, Func<string, MenuItem> Item)
 {
     /// <summary>The OpenAPI document of the app a request went to, where the folder runs it and it describes itself; null for
     /// any other.</summary>
@@ -246,14 +248,16 @@ public sealed class EndpointsView : DockPanel
     /// <summary>Test: the request sent as written, on a client of its own, its answer held to its criteria (an answer
     /// below 400 when it has none); to <paramref name="address"/> in place of the host it names when given (the running
     /// app's), its variables from <paramref name="file"/> as given (one just written) rather than as the list last read it.</summary>
-    public async Task TestAsync(EndpointRequest request, string? address = null, HttpFile? file = null)
+    public async Task<EndpointSent> TestAsync(EndpointRequest request, string? address = null, HttpFile? file = null)
     {
         UiThread.Check();
         list.SelectedItem = Listed().FirstOrDefault(r => r.File == request.File && r.Line == request.Line);
         IReadOnlyList<Expectation> criteria = request.Expectations.Count > 0 ? request.Expectations : [Expectation.Answered];
         // Sent to the address given (the running app's), whatever host the file names.
         EndpointDraft draft = new(request.Method, address is null ? request.Url : RouteRequests.WithHost(request.Url, address), request.Headers, request.Body);
-        switch (await SendAsync(request, draft, new SendOptions(), criteria, Response, TopLevel.GetTopLevel(this) as Window, file))
+        EndpointSent sent = await SendAsync(request, draft, new SendOptions(), criteria, Response, TopLevel.GetTopLevel(this) as Window, file,
+            () => TestAsync(request, address, file));
+        switch (sent)
         {
             case EndpointSent.Answered:
                 Record(request, Response.Passed);
@@ -262,14 +266,16 @@ public sealed class EndpointsView : DockPanel
                 Record(request, false);
                 break;
         }
+        return sent;
     }
 
-    /// <summary>Sends a request as Test does, from this window or the Interactive Test dialog: as the window's one test
-    /// under way (the status bar says its stage and Stop ends it), its env files read off the UI thread, and the person
-    /// asked first when it takes something from their computer to a host the folder has not allowed; its body's file is
-    /// read only once it may go. What became of it shows in <paramref name="shown"/>.</summary>
+    /// <summary>Sends a request as Test does, from this window or the Interactive Test dialog: as the window's one test under
+    /// way (the status bar says its stage, Stop ends it), its env files read off the UI thread, the person asked first when it
+    /// takes something from their computer to a host the folder has not allowed, its body's file read only once it may go.
+    /// What became of it shows in <paramref name="shown"/>; a named request's answer is kept for request variables, and one
+    /// whose request was never sent offers to send that one, then this one again by <paramref name="again"/>.</summary>
     internal async Task<EndpointSent> SendAsync(EndpointRequest request, EndpointDraft draft, SendOptions options,
-        IReadOnlyList<Expectation> criteria, ResponseView shown, Window? owner, HttpFile? written = null)
+        IReadOnlyList<Expectation> criteria, ResponseView shown, Window? owner, HttpFile? written = null, Func<Task>? again = null)
     {
         UiThread.Check();
         if (parts.Work.Begin(AppActions.TestEndpoint, EndpointWords.Testing(draft.Method, request.Title)) is not { } testing)
@@ -297,15 +303,28 @@ public sealed class EndpointsView : DockPanel
             HttpFile file = written ?? FileOf(request);
             string? environment = Environment;
             string? folder = root;
-            (EndpointCall? call, Words? problem) = await BackgroundWork.Run(() => EndpointClient.Prepare(request, draft.Method, draft.Url,
-                draft.Headers, draft.Body, HttpVariables.For(file, environment, folder), folder));
+            SentRequests kept = parts.Sent();
+            FileRequests requests = new([.. file.Requests.Select(r => r.Name).Where(n => n.Length > 0).Distinct(StringComparer.Ordinal)], kept.Of(request.File));
+            (EndpointCall? call, Words? problem, string? first) = await BackgroundWork.Run(() => EndpointClient.Prepare(request, draft.Method, draft.Url,
+                draft.Headers, draft.Body, HttpVariables.For(file, environment, folder), folder, requests));
             mine.Token.ThrowIfCancellationRequested();
             if (call is null)
             {
                 shown.Refused(problem!);
+                if (first is not null && file.Requests.FirstOrDefault(r => r.Name == first) is { } earlier)
+                {
+                    shown.Offer(EndpointWords.ValueFromAnswer(Words.Code(earlier.Name)), EndpointWords.SendFirst(Words.Code(earlier.Name)),
+                        () => IdeErrors.Observe(SendFirstAsync(earlier, file, again)));
+                }
                 Told(false, problem!);
                 return EndpointSent.Refused;
             }
+            foreach (string secret in SentRequests.Secrets(call))
+            {
+                ContainerSecrets.Mark(secret);
+            }
+            // The URL as words say it, a secret in it masked: one a request variable took among them.
+            string url = ContainerSecrets.InSaid(call.Url);
             EndpointGrants grants = parts.Grants();
             if (grants.Unallowed(call).Count > 0)
             {
@@ -334,9 +353,13 @@ public sealed class EndpointsView : DockPanel
                 }
                 grants.Allow(call, question.Always.IsChecked == true);
             }
-            testing.Say(EndpointWords.Sending(call.Method, call.Url));
-            shown.Sending(EndpointWords.Sending(call.Method, call.Url));
+            testing.Say(EndpointWords.Sending(call.Method, url));
+            shown.Sending(EndpointWords.Sending(call.Method, url));
             EndpointResponse response = await BackgroundWork.Run(() => EndpointClient.SendAsync(call, options, mine.Token), mine.Token);
+            if (response.Error is null)
+            {
+                kept.Keep(request, new SentExchange(call.Headers, response.RequestBody, response));
+            }
             // Held to the schema its app's document gives it, where the folder runs that app on this machine and it describes itself.
             OpenApiDocument? document = parts.DocumentOf is { } of && Uri.TryCreate(call.Url, UriKind.Absolute, out Uri? sent) && WebAddress.OnThisMachine(sent)
                 ? await of(sent, mine.Token) : null;
@@ -344,7 +367,7 @@ public sealed class EndpointsView : DockPanel
             shown.Show(response, [.. criteria.Select(c => c.Check(response))], breaks);
             string status = response.Status.ToString(System.Globalization.CultureInfo.InvariantCulture);
             // A request with no name is said by the URL it went to, its variables filled.
-            string named = request.Name.Length > 0 ? request.Name : call.Url;
+            string named = request.Name.Length > 0 ? request.Name : url;
             Told(shown.Passed, response.Error is { } error ? EndpointWords.TestFailed(named, error)
                 : shown.Passed ? EndpointWords.TestAnswered(named, status, response.Reason, Durations.Words(response.Elapsed))
                 : EndpointWords.TestAnsweredUnexpected(named, status, response.Reason, Durations.Words(response.Elapsed)));
@@ -375,6 +398,16 @@ public sealed class EndpointsView : DockPanel
         {
             shown.Refused(why);
             Told(false, why);
+        }
+    }
+
+    /// <summary>The offer where a request variable's request has not been sent: that request sent as Test sends it, then,
+    /// once it is answered, the one refused again (<paramref name="again"/>), as it was asked for.</summary>
+    private async Task SendFirstAsync(EndpointRequest first, HttpFile file, Func<Task>? again)
+    {
+        if (await TestAsync(first, null, file) == EndpointSent.Answered && again is not null)
+        {
+            await again();
         }
     }
 

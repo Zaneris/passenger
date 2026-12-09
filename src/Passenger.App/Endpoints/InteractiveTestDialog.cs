@@ -195,7 +195,7 @@ public sealed class InteractiveTestDialog : IdeWindow
             ShownWords.Set(problem, TextBlock.TextProperty, ActionWork.Busy(under));
             return;
         }
-        await endpoints.SendAsync(request, draft, options, criteria.Count > 0 ? criteria : [Expectation.Answered], Response, this);
+        await endpoints.SendAsync(request, draft, options, criteria.Count > 0 ? criteria : [Expectation.Answered], Response, this, again: SendAsync);
     }
 
     /// <summary>Shows a tab's page: 0 Params, 1 Headers, 2 Body, 3 Expected.</summary>

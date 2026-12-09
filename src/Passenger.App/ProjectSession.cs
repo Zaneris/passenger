@@ -1651,6 +1651,9 @@ public sealed class ProjectSession : IAsyncDisposable
     /// <summary>What the folder's .http requests may take from the person's computer to a host, as they answered.</summary>
     public Endpoints.EndpointGrants EndpointGrants { get; } = new();
 
+    /// <summary>The last exchange of each named .http request the session sent, in its memory alone, which request variables read.</summary>
+    public Endpoints.SentRequests SentRequests { get; } = new();
+
     /// <summary>The OpenAPI documents the person named for the folder's web projects whose code names none.</summary>
     public Endpoints.OpenApiNames OpenApiNames { get; } = new();
 

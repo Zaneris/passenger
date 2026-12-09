@@ -62,6 +62,36 @@
         <target state="translated" state-qualifier="leveraged-mt">No hay valor para {names}: establézcalo en el archivo (@{first} = …) o en {file}</target>
         <note>Why a request is not sent; {names} are its variables with no value, as '{{name}}' each, {first} the first one's name, {file} the environments' file (http-client.env.json).</note>
       </trans-unit>
+      <trans-unit id="RequestNotSent">
+        <source>No value for {reference}: {request} has not been sent since the folder opened</source>
+        <target state="translated" state-qualifier="leveraged-mt">No hay valor para {reference}: {request} no se ha enviado desde que se abrió la carpeta</target>
+        <note>Why a request is not sent: a request variable ({reference}, as {{token.response.body.$.accessToken}}) takes its value from the last answer of the file's request {request} (named by # @name), which has not been sent.</note>
+      </trans-unit>
+      <trans-unit id="RequestValueMissing">
+        <source>No value for {reference}: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">No hay valor para {reference}: {why}</target>
+        <note>Why a request is not sent: a request variable ({reference}, as {{token.response.body.$.accessToken}}) whose request was sent takes no value from it; {why} says why (its answer has no such header).</note>
+      </trans-unit>
+      <trans-unit id="AnswerHasNoHeader">
+        <source>the last answer of {request} has no {header} header</source>
+        <target state="translated" state-qualifier="leveraged-mt">la última respuesta de {request} no tiene el encabezado {header}</target>
+        <note>Why a request variable takes no value: the answer of the file's request {request} has no header named {header}.</note>
+      </trans-unit>
+      <trans-unit id="SentNoHeader">
+        <source>{request} was last sent with no {header} header</source>
+        <target state="translated" state-qualifier="leveraged-mt">{request} se envió por última vez sin el encabezado {header}</target>
+        <note>Why a request variable takes no value: the file's request {request} went without a header named {header}.</note>
+      </trans-unit>
+      <trans-unit id="AnswerHasNothingAt">
+        <source>the last answer of {request} has nothing at {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">la última respuesta de {request} no tiene nada en {path}</target>
+        <note>Why a request variable takes no value: the body of the answer of the file's request {request} has nothing at the JSONPath or XPath {path}.</note>
+      </trans-unit>
+      <trans-unit id="SentNothingAt">
+        <source>what {request} last sent has nothing at {path}</source>
+        <target state="translated" state-qualifier="leveraged-mt">lo que {request} envió por última vez no tiene nada en {path}</target>
+        <note>Why a request variable takes no value: the body the file's request {request} went with has nothing at the JSONPath or XPath {path}.</note>
+      </trans-unit>
       <trans-unit id="NoHttpUrl">
         <source>"{url}" is no http or https URL</source>
         <target state="translated" state-qualifier="leveraged-mt">"{url}" no es una URL http ni https</target>
@@ -206,6 +236,16 @@
         <source>the body is no JSON</source>
         <target state="translated" state-qualifier="leveraged-mt">el cuerpo no es JSON</target>
         <note>What a response had, beside a json criterion.</note>
+      </trans-unit>
+      <trans-unit id="NoXml">
+        <source>the body is no XML</source>
+        <target state="translated" state-qualifier="leveraged-mt">el cuerpo no es XML</target>
+        <note>Why a request variable's XPath takes no value: the body it reads.</note>
+      </trans-unit>
+      <trans-unit id="NotAnXPath">
+        <source>"{path}" is no XPath</source>
+        <target state="translated" state-qualifier="leveraged-mt">"{path}" no es un XPath</target>
+        <note>Why a request variable takes no value: its path, which does not begin with $, read as an XPath.</note>
       </trans-unit>
       <trans-unit id="NoCriterionInFile">
         <source>No criterion, so the request fails its check: {why}</source>
@@ -422,6 +462,16 @@
         <target state="translated" state-qualifier="leveraged-mt">Ejecutar {configuration} y enviar</target>
         <note>The link over a request's failed answer where the app it goes to is not running: runs the app's run configuration, then sends the request once the app answers.</note>
       </trans-unit>
+      <trans-unit id="ValueFromAnswer">
+        <source>Needs the last answer of {request}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Necesita la última respuesta de {request}</target>
+        <note>Over a request not sent because a request variable in it needs the answer of the file's request {request}, which has not been sent; beside the link that sends that one first.</note>
+      </trans-unit>
+      <trans-unit id="SendFirst">
+        <source>Send {request} First</source>
+        <target state="translated" state-qualifier="leveraged-mt">Enviar primero {request}</target>
+        <note>The link over a request not sent for a request variable: sends the file's request {request}, then this request again once it is answered.</note>
+      </trans-unit>
       <trans-unit id="WaitingToSend">
         <source>Waiting for {app} to answer at {address} before sending…</source>
         <target state="translated" state-qualifier="leveraged-mt">Esperando a que {app} responda en {address} antes de enviar…</target>
@@ -626,6 +676,46 @@
         <source>{request} ({program})</source>
         <target state="translated" state-qualifier="leveraged-mt">{request} ({program})</target>
         <note>A request's tip in the Requests window: the route or request it was ({request}), then the program that served it, by its name.</note>
+      </trans-unit>
+      <trans-unit id="CompletesRequest">
+        <source>The file's request {request}: a value from its last answer (response) or from what it last sent (request)</source>
+        <target state="translated" state-qualifier="leveraged-mt">La solicitud {request} del archivo: un valor de su última respuesta (response) o de lo que envió por última vez (request)</target>
+        <note>Completion's card in an .http file beside a request's name, written between braces as a request variable begins; response and request are written as they are.</note>
+      </trans-unit>
+      <trans-unit id="CompletesAnswer">
+        <source>The request's last answer</source>
+        <target state="translated" state-qualifier="leveraged-mt">La última respuesta de la solicitud</target>
+        <note>Completion's card in an .http file beside response, a request variable's part.</note>
+      </trans-unit>
+      <trans-unit id="CompletesSent">
+        <source>The request as it was last sent</source>
+        <target state="translated" state-qualifier="leveraged-mt">La solicitud tal como se envió por última vez</target>
+        <note>Completion's card in an .http file beside request, a request variable's part.</note>
+      </trans-unit>
+      <trans-unit id="CompletesBody">
+        <source>Its body: * for the whole, a JSONPath ($.token) or an XPath (/token)</source>
+        <target state="translated" state-qualifier="leveraged-mt">Su cuerpo: * para todo, un JSONPath ($.token) o un XPath (/token)</target>
+        <note>Completion's card in an .http file beside body, a request variable's part; *, $.token and /token are written as they are.</note>
+      </trans-unit>
+      <trans-unit id="CompletesHeaders">
+        <source>Its headers: a header by its name, in any case</source>
+        <target state="translated" state-qualifier="leveraged-mt">Sus encabezados: un encabezado por su nombre, sin distinguir mayúsculas y minúsculas</target>
+        <note>Completion's card in an .http file beside headers, a request variable's part.</note>
+      </trans-unit>
+      <trans-unit id="CompletesWholeBody">
+        <source>The whole body</source>
+        <target state="translated" state-qualifier="leveraged-mt">El cuerpo completo</target>
+        <note>Completion's card in an .http file beside *, a request variable's whole body.</note>
+      </trans-unit>
+      <trans-unit id="CompletesFileVariable">
+        <source>A variable this file sets</source>
+        <target state="translated" state-qualifier="leveraged-mt">Una variable que establece este archivo</target>
+        <note>Completion's card in an .http file beside a variable it sets (@name = value).</note>
+      </trans-unit>
+      <trans-unit id="CompletesEnvironmentVariable">
+        <source>A variable the environments of {file} set</source>
+        <target state="translated" state-qualifier="leveraged-mt">Una variable que establecen los entornos de {file}</target>
+        <note>Completion's card in an .http file beside a variable of its environments; {file} is http-client.env.json.</note>
       </trans-unit>
     </body>
   </file>
