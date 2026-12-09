@@ -13,4 +13,15 @@
   </ItemGroup>
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.BlazorWebAssembly" />
   <Target Name="Build" />
+  <!-- The WebAssembly pack the SDK adds as a reference comes at the version the machine's workload manifests name, as
+       the browser's runtime pack does, so one SDK names two on machines whose manifests are of two months. Downloaded
+       as that runtime pack is, it reaches the package cache at the version this machine's apps ask for and stays out
+       of the lock file, which a machine naming another version would refuse (NU1004) or write again. -->
+  <Target Name="DownloadWebAssemblyPack" AfterTargets="ProcessFrameworkReferences">
+    <ItemGroup>
+      <_WebAssemblyPack Include="@(PackageReference)" Condition="'%(Identity)' == 'Microsoft.NET.Sdk.WebAssembly.Pack'" />
+      <PackageReference Remove="@(_WebAssemblyPack)" />
+      <PackageDownload Include="@(_WebAssemblyPack)" Version="[%(_WebAssemblyPack.Version)]" />
+    </ItemGroup>
+  </Target>
 </Project>
