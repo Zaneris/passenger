@@ -344,13 +344,17 @@ def translated(resx):
 def theme_files():
     """Each theme file Passenger carries with the text just words writes it with: its descriptions member holding its
     description in each language translating it, by its tag; and why each is refused, its description not its English
-    in ThemeDescriptions.resx, or no key there describing it."""
+    in ThemeDescriptions.resx, no key there describing it, or its name in the index no file of the index's folder."""
     said = translated(THEME_WORDS)
     index = os.path.join(THEMES, "passenger-themes.json")
     if said is None or not os.path.exists(index):
         return {}, []
     files, refused = {}, []
+    beside = set(os.listdir(THEMES))
     for listed in json.load(open(index, encoding="utf-8"))["themes"]:
+        if not isinstance(listed, str) or listed not in beside or not os.path.isfile(os.path.join(THEMES, listed)):
+            refused.append(f"{shown(index)}: it lists {json.dumps(listed, ensure_ascii=False)}, which is no file beside it")
+            continue
         path = os.path.join(THEMES, listed)
         text = open(path, encoding="utf-8").read()
         theme = json.loads(text)
@@ -464,7 +468,7 @@ def check():
     themes_refused = theme_files()[1]
     if themes_refused:
         print(f"words: {counted(len(themes_refused), 'theme')} Passenger carries not described in {shown(THEME_WORDS)} as its file "
-              "describes it, in English:")
+              "describes it, in English, or listed with no file of its own:")
         for line in themes_refused:
             print(f"  {line}")
     if refused:

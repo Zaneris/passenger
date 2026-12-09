@@ -10,7 +10,7 @@ in English and ten more languages ([your language](#in-your-language)).
 <p align="center">
   <a href="https://passenger-ide.net">Website</a> •
   <a href="https://passenger-ide.net/#download">Download</a> •
-  <a href="docs/release-notes/0.5.1.md">What's new in 0.5.1</a> •
+  <a href="docs/release-notes/0.5.2.md">What's new in 0.5.2</a> •
   <a href="#what-it-does">What it does</a> •
   <a href="#installing">Installing</a> •
   <a href="#your-coding-agent-using-the-ide-as-you-do">Your coding agent</a> •
@@ -377,9 +377,11 @@ There are two ways in, each a flag on Passenger's own executable:
 - **`--mcp FOLDER`** starts a Passenger of the agent's own with no window, over a folder or solution, for work it does
   alone. It asks nothing, so it suits an agent you leave to work while you are away.
 
-Passenger's own Settings | Agents shows each agent's setup with this copy's path filled in, each with a Copy button,
-and the website's [agents page](https://passenger-ide.net/agents#setup) has the same setups: Claude Code, Claude
-Desktop, Codex, GitHub Copilot, Antigravity, Grok Build, OpenCode, Pi and T3 Code. Passenger is
+Passenger finds the AI agents installed on your computer and offers once to connect them in one click, for this project
+or everywhere; Settings | Agents lists each with Connect and Disconnect, and shows exactly what it changes first. To set
+one up by hand, the same page shows each agent's setup with this copy's path filled in, each with a Copy button, and the
+website's [agents page](https://passenger-ide.net/agents#setup) has the same setups: Claude Code, Claude Desktop, Codex,
+GitHub Copilot, Antigravity, Grok Build, OpenCode, Pi and T3 Code. Passenger is
 `/Applications/Passenger.app/Contents/MacOS/Passenger` on a Mac, `%LOCALAPPDATA%\PassengerIDE\current\Passenger.exe` on
 Windows, and `~/.local/bin/passenger-ide` on Linux (`/usr/local/bin/passenger-ide` when installed for everyone). A
 repository's `.mcp.json` gives it to everyone who works there with Claude Code or GitHub Copilot:
@@ -414,7 +416,7 @@ files under the agent's IDE.
 
 ## Building
 
-Building needs the .NET 11 SDK (11.0.100 or a later 11.0 SDK, as [`global.json`](global.json) asks) and
+Building needs the .NET 11 SDK (11.0.101 or a later 11.0 SDK, as [`global.json`](global.json) asks) and
 [just](https://github.com/casey/just). The tests need more:
 
 - **the .NET 10 SDK** beside it, since the programs the debugger's tests debug ([`tests/Debuggees`](tests/Debuggees))

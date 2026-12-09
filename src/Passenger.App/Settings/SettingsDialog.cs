@@ -214,7 +214,7 @@ public sealed partial class SettingsDialog : IdeWindow
     /// <param name="trust">The folders the person answered for, which the Trusted Folders page shows, where the window keeps them.</param>
     /// <param name="questions">The window's first-time questions, whose answers their rows show and change.</param>
     public SettingsDialog(AppSettings current, ActionRegistry actions, Action<AppSettings, AppSettings> apply, Mcp.AgentSetup? agents = null, SettingsPreview? preview = null,
-        FolderEditorConfigs? editorConfigs = null, TrustAnswers? trust = null, FirstTimeQuestions? questions = null, Mcp.AgentConnector? connector = null)
+        FolderEditorConfigs? editorConfigs = null, TrustAnswers? trust = null, FirstTimeQuestions? questions = null, Agents.AgentConnector? connector = null)
     {
         this.apply = apply;
         this.connector = connector;

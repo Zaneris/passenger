@@ -53,7 +53,7 @@
     <!-- WPF's reference pack at the version global.json's SDK gives its own WPF (its TargetingPackVersion), downloaded
          for the tests' local feed so the WPF app they make restores off Windows; another SDK's fails WpfXamlTests naming
          the version to pin. -->
-    <WindowsDesktopRefVersion>11.0.0</WindowsDesktopRefVersion>
+    <WindowsDesktopRefVersion>11.0.1</WindowsDesktopRefVersion>
     <!-- .NET MAUI's controls at their line's newest servicing release, which MAUI's support policy covers, newer than the
          MAUI workload of global.json's band pins or not: the MAUI previewer draws with it, and the MAUI XAML tests' app
          (tests/MauiGraphs) is a plain net11.0 project of it. -->
@@ -63,11 +63,11 @@
     <MauiOldestVersion>11.0.0</MauiOldestVersion>
     <!-- EF Core and the dotnet-ef tool for the Migrations window's tests, downloaded for the tests' local feed: at its
          version, and at the one before for a tool that does not match and a stand-in provider that trails it. -->
-    <EfCoreVersion>10.0.15</EfCoreVersion>
-    <EfCoreOlderVersion>10.0.14</EfCoreOlderVersion>
+    <EfCoreVersion>10.0.16</EfCoreVersion>
+    <EfCoreOlderVersion>10.0.15</EfCoreOlderVersion>
     <!-- EF Core 11 and its dotnet-ef, whose options' defaults .config/dotnet-ef.json gives, for the Migrations window's
          test of them, downloaded for the tests' local feed. -->
-    <EfCore11Version>11.0.0</EfCore11Version>
+    <EfCore11Version>11.0.1</EfCore11Version>
     <!-- Npgsql's provider of EF Core, at a version whose range holds EfCoreVersion, for the test of a compose run's
          Postgres. -->
     <NpgsqlEfVersion>10.0.4</NpgsqlEfVersion>
@@ -91,13 +91,11 @@
          TestFramesTests make resolve where the tests' own graph takes a newer one (Azure.Core's): downloaded for the tests'
          package cache, so their restore reaches no feed. -->
     <XunitAsyncInterfacesVersion>6.0.0</XunitAsyncInterfacesVersion>
-    <!-- The test frameworks the tests' own test projects take beside VSTest's SDK below, and what each depends on that no
-         other restore brings, downloaded for the tests' package cache so their restores reach no feed (tests/UnitTestGraphs):
-         xunit v2 and its VSTest adapter; MSTest on VSTest; NUnit and its adapter on VSTest and on the Testing Platform alone,
-         and NUnit 4.4.0 with adapter 5.2.0 on VSTest (the 5.x adapter's last line, whose reports stay held); MSTest's runner
-         and xunit v3 on the Testing Platform's second line (MSTestRunnerPlatformVersion, TestingPlatformTwoVersion); and
-         xunit v3's newest line (XunitAppVersion) as its template writes a project today, on the platform (mtp-v2) and on
-         VSTest (mtp-off, with the tests' own test SDK and adapter). -->
+    <!-- The test frameworks the tests' own test projects take beside VSTest's SDK below, with what each needs that no other
+         restore brings, for the tests' package cache (tests/UnitTestGraphs): xunit v2 and its VSTest adapter; MSTest on
+         VSTest; NUnit and its adapter on VSTest and on the Testing Platform alone, and NUnit 4.4.0 with adapter 5.2.0 on
+         VSTest (the 5.x adapter's last line); MSTest's runner and xunit v3 on the Testing Platform's second line; and xunit
+         v3's newest line (XunitAppVersion) as its template writes a project today, on the platform and on VSTest. -->
     <XunitTwoVersion>2.9.3</XunitTwoVersion>
     <XunitTwoAbstractionsVersion>2.0.3</XunitTwoAbstractionsVersion>
     <XunitTwoAnalyzersVersion>1.18.0</XunitTwoAnalyzersVersion>
@@ -195,8 +193,9 @@
     <!-- Reqnroll's own runtime, which the unit tests run in-process as the reference StepConversions is held to, at the
          version its port follows; Passenger never carries it. -->
     <PackageVersion Include="Reqnroll" Version="$(ReqnrollVersion)" />
-    <!-- VSTest's own client for the vstest.console the SDK ships: discovery, runs and debugging of tests; and its object
-         model, which the test hits' hook is compiled against as a test host's in-process data collector, at the client's. -->
+    <!-- VSTest's own client for the vstest.console the SDK ships, at the version of the one global.json's SDK carries,
+         newer VSTest or not: discovery, runs and debugging of tests; and its object model, which the test hits' hook is
+         compiled against as a test host's in-process data collector, at the client's. -->
     <PackageVersion Include="Microsoft.TestPlatform.ObjectModel" Version="18.12.0" />
     <PackageVersion Include="Microsoft.TestPlatform.TranslationLayer" Version="18.12.0" />
     <!-- The Windows install's hooks, at the version of the vpk tool that packs it (dotnet-tools.json). -->
@@ -256,15 +255,18 @@
     <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="10.0.15" />
     <!-- At the version the SDK's Blazor WebAssembly and Blazor Web App templates write for the tests' own target, so the
          apps they make from them restore from the package cache tests/BlazorGraphs fills. -->
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="$(EfCoreVersion)" />
     <!-- The database tools' drivers: SQLite, PostgreSQL, SQL Server, MySQL and MariaDB, DuckDB, ClickHouse, Snowflake, MongoDB, Cosmos DB, Redis, DynamoDB and Cassandra. -->
-    <PackageVersion Include="Microsoft.Data.Sqlite" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="11.0.1" />
     <PackageVersion Include="Npgsql" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
+    <!-- SqlClient's, which asks for 10.0.15, a version CVE-2026-128145 names: the app references the release that fixes
+         it, until a SqlClient asks for one itself. -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <PackageVersion Include="MySqlConnector" Version="3.0.0" />
     <PackageVersion Include="DuckDB.NET.Data.Full" Version="1.5.6.1" />
     <PackageVersion Include="ClickHouse.Driver" Version="1.7.0" />
@@ -296,6 +298,7 @@
     <PackageVersion Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
     <!-- The analyzers' (src/Passenger.Analyzers): the last release, MIT where netstandard2.0's 1.1.0 is not. -->
     <PackageVersion Include="Microsoft.NETCore.Platforms" Version="7.0.4" />
+    <!-- The tests' own test SDK, at VSTest's client's version above, whose object model it shares. -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="xunit.v3" Version="3.2.2" />

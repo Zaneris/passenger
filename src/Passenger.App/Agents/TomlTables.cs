@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Passenger.App.Mcp;
+namespace Passenger.App.Agents;
 
 /// <summary>One table of a TOML file read as text where it stands (Codex's and Grok Build's
 /// <c>[mcp_servers.passenger]</c>): the table's lines with those of the tables under it, and a string or a list of strings

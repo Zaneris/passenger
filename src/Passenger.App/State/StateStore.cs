@@ -60,7 +60,7 @@ public sealed class StateStore
         Templates = documents.Of<Passenger.App.Templates.RecentTemplatesState>(TemplatesFile);
         NewSolution = documents.Of<Passenger.App.Templates.RepositoryChoices>(NewSolutionFile);
         FirstTimeAnswers = documents.Of<Settings.FirstTimeAnswersState>("firstTimeAnswers.json");
-        AgentOffers = documents.Of<Mcp.AgentOffersState>("agentOffers.json");
+        AgentOffers = documents.Of<Agents.AgentOffersState>("agentOffers.json");
         // Before this process writes any: a change is written a moment after it is made, and only through this store.
         UsedBefore = new[] { Path.Combine(root, SettingsFile), Layout.Path, Recent.Path, Updates.Path }.Any(File.Exists)
             || Directory.Exists(Path.Combine(root, "workspaces"));
@@ -227,7 +227,7 @@ public sealed class StateStore
     public StateDocument<Settings.FirstTimeAnswersState> FirstTimeAnswers { get; }
 
     /// <summary>The agents the offer to connect them has named, and whether it is never to come again.</summary>
-    public StateDocument<Mcp.AgentOffersState> AgentOffers { get; }
+    public StateDocument<Agents.AgentOffersState> AgentOffers { get; }
 
     /// <summary>A folder's own documents, held for a window that has the folder open or is opening it until it lets them go
     /// (<see cref="LetGo"/>); every window holding the folder shares them.</summary>

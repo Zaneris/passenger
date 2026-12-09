@@ -1,8 +1,9 @@
+using Passenger.App.Agents;
 using Passenger.App.Mcp;
 using Passenger.Core;
 using Passenger.Terminal;
 
-namespace Passenger.UnitTests.Mcp;
+namespace Passenger.UnitTests.Agents;
 
 /// <summary>The agents found on a machine and what each holds of Passenger (<see cref="AgentStates"/>), over stand-in homes
 /// alone: each agent's files lie where its maker says on each system, moved by its own variables; an agent is found by its
