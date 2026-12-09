@@ -1049,11 +1049,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         window.Close();
     }
 
-    /// <summary>Parameter Info at a call of several overloads shows each: those the arguments so far no longer fit set back,
-    /// the parameter the caret's argument fills strong in each that fits. An argument typed that only one overload takes sets
-    /// the other back, and once it is gone again both fit; an argument not typed yet is no evidence against either. Arguments
-    /// fit as C# converts them: a constant a smaller number's overload, strings a params span of strings, an interpolated
-    /// string its handler. A call closed inside another hands the card back to the outer call, whose own close ends it.</summary>
+    /// <summary>Parameter Info at a call of several overloads shows each, those the arguments no longer fit set back, the
+    /// caret's parameter strong in each that fits: an argument only one takes sets the other back until it is gone, one not
+    /// typed yet, or empty brackets, is no evidence against any. Arguments fit as C# converts them: a constant a smaller number,
+    /// strings a params span of strings, an interpolated string its handler. A call closed inside another hands the card back
+    /// to the outer call, whose own close ends it.</summary>
     private void Parameter_info_shows_every_overload_setting_back_those_the_arguments_no_longer_fit()
     {
         MainWindow window = project.Open("Kinds.cs");
@@ -1129,6 +1129,21 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             () => $"Math.Max's overloads again once Abs's call closed inside it, not {window.Assist.SignatureText ?? "no card"}");
         window.KeyTextInput(")");
         Ui.WaitFor(() => window.Assist.SignatureCard is null, () => $"the card gone once Max's call closed, not {window.Assist.SignatureText}");
+
+        // Brackets closed with nothing in them fit every overload, the one the call binds to chosen, until an argument is typed.
+        Ui.Press(window, "END");
+        Ui.Press(window, "ENTER");
+        window.KeyTextInput("System.Console.WriteLine");
+        window.KeyTextInput("(");
+        Ui.WaitFor(() => Chosen().EndsWith("WriteLine()", StringComparison.Ordinal),
+            () => $"WriteLine() chosen as its brackets close, not {(Chosen() is { Length: > 0 } chosenNow ? chosenNow : window.Assist.SignatureText ?? "no card")}");
+        Assert.True(Overloads().Count > 1 && Overloads().All(o => o.Fits),
+            $"Empty brackets set back overloads they fit, the one they bind to among them: {string.Join(" | ", Overloads().Where(o => !o.Fits))}");
+        window.KeyTextInput("1");
+        Ui.WaitFor(() => Chosen().EndsWith("(int value)", StringComparison.Ordinal), () => $"WriteLine(int) chosen once 1 is typed, not {Chosen()}: {window.Assist.SignatureText}");
+        Assert.True(Overloads().Any(o => !o.Fits) && Overloads().Where(o => o.Code.EndsWith("()", StringComparison.Ordinal) || o.Code.EndsWith("(bool value)", StringComparison.Ordinal)).All(o => !o.Fits)
+            && Overloads().Where(o => o.Code.EndsWith("(long value)", StringComparison.Ordinal) || o.Code.EndsWith("(double value)", StringComparison.Ordinal)).All(o => o.Fits),
+            $"The first argument typed, 1, set back none or the wrong ones: {string.Join(" | ", Overloads())}");
         window.Close();
 
         // The overload the card marks chosen.

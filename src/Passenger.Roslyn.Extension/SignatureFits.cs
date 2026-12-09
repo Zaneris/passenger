@@ -12,7 +12,8 @@ namespace Passenger.Roslyn.Extension;
 /// interpolated string to its handler), a <c>params</c> list's parameter also where it converts to the list's element; one
 /// whose type is not known yet (empty, typed partway, a lambda, <c>null</c>) or a parameter of a type still to be inferred
 /// is no evidence either way, so the signature still fits, as is what a call whose bracket is still open reads past the
-/// caret. Read from the signatures Roslyn's signature help gives, in its order, each keeping its symbol's key.</summary>
+/// caret; brackets with nothing in them fit a signature of no parameters too. Read from the signatures Roslyn's signature
+/// help gives, in its order, each keeping its symbol's key.</summary>
 internal static class SignatureFits
 {
     /// <summary>Each signature's fit, the parameter the caret's argument fills there (-1 for none) and whether the call as
@@ -32,6 +33,7 @@ internal static class SignatureFits
         {
             arguments = [.. arguments, .. Enumerable.Repeat(new Argument(null, null, null), at + 1 - arguments.Length)];
         }
+        bool unwritten = Unwritten(list, position);
         ISymbol? bound = list.Parent is { } call ? model.GetSymbolInfo(call, cancellationToken).Symbol?.OriginalDefinition : null;
         (bool, int, bool)[] fits = new (bool, int, bool)[items.Items.Count];
         for (int i = 0; i < fits.Length; i++)
@@ -40,7 +42,7 @@ internal static class SignatureFits
             {
                 return null;
             }
-            (bool fit, int filled) = Fit(model, parameters, arguments, at, items.ArgumentName);
+            (bool fit, int filled) = Fit(model, parameters, arguments, at, items.ArgumentName, unwritten);
             fits[i] = (fit, filled, SymbolEqualityComparer.Default.Equals(symbol.OriginalDefinition, bound));
         }
         return fits;
@@ -77,6 +79,21 @@ internal static class SignatureFits
     /// <summary>An argument of a call as it binds: its name where it is named, what is written for it as a value (none for
     /// one passed by reference, whose type must match), and its type where one is known.</summary>
     private sealed record Argument(string? Name, ExpressionSyntax? Value, ITypeSymbol? Type);
+
+    /// <summary>Whether nothing is written in a call's brackets as far as anything is read of them: to their close, or to
+    /// the caret where they are still open, all past it being the code that follows. Its one place then holds no argument,
+    /// so a signature of no parameters fits it as well as any.</summary>
+    private static bool Unwritten(BaseArgumentListSyntax list, int position)
+    {
+        (SyntaxToken open, SyntaxToken close) = list switch
+        {
+            ArgumentListSyntax call => (call.OpenParenToken, call.CloseParenToken),
+            BracketedArgumentListSyntax index => (index.OpenBracketToken, index.CloseBracketToken),
+            _ => (default, default),
+        };
+        int end = close.IsMissing || close == default ? position : close.SpanStart;
+        return list.DescendantTokens().All(token => token == open || token == close || token.IsMissing || token.SpanStart >= end);
+    }
 
     /// <summary>A call's arguments, read as far as the caret where one is given (the place of its argument and its offset):
     /// what the caret's argument holds past the caret is no evidence of its type, nor are the arguments after it where the
@@ -117,7 +134,10 @@ internal static class SignatureFits
         return symbol is not null && parameters is { } known && known.Length == item.Parameters.Length ? (symbol, [.. known]) : null;
     }
 
-    private static (bool Fits, int Parameter) Fit(SemanticModel model, IParameterSymbol[] parameters, Argument[] arguments, int at, string? named)
+    /// <summary>Whether a signature fits the arguments and the parameter the caret's (<paramref name="at"/>) fills; one
+    /// <paramref name="unwritten"/> fills the first parameter where there is one and is no argument where there is none.</summary>
+    private static (bool Fits, int Parameter) Fit(SemanticModel model, IParameterSymbol[] parameters, Argument[] arguments, int at, string? named,
+        bool unwritten = false)
     {
         int filled = -1;
         for (int k = 0; k < arguments.Length; k++)
@@ -128,6 +148,10 @@ internal static class SignatureFits
                 : k < parameters.Length ? k
                 : parameters.Length > 0 && parameters[^1].IsParams ? parameters.Length - 1
                 : -1;
+            if (place < 0 && k == at && unwritten)
+            {
+                continue;
+            }
             if (place < 0)
             {
                 return (false, -1);
