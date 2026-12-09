@@ -23,6 +23,10 @@ public sealed class HangReportsAttribute : BeforeAfterTestAttribute
     /// <summary>How long before blame's limit the report is written: time for a few programs' stacks to be read.</summary>
     private static readonly TimeSpan Ahead = TimeSpan.FromMinutes(1);
 
+    /// <summary>How long a test host's tests may go with none begun or ended before the host is ended as hung: blame's limit,
+    /// or on macOS, where the host ends itself once its report is written, the report's time.</summary>
+    public static TimeSpan HostEnds(bool onMacOS) => onMacOS ? Limits.Hang - Ahead : Limits.Hang;
+
     private static readonly Lock Gate = new();
 
     /// <summary>The tests begun and not ended, by their ids, with when each began.</summary>
@@ -83,7 +87,7 @@ public sealed class HangReportsAttribute : BeforeAfterTestAttribute
             Write(folder);
             if (OperatingSystem.IsMacOS())
             {
-                Environment.FailFast($"No test began or ended for {Durations.Said(Limits.Hang - Ahead)}: the test host ends itself before blame "
+                Environment.FailFast($"No test began or ended for {Durations.Said(HostEnds(onMacOS: true))}: the test host ends itself before blame "
                     + $"would dump it whole, its report in {folder}");
             }
             Moved.WaitOne();

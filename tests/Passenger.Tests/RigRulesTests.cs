@@ -1,11 +1,13 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Passenger.Core;
 using Passenger.Tests.Debugging.Helpers;
 
 namespace Passenger.Tests;
 
 /// <summary>How a test points at the window, has a stand-in record its calls and names the .NET its projects target, each
-/// the one way the rig gives (Rig.cs, tests/FrameworkGraphs), read from the tests' code as written.</summary>
+/// the one way the rig gives (Rig.cs, tests/FrameworkGraphs), read from the tests' code as written; and a test's own time
+/// within the run's limit on one.</summary>
 [Collection(Beside.Name)]
 [SameOnEverySystem]
 public sealed class RigRulesTests
@@ -91,6 +93,22 @@ public sealed class RigRulesTests
 
         // The lines of white space and comments a statement begins with, before its code.
         static int Leading(string statement) => statement.AsSpan(0, statement.Length - statement.TrimStart().Length).Count('\n');
+    }
+
+    /// <summary>A test of minutes (Limits.BeginHang) runs out of its own time before its test host is ended as hung, on every
+    /// system: blame ends the host at the run's limit, and on macOS the host ends itself a minute sooner, once its report
+    /// is written, so a wait that stalls fails there naming itself and the class's other tests still run.</summary>
+    [Fact]
+    public void A_tests_own_time_runs_out_before_its_test_host_is_ended_as_hung()
+    {
+        foreach (bool onMacOS in (bool[])[true, false])
+        {
+            TimeSpan own = Limits.TestsTimeOn(onMacOS);
+            TimeSpan ended = HangReportsAttribute.HostEnds(onMacOS);
+            Assert.True(own > TimeSpan.Zero && ended - own >= TimeSpan.FromSeconds(30),
+                $"{(onMacOS ? "On macOS" : "Off macOS")} a test of minutes has {Durations.Said(own)}, its test host ended as hung after {Durations.Said(ended)}: "
+                + "a wait that stalls leaves no time to fail naming itself before the host goes, its class's other tests unreached");
+        }
     }
 
     /// <summary>A stand-in's .cmd adds a line to a file only through TestFolders.RecordsCmd: cmd's own append refuses a file

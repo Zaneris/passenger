@@ -538,8 +538,12 @@ public static partial class Limits
         return new HangScope();
     }
 
-    /// <summary>A test's time within <see cref="Hang"/> from <see cref="BeginHang"/>: half a minute short of it.</summary>
-    private static TimeSpan TestsTime => Hang - TimeSpan.FromSeconds(30);
+    /// <summary>A test's time from <see cref="BeginHang"/> on this system (<see cref="TestsTimeOn"/>).</summary>
+    private static TimeSpan TestsTime => TestsTimeOn(OperatingSystem.IsMacOS());
+
+    /// <summary>A test's time from <see cref="BeginHang"/>: half a minute short of its test host's end as hung, blame's or,
+    /// on macOS, its own once its report is written (<see cref="HangReportsAttribute.HostEnds"/>).</summary>
+    public static TimeSpan TestsTimeOn(bool onMacOS) => HangReportsAttribute.HostEnds(onMacOS) - TimeSpan.FromSeconds(30);
 
     /// <summary>A wait's limit as Ui's waits take one, before their scaling: <paramref name="limit"/>, or what is left of
     /// the running test's time within <see cref="Hang"/> where that is less; <paramref name="limit"/> outside such a time.</summary>
