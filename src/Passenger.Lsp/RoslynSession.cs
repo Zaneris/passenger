@@ -1016,8 +1016,9 @@ public sealed class LspDocument : IDisposable
 
     /// <summary>Every place the symbol at an offset is used, its declaration included, each once: Roslyn names a place
     /// once for each symbol declared there (a type and its primary constructor, a record's positional property and its
-    /// parameter), so such a declaration came twice. Told apart by the server's own URI text, never a path made
-    /// canonical, which asks the disk once a place.</summary>
+    /// parameter), so such a declaration came twice. Told apart by the server's own URI text with its escapes read (a
+    /// fetched package's folder, com.example.kit@1.2.0, comes with its @ escaped in one answer and not in another), never
+    /// a path made canonical, which asks the disk once a place.</summary>
     public Task<IReadOnlyList<LspLocation>> ReferencesAsync(int offset, CancellationToken cancel = default) =>
         ReferencesAsync(Server, Identifier, PositionOf(offset), cancel);
 
@@ -1035,7 +1036,7 @@ public sealed class LspDocument : IDisposable
                 new Roslyn.Extension.LibraryCaret(document.Uri, new Roslyn.Extension.Place(at.Line, at.Character)), cancel).ConfigureAwait(false)).Places.Select(Located)];
         }
         served = await LibraryDeclaredAsync(server, document, at, served, cancel);
-        return [.. served.Concat(await HalvesAsync(server, document, at, cancel)).DistinctBy(place => (place.Uri, place.Range.Start))];
+        return [.. served.Concat(await HalvesAsync(server, document, at, cancel)).DistinctBy(place => (System.Uri.UnescapeDataString(place.Uri), place.Range.Start))];
     }
 
     /// <summary>A library's symbol's usages with its declaration in the library's code asked from, where that file declares it
@@ -1057,7 +1058,7 @@ public sealed class LspDocument : IDisposable
         if (declared.Count == 0)
         {
             declared = [.. Shapes.Locations(await Read(server.RequestAsync<JsonElement>(LspMethods.Definition, new TextDocumentPositionParams(document, at), cancel)))
-                .Where(place => MetadataAsSource.HoldsDocument(place.Uri))];
+                .Where(place => MetadataAsSource.ReadsDocument(place.Uri))];
         }
         return declared.Count == 0 ? served : [.. served.Where(place => !Copied(place)), .. declared];
     }

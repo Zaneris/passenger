@@ -34,10 +34,9 @@ public sealed class McpUnityTests : McpRig
     }
 
     /// <summary>A Unity project of Unity's MSBuild compilation, stood in for as Unity compiled it (no Unity needed): its own
-    /// assembly's project references a package's project under Library/PackageCache, in a folder named as Unity names one, both
-    /// built in Release as its compilation data says, the package's symbols naming its sources from the project's folder. Each
-    /// fresh start reads it in one round of design-time builds, in Release alone, its script clean; an agent's definition of the
-    /// package's type is in the package's source, which it may not change, never in code written of its assembly.</summary>
+    /// project references a package's under Library/PackageCache, in a folder named as Unity names one, both built in Release
+    /// as its compilation data says. Each fresh start reads it in one round of design-time builds, in Release alone, its script
+    /// clean; the package's type is declared in its source, its usages each listed once, and no agent may change that file.</summary>
     internal async Task A_Unity_projects_code_is_read_as_Unity_compiled_it_and_a_packages_type_declared_in_its_source()
     {
         string project = PathNames.Canonical(TestFolders.Create("unity-mcp-compiled-"));
@@ -102,6 +101,17 @@ public sealed class McpUnityTests : McpRig
             Assert.True(changed.IsError == true && Text(changed).Contains(Refusals.OfUnityPackage("Kit.cs", "com.example.kit").English, StringComparison.Ordinal)
                 && File.ReadAllText(Path.Combine(project, source)).Contains("class Wheel", StringComparison.Ordinal),
                 $"A file of a package Unity fetched was changed by an agent, or its refusal did not say whose it is: {Text(changed)}");
+
+            // Its usages, asked from the package's source or from a script, list each place once, the declaration in that source.
+            string[] both = [$"{source} 3:25", $"{Path.Combine(UnityProject.Assets, "Mover.cs")} 5:12"];
+            foreach ((string path, int line, int column) in ((string, int, int)[])[(source, 3, 25), ("Assets/Mover.cs", 5, 12)])
+            {
+                JsonElement used = await Call(client!, McpTools.Usages, new() { ["path"] = path, ["line"] = line, ["column"] = column });
+                string[] places = [.. JsonMembers.Items(used, "files").SelectMany(file => JsonMembers.Texts(file, "places")
+                    .Select(place => $"{JsonMembers.Text(file, "path")} {place.Split(' ')[0]}"))];
+                Assert.True(places.Order(StringComparer.Ordinal).SequenceEqual(both.Order(StringComparer.Ordinal)),
+                    $"Usages of a Unity package's type asked from {path} did not list its declaration in the package's source and its use, each once: {used}");
+            }
             await client!.DisposeAsync();
         }
         finally
