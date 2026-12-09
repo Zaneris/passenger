@@ -156,7 +156,7 @@ public sealed class RunConfigurationsTests : IClassFixture<RestoredFolders>, IDi
         static void WholeIn(Control target, string words)
         {
             Ui.Hover(target);
-            Ui.WaitFor(() => ToolTip.GetIsOpen(target), () => $"the tip saying {words} whole");
+            Ui.WaitFor(() => ToolTip.GetIsOpen(target), () => $"the tip saying {words} whole ({Ui.TipsAround(target)})");
             TextBlock shown = Ui.TipWords(target);
             Assert.Equal(words, shown.Text);
             Assert.True(shown.TextLayout.TextLines.Count > 1 && !shown.TextLayout.TextLines.Any(line => line.HasCollapsed),

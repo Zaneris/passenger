@@ -1371,6 +1371,17 @@ public static class Ui
         ? promote.CreateDelegate<Action<Dispatcher>>()
         : throw new MissingMethodException("Avalonia's Dispatcher no longer has PromoteTimers, by which a settle fires the timers come due");
 
+    /// <summary>Avalonia's own record of a top level's tooltip service, the control it last chose and its tip's delay, and
+    /// where the pointer last stood on the screen, read for a wait's words alone (<see cref="TipsAround"/>), which say
+    /// "unknown" where a version of Avalonia keeps them otherwise.</summary>
+    private static readonly FieldInfo? TooltipService = typeof(TopLevel).GetField("_tooltipService", BindingFlags.Instance | BindingFlags.NonPublic);
+
+    private static readonly FieldInfo? TipControl = typeof(ToolTip).Assembly.GetType("Avalonia.Controls.ToolTipService")?.GetField("_tipControl", BindingFlags.Instance | BindingFlags.NonPublic);
+
+    private static readonly FieldInfo? ShowTimer = TipControl?.DeclaringType?.GetField("_timer", BindingFlags.Instance | BindingFlags.NonPublic);
+
+    private static readonly PropertyInfo? LastPointer = typeof(TopLevel).GetProperty("LastPointerPosition", BindingFlags.Instance | BindingFlags.NonPublic);
+
     /// <summary>The announcers a test hears (<see cref="Hears"/>), each with its window, whose gathering of words told a
     /// settle waits out while the window shows, as it draws nothing and so holds no background work.</summary>
     private static readonly ConditionalWeakTable<Passenger.App.Announcer, TopLevel> Heard = [];
@@ -1916,6 +1927,30 @@ public static class Ui
         ToolTip tip = top.GetVisualDescendants().OfType<ToolTip>().FirstOrDefault(t => t.Parent is Avalonia.Controls.Primitives.Popup { PlacementTarget: { } owner } && owner == control)
             ?? throw new Xunit.Sdk.XunitException($"{Named(control)} shows no tip");
         return tip.Content as TextBlock ?? tip.GetVisualDescendants().OfType<TextBlock>().Single();
+    }
+
+    /// <summary>What a wait for a control's tip finds instead, for its words: whether the control is shown (a label, cut
+    /// short), the control the tooltip service last chose, and in the control's window and each under it, whether the
+    /// pointer is over it, what it finds where the pointer last stood, and whose tips are open there.</summary>
+    public static string TipsAround(Control control)
+    {
+        List<string> said = [$"{Named(control)} {(control.IsEffectivelyVisible ? "shown" : "hidden")}"
+            + (control is TextBlock label ? Passenger.App.TrimmedTip.IsCutShort(label) ? " cut short" : " whole" : string.Empty)
+            + (ToolTip.GetTip(control) is null ? " with no tip" : string.Empty)];
+        TopLevel? top = TopLevel.GetTopLevel(control);
+        object? service = top is null ? null : TooltipService?.GetValue(top);
+        said.Add(service is null || TipControl is null ? "the tooltip service's choice unknown"
+            : TipControl.GetValue(service) is Control chosen ? $"the tooltip service on {Named(chosen)}" + (ShowTimer?.GetValue(service) is null ? string.Empty : ", its tip's delay running")
+            : "the tooltip service on nothing");
+        for (TopLevel? window = top; window is not null; window = (window as Avalonia.Controls.Primitives.PopupRoot)?.ParentTopLevel)
+        {
+            string[] open = [.. window.GetVisualDescendants().OfType<Control>().Where(ToolTip.GetIsOpen).Select(Named)];
+            string pointer = !window.IsPointerOver ? "not over it"
+                : LastPointer?.GetValue(window) is PixelPoint last && window.InputHitTest(window.PointToClient(last), enabledElementsOnly: false) is Control found
+                ? $"over it, on {Covering(found)}" : "over it, on nothing known";
+            said.Add($"{Named(window)}: the pointer {pointer}; tips open: {(open.Length == 0 ? "none" : string.Join(", ", open))}");
+        }
+        return string.Join("; ", said);
     }
 
     /// <summary>A right click as <see cref="Click(Control, Point?, RawInputModifiers, bool)"/> makes a click, which opens
