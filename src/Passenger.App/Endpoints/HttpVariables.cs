@@ -88,6 +88,14 @@ public static partial class HttpVariables
         return variables;
     }
 
+    /// <summary>The names of the variables the env files of an .http file set (<see cref="FilesFor"/>), in any environment,
+    /// in the order first written; never their values. Reads the disk.</summary>
+    public static IReadOnlyList<string> EnvironmentNames(string httpFile, string? root)
+    {
+        HashSet<string> seen = new(StringComparer.Ordinal);
+        return [.. FilesFor(httpFile, root).Select(Read).SelectMany(environments => environments.Values).SelectMany(values => values.Keys).Where(seen.Add)];
+    }
+
     private static Dictionary<string, Dictionary<string, string>> Read(string envFile)
     {
         Dictionary<string, Dictionary<string, string>> environments = new(StringComparer.Ordinal);
@@ -124,10 +132,23 @@ public static partial class HttpVariables
     public const int MostFilledIn = 1024 * 1024;
 
     /// <summary>One request's filling in: the names no value was found for, the person's environment variables it read
-    /// (those not set among them), and how much is left to fill in.</summary>
+    /// (those not set among them), what its request variables took or why not, and how much is left to fill in.</summary>
     public sealed class Filling
     {
         public HashSet<string> Unresolved { get; } = new(StringComparer.Ordinal);
+
+        /// <summary>The file's requests, whose last exchanges its request variables read; none by default.</summary>
+        public FileRequests Requests { get; init; } = FileRequests.None;
+
+        /// <summary>The request variables whose request has not been sent, as written, each with its request's name, in the
+        /// order met.</summary>
+        public List<(string Reference, string Request)> Unsent { get; } = [];
+
+        /// <summary>The request variables whose request's last exchange gives them no value, as written, each with why.</summary>
+        public List<(string Reference, Words Why)> Unread { get; } = [];
+
+        /// <summary>The values request variables took, in the order taken.</summary>
+        public List<RequestValue> Taken { get; } = [];
 
         /// <summary>The environment variables read, through the file's variables and the env files' values alike.</summary>
         public SortedSet<string> Environment { get; } = new(StringComparer.Ordinal);
@@ -141,9 +162,10 @@ public static partial class HttpVariables
         public bool Overflowed => Left < 0;
     }
 
-    /// <summary>Text with its <c>{{name}}</c> replaced, variables that name others followed, and the dynamic ones made anew
-    /// each time ($uuid, $timestamp, $isoTimestamp, $randomInt, $processEnv NAME); the names it could not resolve are added
-    /// to the filling's <see cref="Filling.Unresolved"/> and left as written.</summary>
+    /// <summary>Text with its <c>{{name}}</c> replaced, variables that name others followed, the dynamic ones made anew
+    /// each time ($uuid, $timestamp, $isoTimestamp, $randomInt, $processEnv NAME), and request variables taken from their
+    /// requests' last exchanges as they came (<see cref="RequestVariables"/>); the names it could not resolve are added to
+    /// the filling (<see cref="Filling.Unresolved"/>, a request variable's to its own lists) and left as written.</summary>
     public static string Resolve(string text, IReadOnlyDictionary<string, string> variables, Filling filling, int depth = 0) =>
         Reference().Replace(text, match =>
         {
@@ -156,6 +178,14 @@ public static partial class HttpVariables
             if (filled is null && depth < 10 && variables.TryGetValue(name, out string? value))
             {
                 filled = Resolve(value, variables, filling, depth + 1);
+            }
+            if (filled is null && RequestVariables.Read(name, filling.Requests.Named) is { } reference)
+            {
+                filled = RequestVariables.Fill(match.Value, reference, filling);
+                if (filled is null)
+                {
+                    return match.Value;
+                }
             }
             if (filled is null)
             {

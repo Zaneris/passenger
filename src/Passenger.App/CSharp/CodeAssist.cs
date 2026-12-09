@@ -101,7 +101,7 @@ public sealed class CodeAssist
         GDScriptAssist gdscript = new(context, completion, parameterInfo, navigation, actions);
         parameterInfo.Own = gdscript;
         parameterInfo.Served = xaml;
-        context.Languages = new LanguageAssists(new LinkAssist(context), new HttpAssist(context, navigation), new EditorConfigAssist(context, completion, navigation),
+        context.Languages = new LanguageAssists(new LinkAssist(context), new HttpAssist(context, navigation, completion), new EditorConfigAssist(context, completion, navigation),
             new GitAttributesAssist(context, completion), new GitIgnoreAssist(context, completion), new MSBuildAssist(context, popups, completion), xaml,
             new ComposeAssist(context, popups, completion, navigation, actions), new SettingsAssist(context, completion, navigation),
             new CssClassAssist(context, completion, navigation), gdscript, new AppHostAssist(context, popups, completion, navigation, actions), new WebAssist(context, popups, completion, parameterInfo, actions),
@@ -766,6 +766,21 @@ public sealed class CodeAssist
     {
         get => context.Languages.Http.RouteCallers;
         set => context.Languages.Http.RouteCallers = value;
+    }
+
+    /// <summary>The last exchange of each named request of an .http file the session sent, by name, whose parts completion
+    /// offers.</summary>
+    public Func<string, IReadOnlyDictionary<string, Endpoints.SentExchange>>? HttpSent
+    {
+        get => context.Languages.Http.SentOf;
+        set => context.Languages.Http.SentOf = value;
+    }
+
+    /// <summary>The open folder, up to which an .http file's environment files are looked for.</summary>
+    public Func<string?>? HttpFolder
+    {
+        get => context.Languages.Http.Folder;
+        set => context.Languages.Http.Folder = value;
     }
 
     /// <summary>The fixes Passenger offers itself at an offset of a file, which Show Context Actions lists before asking the
