@@ -21,6 +21,9 @@ from dataclasses import dataclass, field
 from html import unescape
 import xml.etree.ElementTree as ElementTree
 
+# Piped on Windows, each is the ANSI code page otherwise, which has no character for many a word, path or name.
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, "site")
 WORDS = os.path.join(ROOT, "tools", "site-words")

@@ -17,6 +17,10 @@ import tempfile
 import zlib
 from array import array
 
+# Piped on Windows, each is the ANSI code page otherwise, which has no character for many a word, path or name.
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
+
 
 class Canvas:
     """A picture of premultiplied RGBA in floats, drawn on by covering each pixel a shape reaches by its share."""

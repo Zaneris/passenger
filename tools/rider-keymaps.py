@@ -14,6 +14,9 @@ import sys
 import zipfile
 import xml.etree.ElementTree as ET
 
+# Piped on Windows, each is the ANSI code page otherwise, which has no character for many a word, path or name.
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
 KEYMAPS = ["$default", "Mac OS X 10.5+", "Visual Studio", "Visual Studio OSX", "VSCode", "VSCode OSX", "Emacs"]
 MODIFIERS = {"control": "control", "ctrl": "control", "meta": "meta", "alt": "alt", "shift": "shift"}
 ORDER = ["meta", "control", "alt", "shift"]
