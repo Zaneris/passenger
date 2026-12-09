@@ -119,6 +119,10 @@ public sealed class HeadStart
         }
     }
 
+    /// <summary>The read as its projects are evaluated and built: a Unity project's as Unity compiled it
+    /// (<see cref="BuildConfigurationChoices.AsUnityCompiles"/>), as the window's session takes it as it opens.</summary>
+    private static WorkspaceModel AsBuilt(WorkspaceModel read) => read with { Build = BuildConfigurationChoices.AsUnityCompiles(read) };
+
     /// <summary>The projects the read found that are there, each once.</summary>
     private static List<string> Projects(WorkspaceModel read) =>
         [.. read.Projects.Where(p => p.Exists).Select(p => p.Path).Distinct(StringComparer.Ordinal)];
@@ -131,14 +135,13 @@ public sealed class HeadStart
     {
         try
         {
-            WorkspaceModel read = await Read;
+            WorkspaceModel read = AsBuilt(await Read);
             if (await hosting is not { } host || Projects(read) is not { Count: > 0 } projects)
             {
                 return new ProjectModelCache();
             }
-            BuildChoice? build = BuildConfigurationChoices.AsUnityCompiles(read);
             // Kept with this SDK's MSBuild under the same configuration, an evaluation stands while nothing it read has changed.
-            ProjectModelCache? cache = (await kept).Evaluated is { Sdk: { } sdk } before && PathNames.Same(sdk, host.Sdk) && before.Configured == build?.Chosen.Key ? before : null;
+            ProjectModelCache? cache = (await kept).Evaluated is { Sdk: { } sdk } before && PathNames.Same(sdk, host.Sdk) && before.Configured == read.Build?.Chosen.Key ? before : null;
             Dictionary<string, EvaluatedProject> complete = await TakenOrMadeAsync(host, projects, cache?.Projects, ProjectModels.Holds, "evaluated", string.Empty, async (stale, made) =>
             {
                 EvaluateDone done = await host.EvaluateAsync(stale, ProjectModels.Properties(read), project =>
@@ -147,10 +150,10 @@ public sealed class HeadStart
                     {
                         made(project.Path, project);
                     }
-                }, each: ProjectModels.Each(read with { Build = build }));
+                }, each: ProjectModels.Each(read));
                 return (stale.Count, done.Seconds);
             });
-            return new ProjectModelCache { Sdk = host.Sdk, Configured = build?.Chosen.Key, Projects = complete };
+            return new ProjectModelCache { Sdk = host.Sdk, Configured = read.Build?.Chosen.Key, Projects = complete };
         }
         catch (Exception unevaluated) when (unevaluated is ProjectHostFailed or IOException or UnauthorizedAccessException)
         {
@@ -163,16 +166,15 @@ public sealed class HeadStart
     {
         try
         {
-            WorkspaceModel read = await Read;
+            WorkspaceModel read = AsBuilt(await Read);
             if (await hosting is not { } host || Loaded(read) is not { Count: > 0 } projects)
             {
                 return new ProjectBuildCache();
             }
             buildsBegan = DateTime.UtcNow;
-            BuildChoice? build = BuildConfigurationChoices.AsUnityCompiles(read);
             // Kept with this SDK's MSBuild under the same solution and configuration, a build stands while nothing it read has changed.
             ProjectBuildCache? cache = (await kept).Built is { Sdk: { } sdk } before && PathNames.Same(sdk, host.Sdk) && before.Solution == read.Solution?.Path
-                && before.Configured == build?.Chosen.Key ? before : null;
+                && before.Configured == read.Build?.Chosen.Key ? before : null;
             Dictionary<string, KeptBuild> built = await TakenOrMadeAsync(host, projects, cache?.Projects, standing => standing.Stands(), "built", " at design time", async (stale, made) =>
             {
                 BuildDone done = await host.BuildAsync(stale, ProjectBuilds.Properties(ProjectModels.Properties(read)), project =>
@@ -181,10 +183,10 @@ public sealed class HeadStart
                     {
                         made(project.Path, KeptBuild.Of(project));
                     }
-                }, each: ProjectModels.Each(read with { Build = build }));
+                }, each: ProjectModels.Each(read));
                 return (done.Built, done.Seconds);
             });
-            return new ProjectBuildCache { Sdk = host.Sdk, Solution = read.Solution?.Path, Configured = build?.Chosen.Key, Projects = built };
+            return new ProjectBuildCache { Sdk = host.Sdk, Solution = read.Solution?.Path, Configured = read.Build?.Chosen.Key, Projects = built };
         }
         catch (Exception unbuilt) when (unbuilt is ProjectHostFailed or IOException or UnauthorizedAccessException)
         {
@@ -364,9 +366,10 @@ public sealed class HeadStart
             }
             // One whose build failed ahead, built again for its problem, or whose inputs changed since it was built.
             BuiltProject? built = null;
+            WorkspaceModel read = AsBuilt(await head.Read);
             try
             {
-                await host.BuildAsync([path], ProjectBuilds.Properties(ProjectModels.Properties(await head.Read)), project => built = project, cancel);
+                await host.BuildAsync([path], ProjectBuilds.Properties(ProjectModels.Properties(read)), project => built = project, cancel, ProjectModels.Each(read));
             }
             catch (ProjectHostFailed failed)
             {

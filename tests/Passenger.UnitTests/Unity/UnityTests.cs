@@ -24,8 +24,8 @@ public sealed class UnityTests : IDisposable
         ("A program is told as Unitys editor on its project or a player by its executables layout", test => test.A_program_is_told_as_Unitys_editor_on_its_project_or_a_player_by_its_executables_layout()),
         ("A project is found by its version file from any folder in it and its editor version read", test => test.A_project_is_found_by_its_version_file_from_any_folder_in_it_and_its_editor_version_read()),
         ("Unitys versions are ordered as Unity releases them", test => test.Unitys_versions_are_ordered_as_Unity_releases_them()),
-        ("The configuration Unity last compiled the editors code in is read from its compilation data",
-            test => test.The_configuration_Unity_last_compiled_the_editors_code_in_is_read_from_its_compilation_data()),
+        ("The configuration Unity last compiled the editors code in is read from its compilation data with every read of its folder",
+            test => test.The_configuration_Unity_last_compiled_the_editors_code_in_is_read_from_its_compilation_data_with_every_read_of_its_folder()),
         ("The projects Unity compiles are told in both its ways of writing them", test => test.The_projects_Unity_compiles_are_told_in_both_its_ways_of_writing_them()),
         ("Unitys messages are kept from findings of unused members and parameters and nothing else is", test => test.Unitys_messages_are_kept_from_findings_of_unused_members_and_parameters_and_nothing_else_is()),
         ("Unitys messages are offered where a scripts member begins and written with their types as the file names them",
@@ -259,8 +259,9 @@ public sealed class UnityTests : IDisposable
 
     /// <summary>Unity's MSBuild compilation writes a file for each compilation of the editor's code named for the
     /// configuration it compiled in: the newest says the configuration its projects' outputs stand in, none where it has
-    /// compiled nothing (a project Unity compiles otherwise, or one never opened).</summary>
-    private Task The_configuration_Unity_last_compiled_the_editors_code_in_is_read_from_its_compilation_data()
+    /// compiled nothing (a project Unity compiles otherwise, or one never opened). Each read of the folder, the window's
+    /// quick one of its solution and the walk begun ahead of it alike, carries it, so its first design-time builds take it.</summary>
+    private Task The_configuration_Unity_last_compiled_the_editors_code_in_is_read_from_its_compilation_data_with_every_read_of_its_folder()
     {
         string project = Path.Combine(root, "Compiled");
         Assert.True(UnityProject.CompiledAs(project) is null, "A project Unity never compiled through MSBuild was read as compiled in a configuration");
@@ -273,6 +274,14 @@ public sealed class UnityTests : IDisposable
             File.SetLastWriteTimeUtc(Path.Combine(data, file), then.AddMinutes(minutes));
         }
         Assert.True(UnityProject.CompiledAs(project) == "Release", $"The editor's code compiled last in Release was read as compiled in {UnityProject.CompiledAs(project) ?? "none"}");
+        File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(project, "ProjectSettings")).FullName, "ProjectVersion.txt"), "m_EditorVersion: 7000.0.0a23\n");
+        File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(project, UnityProject.Assets)).FullName, "Assembly-CSharp.gen.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\" />\n");
+        File.WriteAllText(Path.Combine(project, "Compiled.slnx"), "<Solution>\n  <Project Path=\"Assets/Assembly-CSharp.gen.csproj\" />\n</Solution>\n");
+        foreach ((string read, WorkspaceModel? model) in ((string, WorkspaceModel?)[])[("the window's read of its solution", WorkspaceModel.ReadSolution(project)), ("the walk begun ahead of its window", WorkspaceModel.Read(project))])
+        {
+            Assert.True(model is { UnityCompilesAll: true, UnityCompiledAs: "Release" },
+                $"A Unity project compiled in Release was read as compiled in {model?.UnityCompiledAs ?? "none"} by {read}, so its first design-time builds named outputs Unity never made");
+        }
         File.SetLastWriteTimeUtc(Path.Combine(data, "EditorDebug.json"), then.AddMinutes(7));
         Assert.True(UnityProject.CompiledAs(project) == "Debug", $"The editor's code compiled last in Debug, as it is for debugging, was read as compiled in {UnityProject.CompiledAs(project) ?? "none"}");
         return Task.CompletedTask;

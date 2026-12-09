@@ -33,6 +33,7 @@ public abstract class McpRig : IDisposable
     private readonly List<string> errors = [];
     private readonly List<Process> passengers = [];
     private readonly List<string> made = [];
+    private readonly List<string> states = [];
 
     protected McpRig()
     {
@@ -67,6 +68,15 @@ public abstract class McpRig : IDisposable
 
     /// <summary>A folder a test made for itself, removed with the test once the Passengers that worked in it have gone.</summary>
     protected void DeleteAtEnd(string folder) => made.Add(folder);
+
+    /// <summary>Another state folder of the test's own, for a Passenger that starts with nothing kept, let go of with the
+    /// test as <see cref="OwnState"/> is.</summary>
+    protected string FreshState()
+    {
+        string state = TestFolders.Create("agents-");
+        states.Add(state);
+        return state;
+    }
 
     /// <summary>Settings the person kept, which the test's own Passengers read as they start: a program's path among them,
     /// which settings_set refuses an agent.</summary>
@@ -120,8 +130,11 @@ public abstract class McpRig : IDisposable
             TestFolders.Delete(sum);
         }
         // The folders of the test's state in the person's own temporary folder: its agents' sockets, its language servers' and the SDK's temporary folders.
-        UserTemporary.LetGoOf([OwnState, Path.Combine(OwnState, "cache")]);
-        TestFolders.Delete(OwnState);
+        UserTemporary.LetGoOf([.. new[] { OwnState }.Concat(states).SelectMany(state => new[] { state, Path.Combine(state, "cache") })]);
+        foreach (string state in states.Prepend(OwnState))
+        {
+            TestFolders.Delete(state);
+        }
         foreach (string folder in made)
         {
             TestFolders.Delete(folder);

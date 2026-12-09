@@ -58,6 +58,17 @@ public sealed class BuildConfigurationChoices
             : null;
     }
 
+    /// <summary>The folder opens on this read of it, before anything of it is evaluated or built: one whose projects Unity
+    /// compiles itself takes the configuration Unity compiled them in (<see cref="AsUnityCompiles"/>), whatever was kept.</summary>
+    public void Opens(WorkspaceModel opening)
+    {
+        UiThread.Check();
+        if (opening.UnityCompilesAll)
+        {
+            choice = AsUnityCompiles(opening);
+        }
+    }
+
     /// <summary>The folder's document from now on, which a choice is kept in.</summary>
     public void Keep(StateDocument<WorkspaceState> document)
     {
@@ -77,13 +88,8 @@ public sealed class BuildConfigurationChoices
         if (workspace.UnityCompilesAll)
         {
             // Unity compiles the code itself, as its own configurations say: none is Passenger's to give.
-            BuildChoice? unitys = await BackgroundWork.Run(() => AsUnityCompiles(workspace));
-            if (mine != reads)
-            {
-                return;
-            }
             Take([], null, ofSolution: false, problem: null);
-            Set(unitys);
+            Set(AsUnityCompiles(workspace));
             return;
         }
         if (workspace.Solution is not { } solution)
@@ -230,11 +236,11 @@ public sealed class BuildConfigurationChoices
         Set(chosen is null || Default is null ? null : Of(chosen, OfSolution, mapped));
 
     /// <summary>What a folder whose projects Unity compiles itself (<see cref="WorkspaceModel.UnityCompilesAll"/>) is read
-    /// as, ahead of its window too: the configuration Unity last compiled the editor's code in (<see cref="UnityProject.CompiledAs"/>),
-    /// so its projects find the outputs they reference one another by; null for Debug, what MSBuild takes given none, where
-    /// Unity has compiled nothing yet, or for any other folder. It reads the disk.</summary>
+    /// as, ahead of its window too: the configuration Unity last compiled the editor's code in, as the folder's read found it
+    /// (<see cref="WorkspaceModel.UnityCompiledAs"/>), so its projects find the outputs they reference one another by; null
+    /// for Debug, what MSBuild takes given none, where Unity has compiled nothing yet, or for any other folder.</summary>
     public static BuildChoice? AsUnityCompiles(WorkspaceModel workspace) =>
-        workspace is { UnityCompilesAll: true, Unity: { } unity } && UnityProject.CompiledAs(unity) is { } compiled
+        workspace is { UnityCompilesAll: true, UnityCompiledAs: { } compiled }
             && !compiled.Equals(BuildConfigurations.GivenNone.Configuration, StringComparison.OrdinalIgnoreCase)
             ? new BuildChoice(new BuildConfiguration(compiled, BuildConfigurations.AnyCpu), OfSolution: false) : null;
 

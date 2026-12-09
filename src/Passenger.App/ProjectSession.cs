@@ -397,6 +397,8 @@ public sealed class ProjectSession : IAsyncDisposable
         WorkspaceModel opening = ahead?.Read is { IsCompletedSuccessfully: true } walked ? walked.Result
             : withSolution ?? new WorkspaceModel(folder, null, []) { Unread = unread };
         OpenedByPerson(opening);
+        // A Unity project's as Unity compiled it, which its first evaluations and design-time builds are made in.
+        session.BuildChoices.Opens(opening);
         session.Workspace = session.Models.Apply(opening);
         session.TakeFilter(session.Workspace);
         session.TimeSolutionView();
@@ -2280,7 +2282,8 @@ public sealed class ProjectSession : IAsyncDisposable
                 try
                 {
                     if (walk == reads && !IsEnded && walked.GetAwaiter().GetResult() is { } found
-                        && (!Workspace!.LoadsAs(found) || !Workspace.GodotGames.SequenceEqual(found.GodotGames, PathNames.Comparer) || Workspace.Unity != found.Unity))
+                        && (!Workspace!.LoadsAs(found) || !Workspace.GodotGames.SequenceEqual(found.GodotGames, PathNames.Comparer) || Workspace.Unity != found.Unity
+                            || Workspace.UnityCompiledAs != found.UnityCompiledAs))
                     {
                         Reload(found);
                     }
