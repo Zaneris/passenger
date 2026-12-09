@@ -252,11 +252,14 @@ internal static class DatabaseDiscovery
         bool sqlServer = parsed.ContainsKey("Initial Catalog") || parsed.ContainsKey("Integrated Security") || parsed.ContainsKey("Trusted_Connection")
             || references.Any(p => p.Contains("SqlClient", StringComparison.OrdinalIgnoreCase) || p.Contains("SqlServer", StringComparison.OrdinalIgnoreCase));
         bool clickHouse = references.Any(p => p.Contains("ClickHouse", StringComparison.OrdinalIgnoreCase));
+        // Netezza's string names its port (5480) where no package names its driver, which PostgreSQL's could too.
+        bool netezza = references.Any(p => p.Contains("Netezza", StringComparison.OrdinalIgnoreCase))
+            || int.TryParse(DatabaseKinds.Value(value, "Port"), out int netezzaPort) && netezzaPort == 5480;
         string? file = DatabaseKinds.Value(value, "Data Source", "DataSource");
         bool duck = references.Any(p => p.Contains("DuckDB", StringComparison.OrdinalIgnoreCase)) || file is not null && PathNames.HasExtension(file, [".duckdb", ".ddb"]);
         DatabaseKind? kind = parsed.ContainsKey("Contact Points") || parsed.ContainsKey("ContactPoints") ? DatabaseKind.Cassandra
             : parsed.ContainsKey("account") ? DatabaseKind.Snowflake
-            : parsed.ContainsKey("Host") ? clickHouse ? DatabaseKind.ClickHouse : Redshift(value) ? DatabaseKind.Redshift : DatabaseKind.Postgres
+            : parsed.ContainsKey("Host") ? clickHouse ? DatabaseKind.ClickHouse : netezza ? DatabaseKind.Netezza : Redshift(value) ? DatabaseKind.Redshift : DatabaseKind.Postgres
             : parsed.ContainsKey("Server") ? parsed.ContainsKey("Port") || references.Any(p => p.Contains("MySql", StringComparison.OrdinalIgnoreCase)) ? DatabaseKind.MySql : DatabaseKind.SqlServer
             : parsed.ContainsKey("Data Source") || parsed.ContainsKey("DataSource") || parsed.ContainsKey("Filename")
                 ? sqlServer ? DatabaseKind.SqlServer : duck ? DatabaseKind.DuckDb : DatabaseKind.Sqlite

@@ -9,6 +9,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
+using JustyBase.NetezzaDriver;
 using Passenger.App;
 using Passenger.App.Database;
 using Passenger.App.Tables;
@@ -71,6 +72,9 @@ public sealed class DatabaseServersTests
     /// <summary>Cassandra, which runs on Arm as on x86-64, pinned.</summary>
     private const string CassandraImage = SupportedVersions.Images.Databases.Cassandra;
 
+    /// <summary>IBM Netezza Performance Server, which no container stands in for: the person's own, named by NZ_DEV_*.</summary>
+    private const string NetezzaImage = "IBM Netezza Performance Server (NZ_DEV_*)";
+
     /// <summary>MySQL's own server, its long-term release, beside MariaDB's: functional index key parts and no sequences.</summary>
     private const string MySqlImage = SupportedVersions.Images.Databases.MySql;
 
@@ -93,11 +97,17 @@ public sealed class DatabaseServersTests
     [InlineData(DatabaseKind.Redis, ValkeyImage)]
     [InlineData(DatabaseKind.DynamoDb, DynamoImage)]
     [InlineData(DatabaseKind.Cassandra, CassandraImage)]
+    [InlineData(DatabaseKind.Netezza, NetezzaImage)]
     [InlineData(DatabaseKind.Postgres, AwsPostgres)]
     [InlineData(DatabaseKind.Postgres, EntraDatabases)]
     public void A_server_is_found_explored_run_and_completed_through_its_driver(DatabaseKind kind, string image)
     {
         Assert.SkipWhen(kind == DatabaseKind.Snowflake, "Snowflake runs only as Snowflake's own service, which no container stands in for, and this run has no account of it");
+        if (kind == DatabaseKind.Netezza)
+        {
+            NetezzaServer();
+            return;
+        }
         Assert.SkipWhen(Docker.WhyNot is not null, Docker.WhyNot ?? string.Empty);
         if (image == EntraDatabases)
         {
@@ -2200,6 +2210,192 @@ public sealed class DatabaseServersTests
         finally
         {
             Docker.Remove(name);
+        }
+    }
+
+    /// <summary>IBM Netezza on a server of the person's own (NZ_DEV_*; NZ_DEV_SCHEMA its fixture's schema, ADMIN where
+    /// it names none), which no container stands in for: a fixture table and view made there when
+    /// NZ_DEV_ALLOW_FIXTURE_DDL allows it and dropped after, its connection found in the folder's settings, its explorer
+    /// down to the fixture's keys, rows and DDL, a connection made by hand and kept, a console's query and plan,
+    /// completion, agents' reads, and a read-only mark refusing an UPDATE. Skipped where NZ_DEV_* are not set.</summary>
+    private static void NetezzaServer()
+    {
+        string? host = Environment.GetEnvironmentVariable("NZ_DEV_HOST");
+        string? database = Environment.GetEnvironmentVariable("NZ_DEV_DATABASE");
+        string? user = Environment.GetEnvironmentVariable("NZ_DEV_USER");
+        string? password = Environment.GetEnvironmentVariable("NZ_DEV_PASSWORD");
+        bool ported = int.TryParse(Environment.GetEnvironmentVariable("NZ_DEV_PORT"), out int port);
+        Assert.SkipWhen(host is null || database is null || user is null || password is null || !ported,
+            "NZ_DEV_HOST, NZ_DEV_PORT, NZ_DEV_DATABASE, NZ_DEV_USER and NZ_DEV_PASSWORD, which name a Netezza server of the person's own, are not set");
+        string allow = Environment.GetEnvironmentVariable("NZ_DEV_ALLOW_FIXTURE_DDL") ?? string.Empty;
+        Assert.SkipWhen(allow is "" or "0" or "false" or "False" or "FALSE" or "no" or "No",
+            "NZ_DEV_ALLOW_FIXTURE_DDL does not allow the fixture table this test makes on the Netezza server");
+        string schema = Environment.GetEnvironmentVariable("NZ_DEV_SCHEMA") is { Length: > 0 } named ? named : "ADMIN";
+        string connection = new NzConnectionStringBuilder
+        {
+            Host = host ?? string.Empty, Port = port, Database = database ?? string.Empty,
+            UserName = user ?? string.Empty, Password = password ?? string.Empty,
+        }.ConnectionString;
+        string table = $"PASSENGER_NZ_{Environment.ProcessId.ToString(CultureInfo.InvariantCulture)}";
+        string view = table + "_V";
+        static string Quoted(string name) => "\"" + name.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+        string full = $"{Quoted(schema)}.{Quoted(table)}";
+        void Execute(string sql)
+        {
+            using NzConnection opened = new(connection);
+            opened.Open();
+            using DbCommand command = opened.CreateCommand();
+            command.CommandText = sql;
+            command.ExecuteNonQuery();
+        }
+        bool Exists(string name)
+        {
+            using NzConnection opened = new(connection);
+            opened.Open();
+            using DbCommand command = opened.CreateCommand();
+            command.CommandText = "SELECT count(*) FROM _v_object_data WHERE DBNAME=@db AND UPPER(OBJNAME)=UPPER(@name)";
+            foreach ((string parameter, object? value) in (ReadOnlySpan<(string, object?)>)[("@db", database ?? string.Empty), ("@name", name)])
+            {
+                DbParameter bound = command.CreateParameter();
+                bound.ParameterName = parameter;
+                bound.Value = value ?? DBNull.Value;
+                command.Parameters.Add(bound);
+            }
+            return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture) > 0;
+        }
+        // A fixture a failed run left under this run's name goes first; Netezza's DROP takes no IF EXISTS.
+        if (Exists(view))
+        {
+            Execute($"DROP VIEW {Quoted(schema)}.{Quoted(view)}");
+        }
+        if (Exists(table))
+        {
+            Execute($"DROP TABLE {full}");
+        }
+        Execute($"CREATE TABLE {full} (ID INTEGER NOT NULL, CUSTOMER VARCHAR(20) NOT NULL, QTY BIGINT, PRICE NUMERIC(12,2)) DISTRIBUTE ON (ID) ORGANIZE ON (CUSTOMER)");
+        Execute($"ALTER TABLE {full} ADD CONSTRAINT {Quoted("PK_" + table)} PRIMARY KEY (ID)");
+        // Netezza's INSERT takes one row a statement.
+        Execute($"INSERT INTO {full} VALUES (1, 'ann', 2, 9.50)");
+        Execute($"INSERT INTO {full} VALUES (2, 'bob', 1, 3.25)");
+        Execute($"INSERT INTO {full} VALUES (3, 'ann', 5, 12.00)");
+        Execute($"CREATE VIEW {Quoted(schema)}.{Quoted(view)} AS SELECT ID, CUSTOMER FROM {full}");
+        string folder = TestFolders.Create("database-netezza");
+        TestFolders.Write(folder, "Shop.csproj", TestProjects.Console().With("  <ItemGroup>\n    <PackageReference Include=\"JustyBase.NetezzaDriver\" Version=\"1.12.3\" />\n  </ItemGroup>\n"));
+        TestFolders.Write(folder, "Program.cs", "System.Console.WriteLine(1);");
+        string written = connection.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal);
+        TestFolders.Write(folder, "appsettings.json", $$$"""{"ConnectionStrings": {"Warehouse": "{{{written}}}"}}""");
+        string state = TestFolders.Create("database-netezza-state");
+        MainWindow window = Ui.Keeping(folder, state);
+        try
+        {
+            window.ShowToolWindow(ToolWindowIds.Database);
+            Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s.Name == "Warehouse"), () => window.Database.Said.English);
+            Assert.Equal(DatabaseKind.Netezza, window.Database.Sources.Single(s => s.Name == "Warehouse").Kind);
+            void OpenRow(string row)
+            {
+                if (window.DatabaseExplorer.Rows.Any(r => r.Title == row && r.Expands && !r.IsExpanded && r.Source.Name == "Warehouse"))
+                {
+                    DatabaseNode next = window.DatabaseExplorer.Rows.First(r => r.Title == row && r.Expands && !r.IsExpanded && r.Source.Name == "Warehouse");
+                    window.DatabaseExplorer.Choose(next);
+                    Ui.Await(window.DatabaseExplorer.ToggleAsync(next), $"{row} to open");
+                    Assert.True(next.IsExpanded, $"{row} did not open: {window.Database.Said}");
+                }
+            }
+            foreach (string row in (string[])["Warehouse", database ?? string.Empty, schema, "Tables", "Views", table, "Keys"])
+            {
+                OpenRow(row);
+            }
+            string[] laid = [.. window.DatabaseExplorer.Rows.Where(r => r.Kind == DatabaseNodeKind.Key && r.Source.Name == "Warehouse").Select(r => r.Title)];
+            Assert.True(laid.SequenceEqual([$"PK_{table} · PRIMARY KEY · ID", "DISTRIBUTION · ID", "ORGANIZE · CUSTOMER"]),
+                $"Netezza's table read its keys as {string.Join(", ", laid)}");
+
+            // The table's rows as a page, its changes refused as statements alone write it.
+            window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Table && r.Title == table));
+            Assert.True(window.Perform(AppActions.DatabaseOpenTable), "Open Table Data did not run");
+            Ui.WaitFor(() => window.EditorArea.Active?.DatabaseTable is { Reading: false, Rows.RowCount: 3 },
+                () => $"the fixture as rows ({window.EditorArea.Active?.DatabaseTable?.Said.English})");
+            DatabaseTableTab data = window.EditorArea.Active!.DatabaseTable!;
+            Assert.Equal(["ID", "CUSTOMER", "QTY", "PRICE"], data.Rows!.Columns);
+            Assert.Equal(["ann", "bob", "ann"], Enumerable.Range(0, 3).Select(r => data.Rows.Cell(r, 1)));
+            Assert.Equal(Refusals.NoRowEdits(DatabaseKinds.Title(DatabaseKind.Netezza)).Shown, data.WhyNotEdited?.Shown);
+
+            // Its DDL written from its catalog, with its distribution and organization.
+            Assert.True(window.Perform(AppActions.DatabaseShowDdl), "Show DDL did not run");
+            Ui.WaitFor(() => window.EditorArea.Active?.Name.EndsWith($"{table}.sql", StringComparison.Ordinal) == true && !window.Database.Busy,
+                () => window.Database.Said.English);
+            string ddl = window.EditorArea.Active!.Text.Snapshot.ToString();
+            Assert.True(ddl.Contains("CREATE TABLE", StringComparison.Ordinal) && ddl.Contains("PRIMARY KEY", StringComparison.Ordinal)
+                && ddl.Contains("DISTRIBUTE ON (\"ID\")", StringComparison.Ordinal) && ddl.Contains("ORGANIZE ON (\"CUSTOMER\")", StringComparison.Ordinal),
+                $"Netezza's table DDL read otherwise: {ddl}");
+
+            // A connection made by hand through the dialog is kept for the folder, its password in the credential store.
+            MadeByHand(window, DatabaseKind.Netezza, "Kept", connection);
+            DatabaseSource kept = window.Database.Sources.Single(s => s.Name == "Kept");
+            Assert.Equal(DatabaseKind.Netezza, kept.Kind);
+            Assert.Contains(password!, SystemCredentials.Read(DatabaseController.CredentialService, kept.Account), StringComparison.Ordinal);
+            window.Close();
+
+            // Reopened on the same state, it is there again with its secret kept apart, never in the state file.
+            window = Ui.Keeping(folder, state);
+            window.ShowToolWindow(ToolWindowIds.Database);
+            Ui.WaitFor(() => window.Database.Discovered && !window.Database.Busy && window.Database.Sources.Any(s => s.Name == "Kept" && s.SecretKept),
+                () => window.Database.Said.English);
+            string keptState = File.ReadAllText(Assert.Single(Directory.GetFiles(Path.Combine(state, "workspaces"), "database.json", SearchOption.AllDirectories)));
+            Assert.Contains("Kept", keptState, StringComparison.Ordinal);
+            Assert.DoesNotContain(password!, keptState, StringComparison.Ordinal);
+            // Its string as kept holds none of its builder's defaults, which the driver reads back as it would.
+            Assert.DoesNotContain("MinPoolSize", keptState, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("ConnectionIdleTimeout", keptState, StringComparison.OrdinalIgnoreCase);
+
+            // A console's query, completion of the table's columns, its plan from the notice its driver sends, and an agent's read.
+            window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Warehouse"));
+            Assert.True(window.Perform(AppActions.DatabaseConsole), "Open Query Console did not run");
+            Ui.WaitFor(() => window.EditorArea.ActiveGroup.Console?.Console is not null, "the console with its results under it");
+            SqlConsole console = window.EditorArea.ActiveGroup.Console!.Console!;
+            Run(window, $"SELECT ID, CUSTOMER FROM {table} ORDER BY ID");
+            Assert.True(console.Results is [{ Error: null }], console.Said.English);
+            Assert.Equal(["ann", "bob", "ann"], Enumerable.Range(0, 3).Select(r => console.Results[0].Sets[0].Cell(r, 1)));
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            Replace(window, $"SELECT  FROM {table} p");
+            editor.Selections = SelectionSet.Single("SELECT ".Length);
+            window.KeyTextInput("p");
+            window.KeyTextInput(".");
+            Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("CUSTOMER"),
+                () => $"the fixture's columns, where the list shows {string.Join(", ", window.Assist.CompletionLabels.Take(8))}");
+            Ui.Press(window, "ESCAPE");
+            Replace(window, $"SELECT CUSTOMER FROM {table} ORDER BY CUSTOMER");
+            Assert.True(window.Perform(AppActions.DatabaseExplain), "Explain Plan did not run");
+            Ui.WaitFor(() => console.Plan is not null || (!console.Running && console.Said.English.Length > 0), () => console.Said.English, TimeSpan.FromMinutes(1));
+            Assert.True(console.Plan is not null && SqlPlans.Each(console.Plan).Any(s => s.Operation.English.Contains("Scan", StringComparison.Ordinal)),
+                $"Netezza's plan read as {console.Plan}: {console.Said.English}");
+            object read = Ui.Await(new Passenger.App.Mcp.PassengerTools(window).Database(connection: "Warehouse", sql: $"SELECT CUSTOMER FROM {table} WHERE ID = 2"),
+                "an agent's read of a fixture row", TimeSpan.FromMinutes(1));
+            Assert.Equal("bob", Assert.Single(Assert.IsType<Passenger.App.Mcp.DatabaseQueryResult[]>(read)).Sets[0].Rows[0][0]);
+            object keptRead = Ui.Await(new Passenger.App.Mcp.PassengerTools(window).Database(connection: "Kept", sql: $"SELECT CUSTOMER FROM {table} WHERE ID = 3"),
+                "an agent's read through the kept connection", TimeSpan.FromMinutes(1));
+            Assert.Equal("ann", Assert.Single(Assert.IsType<Passenger.App.Mcp.DatabaseQueryResult[]>(keptRead)).Sets[0].Rows[0][0]);
+
+            // A read-only mark refuses a change, and the view's DDL is its definition.
+            window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.Connection && r.Title == "Warehouse"));
+            Assert.True(window.Perform(AppActions.DatabaseReadOnly), "Read-Only Connection did not run");
+            Replace(window, $"UPDATE {table} SET QTY = 0 WHERE ID = 1");
+            Assert.True(window.Perform(AppActions.DatabaseRun), "Run Statement did not run");
+            Ui.WaitFor(() => console.Said.English == Refusals.ReadOnlyConnection("Warehouse").Shown, () => console.Said.English);
+            foreach (string row in (string[])["Warehouse", database ?? string.Empty, schema, "Views"])
+            {
+                OpenRow(row);
+            }
+            window.DatabaseExplorer.Choose(window.DatabaseExplorer.Rows.Single(r => r.Kind == DatabaseNodeKind.View && r.Title == view));
+            Assert.True(window.Perform(AppActions.DatabaseShowDdl), "Show DDL did not run");
+            Ui.WaitFor(() => window.EditorArea.Active?.Name.EndsWith($"{view}.sql", StringComparison.Ordinal) == true && !window.Database.Busy,
+                () => window.Database.Said.English);
+            Assert.Contains("CREATE VIEW", window.EditorArea.Active!.Text.Snapshot.ToString(), StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            window.Close();
+            Execute($"DROP VIEW {Quoted(schema)}.{Quoted(view)}");
+            Execute($"DROP TABLE {full}");
         }
     }
 

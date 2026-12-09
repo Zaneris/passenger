@@ -48,7 +48,8 @@ public readonly record struct PlanPart(PlanPartKind Kind, string Text)
 /// <summary>A statement's plan as each database explains it without running it: PostgreSQL's EXPLAIN (FORMAT JSON), MySQL's
 /// and MariaDB's EXPLAIN FORMAT=JSON, SQL Server's SHOWPLAN_XML, SQLite's EXPLAIN QUERY PLAN (which says no cost or rows),
 /// DuckDB's EXPLAIN (FORMAT json), ClickHouse's EXPLAIN json = 1 (PostgreSQL's shape), Snowflake's EXPLAIN USING JSON and
-/// Redshift's EXPLAIN, whose plan is text alone, read into one tree of steps.</summary>
+/// Redshift's EXPLAIN, whose plan is text alone, and Netezza's EXPLAIN, whose plan its driver sends as a notice,
+/// each read into one tree of steps.</summary>
 public static class SqlPlans
 {
     /// <summary>What a database is asked to explain a statement: the statement read and planned, never run.</summary>
@@ -61,6 +62,7 @@ public static class SqlPlans
         DatabaseKind.ClickHouse => $"EXPLAIN json = 1, description = 1 {statement}",
         DatabaseKind.Snowflake => $"EXPLAIN USING JSON {statement}",
         DatabaseKind.Redshift => $"EXPLAIN {statement}",
+        DatabaseKind.Netezza => $"EXPLAIN {statement}",
         _ => statement,
     };
 
@@ -248,6 +250,46 @@ public static class SqlPlans
 
         PlanStep Step(int at) => new(Words.Verbatim(made[at].Operation), PlanPart.Of(new PlanPart(PlanPartKind.Written, string.Join("; ", made[at].Detail))), made[at].Cost,
             made[at].Rows, [.. made[at].Steps.Select(Step)]);
+    }
+
+    /// <summary>Netezza's plan: its driver sends it as a notice, the QUERY PLANTEXT after its marker, each step a line
+    /// ("Sort (cost=55.6..55.6 rows=365 width=12 conf=0)") indented under the step above it, a child marked
+    /// "l:" where its indent stands.</summary>
+    public static PlanStep FromNetezza(IReadOnlyList<string> notices)
+    {
+        string? text = notices.LastOrDefault(n => n.Contains("QUERY PLANTEXT:", StringComparison.Ordinal));
+        List<(int Indent, string Operation, double? Cost, double? Rows, List<int> Steps)> made = [];
+        List<int> open = [];
+        if (text is not null)
+        {
+            foreach (string line in text[(text.IndexOf("QUERY PLANTEXT:", StringComparison.Ordinal) + "QUERY PLANTEXT:".Length)..].Split('\n'))
+            {
+                string trimmed = line.TrimStart();
+                if (trimmed.Length == 0)
+                {
+                    continue;
+                }
+                int indent = line.Length - trimmed.Length;
+                string step = trimmed.StartsWith("l:", StringComparison.Ordinal) ? trimmed[2..].TrimStart() : trimmed;
+                int costs = step.IndexOf(" (cost=", StringComparison.Ordinal);
+                string said = costs >= 0 ? step[(costs + 8)..].TrimEnd(')') : string.Empty;
+                double? Of(string name) => said.Split(' ').FirstOrDefault(w => w.StartsWith(name, StringComparison.Ordinal)) is { } word
+                    && double.TryParse(word[name.Length..].Split("..")[^1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double value) ? value : null;
+                while (open.Count > 0 && made[open[^1]].Indent >= indent)
+                {
+                    open.RemoveAt(open.Count - 1);
+                }
+                made.Add((indent, costs >= 0 ? step[..costs] : step, costs >= 0 ? Of(string.Empty) : null, Of("rows="), []));
+                if (open.Count > 0)
+                {
+                    made[open[^1]].Steps.Add(made.Count - 1);
+                }
+                open.Add(made.Count - 1);
+            }
+        }
+        return made.Count == 0 ? new PlanStep(DatabaseWords.QueryPlan, [], null, null, []) : Step(0);
+
+        PlanStep Step(int at) => new(Words.Verbatim(made[at].Operation), [], made[at].Cost, made[at].Rows, [.. made[at].Steps.Select(Step)]);
     }
 
     /// <summary>SQLite's plan: its rows' details, each under the row its parent names.</summary>

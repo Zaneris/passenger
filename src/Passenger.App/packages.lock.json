@@ -231,6 +231,12 @@
         "resolved": "11.3.0.10298",
         "contentHash": "4whRVvWUY81twNqzSxLiwxTlZn1oGBYIMwOILn60lv71ty3W7V6KepmSbiIsiIlylkEE9I+G0PR1zDaioLHtXw=="
       },
+      "JustyBase.NetezzaDriver": {
+        "type": "Direct",
+        "requested": "[1.12.3, )",
+        "resolved": "1.12.3",
+        "contentHash": "+XK9umJ+Gk7HN8RmGh0i97/MW5126PteJquc2ixxYdGwLLcS2wjcXAuqr3DdGHY1BudM6mdVMR+zzf24/niipw=="
+      },
       "K4os.Compression.LZ4": {
         "type": "Direct",
         "requested": "[1.3.10, )",

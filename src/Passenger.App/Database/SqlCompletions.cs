@@ -78,6 +78,8 @@ public static class SqlCompletions
             "read_parquet", "read_csv", "read_json", "GROUP BY ALL", "ORDER BY ALL", "ASOF JOIN"],
         DatabaseKind.ClickHouse => ["LIMIT", "OFFSET", "FINAL", "SAMPLE", "PREWHERE", "ARRAY JOIN", "LIMIT BY", "WITH TOTALS", "SETTINGS", "FORMAT",
             "ENGINE", "MergeTree", "PARTITION BY", "TTL", "SHOW TABLES", "DESCRIBE", "EXPLAIN", "OPTIMIZE TABLE", "ALTER TABLE"],
+        DatabaseKind.Netezza => ["LIMIT", "OFFSET", "ILIKE", "DISTRIBUTE ON", "DISTRIBUTE ON RANDOM", "ORGANIZE ON", "EXPLAIN", "GROOM",
+            "CURRENT_SCHEMA", "VERSION()"],
         DatabaseKind.Snowflake => ["LIMIT", "OFFSET", "QUALIFY", "ILIKE", "FLATTEN", "LATERAL", "PIVOT", "UNPIVOT", "MATCH_RECOGNIZE", "SAMPLE",
             "SHOW TABLES", "DESCRIBE", "USE WAREHOUSE", "USE ROLE", "CLONE", "VARIANT", "EXPLAIN"],
         _ => ["LIMIT", "OFFSET", "AUTOINCREMENT", "PRAGMA", "REPLACE INTO", "GLOB", "WITHOUT ROWID", "EXPLAIN QUERY PLAN"],
