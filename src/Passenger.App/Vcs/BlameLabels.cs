@@ -9,22 +9,26 @@ namespace Passenger.App.Vcs;
 public sealed class BlameLabels : IReadOnlyList<string?>
 {
     /// <summary>No annotations: no column.</summary>
-    public static readonly BlameLabels None = new([], static _ => string.Empty, 0);
+    public static readonly BlameLabels None = new([], static _ => string.Empty, 0, []);
 
     private readonly IReadOnlyList<BlameLine> lines;
     private readonly Func<BlameLine, string> label;
 
-    internal BlameLabels(IReadOnlyList<BlameLine> lines, Func<BlameLine, string> label, int longest)
+    internal BlameLabels(IReadOnlyList<BlameLine> lines, Func<BlameLine, string> label, int longest, IReadOnlyList<string> distinct)
     {
         this.lines = lines;
         this.label = label;
         Longest = longest;
+        Distinct = distinct;
     }
 
     public int Count => lines.Count;
 
     /// <summary>How many characters the longest label a line shows has.</summary>
     public int Longest { get; }
+
+    /// <summary>Each distinct label shown by at least one line.</summary>
+    public IReadOnlyList<string> Distinct { get; }
 
     /// <summary>A line's label (from zero): its commit's, where its commit's block begins; null below that, in the block.</summary>
     public string? this[int index] => index > 0 && lines[index - 1].Hash == lines[index].Hash ? null : label(lines[index]);

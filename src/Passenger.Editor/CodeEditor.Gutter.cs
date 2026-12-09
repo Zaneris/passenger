@@ -34,6 +34,9 @@ public sealed partial class CodeEditor
     private readonly Dictionary<(string Key, double Thickness, PenLineCap Cap, PenLineJoin Join), IPen> gutterPens = [];
     private readonly Dictionary<Color, IBrush> gutterColours = [];
     private readonly FrameKept<(string Text, string Key, double Scale, bool Bold), TextLine> gutterLabels = new();
+    private int gutterFontGeneration;
+    private TextRunProperties? gutterMeasureRun;
+    private Func<string, double>? gutterMeasure;
 
     /// <summary>Sets the host's columns: those left of the numbers, outermost first, and those right of them, nearest first.</summary>
     public void SetGutterColumns(IReadOnlyList<IGutterColumn> left, IReadOnlyList<IGutterColumn> right)
@@ -68,7 +71,7 @@ public sealed partial class CodeEditor
     /// <summary>Measures the columns at the font in force: whether the room they take changed.</summary>
     private bool MeasureColumns()
     {
-        GutterFont font = new(metrics.CharWidth, metrics.LineHeight);
+        GutterFont font = CurrentGutterFont();
         double left = 0;
         double right = 0;
         for (int i = 0; i < leftColumns.Count; i++)
@@ -91,7 +94,7 @@ public sealed partial class CodeEditor
     /// <summary>A column's strip: its left edge, in the editor's coordinates, and its width.</summary>
     private (double Left, double Width) StripOf(IGutterColumn target)
     {
-        GutterFont font = new(metrics.CharWidth, metrics.LineHeight);
+        GutterFont font = CurrentGutterFont();
         return In(leftColumns, columnRoom.Left, font, target) ?? In(rightColumns, NumbersRight + columnRoom.Right, font, target) ?? (0, 0);
 
         // The columns of a side laid from its right edge leftward.
@@ -249,7 +252,18 @@ public sealed partial class CodeEditor
         gutterPens.Clear();
         gutterFrame?.ForgetShapes();
         gutterLabels.Clear();
+        gutterMeasureRun = null;
+        gutterFontGeneration++;
         MeasureColumns();
+    }
+
+    private GutterFont CurrentGutterFont() => new(metrics.CharWidth, metrics.LineHeight, gutterMeasure ??= MeasureGutterText, gutterFontGeneration);
+
+    private double MeasureGutterText(string text)
+    {
+        TextRunProperties run = gutterMeasureRun ??= new GenericTextRunProperties(Typeface, FontSize, fontFeatures: ligatures ? null : NoLigatures);
+        using TextLine line = TextFormatter.Current.FormatLine(new SingleRun(text, run), 0, double.PositiveInfinity, new LineProperties(run, TabStop))!;
+        return line.WidthIncludingTrailingWhitespace;
     }
 
     /// <summary>The tints the columns lay behind the lines on screen, asked for once a frame.</summary>
@@ -290,7 +304,7 @@ public sealed partial class CodeEditor
         {
             frame.Shown.Add(new GutterLine(line, 0) { NumberHovered = line == frameHoveredNumberLine });
         }
-        GutterFont font = new(metrics.CharWidth, lineHeight);
+        GutterFont font = CurrentGutterFont();
         double x = right + columnRoom.Right;
         for (int i = rightColumns.Count - 1; i >= 0; i--)
         {

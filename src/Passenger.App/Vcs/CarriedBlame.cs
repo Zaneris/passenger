@@ -27,6 +27,9 @@ internal sealed class CarriedBlame(IReadOnlyList<BlameLine> lines, TextSnapshot 
     /// <summary>Each commit's label, by hash, made the first time a line of it is drawn.</summary>
     private readonly Dictionary<string, string> labels = new(StringComparer.Ordinal);
 
+    private string[]? activeLabels;
+    private int activeLongest;
+
     /// <summary>The annotations of the text as it stands (<see cref="Now"/>), each commit labelled by
     /// <paramref name="label"/>, as wide as the longest label of a commit the lines hold; null where the changes kept no
     /// longer lead to it.</summary>
@@ -36,12 +39,24 @@ internal sealed class CarriedBlame(IReadOnlyList<BlameLine> lines, TextSnapshot 
         {
             return null;
         }
-        int longest = 0;
-        foreach ((BlameLine line, int count) in commits.Values)
+        if (activeLabels is null)
         {
-            longest = count > 0 ? Math.Max(longest, LabelOf(line, label).Length) : longest;
+            int longest = 0;
+            HashSet<string> distinct = new(StringComparer.Ordinal);
+            foreach ((BlameLine line, int count) in commits.Values)
+            {
+                if (count <= 0)
+                {
+                    continue;
+                }
+                string text = LabelOf(line, label);
+                longest = Math.Max(longest, text.Length);
+                distinct.Add(text);
+            }
+            activeLongest = longest;
+            activeLabels = [.. distinct];
         }
-        return new BlameLabels(current, line => LabelOf(line, label), longest);
+        return new BlameLabels(current, line => LabelOf(line, label), activeLongest, activeLabels);
     }
 
     private string LabelOf(BlameLine line, Func<BlameLine, string> label) =>
@@ -124,13 +139,23 @@ internal sealed class CarriedBlame(IReadOnlyList<BlameLine> lines, TextSnapshot 
             {
                 BlameLine gone = lines[k];
                 (BlameLine line, int count) = commits[gone.Hash];
-                commits[gone.Hash] = (line, count - 1);
+                int next = count - 1;
+                commits[gone.Hash] = (line, next);
+                if (next == 0)
+                {
+                    activeLabels = null;
+                }
             }
             if (splice.Added > 0)
             {
-                commits[Uncommitted.Hash] = commits.TryGetValue(Uncommitted.Hash, out (BlameLine Line, int Count) uncommitted)
+                bool hadUncommitted = commits.TryGetValue(Uncommitted.Hash, out (BlameLine Line, int Count) uncommitted);
+                commits[Uncommitted.Hash] = hadUncommitted
                     ? (uncommitted.Line, uncommitted.Count + splice.Added)
                     : (Uncommitted, splice.Added);
+                if (!hadUncommitted || uncommitted.Count == 0)
+                {
+                    activeLabels = null;
+                }
             }
         }
     }

@@ -150,6 +150,8 @@ public class GitTests
             Passenger.App.Vcs.BlameLabels labels = carried.Labels(document.Snapshot, Label) ?? throw new InvalidOperationException($"Step {step} (seed 2654): no annotations of the text as it stands");
             int widest = model.Count == 0 ? 0 : model.Max(l => Label(l).Length);
             Assert.True(labels.Longest == widest, $"Step {step} (seed 2654): the annotations are {labels.Longest} wide, where the longest label of a commit the lines hold is {widest}");
+            HashSet<string> expectedDistinct = new(model.Select(Label), StringComparer.Ordinal);
+            Assert.Equal(expectedDistinct, labels.Distinct.ToHashSet(StringComparer.Ordinal));
             for (i = 0; i < model.Count; i++)
             {
                 string? label = i > 0 && model[i - 1].Hash == model[i].Hash ? null : Label(model[i]);

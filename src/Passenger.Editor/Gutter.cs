@@ -56,7 +56,22 @@ public enum GutterAnswer
 }
 
 /// <summary>The editor's font, as a column measures itself by it.</summary>
-public readonly record struct GutterFont(double CharWidth, double LineHeight);
+public readonly record struct GutterFont(double CharWidth, double LineHeight)
+{
+    private readonly Func<string, double>? measure;
+    private readonly int generation;
+
+    internal GutterFont(double charWidth, double lineHeight, Func<string, double> measure, int generation)
+        : this(charWidth, lineHeight)
+    {
+        this.measure = measure;
+        this.generation = generation;
+    }
+
+    /// <summary>How wide a single-line label draws in this font, in pixels: measured by the editor when attached, or by
+    /// <see cref="CharWidth"/> per character otherwise.</summary>
+    public double Measure(string text) => string.IsNullOrEmpty(text) ? 0 : measure is not null ? measure(text) : text.Length * CharWidth;
+}
 
 /// <summary>A press on a line's number (from zero), with the keys held and where it was (in the editor's coordinates);
 /// <see cref="Context"/> for a right-click.</summary>

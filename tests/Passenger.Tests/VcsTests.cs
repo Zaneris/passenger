@@ -84,6 +84,7 @@ public sealed partial class VcsTests : IDisposable
     {
         Flow.StepApart<VcsTests>("the log lays out a merge in two lanes and shows what a commit did to a file", t => t.The_log_lays_out_a_merge_in_two_lanes_and_shows_what_a_commit_did_to_a_file());
         Flow.StepApart<VcsTests>("annotations name each lines commit mark a typed line and a click chooses the commit", t => t.Annotations_name_each_lines_commit_mark_a_typed_line_and_a_click_chooses_the_commit());
+        Flow.StepApart<VcsTests>("annotations size the blame column to fit wide cjk author names and font size changes", t => t.Annotations_size_the_blame_column_to_fit_wide_cjk_author_names_and_font_size_changes());
     }
 
     /// <summary>Rollback Lines and Rollback as one flow, each step one test's check in an instance of its own: the
@@ -1741,6 +1742,64 @@ public sealed partial class VcsTests : IDisposable
         Assert.Empty(shop.GutterAnnotations);
         Assert.False(editor.IsOnGutterColumn(editor.Gutter!.Blame, new Point(4, 4)));
         window.Close();
+    }
+
+    private void Annotations_size_the_blame_column_to_fit_wide_cjk_author_names_and_font_size_changes()
+    {
+        string tree = TestFolders.Create("git-cjk-blame-");
+        try
+        {
+            string asciiFile = Path.Combine(tree, "Ascii.cs");
+            string cjkFile = Path.Combine(tree, "Cjk.cs");
+            File.WriteAllText(asciiFile, Original);
+            File.WriteAllText(cjkFile, Original);
+            TestGit.Run(tree, "init", "-q", "-b", "main");
+            TestGit.Run(tree, "config", "core.autocrlf", "false");
+            TestGit.Run(tree, "add", "Ascii.cs");
+            TestGit.Run(tree, "-c", "user.name=Jane", "-c", "user.email=jane@passenger.invalid", "commit", "-q", "-m", "Ascii");
+            TestGit.Run(tree, "add", "Cjk.cs");
+            TestGit.Run(tree, "-c", "user.name=张三李四", "-c", "user.email=cjk@passenger.invalid", "commit", "-q", "-m", "Cjk");
+
+            MainWindow window = Ui.OpenFolder(tree);
+            window.OpenFile(asciiFile);
+            Ui.Settle();
+            Passenger.App.Workspace.OpenDocument asciiDoc = window.EditorArea.Active!;
+            Task asciiAnnotating = window.ToggleAnnotationsAsync(asciiDoc);
+            Ui.Landed(() => asciiAnnotating.IsCompleted && asciiDoc.GutterAnnotations.Count > 0, "ascii blame");
+            Ui.Settle();
+            CodeEditor editor = window.EditorArea.CodeEditor;
+            double asciiWidth = editor.GutterColumnPoint(editor.Gutter!.Blame, 0).X * 2;
+
+            window.OpenFile(cjkFile);
+            Ui.Settle();
+            Passenger.App.Workspace.OpenDocument cjkDoc = window.EditorArea.Active!;
+            Task cjkAnnotating = window.ToggleAnnotationsAsync(cjkDoc);
+            Ui.Landed(() => cjkAnnotating.IsCompleted && cjkDoc.GutterAnnotations.Count > 0, "cjk blame");
+            Ui.Settle();
+            double cjkWidth = editor.GutterColumnPoint(editor.Gutter!.Blame, 0).X * 2;
+
+            string cjkLabel = cjkDoc.GutterAnnotations[0]!;
+            Assert.Contains("张三李四", cjkLabel, StringComparison.Ordinal);
+            Assert.True(cjkWidth > asciiWidth, $"Expected CJK blame column width ({cjkWidth}) to exceed ASCII width ({asciiWidth})");
+
+            Avalonia.Media.FormattedText formatted = new(cjkLabel, System.Globalization.CultureInfo.CurrentCulture, Avalonia.Media.FlowDirection.LeftToRight,
+                new Avalonia.Media.Typeface(editor.FontFamily), editor.FontSize, Avalonia.Media.Brushes.Black);
+            double stripWidth = cjkWidth - 6;
+            Assert.True(stripWidth >= formatted.WidthIncludingTrailingWhitespace + 16,
+                $"Blame strip width ({stripWidth}) is narrower than label ({formatted.WidthIncludingTrailingWhitespace}) + padding (16)");
+
+            double larger = editor.FontSize + 6;
+            editor.FontSize = larger;
+            Ui.Settle();
+            double zoomedWidth = editor.GutterColumnPoint(editor.Gutter!.Blame, 0).X * 2;
+            Assert.True(zoomedWidth > cjkWidth, $"Expected zoomed blame column width ({zoomedWidth}) to exceed {cjkWidth}");
+
+            window.Close();
+        }
+        finally
+        {
+            TestFolders.Delete(tree);
+        }
     }
 
     /// <summary>Annotate in a repository whose hashes are SHA-256's 64 hex digits names each line by its commit, as in one

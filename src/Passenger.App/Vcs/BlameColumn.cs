@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Avalonia;
+using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
 using Passenger.App.Workspace;
 using Passenger.Editor;
@@ -7,13 +8,19 @@ using Passenger.Editor;
 namespace Passenger.App.Vcs;
 
 /// <summary>The gutter's annotations column at its left edge (Git blame): each line's commit muted, on a ground of its own
-/// with a rule after it, as wide as the longest (<see cref="BlameLabels.Longest"/>); none while the file shows none. Read
-/// from the file shown as it changes them, a row's label as it is drawn. A click on a line is <see cref="Pressed"/>'s.</summary>
+/// with a rule after it, as wide as the widest rendered label (<see cref="BlameLabels.Distinct"/>); none while the file
+/// shows none. Read from the file shown as it changes them, a row's label as it is drawn. A click on a line is
+/// <see cref="Pressed"/>'s.</summary>
 public sealed class BlameColumn : IGutterColumn
 {
+    private const double TextPad = Gaps.Normal;
+    private const double StripGap = Gaps.Small;
+
     private readonly FollowedDocument file;
-    private BlameLabels measured = BlameLabels.None;
-    private int longest;
+    private readonly Dictionary<string, double> measuredLabels = new(StringComparer.Ordinal);
+    private BlameLabels? cachedFor;
+    private GutterFont cachedFont;
+    private double cachedWidth;
 
     public BlameColumn() => file = FollowedDocument.OfProperties(OnFileChanged);
 
@@ -42,19 +49,49 @@ public sealed class BlameColumn : IGutterColumn
         }
     }
 
-    /// <summary>Takes the longest label of the annotations shown, and has the editor draw them.</summary>
+    /// <summary>Invalidates the cached column width and has the editor measure and draw again.</summary>
     private void Measure()
     {
-        BlameLabels labels = Labels;
-        if (!ReferenceEquals(labels, measured))
-        {
-            measured = labels;
-            longest = labels.Count == 0 ? 0 : labels.Longest;
-        }
+        cachedFor = null;
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    public double Width(GutterFont font) => longest == 0 ? 0 : (longest * font.CharWidth) + 18;
+    public double Width(GutterFont font)
+    {
+        BlameLabels labels = Labels;
+        if (labels.Count == 0 || labels.Distinct.Count == 0)
+        {
+            cachedFor = labels;
+            cachedFont = font;
+            cachedWidth = 0;
+            return 0;
+        }
+        if (ReferenceEquals(labels, cachedFor) && font == cachedFont)
+        {
+            return cachedWidth;
+        }
+        if (font != cachedFont || measuredLabels.Count > 512)
+        {
+            measuredLabels.Clear();
+            cachedFont = font;
+        }
+        double widest = 0;
+        foreach (string text in labels.Distinct)
+        {
+            if (!measuredLabels.TryGetValue(text, out double width))
+            {
+                width = font.Measure(text);
+                measuredLabels[text] = width;
+            }
+            if (width > widest)
+            {
+                widest = width;
+            }
+        }
+        cachedFor = labels;
+        cachedWidth = widest > 0 ? Math.Ceiling(widest) + (TextPad * 2) + StripGap : 0;
+        return cachedWidth;
+    }
 
     public void Draw(GutterFrame frame)
     {
@@ -62,7 +99,9 @@ public sealed class BlameColumn : IGutterColumn
         {
             return;
         }
-        frame.Context.FillRectangle(frame.Brush(TokenKeys.Editor_CurrentLine), new Rect(frame.Left, 0, frame.Width - 6, frame.Height));
+        Rect strip = new(frame.Left, 0, Math.Max(0, frame.Width - StripGap), frame.Height);
+        frame.Context.FillRectangle(frame.Brush(TokenKeys.Editor_CurrentLine), strip);
+        using DrawingContext.PushedState clip = frame.Context.PushClip(strip);
         BlameLabels labels = Labels;
         foreach (GutterLine shown in frame.Lines)
         {
@@ -71,7 +110,7 @@ public sealed class BlameColumn : IGutterColumn
                 continue;
             }
             TextLine text = frame.Label(label, TokenKeys.Editor_LineNumber);
-            text.Draw(frame.Context, new Point(frame.Left + 8, shown.Top + (frame.LineHeight - text.Height) / 2));
+            text.Draw(frame.Context, new Point(frame.Left + TextPad, shown.Top + (frame.LineHeight - text.Height) / 2));
         }
     }
 
