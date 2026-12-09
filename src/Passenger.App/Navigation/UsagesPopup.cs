@@ -1,10 +1,8 @@
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Documents;
 using Avalonia.Input;
 using Avalonia.Layout;
-using Avalonia.Media;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
 using Passenger.Editor;
@@ -72,11 +70,11 @@ public sealed class UsagesPopup : SearchPopup<Usage>
     {
         RowIcon icon = new() { Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center };
         TextBlock place = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Wide, 0) };
-        TextBlock code = new() { Classes = { StyleClasses.Code }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        MarkedCode code = new();
         // What the usage does stays whole, as a tag does, its code giving way.
         TextBlock kind = ListRow.DetailText();
         ShrinkingRow.SetKeepsWidth(kind, true);
-        ShrinkingRow row = new() { Height = ListRow.Height, Margin = ListRow.Inset, Children = { icon, place, code, kind } };
+        ShrinkingRow row = new() { Height = ListRow.Height, Margin = ListRow.Inset, Children = { icon, place, code.Words, kind } };
         return row.Showing<Usage>(usage =>
         {
             icon.DataKey = Explorer.FileIcons.FileKey(usage.Path);
@@ -84,7 +82,7 @@ public sealed class UsagesPopup : SearchPopup<Usage>
             ShownWords.Set(place, TextBlock.TextProperty, Placed(usage));
             ShownWords.Set(kind, TextBlock.TextProperty, !usage.Generated ? KindOf(usage.Kind) : KindOf(usage.Kind) is { IsEmpty: false } does ? NavigationWords.KindInGenerated(does) : NavigationWords.InGenerated);
             ShownWords.Set(row, ToolTip.TipProperty, Words.Verbatim(usage.Path));
-            code.Inlines = Code(usage);
+            code.Show(usage.LineText, usage.Marked);
         });
     }
 
@@ -94,22 +92,6 @@ public sealed class UsagesPopup : SearchPopup<Usage>
     {
         Words place = Words.Verbatim(string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(usage.Path)}:{usage.Line + 1}"));
         return apart.TryGetValue(usage.Path, out string? told) ? Editors.EditorWords.FileToldApart(place, Words.Verbatim(told)) : place;
-    }
-
-    /// <summary>A usage's line without its indent, the usage itself in bold.</summary>
-    private static InlineCollection Code(Usage usage)
-    {
-        string line = usage.LineText.TrimEnd();
-        int indent = line.Length - line.TrimStart().Length;
-        int start = Math.Clamp(usage.Column, indent, line.Length);
-        int end = Math.Clamp(usage.Column + usage.Length, start, line.Length);
-        InlineCollection inlines = [new Avalonia.Controls.Documents.Run(line[indent..start])];
-        if (end > start)
-        {
-            inlines.Add(new Avalonia.Controls.Documents.Run(line[start..end]) { FontWeight = FontWeight.Bold });
-        }
-        inlines.Add(new Avalonia.Controls.Documents.Run(line[end..]));
-        return inlines;
     }
 
     /// <summary>What a usage does where it is, in the Find window's words for its groups.</summary>

@@ -542,20 +542,20 @@ public partial class MainWindow
         });
     }
 
-    /// <summary>Undo or Redo that reaches a command of several files or of a file moved (a rename) takes all of it back
-    /// or makes all of it again, once the person agrees, said done once the files not open it wrote have landed; in an
-    /// editor, only when that command is its file's next step. One pressed while another is under way, or while a command
-    /// it would take is being made, waits for it and then takes what it reaches then. False when Undo there is the file's
-    /// own. Where what it takes back is shown as it is undone (a form's design), it is taken back unasked (<paramref name="asks"/>).</summary>
+    /// <summary>Undo or Redo that reaches a command of several files or a move (<see cref="CommandThere"/>) takes all of it
+    /// back or makes it again, once the person agrees (but in a form's design, <paramref name="asks"/>), said done once its
+    /// writes landed; pressed while another is under way or a command it would take is being made, it waits for it and
+    /// takes what it reaches then. False when Undo there is the file's own, but where the file has none and the command
+    /// can't be taken back, which the status bar says.</summary>
     private bool UndoCommand(bool redo, OpenDocument? document, bool asks = true)
     {
-        if (undoing.IsCompleted && Editors.Commands.Making(document) is null)
+        if (undoing.IsCompleted && MakingThere(document, asks) is null)
         {
-            if ((redo ? Editors.Commands.ToRedo(document) : Editors.Commands.ToUndo(document)) is not { } command)
+            if (CommandThere(redo, document, asks) is not { } command)
             {
-                return false;
+                return asks && document is not null && SayUnreached(redo, document);
             }
-            undoing = UndoCommandAsync(command, redo, asks);
+            undoing = UndoCommandAsync(command, redo, asks, LeftBy(command, document));
         }
         else
         {
@@ -577,7 +577,7 @@ public partial class MainWindow
             status.Text = (redo ? EditorWords.RedoWaits : EditorWords.UndoWaits);
             await Task.WhenAny(before);
         }
-        while (Editors.Commands.Making(document) is { } making)
+        while (MakingThere(document, asks) is { } making)
         {
             status.Text = (redo ? EditorWords.RedoWaitsFor(making.Name) : EditorWords.UndoWaitsFor(making.Name));
             await making.Ended;
@@ -586,22 +586,56 @@ public partial class MainWindow
         {
             return;
         }
-        if ((redo ? Editors.Commands.ToRedo(document) : Editors.Commands.ToUndo(document)) is { } command)
+        if (CommandThere(redo, document, asks) is { } command)
         {
-            await UndoCommandAsync(command, redo, asks);
+            await UndoCommandAsync(command, redo, asks, LeftBy(command, document));
         }
-        else if (document is not null)
+        else if (document is not null && !(asks && SayUnreached(redo, document)))
         {
             Editors.Step(document, redo);
         }
     }
 
-    private async Task UndoCommandAsync(CommandHistory.Command command, bool redo, bool asks = true)
+    /// <summary>The command Undo (Redo, given true) takes there: in a file's editor that asks first, the latest where nothing
+    /// of the file's own is newer (<see cref="CommandHistory.Reaching"/>), else the one that is its file's next step, as a
+    /// form's design takes it; in the Solution view, the latest.</summary>
+    private CommandHistory.Command? CommandThere(bool redo, OpenDocument? document, bool asks) =>
+        asks && document is not null ? Editors.Commands.Reaching(document, redo)
+        : redo ? Editors.Commands.ToRedo(document) : Editors.Commands.ToUndo(document);
+
+    /// <summary>The command being made that Undo or Redo there waits for, as <see cref="CommandThere"/> would reach it.</summary>
+    private CommandHistory.Recording? MakingThere(OpenDocument? document, bool asks) =>
+        asks && document is not null ? Editors.Commands.MakingOver(document) : Editors.Commands.Making(document);
+
+    /// <summary>The file's editor Undo or Redo reached a command from that the command left; null where it changed that
+    /// file or was reached from no file's editor.</summary>
+    private static OpenDocument? LeftBy(CommandHistory.Command command, OpenDocument? document) =>
+        document is not null && !command.Texts.Any(t => t.Document == document) ? document : null;
+
+    /// <summary>Undo (Redo, given true) in an editor whose file has none of its own to take, where the latest command can't
+    /// be taken back from there: the status bar says why (<see cref="Cannot"/>); false where there is no such command.</summary>
+    private bool SayUnreached(bool redo, OpenDocument document)
+    {
+        if ((redo ? document.Text.CanRedo : document.Text.CanUndo)
+            || (redo ? Editors.Commands.ToRedo(null) : Editors.Commands.ToUndo(null)) is not { } latest
+            || (latest.PassedOver ?? Editors.Commands.HeldBack(latest, redo)) is not { } why)
+        {
+            return false;
+        }
+        status.Text = Cannot(latest, redo, why);
+        return true;
+    }
+
+    /// <summary>Takes a command back (or makes it again), asked first unless <paramref name="asks"/> is false. Reached from
+    /// an editor of a file it left (<paramref name="left"/>): declined, that editor takes its file's own step at once and
+    /// passes the command over from then on (<see cref="CommandHistory.Decline"/>); refused, every such editor passes it
+    /// over (<see cref="CommandHistory.PassOver"/>), so a file's own steps stay its own to take.</summary>
+    private async Task UndoCommandAsync(CommandHistory.Command command, bool redo, bool asks, OpenDocument? left)
     {
         Words verb = redo ? EditorWords.Redo : EditorWords.Undo;
         if (await Editors.Commands.BlockedAsync(command, redo) is { } changed)
         {
-            status.Text = Cannot(command, redo, changed);
+            Refused(changed);
             return;
         }
         // Named as they are now: after the command's moves for an undo, before them for a redo.
@@ -612,6 +646,14 @@ public partial class MainWindow
             [.. command.Copied.Select(c => c.Path)]);
         if (asks && !await ConfirmAsync(verb, question, verb, null))
         {
+            if (left is not null)
+            {
+                CommandHistory.Decline(command, left);
+                if (Editors.Documents.Contains(left))
+                {
+                    Editors.Step(left, redo);
+                }
+            }
             return;
         }
         // What may come or go, with the folders over it, as they stand before: a part may make or take away a folder.
@@ -632,7 +674,21 @@ public partial class MainWindow
             // Once its moves and writes have both landed: a solution it changed, or that holds a project it moved, is read as they left it.
             Followed(stood, moved, [.. command.Texts.Select(t => t.Document?.Path ?? (redo ? command.Moved(t.Path) : t.Path))], readAgain: rereads);
         }
-        status.Text = (failed is null ? redo ? EditorWords.Redone(command.Name) : EditorWords.Undone(command.Name) : Cannot(command, redo, failed));
+        if (failed is null)
+        {
+            status.Text = redo ? EditorWords.Redone(command.Name) : EditorWords.Undone(command.Name);
+            return;
+        }
+        Refused(failed);
+
+        void Refused(Words why)
+        {
+            if (left is not null)
+            {
+                CommandHistory.PassOver(command, why);
+            }
+            status.Text = Cannot(command, redo, why);
+        }
     }
 
     /// <summary>Why Undo or Redo of a command did not take it back or make it again.</summary>

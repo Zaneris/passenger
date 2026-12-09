@@ -18,6 +18,7 @@ internal sealed class UndoEntry
         SelectionsBefore = selectionsBefore;
         SelectionsAfter = selectionsAfter;
         Time = time;
+        Moved = time;
         Edits = edits;
         Removed = removed;
         EndsGap = EndsInSpace(edits);
@@ -32,6 +33,9 @@ internal sealed class UndoEntry
 
     /// <summary>When its last key was, a timestamp of Stopwatch's.</summary>
     public long Time { get; private set; }
+
+    /// <summary>When it was last made, undone or made again, a timestamp of Stopwatch's.</summary>
+    public long Moved { get; set; }
 
     /// <summary>Sorted and apart, in the text before the step; two at one place only as an insertion and then the edit
     /// that starts there.</summary>
@@ -70,6 +74,7 @@ internal sealed class UndoEntry
         (Edits, Removed) = Compose(Edits, Removed, edits, removed);
         SelectionsAfter = selectionsAfter;
         Time = time;
+        Moved = time;
         EndsGap = EndsInSpace(edits);
         Bytes = Count();
     }

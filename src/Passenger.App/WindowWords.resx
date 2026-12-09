@@ -787,8 +787,8 @@ Make them writable?</value>
     <comment>The title of the Find window's tab keeping a search's matches: the text searched for.</comment>
   </data>
   <data name="OccurrencesKept" xml:space="preserve">
-    <value>Occurrences of ''{text}'': {count, plural, one {# match} other {# matches}} kept in the Find window</value>
-    <comment>The status bar once a search's matches are kept in a tab of the Find window.</comment>
+    <value>Occurrences of ''{text}'' kept in the Find window: {matches}</value>
+    <comment>The status bar once a search's matches are kept in a tab of the Find window; {matches} is as 3 matches, or 1,000+ matches where the search stopped at its most.</comment>
   </data>
   <data name="RecentFilesPlaceholder" xml:space="preserve">
     <value>A file's name</value>

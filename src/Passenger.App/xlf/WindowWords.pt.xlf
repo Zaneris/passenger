@@ -978,9 +978,9 @@ Torná-los graváveis?</target>
         <note>The title of the Find window's tab keeping a search's matches: the text searched for.</note>
       </trans-unit>
       <trans-unit id="OccurrencesKept">
-        <source>Occurrences of ''{text}'': {count, plural, one {# match} other {# matches}} kept in the Find window</source>
-        <target state="translated" state-qualifier="leveraged-mt">Ocorrências de “{text}”: {count, plural, one {# correspondência mantida} many {# de correspondências mantidas} other {# correspondências mantidas}} na janela Localizar</target>
-        <note>The status bar once a search's matches are kept in a tab of the Find window.</note>
+        <source>Occurrences of ''{text}'' kept in the Find window: {matches}</source>
+        <target state="translated" state-qualifier="leveraged-mt">Ocorrências de “{text}” mantidas na janela Localizar: {matches}</target>
+        <note>The status bar once a search's matches are kept in a tab of the Find window; {matches} is as 3 matches, or 1,000+ matches where the search stopped at its most.</note>
       </trans-unit>
       <trans-unit id="RecentFilesPlaceholder">
         <source>A file's name</source>

@@ -501,7 +501,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
 
     /// <summary>Has the console stand at the first line naming an error, where a build first said it rather than its summary
     /// saying it again: the caret at the line's start, the view brought to it as every jump brings one
-    /// (<see cref="CodeEditor.GoTo"/>), the console staying there as more comes until it is emptied. False where no line
+    /// (<see cref="CodeEditor.GoTo(TextPosition)"/>), the console staying there as more comes until it is emptied. False where no line
     /// names one, the console following its end as before.</summary>
     public bool StandAtFirstError()
     {

@@ -103,7 +103,7 @@ public partial class MainWindow
             if (find?.Step(forward) is ({ } usage, int number, int count))
             {
                 NavigateTo(usage.Path, new TextPosition(usage.Line, usage.Column));
-                Say(WindowWords.OccurrenceStepped(Words.Verbatim(usage.LineText.Trim()), Numbers.Words(number), count));
+                Say(WindowWords.OccurrenceStepped(Words.Verbatim(MarkedCode.Cut(usage.LineText, usage.Column).Text), Numbers.Words(number), count));
             }
             return;
         }

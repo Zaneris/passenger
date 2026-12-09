@@ -38,7 +38,7 @@ public partial class MainWindow
             open.TakeKeys();
             return open;
         }
-        Navigation.FindChoices choices = new(on ?? KeptScope(), SearchedProjects, session.FindScope.RecentDirectories, ScopeNames(), findSettings.RecentFileMasks, ScopeWords);
+        Navigation.FindChoices choices = new(on ?? KeptScope(), SearchedProjects, session.FindScope.RecentDirectories, ScopeNames(), findSettings.RecentFileMasks, ScopeWords, Folder);
         Navigation.FindInFilesPopup popup = new((query, scope, cancellation) => SearchFiles(query, scope, cancellation, FileSearch.MostMatches), Editors.TextOf, path => Editors.ParseOptions(path), replace, navigator.SelectedWord(), choices, settings.Ligatures)
         {
             ProjectNameOf = Editors.ProjectNameOf,
@@ -71,11 +71,16 @@ public partial class MainWindow
         return popup;
     }
 
-    /// <summary>A search's matches in a tab of the Find window, to go back to: with the keys where asked for there, else shown
-    /// behind the match gone to.</summary>
+    /// <summary>A search's matches in a tab of the Find window, to go back to, as the popup lists them: a row a line, its
+    /// matches marked, counted with the "+" of a search that stopped short and what it said of where; with the keys where
+    /// asked for there, else shown behind the match gone to.</summary>
     private void KeepMatches(string text, FilesFound found, bool withKeys)
     {
-        Find.ShowMatches(WindowWords.OccurrencesOf(text), [.. found.Matches.Select(m => new ToolWindows.Usage(m.Path, m.Line, m.Column, m.Length, m.LineText, Passenger.Languages.CSharp.UsageKind.Other, ProjectNameOf(m.Path)))]);
+        Find.ShowMatches(WindowWords.OccurrencesOf(text), [.. SearchLine.Of(found.Matches).Select(line =>
+            new ToolWindows.Usage(line.Path, line.Line, line.First.Column, line.First.Length, line.LineText, Passenger.Languages.CSharp.UsageKind.Other, ProjectNameOf(line.Path))
+            {
+                Places = line.Places,
+            })], found.CutShort || found.Stopped.Count > 0 ? found.Said(Path.GetFileName) : null, found.InPart);
         if (withKeys)
         {
             Dock.Activate(ToolWindowIds.Find);
@@ -84,7 +89,7 @@ public partial class MainWindow
         {
             Dock.Show(ToolWindowIds.Find);
         }
-        status.Text = WindowWords.OccurrencesKept(text, found.Matches.Count);
+        status.Text = WindowWords.OccurrencesKept(text, found.Counted);
     }
 
     /// <summary>The scope Find in Files takes on rows of the Solution view: the solution's, a project's, a folder's as

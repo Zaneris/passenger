@@ -130,6 +130,10 @@ public sealed class TextDocument
     /// when its last edit was, a timestamp of Stopwatch's; null for anything that is no step.</summary>
     public static (long Number, long Time)? StepOf(object? step) => step is UndoEntry entry ? (entry.Id, entry.Time) : null;
 
+    /// <summary>When a step (<see cref="NextUndo"/>, <see cref="NextRedo"/>) was last made, undone or made again, a timestamp
+    /// of Stopwatch's: what is done next to the text set against what is done elsewhere; null for anything that is no step.</summary>
+    public static long? MovedAt(object? step) => step is UndoEntry entry ? entry.Moved : null;
+
     /// <summary>How many anchors the document carries.</summary>
     public int Anchors => anchors.Count;
 
@@ -339,6 +343,7 @@ public sealed class TextDocument
         undo.RemoveAt(undo.Count - 1);
         // On the other stack before anyone hears of the change, so a handler that throws never loses the step.
         redo.Add(entry);
+        entry.Moved = Stopwatch.GetTimestamp();
         mergeBroken = true;
         if (entry.Edits.Length > 0)
         {
@@ -359,6 +364,7 @@ public sealed class TextDocument
         UndoEntry entry = redo[^1];
         redo.RemoveAt(redo.Count - 1);
         undo.Add(entry);
+        entry.Moved = Stopwatch.GetTimestamp();
         mergeBroken = true;
         if (entry.Edits.Length > 0)
         {

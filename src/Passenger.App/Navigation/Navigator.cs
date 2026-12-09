@@ -85,7 +85,7 @@ public sealed class Navigator
     private NavigationHistory Places => Session.Navigation;
 
     /// <summary>Goes to a file and position (go to definition, a usage, a debugger's stop), remembering where it came from
-    /// for Back, the view scrolled only as far as the position needs (<see cref="CodeEditor.GoTo"/>).</summary>
+    /// for Back, the view scrolled only as far as the position needs (<see cref="CodeEditor.GoTo(TextPosition)"/>).</summary>
     public void NavigateTo(string path, TextPosition position)
     {
         HistoryPlace? from = Here();
