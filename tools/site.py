@@ -83,16 +83,19 @@ def build():
 
 def made():
     """What the build makes for site/, by path under it: every page, the sitemap, and each file of its own a page loads;
-    what no page loads (Astro's renderer for the browser, which no page takes up) is left out."""
-    files = {}
+    what no page loads (Astro's renderer for the browser, which no page takes up) is left out, and a page's words naming
+    a file the build did not make take none in."""
+    files, others = {}, set()
     for folder, _, names in os.walk(BUILT):
         for name in names:
             path = os.path.relpath(os.path.join(folder, name), BUILT).replace(os.sep, "/")
             if path.endswith(".html") or path == "sitemap.xml":
                 with open(os.path.join(BUILT, path), "rb") as file:
                     files[path] = file.read()
+            else:
+                others.add(path)
     loaded = {target.lstrip("/") for text in files.values() for target in re.findall(r'src="(/_astro/[^"]+)"', text.decode("utf-8"))}
-    for path in sorted(loaded):
+    for path in sorted(loaded & others):
         with open(os.path.join(BUILT, path), "rb") as file:
             files[path] = file.read()
     return files

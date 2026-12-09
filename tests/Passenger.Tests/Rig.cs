@@ -210,7 +210,7 @@ public sealed class TestRun : IAsyncDisposable
         // Nor the person's ssh configuration, keys and known hosts: a database's tunnel reads the run's empty SSH home.
         Environment.SetEnvironmentVariable(Passenger.App.Database.SshFiles.HomeVariable, Directory.CreateDirectory(Path.Combine(Root, "ssh-home")).FullName);
         // Nor the person's agents: what a window finds installed and connected is read from the run's empty home.
-        Environment.SetEnvironmentVariable(Passenger.App.Mcp.AgentMachine.HomeVariable, Directory.CreateDirectory(Path.Combine(Root, "agents-home")).FullName);
+        Environment.SetEnvironmentVariable(Passenger.App.Agents.AgentMachine.HomeVariable, Directory.CreateDirectory(Path.Combine(Root, "agents-home")).FullName);
         // AWS's files and keys are the run's own: none of the person's profiles, keys or sign-ins is read.
         Environment.SetEnvironmentVariable(Passenger.App.Database.AwsProfiles.HomeVariable, Directory.CreateDirectory(Path.Combine(Root, "aws-home")).FullName);
         foreach (string aws in (string[])["AWS_CONFIG_FILE", "AWS_SHARED_CREDENTIALS_FILE", "AWS_PROFILE", "AWS_DEFAULT_PROFILE", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY",

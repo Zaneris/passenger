@@ -60,6 +60,7 @@
     <PackageReference Include="Microsoft.Data.Sqlite" />
     <PackageReference Include="Npgsql" />
     <PackageReference Include="Microsoft.Data.SqlClient" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <PackageReference Include="MySqlConnector" />
     <PackageReference Include="DuckDB.NET.Data.Full" />
     <PackageReference Include="ClickHouse.Driver" />

@@ -220,7 +220,7 @@ jobs:
         if: env.MOBILE == 'true'
         continue-on-error: true
         env:
-          WORKLOADS: 11.0.100.1
+          WORKLOADS: 11.0.101
         run: |
           if [ "$RUNNER_OS" = Linux ]; then
             # Into the runner's .NET, which only root may write where the image put it there.

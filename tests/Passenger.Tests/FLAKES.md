@@ -28,6 +28,18 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   - Outside the code: 7 (the runner, GitHub, xunit, Rosetta).
   - Unlabelled: 7.
 
+## 2026-12-08
+
+- No test: the Restore step of every Windows shard, CI 48178885249 and the Release dry run 48184061965:
+  "BlazorGraphs.Wasm.csproj : error NU1004: The package reference Microsoft.NET.Sdk.WebAssembly.Pack version has changed
+  from [10.0.16, ) to [10.0.15, )", the other 87 projects restored. **Outside the code**: setup-dotnet's installer on
+  Windows leaves out an SDK's whole `sdk-manifests/<band>` folder where the runner's image already holds that band
+  (windows-2025-vs2026 has SDK 11.0.100), so the band's first servicing SDK, 11.0.101, read 11.0.100's workload
+  manifests, which name net10.0's WebAssembly pack 10.0.15 where its own name 10.0.16; macOS's and Linux's installer
+  copies each manifest's folder. The package caches deleted before the run had no part: the lock file is refused before
+  a download. The graph downloads that pack outside its lock file now, at whatever version a machine's manifests name
+  (a5ce3cea1).
+
 ## 2026-12-07
 
 - `FontFallbackTests`' `What_the_editor_draws_takes_the_platforms_fallback_the_selections_colour_and_lights_a_words_places`,

@@ -249,6 +249,12 @@
           "System.Configuration.ConfigurationManager": "6.0.0"
         }
       },
+      "Microsoft.Bcl.Cryptography": {
+        "type": "Direct",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "FC0dFwWQH1P+oaCaHLT0pBYqzkHxEK0O7Ad1faVKx480/BFVw1t3a7q5pmWPVH/DqOsV8F+G+/BViy4oisbTAg=="
+      },
       "Microsoft.CodeAnalysis.BannedApiAnalyzers": {
         "type": "Direct",
         "requested": "[5.6.0, )",
@@ -274,11 +280,11 @@
       },
       "Microsoft.Data.Sqlite": {
         "type": "Direct",
-        "requested": "[11.0.0, )",
-        "resolved": "11.0.0",
-        "contentHash": "K3hceHG5pxWJ+mytesLiGxmJ988YFrKnMGml0xbq//UWsM79KD8nQ5sBwTSLKgWecT6Saict/jIB8O6lDL0M2g==",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "c5wvzCbCL/1rG0CwWsRxiEyNbOvhWo6SuYbnvXvmjqctxzfQdVeXHhG9Oy0w7Fj2pqZ5nq8qmb/EONffm4lBRg==",
         "dependencies": {
-          "Microsoft.Data.Sqlite.Core": "[11.0.0, 12.0.0-a)",
+          "Microsoft.Data.Sqlite.Core": "[11.0.1, 12.0.0-a)",
           "SQLitePCLRaw.bundle_e_sqlite3": "3.0.5",
           "SQLitePCLRaw.core": "3.0.5"
         }
@@ -720,11 +726,6 @@
         "resolved": "10.0.3",
         "contentHash": "TV62UsrJZPX6gbt3c4WrtXh7bmaDIcMqf9uft1cc4L6gJXOU07hDGEh+bFQh/L2Az0R1WVOkiT66lFqS6G2NmA=="
       },
-      "Microsoft.Bcl.Cryptography": {
-        "type": "Transitive",
-        "resolved": "10.0.15",
-        "contentHash": "hJw6ERV3MBPjI/nhGPAUQMLBhc0xu2UPxcUuKPgrhsGiV0uKEcZknXICvo14PL+v37U9SdZFCUYo19qbkvLg3A=="
-      },
       "Microsoft.Bcl.HashCode": {
         "type": "Transitive",
         "resolved": "1.1.0",
@@ -764,8 +765,8 @@
       },
       "Microsoft.Data.Sqlite.Core": {
         "type": "Transitive",
-        "resolved": "11.0.0",
-        "contentHash": "aWaF2LDjuFZwE9UsAGRYGNyS48xqaXoKPAjwpJI85fsaM/43s5NTRnl4xtqbTGKq8of2M/W8mo7DJk7v4zzHGQ==",
+        "resolved": "11.0.1",
+        "contentHash": "TqjPTtEYDg8y1MtKDZvCaKQCG5cj1t8QwHNPPqNxyQw/tS6waHPZ+an3nGAauQyMEWSmrn99+Q5ueUdVTKorwQ==",
         "dependencies": {
           "SQLitePCLRaw.core": "3.0.5"
         }
@@ -1163,33 +1164,33 @@
       "passenger.dap": {
         "type": "Project",
         "dependencies": {
-          "Passenger.Core": "[0.5.1, )"
+          "Passenger.Core": "[0.5.2, )"
         }
       },
       "passenger.editor": {
         "type": "Project",
         "dependencies": {
           "Avalonia": "[12.2.1, )",
-          "Passenger.Core": "[0.5.1, )",
-          "Passenger.Text": "[0.5.1, )"
+          "Passenger.Core": "[0.5.2, )",
+          "Passenger.Text": "[0.5.2, )"
         }
       },
       "passenger.languages": {
         "type": "Project",
         "dependencies": {
           "Microsoft.CodeAnalysis.CSharp": "[5.12.0, )",
-          "Passenger.Editor": "[0.5.1, )",
-          "Passenger.Lsp": "[0.5.1, )",
-          "Passenger.Text": "[0.5.1, )",
-          "Passenger.Workspace": "[0.5.1, )",
+          "Passenger.Editor": "[0.5.2, )",
+          "Passenger.Lsp": "[0.5.2, )",
+          "Passenger.Text": "[0.5.2, )",
+          "Passenger.Workspace": "[0.5.2, )",
           "Tint": "[0.3.0, )"
         }
       },
       "passenger.lsp": {
         "type": "Project",
         "dependencies": {
-          "Passenger.Core": "[0.5.1, )",
-          "Passenger.Text": "[0.5.1, )",
+          "Passenger.Core": "[0.5.2, )",
+          "Passenger.Text": "[0.5.2, )",
           "StreamJsonRpc": "[2.26.150, )"
         }
       },
@@ -1197,9 +1198,9 @@
         "type": "Project",
         "dependencies": {
           "NuGet.Configuration": "[8.0.0, )",
-          "Passenger.Core": "[0.5.1, )",
-          "Passenger.Text": "[0.5.1, )",
-          "Passenger.Workspace": "[0.5.1, )"
+          "Passenger.Core": "[0.5.2, )",
+          "Passenger.Text": "[0.5.2, )",
+          "Passenger.Workspace": "[0.5.2, )"
         }
       },
       "passenger.profiler": {
@@ -1208,28 +1209,28 @@
           "Microsoft.Diagnostics.NETCore.Client": "[0.2.750501, )",
           "Microsoft.Diagnostics.Runtime": "[4.2.751201, )",
           "Microsoft.Diagnostics.Tracing.TraceEvent": "[4.0.2, )",
-          "Passenger.Core": "[0.5.1, )"
+          "Passenger.Core": "[0.5.2, )"
         }
       },
       "passenger.terminal": {
         "type": "Project",
         "dependencies": {
           "Avalonia": "[12.2.1, )",
-          "Passenger.Editor": "[0.5.1, )",
+          "Passenger.Editor": "[0.5.2, )",
           "Porta.Pty": "[2.2.4, )"
         }
       },
       "passenger.text": {
         "type": "Project",
         "dependencies": {
-          "Passenger.Core": "[0.5.1, )"
+          "Passenger.Core": "[0.5.2, )"
         }
       },
       "passenger.vcs": {
         "type": "Project",
         "dependencies": {
-          "Passenger.Core": "[0.5.1, )",
-          "Passenger.Text": "[0.5.1, )"
+          "Passenger.Core": "[0.5.2, )",
+          "Passenger.Text": "[0.5.2, )"
         }
       },
       "passenger.workspace": {
@@ -1237,17 +1238,17 @@
         "dependencies": {
           "Cucumber.CucumberExpressions": "[17.1.0, )",
           "Gherkin": "[35.0.0, )",
-          "Passenger.Core": "[0.5.1, )",
-          "Passenger.Text": "[0.5.1, )"
+          "Passenger.Core": "[0.5.2, )",
+          "Passenger.Text": "[0.5.2, )"
         }
       },
       "passenger.xaml": {
         "type": "Project",
         "dependencies": {
           "Microsoft.CodeAnalysis.CSharp": "[5.12.0, )",
-          "Passenger.Core": "[0.5.1, )",
-          "Passenger.Packages": "[0.5.1, )",
-          "Passenger.Text": "[0.5.1, )"
+          "Passenger.Core": "[0.5.2, )",
+          "Passenger.Packages": "[0.5.2, )",
+          "Passenger.Text": "[0.5.2, )"
         }
       },
       "Cucumber.CucumberExpressions": {

@@ -83,7 +83,7 @@
       "passenger.text": {
         "type": "Project",
         "dependencies": {
-          "Passenger.Core": "[0.5.1, )"
+          "Passenger.Core": "[0.5.2, )"
         }
       },
       "Microsoft.Diagnostics.NETCore.Client": {
