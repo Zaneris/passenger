@@ -186,10 +186,10 @@ public sealed class LongFileAssistTests : IClassFixture<LongFileAssistTests.Proj
             Assert.True(Blamed(typed) == "not committed" && Blamed(typed - 1) == "Passenger Tests",
                 $"The blame carried through the ';' in {file} reads line {typed + 1} as {Blamed(typed)} and the line above as {Blamed(typed - 1)}");
             Passenger.App.Vcs.BlameLabels labels = document.GutterAnnotations;
-            int widest = labels.Max(l => l?.Length ?? 0);
-            Assert.True(labels.Count == blame.Count && labels[typed] == "Not committed yet" && labels.Longest == widest,
+            HashSet<string> expectedDistinct = [.. labels.OfType<string>()];
+            Assert.True(labels.Count == blame.Count && labels[typed] == "Not committed yet" && labels.Distinct.ToHashSet(StringComparer.Ordinal).SetEquals(expectedDistinct),
                 $"The annotations through the ';' in {file} name line {typed + 1} '{labels[typed]}' over {labels.Count} lines of the blame's {blame.Count}, "
-                + $"and are {labels.Longest} characters wide where their longest label is {widest}");
+                + $"with distinct labels [{string.Join(", ", labels.Distinct)}]");
             least = (Math.Min(least.Key, key), Math.Min(least.Frame, frame));
             Ui.Run(window, EditorActions.Undo);
         }

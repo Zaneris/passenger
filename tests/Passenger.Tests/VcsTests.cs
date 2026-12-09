@@ -84,7 +84,6 @@ public sealed partial class VcsTests : IDisposable
     {
         Flow.StepApart<VcsTests>("the log lays out a merge in two lanes and shows what a commit did to a file", t => t.The_log_lays_out_a_merge_in_two_lanes_and_shows_what_a_commit_did_to_a_file());
         Flow.StepApart<VcsTests>("annotations name each lines commit mark a typed line and a click chooses the commit", t => t.Annotations_name_each_lines_commit_mark_a_typed_line_and_a_click_chooses_the_commit());
-        Flow.StepApart<VcsTests>("annotations size the blame column to fit wide cjk author names and font size changes", t => t.Annotations_size_the_blame_column_to_fit_wide_cjk_author_names_and_font_size_changes());
     }
 
     /// <summary>Rollback Lines and Rollback as one flow, each step one test's check in an instance of its own: the
@@ -1741,64 +1740,144 @@ public sealed partial class VcsTests : IDisposable
         Ui.Landed(() => closing.IsCompleted, "the annotations closed");
         Assert.Empty(shop.GutterAnnotations);
         Assert.False(editor.IsOnGutterColumn(editor.Gutter!.Blame, new Point(4, 4)));
+        AssertBlameColumnWidthsAndCuts(window);
         window.Close();
     }
 
-    private void Annotations_size_the_blame_column_to_fit_wide_cjk_author_names_and_font_size_changes()
+    private void AssertBlameColumnWidthsAndCuts(MainWindow window)
     {
-        string tree = TestFolders.Create("git-cjk-blame-");
+        string asciiFile = Path.Combine(folder, "Ascii.cs");
+        string cjkShortFile = Path.Combine(folder, "CjkShort.cs");
+        File.WriteAllText(asciiFile, Original);
+        File.WriteAllText(cjkShortFile, Original);
+        Git("add", "Ascii.cs");
+        Git("-c", "user.name=Jane", "-c", "user.email=jane@passenger.invalid", "commit", "-q", "-m", "Ascii");
+        Git("add", "CjkShort.cs");
+        Git("-c", "user.name=张三李四", "-c", "user.email=cjk@passenger.invalid", "commit", "-q", "-m", "CjkShort");
+
+        double asciiWidth = AnnotateWidth(asciiFile, "Jane");
+        double cjkShortWidth = AnnotateWidth(cjkShortFile, "张三李四");
+        Assert.True(cjkShortWidth > asciiWidth, $"Expected CJK blame column width ({cjkShortWidth}) to exceed ASCII width ({asciiWidth})");
+
+        string authorsFile = Path.Combine(folder, "Authors.cs");
+        (string Author, string Expected)[] cases =
+        [
+            ("张三李四", "张三李四"),
+            ("赵钱孙李周吴郑王冯陈褚卫蒋沈", "赵钱孙李周吴郑王冯陈褚卫蒋沈"),
+            ("ABCDEFGHIJKL😀Z", "ABCDEFGHIJKL…"),
+            ("ABCDEFGHIJKLe\u0301Z", "ABCDEFGHIJKL…"),
+            ("Bartholomew-Christopher", "Bartholomew-C…"),
+        ];
+        List<string> lines = [];
+        for (int i = 0; i < cases.Length; i++)
+        {
+            lines.Add($"// line {i}");
+            File.WriteAllText(authorsFile, string.Join('\n', lines) + "\n");
+            Git("add", "Authors.cs");
+            Git("-c", $"user.name={cases[i].Author}", "-c", $"user.email=a{i}@passenger.invalid", "commit", "-q", "-m", $"Author {i}");
+        }
+
+        window.OpenFile(authorsFile);
+        Ui.Settle();
+        Passenger.App.Workspace.OpenDocument authorsDoc = window.EditorArea.Active!;
+        Task annotating = window.ToggleAnnotationsAsync(authorsDoc);
+        Ui.Landed(() => annotating.IsCompleted && authorsDoc.GutterAnnotations.Count == cases.Length, "authors blame");
+        Ui.Settle();
+        CodeEditor editor = window.EditorArea.CodeEditor;
+
+        for (int i = 0; i < cases.Length; i++)
+        {
+            string label = authorsDoc.GutterAnnotations[i]!;
+            Assert.EndsWith(" " + cases[i].Expected, label, StringComparison.Ordinal);
+            Assert.False(HasLoneSurrogate(label), $"Blame label '{label}' contains a lone surrogate");
+        }
+
+        double blameWidth = editor.GutterColumnPoint(editor.Gutter!.Blame, 0).X * 2;
+        AssertLabelsFit(editor, authorsDoc.GutterAnnotations, blameWidth);
+
+        editor.FontSize += 6;
+        Ui.Settle();
+        double zoomedWidth = editor.GutterColumnPoint(editor.Gutter!.Blame, 0).X * 2;
+        Assert.True(zoomedWidth > blameWidth, $"Expected zoomed blame column width ({zoomedWidth}) to exceed {blameWidth}");
+        AssertLabelsFit(editor, authorsDoc.GutterAnnotations, zoomedWidth);
+
+        string uncommittedFile = Path.Combine(folder, "Uncommitted.cs");
+        File.WriteAllText(uncommittedFile, "// committed\n");
+        Git("add", "Uncommitted.cs");
+        Git("-c", "user.name=A", "-c", "user.email=a@passenger.invalid", "commit", "-q", "-m", "One line");
+
         try
         {
-            string asciiFile = Path.Combine(tree, "Ascii.cs");
-            string cjkFile = Path.Combine(tree, "Cjk.cs");
-            File.WriteAllText(asciiFile, Original);
-            File.WriteAllText(cjkFile, Original);
-            TestGit.Run(tree, "init", "-q", "-b", "main");
-            TestGit.Run(tree, "config", "core.autocrlf", "false");
-            TestGit.Run(tree, "add", "Ascii.cs");
-            TestGit.Run(tree, "-c", "user.name=Jane", "-c", "user.email=jane@passenger.invalid", "commit", "-q", "-m", "Ascii");
-            TestGit.Run(tree, "add", "Cjk.cs");
-            TestGit.Run(tree, "-c", "user.name=张三李四", "-c", "user.email=cjk@passenger.invalid", "commit", "-q", "-m", "Cjk");
-
-            MainWindow window = Ui.OpenFolder(tree);
-            window.OpenFile(asciiFile);
-            Ui.Settle();
-            Passenger.App.Workspace.OpenDocument asciiDoc = window.EditorArea.Active!;
-            Task asciiAnnotating = window.ToggleAnnotationsAsync(asciiDoc);
-            Ui.Landed(() => asciiAnnotating.IsCompleted && asciiDoc.GutterAnnotations.Count > 0, "ascii blame");
-            Ui.Settle();
-            CodeEditor editor = window.EditorArea.CodeEditor;
-            double asciiWidth = editor.GutterColumnPoint(editor.Gutter!.Blame, 0).X * 2;
-
-            window.OpenFile(cjkFile);
-            Ui.Settle();
-            Passenger.App.Workspace.OpenDocument cjkDoc = window.EditorArea.Active!;
-            Task cjkAnnotating = window.ToggleAnnotationsAsync(cjkDoc);
-            Ui.Landed(() => cjkAnnotating.IsCompleted && cjkDoc.GutterAnnotations.Count > 0, "cjk blame");
-            Ui.Settle();
-            double cjkWidth = editor.GutterColumnPoint(editor.Gutter!.Blame, 0).X * 2;
-
-            string cjkLabel = cjkDoc.GutterAnnotations[0]!;
-            Assert.Contains("张三李四", cjkLabel, StringComparison.Ordinal);
-            Assert.True(cjkWidth > asciiWidth, $"Expected CJK blame column width ({cjkWidth}) to exceed ASCII width ({asciiWidth})");
-
-            Avalonia.Media.FormattedText formatted = new(cjkLabel, System.Globalization.CultureInfo.CurrentCulture, Avalonia.Media.FlowDirection.LeftToRight,
-                new Avalonia.Media.Typeface(editor.FontFamily), editor.FontSize, Avalonia.Media.Brushes.Black);
-            double stripWidth = cjkWidth - 6;
-            Assert.True(stripWidth >= formatted.WidthIncludingTrailingWhitespace + 16,
-                $"Blame strip width ({stripWidth}) is narrower than label ({formatted.WidthIncludingTrailingWhitespace}) + padding (16)");
-
-            double larger = editor.FontSize + 6;
-            editor.FontSize = larger;
-            Ui.Settle();
-            double zoomedWidth = editor.GutterColumnPoint(editor.Gutter!.Blame, 0).X * 2;
-            Assert.True(zoomedWidth > cjkWidth, $"Expected zoomed blame column width ({zoomedWidth}) to exceed {cjkWidth}");
-
-            window.Close();
+            foreach (string tag in (string[])["ja", "zh-Hans"])
+            {
+                UiLanguage language = UiLanguage.Of(tag, Passenger.App.Settings.LanguageSetting.Carried)!;
+                UiLanguage.Put(language);
+                window.OpenFile(uncommittedFile);
+                Ui.Settle();
+                Passenger.App.Workspace.OpenDocument doc = window.EditorArea.Active!;
+                Task open = window.ToggleAnnotationsAsync(doc);
+                Ui.Landed(() => open.IsCompleted && doc.GutterAnnotations.Count > 0, $"{tag} blame");
+                editor.ApplyEdits([new TextEdit(0, doc.Text.Snapshot.Length, "// edited\n")]);
+                string expectedNotCommitted = VcsWords.NotCommittedYet.In(language);
+                Ui.Landed(() => doc.GutterAnnotations.Count > 0 && doc.GutterAnnotations[0] == expectedNotCommitted, $"{tag} not committed");
+                Ui.Settle();
+                double width = editor.GutterColumnPoint(editor.Gutter!.Blame, 0).X * 2;
+                AssertLabelsFit(editor, doc.GutterAnnotations, width);
+                Task close = window.ToggleAnnotationsAsync(doc);
+                Ui.Landed(() => close.IsCompleted, $"{tag} blame closed");
+                Ui.Run(window, EditorActions.Undo);
+                Ui.Settle();
+            }
         }
         finally
         {
-            TestFolders.Delete(tree);
+            UiLanguage.Put(UiLanguage.English);
+        }
+
+        double AnnotateWidth(string file, string author)
+        {
+            window.OpenFile(file);
+            Ui.Settle();
+            Passenger.App.Workspace.OpenDocument doc = window.EditorArea.Active!;
+            Task task = window.ToggleAnnotationsAsync(doc);
+            Ui.Landed(() => task.IsCompleted && doc.GutterAnnotations.Count > 0, $"{author} blame");
+            Ui.Settle();
+            Assert.Contains(author, doc.GutterAnnotations[0]!, StringComparison.Ordinal);
+            double width = window.EditorArea.CodeEditor.GutterColumnPoint(window.EditorArea.CodeEditor.Gutter!.Blame, 0).X * 2;
+            AssertLabelsFit(window.EditorArea.CodeEditor, doc.GutterAnnotations, width);
+            return width;
+        }
+
+        static void AssertLabelsFit(CodeEditor editor, BlameLabels labels, double blameWidth)
+        {
+            double stripWidth = blameWidth - Gaps.Small;
+            foreach (string label in labels.Distinct)
+            {
+                Avalonia.Media.FormattedText formatted = new(label, System.Globalization.CultureInfo.CurrentCulture, Avalonia.Media.FlowDirection.LeftToRight,
+                    new Avalonia.Media.Typeface(editor.FontFamily), editor.FontSize, Avalonia.Media.Brushes.Black);
+                Assert.True(stripWidth >= formatted.WidthIncludingTrailingWhitespace + (Gaps.Normal * 2),
+                    $"Blame strip width ({stripWidth}) is narrower than '{label}' ({formatted.WidthIncludingTrailingWhitespace}) + padding ({Gaps.Normal * 2})");
+            }
+        }
+
+        static bool HasLoneSurrogate(string text)
+        {
+            for (int i = 0; i < text.Length; i++)
+            {
+                if (char.IsHighSurrogate(text[i]))
+                {
+                    if (i + 1 >= text.Length || !char.IsLowSurrogate(text[i + 1]))
+                    {
+                        return true;
+                    }
+                    i++;
+                }
+                else if (char.IsLowSurrogate(text[i]))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
     }
 

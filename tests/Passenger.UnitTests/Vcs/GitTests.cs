@@ -94,7 +94,7 @@ public class GitTests
     /// <summary>Random changes (typing, line breaks, lines put in at a line's start or after its end, deletions within a line
     /// and across lines, edits at several carets) to a blamed file, taken in a few at a time: after each read, the blame
     /// carried reads line by line, by index and in order, as a plain list copied line by line through each change does, and
-    /// its annotations name each commit's blocks and are as wide as the longest label of a commit it still holds (#2658);
+    /// its annotations name each commit's blocks and keep the distinct labels of commits it still holds (#2658, #2880);
     /// and a change among twenty thousand lines allocates what one among two thousand does.</summary>
     private void A_blame_carried_through_random_changes_reads_as_one_copied_line_by_line_and_a_change_costs_the_lines_it_reached()
     {
@@ -148,8 +148,6 @@ public class GitTests
                 i++;
             }
             Passenger.App.Vcs.BlameLabels labels = carried.Labels(document.Snapshot, Label) ?? throw new InvalidOperationException($"Step {step} (seed 2654): no annotations of the text as it stands");
-            int widest = model.Count == 0 ? 0 : model.Max(l => Label(l).Length);
-            Assert.True(labels.Longest == widest, $"Step {step} (seed 2654): the annotations are {labels.Longest} wide, where the longest label of a commit the lines hold is {widest}");
             HashSet<string> expectedDistinct = new(model.Select(Label), StringComparer.Ordinal);
             Assert.Equal(expectedDistinct, labels.Distinct.ToHashSet(StringComparer.Ordinal));
             for (i = 0; i < model.Count; i++)

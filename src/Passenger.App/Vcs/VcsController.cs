@@ -970,7 +970,7 @@ public sealed class VcsController : IDisposable
     /// <summary>A commit's label, at the first line of each of its blocks: its day and author; a change not committed yet
     /// says so.</summary>
     private static string Label(BlameLine line) =>
-        line.IsCommitted ? $"{Moments.Words(line.Time, MomentParts.Day).Shown} {(line.Author.Length > 14 ? line.Author[..14] : line.Author)}"
+        line.IsCommitted ? $"{Moments.Words(line.Time, MomentParts.Day).Shown} {TextCuts.To(line.Author, 14)}"
         : VcsWords.NotCommittedYet.Shown;
 
     /// <summary>Why the last commit cannot be amended now: git amends none while a merge or a cherry-pick is under way, until
