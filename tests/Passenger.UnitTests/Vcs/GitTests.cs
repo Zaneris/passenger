@@ -93,13 +93,22 @@ public class GitTests
 
     /// <summary>Random changes (typing, line breaks, lines put in at a line's start or after its end, deletions within a line
     /// and across lines, edits at several carets) to a blamed file, taken in a few at a time: after each read, the blame
-    /// carried reads line by line, by index and in order, as a plain list copied line by line through each change does, and
-    /// its annotations name each commit's blocks and are as wide as the longest label of a commit it still holds (#2658);
-    /// and a change among twenty thousand lines allocates what one among two thousand does.</summary>
+    /// carried reads, by index and in order, as a plain list copied line by line through each change does, its annotations
+    /// name each commit's blocks and list the commits' labels, the same list while the commits are the last read's (a key
+    /// in the one line not committed yet too; #2658, #2880); a change among 20,000 lines allocates as one among 2,000.</summary>
     private void A_blame_carried_through_random_changes_reads_as_one_copied_line_by_line_and_a_change_costs_the_lines_it_reached()
     {
         Random random = new(2654);
         BlameLine[] commits = [.. Enumerable.Range(0, 5).Select(i => new BlameLine(new string((char)('a' + i), 40), $"Author {i}", DateTimeOffset.FromUnixTimeSeconds(100 * (i + 1)), $"Commit {i}"))];
+        // A key in the one line not committed yet takes it out and puts it in again, the lines holding the same commits.
+        Passenger.Text.TextDocument one = new("one\ntwo\n");
+        Passenger.App.Vcs.CarriedBlame oneCarried = new([commits[0], commits[1]], one.Snapshot);
+        one.Changed += (_, change) => oneCarried.Follow(change);
+        one.Edit([new Passenger.Text.TextEdit(1, 0, "x")], Passenger.Text.SelectionSet.Single(1), Passenger.Text.SelectionSet.Single(2));
+        IReadOnlyList<string>? listed = oneCarried.Labels(one.Snapshot, Label)?.Distinct;
+        one.Edit([new Passenger.Text.TextEdit(2, 0, "y")], Passenger.Text.SelectionSet.Single(2), Passenger.Text.SelectionSet.Single(3));
+        Assert.True(listed is not null && ReferenceEquals(oneCarried.Labels(one.Snapshot, Label)?.Distinct, listed),
+            "A key in the one line not committed yet had its blame's labels listed anew, which the column measures again");
         Passenger.Text.TextDocument document = new(string.Concat(Enumerable.Range(0, 400).Select(i => $"line {i}\n")));
         List<BlameLine> model = [.. Enumerable.Range(0, 400).Select(i => commits[i / 7 % commits.Length])];
         Passenger.App.Vcs.CarriedBlame carried = new([.. model], document.Snapshot);
@@ -109,6 +118,9 @@ public class GitTests
             model = Copied(model, change);
         };
         string[] typed = ["x", "\n", "int y;\n", "\nint z;", "", "a\nb\nc\n"];
+        HashSet<string> heldBefore = [];
+        IReadOnlyList<string>? listedBefore = null;
+        int kept = 0;
         for (int step = 0; step < 400; step++)
         {
             Passenger.Text.TextSnapshot text = document.Snapshot;
@@ -148,14 +160,23 @@ public class GitTests
                 i++;
             }
             Passenger.App.Vcs.BlameLabels labels = carried.Labels(document.Snapshot, Label) ?? throw new InvalidOperationException($"Step {step} (seed 2654): no annotations of the text as it stands");
-            int widest = model.Count == 0 ? 0 : model.Max(l => Label(l).Length);
-            Assert.True(labels.Longest == widest, $"Step {step} (seed 2654): the annotations are {labels.Longest} wide, where the longest label of a commit the lines hold is {widest}");
+            HashSet<string> expectedDistinct = new(model.Select(Label), StringComparer.Ordinal);
+            Assert.Equal(expectedDistinct, labels.Distinct.ToHashSet(StringComparer.Ordinal));
+            HashSet<string> held = new(model.Select(l => l.Hash), StringComparer.Ordinal);
+            if (held.SetEquals(heldBefore))
+            {
+                Assert.True(ReferenceEquals(labels.Distinct, listedBefore),
+                    $"Step {step} (seed 2654): the lines hold the commits they held at the last read, yet their labels were listed anew, which the column measures again");
+                kept++;
+            }
+            (heldBefore, listedBefore) = (held, labels.Distinct);
             for (i = 0; i < model.Count; i++)
             {
                 string? label = i > 0 && model[i - 1].Hash == model[i].Hash ? null : Label(model[i]);
                 Assert.True(labels[i] == label, $"Step {step} (seed 2654): line {i + 1}'s annotation is '{labels[i]}', where its commit's block names it '{label}'");
             }
         }
+        Assert.True(kept > 50, $"Only {kept} reads (seed 2654) found the lines holding the commits of the read before");
         long few = Carried(2_000);
         long many = Carried(20_000);
         Assert.True(many < few + 1024, $"A change among 20,000 blamed lines allocated {many:N0} bytes carrying the blame, against {few:N0} among 2,000: the lines it did not reach were copied");

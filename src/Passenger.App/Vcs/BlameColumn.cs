@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Avalonia;
+using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
 using Passenger.App.Workspace;
 using Passenger.Editor;
@@ -7,13 +8,26 @@ using Passenger.Editor;
 namespace Passenger.App.Vcs;
 
 /// <summary>The gutter's annotations column at its left edge (Git blame): each line's commit muted, on a ground of its own
-/// with a rule after it, as wide as the longest (<see cref="BlameLabels.Longest"/>); none while the file shows none. Read
-/// from the file shown as it changes them, a row's label as it is drawn. A click on a line is <see cref="Pressed"/>'s.</summary>
+/// with a rule after it, as wide as the widest label of the file's commits drawn in the editor's font
+/// (<see cref="BlameLabels.Distinct"/>), each label held to its ground; none while the file shows none. Read from the file
+/// shown as it changes them, a row's label as it is drawn. A click on a line is <see cref="Pressed"/>'s.</summary>
 public sealed class BlameColumn : IGutterColumn
 {
+    /// <summary>The room on a label's ground before it and after it, and the room left bare after the ground.</summary>
+    private const double Before = Gaps.Normal;
+    private const double After = Gaps.Tight;
+    private const double Bare = Gaps.Small;
+
+    /// <summary>How many widths are kept beside those of the labels shown before all are let go.</summary>
+    private const int MostKeptBeside = 256;
+
     private readonly FollowedDocument file;
-    private BlameLabels measured = BlameLabels.None;
-    private int longest;
+
+    /// <summary>How wide each label draws in <see cref="measuredFont"/>, so a label is laid out once for a font.</summary>
+    private readonly Dictionary<string, double> widths = new(StringComparer.Ordinal);
+    private IReadOnlyList<string>? measured;
+    private GutterFont measuredFont;
+    private double width;
 
     public BlameColumn() => file = FollowedDocument.OfProperties(OnFileChanged);
 
@@ -30,7 +44,7 @@ public sealed class BlameColumn : IGutterColumn
     {
         if (file.Show(document))
         {
-            Measure();
+            Changed?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -38,23 +52,41 @@ public sealed class BlameColumn : IGutterColumn
     {
         if (e.PropertyName == nameof(OpenDocument.GutterAnnotations))
         {
-            Measure();
+            Changed?.Invoke(this, EventArgs.Empty);
         }
     }
 
-    /// <summary>Takes the longest label of the annotations shown, and has the editor draw them.</summary>
-    private void Measure()
+    /// <summary>As wide as the widest label of the commits shown, each measured once for a font: the labels are measured
+    /// again only as the commits the file's lines hold change, and only those not measured yet.</summary>
+    public double Width(GutterFont font)
     {
-        BlameLabels labels = Labels;
-        if (!ReferenceEquals(labels, measured))
+        IReadOnlyList<string> distinct = Labels.Distinct;
+        if (distinct.Count == 0)
         {
-            measured = labels;
-            longest = labels.Count == 0 ? 0 : labels.Longest;
+            return 0;
         }
-        Changed?.Invoke(this, EventArgs.Empty);
+        if (!ReferenceEquals(distinct, measured) || font != measuredFont)
+        {
+            // Another font's widths, or those of labels long gone (another file's), are let go.
+            if (font != measuredFont || widths.Count > distinct.Count + MostKeptBeside)
+            {
+                widths.Clear();
+            }
+            double widest = 0;
+            foreach (string label in distinct)
+            {
+                if (!widths.TryGetValue(label, out double wide))
+                {
+                    widths[label] = wide = font.Measure(label);
+                }
+                widest = Math.Max(widest, wide);
+            }
+            measured = distinct;
+            measuredFont = font;
+            width = Before + Math.Ceiling(widest) + After + Bare;
+        }
+        return width;
     }
-
-    public double Width(GutterFont font) => longest == 0 ? 0 : (longest * font.CharWidth) + 18;
 
     public void Draw(GutterFrame frame)
     {
@@ -62,7 +94,9 @@ public sealed class BlameColumn : IGutterColumn
         {
             return;
         }
-        frame.Context.FillRectangle(frame.Brush(TokenKeys.Editor_CurrentLine), new Rect(frame.Left, 0, frame.Width - 6, frame.Height));
+        Rect strip = new(frame.Left, 0, Math.Max(0, frame.Width - Bare), frame.Height);
+        frame.Context.FillRectangle(frame.Brush(TokenKeys.Editor_CurrentLine), strip);
+        using DrawingContext.PushedState clip = frame.Context.PushClip(strip);
         BlameLabels labels = Labels;
         foreach (GutterLine shown in frame.Lines)
         {
@@ -71,7 +105,7 @@ public sealed class BlameColumn : IGutterColumn
                 continue;
             }
             TextLine text = frame.Label(label, TokenKeys.Editor_LineNumber);
-            text.Draw(frame.Context, new Point(frame.Left + 8, shown.Top + (frame.LineHeight - text.Height) / 2));
+            text.Draw(frame.Context, new Point(frame.Left + Before, shown.Top + (frame.LineHeight - text.Height) / 2));
         }
     }
 

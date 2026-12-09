@@ -1740,7 +1740,57 @@ public sealed partial class VcsTests : IDisposable
         Ui.Landed(() => closing.IsCompleted, "the annotations closed");
         Assert.Empty(shop.GutterAnnotations);
         Assert.False(editor.IsOnGutterColumn(editor.Gutter!.Blame, new Point(4, 4)));
+
+        // Names drawn wider than the code's cells or cut at a whole character, inside the ground at two sizes, measured once each.
+        (string Author, string Shown)[] authors =
+        [
+            ("张三李四", "张三李四"),
+            ("赵钱孙李周吴郑王冯陈褚卫蒋沈", "赵钱孙李周吴郑王冯陈褚卫蒋沈"),
+            ("Anna 🦊🦊🦊🦊🦊", "Anna 🦊🦊🦊🦊…"),
+            ("Bartholomew-Christopher Featherstonehaugh", "Bartholomew-C…"),
+        ];
+        string named = Path.Combine(folder, "Named.cs");
+        for (int i = 0; i < authors.Length; i++)
+        {
+            File.AppendAllText(named, $"// by {i}\n");
+            Git("add", "Named.cs");
+            Git("-c", $"user.name={authors[i].Author}", "commit", "-q", "-m", $"By {i}");
+        }
+        window.OpenFile(named);
+        Passenger.App.Workspace.OpenDocument byNames = window.EditorArea.Active!;
+        Task naming = window.ToggleAnnotationsAsync(byNames);
+        Ui.Landed(() => naming.IsCompleted && byNames.GutterAnnotations.Count == authors.Length, "the names' blame");
+        string[] said = [.. byNames.GutterAnnotations.Select(l => l ?? string.Empty)];
+        Assert.True(said.Select((label, i) => label.EndsWith($" {authors[i].Shown}", StringComparison.Ordinal)).All(ends => ends),
+            $"The names' annotations read {string.Join(" | ", said)}, where they end {string.Join(" | ", authors.Select(a => a.Shown))}");
+        editor = window.EditorArea.CodeEditor;
+        InsideTheGround("At the code size");
+        long measured = editor.GutterLabelsMeasured;
+        try
+        {
+            window.ApplySettings(window.Settings with { EditorFontSize = 21 });
+            Ui.Settle();
+            InsideTheGround("At 21");
+            Assert.True(editor.GutterLabelsMeasured - measured == authors.Length,
+                $"At 21 the annotations' column laid out {editor.GutterLabelsMeasured - measured} labels to measure them, where it shows {authors.Length}");
+        }
+        finally
+        {
+            window.ApplySettings(window.Settings with { EditorFontSize = null });
+        }
         window.Close();
+
+        void InsideTheGround(string size)
+        {
+            Ui.Settle();
+            (double _, double width) = editor.StripOf(editor.Gutter!.Blame);
+            foreach (string label in said)
+            {
+                double drawn = editor.GutterLabel(label, TokenKeys.Editor_LineNumber, 1, false).WidthIncludingTrailingWhitespace;
+                Assert.True(Gaps.Normal + drawn <= width - Gaps.Small,
+                    $"{size} '{label}' draws {drawn:F1} wide from {Gaps.Normal} into its column's ground of {width - Gaps.Small:F1}: it runs over the line numbers");
+            }
+        }
     }
 
     /// <summary>Annotate in a repository whose hashes are SHA-256's 64 hex digits names each line by its commit, as in one

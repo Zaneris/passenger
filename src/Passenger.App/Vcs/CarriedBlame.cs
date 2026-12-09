@@ -27,21 +27,32 @@ internal sealed class CarriedBlame(IReadOnlyList<BlameLine> lines, TextSnapshot 
     /// <summary>Each commit's label, by hash, made the first time a line of it is drawn.</summary>
     private readonly Dictionary<string, string> labels = new(StringComparer.Ordinal);
 
+    /// <summary>The labels of the commits the lines hold, each once, made again only as those commits change; null until
+    /// read.</summary>
+    private string[]? held;
+
     /// <summary>The annotations of the text as it stands (<see cref="Now"/>), each commit labelled by
-    /// <paramref name="label"/>, as wide as the longest label of a commit the lines hold; null where the changes kept no
-    /// longer lead to it.</summary>
+    /// <paramref name="label"/>, with the labels of the commits the lines hold (<see cref="BlameLabels.Distinct"/>), the same
+    /// list while those commits are; null where the changes kept no longer lead to it.</summary>
     public BlameLabels? Labels(TextSnapshot now, Func<BlameLine, string> label)
     {
         if (Now(now) is not { } current)
         {
             return null;
         }
-        int longest = 0;
-        foreach ((BlameLine line, int count) in commits.Values)
+        if (held is null)
         {
-            longest = count > 0 ? Math.Max(longest, LabelOf(line, label).Length) : longest;
+            HashSet<string> distinct = new(StringComparer.Ordinal);
+            foreach ((BlameLine line, int count) in commits.Values)
+            {
+                if (count > 0)
+                {
+                    distinct.Add(LabelOf(line, label));
+                }
+            }
+            held = [.. distinct];
         }
-        return new BlameLabels(current, line => LabelOf(line, label), longest);
+        return new BlameLabels(current, line => LabelOf(line, label), held);
     }
 
     private string LabelOf(BlameLine line, Func<BlameLine, string> label) =>
@@ -65,6 +76,7 @@ internal sealed class CarriedBlame(IReadOnlyList<BlameLine> lines, TextSnapshot 
     /// blamed; null where they no longer lead to it.</summary>
     public IReadOnlyList<BlameLine>? Now(TextSnapshot now)
     {
+        bool uncommitted = Holds(Uncommitted);
         foreach (DocumentChangedEventArgs change in since)
         {
             if (ReferenceEquals(change.Before, text))
@@ -76,8 +88,15 @@ internal sealed class CarriedBlame(IReadOnlyList<BlameLine> lines, TextSnapshot 
             }
         }
         since.Clear();
+        // Lines not committed yet taken out and put in again (a key in the one such line) leave the labels as they were.
+        if (Holds(Uncommitted) != uncommitted)
+        {
+            held = null;
+        }
         return ReferenceEquals(text, now) ? lines : null;
     }
+
+    private bool Holds(BlameLine line) => commits.TryGetValue(line.Hash, out (BlameLine Line, int Count) counted) && counted.Count > 0;
 
     /// <summary>What a change does to a text's blame of <paramref name="count"/> lines, in the order of its lines: the lines
     /// each run of edits touched, as they stand after it, not committed yet in place of those they were; a line that lines
@@ -115,7 +134,8 @@ internal sealed class CarriedBlame(IReadOnlyList<BlameLine> lines, TextSnapshot 
     private static int Breaks(string text) => text.AsSpan().Count('\n');
 
     /// <summary>The lines each commit holds counted through splices of the lines as they stand: those each takes out, read
-    /// one by one, and those it puts in, not committed yet.</summary>
+    /// one by one, and those it puts in, not committed yet. A commit's last line gone is its label gone for good, as only lines
+    /// not committed yet come back.</summary>
     private void Count(List<Splice> made)
     {
         foreach (Splice splice in made)
@@ -125,6 +145,10 @@ internal sealed class CarriedBlame(IReadOnlyList<BlameLine> lines, TextSnapshot 
                 BlameLine gone = lines[k];
                 (BlameLine line, int count) = commits[gone.Hash];
                 commits[gone.Hash] = (line, count - 1);
+                if (count == 1 && gone.Hash != Uncommitted.Hash)
+                {
+                    held = null;
+                }
             }
             if (splice.Added > 0)
             {
