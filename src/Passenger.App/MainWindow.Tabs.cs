@@ -108,7 +108,7 @@ public partial class MainWindow
         Add(A.MoveToOppositeGroup, ActionTitles.MoveToOppositeGroup, ActionGroups.EditorTabs, c => Editors.MoveToOpposite(TabOf(c)!.Value.Group, TabOf(c)!.Value.File), c => Refusals.NeedsTab(c) ?? NotSplit(c), ("Window", 2, 0));
         Add(A.OpenInNewWindow, ActionTitles.OpenInNewWindow, ActionGroups.EditorTabs, c => Editors.OpenInNewWindow(TabOf(c)!.Value.Group, TabOf(c)!.Value.File), Refusals.NeedsTab, ("Window", 2, 1));
 
-        actions.Add(new IdeAction(A.RestoreDefaultLayout, ActionTitles.RestoreDefaultLayout, ActionGroups.ToolWindows, _ => Dock.RestoreDefault())
+        actions.Add(new IdeAction(A.RestoreDefaultLayout, ActionTitles.RestoreDefaultLayout, ActionGroups.ToolWindows, _ => RestoreDefaultLayout())
         {
             Menus = [new MenuPlace("Window/Layout Settings", 0, 0)],
             FromTerminal = true,
@@ -123,6 +123,14 @@ public partial class MainWindow
 
         // A tool window's view stands in one place, so its tab moves between groups but is never shown twice.
         Words? Splits(ActionContext c) => Refusals.NeedsTab(c) ?? (TabOf(c)?.File.Tool is { } tool ? WindowWords.ShownInOnePlace(tool.Window.Title) : null);
+    }
+
+    /// <summary>Restore Default Layout: the default laid in the window and made the whole of the person's layout, what
+    /// other windows changed of it too.</summary>
+    private void RestoreDefaultLayout()
+    {
+        laid = null;
+        Dock.RestoreDefault();
     }
 
     /// <summary>The theme's default layout as the dock's default, once every tool window is added: what the window opens on

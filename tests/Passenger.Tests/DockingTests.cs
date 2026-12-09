@@ -54,7 +54,7 @@ public sealed class DockingTests
     [AvaloniaFact]
     public void The_layout_left_is_the_one_the_window_opens_on_until_Restore_Default_Layout()
     {
-        Flow.StepApart<DockingTests>("the persons window opens on the layout they left", t => t.The_persons_window_opens_on_the_layout_they_left());
+        Flow.StepApart<DockingTests>("the persons window opens on the layout they left with each windows change", t => t.The_persons_window_opens_on_the_layout_they_left_with_each_windows_change());
         Flow.StepApart<DockingTests>("areas kept on a larger screen leave the editor its share of a smaller window and come back on a larger", t => t.Areas_kept_on_a_larger_screen_leave_the_editor_its_share_of_a_smaller_window_and_come_back_on_a_larger());
         Flow.StepApart<DockingTests>("a wide window runs its sides the whole height by itself until it is narrow again each layout keeping its sizes through a restart", t => t.A_wide_window_runs_its_sides_the_whole_height_by_itself_until_it_is_narrow_again_each_layout_keeping_its_sizes_through_a_restart());
         Flow.StepApart<DockingTests>("a place with every window off the stripe is on its stripes checklist through a restart until Restore Default Layout", t => t.A_place_with_every_window_off_the_stripe_is_on_its_stripes_checklist_through_a_restart_until_Restore_Default_Layout());
@@ -164,15 +164,30 @@ public sealed class DockingTests
         window.Close();
     }
 
-    private void The_persons_window_opens_on_the_layout_they_left()
+    /// <summary>The person's window opens on the layout they left. Of two windows open at once, a change in one leaves the
+    /// other as it stands until a folder opens there, on both windows' changes, as the next start does (#2894).</summary>
+    private void The_persons_window_opens_on_the_layout_they_left_with_each_windows_change()
     {
         string settings = TestFolders.Create("settings-");
+        string folder = TestFolders.Create("folder-");
         MainWindow first = Open(settings);
         first.KeepLayout();
+        MainWindow beside = Open(settings);
+        beside.KeepLayout();
         first.DockHost.Move(first.DockHost[ToolWindowIds.Tests], ToolAnchor.RightBottom);
         first.DockHost.Show(ToolWindowIds.Tests);
-        first.DockHost.Hide(ToolWindowIds.Explorer);
+        beside.DockHost.Hide(ToolWindowIds.Explorer);
+        Ui.Settle();
+        Assert.True(beside.DockHost[ToolWindowIds.Tests].Anchor != ToolAnchor.RightBottom && first.DockHost.IsShown(ToolWindowIds.Explorer),
+            "A layout change in one window moved the tool windows of the other, open at once, under the person");
+        beside.OpenFolder(folder);
+        Ui.Settle();
+        Assert.True(beside.DockHost[ToolWindowIds.Tests] is { Anchor: ToolAnchor.RightBottom, IsShown: true } && !beside.DockHost.IsShown(ToolWindowIds.Explorer),
+            $"A folder opened in the other window took the person's layout without both windows' changes: the Tests window {beside.DockHost[ToolWindowIds.Tests].Anchor}, "
+            + $"shown {beside.DockHost.IsShown(ToolWindowIds.Tests)}, the Explorer shown {beside.DockHost.IsShown(ToolWindowIds.Explorer)}");
         first.Close();
+        beside.Close();
+        TestFolders.Delete(folder);
 
         MainWindow second = Open(settings);
         second.KeepLayout();

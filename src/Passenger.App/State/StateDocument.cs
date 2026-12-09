@@ -859,7 +859,7 @@ internal static class StateFile
     }
 
     /// <summary>A value with what changed between two others put over it, value by value: what a window changed from the
-    /// settings it had, over the settings as they are now.</summary>
+    /// value it had (its settings, its layout), over the value as it is now.</summary>
     public static T Merged<T>(T now, T from, T to) where T : class, IStateDocument<T>, new()
     {
         JsonObject merged = [];

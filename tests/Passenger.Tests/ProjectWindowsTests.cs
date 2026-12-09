@@ -17,7 +17,7 @@ using Passenger.Text;
 namespace Passenger.Tests;
 
 /// <summary>Several solutions open at once in one Passenger, a window each: each window has its own Explorer, language
-/// server, builds and runs and layout; Open asks This Window or New Window (or follows Settings' Open project in); the
+/// server, builds and runs, on the person's one layout; Open asks This Window or New Window (or follows Settings' Open project in); the
 /// Window menu lists the windows and Next and Previous Solution Window step between them; quitting closes them all and a
 /// start reopens each, while one closed alone stays closed; and the settings are the process's, a change in one window
 /// followed by every other and kept whole in settings.json, another Passenger's too.</summary>
@@ -38,16 +38,16 @@ public sealed class ProjectWindowsTests : ProjectWindowsFolders
     }
 
     /// <summary>Two solutions open in windows of their own each with its explorer, server, build and run, Open asks
-    /// where unless told, the Window menu steps between them, quitting reopens each on its own layout even past a
+    /// where unless told, the Window menu steps between them, quitting reopens each on the person's one layout even past a
     /// question of a read-only file, a solution the system hands opens in front, and a setting changed in one shows in
     /// the other, as one flow, each step in an instance of its own.</summary>
     [AvaloniaFact]
-    public void Solutions_open_in_windows_of_their_own_and_come_back_each_on_its_own_layout()
+    public void Solutions_open_in_windows_of_their_own_and_come_back_on_the_persons_one_layout()
     {
         Flow.StepApart<ProjectWindowsTests>("two solutions open in windows of their own each with its explorer language server colours diagnostics build and run", t => t.Two_solutions_open_in_windows_of_their_own_each_with_its_explorer_language_server_colours_diagnostics_build_and_run());
         Flow.StepApart<ProjectWindowsTests>("Open asks This Window or New Window and Dont ask again makes the answer the setting every window follows", t => t.Open_asks_This_Window_or_New_Window_and_Dont_ask_again_makes_the_answer_the_setting_every_window_follows());
         Flow.StepApart<ProjectWindowsTests>("the Window menu lists the solution windows and Next and Previous Solution Window step between them", t => t.The_Window_menu_lists_the_solution_windows_and_Next_and_Previous_Solution_Window_step_between_them());
-        Flow.StepApart<ProjectWindowsTests>("quitting closes every window and a start reopens each on its own layout but not one closed alone", t => t.Quitting_closes_every_window_and_a_start_reopens_each_on_its_own_layout_but_not_one_closed_alone());
+        Flow.StepApart<ProjectWindowsTests>("quitting closes every window and a start reopens each on the persons one layout with both windows changes but not one closed alone", t => t.Quitting_closes_every_window_and_a_start_reopens_each_on_the_persons_one_layout_with_both_windows_changes_but_not_one_closed_alone());
         Flow.StepApart<ProjectWindowsTests>("a solution the system hands Passenger opens from a second window in front whose solution was closed", t => t.A_solution_the_system_hands_Passenger_opens_from_a_second_window_in_front_whose_solution_was_closed());
         Flow.StepApart<ProjectWindowsTests>("a quit that asks about a read only files changes carries on once answered and a start reopens every window", t => t.A_quit_that_asks_about_a_read_only_files_changes_carries_on_once_answered_and_a_start_reopens_every_window());
         Flow.StepApart<ProjectWindowsTests>("a setting changed in one window shows in the other and both changes are kept in settings json", t => t.A_setting_changed_in_one_window_shows_in_the_other_and_both_changes_are_kept_in_settings_json());
@@ -420,7 +420,7 @@ public sealed class ProjectWindowsTests : ProjectWindowsFolders
         first.Close();
     }
 
-    private void Quitting_closes_every_window_and_a_start_reopens_each_on_its_own_layout_but_not_one_closed_alone()
+    private void Quitting_closes_every_window_and_a_start_reopens_each_on_the_persons_one_layout_with_both_windows_changes_but_not_one_closed_alone()
     {
         MainWindow first = Started(LaunchOptions.Empty with { Folder = alpha });
         MainWindow second = InNewWindow(first, beta);
@@ -438,10 +438,12 @@ public sealed class ProjectWindowsTests : ProjectWindowsFolders
         MainWindow again = Started(LaunchOptions.Empty);
         MainWindow other = Assert.Single(PassengerApp.Windows, w => w != again);
         Assert.Equal((PathNames.Canonical(alpha), PathNames.Canonical(beta)), (again.Folder, other.Folder));
-        Assert.True(again.DockHost[ToolWindowIds.Tests].Anchor == ToolAnchor.RightBottom && again.DockHost.IsShown(ToolWindowIds.Tests) && again.DockHost.IsShown(ToolWindowIds.Explorer),
-            "The first window's layout did not come back with its folder");
-        Assert.True(other.DockHost[ToolWindowIds.Tests].Anchor != ToolAnchor.RightBottom && !other.DockHost.IsShown(ToolWindowIds.Explorer) && other.DockHost.IsShown(ToolWindowIds.Build),
-            "The second window's layout did not come back with its folder, or took the first's");
+        foreach (MainWindow reopened in new[] { again, other })
+        {
+            Assert.True(reopened.DockHost[ToolWindowIds.Tests].Anchor == ToolAnchor.RightBottom && reopened.DockHost.IsShown(ToolWindowIds.Tests)
+                && !reopened.DockHost.IsShown(ToolWindowIds.Explorer) && reopened.DockHost.IsShown(ToolWindowIds.Build),
+                $"The window on {reopened.Folder} did not reopen on the person's one layout with both windows' changes, the first's Tests window and the second's Explorer and Build window");
+        }
         Assert.Equal(other, PassengerApp.Front);
 
         other.Close();

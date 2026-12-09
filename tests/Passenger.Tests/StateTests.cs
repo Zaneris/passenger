@@ -18,7 +18,8 @@ namespace Passenger.Tests;
 /// the status bar and logged, never written over, and one read again that does not read said too; a value of the wrong
 /// kind is passed over alone; a later build's values and a hand edit out of range stay in the file while the window
 /// uses what it can; two windows' changes are both kept; what a person kept before the store is there on the first
-/// run; and a folder's tabs (whatever was open before it), layout, breakpoints and bookmarks come back with it.</summary>
+/// run; a folder's tabs (whatever was open before it), breakpoints and bookmarks come back with it; and every folder opens
+/// on the person's one layout.</summary>
 public sealed class StateTests : IDisposable
 {
     private readonly string folder = TestFolders.Create("folder-");
@@ -31,8 +32,8 @@ public sealed class StateTests : IDisposable
     }
 
     /// <summary>The gate's seven checks of what the state keeps, as one flow: a hand edit set aside, values out of
-    /// range kept, a dotfiles link followed, breakpoints, bookmarks, tabs and layouts coming back with their folder,
-    /// and a layout reaching every window.</summary>
+    /// range kept, a dotfiles link followed, breakpoints, bookmarks and tabs coming back with their folder, every folder
+    /// on the person's one layout, and a layout reaching every window.</summary>
     [Gate]
     [AvaloniaFact]
     public void The_gates_kept_state_holds_as_one_flow()
@@ -42,7 +43,7 @@ public sealed class StateTests : IDisposable
         Flow.StepApart<StateTests>("Settings kept in a dotfiles folder through a symlink take each change there and the link stays", t => t.Settings_kept_in_a_dotfiles_folder_through_a_symlink_take_each_change_there_and_the_link_stays());
         Flow.StepApart<StateTests>("breakpoints and bookmarks come back when the folder opens again and go when another opens", t => t.Breakpoints_and_bookmarks_come_back_when_the_folder_opens_again_and_go_when_another_opens());
         Flow.StepApart<StateTests>("a folder opens with its own tabs whatever was open before it which stays beside them", t => t.A_folder_opens_with_its_own_tabs_whatever_was_open_before_it_which_stays_beside_them());
-        Flow.StepApart<StateTests>("each folder opens on its own layout and one without on the one there was", t => t.Each_folder_opens_on_its_own_layout_and_one_without_on_the_one_there_was());
+        Flow.StepApart<StateTests>("every folder opens on the persons one layout and one an earlier Passenger kept for a folder is passed over", t => t.Every_folder_opens_on_the_persons_one_layout_and_one_an_earlier_Passenger_kept_for_a_folder_is_passed_over());
         Flow.StepApart<StateTests>("a layout kept for a screen no longer there or by a later build opens every tool window where it can be reached", t => t.A_layout_kept_for_a_screen_no_longer_there_or_by_a_later_build_opens_every_tool_window_where_it_can_be_reached());
     }
 
@@ -630,10 +631,17 @@ public sealed class StateTests : IDisposable
         window.Close();
     }
 
-    private void Each_folder_opens_on_its_own_layout_and_one_without_on_the_one_there_was()
+    /// <summary>Every folder opens on the person's one layout as it was changed last, whichever folder it was changed in, and
+    /// a layout an earlier Passenger kept for a folder of its own is passed over, left as it was (#2894).</summary>
+    private void Every_folder_opens_on_the_persons_one_layout_and_one_an_earlier_Passenger_kept_for_a_folder_is_passed_over()
     {
         string other = TestFolders.Create("other-");
+        string own = Path.Combine(ProjectState.FolderOf(settings, PathNames.Canonical(folder)), "layout.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(own)!);
+        string earlier = """{ "version": 1, "windows": { "tests": { "anchor": "RightTop", "order": 0, "shown": true } } }""";
+        File.WriteAllText(own, earlier);
         MainWindow first = Keeping(folder);
+        Assert.True(first.DockHost[ToolWindowIds.Tests].Anchor != ToolAnchor.RightTop, "The folder opened on the layout an earlier Passenger kept for it");
         first.DockHost.Move(first.DockHost[ToolWindowIds.Tests], ToolAnchor.RightBottom);
         first.DockHost.Show(ToolWindowIds.Tests);
         first.OpenFolder(other);
@@ -642,11 +650,13 @@ public sealed class StateTests : IDisposable
         first.DockHost.Move(first.DockHost[ToolWindowIds.Tests], ToolAnchor.LeftBottom);
         first.OpenFolder(folder);
         Ui.Settle();
-        Assert.Equal(ToolAnchor.RightBottom, first.DockHost[ToolWindowIds.Tests].Anchor);
+        Assert.True(first.DockHost[ToolWindowIds.Tests].Anchor == ToolAnchor.LeftBottom,
+            $"The folder opened again took the Tests window to {first.DockHost[ToolWindowIds.Tests].Anchor}, not where the person's layout last put it");
         first.Close();
+        Assert.Equal(earlier, File.ReadAllText(own));
 
         MainWindow second = Keeping();
-        Assert.Equal(ToolAnchor.RightBottom, second.DockHost[ToolWindowIds.Tests].Anchor);
+        Assert.Equal(ToolAnchor.LeftBottom, second.DockHost[ToolWindowIds.Tests].Anchor);
         second.OpenFolder(other);
         Ui.Settle();
         Assert.Equal(ToolAnchor.LeftBottom, second.DockHost[ToolWindowIds.Tests].Anchor);
