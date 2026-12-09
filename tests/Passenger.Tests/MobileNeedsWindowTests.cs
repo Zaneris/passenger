@@ -626,6 +626,10 @@ public sealed class MobileNeedsWindowTests : IDisposable
         Ui.Await(again.MobileAsked(), "what the project needs to be asked", Slow);
         Assert.Equal(said, again.MobileWant.Said?.English);
         Assert.True(again.MobileSaid is null, $"The mobile banner hidden in the first window says again in the second, as if never hidden: {again.MobileSaid}");
+        // A window's own coming in front, which a loaded machine delivers once its answers are in, is no return from elsewhere.
+        again.Activate();
+        Ui.Settle();
+        Ui.Await(again.MobileAsked(), "what the project needs to be asked", Slow);
         Assert.True(MSBuildQuestions.Asked == asked,
             $"A second window on the project asked MSBuild {MSBuildQuestions.Asked - asked} questions the first was answered, each minutes long on a loaded machine: "
             + string.Join("; ", MSBuildQuestions.AskedSince(asked)));

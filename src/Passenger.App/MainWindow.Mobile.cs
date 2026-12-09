@@ -96,13 +96,16 @@ public partial class MainWindow
         androidLink = MobileBanner.Link(actions[AppActions.InstallAndroidDependencies]!.Title, () => Request(AppActions.InstallAndroidDependencies));
         xcodeLink = MobileBanner.Link(MobileWords.GetXcode, () => Browse(XcodePage));
         mobileHide = HideLink(MobileBanner, () => MobileWant.Said is { } said ? MobileKey(said) : null, ShowMobile);
-        // What the person installed outside Passenger is seen as they come back to it.
+        // What the person installed outside Passenger is seen as they come back to it: a window never left has not been away.
+        bool left = false;
+        Deactivated += (_, _) => left = true;
         Activated += (_, _) =>
         {
-            if (MobileWant.MayChange)
+            if (left && MobileWant.MayChange)
             {
                 AskMobile(again: true);
             }
+            left = false;
         };
     }
 
