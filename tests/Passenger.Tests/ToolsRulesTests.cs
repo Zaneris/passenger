@@ -76,7 +76,7 @@ public sealed partial class ToolsRulesTests
             }
         }
         Assert.True(read >= 20, $"Only {read} Python scripts of the tools were read: the rule no longer finds them");
-        Assert.True(found.Count == 0, "A Python tool writes in the system's code page, so with its output piped on Windows it stops at a word, a path or a name "
+        Assert.True(found.Count == 0, "A Python tool writes in the system's code page, so with its output piped where that page is not UTF-8 it stops at a word, a path or a name "
             + "with a character outside that page (UnicodeEncodeError), or writes it to standard error as escapes: after its imports, before any function, "
             + $"give it the two lines the others have:{lines}{string.Join('\n', found)}");
     }

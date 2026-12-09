@@ -111,6 +111,8 @@ public sealed partial class SameOnEverySystemRulesTests
         "TestFolders.Delete",
         // A table's skip where each of its rows skipped, which the rows' own code, followed, shows.
         "Cases.SkipWhereEverySkipped",
+        // A test's own time, by system on purpose: how long its waits may stall before its host ends, not what they wait for.
+        "Limits.get_TestsTime",
     };
 
     /// <summary>A system named in a test's own words.</summary>
@@ -149,6 +151,58 @@ public sealed partial class SameOnEverySystemRulesTests
         TestContext.Current.TestOutputHelper?.WriteLine($"Marked [SameOnEverySystem]:\n{string.Join('\n', marked.Select(type => type.Name))}");
         Assert.True(broken.Count == 0, "A class marked [SameOnEverySystem] runs on one system alone, yet runs what another system may do otherwise, "
             + "so a fault there would go unseen: take the mark off, or keep the class to what behaves the same everywhere:\n" + string.Join('\n', broken));
+    }
+
+    /// <summary>The rule tells a test's own time, which the rig gives by system on purpose, from what a class runs: waits held
+    /// to that time keep the mark, while a class asking which system it runs on, itself or through another of the rig's
+    /// helpers, breaks it, named.</summary>
+    [Fact]
+    public void A_tests_own_time_keeps_the_mark_where_a_system_asked_otherwise_breaks_it()
+    {
+        using TestReach reach = new(typeof(SameOnEverySystemRulesTests).Assembly);
+        Cases.All(
+            ("waits held to the test's own time keep the mark", () =>
+            {
+                string[] broken = [.. Breaks(reach, typeof(WaitsWithinItsTime))];
+                Assert.True(broken.Length == 0, "Every marked class whose test waits would break the mark, its waits held to a time the rig gives by system:\n" + string.Join('\n', broken));
+            }),
+            ("a class asking which system it runs on breaks the mark, named", () => Named(typeof(AsksTheSystem), "AsksTheSystem..ctor → System.OperatingSystem::IsLinux")),
+            ("a class asking it through another of the rig's helpers breaks the mark, named", () =>
+                Named(typeof(AsksThroughTheRig), "AsksThroughTheRig..ctor → Nice.get_Value → System.OperatingSystem::IsWindows")));
+
+        // Whether the rule names the class's question of the system by the way to it.
+        void Named(Type type, string way)
+        {
+            string[] broken = [.. Breaks(reach, type)];
+            Assert.True(broken.Contains($"{type.Name} asks which system it runs on: {way}", StringComparer.Ordinal),$"The rule let {type.Name} keep the mark, asking which system it runs on "
+                + $"({way}), so a marked class doing so would run on one system alone with a fault of another's unseen; it said:\n{string.Join('\n', broken)}");
+        }
+    }
+
+    /// <summary>A class whose waits are held to its test's own time; read by the rule, never run.</summary>
+    private sealed class WaitsWithinItsTime
+    {
+        public WaitsWithinItsTime()
+        {
+            using IDisposable time = Limits.BeginHang();
+            Ui.WaitFor(() => true, "nothing");
+        }
+    }
+
+    /// <summary>A class asking which system it runs on; read by the rule, never run.</summary>
+    private sealed class AsksTheSystem
+    {
+        public AsksTheSystem() => Linux = OperatingSystem.IsLinux();
+
+        public bool Linux { get; }
+    }
+
+    /// <summary>A class asking which system it runs on through the rig's nice value; read by the rule, never run.</summary>
+    private sealed class AsksThroughTheRig
+    {
+        public AsksThroughTheRig() => Run = Nice.Value;
+
+        public int Run { get; }
     }
 
     /// <summary>The mark counts the web language servers Passenger carries alike wherever the run unpacked them, and nothing

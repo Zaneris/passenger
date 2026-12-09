@@ -106,7 +106,8 @@ public sealed class RigRulesTests
             TimeSpan own = Limits.TestsTimeOn(onMacOS);
             TimeSpan ended = HangReportsAttribute.HostEnds(onMacOS);
             Assert.True(own > TimeSpan.Zero && ended - own >= TimeSpan.FromSeconds(30),
-                $"{(onMacOS ? "On macOS" : "Off macOS")} a test of minutes has {Durations.Said(own)}, its test host ended as hung after {Durations.Said(ended)}: "
+                $"{(onMacOS ? "Where the test host ends itself once its hang report is written" : "Where blame ends the test host")}, a test of minutes has "
+                + $"{Durations.Said(own)}, its test host ended as hung after {Durations.Said(ended)}: "
                 + "a wait that stalls leaves no time to fail naming itself before the host goes, its class's other tests unreached");
         }
     }
