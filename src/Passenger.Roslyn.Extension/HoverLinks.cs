@@ -16,19 +16,28 @@ internal static class HoverLinks
     public static async Task<ImmutableArray<QuickInfoSection>> LinkAsync(Document document, QuickInfoItem quickInfo, ImmutableArray<QuickInfoSection> sections,
         CancellationToken cancel)
     {
+        ISymbol? documented = (await DocumentedAsync(document, quickInfo.Span.Start, cancel).ConfigureAwait(false)).Documented;
+        return [.. sections.Select(s => QuickInfoSection.Create(s.Kind, Linked(s.TaggedParts, Documentation(s.Kind), documented)))];
+    }
+
+    /// <summary>The symbol whose documentation a quick info at a place says: an alias's target, a reduced extension
+    /// method's own, a constructed one's definition; null where the place names none.</summary>
+    public static async Task<(SemanticModel Model, ISymbol? Documented)> DocumentedAsync(Document document, int position, CancellationToken cancel)
+    {
         SemanticModel model = await document.GetRequiredSemanticModelAsync(cancel).ConfigureAwait(false);
-        TokenSemanticInfo info = await SymbolFinder.GetSemanticInfoAtPositionAsync(model, quickInfo.Span.Start, document.Project.Solution.Services, cancel)
+        TokenSemanticInfo info = await SymbolFinder.GetSemanticInfoAtPositionAsync(model, position, document.Project.Solution.Services, cancel)
             .ConfigureAwait(false);
         ISymbol? symbol = info.AliasSymbol?.Target ?? (info.ReferencedSymbols is [var referenced] ? referenced : info.DeclaredSymbol);
-        ISymbol? documented = ((symbol as IMethodSymbol)?.ReducedFrom ?? symbol)?.OriginalDefinition;
-        return [.. sections.Select(s => QuickInfoSection.Create(s.Kind, Linked(s.TaggedParts, Documentation(s.Kind), documented)))];
+        return (model, ((symbol as IMethodSymbol)?.ReducedFrom ?? symbol)?.OriginalDefinition);
     }
 
     /// <summary>Whether a section is what a documentation comment says: its summary, remarks, returns, value or exceptions.</summary>
     private static bool Documentation(string kind) => kind is QuickInfoSectionKinds.DocumentationComments or QuickInfoSectionKinds.RemarksDocumentationComments
         or QuickInfoSectionKinds.ReturnsDocumentationComments or QuickInfoSectionKinds.ValueDocumentationComments or QuickInfoSectionKinds.Exception;
 
-    private static ImmutableArray<TaggedText> Linked(ImmutableArray<TaggedText> parts, bool documentation, ISymbol? documented)
+    /// <summary>Parts with the words that name a symbol made links to it: what a documentation comment says
+    /// (<paramref name="documentation"/>) naming <paramref name="documented"/>'s parameters and type parameters too.</summary>
+    public static ImmutableArray<TaggedText> Linked(ImmutableArray<TaggedText> parts, bool documentation, ISymbol? documented)
     {
         ImmutableArray<TaggedText>.Builder linked = ImmutableArray.CreateBuilder<TaggedText>(parts.Length);
         bool code = false;

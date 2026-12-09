@@ -139,7 +139,8 @@ public static class ExtensionMethods
     /// document has one, and at a record's positional parameter the property it declares.</summary>
     public const string CallHierarchy = "passenger/prepareCallHierarchy";
 
-    /// <summary>textDocument/hover, answered as the server answers it, with its code's parts (<see cref="CodeParts"/>).</summary>
+    /// <summary>textDocument/hover, answered as the server answers it, with its code's parts (<see cref="CodeParts"/>); asked
+    /// for the whole (<see cref="CodeParts.Whole"/>), with the documentation it leaves out (<see cref="WholeDocumentation"/>).</summary>
     public const string Hover = "passenger/hover";
 
     /// <summary>Where a symbol named by one of the hover signature's parts is declared.</summary>
@@ -175,7 +176,27 @@ public static class CodeParts
     /// <summary>A resolved completion item's member saying of each overload whether it fits the arguments of a call its name
     /// already makes, each true where it makes none.</summary>
     public const string OverloadFits = "passengerOverloadFits";
+
+    /// <summary>A hover request's member asking for the symbol's whole documentation, true for Quick Documentation's.</summary>
+    public const string Whole = "passengerWhole";
+
+    /// <summary>A hover's member giving the symbol's whole documentation where it was asked for and the symbol has some.</summary>
+    public const string Documentation = "passengerDocumentation";
 }
+
+/// <summary>A symbol's documentation as Quick Documentation shows it whole, past what a hover says of it: each type
+/// parameter and parameter with its words, what it returns and its value, each exception with its words, its remarks, its
+/// examples and what it says to see also; each as Markdown as the server writes a hover's, its names links to their symbols.
+/// The hover then leaves out its own sections of these.</summary>
+public sealed record WholeDocumentation(
+    [property: JsonPropertyName("typeParameters")] IReadOnlyList<string> TypeParameters,
+    [property: JsonPropertyName("parameters")] IReadOnlyList<string> Parameters,
+    [property: JsonPropertyName("returns")] string? Returns,
+    [property: JsonPropertyName("value")] string? Value,
+    [property: JsonPropertyName("exceptions")] IReadOnlyList<string> Exceptions,
+    [property: JsonPropertyName("remarks")] string? Remarks,
+    [property: JsonPropertyName("examples")] IReadOnlyList<string> Examples,
+    [property: JsonPropertyName("seeAlso")] IReadOnlyList<string> SeeAlso);
 
 /// <summary>A link in a C# hover's words to a symbol they name, which the client follows to its declaration: the scheme, then
 /// the symbol's key and the words, each escaped, the words after a <c>#</c>.</summary>

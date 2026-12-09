@@ -18,8 +18,8 @@ public sealed class HoverMarkdownTests
         (nameof(A_line_of_more_escapes_than_can_be_held_is_read_whole), A_line_of_more_escapes_than_can_be_held_is_read_whole),
         (nameof(A_hover_is_read_by_its_kind_plain_text_as_written_and_markdown_without_its_marks),
             A_hover_is_read_by_its_kind_plain_text_as_written_and_markdown_without_its_marks),
-        (nameof(Fenced_code_comes_apart_from_the_prose_around_it_the_fences_left_out),
-            Fenced_code_comes_apart_from_the_prose_around_it_the_fences_left_out),
+        (nameof(Fenced_code_comes_apart_from_the_prose_around_it_the_fences_and_its_shared_indentation_left_out),
+            Fenced_code_comes_apart_from_the_prose_around_it_the_fences_and_its_shared_indentation_left_out),
         (nameof(A_comments_tags_written_escaped_read_as_tags_but_in_code_and_where_they_read_as_no_xml),
             A_comments_tags_written_escaped_read_as_tags_but_in_code_and_where_they_read_as_no_xml),
         (nameof(A_link_to_a_symbol_names_its_key_and_words_and_reads_as_its_words), A_link_to_a_symbol_names_its_key_and_words_and_reads_as_its_words),
@@ -111,9 +111,11 @@ public sealed class HoverMarkdownTests
             Passenger.Roslyn.Extension.EscapedDocumentationTags.Of("&lt;para&gt;One&lt;br/&gt;two&lt;/para&gt; <c>&lt;i&gt;kept&lt;/i&gt;</c>"));
     }
 
-    private void Fenced_code_comes_apart_from_the_prose_around_it_the_fences_left_out()
+    private void Fenced_code_comes_apart_from_the_prose_around_it_the_fences_and_its_shared_indentation_left_out()
     {
         string[] blocks = [.. HoverMarkdown.Blocks("```csharp\r\nvoid M()\r\n```\r\nWords\n```\nx\n```").Select(b => $"{(b.Code ? "code" : "prose")}: {string.Join(" | ", b.Lines)}")];
         Assert.Equal(["prose: ", "code: void M()", "prose: Words", "code: x", "prose: "], blocks);
+        // A documentation comment's code, written indented under its tag, without the indentation its lines share.
+        Assert.Equal("a |   b |  | c", string.Join(" | ", HoverMarkdown.Blocks("```text\n    a\n      b\n \n    c\n```").Single(b => b.Code).Lines));
     }
 }

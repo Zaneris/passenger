@@ -55,6 +55,10 @@ public sealed record DidSaveTextDocumentParams(TextDocumentIdentifier TextDocume
 
 public sealed record TextDocumentPositionParams(TextDocumentIdentifier TextDocument, LspPosition Position);
 
+/// <summary>A C# hover asked of Passenger's extension for the symbol's whole documentation (<see cref="Hover.Documentation"/>).</summary>
+public sealed record WholeHoverParams(TextDocumentIdentifier TextDocument, LspPosition Position,
+    [property: JsonPropertyName(Roslyn.Extension.CodeParts.Whole)] bool Whole);
+
 public sealed record LspTextEdit(LspRange Range, string NewText);
 
 public sealed record WorkspaceFolder(string Uri, string Name);
@@ -310,6 +314,10 @@ public sealed class Hover
     /// <summary>A C# hover's blocks of code in parts, through Passenger's extension; null otherwise.</summary>
     [JsonPropertyName(Roslyn.Extension.CodeParts.Member)]
     public IReadOnlyList<IReadOnlyList<Roslyn.Extension.CodePart>>? Code { get; init; }
+
+    /// <summary>A C# symbol's whole documentation, where it was asked for and the symbol has some; null otherwise.</summary>
+    [JsonPropertyName(Roslyn.Extension.CodeParts.Documentation)]
+    public Roslyn.Extension.WholeDocumentation? Documentation { get; init; }
 }
 
 public sealed class SignatureHelp

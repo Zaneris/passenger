@@ -40,7 +40,8 @@ internal static partial class HoverMarkdown
     }
 
     /// <summary>The Markdown's fenced blocks of code and the prose between them, in order, each as its lines, the fences'
-    /// own lines left out, a block of code with the word its fence names its language by (empty for none).</summary>
+    /// own lines left out, a block of code with the word its fence names its language by (empty for none) and without the
+    /// indentation all its lines begin with (<see cref="Unindented"/>).</summary>
     public static IEnumerable<(IReadOnlyList<string> Lines, bool Code, string Info)> Blocks(string markdown)
     {
         bool code = false;
@@ -50,7 +51,7 @@ internal static partial class HoverMarkdown
         {
             if (line.TrimStart() is var fence && fence.StartsWith("```", StringComparison.Ordinal))
             {
-                yield return (block, code, info);
+                yield return (code ? Unindented(block) : block, code, info);
                 block = [];
                 code = !code;
                 info = code ? fence.TrimStart('`').Trim() : string.Empty;
@@ -59,6 +60,21 @@ internal static partial class HoverMarkdown
             block.Add(line);
         }
         yield return (block, code, info);
+    }
+
+    /// <summary>A block of code's lines without the indentation every line but a blank one begins with, as a documentation
+    /// comment's code is written indented under its tag; as they are where none is shared.</summary>
+    private static IReadOnlyList<string> Unindented(List<string> lines)
+    {
+        string? shared = null;
+        foreach (string line in lines.Where(l => l.Trim().Length > 0))
+        {
+            string indent = line[..(line.Length - line.TrimStart(' ', '\t').Length)];
+            shared = shared is null ? indent : shared[..shared.AsSpan().CommonPrefixLength(indent)];
+        }
+        return shared is { Length: > 0 } cut
+            ? [.. lines.Select(l => l.StartsWith(cut, StringComparison.Ordinal) ? l[cut.Length..] : l.TrimStart(' ', '\t'))]
+            : lines;
     }
 
     /// <summary>Documentation's first paragraph, plain text's or Markdown's: its lines up to the first blank line or fenced

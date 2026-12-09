@@ -102,10 +102,10 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Flow.StepApart("a statement's list of more than ten thousand lists the names found alike in the server's order", () => new CodeAssistTests(project), t => t.A_statements_list_of_more_than_ten_thousand_lists_the_names_found_alike_in_the_servers_order());
     }
 
-    /// <summary>What the window says of the code around the caret: the status bar's path, a hover card and File
-    /// Structure, once the server has the file; the structure and syntax tree windows following the editor; Go to Symbol's generated
-    /// declarations; parameter info's overloads, those the arguments no longer fit set back, its card off the line typed; documentation as its tags
-    /// write it in every card, a long one's scrolling inside the editor; a hover's signature with the attributes declared
+    /// <summary>What the window says of the code around the caret: the status bar's path, a hover card and File Structure, once
+    /// the server has the file; the structure and syntax tree windows following the editor; Go to Symbol's generated declarations;
+    /// parameter info's overloads, those the arguments no longer fit set back, its card off the line typed; documentation as its tags
+    /// write it in every card, Quick Documentation's whole and read by the keys; a hover's signature with the attributes declared
     /// on what it names; and the peeks at the caret.</summary>
     [AvaloniaFact]
     public void The_code_around_the_caret_is_named_and_its_overloads_shown_as_the_server_has_it()
@@ -127,6 +127,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Flow.StepApart("copy reference names the symbol at the caret whole and elsewhere the file's place", () => new CodeAssistTests(project), t => t.Copy_reference_names_the_symbol_at_the_caret_whole_and_elsewhere_the_files_place());
         Flow.StepApart("smart type completion lists only what fits the type expected at the caret", () => new CodeAssistTests(project), t => t.Smart_type_completion_lists_only_what_fits_the_type_expected_at_the_caret());
         Flow.StepApart("documentation shows bold, emphasis, underline, code and links in the hover, completion and parameter cards, tags written escaped too", () => new CodeAssistTests(project), t => t.Documentation_shows_its_tags_in_the_hover_completion_and_parameter_cards_tags_written_escaped_too());
+        Flow.StepApart("Quick Documentation says a method's whole documentation, each part under its heading, where the hover card says less", () => new CodeAssistTests(project),
+            t => t.Quick_documentation_says_a_methods_whole_documentation_each_part_under_its_heading_where_the_hover_card_says_less());
         Flow.StepApart("a documentation comment's tags, attributes' names and values and words take colours of their own and a cref's names keep those of what they name", () => new CodeAssistTests(project), t => t.A_documentation_comments_tags_attributes_names_and_values_and_words_take_colours_of_their_own_and_a_crefs_names_keep_those_of_what_they_name());
         Flow.StepApart("a hover's signature shows the attributes declared on the symbol and its parameters, those out of reach left out", () => new CodeAssistTests(project), t => t.A_hovers_signature_shows_the_attributes_declared_on_the_symbol_and_its_parameters_those_out_of_reach_left_out());
     }
@@ -3653,9 +3655,9 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         MarkdownText[] blocks = [.. window.Assist.HoverCard!.GetVisualDescendants().OfType<MarkdownText>()];
         (string Words, Uri Target)[] symbols = [.. blocks.SelectMany(b => b.Links).Where(l => l.Target.Scheme == Passenger.Roslyn.Extension.SymbolLinks.Scheme)];
         string[] named = [.. symbols.Select(l => l.Words)];
-        // The cref is written as its minimal name, Documented.Related(), each name in it a link to its own symbol.
-        Assert.True(named.Length == 4 && named[0] == "Documented" && named[1] == "Related" && named[2] == "value" && named[3] is "T" or "int",
-            $"The documentation's cref, paramref and typeparamref are links [{string.Join(", ", named)}]");
+        // The cref is written as its minimal name, Documented.Related(), each name in it a link to its own symbol, then the parameter given words.
+        Assert.True(named.Length == 5 && named[0] == "Documented" && named[1] == "Related" && named[2] == "value" && named[3] is "T" or "int" && named[4] == "value",
+            $"The documentation's cref, paramref, typeparamref and the parameter it gives words to are links [{string.Join(", ", named)}]");
         Avalonia.Controls.Documents.Run[] runs = [.. blocks.SelectMany(b => b.Inlines!.OfType<Avalonia.Controls.Documents.Run>())];
         FontFamily code = runs.First(run => run.Text == "<b>literal</b>").FontFamily;
         Assert.Contains(runs, run => run.Text == "null" && run.FontFamily == code);
@@ -3709,12 +3711,46 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
         static MarkdownText AssertDocumentation(Border card, string bold, string label, Uri target)
         {
-            MarkdownText words = Assert.Single(card.GetVisualDescendants().OfType<MarkdownText>(), block => block.Links.Any(link => link.Target == target));
-            Assert.Contains((label, target), words.Links);
+            MarkdownText words = Assert.Single(card.GetVisualDescendants().OfType<MarkdownText>(), block => block.Links.Contains((label, target)));
             Assert.Contains(words.Inlines!.OfType<Avalonia.Controls.Documents.Run>(), run => run.Text == bold && run.FontWeight == FontWeight.Bold);
             Assert.DoesNotContain("<see", words.Shown, StringComparison.Ordinal);
             return words;
         }
+    }
+
+    /// <summary>Quick Documentation says a method's whole documentation (#2860): its type parameter's and each parameter's
+    /// words, what it returns, its exception's words, its remarks, its example drawn as C# and what it says to see also, each
+    /// part under its heading in that order, a parameter's name a link; the card the pointer brings says what a hover says.</summary>
+    private void Quick_documentation_says_a_methods_whole_documentation_each_part_under_its_heading_where_the_hover_card_says_less()
+    {
+        MainWindow window = project.Open("Documented.cs");
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        Ui.PlaceAfter(editor, "public static int Sca");
+        Ui.Run(window, AppActions.QuickDocumentation);
+        Ui.WaitFor(() => window.Assist.HoverText?.Contains("Rounds toward zero.", StringComparison.Ordinal) == true,
+            () => $"Scale's whole documentation at Quick Documentation, not {window.Assist.HoverText ?? "no card"}");
+        string said = window.Assist.HoverText!.Replace('\u00A0', ' ');
+        string[] parts = ["Scales a value.", "Type parameters", "TUnit – The unit it is measured in.", "Parameters", "value – The value to scale.",
+            "factor – How many times over.", "Returns", "The value scaled.", "Exceptions", "ArgumentOutOfRangeException – The factor is below zero.",
+            "Remarks", "Rounds toward zero.", "Example", "int twice = Scale<int>(2, 2);", "See also", "Related"];
+        int[] at = [.. parts.Select(part => said.IndexOf(part, StringComparison.Ordinal))];
+        Assert.True(at.All(i => i >= 0) && at.SequenceEqual(at.Order()),
+            $"Quick Documentation says Scale's documentation otherwise than [{string.Join(" | ", parts)}], in that order:\n{said}");
+        Border card = window.Assist.HoverCard!;
+        ColouredCode example = Assert.Single(card.GetVisualDescendants().OfType<ColouredCode>(), c => c.Code == "int twice = Scale<int>(2, 2);");
+        Assert.True(example.Language == Passenger.Languages.Language.CSharp.Name, $"The example is drawn as {example.Language ?? "plain text"}, not C#");
+        MarkdownText factor = Assert.Single(card.GetVisualDescendants().OfType<MarkdownText>(), b => b.Shown.StartsWith("factor", StringComparison.Ordinal));
+        Assert.True(factor.Links.Any(l => l.Words == "factor") && factor.Inlines!.OfType<Avalonia.Controls.Documents.Run>().Any(run => run.Text == "over" && run.FontWeight == FontWeight.Bold),
+            $"factor's words show without its name's link or their bold: {factor.Shown}");
+        Ui.Press(window, "ESCAPE");
+
+        int name = editor.Document.Snapshot.ToString().IndexOf("Scale<TUnit>", StringComparison.Ordinal) + 2;
+        Ui.RestOn(editor, name);
+        Ui.WaitFor(() => window.Assist.HoverText?.Contains("Scales a value.", StringComparison.Ordinal) == true, "Scale's hover card under the pointer");
+        string hovered = window.Assist.HoverText!;
+        Assert.True(!hovered.Contains("How many times over", StringComparison.Ordinal) && !hovered.Contains("The factor is below zero", StringComparison.Ordinal)
+            && !hovered.Contains("int twice", StringComparison.Ordinal), $"The hover card says the whole documentation, as only Quick Documentation does:\n{hovered}");
+        window.Close();
     }
 
     private static T Await<T>(Task<T> task, string what) => Ui.Await(task, what, TimeSpan.FromSeconds(30));
@@ -5163,6 +5199,17 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
                     /// </param>
                     public static T Echo<T>(T value) => value;
                     public static int Related() => 0;
+
+                    /// <summary>Scales a value.</summary>
+                    /// <typeparam name="TUnit">The unit it is measured in.</typeparam>
+                    /// <param name="value">The value to scale.</param>
+                    /// <param name="factor">How many times <b>over</b>.</param>
+                    /// <returns>The value scaled.</returns>
+                    /// <exception cref="System.ArgumentOutOfRangeException">The factor is below zero.</exception>
+                    /// <remarks>Rounds toward zero.</remarks>
+                    /// <example><code>int twice = Scale&lt;int&gt;(2, 2);</code></example>
+                    /// <seealso cref="Related"/>
+                    public static int Scale<TUnit>(int value, int factor) => value * factor;
                 }
 
                 static class Reader

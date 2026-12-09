@@ -3134,6 +3134,46 @@ Renommer quand même {old} en {name}, en laissant {count, plural, one {cet empla
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# autre surcharge} many {# d’autres surcharges} other {# autres surcharges}}</target>
         <note>Under the overloads a card lists, how many more there are.</note>
       </trans-unit>
+      <trans-unit id="DocumentedTypeParameters">
+        <source>Type parameters</source>
+        <target state="translated" state-qualifier="leveraged-mt">Paramètres de type</target>
+        <note>A heading in Quick Documentation's card, over each type parameter a symbol's documentation gives words to, each with them.</note>
+      </trans-unit>
+      <trans-unit id="DocumentedParameters">
+        <source>Parameters</source>
+        <target state="translated" state-qualifier="leveraged-mt">Paramètres</target>
+        <note>A heading in Quick Documentation's card, over each parameter a method's documentation gives words to, each with them.</note>
+      </trans-unit>
+      <trans-unit id="DocumentedReturns">
+        <source>Returns</source>
+        <target state="translated" state-qualifier="leveraged-mt">Valeur de retour</target>
+        <note>A heading in Quick Documentation's card, over what a method's documentation says it returns.</note>
+      </trans-unit>
+      <trans-unit id="DocumentedValue">
+        <source>Value</source>
+        <target state="translated" state-qualifier="leveraged-mt">Valeur</target>
+        <note>A heading in Quick Documentation's card, over what a property's documentation says its value is.</note>
+      </trans-unit>
+      <trans-unit id="DocumentedExceptions">
+        <source>Exceptions</source>
+        <target state="translated" state-qualifier="leveraged-mt">Exceptions</target>
+        <note>A heading in Quick Documentation's card, over each exception a symbol's documentation says it throws, each with when.</note>
+      </trans-unit>
+      <trans-unit id="DocumentedRemarks">
+        <source>Remarks</source>
+        <target state="translated" state-qualifier="leveraged-mt">Remarques</target>
+        <note>A heading in Quick Documentation's card, over the remarks a symbol's documentation makes beyond its summary.</note>
+      </trans-unit>
+      <trans-unit id="DocumentedExamples">
+        <source>{count, plural, one {Example} other {Examples}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {Exemple} other {Exemples}}</target>
+        <note>A heading in Quick Documentation's card, over the examples of code a symbol's documentation gives; {count} how many there are.</note>
+      </trans-unit>
+      <trans-unit id="DocumentedSeeAlso">
+        <source>See also</source>
+        <target state="translated" state-qualifier="leveraged-mt">Voir aussi</target>
+        <note>A heading in Quick Documentation's card, over what a symbol's documentation says to see as well, each a link to it.</note>
+      </trans-unit>
       <trans-unit id="OverloadOf">
         <source>Overload {at, number} of {count, number}</source>
         <target state="translated" state-qualifier="leveraged-mt">Surcharge {at, number} sur {count, number}</target>

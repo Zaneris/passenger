@@ -948,9 +948,11 @@ public sealed class LspDocument : IDisposable
     public Task<CompletionItem?> ResolveAsync(CompletionItem item, CancellationToken cancel = default) =>
         Server.RequestAsync<CompletionItem>(ResolveMethod, item, cancel);
 
-    /// <summary>What the server says of a place (<see cref="HoverMethod"/>).</summary>
-    public async Task<Hover?> HoverAsync(int offset, CancellationToken cancel = default) =>
-        await Server.RequestAsync<Hover>(HoverMethod, new TextDocumentPositionParams(Identifier, PositionOf(offset)), cancel);
+    /// <summary>What the server says of a place (<see cref="HoverMethod"/>); of a C# symbol, with its whole documentation where
+    /// <paramref name="whole"/> asks it of Passenger's extension (<see cref="Hover.Documentation"/>).</summary>
+    public async Task<Hover?> HoverAsync(int offset, CancellationToken cancel = default, bool whole = false) =>
+        await Server.RequestAsync<Hover>(HoverMethod, whole && CodedCards ? new WholeHoverParams(Identifier, PositionOf(offset), Whole: true)
+            : new TextDocumentPositionParams(Identifier, PositionOf(offset)), cancel);
 
     /// <summary>Where the symbol carried by a hover signature part is declared.</summary>
     public async Task<IReadOnlyList<LspLocation>> HoverDeclarationAsync(string symbolKey) =>

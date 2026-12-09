@@ -336,6 +336,10 @@ internal interface IHoverCard
     /// <summary>What a language server says of a place.</summary>
     void AddHover(Hover hover, bool csharp = false);
 
+    /// <summary>Whether the card says a symbol's whole documentation (<see cref="Hover.Documentation"/>): Quick
+    /// Documentation's at the caret, an agent's symbol_info; a hover says less.</summary>
+    bool Whole => false;
+
     /// <summary>A file the code names, previewed: by its words where it cannot be shown.</summary>
     void AddPreview(FilePreview preview) => AddText(preview.Words);
 

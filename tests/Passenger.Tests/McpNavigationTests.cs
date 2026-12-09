@@ -1077,7 +1077,10 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
     private const string Shelf = "sealed class Shelf\n{\n    private readonly string[] books = [\"a\", \"b\"];\n\n"
         + "    /// <summary>The book_at a place on the shelf, from a List&lt;string&gt; of them kept under <c>C:\\temp</c> in C:\\temp\\books.</summary>\n"
         + "    public string this[int at] => books[at];\n\n"
-        + "    public int Size()\n    {\n        int unused = 1;\n        return books.Length;\n    }\n}\n";
+        + "    public int Size()\n    {\n        int unused = 1;\n        return books.Length;\n    }\n\n"
+        + "    /// <summary>Moves a book.</summary>\n    /// <param name=\"from\">Where it stands.</param>\n    /// <param name=\"to\">Where it goes.</param>\n"
+        + "    /// <exception cref=\"System.IndexOutOfRangeException\">Either place is off the shelf.</exception>\n"
+        + "    /// <example><code>int moved = new Shelf().Move(0, 1);</code></example>\n    public int Move(int from, int to) => to - from;\n}\n";
 
     private async Task An_agent_finds_a_name_itself_first_an_indexer_by_name_reads_a_card_as_plain_text_and_a_fixs_suppressions_counted()
     {
@@ -1105,6 +1108,12 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(card.Contains("string Shelf.this[int at] { get; }", StringComparison.Ordinal)
             && card.Contains(@"The book_at a place on the shelf, from a List<string> of them kept under `C:\temp` in C:\temp\books.", StringComparison.Ordinal)
             && !card.Contains("```", StringComparison.Ordinal), $"symbol_info of the indexer said:\n{card}");
+
+        // A method's documentation whole, as Quick Documentation says it: each parameter's and its exception's words, its example.
+        string move = (await Call(client, McpTools.SymbolInfo, new() { ["symbol"] = "Shelf.Move" })).GetString()!.ReplaceLineEndings("\n");
+        Assert.True(move.Contains("Parameters:\nfrom – Where it stands.\nto – Where it goes.", StringComparison.Ordinal)
+            && move.Contains("Exceptions:\nIndexOutOfRangeException – Either place is off the shelf.", StringComparison.Ordinal)
+            && move.Contains("Example:\nint moved = new Shelf().Move(0, 1);", StringComparison.Ordinal), $"symbol_info of a documented method said:\n{move}");
 
         // A warning's Suppress and Configure choices are counted, and listed when the agent names that action.
         Dictionary<string, object?> unused = new() { ["path"] = "Shelf.cs", ["line"] = 10, ["column"] = 13 };

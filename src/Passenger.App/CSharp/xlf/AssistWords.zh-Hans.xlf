@@ -3134,6 +3134,46 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
         <target state="translated" state-qualifier="leveraged-mt">另外 {count, plural, other {# 个重载}}</target>
         <note>Under the overloads a card lists, how many more there are.</note>
       </trans-unit>
+      <trans-unit id="DocumentedTypeParameters">
+        <source>Type parameters</source>
+        <target state="translated" state-qualifier="leveraged-mt">类型参数</target>
+        <note>A heading in Quick Documentation's card, over each type parameter a symbol's documentation gives words to, each with them.</note>
+      </trans-unit>
+      <trans-unit id="DocumentedParameters">
+        <source>Parameters</source>
+        <target state="translated" state-qualifier="leveraged-mt">参数</target>
+        <note>A heading in Quick Documentation's card, over each parameter a method's documentation gives words to, each with them.</note>
+      </trans-unit>
+      <trans-unit id="DocumentedReturns">
+        <source>Returns</source>
+        <target state="translated" state-qualifier="leveraged-mt">返回值</target>
+        <note>A heading in Quick Documentation's card, over what a method's documentation says it returns.</note>
+      </trans-unit>
+      <trans-unit id="DocumentedValue">
+        <source>Value</source>
+        <target state="translated" state-qualifier="leveraged-mt">值</target>
+        <note>A heading in Quick Documentation's card, over what a property's documentation says its value is.</note>
+      </trans-unit>
+      <trans-unit id="DocumentedExceptions">
+        <source>Exceptions</source>
+        <target state="translated" state-qualifier="leveraged-mt">异常</target>
+        <note>A heading in Quick Documentation's card, over each exception a symbol's documentation says it throws, each with when.</note>
+      </trans-unit>
+      <trans-unit id="DocumentedRemarks">
+        <source>Remarks</source>
+        <target state="translated" state-qualifier="leveraged-mt">注解</target>
+        <note>A heading in Quick Documentation's card, over the remarks a symbol's documentation makes beyond its summary.</note>
+      </trans-unit>
+      <trans-unit id="DocumentedExamples">
+        <source>{count, plural, one {Example} other {Examples}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {示例}}</target>
+        <note>A heading in Quick Documentation's card, over the examples of code a symbol's documentation gives; {count} how many there are.</note>
+      </trans-unit>
+      <trans-unit id="DocumentedSeeAlso">
+        <source>See also</source>
+        <target state="translated" state-qualifier="leveraged-mt">另请参阅</target>
+        <note>A heading in Quick Documentation's card, over what a symbol's documentation says to see as well, each a link to it.</note>
+      </trans-unit>
       <trans-unit id="OverloadOf">
         <source>Overload {at, number} of {count, number}</source>
         <target state="translated" state-qualifier="leveraged-mt">第 {at, number} 个重载，共 {count, number} 个</target>

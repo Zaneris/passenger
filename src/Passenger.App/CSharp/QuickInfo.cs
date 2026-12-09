@@ -254,6 +254,7 @@ internal sealed class QuickInfo
         hovering = cancel;
         ForgetValues();
         hoverCard.Clear();
+        hoverCard.Whole = byKey && over is null;
         side = over;
         foreach (Marker marker in (over?.Editor ?? Editor).MarkersAt(offset))
         {
@@ -604,7 +605,7 @@ internal sealed class QuickInfo
     {
         try
         {
-            Hover? hover = await lsp.HoverAsync(offset, cancel);
+            Hover? hover = await lsp.HoverAsync(offset, cancel, card.Whole);
             cancel.ThrowIfCancellationRequested();
             if (hover is not null)
             {

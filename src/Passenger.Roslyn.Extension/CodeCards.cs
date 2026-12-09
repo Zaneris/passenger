@@ -44,6 +44,16 @@ internal static class CodeCards
         miscellaneousOptions: SymbolDisplayMiscellaneousOptions.EscapeKeywordIdentifiers | SymbolDisplayMiscellaneousOptions.UseSpecialTypes
             | SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
 
+    /// <summary>A symbol the documentation names (a cref, an exception's type) as a card writes it: its containing types, its
+    /// type parameters and a member's parameters' types.</summary>
+    public static readonly SymbolDisplayFormat Cref = new(
+        globalNamespaceStyle: SymbolDisplayGlobalNamespaceStyle.Omitted,
+        typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypes,
+        genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters,
+        memberOptions: SymbolDisplayMemberOptions.IncludeParameters | SymbolDisplayMemberOptions.IncludeContainingType,
+        parameterOptions: SymbolDisplayParameterOptions.IncludeType | SymbolDisplayParameterOptions.IncludeParamsRefOut,
+        miscellaneousOptions: SymbolDisplayMiscellaneousOptions.EscapeKeywordIdentifiers | SymbolDisplayMiscellaneousOptions.UseSpecialTypes);
+
     /// <summary>A stretch of a classification's text; no type for a name the server could not bind, as its colours leave out.</summary>
     public static CodePart Part(string classification, string text, string? declaration = null) =>
         new(text, classification != ClassificationTypeNames.Identifier && Legend.TokenTypeMap.TryGetValue(classification, out string? type) ? type : null, declaration);
@@ -83,17 +93,18 @@ internal static class CodeCards
 
 /// <summary><see cref="ExtensionMethods.Hover"/>: textDocument/hover as the server's own answers a client without Visual
 /// Studio's extensions, its quick info's sections one after another, with the parts of its blocks of code, and in C# the
-/// words naming a symbol links to it (<see cref="HoverLinks"/>).</summary>
+/// words naming a symbol links to it (<see cref="HoverLinks"/>); asked for the whole, a C# symbol's whole documentation
+/// in place of the sections of it the quick info has (<see cref="WholeDocumentations"/>).</summary>
 [Method(ExtensionMethods.Hover)]
-internal sealed class CodedHoverHandler(IGlobalOptionService options) : ILspServiceDocumentRequestHandler<TextDocumentPositionParams, CodedHover?>
+internal sealed class CodedHoverHandler(IGlobalOptionService options) : ILspServiceDocumentRequestHandler<CodedHoverAsked, CodedHover?>
 {
     public bool MutatesSolutionState => false;
 
     public bool RequiresLSPSolution => true;
 
-    public TextDocumentIdentifier GetTextDocumentIdentifier(TextDocumentPositionParams request) => request.TextDocument;
+    public TextDocumentIdentifier GetTextDocumentIdentifier(CodedHoverAsked request) => request.TextDocument;
 
-    public async Task<CodedHover?> HandleRequestAsync(TextDocumentPositionParams request, RequestContext context, CancellationToken cancellationToken)
+    public async Task<CodedHover?> HandleRequestAsync(CodedHoverAsked request, RequestContext context, CancellationToken cancellationToken)
     {
         Document document = await context.GetRequiredDocumentAsync(cancellationToken).ConfigureAwait(false);
         bool markdown = context.GetRequiredClientCapabilities().TextDocument?.Hover?.ContentFormat?.Contains(MarkupKind.Markdown) == true;
@@ -111,10 +122,14 @@ internal sealed class CodedHoverHandler(IGlobalOptionService options) : ILspServ
             return null;
         }
         info = await LibraryCode.DocumentedAsync(document, position, info, description, cancellationToken).ConfigureAwait(false) ?? info;
+        WholeDocumentation? whole = request.Whole && csharp ? await WholeDocumentations.OfAsync(document, info, cancellationToken).ConfigureAwait(false) : null;
         ImmutableArray<QuickInfoSection> sections = csharp
             ? await HoverLinks.LinkAsync(document, info, await HoverAttributes.AnnotateAsync(document, info, cancellationToken).ConfigureAwait(false), cancellationToken)
                 .ConfigureAwait(false)
             : info.Sections;
+        // The documentation said whole says these itself, each part where it belongs.
+        sections = whole is null ? sections : [.. sections.Where(s => s.Kind is not (QuickInfoSectionKinds.RemarksDocumentationComments
+            or QuickInfoSectionKinds.ReturnsDocumentationComments or QuickInfoSectionKinds.ValueDocumentationComments or QuickInfoSectionKinds.Exception))];
         // A line break after each section, as the server's own sets them apart.
         ImmutableArray<TaggedText> tags = [.. sections.SelectMany(s => s.TaggedParts.Add(new TaggedText(TextTags.LineBreak, Environment.NewLine)))];
         SourceText text = await document.GetValueTextAsync(cancellationToken).ConfigureAwait(false);
@@ -124,16 +139,28 @@ internal sealed class CodedHoverHandler(IGlobalOptionService options) : ILspServ
             Contents = ProtocolConversions.GetDocumentationMarkupContent(tags, document.Project.Language, markdown),
             // A C# signature's parts name what they stand for by the symbol's key, which only a click on one resolves.
             Code = CodeCards.Blocks(tags, csharp ? tag => tag.NavigationTarget : null),
+            Documentation = whole,
         };
     }
 }
 
-/// <summary>A hover with its blocks of code's parts.</summary>
+/// <summary>A hover asked for, and whether for the symbol's whole documentation.</summary>
+internal sealed class CodedHoverAsked : TextDocumentPositionParams
+{
+    [JsonPropertyName(CodeParts.Whole)]
+    public bool Whole { get; init; }
+}
+
+/// <summary>A hover with its blocks of code's parts, and the whole documentation where it was asked for.</summary>
 internal sealed class CodedHover : LspHover
 {
     [JsonPropertyName(CodeParts.Member)]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<CodePart[]>? Code { get; init; }
+
+    [JsonPropertyName(CodeParts.Documentation)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public WholeDocumentation? Documentation { get; init; }
 }
 
 /// <summary><see cref="ExtensionMethods.CompletionResolve"/>: completionItem/resolve by the server's own resolving, with the

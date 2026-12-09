@@ -1807,8 +1807,8 @@
         <Setter Property="TextElement.FontFamily" Value="{DynamicResource {x:Static editor:CodeFonts.Key}}" />
         <Setter Property="TextElement.FontSize" Value="12" />
     </Style>
-    <!-- A name that stands out in its row: a group's, or what the row is about. -->
-    <Style Selector="TextBlock.strong">
+    <!-- A name that stands out in its row: a group's, or what the row is about; a card's heading. -->
+    <Style Selector=":is(TextBlock).strong">
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <!-- A section's heading in a pane, a popup's title. -->

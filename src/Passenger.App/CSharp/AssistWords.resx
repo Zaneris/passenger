@@ -2511,6 +2511,38 @@ Rename it to {name} anyway, leaving {count, plural, one {it as it is} other {the
     <value>{count, plural, one {# more overload} other {# more overloads}}</value>
     <comment>Under the overloads a card lists, how many more there are.</comment>
   </data>
+  <data name="DocumentedTypeParameters" xml:space="preserve">
+    <value>Type parameters</value>
+    <comment>A heading in Quick Documentation's card, over each type parameter a symbol's documentation gives words to, each with them.</comment>
+  </data>
+  <data name="DocumentedParameters" xml:space="preserve">
+    <value>Parameters</value>
+    <comment>A heading in Quick Documentation's card, over each parameter a method's documentation gives words to, each with them.</comment>
+  </data>
+  <data name="DocumentedReturns" xml:space="preserve">
+    <value>Returns</value>
+    <comment>A heading in Quick Documentation's card, over what a method's documentation says it returns.</comment>
+  </data>
+  <data name="DocumentedValue" xml:space="preserve">
+    <value>Value</value>
+    <comment>A heading in Quick Documentation's card, over what a property's documentation says its value is.</comment>
+  </data>
+  <data name="DocumentedExceptions" xml:space="preserve">
+    <value>Exceptions</value>
+    <comment>A heading in Quick Documentation's card, over each exception a symbol's documentation says it throws, each with when.</comment>
+  </data>
+  <data name="DocumentedRemarks" xml:space="preserve">
+    <value>Remarks</value>
+    <comment>A heading in Quick Documentation's card, over the remarks a symbol's documentation makes beyond its summary.</comment>
+  </data>
+  <data name="DocumentedExamples" xml:space="preserve">
+    <value>{count, plural, one {Example} other {Examples}}</value>
+    <comment>A heading in Quick Documentation's card, over the examples of code a symbol's documentation gives; {count} how many there are.</comment>
+  </data>
+  <data name="DocumentedSeeAlso" xml:space="preserve">
+    <value>See also</value>
+    <comment>A heading in Quick Documentation's card, over what a symbol's documentation says to see as well, each a link to it.</comment>
+  </data>
   <data name="OverloadOf" xml:space="preserve">
     <value>Overload {at, number} of {count, number}</value>
     <comment>Under Parameter Info's overloads, which is shown; {at} its place from one, {count} how many there are.</comment>

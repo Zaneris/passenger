@@ -1538,10 +1538,11 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     }
 
     /// <summary>What the hover card says of an offset of a file, as the languages' one order says it (<see
-    /// cref="LanguageAssists.HoverAsync"/>), read as an agent reads it; empty where it says nothing.</summary>
+    /// cref="LanguageAssists.HoverAsync"/>), a symbol's documentation whole as Quick Documentation says it, read as an agent
+    /// reads it; empty where it says nothing.</summary>
     private async Task<string> CardAsync(OpenDocument document, int offset, CancellationToken cancel)
     {
-        HoverWords card = new();
+        HoverWords card = new(whole: true);
         await window.Assist.Languages.HoverAsync(card, document, offset, cancel);
         return card.Text;
     }

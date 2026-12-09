@@ -115,8 +115,12 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
         _ => null,
     }).OfType<string>());
 
+    /// <summary>Whether the card says a symbol's whole documentation (Quick Documentation's), until it is cleared.</summary>
+    public bool Whole { get; set; }
+
     public void Clear()
     {
+        Whole = false;
         stepped = null;
         parts.Children.Clear();
         Into = parts;
@@ -431,7 +435,8 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
     }
 
     /// <summary>A language server's hover, read by its kind: plain text as written, Markdown as <see cref="AddMarkdown"/>
-    /// shows it.</summary>
+    /// shows it; then a symbol's whole documentation where it came, each part under its heading
+    /// (<see cref="HoverWords.PartsOf"/>), an example's code drawn as code.</summary>
     public void AddHover(Lsp.Hover hover, bool csharp = false)
     {
         string text = Lsp.Shapes.Text(hover.Contents);
@@ -442,6 +447,16 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
         else
         {
             AddMarkdown(text, hover.Code, rich: csharp);
+        }
+        foreach ((Words heading, IReadOnlyList<string> said) in hover.Documentation is { } whole ? HoverWords.PartsOf(whole) : [])
+        {
+            SelectableWords headed = new() { TextWrapping = TextWrapping.Wrap, Classes = { StyleClasses.Caption, StyleClasses.Strong }, Foreground = Brush(TokenKeys.TextMuted) };
+            ShownWords.Set(headed, TextBlock.TextProperty, heading);
+            Into.Children.Add(headed);
+            foreach (string markdown in said)
+            {
+                AddMarkdown(markdown, rich: true);
+            }
         }
     }
 

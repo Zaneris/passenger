@@ -74,7 +74,7 @@ internal static class LibraryCode
 
     /// <summary>A symbol a library's code declares (a type, or a member of one), as an assembly it references declares it, the
     /// one of the code's own name first; null where none does.</summary>
-    private static ISymbol? Declared(ISymbol symbol, Compilation compilation)
+    public static ISymbol? Declared(ISymbol symbol, Compilation compilation)
     {
         if ((symbol as INamedTypeSymbol ?? symbol.ContainingType) is not { } type || symbol.GetDocumentationCommentId() is not { } id)
         {

@@ -4,10 +4,13 @@ using Passenger.Lsp;
 namespace Passenger.App.CSharp;
 
 /// <summary>A hover card's parts as plain text, as an agent and Read as Text read them: code and words as they are, a
-/// language server's made plain (<see cref="Plain"/>) and set apart from the rest by a blank line.</summary>
-internal sealed class HoverWords : IHoverCard
+/// language server's made plain (<see cref="Plain"/>) and set apart from the rest by a blank line, with a symbol's whole
+/// documentation where it is asked for (<paramref name="whole"/>, an agent's symbol_info), each part under its heading.</summary>
+internal sealed class HoverWords(bool whole = false) : IHoverCard
 {
     private readonly List<(string Text, bool Served)> parts = [];
+
+    public bool Whole => whole;
 
     public string Text => string.Concat(parts.Select((p, i) => (i == 0 ? string.Empty : p.Served || parts[i - 1].Served ? "\n\n" : "\n") + p.Text));
 
@@ -15,7 +18,14 @@ internal sealed class HoverWords : IHoverCard
 
     public void AddText(Words text) => Add(text.English, false);
 
-    public void AddHover(Hover hover, bool csharp = false) => Add(Plain(hover), true);
+    public void AddHover(Hover hover, bool csharp = false)
+    {
+        Add(Plain(hover), true);
+        foreach ((Words heading, IReadOnlyList<string> said) in hover.Documentation is { } documented ? PartsOf(documented) : [])
+        {
+            Add($"{heading.English}:\n{string.Join('\n', said.Select(markdown => Plain(markdown, plainText: false)))}", true);
+        }
+    }
 
     private void Add(string text, bool served)
     {
@@ -25,14 +35,33 @@ internal sealed class HoverWords : IHoverCard
         }
     }
 
+    /// <summary>A symbol's whole documentation as Quick Documentation and an agent read it, part by part in one order, each
+    /// under its heading with what it says as Markdown, a part that says nothing left out: type parameters, parameters, what
+    /// it returns, its value, exceptions, remarks, examples, what to see also.</summary>
+    public static IEnumerable<(Words Heading, IReadOnlyList<string> Said)> PartsOf(Roslyn.Extension.WholeDocumentation whole)
+    {
+        (Words Heading, IEnumerable<string?> Said)[] parts =
+        [
+            (AssistWords.DocumentedTypeParameters, whole.TypeParameters), (AssistWords.DocumentedParameters, whole.Parameters),
+            (AssistWords.DocumentedReturns, [whole.Returns]), (AssistWords.DocumentedValue, [whole.Value]),
+            (AssistWords.DocumentedExceptions, whole.Exceptions), (AssistWords.DocumentedRemarks, [whole.Remarks]),
+            (AssistWords.DocumentedExamples(whole.Examples.Count), whole.Examples), (AssistWords.DocumentedSeeAlso, whole.SeeAlso),
+        ];
+        return parts.Select(part => (part.Heading, (IReadOnlyList<string>)[.. part.Said.OfType<string>().Where(said => said.Trim().Length > 0)]))
+            .Where(part => part.Item2.Count > 0);
+    }
+
     /// <summary>A hover card's words as plain text, by its kind: plain text as written, Markdown made plain text, its code
     /// fences, backslash escapes, entities and line-break spaces taken out, the code in it kept as written; no image's data
     /// (<see cref="HoverMarkdown.ByKind"/>), a run of blank lines kept as one.</summary>
-    public static string Plain(Hover hover)
+    public static string Plain(Hover hover) => Plain(Shapes.Text(hover.Contents), HoverMarkdown.IsPlain(hover.Contents));
+
+    /// <summary>Text of a hover's kind made plain as <see cref="Plain(Hover)"/> makes a hover's.</summary>
+    private static string Plain(string said, bool plainText)
     {
         System.Text.StringBuilder text = new();
         bool gap = false;
-        foreach (string line in HoverMarkdown.ByKind(Shapes.Text(hover.Contents), HoverMarkdown.IsPlain(hover.Contents), words: false).SelectMany(b => b.Lines))
+        foreach (string line in HoverMarkdown.ByKind(said, plainText, words: false).SelectMany(b => b.Lines))
         {
             string plain = line.TrimEnd();
             if (plain.Trim().Length == 0)
