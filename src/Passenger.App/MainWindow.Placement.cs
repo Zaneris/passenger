@@ -39,7 +39,7 @@ public partial class MainWindow
             WindowStartupLocation = WindowStartupLocation.Manual;
             Position = new PixelPoint(place.X, place.Y);
             FitToScreen(keepPlace: true);
-            WindowState = place.State;
+            ShowsIn(place.State);
         }
         else
         {

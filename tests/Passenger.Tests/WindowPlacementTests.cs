@@ -8,10 +8,10 @@ using Passenger.App.State;
 namespace Passenger.Tests;
 
 /// <summary>The person's window opens where their last one closed: at its bounds while normal, maximized as it was, never
-/// minimized, wholly on a screen however the screens changed; a second window opens beside the first, and a window nobody
-/// sees neither opens at the place kept nor keeps its own. Each start's window keeps its state in the test's own folder,
-/// made as the app makes the person's window before it shows. The headless platform maximizes and minimizes no window, so
-/// a test moves and sizes one as a platform does.</summary>
+/// minimized, wholly on a screen however the screens changed, never moved as it shows maximized; a second window opens
+/// beside the first, and a window nobody sees neither opens at the place kept nor keeps its own. Each start's window
+/// keeps its state in the test's own folder, made as the app makes the person's window before it shows. The headless
+/// platform maximizes and minimizes no window, so a test moves and sizes one, and tells its state, as a platform does.</summary>
 [SameOnEverySystem]
 public sealed class WindowPlacementTests : IDisposable
 {
@@ -25,14 +25,17 @@ public sealed class WindowPlacementTests : IDisposable
     [AvaloniaFact]
     public void The_window_opens_where_the_last_stood_wholly_on_a_screen()
     {
-        Flow.StepApart<WindowPlacementTests>("a window closed maximized after a move and a resize opens maximized over those bounds", t => t.A_window_closed_maximized_after_a_move_and_a_resize_opens_maximized_over_those_bounds());
+        Flow.StepApart<WindowPlacementTests>("a window closed maximized after a move and a resize opens maximized over those bounds unmoved as it shows", t => t.A_window_closed_maximized_after_a_move_and_a_resize_opens_maximized_over_those_bounds_unmoved_as_it_shows());
         Flow.StepApart<WindowPlacementTests>("a window closed minimized opens normal at the bounds it had before", t => t.A_window_closed_minimized_opens_normal_at_the_bounds_it_had_before());
         Flow.StepApart<WindowPlacementTests>("a place off every screen and larger than any opens wholly on a screen", t => t.A_place_off_every_screen_and_larger_than_any_opens_wholly_on_a_screen());
         Flow.StepApart<WindowPlacementTests>("a second window opens beside the first and the last closed is where the next start opens", t => t.A_second_window_opens_beside_the_first_and_the_last_closed_is_where_the_next_start_opens());
         Flow.StepApart<WindowPlacementTests>("a window nobody sees neither opens at the place kept nor keeps its own", t => t.A_window_nobody_sees_neither_opens_at_the_place_kept_nor_keeps_its_own());
     }
 
-    private void A_window_closed_maximized_after_a_move_and_a_resize_opens_maximized_over_those_bounds()
+    /// <summary>Kept maximized, the window is asked to show so, and nothing moves it as it shows while its platform still
+    /// tells it normal, as X11's does until the window manager has maximized it: a move then would lay the maximized frame
+    /// at the normal place, shifted off its screen (#2891).</summary>
+    private void A_window_closed_maximized_after_a_move_and_a_resize_opens_maximized_over_those_bounds_unmoved_as_it_shows()
     {
         MainWindow first = Start();
         PixelRect area = Area(first);
@@ -50,9 +53,17 @@ public sealed class WindowPlacementTests : IDisposable
         first.Close();
         Ui.Settle();
 
-        MainWindow next = Start();
+        List<PixelPoint> moves = [];
+        MainWindow next = Start(placed: window =>
+        {
+            Ui.TellState(window, WindowState.Normal);
+            window.PositionChanged += (_, at) => moves.Add(at.Point);
+        });
         try
         {
+            Assert.True(moves.Count == 0,
+                $"The window asked to show maximized was moved as it showed, to {string.Join(", ", moves)}: a window manager that maximized it first would lay the maximized frame there, shifted off its screen");
+            Ui.TellState(next, WindowState.Maximized);
             Assert.True(next.WindowState == WindowState.Maximized && next.Position == moved && next.ClientSize == new Size(1000, 640),
                 $"The window closed maximized from {moved} at 1000×640 opened {next.WindowState} at {next.Position} at {next.ClientSize}");
         }
@@ -159,12 +170,14 @@ public sealed class WindowPlacementTests : IDisposable
         Assert.Equal(written, File.ReadAllText(kept));
     }
 
-    /// <summary>The window a person starts, made as the app makes it: keeping its layout, then placed before it shows.</summary>
-    private MainWindow Start(bool unseen = false)
+    /// <summary>The window a person starts, made as the app makes it: keeping its layout, then placed before it shows, where
+    /// <paramref name="placed"/> may act as its platform does before it shows.</summary>
+    private MainWindow Start(bool unseen = false, Action<MainWindow>? placed = null)
     {
         MainWindow window = new() { StateFolder = state, StartsLanguageServer = false, Unseen = unseen };
         window.KeepLayout();
         window.OpenWherePlaced();
+        placed?.Invoke(window);
         window.Show();
         Ui.Settle();
         return window;

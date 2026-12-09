@@ -1625,12 +1625,23 @@ public static class Ui
     /// windows are otherwise all active at once.</summary>
     public static void Leave(Window window)
     {
-        object shown = window.PlatformImpl ?? throw new InvalidOperationException($"{window.Title} has no window of the platform's to leave");
-        PropertyInfo deactivated = shown.GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-            .FirstOrDefault(p => p.Name.EndsWith("Deactivated", StringComparison.Ordinal) && p.PropertyType == typeof(Action))
-            ?? throw new InvalidOperationException($"Avalonia's headless window no longer tells its window it was left through Deactivated ({shown.GetType().Name})");
-        ((Action?)deactivated.GetValue(shown))?.Invoke();
+        PlatformTells<Action>(window, "Deactivated")?.Invoke();
         Settle();
+    }
+
+    /// <summary>The window's platform tells it its state, as X11's does only once the window manager has taken it: the
+    /// headless platform tells none of its own, a state set on the window standing as set.</summary>
+    public static void TellState(Window window, WindowState state) => PlatformTells<Action<WindowState>>(window, "WindowStateChanged")?.Invoke(state);
+
+    /// <summary>The way a window's platform tells it news (its Deactivated, its WindowStateChanged), taken from Avalonia's
+    /// headless window, whose interface keeps it from callers outside Avalonia.</summary>
+    private static T? PlatformTells<T>(Window window, string news) where T : Delegate
+    {
+        object shown = window.PlatformImpl ?? throw new InvalidOperationException($"{window.Title} has no window of the platform's to tell its {news}");
+        PropertyInfo told = shown.GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            .FirstOrDefault(p => p.Name.EndsWith(news, StringComparison.Ordinal) && p.PropertyType == typeof(T))
+            ?? throw new InvalidOperationException($"Avalonia's headless window no longer tells its window news through {news} ({shown.GetType().Name})");
+        return (T?)told.GetValue(shown);
     }
 
     /// <summary>A finger's fling: put down on the window at <paramref name="from"/>, drawn to <paramref name="to"/> in

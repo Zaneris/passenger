@@ -12,7 +12,8 @@ namespace Passenger.App;
 /// floating tool window) fits its owner's screen as it shows, centred over the owner as it asked, kept where it was
 /// placed otherwise; one shown with no owner (a project window, an editor window, a tool window in a window of its own)
 /// is fitted by its opener before it shows (<see cref="FitToScreen"/>, <see cref="FitWithin"/>, <see cref="FitOver"/>).
-/// Fitted before the platform reports its frame, it is fitted again with the frame the platform reports.</summary>
+/// Fitted before the platform reports its frame, it is fitted again with the frame the platform reports, unless it shows
+/// maximized or full screen (<see cref="ShowsIn"/>).</summary>
 public abstract class IdeWindow : Window
 {
     private bool fitted;
@@ -23,6 +24,10 @@ public abstract class IdeWindow : Window
     /// <summary>The fit made with the frame guessed, made again once the window shows and again as the platform first
     /// reports its frame; null once made with the frame reported.</summary>
     private Fitting? following;
+
+    /// <summary>Maximized or full screen as it was asked to show (<see cref="ShowsIn"/>) until the platform first tells
+    /// its state once shown, as X11's does only once its window manager has taken it; normal where none was asked.</summary>
+    private WindowState asked;
 
     /// <summary>The display scale its content is drawn at, as its layout transform last took it.</summary>
     private double scale = 1;
@@ -67,6 +72,18 @@ public abstract class IdeWindow : Window
             FitWithin(screen.WorkingArea, screen.Scaling, keepPlace);
         }
     }
+
+    /// <summary>The state the window shows in, asked before it is shown: maximized or full screen, it is never moved or
+    /// fitted again once shown, whatever the platform tells of its state by then, and keeps the bounds it was fitted to for
+    /// when it is restored.</summary>
+    public void ShowsIn(WindowState state)
+    {
+        asked = state is WindowState.Maximized or WindowState.FullScreen ? state : WindowState.Normal;
+        WindowState = state;
+    }
+
+    /// <summary>Whether it stands maximized or full screen, or was asked to and the platform has told nothing since.</summary>
+    private bool Whole => WindowState != WindowState.Normal || asked != WindowState.Normal;
 
     /// <summary>Fits the window inside a screen's working area (in its pixels, at its scaling) before it is shown: centred
     /// on the area, or where it keeps its place (a window cascaded past the area's edge, one placed on a larger screen)
@@ -144,7 +161,7 @@ public abstract class IdeWindow : Window
     /// onto its screen's area; one not yet shown is fitted as it opens.</summary>
     private void Refit(Size wanted)
     {
-        if (!opened || WindowState != WindowState.Normal || ScreenOf(this) is not { } screen)
+        if (!opened || Whole || ScreenOf(this) is not { } screen)
         {
             return;
         }
@@ -160,10 +177,15 @@ public abstract class IdeWindow : Window
     }
 
     /// <summary>An owner is given as the window shows, once its size is laid out (its content's, where it sizes to it) and
-    /// before it is placed: it fits the owner's screen then, the first time it shows.</summary>
+    /// before it is placed: it fits the owner's screen then, the first time it shows. The platform's first word of its
+    /// state once shown ends the state it was asked to show in.</summary>
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == WindowStateProperty && opened)
+        {
+            asked = WindowState.Normal;
+        }
         if (change.Property == OwnerProperty && change.NewValue is Window owner && !fitted && ScreenOf(owner) is { } screen)
         {
             fitted = true;
@@ -180,8 +202,8 @@ public abstract class IdeWindow : Window
     protected override void OnOpened(EventArgs e)
     {
         opened = true;
-        // Opened maximized or full screen, it keeps the bounds it was fitted to for when it is restored.
-        if (WindowState != WindowState.Normal)
+        // Opened maximized or full screen, or asked to, it keeps the bounds it was fitted to for when it is restored.
+        if (Whole)
         {
             following = null;
         }
@@ -204,7 +226,7 @@ public abstract class IdeWindow : Window
     protected override void OnResized(WindowResizedEventArgs e)
     {
         base.OnResized(e);
-        if (opened && following is { } fitting && FrameSize is not null && WindowState == WindowState.Normal)
+        if (opened && following is { } fitting && FrameSize is not null && !Whole)
         {
             Fit(fitting, ClientSize);
         }
