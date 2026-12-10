@@ -190,8 +190,7 @@ public sealed class LibraryUsages : IExtensionWorkspaceMessageHandler<LibraryCar
 
 /// <summary>Where a library's type, or a member of it, that a file names is declared, as Go to Declaration finds it in C#
 /// (<see cref="LibraryCode.DeclaredAsync"/>), in the first project holding the file whose compilation has the type; the member
-/// its documentation id names, else one of that name and kind the type declares, or one of its extension blocks (a static
-/// class's extension property XAML sets), else the type itself.</summary>
+/// its documentation id names, else one of that name and kind (<see cref="LibraryMembers"/>), else the type itself.</summary>
 public sealed class LibraryDeclaration : IExtensionWorkspaceMessageHandler<LibraryAsked, LibraryDeclared>
 {
     public async Task<LibraryDeclared> ExecuteAsync(LibraryAsked message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken)
@@ -209,23 +208,11 @@ public sealed class LibraryDeclaration : IExtensionWorkspaceMessageHandler<Libra
                 continue;
             }
             ISymbol symbol = (message.Id is { } id ? DocumentationCommentId.GetFirstSymbolForDeclarationId(id, compilation) : null)
-                ?? type.GetMembers(message.Member ?? string.Empty).FirstOrDefault(m => KindOf(m) == message.Kind)
-                ?? type.GetTypeMembers().Where(t => t.IsExtension).SelectMany(t => t.GetMembers(message.Member ?? string.Empty)).FirstOrDefault(m => KindOf(m) == message.Kind)
-                ?? (ISymbol)type;
+                ?? LibraryMembers.Named(type, message.Member ?? string.Empty, message.Kind) ?? (ISymbol)type;
             LspLocation[] places = await LibraryCode.DeclaredAsync(symbol, project, solution.Workspace, writer, options, cancellationToken).ConfigureAwait(false);
             return new LibraryDeclared([.. places.Select(p => new UriSpan(p.DocumentUri.UriString,
                 new Place(p.Range.Start.Line, p.Range.Start.Character), new Place(p.Range.End.Line, p.Range.End.Character)))]);
         }
         return new LibraryDeclared([]);
     }
-
-    /// <summary>A member's kind as its documentation id's letter.</summary>
-    private static string? KindOf(ISymbol member) => member switch
-    {
-        IPropertySymbol => "P",
-        IFieldSymbol => "F",
-        IMethodSymbol => "M",
-        IEventSymbol => "E",
-        _ => null,
-    };
 }

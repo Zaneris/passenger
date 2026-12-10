@@ -71,14 +71,16 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
             t => t.Rename_from_an_element_an_expression_reads_renames_it_its_reads_and_the_code_behinds_uses());
         Flow.StepApart("renaming a view model's property from its C# renames the expressions reading it", () => new MauiXamlTests(app),
             t => t.Renaming_a_view_models_property_from_its_csharp_renames_the_expressions_reading_it());
+        Flow.StepApart("Find Usages and Rename from a C# extension property's declaration reach the Label setting it", () => new MauiXamlTests(app),
+            t => t.Find_usages_and_rename_from_a_csharp_extension_propertys_declaration_reach_the_label_setting_it());
         Flow.StepApart("rename in an expression asked as a type rename moved the file it calls into waits for the server to take the file in", () => new MauiXamlTests(app),
             t => t.Rename_in_an_expression_asked_as_a_type_rename_moved_the_file_it_calls_into_waits_for_the_server_to_take_the_file_in());
     }
 
     /// <summary>A MAUI page's preview, drawn from the project's last build: the caret's element outlined and a click
     /// choosing one, a misspelt property said over the frame, OnPlatform and AppThemeBinding as chosen, what an element
-    /// sets itself in the XAML workspace, a dictionary's unsaved colour drawn, and a page whose code writes to the
-    /// previewer's standard output drawn all the same.</summary>
+    /// sets itself in the XAML workspace, a dictionary's unsaved colour drawn, a page whose code writes to the previewer's
+    /// standard output drawn all the same, and a C# extension property the page sets drawn.</summary>
     [AvaloniaFact]
     public void A_maui_page_previews_from_its_build_and_follows_the_caret_the_platform_theme_and_unsaved_resources()
     {
@@ -92,6 +94,8 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
             t => t.An_open_dictionarys_unsaved_colour_is_drawn_in_the_page_that_takes_it_through_app_xaml());
         Flow.StepApart("a page whose code writes to the previewer's standard output is drawn and what it wrote is said as the previewed code's", () => new MauiPreviewTests(app),
             t => t.A_page_whose_code_writes_to_the_previewers_standard_output_is_drawn_and_what_it_wrote_is_said_as_the_previewed_codes());
+        Flow.StepApart("a C# extension property the page sets is drawn, set by the previewer through its class", () => new MauiPreviewTests(app),
+            t => t.A_csharp_extension_property_the_page_sets_is_drawn_set_by_the_previewer_through_its_class());
     }
 
     /// <summary>A MAUI project built for Android alone: its views complete and check, iOS's namespace passed over, and its
@@ -477,42 +481,8 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
     /// completion offers it on a Label, and Go to Declaration leads to it.</summary>
     private void A_csharp_extension_property_set_on_a_label_is_marked_with_nothing_offered_by_completion_and_leads_to_its_declaration()
     {
-        app.Rewrite("MainPage.xaml.cs", """
-            [assembly: XmlnsDefinition("http://schemas.microsoft.com/dotnet/2021/maui", "MauiApp1.Extensions")]
-
-            namespace MauiApp1
-            {
-                public partial class MainPage : ContentPage
-                {
-                    public MainPage()
-                    {
-                        InitializeComponent();
-                    }
-
-                    private void OnCounterClicked(object? sender, EventArgs e)
-                    {
-                    }
-                }
-            }
-
-            namespace MauiApp1.Extensions
-            {
-                public static class LabelExtensions
-                {
-                    extension(Label label)
-                    {
-                        public string Tag
-                        {
-                            get => label.AutomationId ?? string.Empty;
-                            set => label.AutomationId = value;
-                        }
-                    }
-                }
-            }
-
-            """);
-        app.Rewrite("MainPage.xaml", Gallery.MainPage.Replace("Text=\"Hello, World!\"", "Text=\"Hello, World!\"\n                Tag=\"greeting\"", StringComparison.Ordinal)
-            .Replace("Text=\"Click me\"", "Text=\"{Nope}\"", StringComparison.Ordinal));
+        app.Rewrite("MainPage.xaml.cs", Gallery.ExtendedPageCode);
+        app.Rewrite("MainPage.xaml", Gallery.TaggedPage.Replace("Text=\"Click me\"", "Text=\"{Nope}\"", StringComparison.Ordinal));
         MainWindow window = app.Open(app.PathOf("MainPage.xaml"));
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
@@ -764,6 +734,23 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
         string page = app.PathOf("PeoplePage.xaml");
         Ui.WaitFor(() => File.ReadAllText(page).Contains("Title=\"{vm:Helper.Shout(Welcome)}\"", StringComparison.Ordinal),
             () => $"the expression reading Greeting renamed with it: {File.ReadAllText(page)}");
+        window.Close();
+    }
+
+    /// <summary>A C# extension property's uses in XAML are its declaration's (#2941): Find Usages from where its class
+    /// declares it lists the Label setting it by its name alone, and Rename there renames that attribute too.</summary>
+    private void Find_usages_and_rename_from_a_csharp_extension_propertys_declaration_reach_the_label_setting_it()
+    {
+        app.Rewrite("MainPage.xaml.cs", Gallery.ExtendedPageCode);
+        app.Rewrite("MainPage.xaml", Gallery.TaggedPage);
+        MainWindow window = app.Open(app.PathOf("MainPage.xaml.cs"));
+        Ui.PlaceAfter(window.EditorArea.CodeEditor, "public string Ta");
+        IReadOnlyList<string> uses = FoundUsages(window);
+        Assert.True(uses.Any(u => u.StartsWith("MainPage.xaml:", StringComparison.Ordinal) && u.Contains("Tag=\"greeting\"", StringComparison.Ordinal)),
+            $"Find Usages of the extension property does not list the Label setting it: {string.Join("; ", uses)}");
+        RenameInCode(window, "public string Ta", "Badge");
+        string page = app.PathOf("MainPage.xaml");
+        Ui.WaitFor(() => File.ReadAllText(page).Contains("Badge=\"greeting\"", StringComparison.Ordinal), () => $"the Label's attribute renamed with the property: {File.ReadAllText(page)}");
         window.Close();
     }
 
@@ -1022,6 +1009,52 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
             }
 
             """;
+
+        /// <summary>The page's code-behind with a static class of a C# extension block beside it, in a namespace the
+        /// project maps to MAUI's own xmlns: a Label's Tag and the width it asks for.</summary>
+        public const string ExtendedPageCode = """
+            [assembly: XmlnsDefinition("http://schemas.microsoft.com/dotnet/2021/maui", "MauiApp1.Extensions")]
+
+            namespace MauiApp1
+            {
+                public partial class MainPage : ContentPage
+                {
+                    public MainPage()
+                    {
+                        InitializeComponent();
+                    }
+
+                    private void OnCounterClicked(object? sender, EventArgs e)
+                    {
+                    }
+                }
+            }
+
+            namespace MauiApp1.Extensions
+            {
+                public static class LabelExtensions
+                {
+                    extension(Label label)
+                    {
+                        public string Tag
+                        {
+                            get => label.AutomationId ?? string.Empty;
+                            set => label.AutomationId = value;
+                        }
+
+                        public double Wide
+                        {
+                            get => label.WidthRequest;
+                            set => label.WidthRequest = value;
+                        }
+                    }
+                }
+            }
+
+            """;
+
+        /// <summary>The page with its first Label setting the extension property, on a line of its own.</summary>
+        public static readonly string TaggedPage = MainPage.Replace("Text=\"Hello, World!\"", "Text=\"Hello, World!\"\n                Tag=\"greeting\"", StringComparison.Ordinal);
 
         public const string Colors = """
             <ResourceDictionary>

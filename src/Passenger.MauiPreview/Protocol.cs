@@ -18,7 +18,16 @@ public sealed record MauiPreviewRequest : PreviewRequest
     public string Idiom { get; init; } = MauiPreviewDevices.Phone;
 
     public string Theme { get; init; } = MauiPreviewThemes.Light;
+
+    /// <summary>The C# extension properties the file sets, which MAUI's runtime loader sets none of: the text sent leaves
+    /// them out and the previewer sets each through its class.</summary>
+    public IReadOnlyList<MauiPreviewExtension>? Extensions { get; init; }
 }
+
+/// <summary>A C# extension property set on the element made at a line, from its '&lt;' to its name's end (columns from 1, as
+/// XML readers count the text sent): the static class declaring it, assembly-qualified, the type its extension block
+/// extends, its name and the text of its value, which the property's type converts.</summary>
+public sealed record MauiPreviewExtension(int Line, int From, int To, string Class, string Receiver, string Property, string Value);
 
 /// <summary>The platforms and idioms a preview is drawn as, by the names MAUI's DevicePlatform and DeviceIdiom give them.</summary>
 public static class MauiPreviewDevices

@@ -8,7 +8,9 @@ using Passenger.MauiPreview;
 using Passenger.Text;
 using Passenger.Workspace;
 using Passenger.Xaml;
+using Passenger.Xaml.Dialects;
 using Passenger.Xaml.Features;
+using Passenger.Xaml.Metadata;
 using Passenger.Xaml.Projects;
 using Passenger.Xaml.Syntax;
 
@@ -19,7 +21,8 @@ namespace Passenger.App.Xaml;
 /// from a copy of the project's newest build of any target (<see cref="ChildPreviewHost"/>), a platform's types the
 /// previewer cannot load passed over. Each request says the screen, platform and theme the preview is drawn as
 /// (<see cref="XamlPreview.Look"/>), and carries the file's and App.xaml's text with MAUI's implicit namespaces written,
-/// the file's C# extension properties left out (<see cref="MauiPreviewText"/>). A UI-thread object.</summary>
+/// the file's C# extension properties left out for the previewer to set itself (<see cref="MauiPreviewText"/>). A UI-thread
+/// object.</summary>
 internal sealed class MauiPreviewHost : ChildPreviewHost
 {
     /// <summary>The first MAUI whose controls the previewer draws: its own, which a project's assembly binds to by name.</summary>
@@ -38,7 +41,7 @@ internal sealed class MauiPreviewHost : ChildPreviewHost
     public static async Task<MauiPreviewHost?> StartAsync(XamlPreview preview, XamlProjectBuilder builder)
     {
         ProjectInputs inputs = builder.Current.Inputs;
-        if (MauiOf(inputs) is { } older && older.Major < FirstMaui)
+        if (MauiDialect.VersionOf(inputs) is { } older && older.Major < FirstMaui)
         {
             preview.Say(XamlWords.MauiTooOld(Words.Verbatim(FirstMaui.ToString(CultureInfo.InvariantCulture)), Words.Verbatim(Path.GetFileNameWithoutExtension(inputs.ProjectPath)),
                 Words.Verbatim(older.Major.ToString(CultureInfo.InvariantCulture))));
@@ -69,11 +72,6 @@ internal sealed class MauiPreviewHost : ChildPreviewHost
             return null;
         }
     }
-
-    /// <summary>The version of MAUI's controls the project's restore resolved; null where it names none.</summary>
-    internal static Version? MauiOf(ProjectInputs inputs) =>
-        (inputs.PackageVersions.GetValueOrDefault("Microsoft.Maui.Controls") ?? inputs.PackageVersions.GetValueOrDefault("Microsoft.Maui.Controls.Core")) is { } named
-            && Version.TryParse(named.Split('-', '+')[0], out Version? version) ? version : null;
 
     /// <summary>The project's newest build: of the one an app's or a library's preview draws (<see cref="XamlPreview.Output"/>),
     /// its assembly for any target under its bin/ (a platform's has no .deps.json) and the build for no platform Build for
@@ -153,19 +151,45 @@ internal sealed class MauiPreviewHost : ChildPreviewHost
         string theme = Preview.Look.Theme ?? (Application.Current?.ActualThemeVariant == ThemeVariant.Dark ? MauiPreviewThemes.Dark : MauiPreviewThemes.Light);
         Dictionary<string, TextSnapshot> open = Preview.Document.Service.OpenTexts();
         XamlProject project = Builder.Current;
-        return application => JsonSerializer.Serialize(new MauiPreviewRequest
+        return application =>
         {
-            Sequence = sequence,
-            Path = path,
-            Xaml = MauiPreviewText.Declared(MauiPreviewText.WithoutExtensionProperties(new XamlFile(path, XmlTree.Parse(text.ToString()), project))),
-            Application = application is { } app ? new PreviewSource(app.Path, MauiPreviewText.Declared(MauiPreviewText.WithOpenDictionaries(app.Xaml, source => Opened(project, open, app.Path, source)))) : null,
-            Scale = scale,
-            Width = screen.Width,
-            Height = screen.Height,
-            Platform = platform,
-            Idiom = screen.Idiom,
-            Theme = theme,
-        }, PeerJson.Options);
+            XamlFile file = new(path, XmlTree.Parse(text.ToString()), project);
+            return JsonSerializer.Serialize(new MauiPreviewRequest
+            {
+                Sequence = sequence,
+                Path = path,
+                Xaml = MauiPreviewText.Declared(MauiPreviewText.WithoutExtensionProperties(file)),
+                Extensions = Extensions(file, text),
+                Application = application is { } app ? new PreviewSource(app.Path, MauiPreviewText.Declared(MauiPreviewText.WithOpenDictionaries(app.Xaml, source => Opened(project, open, app.Path, source)))) : null,
+                Scale = scale,
+                Width = screen.Width,
+                Height = screen.Height,
+                Platform = platform,
+                Idiom = screen.Idiom,
+                Theme = theme,
+            }, PeerJson.Options);
+        };
+    }
+
+    /// <summary>The C# extension properties a file sets that the previewer sets itself (<see cref="MauiPreviewText.ExtensionsSet"/>),
+    /// those of a value written plainly: each at its element's place, as an XML reader counts the text and the previewer's
+    /// boxes are placed by (<see cref="XamlPreview.Placed"/>), its class assembly-qualified, as reflection finds it.</summary>
+    private static List<MauiPreviewExtension> Extensions(XamlFile file, TextSnapshot text)
+    {
+        Lsp.ServerLines lines = Lsp.ServerLines.OfXml(text);
+        List<MauiPreviewExtension> sent = [];
+        foreach (MauiPreviewText.ExtensionSet set in MauiPreviewText.ExtensionsSet(file))
+        {
+            if (set.Value is { } value && file.Types.Resolve(set.Property.ClrProperty?.Receiver) is { } receiver)
+            {
+                Lsp.LspPosition start = lines.PositionOf(set.Element.Start);
+                Lsp.LspPosition end = lines.PositionOf(set.Element.NameEnd);
+                ClrType owner = set.Property.Owner;
+                sent.Add(new MauiPreviewExtension(start.Line + 1, start.Character + 1, end.Character + 1, $"{owner.FullName}, {owner.Origin.AssemblyName}", receiver.FullName,
+                    set.Property.Name, value));
+            }
+        }
+        return sent;
     }
 
     /// <summary>The text of an open file a merged dictionary's Source names, found as the project finds it; null where it
