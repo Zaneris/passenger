@@ -112,6 +112,10 @@ public static class XamlCompletion
             {
                 items.AddRange(file.Dialect.PropertiesOf(file.Types, owner).Where(p => !p.IsReadOnly).Select(p => new XamlItem(p.Name, XamlItemKind.Property, p.Name, p.ValueType.Display)));
                 items.AddRange(file.Dialect.AttachedOf(file.Types, owner).Where(p => !p.IsReadOnly).Select(p => new XamlItem(p.Name, XamlItemKind.AttachedProperty, p.Name, p.ValueType.Display)));
+                if (scope is not null && file.ObjectOf(scope) is { } target)
+                {
+                    items.AddRange(file.ExtensionsFrom([owner], target).Where(p => !p.IsHidden).Select(p => new XamlItem(p.Name, XamlItemKind.AttachedProperty, p.Name, p.ValueType.Display)));
+                }
             }
             return new XamlCompletionList(element.NameStart + dot + 1, items);
         }
@@ -126,7 +130,7 @@ public static class XamlCompletion
             }
             else
             {
-                foreach (ClrType type in TypesOf(file, uri, t => file.Dialect.CanCreate(file.Types, t)))
+                foreach (ClrType type in file.TypesIn(uri, t => file.Dialect.CanCreate(file.Types, t)))
                 {
                     items.Add(new XamlItem(type.Name, XamlItemKind.Element, type.Name, type.Namespace));
                 }
@@ -175,7 +179,7 @@ public static class XamlCompletion
                 items.AddRange(XamlFile.LanguageTypes.Keys.Select(t => new XamlItem($"{prefix}:{t}", XamlItemKind.Type, $"{prefix}:{t}", Xaml)));
                 continue;
             }
-            foreach (ClrType type in TypesOf(file, uri, keep))
+            foreach (ClrType type in file.TypesIn(uri, keep))
             {
                 string label = XamlRefactorings.Qualified(prefix, type.Name, separator);
                 if (seen.Add(label))
@@ -186,30 +190,14 @@ public static class XamlCompletion
         }
     }
 
-    /// <summary>The attached properties an xmlns URI's types own that can be set, each with its owner.</summary>
-    private static IEnumerable<(ClrType Owner, XamlProperty Property)> AttachedIn(XamlFile file, string? uri) =>
-        TypesOf(file, uri, t => file.Dialect.AttachedOf(file.Types, t).Count > 0)
-            .SelectMany(owner => file.Dialect.AttachedOf(file.Types, owner).Where(p => !p.IsReadOnly).Select(p => (owner, p)));
-
-    /// <summary>The types an xmlns URI's namespaces hold that pass a test: for a URI the assemblies map, those of the
-    /// assembly that maps each namespace, as a definition maps its own (WPF's maps System.Diagnostics for its trace
-    /// sources, not every assembly's diagnostics types).</summary>
-    private static IEnumerable<ClrType> TypesOf(XamlFile file, string? uri, Func<ClrType, bool> keep)
-    {
-        HashSet<(string, string)>? mapped = uri is not null && file.KindOf(uri) == XamlNamespaceKind.Mapped
-            ? [.. file.Types.XmlnsDefinitions.Where(d => d.Uri == uri).Select(d => (d.ClrNamespace, d.AssemblyName))]
-            : null;
-        foreach (string clr in file.ClrNamespacesOf(uri))
-        {
-            foreach (ClrType type in file.Types.InNamespace(clr))
-            {
-                if ((type.IsPublic || type.IsFromSource) && (mapped is null || mapped.Contains((clr, type.Origin.AssemblyName))) && keep(type))
-                {
-                    yield return type;
-                }
-            }
-        }
-    }
+    /// <summary>The attached properties an xmlns URI's types own that can be set, each with its owner; and where an element
+    /// of <paramref name="target"/> is set, the extension properties it sets through their classes there
+    /// (<c>local:LabelExtensions.Tag</c>), other than those of the classes its name alone reaches (<paramref name="byName"/>).</summary>
+    private static IEnumerable<(ClrType Owner, XamlProperty Property)> AttachedIn(XamlFile file, string? uri, ClrType? target = null, IReadOnlyList<ClrType>? byName = null) =>
+        file.TypesIn(uri, t => file.Dialect.AttachedOf(file.Types, t).Count > 0)
+            .SelectMany(owner => file.Dialect.AttachedOf(file.Types, owner).Where(p => !p.IsReadOnly).Select(p => (owner, p)))
+            .Concat(target is null ? [] : file.ExtensionClassesIn(uri).Where(c => byName?.Contains(c) != true)
+                .SelectMany(owner => file.ExtensionsFrom([owner], target).Where(p => !p.IsHidden).Select(p => (owner, p))));
 
     private static XamlCompletionList? Attributes(XamlFile file, XmlElement element, XmlAttribute? typing, int offset)
     {
@@ -247,7 +235,7 @@ public static class XamlCompletion
                     break;
                 default:
                     // prefix:Owner.Property is written with its dot; before it, the prefix's types that have attached properties.
-                    foreach ((ClrType owner, XamlProperty attached) in AttachedIn(file, uri))
+                    foreach ((ClrType owner, XamlProperty attached) in AttachedIn(file, uri, file.ObjectOf(element)))
                     {
                         string label = $"{owner.Name}.{attached.Name}";
                         items.Add(Attribute(label, XamlItemKind.AttachedProperty, attached.ValueType.Display, hasValue, Reopens(file, attached)));
@@ -278,6 +266,13 @@ public static class XamlCompletion
                         items.Add(Attribute(property.Name, XamlItemKind.Property, property.ValueType.Display, hasValue, Reopens(file, property)));
                     }
                 }
+                if (file.ObjectOf(element) is { } target)
+                {
+                    foreach (XamlProperty extension in file.ExtensionsFrom([owner], target).Where(p => !p.IsHidden))
+                    {
+                        items.Add(Attribute(extension.Name, XamlItemKind.AttachedProperty, extension.ValueType.Display, hasValue, Reopens(file, extension)));
+                    }
+                }
             }
             return new XamlCompletionList(start + dot + 1, items);
         }
@@ -298,15 +293,21 @@ public static class XamlCompletion
                     items.Add(Attribute(@event.Name, XamlItemKind.Event, @event.Type.Display, hasValue, reopen: file.ClassType is not null));
                 }
             }
+            // C# extension properties by their names alone, where the default namespace brings their classes in.
+            foreach (XamlProperty extension in file.ExtensionsAt(element, type).Where(p => !p.IsHidden && !present.Contains(p.Name)))
+            {
+                items.Add(Attribute(extension.Name, XamlItemKind.Property, extension.ValueType.Display, hasValue, Reopens(file, extension)));
+            }
         }
-        // Attached properties of the types in scope by their owner (Grid.Row, DockPanel.Dock), with the owner's prefix.
+        // Attached properties of the types in scope by their owner (Grid.Row, DockPanel.Dock) with its prefix, extension ones too.
+        IReadOnlyList<ClrType> byName = file.ExtensionClassesIn(file.UriOf(element, string.Empty));
         foreach ((string prefix, string uri) in file.PrefixesAt(element))
         {
             if (file.KindOf(uri) is not (XamlNamespaceKind.Mapped or XamlNamespaceKind.Clr))
             {
                 continue;
             }
-            foreach ((ClrType owner, XamlProperty attached) in AttachedIn(file, uri))
+            foreach ((ClrType owner, XamlProperty attached) in AttachedIn(file, uri, type, byName))
             {
                 string label = XamlRefactorings.Qualified(prefix, $"{owner.Name}.{attached.Name}");
                 if (!present.Contains(label))
@@ -874,7 +875,7 @@ public static class XamlCompletion
                     }
                 }
             }
-            foreach (ClrType type in TypesOf(file, uri, t => file.Dialect.IsMarkupExtension(file.Types, t)))
+            foreach (ClrType type in file.TypesIn(uri, t => file.Dialect.IsMarkupExtension(file.Types, t)))
             {
                 string name = type.Name.EndsWith("Extension", StringComparison.Ordinal) ? type.Name[..^"Extension".Length] : type.Name;
                 string label = XamlRefactorings.Qualified(prefix, name);

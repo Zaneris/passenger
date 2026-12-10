@@ -1,4 +1,5 @@
 using Passenger.Text;
+using Passenger.Xaml.Dialects;
 using Passenger.Xaml.Syntax;
 
 namespace Passenger.Xaml.Features;
@@ -20,14 +21,15 @@ public static class PropertyElementTyping
     /// <summary>The edits that write the property element once Enter broke the line between the empty quotes, in the text as
     /// Enter left it, which <paramref name="file"/> read, and where they put the caret: inside the property element, in the
     /// text they make. Null where the caret no longer stands in such an attribute's value, white space and the line break
-    /// alone, or where the file's types do not read the attribute as a property's, the element's own or attached.
-    /// <paramref name="unit"/> is one level of the file's indentation, which the child takes in from the element's line.</summary>
+    /// alone, or where the file's types do not read the attribute as a property's, the element's own or attached (an extension
+    /// one's by its name alone no property element sets). <paramref name="unit"/> is one level of the file's indentation.</summary>
     public static (IReadOnlyList<TextEdit> Edits, int Caret)? Written(XamlFile file, TextSnapshot text, int caret, string eol, string unit)
     {
         string whole = file.Text;
         if (Quoted(file.Tree, caret) is not { } place || place.Attribute is not { } attribute || place.Element is not { } element
             || !string.IsNullOrWhiteSpace(attribute.RawValue) || !attribute.RawValue.Contains('\n') && !attribute.RawValue.Contains('\r')
-            || file.MeaningOf(attribute).Kind is not (XamlAttributeKind.Property or XamlAttributeKind.Attached))
+            || file.MeaningOf(attribute) is not { Kind: XamlAttributeKind.Property or XamlAttributeKind.Attached } meaning
+            || (meaning.Property?.Kind == XamlPropertyKind.Extension && !attribute.LocalName.Contains('.', StringComparison.Ordinal)))
         {
             return null;
         }

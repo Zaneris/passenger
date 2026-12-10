@@ -80,7 +80,7 @@ public sealed class TypeSystem
         foreach (SourceTypes source in sources)
         {
             usings.AddRange(source.GlobalUsings);
-            Definitions(source.Attributes, assemblyName, own: true);
+            Definitions(source.Attributes, source.AssemblyName ?? assemblyName, own: source.AssemblyName is null || source.AssemblyName == assemblyName);
             if (source.Parsing is { } options)
             {
                 parsing[source.Path] = options;
@@ -396,7 +396,7 @@ public sealed class TypeSystem
         static (string, MemberKind, int) Key(ClrMember member) => (member.Name, member.Kind, member.Kind == MemberKind.Method ? member.Parameters.Count : 0);
     }
 
-    /// <summary>A partial type's parts as one: every part's members and attributes, the base whichever part names it.</summary>
+    /// <summary>A partial type's parts as one: every part's members, extensions and attributes, the base whichever part names it.</summary>
     private static ClrType Merged(IReadOnlyList<ClrType> parts)
     {
         ClrType first = parts.FirstOrDefault(p => p.Base is not null) ?? parts[0];
@@ -404,11 +404,13 @@ public sealed class TypeSystem
             first.Base,
             [.. parts.SelectMany(p => p.Base is not null && p != first ? [p.Base, .. p.Interfaces] : p.Interfaces)],
             [.. parts.SelectMany(p => p.Attributes)],
-            [.. parts.SelectMany(p => p.Members.Select(m => new ClrMember(merged, m.Name, m.Kind, m.Type, m.IsStatic, m.IsPublic, m.CanWrite, m.Parameters,
-                m.ParameterNames, m.Attributes, m.Place, m.Constant)))],
+            [.. parts.SelectMany(p => p.Members.Select(m => Of(merged, m)))],
             parts.Any(p => p.IsAbstract), parts.Any(p => p.IsStatic), parts.All(p => p.IsPublic),
             !parts.Any(p => p.Members.Any(m => m.Kind == MemberKind.Constructor))
                 || parts.Any(p => p.Members.Any(m => m.Kind == MemberKind.Constructor && m.Parameters.Count == 0 && m.IsPublic)),
-            first.GenericParameters), first.DeclaringTypeName);
+            first.GenericParameters, [.. parts.SelectMany(p => p.Extensions.Select(m => Of(merged, m)))]), first.DeclaringTypeName);
+
+        static ClrMember Of(ClrType merged, ClrMember m) => new(merged, m.Name, m.Kind, m.Type, m.IsStatic, m.IsPublic, m.CanWrite, m.Parameters,
+            m.ParameterNames, m.Attributes, m.Place, m.Constant, m.Receiver);
     }
 }

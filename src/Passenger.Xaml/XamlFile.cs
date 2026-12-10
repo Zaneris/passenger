@@ -79,6 +79,9 @@ public sealed class XamlFile
 {
     private readonly ConcurrentDictionary<XmlElement, ClrType?> types = new();
 
+    /// <summary>By an xmlns URI, its static classes that declare extension properties (<see cref="ExtensionClassesIn"/>).</summary>
+    private readonly ConcurrentDictionary<string, IReadOnlyList<ClrType>> extensionClasses = new(StringComparer.Ordinal);
+
     public XamlFile(string path, XmlTree tree, XamlProject project)
     {
         Path = path;
@@ -273,10 +276,62 @@ public sealed class XamlFile
             return (null, null);
         }
         string property = local[(dot + 1)..];
-        // The parent's own property, as written through a base type (<Panel.Children> in a StackPanel), else an attached one.
+        // The parent's own, as through a base type (<Panel.Children> in a StackPanel), else an attached one, else an extension one.
         XamlProperty? found = Dialect.Property(Types, ObjectOf(element) ?? owner, property) ?? Dialect.Property(Types, owner, property)
-            ?? Dialect.Attached(Types, owner, property);
+            ?? Dialect.Attached(Types, owner, property) ?? ExtensionThrough(owner, ObjectOf(element), property);
         return (owner, found);
+    }
+
+    /// <summary>The extension property a static class declares that an element of a type sets, named through the class
+    /// (<c>local:LabelExtensions.Tag</c>), where the dialect's compiler sets one.</summary>
+    private XamlProperty? ExtensionThrough(ClrType owner, ClrType? target, string name) =>
+        Dialect.SetsExtensionProperties && target is not null ? Dialect.ExtensionProperty(Types, [owner], target, name) : null;
+
+    /// <summary>The extension property an element's attribute sets by its name alone, as the dialect's compiler finds one
+    /// where it sets them: one of the static classes of the element's default namespace declares it for the element's type,
+    /// which has no instance property or field of that name, as C# binds the type's own first.</summary>
+    public XamlProperty? ExtensionNamed(XmlElement element, ClrType type, string name) =>
+        Dialect.SetsExtensionProperties && !HasOwn(type, name) ? Dialect.ExtensionProperty(Types, ExtensionClassesIn(UriOf(element, string.Empty)), type, name) : null;
+
+    /// <summary>Every extension property an element of a type sets by its name alone (<see cref="ExtensionNamed"/>).</summary>
+    public IEnumerable<XamlProperty> ExtensionsAt(XmlElement element, ClrType type) =>
+        ExtensionsFrom(ExtensionClassesIn(UriOf(element, string.Empty)), type).Where(p => !HasOwn(type, p.Name));
+
+    /// <summary>The extension properties an element of a type sets from the static classes given, each name once, as the
+    /// dialect's compiler chooses among them; none where it sets none.</summary>
+    public IEnumerable<XamlProperty> ExtensionsFrom(IReadOnlyList<ClrType> classes, ClrType type) =>
+        Dialect.SetsExtensionProperties
+            ? classes.SelectMany(c => Dialect.ExtensionsOf(Types, c)).Select(p => p.Name).Distinct(StringComparer.Ordinal)
+                .Select(name => Dialect.ExtensionProperty(Types, classes, type, name)).OfType<XamlProperty>()
+            : [];
+
+    /// <summary>Whether a type has an instance property or field of a name, which hides every extension property of it.</summary>
+    private bool HasOwn(ClrType type, string name) =>
+        Types.MembersOf(type).Any(m => m.Kind is MemberKind.Property or MemberKind.Field && !m.IsStatic && m.IsPublic && m.Name == name);
+
+    /// <summary>The static classes an xmlns URI's namespaces hold that declare extension properties an element can set, each
+    /// of the assembly that maps its namespace there.</summary>
+    public IReadOnlyList<ClrType> ExtensionClassesIn(string? uri) =>
+        uri is null ? [] : extensionClasses.GetOrAdd(uri, u => [.. TypesIn(u, t => Dialect.ExtensionsOf(Types, t).Count > 0)]);
+
+    /// <summary>The types an xmlns URI's namespaces hold that pass a test: for a URI the assemblies map, those of the
+    /// assembly that maps each namespace, as a definition maps its own (WPF's maps System.Diagnostics for its trace
+    /// sources, not every assembly's diagnostics types).</summary>
+    public IEnumerable<ClrType> TypesIn(string? uri, Func<ClrType, bool> keep)
+    {
+        HashSet<(string, string)>? mapped = uri is not null && KindOf(uri) == XamlNamespaceKind.Mapped
+            ? [.. Types.XmlnsDefinitions.Where(d => d.Uri == uri).Select(d => (d.ClrNamespace, d.AssemblyName))]
+            : null;
+        foreach (string clr in ClrNamespacesOf(uri))
+        {
+            foreach (ClrType type in Types.InNamespace(clr))
+            {
+                if ((type.IsPublic || type.IsFromSource) && (mapped is null || mapped.Contains((clr, type.Origin.AssemblyName))) && keep(type))
+                {
+                    yield return type;
+                }
+            }
+        }
     }
 
     /// <summary>The object an element's attributes and content belong to: its own type, or for a property element the
@@ -342,6 +397,10 @@ public sealed class XamlFile
             {
                 return new XamlAttributeMeaning(XamlAttributeKind.Event, Event: ownerEvent, Owner: owner);
             }
+            if (ExtensionThrough(owner, ObjectOf(element), name) is { } extension)
+            {
+                return new XamlAttributeMeaning(XamlAttributeKind.Attached, extension, Owner: owner);
+            }
             return new XamlAttributeMeaning(XamlAttributeKind.Unknown, Owner: owner);
         }
         if (ObjectOf(element) is not { } type)
@@ -355,6 +414,11 @@ public sealed class XamlFile
         if (Dialect.EventsOf(Types, type).FirstOrDefault(e => e.Name == local) is { } @event)
         {
             return new XamlAttributeMeaning(XamlAttributeKind.Event, Event: @event);
+        }
+        // An attribute of no namespace alone names an extension property by its name.
+        if (attribute.Prefix.Length == 0 && ExtensionNamed(element, type, local) is { } named)
+        {
+            return new XamlAttributeMeaning(XamlAttributeKind.Property, named);
         }
         return new XamlAttributeMeaning(XamlAttributeKind.Unknown);
     }

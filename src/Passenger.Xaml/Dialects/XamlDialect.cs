@@ -6,7 +6,8 @@ using Passenger.Xaml.Syntax;
 namespace Passenger.Xaml.Dialects;
 
 /// <summary>How a property is declared: a plain CLR property, or its framework's own kind (Avalonia's styled and direct
-/// properties, WPF's dependency properties, MAUI's bindable ones), or an attached property set on other elements.</summary>
+/// properties, WPF's dependency properties, MAUI's bindable ones), or an attached property set on other elements, or a C#
+/// extension property a static class declares for the elements its extension block takes.</summary>
 public enum XamlPropertyKind
 {
     Clr,
@@ -15,6 +16,7 @@ public enum XamlPropertyKind
     Attached,
     Dependency,
     Bindable,
+    Extension,
 }
 
 /// <summary>A property an element can set, as an attribute or a property element: its name, the type that declares it,
@@ -64,6 +66,8 @@ public abstract class XamlDialect
         public ConcurrentDictionary<ClrType, IReadOnlyList<XamlProperty>> Properties { get; } = new();
 
         public ConcurrentDictionary<ClrType, IReadOnlyList<XamlProperty>> Attached { get; } = new();
+
+        public ConcurrentDictionary<ClrType, IReadOnlyList<XamlProperty>> Extensions { get; } = new();
     }
 
     public abstract string Name { get; }
@@ -200,6 +204,54 @@ public abstract class XamlDialect
     /// <summary>An attached property by its owner, as the dialect's compiler looks one up.</summary>
     public virtual XamlProperty? Attached(TypeSystem types, ClrType owner, string name) =>
         AttachedOf(types, owner).FirstOrDefault(p => p.Name == name);
+
+    /// <summary>Whether its compiler sets a C# extension property on an element (<c>&lt;Label Tag="hello"/&gt;</c> for a static
+    /// class's <c>extension(Label label) { public string Tag { get; set; } }</c>): by its name alone where the element's
+    /// default namespace brings the class in and the element's type has no instance property or field of that name, or
+    /// through its class (<c>local:LabelExtensions.Tag</c>), as an attribute or a property element.</summary>
+    public virtual bool SetsExtensionProperties => false;
+
+    /// <summary>The extension properties a static class of no type parameters declares that an element can set: instance ones
+    /// with a public setter, each read as its own type.</summary>
+    public IReadOnlyList<XamlProperty> ExtensionsOf(TypeSystem types, ClrType container) =>
+        kept.GetValue(types, _ => new Answers()).Extensions.GetOrAdd(container, c => c is { Kind: ClrTypeKind.Class, IsStatic: true, Arity: 0 }
+            ? [.. c.Extensions.Where(m => !m.IsStatic && m.CanWrite && m.Receiver is not null)
+                .Select(m => new XamlProperty(m.Name, c, m.Type, XamlPropertyKind.Extension, ClrProperty: m) { IsHidden = Hides(m) })]
+            : []);
+
+    /// <summary>The extension property of a name an element of <paramref name="target"/> sets from the static classes given,
+    /// as C# chooses one: of those whose receiver takes the element, the one whose receiver takes every other's; null where
+    /// none takes it, or no one is nearer the element than all the others (two for the same receiver).</summary>
+    public XamlProperty? ExtensionProperty(TypeSystem types, IEnumerable<ClrType> containers, ClrType target, string name)
+    {
+        List<(XamlProperty Property, ClrType Receiver)> taking = [];
+        foreach (ClrType container in containers)
+        {
+            foreach (XamlProperty property in ExtensionsOf(types, container))
+            {
+                if (property.Name == name && types.Resolve(property.ClrProperty?.Receiver) is { } receiver && Takes(types, receiver, target))
+                {
+                    taking.Add((property, receiver));
+                }
+            }
+        }
+        XamlProperty? nearest = null;
+        foreach ((XamlProperty property, ClrType receiver) in taking)
+        {
+            if (taking.All(other => ReferenceEquals(other.Property, property) || Takes(types, other.Receiver, receiver)))
+            {
+                if (nearest is not null)
+                {
+                    return null;
+                }
+                nearest = property;
+            }
+        }
+        return nearest;
+    }
+
+    /// <summary>Whether an extension block's receiver takes an element of a type: its own, a base's or an interface's.</summary>
+    private static bool Takes(TypeSystem types, ClrType receiver, ClrType target) => receiver.FullName == "System.Object" || types.IsA(target, receiver.FullName);
 
     /// <summary>The events a type's elements can name a handler for.</summary>
     public virtual IEnumerable<ClrMember> EventsOf(TypeSystem types, ClrType type) =>

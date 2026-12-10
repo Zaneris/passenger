@@ -30,7 +30,8 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
 
     /// <summary>MAUI's XAML checked and completed as its compiler and source generator read it: the template's files marked
     /// with nothing and mistakes as typed, completion of its controls, members, values and resources, the generator's
-    /// warnings and errors before a build and after it, and an expression nested too deep for a parser answered at once.</summary>
+    /// warnings and errors before a build and after it, an expression nested too deep for a parser answered at once, and a
+    /// C# extension property set as the generator sets it.</summary>
     [AvaloniaFact]
     public void Mauis_xaml_is_checked_and_completed_as_its_compiler_and_source_generator_read_it()
     {
@@ -44,6 +45,8 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
             t => t.Before_any_build_mauis_source_generators_error_and_csharps_in_an_expression_are_marked_as_typed());
         Flow.StepApart("completion in an expression nested past what a parser is given offers what its name may become", () => new MauiXamlTests(app),
             t => t.Completion_in_an_expression_nested_past_what_a_parser_is_given_offers_what_its_name_may_become());
+        Flow.StepApart("a C# extension property set on a Label is marked with nothing, offered by completion and leads to its declaration", () => new MauiXamlTests(app),
+            t => t.A_csharp_extension_property_set_on_a_label_is_marked_with_nothing_offered_by_completion_and_leads_to_its_declaration());
     }
 
     /// <summary>MAUI's names lead from XAML to C# and back and rename together: Go to Declaration from the page, a C#
@@ -465,6 +468,69 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
         Ui.Run(window, AppActions.Complete);
         Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("StaticResource"),
             () => $"the markup extensions offered where the nested expression's name starts: {string.Join(", ", window.Assist.CompletionLabels.Take(30))}");
+        window.Close();
+    }
+
+    /// <summary>A C# 14 extension property, which MAUI's source generator sets from 11.0.20 (#2919), its class in a namespace
+    /// the project maps to MAUI's own: set on the page's Label by its name alone, on a line of its own, it is marked with
+    /// nothing once the server's check, which runs the generator over the page, has marked an expression naming nothing,
+    /// completion offers it on a Label, and Go to Declaration leads to it.</summary>
+    private void A_csharp_extension_property_set_on_a_label_is_marked_with_nothing_offered_by_completion_and_leads_to_its_declaration()
+    {
+        app.Rewrite("MainPage.xaml.cs", """
+            [assembly: XmlnsDefinition("http://schemas.microsoft.com/dotnet/2021/maui", "MauiApp1.Extensions")]
+
+            namespace MauiApp1
+            {
+                public partial class MainPage : ContentPage
+                {
+                    public MainPage()
+                    {
+                        InitializeComponent();
+                    }
+
+                    private void OnCounterClicked(object? sender, EventArgs e)
+                    {
+                    }
+                }
+            }
+
+            namespace MauiApp1.Extensions
+            {
+                public static class LabelExtensions
+                {
+                    extension(Label label)
+                    {
+                        public string Tag
+                        {
+                            get => label.AutomationId ?? string.Empty;
+                            set => label.AutomationId = value;
+                        }
+                    }
+                }
+            }
+
+            """);
+        app.Rewrite("MainPage.xaml", Gallery.MainPage.Replace("Text=\"Hello, World!\"", "Text=\"Hello, World!\"\n                Tag=\"greeting\"", StringComparison.Ordinal)
+            .Replace("Text=\"Click me\"", "Text=\"{Nope}\"", StringComparison.Ordinal));
+        MainWindow window = app.Open(app.PathOf("MainPage.xaml"));
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        OpenDocument document = window.EditorArea.Active!;
+        // The page's own check leaves an expression to the server's, which runs the generator over the page and compiles it.
+        Ui.WaitFor(() => document.Markers.Any(m => m.Message.Contains("'Nope'", StringComparison.Ordinal)), () => $"the server's error for the expression naming nothing: {string.Join("; ", document.Markers.Select(m => m.Message))}");
+        Assert.True(document.Markers.Count == 1, $"Beside the expression's mark, the extension property MAUI's generator sets is marked: {string.Join("; ", document.Markers.Select(m => m.Message))}");
+
+        Ui.PlaceAfter(editor, "Style=\"{StaticResource SubHeadline}\"");
+        window.KeyTextInput(" Ta");
+        Ui.Run(window, AppActions.Complete);
+        Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Tag"), () => $"the extension property offered among a Label's attributes: {string.Join(", ", window.Assist.CompletionLabels.Take(30))}");
+        Ui.Press(window, "ESCAPE");
+
+        Ui.PlaceAfter(editor, "Hello, World!\"\n                Ta");
+        Ui.Run(window, AppActions.GoToDeclaration);
+        Ui.Settle();
+        Assert.Equal("MainPage.xaml.cs", window.EditorArea.Active?.Name);
+        Assert.Contains("public string |Tag", CaretLine(window.EditorArea.CodeEditor), StringComparison.Ordinal);
         window.Close();
     }
 

@@ -94,7 +94,7 @@ public sealed class ClrMember
 {
     public ClrMember(ClrType declaringType, string name, MemberKind kind, TypeRef type, bool isStatic, bool isPublic, bool canWrite,
         IReadOnlyList<TypeRef>? parameters = null, IReadOnlyList<string>? parameterNames = null, IReadOnlyList<ClrAttribute>? attributes = null,
-        SourcePlace? place = null, object? constant = null)
+        SourcePlace? place = null, object? constant = null, TypeRef? receiver = null)
     {
         DeclaringType = declaringType;
         Name = name;
@@ -108,6 +108,7 @@ public sealed class ClrMember
         Attributes = attributes ?? [];
         Place = place;
         Constant = constant;
+        Receiver = receiver;
     }
 
     public ClrType DeclaringType { get; }
@@ -139,6 +140,10 @@ public sealed class ClrMember
     /// <summary>A constant field's value (an enum member's); for a static property of source, the string its getter first gives
     /// a call or a constructor (a generated resource class's key, its ResourceManager's name).</summary>
     public object? Constant { get; }
+
+    /// <summary>An extension property's receiver, the type its extension block extends (<c>extension(Label label)</c>'s
+    /// Label), its declaring type the static class holding the block; null for any other member.</summary>
+    public TypeRef? Receiver { get; }
 
     public bool Has(string attribute) => Attributes.Any(a => a.ShortName == attribute);
 
@@ -203,6 +208,11 @@ public sealed class ClrType
     /// <summary>Its own members, not its bases'.</summary>
     public IReadOnlyList<ClrMember> Members => Details.Members;
 
+    /// <summary>The extension properties a static class's extension blocks of no type parameters declare, each with its
+    /// <see cref="ClrMember.Receiver"/>; none of any other type. Apart from <see cref="Members"/>, as no member of the class
+    /// itself names them.</summary>
+    public IReadOnlyList<ClrMember> Extensions => Details.Extensions ?? [];
+
     public bool IsAbstract => Details.IsAbstract;
 
     public bool IsStatic => Details.IsStatic;
@@ -226,7 +236,7 @@ public sealed class ClrType
 
 /// <summary>What is read of a type only when it is first asked for.</summary>
 public sealed record ClrTypeDetails(TypeRef? Base, IReadOnlyList<TypeRef> Interfaces, IReadOnlyList<ClrAttribute> Attributes, IReadOnlyList<ClrMember> Members,
-    bool IsAbstract, bool IsStatic, bool IsPublic, bool HasDefaultConstructor, IReadOnlyList<string> GenericParameters)
+    bool IsAbstract, bool IsStatic, bool IsPublic, bool HasDefaultConstructor, IReadOnlyList<string> GenericParameters, IReadOnlyList<ClrMember>? Extensions = null)
 {
     public static readonly ClrTypeDetails None = new(null, [], [], [], false, false, true, false, []);
 }

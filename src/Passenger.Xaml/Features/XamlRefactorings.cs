@@ -294,7 +294,8 @@ public static partial class XamlRefactorings
         foreach (XmlAttribute attribute in element.Attributes)
         {
             XamlAttributeMeaning meaning = file.MeaningOf(attribute);
-            if (meaning.Kind is not (XamlAttributeKind.Property or XamlAttributeKind.Attached) || meaning.Property is not { IsReadOnly: false }
+            // A setter sets no C# extension property, which no framework registers.
+            if (meaning.Kind is not (XamlAttributeKind.Property or XamlAttributeKind.Attached) || meaning.Property is not { IsReadOnly: false, Kind: not XamlPropertyKind.Extension }
                 || attribute.Name is "Name" or "Style" or "Classes" or "Theme" || !attribute.HasValue || !attribute.IsValueClosed)
             {
                 continue;

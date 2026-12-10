@@ -27,7 +27,7 @@ public sealed class AssemblyTypes
         "PseudoClassesAttribute", "RuntimeNamePropertyAttribute", "DictionaryKeyPropertyAttribute", "MarkupExtensionReturnTypeAttribute",
         "ObsoleteAttribute", "EditorBrowsableAttribute", "ConstructorArgumentAttribute", "TypeConverterAttribute", "AssignBindingAttribute",
         "InheritDataTypeFromItemsAttribute", "TemplateContentAttribute", "DataTypeAttribute", "ControlTemplateAttribute",
-        "TrimSurroundingWhitespaceAttribute", "WhitespaceSignificantCollectionAttribute", "UsableDuringInitializationAttribute",
+        "TrimSurroundingWhitespaceAttribute", "WhitespaceSignificantCollectionAttribute", "UsableDuringInitializationAttribute", "ExtensionMarkerAttribute",
     };
 
     private readonly PEReader pe;
@@ -589,9 +589,72 @@ public sealed class AssemblyTypes
             TypeAttributes flags = definition.Attributes;
             bool isAbstract = (flags & TypeAttributes.Abstract) != 0;
             bool sealedType = (flags & TypeAttributes.Sealed) != 0;
+            List<ClrMember> extensions = [];
+            if (isAbstract && sealedType && generics.Length == 0)
+            {
+                ReadExtensions(type, definition, extensions, types);
+            }
             return new ClrTypeDetails(baseType, interfaces, ReadAttributes(definition.GetCustomAttributes()), members,
-                isAbstract && !sealedType, isAbstract && sealedType, true, defaultConstructor || type.Kind == ClrTypeKind.Struct, generics);
+                isAbstract && !sealedType, isAbstract && sealedType, true, defaultConstructor || type.Kind == ClrTypeKind.Struct, generics,
+                extensions.Count > 0 ? extensions : null);
         }
+    }
+
+    /// <summary>The extension properties a static class's extension blocks of no type parameters declare, as C# compiles
+    /// them: a nested type of a name C# cannot write for each receiver, declaring the blocks' properties, each marked with
+    /// <c>[ExtensionMarker]</c> naming the marker type beside it whose <c>&lt;Extension&gt;$</c> method takes the receiver.
+    /// Only a public accessor counts, as the class's own static method that each compiles to is called with the element.</summary>
+    private void ReadExtensions(ClrType container, TypeDefinition holder, List<ClrMember> extensions, SignatureTypes types)
+    {
+        GenericContext none = new([], []);
+        foreach (TypeDefinitionHandle nested in holder.GetNestedTypes())
+        {
+            TypeDefinition block = reader.GetTypeDefinition(nested);
+            if (!reader.GetString(block.Name).StartsWith('<') || block.GetGenericParameters().Count > 0)
+            {
+                continue;
+            }
+            foreach (PropertyDefinitionHandle handle in block.GetProperties())
+            {
+                PropertyDefinition property = reader.GetPropertyDefinition(handle);
+                PropertyAccessors accessors = property.GetAccessors();
+                MethodDefinition? getter = accessors.Getter.IsNil ? null : reader.GetMethodDefinition(accessors.Getter);
+                MethodDefinition? setter = accessors.Setter.IsNil ? null : reader.GetMethodDefinition(accessors.Setter);
+                bool publicGet = getter is { } g && (g.Attributes & MethodAttributes.MemberAccessMask) == MethodAttributes.Public;
+                bool publicSet = setter is { } s && (s.Attributes & MethodAttributes.MemberAccessMask) == MethodAttributes.Public;
+                IReadOnlyList<ClrAttribute> attributes = ReadAttributes(property.GetCustomAttributes());
+                if ((!publicGet && !publicSet) || attributes.FirstOrDefault(a => a.ShortName == "ExtensionMarker")?.StringArgument(0) is not { } marker
+                    || ReceiverOf(block, marker, types, none) is not { } receiver || property.DecodeSignature(types, none) is not { ParameterTypes.Length: 0 } signature)
+                {
+                    continue;
+                }
+                MethodDefinition accessor = (publicGet ? getter : setter)!.Value;
+                extensions.Add(new ClrMember(container, reader.GetString(property.Name), MemberKind.Property, signature.ReturnType,
+                    (accessor.Attributes & MethodAttributes.Static) != 0, true, publicSet, attributes: attributes, receiver: receiver));
+            }
+        }
+    }
+
+    /// <summary>The receiver the marker type of that name beside an extension block's properties takes.</summary>
+    private TypeRef? ReceiverOf(TypeDefinition block, string marker, SignatureTypes types, GenericContext none)
+    {
+        foreach (TypeDefinitionHandle nested in block.GetNestedTypes())
+        {
+            TypeDefinition markerType = reader.GetTypeDefinition(nested);
+            if (reader.GetString(markerType.Name) != marker)
+            {
+                continue;
+            }
+            foreach (MethodDefinitionHandle handle in markerType.GetMethods())
+            {
+                MethodDefinition method = reader.GetMethodDefinition(handle);
+                if (reader.GetString(method.Name) == "<Extension>$" && method.DecodeSignature(types, none) is { ParameterTypes: [var receiver] })
+                {
+                    return receiver;
+                }
+            }
+        }
+        return null;
     }
 
     private IReadOnlyList<ClrAttribute> ReadAttributes(CustomAttributeHandleCollection handles)

@@ -632,6 +632,7 @@ public static class XamlNavigation
                 {
                     MemberKind.Method => $"{member.Type.Display} {member.DeclaringType.Name}.{member.Name}({string.Join(", ", member.Parameters.Select(p => p.Display))})",
                     MemberKind.Event => $"event {member.Type.Display} {member.DeclaringType.Name}.{member.Name}",
+                    _ when member.Receiver is { } receiver => $"{member.Type.Display} {member.DeclaringType.Name}.extension({receiver.Display}).{member.Name}",
                     _ => $"{file.Dialect.ValueTypeOf(member.Type).Display} {member.DeclaringType.Name}.{member.Name}",
                 };
             case XamlTargetKind.Resource when target.Resource is { } resource:

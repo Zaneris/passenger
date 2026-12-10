@@ -53,6 +53,10 @@ public sealed class MauiDialect : XamlDialect
 
     public override bool MakesClasses => true;
 
+    /// <summary>As its source generator does from MAUI 11.0.20; XamlC and the loader a page reads its XAML with as it runs set
+    /// none.</summary>
+    public override bool SetsExtensionProperties => true;
+
     /// <summary>The prefixes the compiler declares for every file, a file's own declarations above them.</summary>
     private static readonly Dictionary<string, string> Implicit = new(StringComparer.Ordinal)
     {

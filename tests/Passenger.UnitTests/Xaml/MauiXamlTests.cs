@@ -29,7 +29,8 @@ public sealed class MauiXamlTests
         ("MAUI's global namespace maps its own namespaces and those the project maps to it", Mauis_global_namespace_maps_its_own_namespaces_and_those_the_project_maps_to_it),
         ("bindings compile where an x data type names a type and not below one of x null", Bindings_compile_where_an_x_data_type_names_a_type_and_not_below_one_of_x_null),
         ("a namespaces target platform is read and a project builds for it only where its framework names that platform", A_namespaces_target_platform_is_read_and_a_project_builds_for_it_only_where_its_framework_names_that_platform),
-        ("the windows heads winui xaml is left out of mauis", The_windows_heads_winui_xaml_is_left_out_of_mauis));
+        ("the windows heads winui xaml is left out of mauis", The_windows_heads_winui_xaml_is_left_out_of_mauis),
+        ("a csharp extension property is set by its name in the default namespace and through its class as mauis generator sets one", A_csharp_extension_property_is_set_by_its_name_in_the_default_namespace_and_through_its_class_as_mauis_generator_sets_one));
 
     private void A_file_that_declares_no_namespace_reads_xaml_2009s_directives_and_mauis_global_namespace_by_default()
     {
@@ -257,6 +258,110 @@ public sealed class MauiXamlTests
         Assert.True(titleHead, "A caret right after an expression's brace was read as past its first name");
         Assert.Equal("App.MainViewModel", title.DataType);
         Assert.Equal(["{Gr}"], XamlExpressions.In(file).Select(e => e.Attribute.Value).Where(v => v.StartsWith("{G", StringComparison.Ordinal)));
+    }
+
+    /// <summary>MAUI's controls, the page, and three static classes of extension blocks: two in a namespace mapped to MAUI's
+    /// own, one in a namespace no xmlns maps.</summary>
+    internal const string Extended = """
+        using Microsoft.Maui.Controls;
+
+        [assembly: XmlnsDefinition("http://schemas.microsoft.com/dotnet/2021/maui", "Microsoft.Maui.Controls")]
+        [assembly: XmlnsDefinition("http://schemas.microsoft.com/dotnet/2021/maui", "App.Extensions")]
+
+        namespace Microsoft.Maui.Controls
+        {
+            public sealed class XmlnsDefinitionAttribute(string uri, string clr) : System.Attribute { }
+            public class VisualElement { }
+            public class View : VisualElement { }
+            public class Label : View { public string Text { get; set; } = ""; }
+            public class Button : View { }
+            public class ContentPage : View { }
+        }
+
+        namespace App
+        {
+            public partial class MainPage : ContentPage { }
+        }
+
+        namespace App.Extensions
+        {
+            public static class LabelExtensions
+            {
+                extension(Label label)
+                {
+                    public string Tag { get => ""; set { } }
+                    public string Text { get => ""; set { } }
+                    public string Shown => "";
+                    public string Inner { get => ""; internal set { } }
+                    public static string Kind { get => ""; set { } }
+                    public string Twice { get => ""; set { } }
+                }
+
+                extension(View view) { public string Note { get => ""; set { } } }
+
+                extension(VisualElement element) { public string Note { get => ""; set { } } }
+
+                extension<T>(T item) where T : Label { public string Generic { get => ""; set { } } }
+            }
+
+            public static class MoreExtensions
+            {
+                extension(Label label) { public string Twice { get => ""; set { } } }
+            }
+        }
+
+        namespace App.Hidden
+        {
+            public static class HiddenExtensions
+            {
+                extension(Label label) { public string Secret { get => ""; set { } } }
+            }
+        }
+        """;
+
+    private void A_csharp_extension_property_is_set_by_its_name_in_the_default_namespace_and_through_its_class_as_mauis_generator_sets_one()
+    {
+        const string Page = """
+            <ContentPage x:Class="App.MainPage" xmlns:local="clr-namespace:App.Extensions" xmlns:hidden="clr-namespace:App.Hidden">
+                <Label Tag="a" Note="b" Text="c" hidden:HiddenExtensions.Secret="d" local:LabelExtensions.Tag="e" Secret="f" Shown="g" Inner="h" Kind="i" Generic="j" Twice="k" local:Tag="l">
+                    <local:LabelExtensions.Tag>m</local:LabelExtensions.Tag>
+                    <Label.Tag>n</Label.Tag>
+                </Label>
+                <Button Note="o" Tag="p" />
+                <Label  />
+            </ContentPage>
+            """;
+        XamlFile file = XamlFiles.Read("MainPage.xaml", Page, MauiDialect.Instance, ("Extended.cs", Extended));
+        XmlElement label = file.Tree.Elements.First(e => e.LocalName == "Label");
+        XmlElement button = file.Tree.Elements.First(e => e.LocalName == "Button");
+        XamlProperty? Set(XmlElement element, string attribute) => file.MeaningOf(element.Attribute(attribute)!).Property;
+        string ReceiverOf(XmlElement element, string attribute) => file.Types.Resolve(Set(element, attribute)?.ClrProperty?.Receiver)?.FullName ?? "none";
+        XamlAttributeMeaning tag = file.MeaningOf(label.Attribute("Tag")!);
+        Assert.Equal(XamlAttributeKind.Property, tag.Kind);
+        Assert.Equal((XamlPropertyKind.Extension, "LabelExtensions", "Microsoft.Maui.Controls.Label"), (tag.Property?.Kind, tag.Property?.Owner.Name, ReceiverOf(label, "Tag")));
+        Assert.Equal("Microsoft.Maui.Controls.View", ReceiverOf(label, "Note"));
+        Assert.Equal("Microsoft.Maui.Controls.View", ReceiverOf(button, "Note"));
+        Assert.Equal(XamlPropertyKind.Clr, Set(label, "Text")?.Kind);
+        Assert.Equal("Microsoft.Maui.Controls.Label", ReceiverOf(label, "hidden:HiddenExtensions.Secret"));
+        Assert.Equal("Microsoft.Maui.Controls.Label", ReceiverOf(label, "local:LabelExtensions.Tag"));
+        Assert.Equal("Tag", file.PropertyElement(label.Children.First(c => c.Name == "local:LabelExtensions.Tag")).Property?.Name);
+        Assert.Null(file.PropertyElement(label.Children.First(c => c.Name == "Label.Tag")).Property);
+        // As MAUI's generator refuses each: unmapped, get-only, internal, static, generic, ambiguous, prefixed, Label's, Button's.
+        string[] marked = [.. XamlDiagnostics.Of(file).Select(d => Page[d.Range.Start..d.Range.End])];
+        Assert.Equal(["Secret", "Shown", "Inner", "Kind", "Generic", "Twice", "local:Tag", "Tag", "Tag"], marked);
+
+        string[] offered = [.. XamlCompletion.At(file, Page.IndexOf("<Label  />", StringComparison.Ordinal) + "<Label ".Length)?.Items.Select(i => i.Label) ?? []];
+        Assert.Equal(["Note", "Tag", "Text"], offered.Where(l => l is "Tag" or "Note" or "Text" or "Twice" or "Shown" or "Inner" or "Kind" or "Generic").Order(StringComparer.Ordinal));
+        Assert.Contains("hidden:HiddenExtensions.Secret", offered);
+        Assert.DoesNotContain(offered, l => l.Contains("LabelExtensions.", StringComparison.Ordinal));
+        XamlTarget declared = XamlNavigation.At(file, Page.IndexOf("Tag=", StringComparison.Ordinal) + 1)!.Targets[0];
+        Assert.Equal((XamlFiles.PathOf("Extended.cs"), Extended.Split('\n').ToList().FindIndex(l => l.Contains("public string Tag", StringComparison.Ordinal))),
+            (declared.Place?.Path, declared.Place?.Line));
+
+        XamlFile wpf = XamlFiles.Read("MainPage.xaml", Page, WpfDialect.Instance, ("Extended.cs", Extended));
+        XmlElement wpfLabel = wpf.Tree.Elements.First(e => e.LocalName == "Label");
+        Assert.True(wpf.MeaningOf(wpfLabel.Attribute("Tag")!).Kind == XamlAttributeKind.Unknown, "WPF's compiler sets no extension property, but Tag was read as set");
+        Assert.Equal(XamlAttributeKind.Unknown, wpf.MeaningOf(wpfLabel.Attribute("hidden:HiddenExtensions.Secret")!).Kind);
     }
 
     private void A_namespaces_target_platform_is_read_and_a_project_builds_for_it_only_where_its_framework_names_that_platform()
