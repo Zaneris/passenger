@@ -5,10 +5,11 @@ is given: a checkout of Zaneris/passenger-themes, or the copy the tests carry (t
 Each theme is a few colours per variant (its grounds, words, accent and hues); every token Tokens.axaml gives is worked
 out from them here, then nudged in lightness until each pair Tokens.axaml declares (read:Text, read:Mark, read:Edge)
 passes, so a palette never has to be tuned token by token. The token list is read from Tokens.axaml, so a token added
-there and not here fails this script rather than leaving a theme without it. Adding a theme is a palette here, its file in that folder's index
-(passenger-themes.json beside them) and `just themes FOLDER`. The themes Passenger carries (BUILT_IN) are written the
-same way into its built-in source, src/Passenger.App/Theme/BuiltIn, when that is the folder given.
-"""
+there and not here fails this script rather than leaving a theme without it. Adding a theme is a palette here, its file in
+that folder's index (passenger-themes.json beside them) and `just themes FOLDER`. The themes Passenger carries (BUILT_IN)
+are written the same way into its built-in source, src/Passenger.App/Theme/BuiltIn, when that is the folder given; a
+symbolic link where a file it reads or writes would be is refused before anything is written (tools/unlinked.py)."""
+import importlib.util
 import json
 import math
 import os
@@ -18,6 +19,9 @@ import sys
 # Piped on Windows, each is the ANSI code page otherwise, which has no character for many a word, path or name.
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
+_spec = importlib.util.spec_from_file_location("unlinked", os.path.join(os.path.dirname(os.path.abspath(__file__)), "unlinked.py"))
+unlinked = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(unlinked)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 THEME = os.path.join(ROOT, "src", "Passenger.App", "Theme")
 
@@ -884,6 +888,8 @@ def main():
     folder = sys.argv[1]
     built_in = os.path.realpath(folder) == os.path.realpath(os.path.join(THEME, "BuiltIn"))
     themes = BUILT_IN if built_in else THEMES
+    for name in ["passenger-themes", *themes]:
+        unlinked.place("themes.py", folder, f"{name}.json")
     with open(os.path.join(folder, "passenger-themes.json"), encoding="utf-8") as f:
         listed = json.load(f)["themes"]
     unlisted = [name for name in themes if f"{name}.json" not in listed]

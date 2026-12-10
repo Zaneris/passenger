@@ -3,10 +3,12 @@
 property, field, function, recipe or style) at most 5, and one inside a body at most 1. Prints each comment over its
 limit as path:line, what it sits on, its limit and its length, and fails when any is; so too a C# member's documentation
 holding two summaries, one of them another member's left behind as a member came between. What a comment says (only of
-what it sits on, never how something else works) is the reader's to hold; this holds its length.
+what it sits on, never how something else works) is the reader's to hold; this holds its length. A symbolic link in a
+folder it walks is refused, naming it (tools/unlinked.py).
 
 python3 -I tools/check-comments.py [PATH...]    (just comments)
 """
+import importlib.util
 import os
 import re
 import sys
@@ -14,6 +16,9 @@ import sys
 # Piped on Windows, each is the ANSI code page otherwise, which has no character for many a word, path or name.
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
+_spec = importlib.util.spec_from_file_location("unlinked", os.path.join(os.path.dirname(os.path.abspath(__file__)), "unlinked.py"))
+unlinked = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(unlinked)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILE_LIMIT, TYPE_LIMIT, MEMBER_LIMIT, BODY_LIMIT = 10, 10, 5, 1
 
@@ -199,10 +204,8 @@ def files(paths):
         if os.path.isfile(start):
             yield start
             continue
-        for folder, folders, names in os.walk(start):
-            folders[:] = [f for f in folders if not f.startswith(".") and f not in ("bin", "obj", "artifacts", "node_modules")]
-            for name in names:
-                yield os.path.join(folder, name)
+        yield from unlinked.files("check-comments.py", start,
+                                  lambda name: name.startswith(".") or name in ("bin", "obj", "artifacts", "node_modules"))
 
 
 def main():

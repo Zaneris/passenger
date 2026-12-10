@@ -5,8 +5,10 @@ Visual Studio OSX, VSCode, VSCode OSX, Emacs), resolved as IntelliJ resolves the
 action it takes its shortcuts from (use-shortcut-of), else its parent's, Mac OS X 10.5+ taking $default's with Ctrl and
 Cmd swapped; plugins' descriptors adding to a keymap's list or putting theirs in its place, the platform's jars first.
 
-Usage: python3 -I tools/rider-keymaps.py [RIDER.app] (~/Applications/Rider.app by default).
+Usage: python3 -I tools/rider-keymaps.py [RIDER.app] (~/Applications/Rider.app by default); a symbolic link among the
+jars' folders is refused, naming it (tools/unlinked.py).
 """
+import importlib.util
 import json
 import os
 import re
@@ -17,6 +19,9 @@ import xml.etree.ElementTree as ET
 # Piped on Windows, each is the ANSI code page otherwise, which has no character for many a word, path or name.
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
+_spec = importlib.util.spec_from_file_location("unlinked", os.path.join(os.path.dirname(os.path.abspath(__file__)), "unlinked.py"))
+unlinked = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(unlinked)
 KEYMAPS = ["$default", "Mac OS X 10.5+", "Visual Studio", "Visual Studio OSX", "VSCode", "VSCode OSX", "Emacs"]
 MODIFIERS = {"control": "control", "ctrl": "control", "meta": "meta", "alt": "alt", "shift": "shift"}
 ORDER = ["meta", "control", "alt", "shift"]
@@ -64,9 +69,9 @@ def swapped(text):
 
 
 def jars(rider):
-    found = []
-    for folder, _, files in os.walk(os.path.join(rider, "Contents")):
-        found += [os.path.join(folder, f) for f in files if f.endswith(".jar")]
+    # The Java runtime and the frameworks Rider carries, laid out with links as macOS lays them, hold no keymap.
+    found = [path for path in unlinked.files("rider-keymaps.py", os.path.join(rider, "Contents"),
+                                             lambda name: name == "jbr" or name.endswith(".framework")) if path.endswith(".jar")]
     # The platform's jars before the plugins', as IntelliJ loads their descriptors.
     return sorted(found, key=lambda p: (0 if os.path.relpath(p, rider).startswith(os.path.join("Contents", "lib")) else 1, p))
 

@@ -6,10 +6,11 @@ namespace Passenger.Tests;
 
 /// <summary>What the tools' recipes share is written once: a fetch of another project's file, and the Godot commit the
 /// GDScript port's tables are read at, in tools/fetched.py; a failure said, the checkout's root and a Release publish in
-/// tools/release-common.sh; and each Python script writes its standard output and error as UTF-8 by the same two lines.
-/// Read from the scripts as written, comments passed over.</summary>
+/// tools/release-common.sh; and each Python script writes its standard output and error as UTF-8 by the same two lines,
+/// read from the scripts as written, comments passed over. The tools follow no symbolic link: the repository holds none,
+/// as git's index says, and a tool given a folder stops at one in it (tools/unlinked.py), each run as a recipe runs it.
+/// Git and the tools run here, so the class runs on each system.</summary>
 [Collection(Beside.Name)]
-[SameOnEverySystem]
 public sealed partial class ToolsRulesTests
 {
     /// <summary>No Python recipe but fetched.py opens an address or names Godot's commit: one fetching by itself keeps a
@@ -79,6 +80,62 @@ public sealed partial class ToolsRulesTests
         Assert.True(found.Count == 0, "A Python tool writes in the system's code page, so with its output piped where that page is not UTF-8 it stops at a word, a path or a name "
             + "with a character outside that page (UnicodeEncodeError), or writes it to standard error as escapes: after its imports, before any function, "
             + $"give it the two lines the others have:{lines}{string.Join('\n', found)}");
+    }
+
+    /// <summary>The repository holds no symbolic link, as git's index lists its files (mode 120000): its tools walk its
+    /// folders and write its files where they are named, and git checks a link out as one wherever core.symlinks holds,
+    /// which would lead a tool outside the checkout.</summary>
+    [Fact]
+    public async Task The_repository_holds_no_symbolic_link()
+    {
+        string[] entries = (await TestGit.RunAsync(Debuggees.Root, "ls-files", "--stage", "-z")).Split('\0', StringSplitOptions.RemoveEmptyEntries);
+        Assert.True(entries.Length > 1000, $"git listed {entries.Length} files in {Debuggees.Root}: the rule no longer reads the repository's index");
+        string[] links = [.. entries.Where(entry => entry.StartsWith("120000 ", StringComparison.Ordinal)).Select(entry => entry[(entry.IndexOf('\t', StringComparison.Ordinal) + 1)..])];
+        Assert.True(links.Length == 0, "The repository holds a symbolic link, which git checks out as a link wherever core.symlinks holds and a tool walking "
+            + $"the checkout or writing its files would follow outside it: keep the file itself in its place:\n{string.Join('\n', links)}");
+    }
+
+    /// <summary>A tool given a folder follows no symbolic link in it: just themes and the themes' pictures, just comments,
+    /// just rider-keymaps and the tests' times each stop at a link where a file it reads or writes would be, naming it,
+    /// before reading or writing anything, and what the link leads to is left as it was.</summary>
+    [Fact]
+    public async Task A_tool_given_a_folder_stops_at_a_symbolic_link_in_it_naming_it()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The tools' recipes run python3, which Windows names otherwise");
+        Assert.SkipWhen(Programs.OnPath("python3") is null, "No python3 on the PATH to run the tools");
+        string index = File.ReadAllText(Path.Combine(Debuggees.Root, "tests", "Passenger.Tests", "Themes", "passenger-themes.json"));
+        await Cases.EachAsync<(string Holds, string Tool, string Given, string Link, bool LinksFolder, string[] After)>(
+        [
+            ("just themes stops at a theme's file that is a link, writing none", "themes.py", "passenger-themes.json", "Sorbet.json", false, []),
+            ("the themes' pictures stop at a pictures folder that is a link, drawing none", "theme-pictures.py", "passenger-themes.json", "pictures", true, ["sorbet"]),
+            ("just comments stops at a link in a folder it walks", "check-comments.py", "Code.cs", "Linked.cs", false, []),
+            ("just rider-keymaps stops at a jar that is a link", "rider-keymaps.py", "Contents/lib/app.jar", "Contents/lib/keymaps.jar", false, []),
+            ("the tests' times stop at a run's result that is a link", "test-times.py", "results/one.trx", "results/two.trx", false, []),
+        ], async row =>
+        {
+            string top = TestFolders.Create("tool-links-");
+            string given = Path.Combine(top, "given");
+            string outside = Path.Combine(top, "outside");
+            string kept = TestFolders.Write(outside, "kept.json", "{}\n");
+            TestFolders.Write(given, row.Given, row.Tool == "themes.py" ? index : "{}\n");
+            string link = Path.Combine(given, row.Link);
+            Directory.CreateDirectory(Path.GetDirectoryName(link)!);
+            if (row.LinksFolder)
+            {
+                Directory.CreateSymbolicLink(link, outside);
+            }
+            else
+            {
+                File.CreateSymbolicLink(link, kept);
+            }
+            ChildResult ran = await ChildProcesses.RunAsync(ChildProcesses.Command("python3", ["-I", "-B", Path.Combine(Debuggees.Root, "tools", row.Tool), given, .. row.After], top),
+                limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
+            string said = ran.Output + ran.Error;
+            Assert.True(!ran.Succeeded && said.Contains($"{link} is a symbolic link", StringComparison.Ordinal) && !said.Contains("Traceback", StringComparison.Ordinal),
+                $"tools/{row.Tool} went on past {link} with exit {ran.ExitCode}, so a folder holding a link has it read or write outside that folder:\n{said}");
+            Assert.True(File.ReadAllText(kept) == "{}\n" && Directory.EnumerateFileSystemEntries(outside).Count() == 1,
+                $"tools/{row.Tool} wrote through {link} into {outside}, outside the folder it was given:\n{said}");
+        }, row => row.Holds);
     }
 
     /// <summary>Each line of the tools' own folder's files of a pattern but one, outside comments, that matches.</summary>

@@ -4,7 +4,8 @@ each cloned at its commit outside any repository (passenger-godot-sweep.noindex 
 Godot, then read by a headless Passenger (mcp-call, a state of its own): diagnostics of every scene, resource, script
 and shader, the main scene run and debugged headless, the project's files compared with before, and Godot's own load of
 every resource beside each mark. Every .gd is parsed by Passenger's own parser (Passenger.GodotSweep). Every Godot has a
-HOME of the run's own. It writes report.md and results.json in the run's folder, and opens no window.
+HOME of the run's own. It writes report.md and results.json in the run's folder, and opens no window. A set whose
+checkout holds a symbolic link is refused, naming it, before anything reads it (tools/unlinked.py).
 
 python3 -I tools/godot-sweep.py [--godot EXECUTABLE] [--folder DIR] [--skip-run] [--parse-only] [--report RUN] [NAME...]
 """
@@ -22,6 +23,9 @@ import time
 # Piped on Windows, each is the ANSI code page otherwise, which has no character for many a word, path or name.
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
+_spec = importlib.util.spec_from_file_location("unlinked", os.path.join(os.path.dirname(os.path.abspath(__file__)), "unlinked.py"))
+unlinked = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(unlinked)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SETS = os.path.join(ROOT, "tools", "godot-projects.json")
 PARSER = os.path.join(ROOT, "artifacts", "bin", "Passenger.GodotSweep", "debug", "Passenger.GodotSweep")
@@ -139,6 +143,8 @@ def clone(entry, clones):
         subprocess.run([*GIT, "-C", folder, "fetch", "-q", "--depth", "1", "origin", entry["commit"]], check=True)
     subprocess.run([*GIT, "-C", folder, "checkout", "-q", "-f", entry["commit"]], check=True)
     subprocess.run([*GIT, "-C", folder, "clean", "-q", "-ffdx"], check=True)
+    # Walked whole first, so a link the commit holds stops the sweep before Godot, Passenger or this script reads it.
+    list(unlinked.files("godot-sweep.py", folder, lambda name: name == ".git"))
     lfs = "missing"
     attributes = os.path.join(folder, ".gitattributes")
     if os.path.exists(attributes) and "filter=lfs" in open(attributes, errors="replace").read():
@@ -228,22 +234,21 @@ def checked(text):
 
 
 def main_script(project):
-    """The main scene's root script and the line inside its ready function a breakpoint stops at; None where not found."""
+    """The main scene's root script and the line inside its ready function a breakpoint stops at; None where not found.
+    The scene and the script are read only where project.godot and the scene name one of the files the sweep listed."""
     text = open(os.path.join(project, "project.godot"), errors="replace").read()
     named = re.search(r'^run/main_scene="([^"]+)"', text, re.M)
     if not named:
         return None
+    listed = files_of(project)
     scene = named.group(1)
     if scene.startswith("uid://"):
-        scene = next((f for f in files_of(project) if f.endswith(".tscn") and f'uid="{scene}"' in open(os.path.join(project, f), errors="replace").readline()), None)
-        if scene is None:
-            return None
+        scene = next((f for f in listed if f.endswith(".tscn") and f'uid="{scene}"' in open(os.path.join(project, f), errors="replace").readline()), None)
     else:
-        scene = scene.removeprefix("res://")
-    path = os.path.join(project, scene)
-    if not os.path.exists(path):
+        scene = next((f for f in listed if f == scene.removeprefix("res://").replace("/", os.sep)), None)
+    if scene is None:
         return None
-    lines = open(path, errors="replace").read().split("\n")
+    lines = open(os.path.join(project, scene), errors="replace").read().split("\n")
     resources = {}
     root_script = None
     in_root = False
@@ -259,7 +264,7 @@ def main_script(project):
             in_root = "parent=" not in line
         elif in_root and line.startswith("script = ExtResource("):
             root_script = resources.get(re.search(r'ExtResource\("([^"]+)"\)', line).group(1))
-    if not root_script or not os.path.exists(os.path.join(project, root_script)):
+    if not root_script or root_script.replace("/", os.sep) not in listed:
         return None
     code = open(os.path.join(project, root_script), errors="replace").read().split("\n")
     ready = re.compile(r"^\s*func _ready\(" if root_script.endswith(".gd") else r"^\s*public override void _Ready\(")

@@ -3,10 +3,12 @@
 into pictures/ under the folder it is given: a checkout of Zaneris/passenger-themes, or the tests' copy. Each picture is
 made here from plain geometry and seeded randomness, nothing taken from elsewhere, in one or a few of its theme's
 mid-tone hues on a clear ground, so it reads under Dark and Light alike at the low opacity the theme draws it at. The
-pictures are written as PNG and turned into WebP by cwebp (Homebrew's webp), small to fetch.
+pictures are written as PNG and turned into WebP by cwebp (Homebrew's webp), small to fetch. A symbolic link where a
+picture would be written is refused before any is drawn (tools/unlinked.py).
 
   python3 -I tools/theme-pictures.py FOLDER   (just themes FOLDER)
 """
+import importlib.util
 import math
 import os
 import random
@@ -20,6 +22,9 @@ from array import array
 # Piped on Windows, each is the ANSI code page otherwise, which has no character for many a word, path or name.
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
+_spec = importlib.util.spec_from_file_location("unlinked", os.path.join(os.path.dirname(os.path.abspath(__file__)), "unlinked.py"))
+unlinked = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(unlinked)
 
 
 class Canvas:
@@ -346,9 +351,15 @@ def main():
     if len(sys.argv) < 2 or not os.path.isfile(os.path.join(sys.argv[1], "passenger-themes.json")):
         raise SystemExit("theme-pictures.py takes the folder of a source holding its passenger-themes.json, and the names of "
                          "the pictures to draw (all of them if none): " + ", ".join(PICTURES))
+    names = sys.argv[2:] or list(PICTURES)
+    unknown = [name for name in names if name not in PICTURES]
+    if unknown:
+        raise SystemExit(f"theme-pictures.py draws no {', '.join(unknown)}; it draws {', '.join(PICTURES)}")
+    for name in names:
+        unlinked.place("theme-pictures.py", sys.argv[1], "pictures", f"{name}.webp")
     folder = os.path.join(sys.argv[1], "pictures")
     os.makedirs(folder, exist_ok=True)
-    for name in sys.argv[2:] or PICTURES:
+    for name in names:
         picture = PICTURES[name]()
         with tempfile.TemporaryDirectory() as scratch:
             png = os.path.join(scratch, f"{name}.png")

@@ -3,12 +3,13 @@
 
 Prints every class with its tests and seconds (xunit's own time for each test, its class made and disposed; a class
 fixture's setup is outside it), the slowest first, and each run's time from its start to its end: where the time went,
-held to no limit. On GitHub Actions the table goes in the step's summary.
+held to no limit. On GitHub Actions the table goes in the step's summary. A symbolic link in a folder of results is
+refused, naming it (tools/unlinked.py).
 
 python3 -I tools/test-times.py artifacts/test-results
 """
 import argparse
-import glob
+import importlib.util
 import json
 import os
 import re
@@ -19,6 +20,9 @@ from datetime import datetime, timedelta, timezone
 # Piped on Windows, each is the ANSI code page otherwise, which has no character for many a word, path or name.
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
+_spec = importlib.util.spec_from_file_location("unlinked", os.path.join(os.path.dirname(os.path.abspath(__file__)), "unlinked.py"))
+unlinked = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(unlinked)
 TRX = "{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}"
 PREFIX = "Passenger.Tests."
 # The folder a system's results come in, as its shard's job names its artifact (with its lane since there are two) and a
@@ -45,7 +49,7 @@ def seconds(duration):
 def trx_files(paths):
     files = []
     for path in paths:
-        files += sorted(glob.glob(os.path.join(path, "**", "*.trx"), recursive=True)) if os.path.isdir(path) else [path]
+        files += sorted(file for file in unlinked.files("test-times.py", path) if file.endswith(".trx")) if os.path.isdir(path) else [path]
     return files
 
 
