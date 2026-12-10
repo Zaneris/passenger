@@ -12,8 +12,8 @@ namespace Passenger.App;
 /// [--run [NAME] | --debug [NAME]]</c>, PATH a folder, a file, or a solution or project opened as the workspace, whose run
 /// configuration NAME (as Edit Configurations names it; the one chosen without) Run or Debug starts once its projects are
 /// read, a name none has fatal; a screenshot with the steps before it, <c>--run</c> and <c>--debug</c> steps too, and pictures
-/// along the way in another language (<c>--set-language</c>, <c>--picture</c>); or the
-/// Model Context Protocol server: <c>--mcp [PATH]</c> (an IDE with no window, on standard input and output),
+/// along the way in another language or theme (<c>--set-language</c>, <c>--set-theme</c>, <c>--set-look</c>, <c>--set-scheme</c>,
+/// <c>--picture</c>); or the Model Context Protocol server: <c>--mcp [PATH]</c> (an IDE with no window, on standard input and output),
 /// <c>--mcp-attach [PID] [FOLDER]</c> (the agent's server, joining the window over the folder at its first call), and
 /// <c>--no-mcp</c> (a window that never lets agents in; a screenshot's lets in only its own <c>--agent</c>);
 /// <c>--headless</c> is a person's window with nobody at it; <c>--new-window</c> a window with nothing open. A flag it does not know, a value it cannot read or out of
@@ -40,11 +40,11 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
 
     /// <summary>The flags that may be given more than once: each is one more file or one more step.</summary>
     private static readonly HashSet<string> Repeatable = ["--file", "--type", "--key", "--click", "--click-name", "--double-click", "--right-click", "--middle-click", "--drag", "--drag-hold", "--hover", "--wait", "--open", "--agent",
-        "--set-language", "--picture"];
+        "--set-language", "--set-theme", "--set-look", "--set-scheme", "--picture"];
 
     /// <summary>What only a screenshot takes: its window, its picture and the steps before it.</summary>
     private static readonly HashSet<string> ScreenshotOnly = ["--size", "--scale", "--crop", "--window-buttons", "--untrusted", "--first-start", "--offer-agents", "--type", "--key", "--click", "--click-name", "--double-click", "--right-click", "--middle-click", "--drag", "--drag-hold", "--hover", "--wait", "--open", "--agent",
-        "--set-language", "--picture"];
+        "--set-language", "--set-theme", "--set-look", "--set-scheme", "--picture"];
 
     /// <summary>A screenshot's longest side in pixels: a frame 16384 pixels square is already a gigabyte, and the headless
     /// window draws none at 24000.</summary>
@@ -194,24 +194,22 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
                     zeroBased = true;
                     break;
                 case "--theme":
-                    theme = ParseTheme(Value(args, ref i, flag));
+                    theme = ParseTheme(flag, Value(args, ref i, flag));
                     break;
                 case "--look":
-                    string lookText = Value(args, ref i, flag);
-                    look = lookText == "passenger" ? new NamedTheme(null)
-                        : ThemeSource.Carried.FirstOrDefault(n => n.ToLowerInvariant() == lookText) is { } own ? new NamedTheme(SourcedTheme.BuiltIn(own))
-                        : ThemeSource.FormerlyCarried.FirstOrDefault(n => n.ToLowerInvariant() == lookText) is { } carried ? new NamedTheme(SourcedTheme.Repository(carried))
-                        : lookText.Contains(SourceAndName, StringComparison.Ordinal) ? Sourced(flag, lookText)
-                        : throw new MalformedException(CommandLineWords.LookTakes(
-                            Words.Verbatim(string.Join(", ", ThemeSource.Carried.Concat(ThemeSource.FormerlyCarried).Select(n => n.ToLowerInvariant()))), Words.Verbatim(lookText)));
+                    look = ParseLook(flag, Value(args, ref i, flag));
                     break;
                 case "--scheme":
-                    string schemeText = Value(args, ref i, flag);
-                    // "rider" is the word 0.3 took for the same scheme.
-                    scheme = schemeText == "theme" ? new NamedTheme(null)
-                        : schemeText == ThemeSource.FormerScheme.ToLowerInvariant() || schemeText == "rider" ? new NamedTheme(SourcedTheme.Repository(ThemeSource.FormerScheme))
-                        : schemeText.Contains(SourceAndName, StringComparison.Ordinal) ? Sourced(flag, schemeText)
-                        : throw new MalformedException(CommandLineWords.SchemeTakes(Words.Verbatim(ThemeSource.FormerScheme.ToLowerInvariant()), Words.Verbatim(schemeText)));
+                    scheme = ParseScheme(flag, Value(args, ref i, flag));
+                    break;
+                case "--set-theme":
+                    steps.Add(new ScriptStep.Worn(ParseTheme(flag, Value(args, ref i, flag)), null, null));
+                    break;
+                case "--set-look":
+                    steps.Add(new ScriptStep.Worn(null, ParseLook(flag, Value(args, ref i, flag)), null));
+                    break;
+                case "--set-scheme":
+                    steps.Add(new ScriptStep.Worn(null, null, ParseScheme(flag, Value(args, ref i, flag))));
                     break;
                 case "--language":
                     language = ParseLanguage(flag, Value(args, ref i, flag));
@@ -575,13 +573,30 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
         }
     }
 
-    private static ThemeChoice ParseTheme(string text) => text switch
+    /// <summary>Dark or light as <c>--theme</c> or a screenshot's <c>--set-theme</c> names it, or the system's.</summary>
+    private static ThemeChoice ParseTheme(string flag, string text) => text switch
     {
         "dark" => ThemeChoice.Dark,
         "light" => ThemeChoice.Light,
         "system" => ThemeChoice.System,
-        _ => throw new MalformedException(CommandLineWords.ThemeTakes(Words.Verbatim(text))),
+        _ => throw new MalformedException(CommandLineWords.ThemeTakes(flag: Words.Verbatim(flag), text: Words.Verbatim(text))),
     };
+
+    /// <summary>A theme as <c>--look</c> or a screenshot's <c>--set-look</c> names it: Passenger's own, one it carries, one it
+    /// carried before its themes moved to its themes repository, or any by <c>SOURCE::NAME</c>.</summary>
+    private static NamedTheme ParseLook(string flag, string text) => text == "passenger" ? new NamedTheme(null)
+        : ThemeSource.Carried.FirstOrDefault(n => n.ToLowerInvariant() == text) is { } own ? new NamedTheme(SourcedTheme.BuiltIn(own))
+        : ThemeSource.FormerlyCarried.FirstOrDefault(n => n.ToLowerInvariant() == text) is { } carried ? new NamedTheme(SourcedTheme.Repository(carried))
+        : text.Contains(SourceAndName, StringComparison.Ordinal) ? Sourced(flag, text)
+        : throw new MalformedException(CommandLineWords.LookTakes(flag: Words.Verbatim(flag),
+            looks: Words.Verbatim(string.Join(", ", ThemeSource.Carried.Concat(ThemeSource.FormerlyCarried).Select(n => n.ToLowerInvariant()))), text: Words.Verbatim(text)));
+
+    /// <summary>The code's colours as <c>--scheme</c> or a screenshot's <c>--set-scheme</c> names them: the theme's own, the
+    /// scheme Passenger carried before (by the word 0.3 took for it too), or any by <c>SOURCE::NAME</c>.</summary>
+    private static NamedTheme ParseScheme(string flag, string text) => text == "theme" ? new NamedTheme(null)
+        : text == ThemeSource.FormerScheme.ToLowerInvariant() || text == "rider" ? new NamedTheme(SourcedTheme.Repository(ThemeSource.FormerScheme))
+        : text.Contains(SourceAndName, StringComparison.Ordinal) ? Sourced(flag, text)
+        : throw new MalformedException(CommandLineWords.SchemeTakes(flag: Words.Verbatim(flag), former: Words.Verbatim(ThemeSource.FormerScheme.ToLowerInvariant()), text: Words.Verbatim(text)));
 }
 
 /// <summary>A screenshot of the main window: its logical size, pixels per logical unit, the steps to
@@ -652,6 +667,10 @@ public abstract record ScriptStep
     /// <summary>A language put in force in the window as it stands, as Settings' Language puts one: its words said in it
     /// from then on, and the C# server started again in it where that changes the server's own language.</summary>
     public sealed record InLanguage(UiLanguage Language) : ScriptStep;
+
+    /// <summary>Dark or light, a theme or the code's colours put in force in the window as it stands, as Settings' Appearance
+    /// puts them, each over the one in force where it is given; null leaves that one as it is.</summary>
+    public sealed record Worn(ThemeChoice? Theme, NamedTheme? Look, NamedTheme? Scheme) : ScriptStep;
 
     /// <summary>A picture of the window as the steps before it left it, written to a PNG by its whole path, as the run's
     /// own last one is, and the steps going on after it: one setup pictured in each language.</summary>

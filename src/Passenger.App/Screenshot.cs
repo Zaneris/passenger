@@ -16,9 +16,10 @@ namespace Passenger.App;
 /// screen and nothing takes the focus. The picture is the compositor's own frame, the path the desktop draws through,
 /// not a re-render into a bitmap, so it shows what a person would see minus the system's window chrome;
 /// <c>--window-buttons</c> draws macOS's traffic lights back in (<see cref="TrafficLights"/>). Pictures along the way
-/// (<c>--picture</c>) are of the same window, in the language its steps put in force as Settings would
-/// (<c>--set-language</c>), so one setup is pictured in each. The window saves nothing by itself, as it only looks; a
-/// file a step wrote (a save, a close or a run that saves first) is said on standard error.</summary>
+/// (<c>--picture</c>) are of the same window, in the language and theme its steps put in force as Settings would
+/// (<c>--set-language</c>, <c>--set-theme</c>, <c>--set-look</c>, <c>--set-scheme</c>), so one setup is pictured in each.
+/// The window saves nothing by itself, as it only looks; a file a step wrote (a save, a close or a run that saves first)
+/// is said on standard error.</summary>
 [VerbatimWords("the headless screenshot run's words on standard error, which agents and tests drive and read in English")]
 public static class Screenshot
 {
@@ -118,6 +119,10 @@ public static class Screenshot
             else if (step is ScriptStep.InLanguage language)
             {
                 UiLanguage.Put(language.Language);
+            }
+            else if (step is ScriptStep.Worn worn)
+            {
+                Program.Wear(Avalonia.Application.Current!, worn.Theme, worn.Look, worn.Scheme);
             }
             else if (step is ScriptStep.Picture taken)
             {

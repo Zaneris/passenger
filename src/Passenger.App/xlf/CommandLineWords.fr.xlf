@@ -28,14 +28,14 @@
         <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given.</note>
       </trans-unit>
       <trans-unit id="LookTakes">
-        <source>--look takes passenger, {looks} or SOURCE::NAME, not ''{text}''</source>
-        <target state="translated" state-qualifier="leveraged-mt">--look attend passenger, {looks} ou SOURCE::NAME, et non « {text} »</target>
-        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {looks} the carried themes' names as the flag takes them, apart by commas; {text} the value given.</note>
+        <source>{flag} takes passenger, {looks} or SOURCE::NAME, not ''{text}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">{flag} attend passenger, {looks} ou SOURCE::NAME, et non « {text} »</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} the flag given it (--look, or a screenshot's --set-look); {looks} the carried themes' names as the flag takes them, apart by commas; {text} the value given.</note>
       </trans-unit>
       <trans-unit id="SchemeTakes">
-        <source>--scheme takes theme, {former} or SOURCE::NAME, not ''{text}''</source>
-        <target state="translated" state-qualifier="leveraged-mt">--scheme attend theme, {former} ou SOURCE::NAME, et non « {text} »</target>
-        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {former} the one carried scheme's name as the flag takes it; {text} the value given.</note>
+        <source>{flag} takes theme, {former} or SOURCE::NAME, not ''{text}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">{flag} attend theme, {former} ou SOURCE::NAME, et non « {text} »</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} the flag given it (--scheme, or a screenshot's --set-scheme); {former} the one carried scheme's name as the flag takes it; {text} the value given.</note>
       </trans-unit>
       <trans-unit id="LanguageTakes">
         <source>{flag} takes {tags} or a region's tag of one of them, not ''{text}''</source>
@@ -233,9 +233,9 @@
         <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given; {why} why it names no keystroke, a clause.</note>
       </trans-unit>
       <trans-unit id="ThemeTakes">
-        <source>--theme takes dark, light or system, not ''{text}''</source>
-        <target state="translated" state-qualifier="leveraged-mt">--theme attend dark, light ou system, et non « {text} »</target>
-        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. dark, light and system are typed as written; {text} the value given.</note>
+        <source>{flag} takes dark, light or system, not ''{text}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">{flag} attend dark, light ou system, et non « {text} »</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} the flag given it (--theme, or a screenshot's --set-theme); dark, light and system are typed as written; {text} the value given.</note>
       </trans-unit>
       <trans-unit id="RunNeedsFolder">
         <source>{flag} starts a run configuration of the folder Passenger opens, and none is given: passenger FOLDER {flag} [NAME], the folder first</source>

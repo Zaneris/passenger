@@ -316,14 +316,21 @@ internal static class Program
     /// force; a language no installed face draws never, which <see cref="Refused"/> refuses.</summary>
     public static void ApplyTheme(Application app, LaunchOptions options)
     {
-        ApplyTheme(app, options.Theme);
+        Wear(app, options.Theme, options.Look, options.Scheme);
         if (options.Language is { } language && ScriptFonts.Lacking(language) is null)
         {
             UiLanguage.Put(language);
         }
-        if (options.Look is not null || options.Scheme is not null)
+    }
+
+    /// <summary>Dark or light, a theme and the code's colours put in force over those in force, as Settings' Appearance puts
+    /// them, each where it is named: the command line's at a start, a screenshot's step in the window as it stands.</summary>
+    public static void Wear(Application app, ThemeChoice? theme, NamedTheme? look, NamedTheme? scheme)
+    {
+        ApplyTheme(app, theme);
+        if (look is not null || scheme is not null)
         {
-            Themes.Apply(app, options.Look is { } look ? look.Theme : Themes.Look, options.Scheme is { } scheme ? scheme.Theme : Themes.Scheme);
+            Themes.Apply(app, look is { } named ? named.Theme : Themes.Look, scheme is { } colours ? colours.Theme : Themes.Scheme);
         }
     }
 

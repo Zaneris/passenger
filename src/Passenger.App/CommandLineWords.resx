@@ -33,12 +33,12 @@
     <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given.</comment>
   </data>
   <data name="LookTakes" xml:space="preserve">
-    <value>--look takes passenger, {looks} or SOURCE::NAME, not ''{text}''</value>
-    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {looks} the carried themes' names as the flag takes them, apart by commas; {text} the value given.</comment>
+    <value>{flag} takes passenger, {looks} or SOURCE::NAME, not ''{text}''</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} the flag given it (--look, or a screenshot's --set-look); {looks} the carried themes' names as the flag takes them, apart by commas; {text} the value given.</comment>
   </data>
   <data name="SchemeTakes" xml:space="preserve">
-    <value>--scheme takes theme, {former} or SOURCE::NAME, not ''{text}''</value>
-    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {former} the one carried scheme's name as the flag takes it; {text} the value given.</comment>
+    <value>{flag} takes theme, {former} or SOURCE::NAME, not ''{text}''</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} the flag given it (--scheme, or a screenshot's --set-scheme); {former} the one carried scheme's name as the flag takes it; {text} the value given.</comment>
   </data>
   <data name="LanguageTakes" xml:space="preserve">
     <value>{flag} takes {tags} or a region's tag of one of them, not ''{text}''</value>
@@ -197,8 +197,8 @@
     <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given; {why} why it names no keystroke, a clause.</comment>
   </data>
   <data name="ThemeTakes" xml:space="preserve">
-    <value>--theme takes dark, light or system, not ''{text}''</value>
-    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. dark, light and system are typed as written; {text} the value given.</comment>
+    <value>{flag} takes dark, light or system, not ''{text}''</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} the flag given it (--theme, or a screenshot's --set-theme); dark, light and system are typed as written; {text} the value given.</comment>
   </data>
   <data name="RunNeedsFolder" xml:space="preserve">
     <value>{flag} starts a run configuration of the folder Passenger opens, and none is given: passenger FOLDER {flag} [NAME], the folder first</value>
