@@ -14,123 +14,95 @@ namespace Passenger.Tests;
 /// <summary>The app <c>dotnet new maui</c> makes, its iOS head debugged on an iOS simulator chosen beside its run
 /// configuration, as the iOS workload lists them, the iOS head's debug path (<see cref="AvaloniaSimulatorTests"/> holds its
 /// run path): Debug builds it for the simulator, boots one that is shut down with no window, installs and starts the app
-/// with Passenger's relay carried into its data container, stops in its main page and at breakpoints in its XAML, steps,
-/// shows, evaluates and takes a Hot Reload edit, whose update handler is called once the app goes on, a tap then stopping and
-/// stepping in the edited handler at its edit's lines, then XAML edits stopping where each update's code makes what a
-/// breakpoint is on (<see cref="MauiApp.TakesXamlEdits"/>); Stop ends the app and takes out what was carried, and a simulator
-/// the window booted is shut down as it closes. First, the tests of the project <c>dotnet new iostest</c> makes run in its
-/// app on the simulator chosen beside its configuration, and one is debugged there. Skips, saying why, where it cannot run
-/// (off a Mac, without MAUI's and iOS's workloads, Xcode, an iPhone simulator or its relay). Debugged, so alone.</summary>
+/// with Passenger's relay carried into its data container, where it stops, steps, evaluates and takes Hot Reload's C# and
+/// XAML edits; Stop ends the app and takes out what was carried, and a simulator the window booted is shut down as it
+/// closes. The tests of the project <c>dotnet new iostest</c> makes run in its app on the simulator, and one is debugged
+/// there. Each start a test of its own, so each fits the run's limit on one, an app made once and built again by the next
+/// (<see cref="MadeApps"/>). Skips, saying why, where it cannot run (off a Mac, without MAUI's and iOS's workloads, Xcode,
+/// an iPhone simulator or its relay). Debugged, so alone.</summary>
 [Collection(Alone.Name)]
 [AboutMacOS]
-public sealed class MauiSimulatorTests
+public sealed class MauiSimulatorTests(MadeApps apps) : IClassFixture<MadeApps>
 {
     private static TimeSpan Slow => Limits.WithinHang(TimeSpan.FromMinutes(8));
 
     /// <summary>What the update handler the test adds to the app writes once Hot Reload has applied an edit.</summary>
     private const string Handled = "Update handler called for MainPage";
 
-    [AvaloniaFact]
-    public void A_device_test_projects_tests_run_on_a_simulator_and_a_maui_apps_ios_head_debugged_there_stops_steps_evaluates_and_takes_a_hot_reload_edit()
-    {
-        using IDisposable hang = Limits.BeginHang();
-        Flow.Step("an iostest project's tests run in its app on the simulator chosen beside its configuration, each told, and the app ends there",
-            An_iostest_projects_tests_run_in_its_app_on_the_simulator_chosen_beside_its_configuration_each_told_and_the_app_ends_there);
-        Flow.Step("an iostest project's tests debugged from the Tests window stop at a breakpoint in one on the simulator, then each test is told and the app ends there",
-            An_iostest_projects_tests_debugged_from_the_tests_window_stop_at_a_breakpoint_in_one_on_the_simulator_then_each_test_is_told_and_the_app_ends_there);
-        Flow.Step("a MAUI app's iOS head debugged on a simulator stops, steps, evaluates and takes a Hot Reload edit",
-            A_maui_apps_ios_head_debugged_on_a_simulator_stops_steps_evaluates_and_takes_a_hot_reload_edit);
-    }
-
     /// <summary>The template's three tests run as the Tests window's Run All runs them: built for the simulator, the app
     /// installed and started there for each test host, which connects to Passenger's client on this Mac's loopback.</summary>
-    private static void An_iostest_projects_tests_run_in_its_app_on_the_simulator_chosen_beside_its_configuration_each_told_and_the_app_ends_there()
+    [AvaloniaFact]
+    public void An_iostest_projects_tests_run_in_its_app_on_the_simulator_chosen_beside_its_configuration_each_told_and_the_app_ends_there()
     {
+        using IDisposable hang = Limits.BeginHang();
         if (!OperatingSystem.IsMacOS())
         {
             Assert.Skip(Refusals.IosOnMacAlone.Shown);
         }
-        string folder = PathNames.Canonical(TestFolders.Create("ios-device-tests"));
+        (string folder, string project) = DeviceTests();
+        (DeviceTarget target, AppleTools tools) = Listed(project);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
-            (string project, string? unmade) = Ui.AwaitPumped(Waiting.Apart(() => MauiApp.CreateDeviceTestsAsync(folder, "iostest")), "dotnet new iostest and its restore", Slow);
-            if (unmade is not null)
-            {
-                Assert.Skip(unmade);
-            }
-            (DeviceTarget target, AppleTools tools) = Listed(project);
-            MainWindow window = Ui.OpenFolder(folder, languageServer: false);
-            try
-            {
-                Choose(window, project, target, MauiApp.DeviceTests);
-                Assert.True(window.Perform(AppActions.RunAllTests));
-                Ui.WaitFor(() => !window.Tests.IsBusy && window.Tests.Tree.Roots.SelectMany(r => r.Methods).Any(m => m.State != TestState.NotRun),
-                    () => $"the run of the tests in their app on {target.Name}: {window.BottomPanel.Tests.Status}\n{Ui.Said(window)}", Slow);
-                Assert.True(System.Text.RegularExpressions.Regex.Replace(window.BottomPanel.Tests.Status, $" in {SaidWhile.Pattern}$", string.Empty) == MauiApp.DeviceTestsRan,
-                    $"The tests did not run in their app on {target.Name}, each told: {window.BottomPanel.Tests.Status}");
-                TestNode failed = window.Tests.Tree.Roots.SelectMany(r => r.Methods).Single(m => m.State == TestState.Failed);
-                Assert.Contains("This test is expected to fail", failed.Details, StringComparison.Ordinal);
-                Ui.WaitFor(() => !AppRuns(target), () => $"the tests' app to end on {target.Name} once their run was over", TimeSpan.FromSeconds(30));
-            }
-            finally
-            {
-                window.Close();
-            }
-            LeftAsFound(target, tools);
+            Choose(window, project, target, MauiApp.DeviceTests);
+            Assert.True(window.Perform(AppActions.RunAllTests));
+            Ui.WaitFor(() => !window.Tests.IsBusy && window.Tests.Tree.Roots.SelectMany(r => r.Methods).Any(m => m.State != TestState.NotRun),
+                () => $"the run of the tests in their app on {target.Name}: {window.BottomPanel.Tests.Status}\n{Ui.Said(window)}", Slow);
+            Assert.True(System.Text.RegularExpressions.Regex.Replace(window.BottomPanel.Tests.Status, $" in {SaidWhile.Pattern}$", string.Empty) == MauiApp.DeviceTestsRan,
+                $"The tests did not run in their app on {target.Name}, each told: {window.BottomPanel.Tests.Status}");
+            TestNode failed = window.Tests.Tree.Roots.SelectMany(r => r.Methods).Single(m => m.State == TestState.Failed);
+            Assert.Contains("This test is expected to fail", failed.Details, StringComparison.Ordinal);
+            Ui.WaitFor(() => !AppRuns(target), () => $"the tests' app to end on {target.Name} once their run was over", TimeSpan.FromSeconds(30));
         }
         finally
         {
-            TestFolders.Delete(folder);
+            window.Close();
         }
+        LeftAsFound(target, tools);
     }
 
     /// <summary>The tests of the project <c>dotnet new iostest</c> makes, debugged from the Tests window (<see cref="MauiApp.DebugDeviceTests"/>):
     /// the app started on the simulator through Passenger's relay in it as Debug starts an app there, with the Testing
     /// Platform's server options, stopping at a breakpoint in its first test; once it goes on each test is told as a run tells it,
     /// and the app ends there.</summary>
-    private static void An_iostest_projects_tests_debugged_from_the_tests_window_stop_at_a_breakpoint_in_one_on_the_simulator_then_each_test_is_told_and_the_app_ends_there()
+    [AvaloniaFact]
+    public void An_iostest_projects_tests_debugged_from_the_tests_window_stop_at_a_breakpoint_in_one_on_the_simulator_then_each_test_is_told_and_the_app_ends_there()
     {
+        using IDisposable hang = Limits.BeginHang();
         Relayed();
-        string folder = PathNames.Canonical(TestFolders.Create("ios-device-tests-debugged"));
+        (string folder, string project) = DeviceTests();
+        (DeviceTarget target, AppleTools tools) = Listed(project);
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
         try
         {
-            (string project, string? unmade) = Ui.AwaitPumped(Waiting.Apart(() => MauiApp.CreateDeviceTestsAsync(folder, "iostest")), "dotnet new iostest and its restore", Slow);
-            if (unmade is not null)
-            {
-                Assert.Skip(unmade);
-            }
-            (DeviceTarget target, AppleTools tools) = Listed(project);
-            MainWindow window = Ui.OpenFolder(folder, languageServer: false);
-            try
-            {
-                Choose(window, project, target, MauiApp.DeviceTests);
-                MauiApp.DebugDeviceTests(window, project, $"on {target.Name}", Slow);
-                Ui.WaitFor(() => !AppRuns(target), () => $"the debugged tests' app to end on {target.Name} once their run was over", TimeSpan.FromSeconds(30));
-            }
-            finally
-            {
-                window.Close();
-            }
-            LeftAsFound(target, tools);
+            Choose(window, project, target, MauiApp.DeviceTests);
+            MauiApp.DebugDeviceTests(window, project, $"on {target.Name}", Slow);
+            Ui.WaitFor(() => !AppRuns(target), () => $"the debugged tests' app to end on {target.Name} once their run was over", TimeSpan.FromSeconds(30));
         }
         finally
         {
-            TestFolders.Delete(folder);
+            window.Close();
         }
+        LeftAsFound(target, tools);
     }
+
+    /// <summary>The project <c>dotnet new iostest</c> makes, restored from nuget.org, as made, or a skip saying why it could not be.</summary>
+    private (string Folder, string Project) DeviceTests() => apps.Take("ios-device-tests", folder =>
+        Ui.AwaitPumped(Waiting.Apart(() => MauiApp.CreateDeviceTestsAsync(folder, "iostest")), "dotnet new iostest and its restore", Slow));
 
     /// <summary>Whether a process of this Mac runs the device test project's app installed on the simulator.</summary>
     private static bool AppRuns(DeviceTarget target) => Processes.Listed().Values
         .Any(l => l.Contains($"/Devices/{target.Id}/", StringComparison.Ordinal) && l.Contains($"/{MauiApp.DeviceTests}.app/", StringComparison.Ordinal));
 
-    private static void A_maui_apps_ios_head_debugged_on_a_simulator_stops_steps_evaluates_and_takes_a_hot_reload_edit()
+    /// <summary>Debugged from its start, it stops at a breakpoint in its page's constructor, then at its XAML's as the page is
+    /// made, steps out of InitializeComponent and evaluates; it takes a C# edit, its handler called where it stopped running
+    /// the edit, and its update handler is called once it goes on.</summary>
+    [AvaloniaFact]
+    public void A_maui_apps_ios_head_debugged_on_a_simulator_stops_in_its_page_and_its_xaml_steps_evaluates_and_takes_a_hot_reload_edit_its_update_handler_called()
     {
-        (string folder, string project, DeviceTarget target, AppleTools tools) = Prepared("maui-ios-debug");
-        MainWindow window = Ui.OpenFolder(folder);
-        window.ApplySettings(window.Settings with { HotReload = true });
-        try
+        using IDisposable hang = Limits.BeginHang();
+        Debugged((window, project) =>
         {
-            Choose(window, project, target);
             string page = Path.Combine(PathNames.Canonical(Path.GetDirectoryName(project)!), "MainPage.xaml.cs");
             window.OpenFile(page);
             Ui.Settle();
@@ -142,8 +114,7 @@ public sealed class MauiSimulatorTests
                 () => $"the stop at the breakpoint in MainPage's constructor with its locals; the debugger is {window.Debugger.Session?.State.ToString() ?? "not debugging"}: "
                     + $"{Ui.Said(window)}\n{Console(window)}", Slow);
             Assert.Contains("Content = (null)", Shown(window, "this"), StringComparison.Ordinal);
-            string? started = SimulatorStart(window.BottomPanel.Debug.Console.Document.Snapshot, window);
-            string carried = Carried(window);
+            (string? started, string carried) = Started(window);
 
             // Breakpoints in the page's XAML, bound in the code MAUI's source generator wrote of it.
             (string xaml, int hello, int clickMe) = MauiApp.XamlBreakpoints(window, project);
@@ -171,14 +142,43 @@ public sealed class MauiSimulatorTests
             Ui.Run(window, AppActions.Resume);
             Ui.WaitFor(() => Console(window).Contains(Handled, StringComparison.Ordinal),
                 () => $"the app's update handler to be called once the app went on: {Ui.Said(window)}\n{Console(window)}", TimeSpan.FromMinutes(1));
-            LiveApp app = window.LiveApp ?? throw new Xunit.Sdk.XunitException($"The debugged app has no inspector: {Ui.Said(window)}");
-            MauiApp.StopsInEditedHandler(window, app, project, Slow);
-            MauiApp.TakesXamlEdits(window, app, project, (xaml, hello, clickMe), Slow);
-            Ui.Run(window, AppActions.Stop);
-            Ui.WaitFor(() => !window.Debugger.IsDebugging, "the debug session to end once stopped", TimeSpan.FromMinutes(1));
-            Assert.True(started is not null, $"simctl did not say the app's process in the Debug console:\n{Console(window)}");
-            Ui.WaitFor(() => !Runs(started!), () => $"the debugged app to end on the simulator once stopped; process {started} still runs", TimeSpan.FromSeconds(30));
-            Ui.WaitFor(() => !Directory.Exists(carried), () => $"what the session carried into the app to be taken out once stopped; {carried} is still there", TimeSpan.FromSeconds(30));
+            Stopped(window, started, carried);
+        });
+    }
+
+    /// <summary>Debugged with breakpoints in its page's XAML, passed as the page is made, its inspector connected: a tap stops
+    /// and steps in its click handler as an edit changed it, at the edit's lines (<see cref="MauiApp.StopsInEditedHandler"/>),
+    /// then each XAML edit's code stops where it makes or sets what a breakpoint is on (<see cref="MauiApp.TakesXamlEdits"/>).</summary>
+    [AvaloniaFact]
+    public void A_maui_apps_ios_head_debugged_on_a_simulator_stops_in_its_edited_click_handler_and_where_each_xaml_edits_code_makes_what_they_are_on()
+    {
+        using IDisposable hang = Limits.BeginHang();
+        Debugged((window, project) =>
+        {
+            (string xaml, int hello, int clickMe) = MauiApp.XamlBreakpoints(window, project);
+            Ui.Launched(window, window.DebugAsync(), "the build, the install and the debugged start on the simulator", Slow);
+            MauiApp.StopsInXaml(window, xaml, hello, clickMe, Slow);
+            (string? started, string carried) = Started(window);
+            Ui.Run(window, AppActions.Resume);
+            Ui.WaitFor(() => window.LiveApp is { State: LiveAppState.Connected },
+                () => $"the debugged app's inspector to connect; it is {window.LiveApp?.State.ToString() ?? "not made"} ({window.LiveApp?.Problem}): {Ui.Said(window)}\n{Console(window)}", Slow);
+            MauiApp.StopsInEditedHandler(window, window.LiveApp!, project, Slow);
+            MauiApp.TakesXamlEdits(window, window.LiveApp!, project, (xaml, hello, clickMe), Slow);
+            Stopped(window, started, carried);
+        });
+    }
+
+    /// <summary>The MAUI app's iOS head (<see cref="Prepared"/>) opened with Hot Reload on and its simulator chosen, then
+    /// <paramref name="debugged"/>; the simulator left as found once the window has closed.</summary>
+    private void Debugged(Action<MainWindow, string> debugged)
+    {
+        (string folder, string project, DeviceTarget target, AppleTools tools) = Prepared();
+        MainWindow window = Ui.OpenFolder(folder);
+        window.ApplySettings(window.Settings with { HotReload = true });
+        try
+        {
+            Choose(window, project, target);
+            debugged(window, project);
         }
         finally
         {
@@ -187,29 +187,50 @@ public sealed class MauiSimulatorTests
         LeftAsFound(target, tools);
     }
 
-    /// <summary>The MAUI template's iOS head in a folder of its own, with an update handler that says each type an update
-    /// changed, and the simulator to run it on (<see cref="Target"/>), or a skip saying why there is none.</summary>
-    private static (string Folder, string Project, DeviceTarget Target, AppleTools Tools) Prepared(string name)
+    /// <summary>The debugged app's process as simctl said it launched it, and where its start carried what it loads of
+    /// Passenger's, read once it has stopped.</summary>
+    private static (string? Started, string Carried) Started(MainWindow window) =>
+        (SimulatorStart(window.BottomPanel.Debug.Console.Document.Snapshot, window), Carried(window));
+
+    /// <summary>Stop ends the debugged app on the simulator and takes out what its start carried into it.</summary>
+    private static void Stopped(MainWindow window, string? started, string carried)
+    {
+        Ui.Run(window, AppActions.Stop);
+        Ui.WaitFor(() => !window.Debugger.IsDebugging, "the debug session to end once stopped", TimeSpan.FromMinutes(1));
+        Assert.True(started is not null, $"simctl did not say the app's process in the Debug console:\n{Console(window)}");
+        Ui.WaitFor(() => !Runs(started!), () => $"the debugged app to end on the simulator once stopped; process {started} still runs", TimeSpan.FromSeconds(30));
+        Ui.WaitFor(() => !Directory.Exists(carried), () => $"what the session carried into the app to be taken out once stopped; {carried} is still there", TimeSpan.FromSeconds(30));
+    }
+
+    /// <summary>The MAUI template's iOS head, with an update handler that says each type an update changed, as made, and the
+    /// simulator to run it on (<see cref="Target"/>), or a skip saying why there is none.</summary>
+    private (string Folder, string Project, DeviceTarget Target, AppleTools Tools) Prepared()
     {
         Relayed();
-        string folder = PathNames.Canonical(TestFolders.Create(name));
-        (string project, string? unmade) = Ui.AwaitPumped(Waiting.Apart(() => MauiApp.CreateIosHeadAsync(folder)), "dotnet new maui and the iOS head's restore", Slow);
-        if (unmade is not null)
-        {
-            Assert.Skip(unmade);
-        }
-        File.WriteAllText(Path.Combine(Path.GetDirectoryName(project)!, "UpdateSaid.cs"), $$"""
-            [assembly: System.Reflection.Metadata.MetadataUpdateHandler(typeof(MauiApp1.UpdateSaid))]
-
-            namespace MauiApp1;
-
-            internal static class UpdateSaid
-            {
-                public static void UpdateApplication(Type[]? types) => Console.WriteLine($"{{Handled[..^"MainPage".Length]}}{string.Join(", ", (types ?? []).Select(t => t.Name))}");
-            }
-            """);
+        (string folder, string project) = apps.Take("maui-ios-debug", Made);
         (DeviceTarget target, AppleTools tools) = Listed(project);
         return (folder, project, target, tools);
+    }
+
+    /// <summary>The MAUI template's iOS head made and restored in <paramref name="into"/>, with the update handler; its
+    /// project, and why it could not be made, or null.</summary>
+    private static (string Project, string? Unmade) Made(string into)
+    {
+        (string project, string? unmade) = Ui.AwaitPumped(Waiting.Apart(() => MauiApp.CreateIosHeadAsync(into)), "dotnet new maui and the iOS head's restore", Slow);
+        if (unmade is null)
+        {
+            File.WriteAllText(Path.Combine(Path.GetDirectoryName(project)!, "UpdateSaid.cs"), $$"""
+                [assembly: System.Reflection.Metadata.MetadataUpdateHandler(typeof(MauiApp1.UpdateSaid))]
+
+                namespace MauiApp1;
+
+                internal static class UpdateSaid
+                {
+                    public static void UpdateApplication(Type[]? types) => Console.WriteLine($"{{Handled[..^"MainPage".Length]}}{string.Join(", ", (types ?? []).Select(t => t.Name))}");
+                }
+                """);
+        }
+        return (project, unmade);
     }
 
     /// <summary>The simulator a project of iOS runs on (<see cref="Target"/>) and the Xcode the workload lists it with, or a

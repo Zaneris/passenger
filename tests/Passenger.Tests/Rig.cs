@@ -3275,6 +3275,70 @@ public sealed class RestoredFolders : IDisposable
     }
 }
 
+/// <summary>A test class's apps, each made by the first of its tests to take it and handed to the others in its one folder,
+/// so a test after the first builds again only what changed since: its files outside bin and obj are written back as made
+/// first, as the IDE saves what a window changed in them. One that could not be made skips each test taking it, saying why.
+/// Removed with the class (a class fixture).</summary>
+public sealed class MadeApps : IDisposable
+{
+    private readonly Dictionary<string, Made> made = new(StringComparer.Ordinal);
+
+    /// <summary>The app called <paramref name="name"/>: its folder and project, made the first time in a folder of its own by
+    /// <paramref name="make"/>, which gives its project and why it could not be made, or null; a skip, saying why, where it
+    /// could not be.</summary>
+    public (string Folder, string Project) Take(string name, Func<string, (string Project, string? Unmade)> make)
+    {
+        if (made.TryGetValue(name, out Made? app))
+        {
+            app.WriteBack();
+        }
+        else
+        {
+            string folder = PathNames.Canonical(TestFolders.Unowned(name));
+            (string Project, string? Unmade) result = (string.Empty, null);
+            TestFolders.Prepare(() => result = make(folder), folder);
+            if (result.Unmade is not null)
+            {
+                TestFolders.Delete(folder);
+            }
+            made[name] = app = new Made(folder, result.Project, result.Unmade, result.Unmade is null ? Made.FilesOf(folder) : []);
+        }
+        if (app.Unmade is { } why)
+        {
+            Assert.Skip(why);
+        }
+        return (app.Folder, app.Project);
+    }
+
+    public void Dispose()
+    {
+        foreach (Made app in made.Values.Where(app => app.Unmade is null))
+        {
+            TestFolders.Delete(app.Folder);
+        }
+    }
+
+    /// <summary>An app as it was made: its files outside bin and obj, by their paths.</summary>
+    private sealed record Made(string Folder, string Project, string? Unmade, Dictionary<string, byte[]> Files)
+    {
+        public static Dictionary<string, byte[]> FilesOf(string folder) => Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
+            .Where(file => PathNames.Relative(file, folder)!.Split('/').SkipLast(1).All(part => part is not ("bin" or "obj")))
+            .ToDictionary(file => file, File.ReadAllBytes, PathNames.Comparer);
+
+        public void WriteBack()
+        {
+            foreach ((string file, byte[] bytes) in Files)
+            {
+                if (!File.Exists(file) || !File.ReadAllBytes(file).AsSpan().SequenceEqual(bytes))
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+                    File.WriteAllBytes(file, bytes);
+                }
+            }
+        }
+    }
+}
+
 /// <summary>Git as the tests' fixtures run it: as the IDE runs it (<see cref="Passenger.Core.ChildProcesses"/>, so none of a
 /// hook's variables points it at another repository, and with the run's empty configuration), its output read, within a
 /// limit, failing the test naming the command and what git said when it fails.</summary>

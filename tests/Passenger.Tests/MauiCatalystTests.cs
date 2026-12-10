@@ -127,17 +127,23 @@ public sealed class MauiCatalystTests : McpRig
         }
     }
 
-    /// <summary>The tests of the project <c>dotnet new maccatalysttest</c> makes run in its app on this Mac, and one is debugged there; then the MAUI app's
-    /// Mac Catalyst head as the template builds it, debugged on this Mac, its trimmed assemblies said, its memory read through
-    /// the relay; then debugged and run at once, each instance ended alone, from the one build.</summary>
+    /// <summary>The tests of the project <c>dotnet new maccatalysttest</c> makes run in its app on this Mac, and one is debugged there.</summary>
     [AvaloniaFact]
-    public void A_device_test_projects_tests_run_as_a_mac_catalyst_app_and_a_maui_apps_head_is_debugged_as_the_template_builds_it_and_beside_a_run_each_ending_alone()
+    public void A_device_test_projects_tests_run_and_are_debugged_as_a_mac_catalyst_app_on_this_mac()
     {
         using IDisposable hang = Limits.BeginHang();
         Flow.Step("a maccatalysttest project's tests run in its app hidden on this Mac, each told, its results beside its build, and the app ends",
             A_maccatalysttest_projects_tests_run_in_its_app_hidden_on_this_mac_each_told_its_results_beside_its_build_and_the_app_ends);
         Flow.Step("a maccatalysttest project's tests debugged from the Tests window stop at a breakpoint in one on this Mac, then each test is told and the app ends",
             A_maccatalysttest_projects_tests_debugged_from_the_tests_window_stop_at_a_breakpoint_in_one_on_this_mac_then_each_test_is_told_and_the_app_ends);
+    }
+
+    /// <summary>The MAUI app's Mac Catalyst head as the template builds it, debugged on this Mac, its trimmed assemblies said,
+    /// its memory read through the relay; then debugged and run at once, each instance ended alone, from the one build.</summary>
+    [AvaloniaFact]
+    public void A_maui_apps_mac_catalyst_head_is_debugged_as_the_template_builds_it_and_beside_a_run_each_ending_alone()
+    {
+        using IDisposable hang = Limits.BeginHang();
         (string folder, string project) = Prepared("maui-catalyst-debug", whole: false);
         try
         {
@@ -150,8 +156,6 @@ public sealed class MauiCatalystTests : McpRig
         {
             TestFolders.Delete(folder);
         }
-        Flow.Step("a MAUI app's Mac Catalyst head built whole with its XAML's line info and debugged stops at its XAML's breakpoints as without it, in its click handler's code an edit changed at the edit's lines, and where each XAML edit's code makes what they are on",
-            A_maui_apps_mac_catalyst_head_built_whole_with_its_xamls_line_info_and_debugged_stops_at_its_xamls_breakpoints_in_its_edited_click_handler_and_where_each_xaml_edits_code_makes_what_they_are_on);
     }
 
     /// <summary>The app built whole, MAUI's generator mapping the code it writes of the XAML to the XAML with #line directives
@@ -159,8 +163,10 @@ public sealed class MauiCatalystTests : McpRig
     /// runs its click handler as an edit changed it, which its interpreter runs, stopping and stepping at the edit's lines
     /// (<see cref="MauiApp.StopsInEditedHandler"/>); then its XAML edits, each update's code stopping where it makes or sets
     /// what a breakpoint is on (<see cref="MauiApp.TakesXamlEdits"/>).</summary>
-    private static void A_maui_apps_mac_catalyst_head_built_whole_with_its_xamls_line_info_and_debugged_stops_at_its_xamls_breakpoints_in_its_edited_click_handler_and_where_each_xaml_edits_code_makes_what_they_are_on()
+    [AvaloniaFact]
+    public void A_maui_apps_mac_catalyst_head_built_whole_with_its_xamls_line_info_and_debugged_stops_at_its_xamls_breakpoints_in_its_edited_click_handler_and_where_each_xaml_edits_code_makes_what_they_are_on()
     {
+        using IDisposable hang = Limits.BeginHang();
         (string folder, string project) = Prepared("maui-catalyst-lines", whole: true, lineInfo: true);
         MainWindow window = Ui.OpenFolder(folder);
         window.ApplySettings(window.Settings with { HotReload = true });
