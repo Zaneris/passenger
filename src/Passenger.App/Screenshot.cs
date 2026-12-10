@@ -15,8 +15,10 @@ namespace Passenger.App;
 /// names and taking its steps. It runs on Avalonia's headless platform with real Skia drawing, so nothing appears on
 /// screen and nothing takes the focus. The picture is the compositor's own frame, the path the desktop draws through,
 /// not a re-render into a bitmap, so it shows what a person would see minus the system's window chrome;
-/// <c>--window-buttons</c> draws macOS's traffic lights back in (<see cref="TrafficLights"/>). The window saves nothing
-/// by itself, as it only looks; a file a step wrote (a save, a close or a run that saves first) is said on standard error.</summary>
+/// <c>--window-buttons</c> draws macOS's traffic lights back in (<see cref="TrafficLights"/>). Pictures along the way
+/// (<c>--picture</c>) are of the same window, in the language its steps put in force as Settings would
+/// (<c>--set-language</c>), so one setup is pictured in each. The window saves nothing by itself, as it only looks; a
+/// file a step wrote (a save, a close or a run that saves first) is said on standard error.</summary>
 [VerbatimWords("the headless screenshot run's words on standard error, which agents and tests drive and read in English")]
 public static class Screenshot
 {
@@ -32,6 +34,12 @@ public static class Screenshot
         {
             return 2;
         }
+        // A language a step puts in force is refused before the window opens, as the start's own is.
+        if (options.Steps.OfType<ScriptStep.InLanguage>().Select(s => (s.Language, Why: ScriptFonts.Lacking(s.Language))).FirstOrDefault(s => s.Why is not null) is ({ } undrawn, { } why))
+        {
+            Console.Error.WriteLine($"screenshot: --set-language {undrawn.Tag}: {why.English}");
+            return 2;
+        }
         // Every folder a screenshot opens is trusted, but one it asks to see as a person's window first opens it.
         using IDisposable? asked = options.Untrusted && launch.Folder is { } held ? WorkspaceTrust.Ask(held) : null;
 
@@ -42,27 +50,12 @@ public static class Screenshot
             SaysLastCrash = true };
         window.OpenOnNamedSettings(launch, Settings.SettingsStore.KeptWhereNamed());
         window.SetRenderScaling(options.Scale);
+        Camera camera = new(window, options);
         bool settled;
-        Avalonia.Controls.Window front;
         try
         {
-            settled = Prepare(window, launch, options.Steps);
-            // A diff or a dialog the steps opened is what the person would be looking at, drawn at the window's scale.
-            front = window.Frontmost;
-            if (front != window)
-            {
-                front.SetRenderScaling(options.Scale);
-                settled &= Settle();
-            }
-            else if (options.WindowButtons && window.DrawTrafficLights())
-            {
-                settled &= Settle();
-            }
-            if (options.Crop is { } crop && front != window && (crop.Right > front.ClientSize.Width || crop.Bottom > front.ClientSize.Height))
-            {
-                throw new StepRefused(FormattableString.Invariant(
-                    $"--crop {crop.X},{crop.Y},{crop.Width},{crop.Height} reaches past the {front.ClientSize.Width}x{front.ClientSize.Height} window the steps left in front ({front.Title}), which the picture is of"));
-            }
+            settled = Prepare(window, launch, options.Steps, camera.Take);
+            settled &= camera.Take(options.Path, said: false);
         }
         catch (StepRefused refused)
         {
@@ -72,21 +65,6 @@ public static class Screenshot
             written.Say(opened);
             Console.Error.WriteLine($"screenshot: {refused.Message}");
             return 2;
-        }
-
-        WriteableBitmap frame = front.CaptureRenderedFrame()
-            ?? throw new InvalidOperationException("The headless window rendered no frame.");
-        using (frame)
-        {
-            if (options.Crop is { } crop)
-            {
-                using WriteableBitmap part = Crop(frame, PixelRect.FromRect(crop, options.Scale));
-                part.Save(options.Path, PngBitmapEncoderOptions.Default);
-            }
-            else
-            {
-                frame.Save(options.Path, PngBitmapEncoderOptions.Default);
-            }
         }
 
         TimeSpan elapsed = Stopwatch.GetElapsedTime(Program.StartedAt);
@@ -106,9 +84,9 @@ public static class Screenshot
     }
 
     /// <summary>Shows the window, opens what the command line names and takes the steps, the background work each
-    /// starts landed before the next: the window as its picture is taken, with no wait of its own. False when work was
-    /// still pending at the limit.</summary>
-    public static bool Prepare(MainWindow window, LaunchOptions launch, IReadOnlyList<ScriptStep> steps)
+    /// starts landed before the next: the window as its picture is taken, with no wait of its own. A picture a step asks
+    /// for is taken by <paramref name="picture"/>. False when work was still pending at the limit.</summary>
+    public static bool Prepare(MainWindow window, LaunchOptions launch, IReadOnlyList<ScriptStep> steps, Func<string, bool, bool>? picture = null)
     {
         // Started as it shows, as the person's window is, so a layout's Terminal starts in the folder it opens.
         window.Show();
@@ -137,6 +115,14 @@ public static class Screenshot
             {
                 settled &= Start(window, launched.Start);
             }
+            else if (step is ScriptStep.InLanguage language)
+            {
+                UiLanguage.Put(language.Language);
+            }
+            else if (step is ScriptStep.Picture taken)
+            {
+                settled &= (picture ?? throw new InvalidOperationException("A picture step was given no camera."))(taken.Path, true);
+            }
             else
             {
                 // A dialog a step opened takes the next ones, as it takes a person's keys and clicks.
@@ -151,6 +137,59 @@ public static class Screenshot
             }
         }
         return settled;
+    }
+
+    /// <summary>Takes the window's pictures: of the window the steps left in front (a diff, a dialog), drawn at the
+    /// window's scale, macOS's window buttons drawn in once where asked, kept to the crop.</summary>
+    private sealed class Camera(MainWindow window, ScreenshotOptions options)
+    {
+        private bool buttonsDrawn;
+
+        /// <summary>Writes the picture to <paramref name="path"/>, saying so where <paramref name="said"/>; false where work
+        /// was still pending at the limit.</summary>
+        public bool Take(string path, bool said)
+        {
+            bool settled = true;
+            Avalonia.Controls.Window front = window.Frontmost;
+            if (front != window)
+            {
+                front.SetRenderScaling(options.Scale);
+                settled &= Settle();
+            }
+            else if (options.WindowButtons && !buttonsDrawn)
+            {
+                buttonsDrawn = true;
+                if (window.DrawTrafficLights())
+                {
+                    settled &= Settle();
+                }
+            }
+            if (options.Crop is { } crop && front != window && (crop.Right > front.ClientSize.Width || crop.Bottom > front.ClientSize.Height))
+            {
+                throw new StepRefused(FormattableString.Invariant(
+                    $"--crop {crop.X},{crop.Y},{crop.Width},{crop.Height} reaches past the {front.ClientSize.Width}x{front.ClientSize.Height} window the steps left in front ({front.Title}), which the picture is of"));
+            }
+            using WriteableBitmap frame = front.CaptureRenderedFrame()
+                ?? throw new InvalidOperationException("The headless window rendered no frame.");
+            if (options.Crop is { } part)
+            {
+                using WriteableBitmap kept = Crop(frame, PixelRect.FromRect(part, options.Scale));
+                kept.Save(path, PngBitmapEncoderOptions.Default);
+            }
+            else
+            {
+                frame.Save(path, PngBitmapEncoderOptions.Default);
+            }
+            if (said && settled)
+            {
+                Console.WriteLine($"screenshot: {path} after {Durations.Said(Stopwatch.GetElapsedTime(Program.StartedAt))}");
+            }
+            else if (said)
+            {
+                Console.Error.WriteLine($"screenshot: {path} taken with background work still pending after {Durations.Said(SettleLimit)}");
+            }
+            return settled;
+        }
     }
 
     private static void Take(Avalonia.Controls.Window window, ScriptStep step)

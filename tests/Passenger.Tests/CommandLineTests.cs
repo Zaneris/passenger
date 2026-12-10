@@ -69,12 +69,14 @@ public sealed class CommandLineTests : IDisposable
         await Flow.StepAsync("a caret counted from zero takes zero based and one without it is refused with exit code 2", () => Cases.EachAsync<(string, string)>([("--screenshot out.png --zero-based", "--zero-based says --caret counts its line and column from 0, and no --caret is given"), ("notes.txt --caret 0:0 --screenshot out.png", "--caret takes LINE or LINE:COLUMN from 1, not '0:0'")], row => Flow.StepApartAsync($"a caret counted from zero takes zero based and one without it is refused with exit code 2 ({row})", () => new CommandLineTests(), t => t.A_caret_counted_from_zero_takes_zero_based_and_one_without_it_is_refused_with_exit_code_2(row.Item1, row.Item2))));
         await Flow.StepAsync("Run or debug with no folder before it or in a mode with no window of its own ends Passenger with exit code 2 and the reason", () => Cases.EachAsync<(string, string)>([("--run", "--run starts a run configuration of the folder Passenger opens, and none is given: passenger FOLDER --run [NAME], the folder first"), (". --run --debug", "--run and --debug each start a run configuration; give one of them"), ("--mcp . --run", "--mcp does not take --run; its agent starts a configuration with its run"), ("--mcp-attach . --debug", "--mcp-attach joins a running Passenger's window and takes only its process id and a folder, not --debug")], row => Flow.StepApartAsync($"Run or debug with no folder before it or in a mode with no window of its own ends Passenger with exit code 2 and the reason ({row})", () => new CommandLineTests(), t => t.Run_or_debug_with_no_folder_before_it_or_in_a_mode_with_no_window_of_its_own_ends_Passenger_with_exit_code_2_and_the_reason(row.Item1, row.Item2))));
         await Flow.StepAsync("a malformed variable of the language server's load or of a typing pause ends Passenger with exit code 2 and the reason", () => Cases.EachAsync<(string, string, string)>([(global::Passenger.App.CSharp.CSharpService.SlowLoadVariable, "5m", Milliseconds), (global::Passenger.App.Editors.TypingPauses.Variable, "0", Milliseconds)], row => Flow.StepApartAsync($"a malformed variable of the language server's load or of a typing pause ends Passenger with exit code 2 and the reason ({row})", () => new CommandLineTests(), t => t.A_malformed_variable_ends_Passenger_with_exit_code_2_and_the_reason_before_anything_starts(row.Item1, row.Item2, row.Item3))));
+        await Flow.StepAsync("a screenshot's language or picture step given wrongly ends Passenger with exit code 2 and the reason", () => Cases.EachAsync<(string, string)>([("--screenshot out.png --set-language xx", "--set-language takes en, de, es, fr, hi, it, ja, pa, pt, tr, zh-Hans or a region's tag of one of them, not 'xx'"), ("--screenshot out.png --picture missing/first.png", "--picture 'missing/first.png' would be written to a folder that does not exist"), ("--mcp --picture out.png", "--picture is for a --screenshot, and none is asked for")], row => Flow.StepApartAsync($"a screenshot's language or picture step given wrongly ends Passenger with exit code 2 and the reason ({row})", () => new CommandLineTests(), t => t.A_malformed_value_or_a_flag_its_mode_does_not_take_ends_Passenger_with_exit_code_2_and_the_reason(row.Item1, row.Item2))));
         await Flow.StepAsync("a variable naming no https address for a host ends Passenger with exit code 2 and the reason before anything starts", () => Cases.EachAsync<(string, string)>([(global::Passenger.Core.DotnetReleases.Variable, "releases"), (global::Passenger.App.Updates.ReleaseFeed.Variable, "http://192.0.2.10/repos/Zaneris/passenger/releases")], row => Flow.StepApartAsync($"a variable naming no https address for a host ends Passenger with exit code 2 and the reason before anything starts ({row})", () => new CommandLineTests(), t => t.A_variable_naming_no_https_address_for_a_host_ends_Passenger_with_exit_code_2_and_the_reason_before_anything_starts(row.Item1, row.Item2))));
     }
 
     /// <summary>A screenshot wears the look named, types a key as the character it makes, opens on the settings kept
-    /// where its state is named, ends where a crop reaches past a dialog, and writes no file its steps type into but
-    /// one a step saves, as one flow, each step the check one test made in an instance of its own.</summary>
+    /// where its state is named, ends where a crop reaches past a dialog, writes no file its steps type into but one a
+    /// step saves, and pictures its one window in another language as a start in it draws it, as one flow,
+    /// each step the check one test made in an instance of its own.</summary>
     [AvaloniaFact]
     public async Task A_screenshot_wears_its_look_types_its_keys_on_the_settings_kept_and_writes_only_what_it_saves()
     {
@@ -82,6 +84,7 @@ public sealed class CommandLineTests : IDisposable
         await Flow.StepApartAsync("a crop reaching past the dialog the steps left in front ends the screenshot with exit code 2 saying so", () => new CommandLineTests(), t => t.A_crop_reaching_past_the_dialog_the_steps_left_in_front_ends_the_screenshot_with_exit_code_2_saying_so());
         await Flow.StepApartAsync("a screenshot s key takes a key as the character it types so meta comma opens settings", () => new CommandLineTests(), t => t.A_screenshot_s_key_takes_a_key_as_the_character_it_types_so_meta_comma_opens_settings());
         await Flow.StepApartAsync("a screenshot opens on the settings kept where its state is named and its keys type shifted characters", () => new CommandLineTests(), t => t.A_screenshot_opens_on_the_settings_kept_where_its_state_is_named_and_its_keys_type_shifted_characters());
+        await Flow.StepApartAsync("a screenshot's picture in another language is the one a window started in it draws", () => new CommandLineTests(), t => t.A_screenshots_picture_in_another_language_is_the_one_a_window_started_in_it_draws());
         await Flow.StepApartAsync("a screenshot writes no file its steps type into but one a step saves and says so and leaves no state of its own behind", () => new CommandLineTests(), t => t.A_screenshot_writes_no_file_its_steps_type_into_but_one_a_step_saves_and_says_so_and_leaves_no_state_of_its_own_behind());
     }
 
@@ -226,6 +229,39 @@ public sealed class CommandLineTests : IDisposable
         }
         finally
         {
+            TestFolders.Delete(state);
+        }
+    }
+
+    /// <summary>A screenshot's pictures along the way are of its one window as the steps before each left it: one taken in
+    /// German after a start in English is the picture a window started in German draws, the first the start's own, as the
+    /// site's pictures in each language are taken from one setup of each scene. Both runs show no caret blink, so the two
+    /// differ at most in a few pixels of an edge laid out again (a box's border, an icon's), where a word left unsaid or a
+    /// row laid out otherwise would differ in hundreds.</summary>
+    private async Task A_screenshots_picture_in_another_language_is_the_one_a_window_started_in_it_draws()
+    {
+        Dictionary<string, string> still = new() { [global::Passenger.App.SystemMotion.Variable] = "full,blink=none" };
+        // Apart from the folder, whose Explorer would list them.
+        string pictures = TestFolders.Create("pictures-"), state = TestFolders.Create("settings-");
+        try
+        {
+            string first = Path.Combine(pictures, "first.png"), switched = Path.Combine(pictures, "switched.png"), started = Path.Combine(pictures, "started.png");
+            (int code, string error) = await Run([".", "--size", "960x500", "--scale", "1", "--theme", "dark", "--window-buttons", "--picture", first, "--set-language", "de",
+                "--screenshot", switched], settings, still);
+            Assert.True(code == 0 && File.Exists(first) && File.Exists(switched), $"The screenshot's picture along the way and its last were not both taken: exit code {code}\n{error}");
+            (code, error) = await Run([".", "--size", "960x500", "--scale", "1", "--theme", "dark", "--language", "de", "--window-buttons", "--screenshot", started], state, still);
+            Assert.True(code == 0, $"The screenshot started in German was not taken: exit code {code}\n{error}");
+            using SKBitmap before = SKBitmap.Decode(first);
+            using SKBitmap after = SKBitmap.Decode(switched);
+            using SKBitmap fresh = SKBitmap.Decode(started);
+            Assert.False(before.Pixels.SequenceEqual(after.Pixels), "The picture before --set-language de was the one after it, so the window never followed the step");
+            int differing = after.Pixels.Zip(fresh.Pixels).Count(pair => pair.First != pair.Second);
+            Assert.True(after.Width == fresh.Width && after.Height == fresh.Height && differing <= 64,
+                $"The picture after --set-language de differs from a window started in German in {differing} pixels, so a site picture taken from one setup in each language would not be what a person reading Passenger in that language sees");
+        }
+        finally
+        {
+            TestFolders.Delete(pictures);
             TestFolders.Delete(state);
         }
     }

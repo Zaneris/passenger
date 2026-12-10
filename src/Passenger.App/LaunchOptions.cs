@@ -11,7 +11,8 @@ namespace Passenger.App;
 /// <summary>The command line: <c>passenger [PATH] [--file F]... [--caret L:C [--zero-based]] [--theme T] [--look L|SOURCE::NAME] [--scheme S|SOURCE::NAME] [--language TAG]
 /// [--run [NAME] | --debug [NAME]]</c>, PATH a folder, a file, or a solution or project opened as the workspace, whose run
 /// configuration NAME (as Edit Configurations names it; the one chosen without) Run or Debug starts once its projects are
-/// read, a name none has fatal; a screenshot with the steps before it, <c>--run</c> and <c>--debug</c> steps too; or the
+/// read, a name none has fatal; a screenshot with the steps before it, <c>--run</c> and <c>--debug</c> steps too, and pictures
+/// along the way in another language (<c>--set-language</c>, <c>--picture</c>); or the
 /// Model Context Protocol server: <c>--mcp [PATH]</c> (an IDE with no window, on standard input and output),
 /// <c>--mcp-attach [PID] [FOLDER]</c> (the agent's server, joining the window over the folder at its first call), and
 /// <c>--no-mcp</c> (a window that never lets agents in; a screenshot's lets in only its own <c>--agent</c>);
@@ -38,10 +39,12 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
     }
 
     /// <summary>The flags that may be given more than once: each is one more file or one more step.</summary>
-    private static readonly HashSet<string> Repeatable = ["--file", "--type", "--key", "--click", "--click-name", "--double-click", "--right-click", "--middle-click", "--drag", "--drag-hold", "--hover", "--wait", "--open", "--agent"];
+    private static readonly HashSet<string> Repeatable = ["--file", "--type", "--key", "--click", "--click-name", "--double-click", "--right-click", "--middle-click", "--drag", "--drag-hold", "--hover", "--wait", "--open", "--agent",
+        "--set-language", "--picture"];
 
     /// <summary>What only a screenshot takes: its window, its picture and the steps before it.</summary>
-    private static readonly HashSet<string> ScreenshotOnly = ["--size", "--scale", "--crop", "--window-buttons", "--untrusted", "--first-start", "--offer-agents", "--type", "--key", "--click", "--click-name", "--double-click", "--right-click", "--middle-click", "--drag", "--drag-hold", "--hover", "--wait", "--open", "--agent"];
+    private static readonly HashSet<string> ScreenshotOnly = ["--size", "--scale", "--crop", "--window-buttons", "--untrusted", "--first-start", "--offer-agents", "--type", "--key", "--click", "--click-name", "--double-click", "--right-click", "--middle-click", "--drag", "--drag-hold", "--hover", "--wait", "--open", "--agent",
+        "--set-language", "--picture"];
 
     /// <summary>A screenshot's longest side in pixels: a frame 16384 pixels square is already a gigabyte, and the headless
     /// window draws none at 24000.</summary>
@@ -211,13 +214,16 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
                         : throw new MalformedException(CommandLineWords.SchemeTakes(Words.Verbatim(ThemeSource.FormerScheme.ToLowerInvariant()), Words.Verbatim(schemeText)));
                     break;
                 case "--language":
-                    string tag = Value(args, ref i, flag);
-                    // The pseudo-locales are taken but never offered: they are a translator's check, not a language to read.
-                    language = UiLanguage.Of(tag, Settings.LanguageSetting.Carried) ?? throw new MalformedException(CommandLineWords.LanguageTakes(
-                        Words.Verbatim(string.Join(", ", Settings.LanguageSetting.Values.OfType<string>())), Words.Verbatim(tag)));
+                    language = ParseLanguage(flag, Value(args, ref i, flag));
+                    break;
+                case "--set-language":
+                    steps.Add(new ScriptStep.InLanguage(ParseLanguage(flag, Value(args, ref i, flag))));
                     break;
                 case "--screenshot":
                     shot = Value(args, ref i, flag);
+                    break;
+                case "--picture":
+                    steps.Add(new ScriptStep.Picture(PictureFile(flag, Value(args, ref i, flag))));
                     break;
                 case "--size":
                     string sizeText = Value(args, ref i, flag);
@@ -436,15 +442,7 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
     /// or move to lie in the window.</summary>
     private static ScreenshotOptions Checked(ScreenshotOptions shot, string? cropText, List<(string Flag, string Text, Point At)> points)
     {
-        string full = Path.GetFullPath(shot.Path);
-        if (Directory.Exists(full))
-        {
-            throw new MalformedException(CommandLineWords.ScreenshotIsFolder(Words.Verbatim(shot.Path)));
-        }
-        if (!Directory.Exists(Path.GetDirectoryName(full)))
-        {
-            throw new MalformedException(CommandLineWords.ScreenshotNoFolder(Words.Verbatim(shot.Path)));
-        }
+        string full = PictureFile("--screenshot", shot.Path);
         (double width, double height) = shot.Size;
         if (width * shot.Scale > LargestSide || height * shot.Scale > LargestSide)
         {
@@ -464,6 +462,26 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
         }
         return shot with { Path = full };
     }
+
+    /// <summary>A picture's PNG (<c>--screenshot</c>'s, a <c>--picture</c> step's) by its whole path, refused unless it has a
+    /// folder to go in and is no folder itself.</summary>
+    private static string PictureFile(string flag, string path)
+    {
+        string full = Path.GetFullPath(path);
+        if (Directory.Exists(full))
+        {
+            throw new MalformedException(CommandLineWords.ScreenshotIsFolder(flag: Words.Verbatim(flag), path: Words.Verbatim(path)));
+        }
+        return Directory.Exists(Path.GetDirectoryName(full)) ? full
+            : throw new MalformedException(CommandLineWords.ScreenshotNoFolder(flag: Words.Verbatim(flag), path: Words.Verbatim(path)));
+    }
+
+    /// <summary>A language as <c>--language</c> or a screenshot's <c>--set-language</c> names it: English (<c>en</c>), a
+    /// language Passenger carries, a region's of one, or a pseudo-locale, which is taken but never offered, being a
+    /// translator's check rather than a language to read.</summary>
+    private static UiLanguage ParseLanguage(string flag, string tag) =>
+        UiLanguage.Of(tag, Settings.LanguageSetting.Carried) ?? throw new MalformedException(CommandLineWords.LanguageTakes(
+            flag: Words.Verbatim(flag), tags: Words.Verbatim(string.Join(", ", Settings.LanguageSetting.Values.OfType<string>())), text: Words.Verbatim(tag)));
 
     /// <summary>An agent's command line, split as a run configuration's arguments are, its program a file (from the working
     /// directory) or one on the PATH, given by its full path.</summary>
@@ -630,6 +648,14 @@ public abstract record ScriptStep
     /// <summary>A folder, solution or project opened as Open Solution and Open Folder open the one chosen: with one open
     /// already, the Open Solution question asks where (Settings' default), and a window of its own opens on New Window.</summary>
     public sealed record Open(string Path) : ScriptStep;
+
+    /// <summary>A language put in force in the window as it stands, as Settings' Language puts one: its words said in it
+    /// from then on, and the C# server started again in it where that changes the server's own language.</summary>
+    public sealed record InLanguage(UiLanguage Language) : ScriptStep;
+
+    /// <summary>A picture of the window as the steps before it left it, written to a PNG by its whole path, as the run's
+    /// own last one is, and the steps going on after it: one setup pictured in each language.</summary>
+    public sealed record Picture(string Path) : ScriptStep;
 
     /// <summary>A run configuration of the folder open run or debugged as the window's own <c>--run</c> or <c>--debug</c>
     /// starts it (<see cref="MainWindow.StartConfigurationAsync"/>), its build and start waited for, never its program;

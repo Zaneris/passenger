@@ -38,9 +38,9 @@
         <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {former} the one carried scheme's name as the flag takes it; {text} the value given.</note>
       </trans-unit>
       <trans-unit id="LanguageTakes">
-        <source>--language takes {tags} or a region's tag of one of them, not ''{text}''</source>
-        <target state="translated" state-qualifier="leveraged-mt">--language, “{text}” değil, {tags} veya bunlardan birinin bir bölgeye ait etiketini alır</target>
-        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {tags} the language tags Passenger carries, apart by commas; {text} the value given.</note>
+        <source>{flag} takes {tags} or a region's tag of one of them, not ''{text}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">{flag}, “{text}” değil, {tags} veya bunlardan birinin bir bölgeye ait etiketini alır</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} the flag given it (--language, or a screenshot's --set-language); {tags} the language tags Passenger carries, apart by commas; {text} the value given.</note>
       </trans-unit>
       <trans-unit id="LanguageUndrawn">
         <source>--language {text}: {why}</source>
@@ -158,14 +158,14 @@
         <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {file} the value given; {full} its whole path.</note>
       </trans-unit>
       <trans-unit id="ScreenshotIsFolder">
-        <source>--screenshot takes the PNG file to write, and ''{path}'' is a folder</source>
-        <target state="translated" state-qualifier="leveraged-mt">--screenshot yazılacak PNG dosyasını alır ve “{path}” bir klasör</target>
-        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {path} the value given.</note>
+        <source>{flag} takes the PNG file to write, and ''{path}'' is a folder</source>
+        <target state="translated" state-qualifier="leveraged-mt">{flag} yazılacak PNG dosyasını alır ve “{path}” bir klasör</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} the flag given it (--screenshot, or a screenshot's --picture); {path} the value given.</note>
       </trans-unit>
       <trans-unit id="ScreenshotNoFolder">
-        <source>--screenshot ''{path}'' would be written to a folder that does not exist</source>
-        <target state="translated" state-qualifier="leveraged-mt">--screenshot “{path}”, var olmayan bir klasöre yazılırdı</target>
-        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {path} the value given.</note>
+        <source>{flag} ''{path}'' would be written to a folder that does not exist</source>
+        <target state="translated" state-qualifier="leveraged-mt">{flag} “{path}”, var olmayan bir klasöre yazılırdı</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} the flag given it (--screenshot, or a screenshot's --picture); {path} the value given.</note>
       </trans-unit>
       <trans-unit id="TooManyPixels">
         <source>--size {size} at --scale {scale} is {pixels} pixels, more than {largest} a side</source>

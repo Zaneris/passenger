@@ -41,8 +41,8 @@
     <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {former} the one carried scheme's name as the flag takes it; {text} the value given.</comment>
   </data>
   <data name="LanguageTakes" xml:space="preserve">
-    <value>--language takes {tags} or a region's tag of one of them, not ''{text}''</value>
-    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {tags} the language tags Passenger carries, apart by commas; {text} the value given.</comment>
+    <value>{flag} takes {tags} or a region's tag of one of them, not ''{text}''</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} the flag given it (--language, or a screenshot's --set-language); {tags} the language tags Passenger carries, apart by commas; {text} the value given.</comment>
   </data>
   <data name="LanguageUndrawn" xml:space="preserve">
     <value>--language {text}: {why}</value>
@@ -137,12 +137,12 @@
     <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {file} the value given; {full} its whole path.</comment>
   </data>
   <data name="ScreenshotIsFolder" xml:space="preserve">
-    <value>--screenshot takes the PNG file to write, and ''{path}'' is a folder</value>
-    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {path} the value given.</comment>
+    <value>{flag} takes the PNG file to write, and ''{path}'' is a folder</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} the flag given it (--screenshot, or a screenshot's --picture); {path} the value given.</comment>
   </data>
   <data name="ScreenshotNoFolder" xml:space="preserve">
-    <value>--screenshot ''{path}'' would be written to a folder that does not exist</value>
-    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {path} the value given.</comment>
+    <value>{flag} ''{path}'' would be written to a folder that does not exist</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} the flag given it (--screenshot, or a screenshot's --picture); {path} the value given.</comment>
   </data>
   <data name="TooManyPixels" xml:space="preserve">
     <value>--size {size} at --scale {scale} is {pixels} pixels, more than {largest} a side</value>
