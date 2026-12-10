@@ -530,8 +530,8 @@ public static partial class Limits
     /// <summary>When the running test's waits held to <see cref="WithinHang"/> give up, from <see cref="BeginHang"/>.</summary>
     private static readonly AsyncLocal<Deadline?> HangEnd = new();
 
-    /// <summary>Starts the running test's time within <see cref="Hang"/>, less half a minute to tell a failure in, until the
-    /// scope ends: a test of minutes begins with it, so a wait that stalls fails naming itself before the run ends the test.</summary>
+    /// <summary>Starts the running test's time within <see cref="Hang"/>, less the time to tell a failure in (<see cref="Telling"/>),
+    /// until the scope ends: a test of minutes begins with it, so a wait that stalls fails naming itself before the run ends the test.</summary>
     public static IDisposable BeginHang()
     {
         HangEnd.Value = Deadline.In(TestsTime);
@@ -541,9 +541,14 @@ public static partial class Limits
     /// <summary>A test's time from <see cref="BeginHang"/> on this system (<see cref="TestsTimeOn"/>).</summary>
     private static TimeSpan TestsTime => TestsTimeOn(OperatingSystem.IsMacOS());
 
-    /// <summary>A test's time from <see cref="BeginHang"/>: half a minute short of its test host's end as hung, blame's or,
-    /// on macOS, its own once its report is written (<see cref="HangReportsAttribute.HostEnds"/>).</summary>
-    public static TimeSpan TestsTimeOn(bool onMacOS) => HangReportsAttribute.HostEnds(onMacOS) - TimeSpan.FromSeconds(30);
+    /// <summary>A test's time from <see cref="BeginHang"/>: <see cref="Telling"/> short of its test host's end as hung,
+    /// blame's or, on macOS, its own once its report is written (<see cref="HangReportsAttribute.HostEnds"/>).</summary>
+    public static TimeSpan TestsTimeOn(bool onMacOS) => HangReportsAttribute.HostEnds(onMacOS) - Telling;
+
+    /// <summary>How long a test that ran out of its own time takes to tell its failure once its wait gives up: its windows
+    /// closed and what they started ended, a simulator a window booted shut down and a device's start under way ended among
+    /// them, which on a loaded Mac of three processors takes more than half a minute.</summary>
+    public static readonly TimeSpan Telling = TimeSpan.FromSeconds(90);
 
     /// <summary>A wait's limit as Ui's waits take one, before their scaling: <paramref name="limit"/>, or what is left of
     /// the running test's time within <see cref="Hang"/> where that is less; <paramref name="limit"/> outside such a time.</summary>

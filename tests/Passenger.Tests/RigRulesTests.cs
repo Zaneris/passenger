@@ -95,9 +95,10 @@ public sealed class RigRulesTests
         static int Leading(string statement) => statement.AsSpan(0, statement.Length - statement.TrimStart().Length).Count('\n');
     }
 
-    /// <summary>A test of minutes (Limits.BeginHang) runs out of its own time before its test host is ended as hung, on every
-    /// system: blame ends the host at the run's limit, and on macOS the host ends itself a minute sooner, once its report
-    /// is written, so a wait that stalls fails there naming itself and the class's other tests still run.</summary>
+    /// <summary>A test of minutes (Limits.BeginHang) runs out of its own time a minute and a half before its test host is
+    /// ended as hung, on every system: blame ends the host at the run's limit, and on macOS the host ends itself a minute
+    /// sooner, once its report is written, so a wait that stalls fails there naming itself, its windows closed and what they
+    /// started ended (a simulator's shutdown among them), and the class's other tests still run.</summary>
     [Fact]
     public void A_tests_own_time_runs_out_before_its_test_host_is_ended_as_hung()
     {
@@ -105,10 +106,10 @@ public sealed class RigRulesTests
         {
             TimeSpan own = Limits.TestsTimeOn(onMacOS);
             TimeSpan ended = HangReportsAttribute.HostEnds(onMacOS);
-            Assert.True(own > TimeSpan.Zero && ended - own >= TimeSpan.FromSeconds(30),
+            Assert.True(own > TimeSpan.Zero && ended - own >= TimeSpan.FromSeconds(90),
                 $"{(onMacOS ? "Where the test host ends itself once its hang report is written" : "Where blame ends the test host")}, a test of minutes has "
-                + $"{Durations.Said(own)}, its test host ended as hung after {Durations.Said(ended)}: "
-                + "a wait that stalls leaves no time to fail naming itself before the host goes, its class's other tests unreached");
+                + $"{Durations.Said(own)}, its test host ended as hung after {Durations.Said(ended)}: a wait that stalls leaves no time to close its windows "
+                + "and end what they started, a simulator's shutdown among them, before the host goes, so its failure is never told and its class's other tests go unreached");
         }
     }
 
