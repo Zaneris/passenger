@@ -461,6 +461,7 @@
        compiled in since their project is built against Roslyn's server. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.Roslyn.Extension/SyntaxReads.cs" Link="Roslyn/SyntaxReads.cs" />
+    <Compile Include="../../src/Passenger.Roslyn.Extension/LibraryMembers.cs" Link="Roslyn/LibraryMembers.cs" />
     <Compile Include="../../src/Passenger.Roslyn.Extension/JsInteropImport.cs" Link="Roslyn/JsInteropImport.cs" />
   </ItemGroup>
 
