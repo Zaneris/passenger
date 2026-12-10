@@ -354,7 +354,8 @@ public sealed partial class CSharpService : IAsyncDisposable
     private static readonly TimeSpan GeneratorsRerun = TimeSpan.FromSeconds(5);
 
     /// <summary>Whether a restore of a solution brought something to its projects, which load again with it in the batch
-    /// after: the restore names no project, so that batch's end ends the wait.</summary>
+    /// after: the restore names no project, so that batch's end ends the wait, or the server's quiet where none comes
+    /// (<see cref="LetGoOfQuietRestores"/>).</summary>
     private bool reloadingRestored;
 
     /// <summary>The projects a restore of theirs brought something to that the server has not loaded since: it loads each
@@ -365,8 +366,8 @@ public sealed partial class CSharpService : IAsyncDisposable
     /// batch's end, which may load it again (a load asked for meanwhile), and only that end queues the generators' wait.</summary>
     private bool restoredLoaded;
 
-    /// <summary>When the server last said how its loads and restores went, or was given a project's builds to load: a
-    /// project restored that it has not loaded again once it has said nothing for <see cref="LoadsQuiet"/>, with no restore
+    /// <summary>When the server last said how its loads and restores went, or was given a project's builds to load: what a
+    /// restore brought that it has not loaded again once it has said nothing for <see cref="LoadsQuiet"/>, with no restore
     /// under way and no builds asked for still to give, it never will (its assets written as they were).</summary>
     private long loadSaid;
 
@@ -383,15 +384,26 @@ public sealed partial class CSharpService : IAsyncDisposable
         return restoredToLoad.Count > 0;
     }
 
-    /// <summary>Lets go for good of the projects restored that the server has not loaded again once it has said nothing of
-    /// its loads for <see cref="LoadsQuiet"/>, with no restore under way and no builds asked for still to give: it never
-    /// will (the restore left their assets as they were), so nothing it says later waits for them again.</summary>
+    /// <summary>Lets go for good of what a restore brought that the server has not loaded again, the projects restored or a
+    /// solution's, none loaded in a batch under way, once it has said nothing of its loads for <see cref="LoadsQuiet"/>, with
+    /// no restore under way and no builds asked for still to give: it never will (the restore left their assets as they
+    /// were: a project's package references read otherwise than its restore reads them), so nothing waits for it again.</summary>
     private void LetGoOfQuietRestores()
     {
-        if (restoredToLoad.Count > 0 && !restoringTheirs && buildsAsked == 0 && Stopwatch.GetElapsedTime(loadSaid) >= LoadsQuiet)
+        bool solution = reloadingRestored && !restoredLoaded;
+        if ((restoredToLoad.Count == 0 && !solution) || restoringTheirs || buildsAsked > 0 || Stopwatch.GetElapsedTime(loadSaid) < LoadsQuiet)
         {
-            restoredToLoad.Clear();
+            return;
         }
+        List<string> restored = [.. restoredToLoad.Select(Path.GetFileName).OfType<string>()];
+        if (solution)
+        {
+            restored.Add($"{Path.GetFileName(session?.Solution) ?? "the solution"}'s projects");
+            reloadingRestored = false;
+        }
+        restoredToLoad.Clear();
+        IdeErrors.Write(string.Create(CultureInfo.InvariantCulture, $"C# language server (process {session?.Server.ProcessId}) had loaded none of {string.Join(", ", restored)} again ")
+            + Durations.Said(LoadsQuiet) + " after its restore, which left what their builds read as it was: agents' questions no longer wait for them");
     }
 
     /// <summary>The files the server's builds wrote that it held otherwise than the disk as the generators' wait last looked

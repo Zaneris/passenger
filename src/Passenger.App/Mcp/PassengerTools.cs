@@ -4447,6 +4447,11 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             : csharp.AwaitsRestore(path) ? Session.ProjectOf(path)?.Name ?? string.Empty : null;
     }
 
+    /// <summary>What a question of the whole solution waits for of a loaded C# language server (<see cref="ServerSettledAsync"/>),
+    /// in words: a restore, or what it brought; null where it waits for none of it, so workspace says ready only then.</summary>
+    private static Words? SolutionAwaits(CSharpService csharp) =>
+        csharp.ReloadingWhat(null) ?? (csharp.RestoreAwaited() is { } project ? AssistWords.ServerToRestore(project) : null);
+
     /// <summary>Done once the window's thread has run what was posted to it before now at <see cref="UiThread.Post(Action,
     /// string, int)"/>'s priority, below a wait's own turns: the C# language server's words among it.</summary>
     private static Task PostedHeardAsync()
@@ -4860,7 +4865,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             })],
             [.. session.Configurations.All.Where(c => inside is null || PlacesOf(c).Any(Here)).Select(c => c.Name)],
             session.Configurations.Chosen?.Name,
-            session.CSharp is not { } csharp ? "none" : csharp.IsReady ? "ready" : csharp.State.English,
+            session.CSharp is not { } csharp ? "none" : !csharp.IsReady ? csharp.State.English : SolutionAwaits(csharp) is { } awaited ? $"waiting for {awaited.English}" : "ready",
             [.. Editors.Documents.Where(d => (d.IsModified || Editors.HasTab(d) || !kept.Keeps(d)) && Here(d.Path)).Select(d => Relative(d.Path) + (d.IsModified ? " (unsaved)" : "")),
                 .. Editors.Diffs.Where(d => Here(d.Path)).Select(DiffNamed)],
             active is null ? null : ActiveNamed(active, caret!.Value),
