@@ -21,6 +21,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
 _spec = importlib.util.spec_from_file_location("unlinked", os.path.join(os.path.dirname(os.path.abspath(__file__)), "unlinked.py"))
 unlinked = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = unlinked
 _spec.loader.exec_module(unlinked)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 THEME = os.path.join(ROOT, "src", "Passenger.App", "Theme")

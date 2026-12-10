@@ -6,10 +6,10 @@ namespace Passenger.Tests;
 
 /// <summary>What the tools' recipes share is written once: a fetch of another project's file, and the Godot commit the
 /// GDScript port's tables are read at, in tools/fetched.py; a failure said, the checkout's root and a Release publish in
-/// tools/release-common.sh; and each Python script writes its standard output and error as UTF-8 by the same two lines,
-/// read from the scripts as written, comments passed over. The tools follow no symbolic link: the repository holds none,
-/// as git's index says, and a tool given a folder stops at one in it (tools/unlinked.py), each run as a recipe runs it.
-/// Git and the tools run here, so the class runs on each system.</summary>
+/// tools/release-common.sh; each Python script writes its standard output and error as UTF-8 by the same two lines, and
+/// puts a module it loads from its file in sys.modules first, read from the scripts as written, comments passed over. The
+/// tools follow no symbolic link: the repository holds none, as git's index says, and a tool given a folder stops at one
+/// in it (tools/unlinked.py), each run as a recipe runs it. Git and the tools run here, so the class runs on each system.</summary>
 [Collection(Beside.Name)]
 public sealed partial class ToolsRulesTests
 {
@@ -80,6 +80,36 @@ public sealed partial class ToolsRulesTests
         Assert.True(found.Count == 0, "A Python tool writes in the system's code page, so with its output piped where that page is not UTF-8 it stops at a word, a path or a name "
             + "with a character outside that page (UnicodeEncodeError), or writes it to standard error as escapes: after its imports, before any function, "
             + $"give it the two lines the others have:{lines}{string.Join('\n', found)}");
+    }
+
+    /// <summary>Every module a Python tool loads from its file is put in sys.modules under its name before it runs, as an
+    /// import puts it: a dataclass whose annotation is written as text looks its module up there as it is made, so on a
+    /// Python before 3.15 (Ubuntu 26.04's 3.14, macOS's own 3.9) a module loaded without it stops at its first such class
+    /// (site-words.py's Element).</summary>
+    [Fact]
+    public void Every_module_a_tool_loads_from_its_file_is_in_sys_modules_before_it_runs()
+    {
+        int loads = 0;
+        List<string> found = [];
+        foreach (string script in Directory.EnumerateFiles(Path.Combine(Debuggees.Root, "tools"), "*.py", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        {
+            string[] lines = File.ReadAllLines(script);
+            foreach ((int at, string line) in lines.Index())
+            {
+                if (ModuleRun().Match(line) is not { Success: true } run)
+                {
+                    continue;
+                }
+                loads++;
+                if (at == 0 || lines[at - 1].Trim() != $"sys.modules[{run.Groups[1].Value}.name] = {run.Groups[2].Value}")
+                {
+                    found.Add($"{PathNames.Relative(script, Debuggees.Root)}:{at + 1}: {line.Trim()}");
+                }
+            }
+        }
+        Assert.True(loads >= 20, $"Only {loads} modules the tools load from their files were read: the rule no longer finds them");
+        Assert.True(found.Count == 0, "A Python tool runs a module it loads from its file before sys.modules holds it, so before Python 3.15 a dataclass "
+            + $"annotated as text there stops the tool as it loads: put sys.modules[spec.name] = module on the line before:\n{string.Join('\n', found)}");
     }
 
     /// <summary>The repository holds no symbolic link, as git's index lists its files (mode 120000): its tools walk its
@@ -156,4 +186,7 @@ public sealed partial class ToolsRulesTests
 
     [GeneratedRegex(@"^(?:async def|def|class) ", RegexOptions.Multiline)]
     private static partial Regex PythonDeclares();
+
+    [GeneratedRegex(@"^\s*(\w+)\.loader\.exec_module\((\w+)\)")]
+    private static partial Regex ModuleRun();
 }

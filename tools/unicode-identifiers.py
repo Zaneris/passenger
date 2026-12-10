@@ -18,6 +18,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
 _spec = importlib.util.spec_from_file_location("unicode", os.path.join(os.path.dirname(os.path.abspath(__file__)), "unicode.py"))
 unicode = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = unicode
 _spec.loader.exec_module(unicode)
 
 VERSION = "17.0.0"

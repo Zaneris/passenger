@@ -196,7 +196,7 @@ class Segment:
     start: int
     end: int
     place: str
-    element: Element | None = None
+    element: "Element | None" = None
     path: tuple = ()
 
 
@@ -288,7 +288,7 @@ class Unit:
     english: str
     target: str
     state: str
-    qualifier: str | None
+    qualifier: "str | None"
     place: str
 
 

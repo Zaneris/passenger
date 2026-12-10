@@ -55,6 +55,7 @@ WIDE = {"zh-Hans": (CJK, "Chinese", "，；：！？（）"), "ja": (JAPANESE, "
 def words_module(root):
     spec = importlib.util.spec_from_file_location("passenger_words", os.path.join(root, "tools", "words.py"))
     module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
     spec.loader.exec_module(module)
     return module
 

@@ -20,6 +20,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
 _spec = importlib.util.spec_from_file_location("fetched", os.path.join(os.path.dirname(os.path.abspath(__file__)), "fetched.py"))
 fetched = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = fetched
 _spec.loader.exec_module(fetched)
 
 FILES = ["servers/rendering/shader_types.cpp", "servers/rendering/shader_language.cpp"]

@@ -435,6 +435,7 @@ def xlf_tool():
     """tools/xlf.py, beside this script: its reading of a message (Pattern) and the names written as they are (KEPT)."""
     spec = importlib.util.spec_from_file_location("passenger_xlf", os.path.join(os.path.dirname(os.path.abspath(__file__)), "xlf.py"))
     module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
     spec.loader.exec_module(module)
     return module
 

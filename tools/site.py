@@ -48,6 +48,7 @@ MEASURED_WITHIN = 0.5
 def site_words():
     spec = importlib.util.spec_from_file_location("site_words", os.path.join(ROOT, "tools", "site-words.py"))
     module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
     spec.loader.exec_module(module)
     return module
 

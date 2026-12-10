@@ -152,6 +152,7 @@ sys.dont_write_bytecode = True
 _spec = importlib.util.spec_from_file_location("test_times", os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                                                           "test-times.py"))
 trx = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = trx
 _spec.loader.exec_module(trx)
 PREFIX = trx.PREFIX
 

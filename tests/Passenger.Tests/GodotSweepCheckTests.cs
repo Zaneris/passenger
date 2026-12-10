@@ -14,6 +14,7 @@ public sealed class GodotSweepCheckTests : IDisposable
         tool, godot, project, work = sys.argv[1:]
         spec = importlib.util.spec_from_file_location("sweep", tool)
         sweep = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = sweep
         spec.loader.exec_module(sweep)
         check = os.path.join(work, "check_res.gd")
         with open(check, "w") as written:

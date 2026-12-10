@@ -398,6 +398,7 @@ public sealed class WordsCheckTests
         import importlib.util, json, os, sys
         spec = importlib.util.spec_from_file_location("site_words", sys.argv[1])
         words = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = words
         spec.loader.exec_module(words)
         order = words.wanted()[0]
         for language in words.LANGUAGES:
@@ -425,8 +426,8 @@ public sealed class WordsCheckTests
     private static readonly string[] Import = ["tools/xlf.py", "import", "fr", "records.json"];
 
     /// <summary>Python that has a copy of tools/site.py, named as its argument, take what its build folder holds into site/.</summary>
-    private const string TakeBuilt = "import importlib.util, sys; spec = importlib.util.spec_from_file_location('site', sys.argv[1]); "
-        + "site = importlib.util.module_from_spec(spec); spec.loader.exec_module(site); site.install(site.made())";
+    private const string TakeBuilt = "import importlib.util, sys; spec = importlib.util.spec_from_file_location('passenger_site', sys.argv[1]); "
+        + "site = importlib.util.module_from_spec(spec); sys.modules[spec.name] = site; spec.loader.exec_module(site); site.install(site.made())";
 
     /// <summary>Each file under a folder by its path below it, with its content's hash.</summary>
     private static Dictionary<string, string> Files(string top) => Directory.EnumerateFiles(top, "*", SearchOption.AllDirectories)

@@ -29,6 +29,7 @@ sys.stderr.reconfigure(encoding="utf-8", errors="backslashreplace")
 _spec = importlib.util.spec_from_file_location("test_shards", os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                                                            "test-shards.py"))
 shards = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = shards
 _spec.loader.exec_module(shards)
 trx = shards.trx
 

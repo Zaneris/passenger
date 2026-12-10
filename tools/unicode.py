@@ -3,9 +3,11 @@ Character Database: its files fetched once into artifacts/unicode/<version>/ (to
 code points, and runs of code points."""
 import importlib.util
 import os
+import sys
 
 _spec = importlib.util.spec_from_file_location("fetched", os.path.join(os.path.dirname(os.path.abspath(__file__)), "fetched.py"))
 fetched = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = fetched
 _spec.loader.exec_module(fetched)
 
 ROOT = fetched.ROOT
