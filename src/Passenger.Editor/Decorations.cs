@@ -55,6 +55,9 @@ public static class FoldPlaceholder
     /// <summary>An array folded at its opening bracket.</summary>
     public const string BeforeBracket = "…]";
 
+    /// <summary>Parentheses folded at the opening one: an argument list's over several lines.</summary>
+    public const string BeforeParenthesis = "…)";
+
     /// <summary>A block comment folded at its first line.</summary>
     public const string BeforeCommentEnd = "…*/";
 

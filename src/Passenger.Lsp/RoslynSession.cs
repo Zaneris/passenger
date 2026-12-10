@@ -1396,6 +1396,15 @@ public sealed class LspDocument : IDisposable
         return (Shapes.InlayHints(result), version);
     }
 
+    /// <summary>What the server says folds in the document (Razor's: its C#, its markup's elements and its own blocks, in one
+    /// list), and the version it answers.</summary>
+    public async Task<(IReadOnlyList<LspFoldingRange> Ranges, int Version)> FoldingRangesAsync(CancellationToken cancel = default)
+    {
+        int version = Text.Version;
+        JsonElement result = await Read(Server.RequestAsync<JsonElement>(LspMethods.FoldingRange, new FoldingRangeParams(Identifier), cancel));
+        return (Shapes.FoldingRanges(result), version);
+    }
+
     /// <summary>What the server says of a hint it gave (a type's description, a parameter's), as markdown; empty when it
     /// says nothing. A hint given before the server read the document again (an .editorconfig, or what a build writes,
     /// changed its options) it refuses, so the hint it gives now at that place with those words is asked instead.</summary>

@@ -428,6 +428,22 @@ public sealed record DocumentSymbolParams(TextDocumentIdentifier TextDocument);
 
 public sealed record FoldingRangeParams(TextDocumentIdentifier TextDocument);
 
+/// <summary>A stretch the server says folds, in its lines (from zero): where it begins and ends on them when it says, and
+/// what it holds when it says (<see cref="FoldingRangeKinds"/>).</summary>
+public sealed record LspFoldingRange(int StartLine, int? StartCharacter, int EndLine, int? EndCharacter, [IdentifierOf(typeof(FoldingRangeKinds))] string? Kind);
+
+/// <summary>What a folding range holds, as the protocol names it, and as Roslyn names a member's body.</summary>
+[IdentifierHome]
+public static class FoldingRangeKinds
+{
+    public const string Comment = "comment";
+    public const string Imports = "imports";
+    public const string Region = "region";
+
+    /// <summary>Roslyn's own: a member's body.</summary>
+    public const string Implementation = "implementation";
+}
+
 /// <summary>A symbol found by name across the workspace.</summary>
 public sealed record SymbolInformation(string Name, SymbolKind Kind, LspLocation Location, string? ContainerName = null)
 {

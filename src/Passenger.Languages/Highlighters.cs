@@ -16,8 +16,9 @@ public static class Highlighters
         : language.Grammar is { } grammar ? TextMateHighlighter.For(grammar, document, language.LineComment)
         : null;
 
-    /// <summary>What finds a file's folds: its language's scan where it has one, else the parse that colours it, C#'s, or its
-    /// grammar's runs of line comments; null for a language with none of them.</summary>
+    /// <summary>What finds a file's folds: its language's own finder where it has one (a scan of its text, its server's
+    /// answers), else the parse that colours it, C#'s, or its grammar's runs of line comments; null for a language with none
+    /// of them.</summary>
     public static IFoldFinder? FoldsFor(Language language, TextDocument document, IHighlighter? colours) =>
         language.Folds?.Invoke(document) ?? colours switch
         {
