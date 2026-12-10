@@ -4417,6 +4417,8 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     {
         await LookedAgainForCodeAsync(cancel);
         Words? reloading = null;
+        // What the call is told it waits for: what the restore brought, else the restore itself, as workspace says them.
+        Words? told = null;
         bool waited = false;
         bool settled = false;
         long began = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -4428,7 +4430,7 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             await PostedHeardAsync().WaitAsync(cancel);
             await Until(Settled, ServerLimit - System.Diagnostics.Stopwatch.GetElapsedTime(began), cancel);
         }
-        if (reloading is not null)
+        if (told is not null)
         {
             SayWaiting(null);
         }
@@ -4460,14 +4462,19 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
             {
                 reloading = what;
                 waited |= what is not null;
-                SayWaiting(what);
             }
-            return settled = csharp.IsReady && reloading is null && RestoreAwaited(csharp) is null && held(csharp);
+            Words? restore = csharp.IsReady && RestoreAwaited(csharp) is { } project ? AssistWords.ServerToRestore(project) : null;
+            if ((reloading ?? restore) is var waiting && waiting?.English != told?.English)
+            {
+                told = waiting;
+                SayWaiting(waiting);
+            }
+            return settled = csharp.IsReady && reloading is null && restore is null && held(csharp);
         }
 
-        // The project whose restore the answer waits for, by name: the file's, or with none, any the server loaded.
+        // The restore waited for, by name: the one under way, else the file's project's, or with no file, any loaded.
         Words? RestoreAwaited(CSharpService csharp) => path is null ? csharp.RestoreAwaited()
-            : csharp.AwaitsRestore(path) ? Session.ProjectOf(path)?.Name ?? string.Empty : null;
+            : csharp.AwaitsRestore(path) ? csharp.RestoreUnderWay() ?? Session.ProjectOf(path)?.Name ?? string.Empty : null;
     }
 
     /// <summary>What a question of the whole solution waits for of a loaded C# language server (<see cref="ServerSettledAsync"/>),

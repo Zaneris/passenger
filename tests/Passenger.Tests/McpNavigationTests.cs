@@ -474,7 +474,8 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>A solution's project referencing a package its design-time builds alone read: each load of it has the server
     /// restore the solution, which reads it as a build does, as it was, writing nothing, so no load comes after. An agent's
     /// diagnostics asked then answers once the server has loaded nothing again for a while, never waiting out its limit for a
-    /// load that never comes, workspace saying what it waits for meanwhile, as the call is told, and ready after.</summary>
+    /// load that never comes, workspace saying in the call's words what it waits for (a restore, or the load after it) at
+    /// whatever moment it is asked, and ready after.</summary>
     private async Task Diagnostics_after_a_restore_that_writes_nothing_answers_once_the_server_has_loaded_nothing_again()
     {
         string folder = PathNames.Canonical(TestFolders.Create("mcp-restored-nothing-"));
@@ -492,15 +493,46 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         Heard heard = new();
         Task<CallToolResult> asked = Result(client, McpTools.Diagnostics, new() { ["path"] = "Uses/Caller.cs" }, heard: heard);
         string awaited = global::Passenger.App.CSharp.AssistWords.ServerToLoadRestoredProjects.English;
-        await Waiting.UntilAsync(() => heard.Told.Count > 0 || asked.IsCompleted, TimeSpan.FromMinutes(1), Cancel);
-        string? meanwhile = LanguageServer(await Call(client, McpTools.Workspace));
+        // Workspace's answers before the call's, with how many of the call's words had come as each was asked and answered.
+        List<(string Said, int Asked, int Answered)> moments = [];
+        await Waiting.UntilAsync(async () =>
+        {
+            int before = heard.Told.Count;
+            string? now = LanguageServer(await Call(client, McpTools.Workspace));
+            if (!asked.IsCompleted && now is not null)
+            {
+                moments.Add((now, before, heard.Told.Count));
+            }
+            return asked.IsCompleted;
+        }, TimeSpan.FromMinutes(3), Cancel, TimeSpan.FromMilliseconds(100));
         CallToolResult answer = await asked;
         Assert.True(answer.IsError != true, $"diagnostics after a restore that wrote nothing did not answer: {Text(answer)}{Said()}");
-        Assert.True(!heard.Told.Any(t => t.Message?.StartsWith($"Waiting for {awaited}", StringComparison.Ordinal) == true) || meanwhile == $"waiting for {awaited}",
-            $"While diagnostics waited for the projects' load after the restore, workspace said the language server was \"{meanwhile}\"");
-        Assert.Equal("ready", LanguageServer(await Call(client, McpTools.Workspace)));
+        string?[] told = [.. heard.Told.Select(t => WaitIn(t.Message))];
+        List<string> disagreed = [];
+        int loadsCompared = 0;
+        foreach ((string said, int askedAt, int answeredAt) in moments)
+        {
+            // Compared where the call said one wait from its word before the question through two words after the answer.
+            if (askedAt > 0 && answeredAt + 1 < told.Length && told[(askedAt - 1)..(answeredAt + 2)].Distinct().ToArray() is [{ } wait])
+            {
+                loadsCompared += wait == $"waiting for {awaited}" ? 1 : 0;
+                if (said != wait)
+                {
+                    disagreed.Add($"\"{said}\" where the call was told \"{wait}\"");
+                }
+            }
+        }
+        Assert.True(disagreed.Count == 0, $"While diagnostics waited, workspace said the language server was {string.Join(", ", disagreed.Distinct())}");
+        Assert.True(told.Count(t => t == $"waiting for {awaited}") < 5 || loadsCompared > 0,
+            $"diagnostics was told {told.Count(t => t == $"waiting for {awaited}")} times that it waited for {awaited}, and workspace was never asked between them");
+        string? after = null;
+        Assert.True(await Waiting.UntilAsync(async () => (after = LanguageServer(await Call(client, McpTools.Workspace))) == "ready", TimeSpan.FromMinutes(2), Cancel, TimeSpan.FromMilliseconds(100)),
+            $"Once diagnostics answered, workspace did not come to say the language server was ready but \"{after}\"{Said()}");
 
         static string? LanguageServer(JsonElement workspace) => workspace.GetProperty("languageServer").GetString();
+        // A progress word's wait as workspace says it ("Waiting for X (3 s)" as "waiting for X"); null for any other word.
+        static string? WaitIn(string? message) => message is null || !message.StartsWith("Waiting for ", StringComparison.Ordinal) ? null
+            : $"w{(message.EndsWith(')') && message.LastIndexOf(" (", StringComparison.Ordinal) is > 0 and var cut ? message[1..cut] : message[1..])}";
     }
 
     /// <summary>A solution mapping its Debug to a library's Debug2, the project using the library built as Debug: its build is

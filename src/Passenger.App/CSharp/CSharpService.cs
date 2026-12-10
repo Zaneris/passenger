@@ -591,15 +591,24 @@ public sealed partial class CSharpService : IAsyncDisposable
     public Words? RestoreAwaited()
     {
         UiThread.Check();
-        if (restoringTheirs)
+        if (RestoreUnderWay() is { } underWay)
         {
-            return restoring.FirstOrDefault() is { } begun ? Path.GetFileNameWithoutExtension(begun) : AssistWords.FolderProjects;
+            return underWay;
         }
         if (restoreFailed || workspace is not { } opened || session is not { } running || reported.Server != running.Server)
         {
             return null;
         }
         return (ProjectsNow?.Invoke() ?? opened.Projects).FirstOrDefault(p => reported.Projects.Contains(p.Path) && RestoreAhead(p))?.Name;
+    }
+
+    /// <summary>The restore the server is running, by the name of what it began it for (the folder's projects while it names
+    /// none), which every question waiting for a restore names, its file's own or the solution's; null while it runs none.</summary>
+    public Words? RestoreUnderWay()
+    {
+        UiThread.Check();
+        return !restoringTheirs ? null
+            : restoring.FirstOrDefault() is { } begun ? Path.GetFileNameWithoutExtension(begun) : AssistWords.FolderProjects;
     }
 
     /// <summary>Whether the server is still to restore a project, its assets file, as its evaluation names it, not yet
