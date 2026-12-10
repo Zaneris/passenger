@@ -201,20 +201,24 @@ public sealed class HeadStart
             {
                 return new ProjectModelCache();
             }
-            // Kept with this SDK's MSBuild under the same configuration, an evaluation stands while nothing it read has changed.
-            ProjectModelCache? cache = (await kept).Evaluated is { Sdk: { } sdk } before && PathNames.Same(sdk, host.Sdk) && before.Configured == read.Build?.Chosen.Key ? before : null;
-            Dictionary<string, EvaluatedProject> complete = await TakenOrMadeAsync(host, projects, cache?.Projects, (_, standing) => ProjectModels.Holds(standing), "evaluated", string.Empty, async (stale, made) =>
+            // Kept with this SDK's MSBuild given the same as the solution gives it now, an evaluation stands while nothing it read has changed.
+            ProjectModelCache? cache = (await kept).Evaluated is { Sdk: { } sdk } before && PathNames.Same(sdk, host.Sdk) ? before : null;
+            Dictionary<string, string> properties = ProjectModels.Properties(read);
+            IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? each = ProjectModels.Each(read);
+            Dictionary<string, string> given = projects.ToDictionary(p => p, p => ProjectModels.GivenOf(properties, each, p), StringComparer.Ordinal);
+            Dictionary<string, EvaluatedProject> complete = await TakenOrMadeAsync(host, projects, cache?.Projects,
+                (path, standing) => cache?.Given.GetValueOrDefault(path) == given[path] && ProjectModels.Holds(standing), "evaluated", string.Empty, async (stale, made) =>
             {
-                EvaluateDone done = await host.EvaluateAsync(stale, ProjectModels.Properties(read), project =>
+                EvaluateDone done = await host.EvaluateAsync(stale, properties, project =>
                 {
                     if (project.Complete)
                     {
                         made(project.Path, project);
                     }
-                }, each: ProjectModels.Each(read));
+                }, each: each);
                 return (stale.Count, done.Seconds);
             });
-            return new ProjectModelCache { Sdk = host.Sdk, Configured = read.Build?.Chosen.Key, Projects = complete };
+            return new ProjectModelCache { Sdk = host.Sdk, Given = complete.Keys.Where(given.ContainsKey).ToDictionary(p => p, p => given[p], StringComparer.Ordinal), Projects = complete };
         }
         catch (Exception unevaluated) when (unevaluated is ProjectHostFailed or IOException or UnauthorizedAccessException)
         {

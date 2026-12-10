@@ -15,8 +15,9 @@ public sealed record ProjectModelCache : IStateDocument<ProjectModelCache>
     /// <summary>The folder of the SDK whose MSBuild evaluated them.</summary>
     public string? Sdk { get; init; }
 
-    /// <summary>The build configuration they were evaluated under (Release|Any CPU), null for the one MSBuild takes given none.</summary>
-    public string? Configured { get; init; }
+    /// <summary>What each project's evaluation was given, as a key (<see cref="ProjectModels.GivenOf"/>), by its path: an
+    /// evaluation stands only for a project given the same, as its solution and configuration give it now.</summary>
+    public Dictionary<string, string> Given { get; init; } = [];
 
     /// <summary>Each project's evaluation, complete, by its path.</summary>
     public Dictionary<string, EvaluatedProject> Projects { get; init; } = [];
@@ -130,5 +131,6 @@ public sealed record ProjectModelCache : IStateDocument<ProjectModelCache>
     public ProjectModelCache Clamped() => this with
     {
         Projects = (Projects ?? []).Where(p => p.Value is { Path.Length: > 0, Complete: true }).ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal),
+        Given = new(Given ?? [], StringComparer.Ordinal),
     };
 }

@@ -560,8 +560,7 @@ public sealed class ProjectBuilds
     /// it reaches are mapped to where it must be told (<see cref="WorkspaceModel.BuiltWith"/>), so a build stands only for
     /// the same, whatever is told of others; null for the configuration MSBuild takes.</summary>
     public static string? GivenOf(WorkspaceModel? workspace, string project) =>
-        workspace?.Build is null ? null
-            : FileNames.Hash(string.Join('\n', workspace.BuiltWith(project).OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase).Select(p => $"{p.Key}={p.Value}")), 16);
+        workspace?.Build is null ? null : ProjectModels.KeyOf(workspace.BuiltWith(project));
 
     /// <summary>The global properties the projects are built with at design time under a solution's.</summary>
     public static Dictionary<string, string> Properties(IReadOnlyDictionary<string, string> solution) => new(solution, StringComparer.OrdinalIgnoreCase)

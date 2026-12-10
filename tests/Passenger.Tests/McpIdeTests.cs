@@ -37,7 +37,7 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
         await Flow.StepApartAsync("settings say what the folders editorconfig files set over each setting", () => new McpIdeTests(restored), t => t.Settings_say_what_the_folders_editorconfig_files_set_over_each_setting());
         await Flow.StepApartAsync("an agents passenger opens on the settings kept in its named state and keeps its changes its own", () => new McpIdeTests(restored), t => t.An_agents_passenger_opens_on_the_settings_kept_in_its_named_state_and_keeps_its_changes_its_own());
         await Flow.StepApartAsync("an agents passenger started again on its named state takes up the evaluations and builds its first start kept and makes a changed projects again", () => new McpIdeTests(restored), t => t.An_agents_passenger_started_again_on_its_named_state_takes_up_the_evaluations_and_builds_its_first_start_kept());
-        await Flow.StepApartAsync("an agents passenger started again after the solutions mapping moved a project builds it again", () => new McpIdeTests(restored), t => t.An_agents_passenger_started_again_after_the_solutions_mapping_moved_a_project_builds_it_again());
+        await Flow.StepApartAsync("an agents passenger started again after the solutions mapping moved a project evaluates and builds it again", () => new McpIdeTests(restored), t => t.An_agents_passenger_started_again_after_the_solutions_mapping_moved_a_project_evaluates_and_builds_it_again());
         await Flow.StepApartAsync("an agents passenger with no state of its own takes up what the persons state keeps of the folder and writes nothing there", () => new McpIdeTests(restored), t => t.An_agents_passenger_with_no_state_of_its_own_takes_up_what_the_persons_state_keeps_of_the_folder_and_writes_nothing_there());
         await Flow.StepApartAsync("an agent finds text in the windows scopes reverts a file through local history and reads problems and the build window", () => new McpIdeTests(restored), t => t.An_agent_finds_text_in_the_windows_scopes_reverts_a_file_through_local_history_and_reads_problems_and_the_build_window());
         await Flow.StepApartAsync("an agents directory scope inside node modules or bin finds and replaces what its files hold", () => new McpIdeTests(restored), t => t.An_agents_directory_scope_inside_node_modules_or_bin_finds_and_replaces_what_its_files_hold());
@@ -215,9 +215,10 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>An agent's Passenger started again on its named state after the solution's mapping moved App to Debug2 under
-    /// the same solution configuration builds App again ahead of its window, taking only Lib's build as its first start kept
-    /// it: a kept build stands only for what it was given, as the solution maps the project now (#2927).</summary>
-    private async Task An_agents_passenger_started_again_after_the_solutions_mapping_moved_a_project_builds_it_again()
+    /// the same solution configuration evaluates and builds App again ahead of its window, taking only Lib's evaluation and
+    /// build as its first start kept them: each stands only for what it was given, as the solution maps the project now
+    /// (#2927, #2938).</summary>
+    private async Task An_agents_passenger_started_again_after_the_solutions_mapping_moved_a_project_evaluates_and_builds_it_again()
     {
         string folder = PathNames.Canonical(TestFolders.Create("mcp-mapping-moved-"));
         DeleteAtEnd(folder);
@@ -236,6 +237,8 @@ public sealed class McpIdeTests : McpRig, IClassFixture<RestoredFolders>
         int before = LogLines(log).Length;
         await AnsweredAsync();
         string[] said = [.. LogLines(log).Skip(before)];
+        Assert.True(said.Any(l => l.Contains($"evaluated 1 projects of {folder} ahead of its window", StringComparison.Ordinal) && l.Contains(", the other 1 taken as evaluated before", StringComparison.Ordinal)),
+            $"The agent's second Passenger did not evaluate App alone again, taking Lib's evaluation as kept, where the solution maps App to Debug2 now:\n  {Ahead(said)}");
         Assert.True(said.Any(l => l.Contains($"built 1 projects of {folder} at design time ahead of its window", StringComparison.Ordinal)),
             $"The agent's second Passenger took App as built before, as the solution mapped it then, where it maps it to Debug2 now:\n  {Ahead(said)}");
 

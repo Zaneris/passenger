@@ -17,18 +17,18 @@ namespace Passenger.App.Workspace;
 public sealed class ProjectModels
 {
     private readonly Dictionary<string, EvaluatedProject> known = new(StringComparer.Ordinal);
-    private readonly ConcurrentQueue<(int Generation, string? Configured, EvaluatedProject Project)> landed = new();
+    private readonly ConcurrentQueue<(int Generation, string? Given, EvaluatedProject Project)> landed = new();
 
-    /// <summary>The build configuration each evaluation known was made under (<see cref="BuildConfiguration.Key"/>), null for
-    /// the one MSBuild takes given none: one made under another than a round's stands for nothing in it, nor is it kept.</summary>
+    /// <summary>What each evaluation known was given, as a key (<see cref="GivenOf"/>): one given otherwise than a round
+    /// gives its project stands for nothing in it, nor is it kept.</summary>
     private readonly Dictionary<string, string?> under = new(StringComparer.Ordinal);
     private StateDocument<ProjectModelCache>? kept;
     private string? folder;
     private string? sdk;
 
-    /// <summary>The configuration the last round was asked under (<see cref="BuildConfiguration.Key"/>), null for the one
-    /// MSBuild takes given none: what the folder keeps is what was made under it.</summary>
-    private string? configured;
+    /// <summary>What the last round gave each project, as a key (<see cref="GivenOf"/>): what the folder keeps is what was
+    /// given it.</summary>
+    private Dictionary<string, string> asked = new(StringComparer.Ordinal);
 
     /// <summary>Bumped as a folder is taken up or let go, so what lands for the one before is dropped.</summary>
     private int generation;
@@ -173,12 +173,12 @@ public sealed class ProjectModels
         {
             return;
         }
-        // Evaluations kept under another configuration are shown until the first round evaluates them all again.
+        // Evaluations given otherwise than the first round gives their projects are shown until it evaluates them again.
         sdk = value.Sdk;
         foreach ((string path, EvaluatedProject project) in value.Projects)
         {
             known[path] = project;
-            under[path] = value.Configured;
+            under[path] = value.Given.GetValueOrDefault(path);
         }
         if (value.Projects.Count > 0)
         {
@@ -213,7 +213,7 @@ public sealed class ProjectModels
         kept = null;
         unkept = false;
         sdk = null;
-        configured = null;
+        asked = new(StringComparer.Ordinal);
         known.Clear();
         under.Clear();
         made.Clear();
@@ -377,18 +377,20 @@ public sealed class ProjectModels
         running = generation;
         Rounds++;
         List<string> projects = [.. Ordered(next.Workspace, next.Active)];
-        configured = next.Workspace.Build?.Chosen.Key;
+        Dictionary<string, string> properties = Properties(next.Workspace);
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? each = Each(next.Workspace);
+        asked = projects.ToDictionary(p => p, p => GivenOf(properties, each, p), StringComparer.Ordinal);
         Dictionary<string, EvaluatedProject> before = new(StringComparer.Ordinal);
         foreach (string path in projects)
         {
-            // One made under another configuration is evaluated again, however its inputs stand.
-            if (known.TryGetValue(path, out EvaluatedProject? evaluated) && under.GetValueOrDefault(path) == configured)
+            // One given otherwise (another configuration, or the solution mapping it to another) is evaluated again, however its inputs stand.
+            if (known.TryGetValue(path, out EvaluatedProject? evaluated) && under.GetValueOrDefault(path) == asked[path])
             {
                 before[path] = evaluated;
             }
         }
         BackgroundWork.Begin();
-        IdeErrors.Observe(RoundAsync(generation, configured, folder, projects, before, Properties(next.Workspace), Each(next.Workspace), ending.Token));
+        IdeErrors.Observe(RoundAsync(generation, asked, folder, projects, before, properties, each, ending.Token));
     }
 
     /// <summary>The workspace's projects, the active file's first and then those it references as last evaluated, through
@@ -416,6 +418,16 @@ public sealed class ProjectModels
         }
         return [.. first, .. paths.Except(first, StringComparer.Ordinal)];
     }
+
+    /// <summary>What a project's evaluation is given, as a key its kept evaluation carries (<see cref="ProjectModelCache.Given"/>):
+    /// the solution's properties and its own (<see cref="Each"/>), the configuration and platform the solution maps it to.</summary>
+    public static string GivenOf(IReadOnlyDictionary<string, string> properties, IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? each, string project) =>
+        KeyOf(HostProperties.Of(properties, each, project));
+
+    /// <summary>Global properties as a key, whatever their order: the one way a kept evaluation or design-time build names
+    /// what it was given (<see cref="GivenOf"/>, <see cref="ProjectBuilds.GivenOf"/>).</summary>
+    public static string KeyOf(IEnumerable<KeyValuePair<string, string>> given) =>
+        FileNames.Hash(string.Join('\n', given.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase).Select(p => $"{p.Key}={p.Value}")), 16);
 
     /// <summary>The global properties a build of the solution gives its projects, which a Directory.Build.props may read.</summary>
     public static Dictionary<string, string> Properties(WorkspaceModel workspace)
@@ -470,7 +482,7 @@ public sealed class ProjectModels
         return projects.ToDictionary(p => p, built, StringComparer.Ordinal);
     }
 
-    private async Task RoundAsync(int mine, string? madeUnder, string following, List<string> projects, Dictionary<string, EvaluatedProject> before, Dictionary<string, string> properties,
+    private async Task RoundAsync(int mine, IReadOnlyDictionary<string, string> given, string following, List<string> projects, Dictionary<string, EvaluatedProject> before, Dictionary<string, string> properties,
         IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? each, CancellationToken cancel)
     {
         long began = Stopwatch.GetTimestamp();
@@ -575,7 +587,7 @@ public sealed class ProjectModels
                     evaluated.Add(project.Path);
                 }
             }
-            landed.Enqueue((mine, madeUnder, project));
+            landed.Enqueue((mine, given.GetValueOrDefault(project.Path), project));
             if (Interlocked.Exchange(ref posting, 1) == 0)
             {
                 UiThread.Post(Land);
@@ -597,14 +609,14 @@ public sealed class ProjectModels
     {
         Interlocked.Exchange(ref posting, 0);
         HashSet<string> changed = new(StringComparer.Ordinal);
-        while (landed.TryDequeue(out (int Generation, string? Configured, EvaluatedProject Project) one))
+        while (landed.TryDequeue(out (int Generation, string? Given, EvaluatedProject Project) one))
         {
             if (one.Generation != generation)
             {
                 continue;
             }
             known[one.Project.Path] = one.Project;
-            under[one.Project.Path] = one.Configured;
+            under[one.Project.Path] = one.Given;
             changed.Add(one.Project.Path);
             if (one.Project.Complete)
             {
@@ -626,15 +638,17 @@ public sealed class ProjectModels
         }
         unkept = false;
         Dictionary<string, EvaluatedProject> complete = new(StringComparer.Ordinal);
+        Dictionary<string, string> given = new(StringComparer.Ordinal);
         foreach (string path in projects)
         {
-            // Only what was made under the configuration asked last: one landing late from a round before it is not.
-            if (known.TryGetValue(path, out EvaluatedProject? evaluated) && evaluated.Complete && under.GetValueOrDefault(path) == configured)
+            // Only what was given as the round asked last gives it: one landing late from a round before it is not.
+            if (known.TryGetValue(path, out EvaluatedProject? evaluated) && evaluated.Complete && asked.TryGetValue(path, out string? key) && under.GetValueOrDefault(path) == key)
             {
                 complete[path] = evaluated;
+                given[path] = key;
             }
         }
-        kept.Set(new ProjectModelCache { Sdk = sdk, Configured = configured, Projects = complete });
+        kept.Set(new ProjectModelCache { Sdk = sdk, Given = given, Projects = complete });
     }
 
     /// <summary>Whether an evaluation stands: complete, and everything it read as it was then.</summary>
