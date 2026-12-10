@@ -1,3 +1,4 @@
+using System.Globalization;
 using Passenger.Terminal;
 
 namespace Passenger.UnitTests.Terminal;
@@ -5,7 +6,8 @@ namespace Passenger.UnitTests.Terminal;
 /// <summary>Where an Arabic word takes the kashidas that widen it (<see cref="Kashidas"/>), by its letters' joining types
 /// (<see cref="CursiveJoining"/>): at each join, never beside a letter that joins nothing nor between a lam and its
 /// alef, the marks staying on their letters; spread evenly, an odd one first after a seen, then before a final letter,
-/// then after a kashida the program wrote, the later place first; and which of them is cut short.</summary>
+/// then after a kashida the program wrote, the later place first, none running past two cells at a place; which of them
+/// is cut short; and how a word's runs share the room they leave.</summary>
 public class KashidasTests
 {
     private const char K = Kashidas.Kashida;
@@ -18,6 +20,8 @@ public class KashidasTests
         ("A kashida goes after the marks of the letter before it", A_kashida_goes_after_the_marks_of_the_letter_before_it),
         ("An odd kashida goes after a seen then before a final letter then after a written kashida the later place first", An_odd_kashida_goes_after_a_seen_then_before_a_final_letter_then_after_a_written_kashida_the_later_place_first),
         ("The kashida to cut short is the last at the place that takes them first", The_kashida_to_cut_short_is_the_last_at_the_place_that_takes_them_first),
+        ("No place takes more than two cells of kashidas the room past them left", No_place_takes_more_than_two_cells_of_kashidas_the_room_past_them_left),
+        ("A word's runs share the room they leave evenly around each", A_words_runs_share_the_room_they_leave_evenly_around_each),
         ("A word longer than the stack's room is read whole", A_word_longer_than_the_stacks_room_is_read_whole));
 
     private void A_character_joins_as_Unicode_lists_it_a_mark_or_a_format_character_passed_over()
@@ -49,11 +53,11 @@ public class KashidasTests
         Assert.True(Kashidas.Joined('ب', 'ا') && Kashidas.Joined('ل', 'ا') && Kashidas.Joined(K, 'م') && !Kashidas.Joined('ا', 'ب') && !Kashidas.Joined('ب', 'ء') && !Kashidas.Joined('ب', 'a'),
             "A letter is told as joining one it does not, or a beh, a lam or a kashida as not joining the letter after it");
         (string Word, int At, int From, int To)[] runs = [("مرحبا", 0, 0, 2), ("مرحبا", 3, 2, 5), ("وزارة", 2, 2, 3), ("سلام", 1, 0, 3), ("سلام", 3, 3, 4),
-            ("الأول", 3, 0, 5), ("لا", 1, 0, 2)];
+            ("الأول", 2, 1, 3), ("الأول", 3, 3, 4), ("لا", 1, 0, 2), ("الإسلام", 1, 1, 3), ("الإسلام", 3, 3, 6)];
         foreach ((string word, int at, int from, int to) in runs)
         {
             Assert.True(Kashidas.Run([.. word.Select(letter => (int)letter)], at) == (from, to),
-                $"The letters shaped with letter {at} of {word} run {Kashidas.Run([.. word.Select(letter => (int)letter)], at)}, not from {from} to {to}: a run of joined letters, or the whole of a word whose lam and alef no letter joins");
+                $"The letters shaped with letter {at} of {word} run {Kashidas.Run([.. word.Select(letter => (int)letter)], at)}, not from {from} to {to}: a run of joined letters, a lam and alef no letter joins their own");
         }
     }
 
@@ -85,6 +89,34 @@ public class KashidasTests
         Assert.True(trimmed == 4 && wider[trimmed] == K && wider[trimmed + 1] == 'ل', $"The kashida cut short of {wider} stands at {trimmed}, not last after its seen");
         Kashidas.Widened("تثبيت", 4, out trimmed);
         Assert.Equal(7, trimmed);
+    }
+
+    private void No_place_takes_more_than_two_cells_of_kashidas_the_room_past_them_left()
+    {
+        (double Room, double Each, int Places, int Count)[] asked = [(1.0, 0.25, 1, 4), (1.1, 0.25, 1, 5), (5.0, 0.25, 1, 8), (5.0, 0.25, 3, 20), (3.2, 0.3, 1, 6), (1.0, 2.5, 2, 0)];
+        foreach ((double room, double each, int places, int count) in asked)
+        {
+            int covering = Kashidas.Covering(room, each, places);
+            Assert.True(covering == count,
+                $"{room} cells of room at {places} places take {covering} kashidas {each} of a cell wide, not {count}: too few to cover it, or one place's run longer than two cells");
+        }
+    }
+
+    private void A_words_runs_share_the_room_they_leave_evenly_around_each()
+    {
+        // الإسلام's runs over its seven cells: its alef, its lam and alef, its widened سلا filling its three cells, its meem.
+        double[] widths = [0.3, 0.85, 3, 0.6];
+        double[] starts = new double[widths.Length];
+        Kashidas.Spread(7, widths, starts);
+        double[] gaps = [.. Enumerable.Range(0, widths.Length - 1).Select(run => starts[run + 1] - starts[run] - widths[run])];
+        double end = 7 - starts[^1] - widths[^1];
+        Assert.True(gaps.All(gap => Math.Abs(gap - 0.5625) < 1e-9) && Math.Abs(starts[0] - 0.28125) < 1e-9 && Math.Abs(end - 0.28125) < 1e-9,
+            $"Runs {string.Join(", ", widths)} cells wide stand {string.Join(", ", gaps.Select(gap => gap.ToString("F3", CultureInfo.InvariantCulture)))} apart in seven cells, "
+            + $"{starts[0].ToString("F3", CultureInfo.InvariantCulture)} and {end.ToString("F3", CultureInfo.InvariantCulture)} from its ends: not as much between each, half that at the ends");
+        Kashidas.Spread(2, [0.85], starts);
+        Assert.True(Math.Abs(starts[0] - 0.575) < 1e-9, $"لا, 0.85 of a cell in its two, begins {starts[0]} from their start: not in their middle");
+        Kashidas.Spread(3, [2, 2], starts);
+        Assert.True(starts[0] == 0 && starts[1] == 2, $"Runs wider together than their word begin at {starts[0]} and {starts[1]}: not side by side from its start");
     }
 
     private void A_word_longer_than_the_stacks_room_is_read_whole()
