@@ -1246,7 +1246,7 @@ public static class TestFolders
                 return false;
             }
             string[] working = [.. processes.Where(p => Processes.WindowsWorkingFolder(p.Key) is { } folder && PathNames.Within(Path.TrimEndingDirectorySeparator(folder), path))
-                .Select(p => p.Value.Row.Replace('\t', ' '))];
+                .Select(p => $"{p.Value.Row.Replace('\t', ' ')} ({Standing(p.Key)})")];
             string[] holding = [.. processes.Where(p => Ours(p.Key) || p.Value.Row.Contains(Path.GetFileName(path), StringComparison.OrdinalIgnoreCase)
                 || p.Value.Row.Split('\t')[2].Equals("dotnet.exe", StringComparison.OrdinalIgnoreCase)).Select(p => p.Value.Row.Replace('\t', ' '))];
             return $"working in it: {(working.Length == 0 ? "none" : string.Join("; ", working))}. Still running: {(holding.Length == 0 ? "nothing of the run's" : string.Join("; ", holding))}";
@@ -1254,6 +1254,24 @@ public static class TestFolders
         catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
         {
             return $"(the processes could not be listed: {error.Message})";
+        }
+    }
+
+    /// <summary>How long a Windows process has run and how its threads stand (each waiting, and for what, or suspended): a
+    /// program holding a folder long after it began is told from one started there again and again.</summary>
+    private static string Standing(int id)
+    {
+        try
+        {
+            using System.Diagnostics.Process process = System.Diagnostics.Process.GetProcessById(id);
+            IEnumerable<string> threads = process.Threads.Cast<ProcessThread>()
+                .CountBy(thread => thread.ThreadState == System.Diagnostics.ThreadState.Wait ? $"waiting for {thread.WaitReason}" : thread.ThreadState.ToString())
+                .Select(counted => $"{counted.Value} {counted.Key}");
+            return $"running {Durations.Said(DateTime.Now - process.StartTime)}, threads: {string.Join(", ", threads)}";
+        }
+        catch (Exception error) when (error is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
+        {
+            return $"not read: {error.Message}";
         }
     }
 

@@ -271,12 +271,12 @@ public sealed partial class Git
     private static IReadOnlyList<string> AllOf(params IReadOnlyList<string>?[] lists) => [.. lists.OfType<IReadOnlyList<string>>().SelectMany(l => l).Distinct(StringComparer.Ordinal)];
 
     /// <summary>The working tree a folder is in; none when it is in none, with git's reason when git refused the one it
-    /// found, or why git is not there to look.</summary>
-    public static async Task<GitLookup> OpenAsync(string folder)
+    /// found, or why git is not there to look. Canceled, its git is ended with all it started.</summary>
+    public static async Task<GitLookup> OpenAsync(string folder, CancellationToken cancel = default)
     {
         // What the lookup finds, its gits one after another, is what the window shows next: a screenshot waits for it whole.
         using GitHold held = new();
-        GitResult top = await RunAsync(folder, ["rev-parse", "--show-toplevel", "--absolute-git-dir"], answers: [NotThere]);
+        GitResult top = await RunAsync(folder, ["rev-parse", "--show-toplevel", "--absolute-git-dir"], answers: [NotThere], cancel: cancel);
         if (top.Code == Absent)
         {
             return new GitLookup(null, top.Said, Missing: true);
