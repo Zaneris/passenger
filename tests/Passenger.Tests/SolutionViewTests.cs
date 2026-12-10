@@ -164,9 +164,22 @@ public sealed class SolutionViewTests : IDisposable
         Ui.Run(window, EditorActions.Paste);
         Assert.StartsWith("Nothing to paste", window.Status, StringComparison.Ordinal);
 
+        // The move is newer than the typing, so Undo in the file's editor takes the move back first, asked, then the typing.
+        int asked = 0;
+        window.Confirm = (_, _, _) =>
+        {
+            asked++;
+            return Task.FromResult(true);
+        };
         window.EditorArea.CodeEditor.Focus();
         Ui.Run(window, EditorActions.Undo);
-        Assert.Equal(Order, document.Text.Snapshot.ToString());
+        Ui.WaitFor(() => window.Status?.StartsWith("Undone", StringComparison.Ordinal) == true, () => $"Undo in the moved file's editor to take the move back: {window.Status}");
+        Assert.True(asked == 1 && File.Exists(order) && !File.Exists(moved) && document.Path == order,
+            $"Undo in the moved file's editor asked {asked} times and left its tab at {document.Path}, where it asks once and moves the file back with its tab");
+        Assert.True(ReferenceEquals(document, Assert.Single(window.EditorArea.Documents)), "The file's tab was closed and opened again as its move was undone, losing its undo");
+        Ui.Run(window, EditorActions.Undo);
+        Assert.True(asked == 1 && document.Text.Snapshot.ToString() == Order,
+            $"The second Undo asked {asked} times in all and left the file reading '{document.Text.Snapshot}', where it takes the typing back unasked");
         window.Close();
     }
 
