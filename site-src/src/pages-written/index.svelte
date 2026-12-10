@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger: free C# and .NET IDE for Windows, macOS and Linux";
     export const description = "A free, open-source C# and .NET IDE for Windows, macOS and Linux: step back debugging, Hot Reload, a profiler, database tools, a Windows Forms designer, and tools your AI coding agent can use.";
-    export const modified = "2026-12-08";
+    export const modified = "2026-12-10";
     export const nav = {
         label: "Sections",
         links: [
@@ -25,9 +25,9 @@
         "url": null,
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Windows, macOS, Linux",
-        "softwareVersion": "0.5.2",
+        "softwareVersion": "0.5.3",
         "downloadUrl": "https://github.com/Zaneris/passenger/releases",
-        "releaseNotes": "https://github.com/Zaneris/passenger/releases/tag/v0.5.2",
+        "releaseNotes": "https://github.com/Zaneris/passenger/releases/tag/v0.5.3",
         "offers": {
             "@type": "Offer",
             "price": "0",
@@ -80,8 +80,8 @@
 <main id="main">
     <div class="hero">
         <div class="wrap">
-            <a class="news" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.2"><span class="tag">New in 0.5.2</span>
-                <span class="what">Your AI agents connected in one click, Passenger in Turkish, and Arabic and Hebrew in the Terminal</span><span class="short">What's
+            <a class="news" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.3"><span class="tag">New in 0.5.3</span>
+                <span class="what">Step back debugging and Aspire fixed on Linux, .http request variables, and a quieter machine</span><span class="short">What's
                 new</span><span class="arrow" aria-hidden="true">→</span></a>
             <h1><span class="lead">Debugger, profiler and Hot&nbsp;Reload, built&nbsp;in.</span> The free IDE for C# and .NET.</h1>
             <p class="lede">Step back through a debug session to what led to the bug, see which code a stop won't run,
@@ -823,7 +823,7 @@
                 </details>
                 <details>
                     <summary>Is it ready for daily work?</summary>
-                    <p>Passenger is young (0.5.2), and its own development runs through it every day: the coding agents
+                    <p>Passenger is young (0.5.3), and its own development runs through it every day: the coding agents
                         that write much of it work through its MCP server. Its tests drive the whole IDE, a window with real
                         keys and clicks, on macOS, Windows and Linux, and a release ships only once its core tests pass
                         on all three. Each release's notes say what it does and its known limits, so you can judge for

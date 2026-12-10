@@ -1,7 +1,7 @@
 <script module>
     export const title = "DB Deck: free database tools in Passenger, the C# IDE";
     export const description = "Browse, query and edit SQL Server, PostgreSQL, MySQL, SQLite, MongoDB, Redis, DynamoDB and more, Azure's and AWS's included, in a free and open-source .NET IDE.";
-    export const modified = "2026-12-08";
+    export const modified = "2026-12-10";
     export const nav = {
         label: "Pages",
         links: [
@@ -29,7 +29,7 @@
                 Windows, macOS and Linux.</p>
             <div class="actions">
                 <a class="button primary" href="/#download">Download Passenger</a>
-                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.2">What's new in 0.5.2</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.3">What's new in 0.5.3</a>
             </div>
         </div>
     </div>

@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger: step back debugging for .NET, free";
     export const description = "Step back through a .NET debug session, see which code a stop won't run, and capture snapshots without stopping, in a free and open-source C# IDE.";
-    export const modified = "2026-12-08";
+    export const modified = "2026-12-10";
     export const nav = {
         label: "Pages",
         links: [
@@ -30,7 +30,7 @@
                 Windows, macOS and Linux.</p>
             <div class="actions">
                 <a class="button primary" href="/#download">Download Passenger</a>
-                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.2">What's new in 0.5.2</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.3">What's new in 0.5.3</a>
             </div>
         </div>
     </div>

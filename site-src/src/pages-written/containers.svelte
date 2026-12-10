@@ -1,7 +1,7 @@
 <script module>
     export const title = "Passenger: debug .NET in Docker Compose and Aspire, free";
     export const description = "Debug, Hot Reload and profile every .NET service of a Docker Compose file, a Dockerfile or an Aspire AppHost, in a free and open-source IDE.";
-    export const modified = "2026-12-08";
+    export const modified = "2026-12-10";
     export const nav = {
         label: "Pages",
         links: [
@@ -29,7 +29,7 @@
                 open source, on Windows, macOS and Linux.</p>
             <div class="actions">
                 <a class="button primary" href="/#download">Download Passenger</a>
-                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.2">What's new in 0.5.2</a>
+                <a class="button" href="https://github.com/Zaneris/passenger/releases/tag/v0.5.3">What's new in 0.5.3</a>
             </div>
         </div>
     </div>
