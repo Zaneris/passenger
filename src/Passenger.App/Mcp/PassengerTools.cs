@@ -450,6 +450,10 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
                     + "Godot's scenes, shaders and scripts, and .editorconfig, .slnx and .http files");
             }
             string? unmatched = Bdd.FeatureChecks.IsFeature(marked.Path) ? await FeatureMatchedAsync(marked, cancel) : null;
+            if (Session.Xaml.For(marked) is { } xaml)
+            {
+                await XamlCheckedAsync(xaml, cancel);
+            }
             TimeSpan waited = await Checked(marked, cancel);
             List<Finding> missing = [];
             if (unmatched is not null)
@@ -529,6 +533,20 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         return (read is { Reading.Steps.Count: > 0 } && Session.ProjectOf(feature.Path)?.Path is { } project && Session.CSharp?.FailedLoadOf(project) is { } failed
             ? Refusals.StepsUnmatched(Relative(project), failed.Message)
             : null)?.English;
+    }
+
+    /// <summary>Waits until a XAML file's marks are its check's of its text as it stands, and, where that check asks the C#
+    /// language server (a MAUI page's, whose generator the server runs again over it; an x:Code block's), of the server as
+    /// the page's C# questions wait for it (<see cref="PageSettledAsync"/>): asked first in a folder never restored, the
+    /// page is checked once the server has restored, loaded and generated its project, never answered as if clean before.</summary>
+    private async Task XamlCheckedAsync(global::Passenger.App.Xaml.XamlDocument xaml, CancellationToken cancel)
+    {
+        await xaml.CheckedAsync().WaitAsync(cancel);
+        if (xaml.AsksServer)
+        {
+            await PageSettledAsync(xaml.Document.Path, cancel);
+            await xaml.CheckedByServerAsync().WaitAsync(cancel);
+        }
     }
 
     /// <summary>Waits, within <see cref="MarkersLimit"/>, for a file's own checks of its text as it stands (<see

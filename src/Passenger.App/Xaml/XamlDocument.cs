@@ -46,6 +46,10 @@ public sealed class XamlDocument : IDisposable
     private bool due = true;
     private Task checking = Task.CompletedTask;
 
+    /// <summary>The C# language server, and how many changes it had taken in, its last check asked of (<see
+    /// cref="AsksServer"/>); null before one has.</summary>
+    private (Passenger.Lsp.RoslynSession Server, long Changes)? asked;
+
     internal XamlDocument(XamlService service, OpenDocument document, XamlLoading loading)
     {
         this.service = service;
@@ -109,6 +113,18 @@ public sealed class XamlDocument : IDisposable
             return AnalyseAsync();
         }
         return checking;
+    }
+
+    /// <summary>The file's check as it stands (<see cref="CheckedAsync"/>), run again first where its check asks the C#
+    /// language server and the server has taken in a change since the last one asked it, or none has: so what it marks is
+    /// what the server answers for the projects as they stand.</summary>
+    internal Task CheckedByServerAsync()
+    {
+        if (AsksServer && service.Server?.Invoke() is { IsLoaded: true } server && asked != (server, server.Server.Changes))
+        {
+            Recheck();
+        }
+        return CheckedAsync();
     }
 
     /// <summary>The file read as it stands, against the project as it stands: the last read when neither changed since;
@@ -247,6 +263,7 @@ public sealed class XamlDocument : IDisposable
             return;
         }
         IReadOnlyList<XamlExpression> expressions = file.Dialect.ReadsExpressions ? await BackgroundWork.Run(() => XamlExpressions.In(file)) : [];
+        (Passenger.Lsp.RoslynSession, long) asking = (server, server.Server.Changes);
         IReadOnlyList<Roslyn.Extension.MauiCheck>? checks = [];
         Roslyn.Extension.XamlCodeChecksFound? coded = new([], []);
         try
@@ -268,6 +285,7 @@ public sealed class XamlDocument : IDisposable
         {
             return;
         }
+        asked = asking;
         TextSnapshot text = Document.Text.Snapshot;
         List<GeneratedMarker> found = [];
         HashSet<XmlAttribute> named = [];

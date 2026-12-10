@@ -325,21 +325,27 @@ public sealed partial class PassengerTools
     /// code-behind, no C# symbol's usages, and no library's type or member a XAML name leads to.</summary>
     private Task CSharpLoaded(CancellationToken cancel) => When(() => Session.CSharp is not { IsReady: false } || ServerDown() is not null, ServerLimit, cancel, ServerState());
 
-    /// <summary>Waits, for a place in a MAUI page's C# expression, as a question of the page's C# waits (<see cref="Code"/>),
-    /// the expression being answered from the code MAUI's generator makes: until the server holds the C# files come under
-    /// the projects the page sees (<see cref="TakenInAsync"/>), a file a rename moved among them, and answers for the code
-    /// as its projects stand (<see cref="ServerSettledAsync"/>); at once anywhere else.</summary>
+    /// <summary>Waits, for a place in a MAUI page's C# expression, as a question of the page's C# waits (<see
+    /// cref="PageSettledAsync"/>); at once anywhere else.</summary>
     private async Task ExpressionSettledAsync(Served served, int offset, CancellationToken cancel)
     {
-        if (served is not XamlServed xaml || XamlExpressions.At(xaml.File, offset) is not ({ } expression, _) || !XamlExpressions.Is(xaml.File, expression.Attribute))
+        if (served is XamlServed xaml && XamlExpressions.At(xaml.File, offset) is ({ } expression, _) && XamlExpressions.Is(xaml.File, expression.Attribute))
         {
-            return;
+            await PageSettledAsync(xaml.Document.Path, cancel);
         }
-        bool takenIn = await TakenInAsync(xaml.Document.Path, cancel);
-        await ServerSettledAsync(xaml.Document.Path, _ => true, cancel);
+    }
+
+    /// <summary>Waits, for a XAML page whose C# the language server answers for (a MAUI page's expressions, from the code its
+    /// generator makes; an x:Code block's), as a question of a C# file waits (<see cref="Code"/>): until the server holds the
+    /// C# files come under the projects the page sees (<see cref="TakenInAsync"/>), a file a rename moved among them, and
+    /// answers for the code as its projects stand (<see cref="ServerSettledAsync"/>): restored, loaded and generated.</summary>
+    private async Task PageSettledAsync(string path, CancellationToken cancel)
+    {
+        bool takenIn = await TakenInAsync(path, cancel);
+        await ServerSettledAsync(path, _ => true, cancel);
         if (!takenIn)
         {
-            await TakenInAsync(xaml.Document.Path, cancel);
+            await TakenInAsync(path, cancel);
         }
     }
 
