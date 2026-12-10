@@ -533,6 +533,24 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.DoesNotMatch(byHand, "        CopiesBox = NumberBoxes.Counting(new NumericUpDown { Minimum = 1, Name = \"CopiesBox\" });");
     }
 
+    /// <summary>A scrollbar's thumb is a ScrollThumb, whose track leaves the drag to it, so every thumb stays under the
+    /// pointer to the release: a Thumb or Track made anywhere else, or a track that drags its thumb itself, fails here,
+    /// naming its line.</summary>
+    [Fact]
+    public void Every_scrollbars_thumb_is_a_ScrollThumb_whose_track_leaves_the_drag_to_it()
+    {
+        Regex byHand = new(@"^\s*<Thumb\b|\bnew (?:Thumb|Track)\b|^\s*<Track(?![^>]*\bIgnoreThumbDrag=""True"")[\s>]", RegexOptions.Multiline);
+        string[] found = [.. UiFiles(theme: true).SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
+        Assert.True(found.Length == 0, $"{found.Length} thumbs or tracks are made by hand, so their drag adds each move's step to the value, which runs "
+            + $"ahead of the pointer when two moves come before a layout and stops following it after a move across the bar alone: give a track "
+            + $"IgnoreThumbDrag=\"True\" and a ScrollThumb, as ControlThemes.axaml's ScrollBar does:\n{string.Join("\n", found)}");
+        Assert.Matches(byHand, "                            <Thumb Theme=\"{StaticResource Passenger.ScrollThumbTheme}\"");
+        Assert.Matches(byHand, "                        <Track Minimum=\"{TemplateBinding Minimum}\"\n                               Maximum=\"{TemplateBinding Maximum}\">");
+        Assert.DoesNotMatch(byHand, "                        <Track Minimum=\"{TemplateBinding Minimum}\"\n                               IgnoreThumbDrag=\"True\">");
+        Assert.DoesNotMatch(byHand, "                            <Track.DecreaseButton>");
+        Assert.DoesNotMatch(byHand, "    private Track? BarTrack() => vertical.GetVisualDescendants().OfType<Track>().FirstOrDefault();");
+    }
+
     /// <summary>The rest of the member a place in a C# file stands in, to its closing brace at a member's indent.</summary>
     private static string MemberAfter(string text, int at)
     {

@@ -682,8 +682,10 @@ public sealed partial class CodeEditor
             if ((press.Dragging || Math.Abs(point.Y - press.Y) > Reach) && editor.BarTrack() is { } track)
             {
                 held = press with { Dragging = true };
-                ScrollBar bar = editor.vertical;
-                bar.Value = Math.Clamp(press.Value + track.ValueFromDistance(0, point.Y - press.Y), bar.Minimum, bar.Maximum);
+                if (ScrollThumb.DraggedTo(track, press.Value, new Vector(0, point.Y - press.Y)) is { } value)
+                {
+                    editor.vertical.Value = value;
+                }
             }
         }
 

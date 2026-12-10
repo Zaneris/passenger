@@ -41,11 +41,9 @@
     <x:Double x:Key="Passenger.ScrollThumbHoverSize">8</x:Double>
     <CornerRadius x:Key="Passenger.ScrollThumbRadius">4</CornerRadius>
 
-    <!-- The thumb stands where its track's value puts it, never rounded to the pixel: a drag moves the value by the
-         pointer's own distance, reckoned from where the thumb stands, so a rounded place would set the two a little further
-         apart at each step, until the thumb slipped from under the pointer. -->
+    <!-- A thumb is a ScrollThumb (Passenger.Editor), which drags its track's value itself: the track leaves the drag to it
+         (IgnoreThumbDrag). -->
     <ControlTheme x:Key="Passenger.ScrollThumbTheme" TargetType="Thumb">
-        <Setter Property="UseLayoutRounding" Value="False" />
         <Setter Property="Background" Value="{DynamicResource Passenger.ScrollThumb}" />
         <Setter Property="CornerRadius" Value="{DynamicResource Passenger.ScrollThumbRadius}" />
         <Setter Property="Template">
@@ -81,7 +79,7 @@
                         <Track Minimum="{TemplateBinding Minimum}"
                                Maximum="{TemplateBinding Maximum}"
                                Value="{TemplateBinding Value, Mode=TwoWay}"
-                               DeferThumbDrag="{TemplateBinding ScrollViewer.IsDeferredScrollingEnabled}"
+                               IgnoreThumbDrag="True"
                                ViewportSize="{TemplateBinding ViewportSize}"
                                Orientation="{TemplateBinding Orientation}"
                                IsDirectionReversed="True">
@@ -91,10 +89,10 @@
                             <Track.IncreaseButton>
                                 <RepeatButton Name="PART_PageDownButton" Theme="{StaticResource Passenger.ScrollPageTheme}" editor:ShownWords.Name="{x:Static theme:ThemeWords.PageDown}" />
                             </Track.IncreaseButton>
-                            <Thumb Theme="{StaticResource Passenger.ScrollThumbTheme}"
-                                   Width="{DynamicResource Passenger.ScrollThumbSize}"
-                                   MinHeight="24"
-                                   HorizontalAlignment="Center" />
+                            <editor:ScrollThumb Theme="{StaticResource Passenger.ScrollThumbTheme}"
+                                                Width="{DynamicResource Passenger.ScrollThumbSize}"
+                                                MinHeight="24"
+                                                HorizontalAlignment="Center" />
                         </Track>
                     </Border>
                 </ControlTemplate>
@@ -109,7 +107,7 @@
                         <Track Minimum="{TemplateBinding Minimum}"
                                Maximum="{TemplateBinding Maximum}"
                                Value="{TemplateBinding Value, Mode=TwoWay}"
-                               DeferThumbDrag="{TemplateBinding ScrollViewer.IsDeferredScrollingEnabled}"
+                               IgnoreThumbDrag="True"
                                ViewportSize="{TemplateBinding ViewportSize}"
                                Orientation="{TemplateBinding Orientation}">
                             <Track.DecreaseButton>
@@ -118,10 +116,10 @@
                             <Track.IncreaseButton>
                                 <RepeatButton Name="PART_PageDownButton" Theme="{StaticResource Passenger.ScrollPageTheme}" editor:ShownWords.Name="{x:Static theme:ThemeWords.PageRight}" />
                             </Track.IncreaseButton>
-                            <Thumb Theme="{StaticResource Passenger.ScrollThumbTheme}"
-                                   Height="{DynamicResource Passenger.ScrollThumbSize}"
-                                   MinWidth="24"
-                                   VerticalAlignment="Center" />
+                            <editor:ScrollThumb Theme="{StaticResource Passenger.ScrollThumbTheme}"
+                                                Height="{DynamicResource Passenger.ScrollThumbSize}"
+                                                MinWidth="24"
+                                                VerticalAlignment="Center" />
                         </Track>
                     </Border>
                 </ControlTemplate>

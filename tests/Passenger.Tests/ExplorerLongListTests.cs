@@ -8,13 +8,15 @@ using Avalonia.Layout;
 using Avalonia.VisualTree;
 using Passenger.App;
 using Passenger.App.Explorer;
+using Passenger.App.Settings;
 using Passenger.Core;
 
 namespace Passenger.Tests;
 
 /// <summary>The Explorer with every folder open, thousands of rows long: its scrollbar's thumb stays under the pointer
-/// through a drag, a scroll step hands the rows on screen other files rather than making them again, and what the UI
-/// thread does for a step, a file written elsewhere or File Nesting turned off costs what it does in a short list.</summary>
+/// through a drag, as a dialog's and an editor's do, a scroll step hands the rows on screen other files rather than making
+/// them again, and what the UI thread does for a step, a file written elsewhere or File Nesting turned off costs what it
+/// does in a short list.</summary>
 [SameOnEverySystem]
 public sealed class ExplorerLongListTests : IDisposable
 {
@@ -28,13 +30,14 @@ public sealed class ExplorerLongListTests : IDisposable
         }
     }
 
-    /// <summary>Down a long list and back up the scrollbar's thumb stays under the pointer moving no file, and a scroll step
-    /// hands its rows other files at the cost of a short list's, as one flow, each step the check one test made in an
-    /// instance of its own.</summary>
+    /// <summary>Down a long list and back up the scrollbar's thumb stays under the pointer moving no file, as a dialog's and
+    /// an editor's do, and a scroll step hands its rows other files at the cost of a short list's, as one flow, each step
+    /// the check one test made in an instance of its own.</summary>
     [AvaloniaFact]
     public void The_Explorers_long_list_scrolls_under_the_pointer_and_reuses_its_rows()
     {
         Flow.StepApart<ExplorerLongListTests>("dragging the scrollbars thumb down the long list and back up at another display scale keeps it under the pointer to each end and moves no file", t => t.Dragging_the_scrollbars_thumb_down_the_long_list_and_back_up_at_another_display_scale_keeps_it_under_the_pointer_to_each_end_and_moves_no_file());
+        Flow.StepApart<ExplorerLongListTests>("dragging a dialogs and an editors scrollbar thumb keeps it under the pointer to each end", t => t.Dragging_a_dialogs_and_an_editors_scrollbar_thumb_keeps_it_under_the_pointer_to_each_end());
         Flow.StepApart<ExplorerLongListTests>("a scroll step down the long list hands its rows other files never making a row again and costs what it does in a short one", t => t.A_scroll_step_down_the_long_list_hands_its_rows_other_files_never_making_a_row_again_and_costs_what_it_does_in_a_short_one());
     }
 
@@ -59,35 +62,77 @@ public sealed class ExplorerLongListTests : IDisposable
         window.Close();
     }
 
-    /// <summary>Drags a scrollbar's thumb from its middle by <paramref name="step"/> of the window's units at a time to its
-    /// track's end that way, holding it under the pointer at each step, and on past the end, where it is let go.</summary>
-    private static void Drag(MainWindow window, Thumb thumb, double step)
+    /// <summary>The Settings dialog's longest page, and a long file in an editor, each thumb dragged to its track's end.</summary>
+    private void Dragging_a_dialogs_and_an_editors_scrollbar_thumb_keeps_it_under_the_pointer_to_each_end()
     {
-        double scale = window.Settings.DisplayScale;
+        string folder = Folder(0, 0, 0);
+        string file = TestFolders.Write(folder, "Long.txt", string.Concat(Enumerable.Range(1, 3000).Select(line => $"Line {line}\n")));
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false);
+        SettingsDialog dialog = window.ShowSettings();
+        dialog.Page = SettingsDialog.EditorPage;
+        Ui.Settle();
+        Drag(dialog, dialog.GetVisualDescendants().OfType<ScrollBar>().Where(b => b.Orientation == Orientation.Vertical && b.IsEffectivelyVisible).MaxBy(b => b.Maximum)!
+            .GetVisualDescendants().OfType<Thumb>().First(), 6, "the Settings dialog");
+        dialog.Close();
+        Ui.Settle();
+        window.OpenFile(file);
+        Ui.Settle();
+        Drag(window, window.EditorArea.CodeEditor.GetVisualDescendants().OfType<ScrollBar>().First(b => b.Orientation == Orientation.Vertical && b.IsEffectivelyVisible)
+            .GetVisualDescendants().OfType<Thumb>().First(), 12, "an editor");
+        window.Close();
+    }
+
+    /// <summary>Drags a scrollbar's thumb from its middle by <paramref name="step"/> of the window's units at a time to its
+    /// track's end that way, as a hand does: across the bar alone first, off the thumb, then along it, now and then two moves
+    /// before the window lays out and now and then across alone again, holding the thumb under the pointer at each step, and
+    /// on past the end, where it is let go.</summary>
+    private static void Drag(TopLevel window, Thumb thumb, double step, string where = "the Explorer")
+    {
+        double scale = window is MainWindow main ? main.Settings.DisplayScale : 1;
         Point grip = Centre(thumb, window);
         Rect bar = Bounds(thumb.FindAncestorOfType<ScrollBar>()!, window);
         double half = Bounds(thumb, window).Height / 2;
+        double across = (Bounds(thumb, window).Width / 2) + 3;
         window.MouseMove(grip, RawInputModifiers.None);
         Ui.Settle();
         window.MouseDown(grip, MouseButton.Left);
         Ui.Settle();
+        Point at = grip + new Point(across, 0);
         int steps = 0;
-        for (Point at = grip + new Point(0, step); at.Y > bar.Top + half + 2 && at.Y < bar.Bottom - half - 2; at += new Point(0, step))
+        Move(at);
+        for (at += new Point(0, step); at.Y > bar.Top + half + 2 && at.Y < bar.Bottom - half - 2; at += new Point(0, step))
         {
-            window.MouseMove(at, RawInputModifiers.LeftMouseButton);
-            Ui.Settle();
             steps++;
-            double off = Centre(thumb, window).Y - at.Y;
-            Assert.True(Math.Abs(off) <= 2,
-                $"After {steps} steps of a drag {(step > 0 ? "down" : "up")} at a {scale * 100:0}% display scale the thumb's middle is {off:0.#} px from the pointer: "
-                + "the thumb slipped from under it, or stopped following it, the press on it taken for the start of a drag of the row the scrollbar lies over");
+            if (steps % 2 == 0)
+            {
+                // Halfway there first, a move the window lays out only with the next.
+                window.MouseMove(at - new Point(0, step / 2), RawInputModifiers.LeftMouseButton);
+            }
+            Move(at);
+            if (steps % 5 == 0)
+            {
+                at = new Point(at.X > grip.X ? grip.X : grip.X + across, at.Y);
+                Move(at);
+            }
         }
-        Point end = new(grip.X, step > 0 ? bar.Bottom + 20 : bar.Top - 20);
+        Point end = new(at.X, step > 0 ? bar.Bottom + 20 : bar.Top - 20);
         window.MouseMove(end, RawInputModifiers.LeftMouseButton);
         Ui.Settle();
         window.MouseUp(end, MouseButton.Left);
         Ui.Settle();
-        Assert.True(steps >= 20, $"The bar's track gave the drag {(step > 0 ? "down" : "up")} at a {scale * 100:0}% display scale only {steps} steps");
+        Assert.True(steps >= 20, $"The bar's track in {where} gave the drag {(step > 0 ? "down" : "up")} at a {scale * 100:0}% display scale only {steps} steps, "
+            + $"the bar {bar.Height:0} px long and its thumb {half * 2:0}");
+
+        void Move(Point to)
+        {
+            window.MouseMove(to, RawInputModifiers.LeftMouseButton);
+            Ui.Settle();
+            double off = Centre(thumb, window).Y - to.Y;
+            Assert.True(Math.Abs(off) <= 2,
+                $"After {steps} steps of a drag {(step > 0 ? "down" : "up")} in {where} at a {scale * 100:0}% display scale the thumb's middle is {off:0.#} px from the pointer: "
+                + "the thumb slipped from under it, stopped following it after a move across the bar alone, ran ahead of it as two moves came before a layout, "
+                + "or the press on it was taken for the start of a drag of the row the scrollbar lies over");
+        }
     }
 
     private void A_scroll_step_down_the_long_list_hands_its_rows_other_files_never_making_a_row_again_and_costs_what_it_does_in_a_short_one()
