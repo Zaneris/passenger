@@ -6,8 +6,8 @@ namespace Passenger.Terminal;
 /// the stroke between two joined letters, and how a number of them is spread over those places. A kashida may go after a
 /// dual-joining letter and before a letter that joins back to it, the marks between passed over, never between a lam
 /// and its alef, which join as one ligature, nor beside a letter that joins nothing. The places share the kashidas
-/// evenly; an odd one goes first after a seen or a sad, then before a letter in its final form, then after a kashida
-/// the program wrote, the later place first.</summary>
+/// evenly, none taking more than <see cref="Longest"/> cells of them; an odd one goes first after a seen or a sad, then
+/// before a letter in its final form, then after a kashida the program wrote, the later place first.</summary>
 public static class Kashidas
 {
     /// <summary>The kashida: Arabic's tatweel, which joins the letters on both its sides.</summary>
@@ -15,6 +15,10 @@ public static class Kashidas
 
     /// <summary>The least room, in cells, a word is widened for.</summary>
     public const double LeastRoom = 0.25;
+
+    /// <summary>The most cells of kashidas one place takes: a longer stroke stands out of its line, so the room past it is
+    /// left beside the word.</summary>
+    public const double Longest = 2;
 
     private const int OnStack = 256;
     private const byte AfterKashida = 1;
@@ -26,17 +30,10 @@ public static class Kashidas
         (before == Kashida || CursiveJoining.Of(before) == Joining.Dual) && (after == Kashida || CursiveJoining.Of(after) is Joining.Dual or Joining.Right);
 
     /// <summary>The letters of a word shaped together where kashidas widen it, from and past the last: those joined to
-    /// the letter at a place, each such run over its own cells; the whole word where it holds a lam with its alef that
-    /// no letter joins, as that pair takes no kashida and would stand apart from its word in its two cells.</summary>
+    /// the letter at a place, each such run over its own cells, a lam with its alef that no letter joins too, its room
+    /// shared with its word's other runs (<see cref="Spread"/>).</summary>
     public static (int From, int To) Run(ReadOnlySpan<int> letters, int at)
     {
-        for (int lam = 0; lam + 1 < letters.Length; lam++)
-        {
-            if (CursiveJoining.IsLam(letters[lam]) && CursiveJoining.IsAlef(letters[lam + 1]) && (lam == 0 || !Joined(letters[lam - 1], letters[lam])))
-            {
-                return (0, letters.Length);
-            }
-        }
         int from = at;
         int to = at + 1;
         while (from > 0 && Joined(letters[from - 1], letters[from]))
@@ -56,6 +53,31 @@ public static class Kashidas
         Span<int> places = word.Length <= OnStack ? stackalloc int[OnStack] : new int[word.Length];
         Span<byte> ranks = word.Length <= OnStack ? stackalloc byte[OnStack] : new byte[word.Length];
         return Read(word, places, ranks);
+    }
+
+    /// <summary>How many kashidas, each <paramref name="each"/> of a cell wide, widen a word with so many places by
+    /// <paramref name="room"/> cells: as many as cover the room, the last overshooting it, but never more at a place than
+    /// <see cref="Longest"/> cells take, the room past them left.</summary>
+    public static int Covering(double room, double each, int places) =>
+        Math.Min((int)Math.Ceiling(room / each), places * (int)(Longest / each));
+
+    /// <summary>Where each run of a word so wide begins, from the word's start in the order read, so the room its runs
+    /// (<paramref name="widths"/>, in that order) leave stands evenly between them: the only space inside an Arabic word
+    /// is beside a letter that joins nothing, as much beside each, half that at the word's ends.</summary>
+    public static void Spread(double across, ReadOnlySpan<double> widths, Span<double> starts)
+    {
+        double room = across;
+        foreach (double width in widths)
+        {
+            room -= width;
+        }
+        double each = Math.Max(0, room) / widths.Length;
+        double at = each / 2;
+        for (int run = 0; run < widths.Length; run++)
+        {
+            starts[run] = at;
+            at += widths[run] + each;
+        }
     }
 
     /// <summary>A word that has places with so many kashidas, one at least, spread over them, and where in it the one to

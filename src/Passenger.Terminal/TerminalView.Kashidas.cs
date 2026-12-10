@@ -7,11 +7,12 @@ namespace Passenger.Terminal;
 
 /// <summary>Arabic made as wide as the cells a program gave it. Where the face it falls to draws a kashida joined to
 /// its letters, a word is shaped a run of joined letters at a time (<see cref="Kashidas.Run"/>), each over its own
-/// cells, so a letter that joins nothing stands in its cell; a run narrower than its cells is shaped again with
-/// kashidas at its joins (<see cref="Kashidas"/>), as many as cover the room, the last cut short by what they
-/// overshoot, so it ends where its cells do. It is drawing alone: the cells keep the program's text. A run with no
-/// join or under <see cref="Kashidas.LeastRoom"/> of a cell of room stays as shaped, and where the face joins no
-/// kashida a word is shaped whole from its first cell.</summary>
+/// cells; a run narrower than its cells is shaped again with kashidas at its joins (<see cref="Kashidas"/>), as many
+/// as cover the room but <see cref="Kashidas.Longest"/> at a place, the last cut short by what they overshoot, so it
+/// ends where its cells do. The room its runs still leave, a letter's that joins nothing, a lam and alef's, stands
+/// evenly between them (<see cref="Spread"/>). It is drawing alone: the cells keep the program's text. A run under
+/// <see cref="Kashidas.LeastRoom"/> of a cell of room stays as shaped, and where the face joins no kashida a word is
+/// shaped whole from its first cell.</summary>
 public sealed partial class TerminalView
 {
     /// <summary>Beh, a kashida and beh: what a face is asked to shape, to see that it joins a letter to a kashida.</summary>
@@ -30,16 +31,17 @@ public sealed partial class TerminalView
     /// that kashida: what lies before the slice is drawn in place and what lies after it that much sooner.</summary>
     private readonly record struct Cut(double At, double By);
 
-    /// <summary>An Arabic word shaped with kashidas so it is as wide as its cells (<paramref name="across"/>), and the cut
-    /// that takes off what they overshoot; null for a word left as shaped.</summary>
+    /// <summary>An Arabic word shaped with kashidas so it is as wide as its cells (<paramref name="across"/>), or as near as
+    /// <see cref="Kashidas.Covering"/> lets it, and the cut that takes off what they overshoot; null for a word left as shaped.</summary>
     private (TextLine Text, Cut Cut)? Widened(ReadOnlyMemory<char> text, TextLine shaped, double across, Typeface face, IBrush brush, bool back)
     {
         double room = across - shaped.WidthIncludingTrailingWhitespace;
-        if (room < cellWidth * Kashidas.LeastRoom || !IsArabic(text.Span) || Kashidas.Places(text.Span) == 0 || KashidaOf(shaped) is not (> 0 and double each))
+        if (room < cellWidth * Kashidas.LeastRoom || !IsArabic(text.Span) || Kashidas.Places(text.Span) is not (> 0 and int places)
+            || KashidaOf(shaped) is not (> 0 and double each))
         {
             return null;
         }
-        int count = (int)Math.Ceiling(room / each);
+        int count = Kashidas.Covering(room / cellWidth, each / cellWidth, places);
         for (int tries = 0; tries < 3 && count > 0; tries++)
         {
             string wider = Kashidas.Widened(text.Span, count, out int trimmed);

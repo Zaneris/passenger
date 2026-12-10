@@ -40,6 +40,9 @@ public sealed partial class TerminalView
     /// <summary>The stretches last asked for (<see cref="Stretches"/>).</summary>
     private readonly List<(int From, int To)> stretches = [];
 
+    /// <summary>Where in a row's parts the runs of the Arabic word being shaped stand, to share its room (<see cref="Spread"/>).</summary>
+    private readonly List<int> spread = [];
+
     public override void Render(DrawingContext context)
     {
         context.FillRectangle(background, new Rect(Bounds.Size));
@@ -132,7 +135,7 @@ public sealed partial class TerminalView
         Point at = new(part.At.X, y + part.At.Y);
         if (part.Fitted)
         {
-            using (context.PushClip(new Rect(part.Area.X, y, part.Area.Width, part.Area.Height)))
+            using (context.PushClip(new Rect(part.Ink.X, y, part.Ink.Width, part.Ink.Height)))
             {
                 DrawNarrowed(context, part.Text!, at, part.Narrowed, part.Cut);
             }
@@ -194,8 +197,13 @@ public sealed partial class TerminalView
         Cell[] cells = line.Cells;
         CellOrder? order = line.Order;
         int column = 0;
+        (int From, int To) spreading = default;
         while (column < cells.Length)
         {
+            if (column >= spreading.To)
+            {
+                Spread(drawn, line, spreading);
+            }
             Cell head = cells[column];
             bool chosen = drawn.IsChosen(column);
             bool isLink = Linked(column);
@@ -212,13 +220,19 @@ public sealed partial class TerminalView
                 column = end;
                 continue;
             }
-            if (Across(line, column) is { } across)
+            if (Across(line, column, out (int From, int To) word) is { } across)
             {
                 while (end < across.To && Linked(end) == isLink)
                 {
                     end++;
                 }
+                int made = drawn.Parts.Count;
                 ShapeAcross(drawn, line, column, end, plain, isLink);
+                if (word.To > word.From && drawn.Parts.Count > made && drawn.Parts[^1] is { Text: not null, Fitted: true })
+                {
+                    spreading = word;
+                    spread.Add(drawn.Parts.Count - 1);
+                }
                 column = end;
                 continue;
             }
@@ -254,6 +268,69 @@ public sealed partial class TerminalView
             ShapeRun(drawn, line, column, end, plain, chosen, alone ? Fitting.Alone : Fitting.OnGrid, isLink);
             column = end;
         }
+        Spread(drawn, line, spreading);
+    }
+
+    /// <summary>The runs of an Arabic word shaped a run at a time (<see cref="Kashidas.Run"/>), the parts
+    /// <see cref="spread"/> holds, placed from its right, where it is read from, so the room their ink leaves in the
+    /// word's cells stands evenly between them (<see cref="Kashidas.Spread"/>), each drawn within those cells.</summary>
+    private void Spread(Drawn drawn, TerminalLine line, (int From, int To) word)
+    {
+        int count = spread.Count;
+        if (count > 0 && line.Order?.RightToLeft(word.From) == true)
+        {
+            Span<double> widths = count <= 64 ? stackalloc double[64] : new double[count];
+            Span<double> starts = count <= 64 ? stackalloc double[64] : new double[count];
+            for (int run = 0; run < count; run++)
+            {
+                (double left, double right) = InkOf(drawn.Parts[spread[run]]);
+                widths[run] = right - left;
+            }
+            Rect area = Area(line, word.From, word.To);
+            Kashidas.Spread(area.Width, widths[..count], starts[..count]);
+            for (int run = 0; run < count; run++)
+            {
+                Part part = drawn.Parts[spread[run]];
+                drawn.Parts[spread[run]] = part with { At = new Point(area.Right - starts[run] - InkOf(part).Right, part.At.Y), Ink = area };
+            }
+        }
+        spread.Clear();
+    }
+
+    /// <summary>Where a fitted part's ink begins and ends across it as it is drawn (<see cref="DrawNarrowed"/>), by its
+    /// glyphs' outlines: a letter's own room beside it, an alef's most of all, is room its word shares. Its advance where
+    /// the face tells no outline.</summary>
+    private static (double Left, double Right) InkOf(Part part)
+    {
+        TextLine text = part.Text!;
+        double left = double.PositiveInfinity;
+        double right = double.NegativeInfinity;
+        double x = 0;
+        foreach (TextRun run in text.TextRuns)
+        {
+            if (run is not ShapedTextRun shaped)
+            {
+                continue;
+            }
+            GlyphRun glyphs = shaped.GlyphRun;
+            double scale = glyphs.FontRenderingEmSize / glyphs.GlyphTypeface.Metrics.DesignEmHeight;
+            foreach (GlyphInfo glyph in glyphs.GlyphInfos)
+            {
+                if (glyphs.GlyphTypeface.TryGetGlyphMetrics(glyph.GlyphIndex, out GlyphMetrics outline) && outline.Width > 0)
+                {
+                    double from = x + glyph.GlyphOffset.X + (outline.XBearing * scale);
+                    left = Math.Min(left, from);
+                    right = Math.Max(right, from + (outline.Width * scale));
+                }
+                x += glyph.GlyphAdvance;
+            }
+        }
+        if (left > right)
+        {
+            (left, right) = (0, text.WidthIncludingTrailingWhitespace);
+        }
+        double narrowed = part.Narrowed is > 0 and < 1 ? part.Narrowed : 1;
+        return (left * narrowed, (right - part.Cut.By) * narrowed);
     }
 
     /// <summary>Whether two of a row's cells are read the same way, as cells drawn in one run are.</summary>
@@ -278,8 +355,14 @@ public sealed partial class TerminalView
     /// and reorder across the cells a program counts them in (Devanagari's conjuncts, Arabic's joining forms); of Arabic
     /// that kashidas widen (<see cref="WidensArabic"/>) the letters <see cref="Kashidas.Run"/> shapes together, and a
     /// Hebrew letter's own cell alone, as a letter that joins nothing keeps its cell; null for a cell of no such run.</summary>
-    private (int From, int To)? Across(TerminalLine line, int column)
+    private (int From, int To)? Across(TerminalLine line, int column) => Across(line, column, out _);
+
+    /// <summary>The run holding a line's cell that is shaped whole across its cells (<see cref="Across(TerminalLine, int)"/>),
+    /// and the word it is a run of where its room is shared with the word's other runs (<see cref="Kashidas.Spread"/>):
+    /// empty for any other.</summary>
+    private (int From, int To)? Across(TerminalLine line, int column, out (int From, int To) word)
     {
+        word = default;
         if (ScriptAcross(line, column) is not { } script)
         {
             return null;
@@ -310,6 +393,7 @@ public sealed partial class TerminalView
             letters[letter - from] = cells[letter].Rune;
         }
         (int first, int past) = Kashidas.Run(letters[..(to - from)], column - from);
+        word = (from, to);
         return (from + first, from + past);
     }
 
@@ -463,6 +547,7 @@ public sealed partial class TerminalView
             Text = shaped,
             At = at,
             Fitted = fitting != Fitting.OnGrid,
+            Ink = area,
             Narrowed = narrowed,
             Cut = cut,
             Dim = style.Flags.HasFlag(CellFlags.Dim),
@@ -620,14 +705,39 @@ public sealed partial class TerminalView
             return kept;
         }
         cursorText?.Text?.Dispose();
-        // A letter of a word shaped whole is drawn as the word draws it, its part in the cursor's cell shown.
+        // A letter of a word shaped whole is drawn where its row drew the word, its part in the cursor's cell shown.
         double narrowed = 1;
         Cut cut = default;
         bool back = line.Order?.RightToLeft(column) == true;
-        (TextLine? text, Point at) = Across(line, column) is (int from, int to)
-            ? Narrowed(line.Text(from, to).AsMemory(), Area(line, from, to), plain, background, out narrowed, out cut, back)
-            : Fit(line.TextOf(column).AsMemory(), cells, plain, background, back);
+        TextLine? text;
+        Point at;
+        if (Across(line, column) is (int from, int to))
+        {
+            Rect run = Area(line, from, to);
+            (text, at) = Narrowed(line.Text(from, to).AsMemory(), run, plain, background, out narrowed, out cut, back);
+            at = new Point(DrawnAt(line, run) ?? at.X, at.Y);
+        }
+        else
+        {
+            (text, at) = Fit(line.TextOf(column).AsMemory(), cells, plain, background, back);
+        }
         return cursorText = new CursorText(line, line.Writes, column, cells.Width, text, at, narrowed, cut);
+    }
+
+    /// <summary>Where the row drawn for a line in this frame placed the text over a run's cells: null where it drew none.</summary>
+    private double? DrawnAt(TerminalLine line, Rect run)
+    {
+        if (drawings.Shown(line) is { } drawn)
+        {
+            foreach (Part part in drawn.Parts)
+            {
+                if (part is { Text: not null, Fitted: true } && part.Area == run)
+                {
+                    return part.At.X;
+                }
+            }
+        }
+        return null;
     }
 
     /// <summary>The links drawn as links on the rows shown, into <see cref="shownLinks"/>: every one not hidden, and the
@@ -828,6 +938,9 @@ public sealed partial class TerminalView
         /// <summary>Whether the text is a grapheme or a word fitted to its cells, clipped to them.</summary>
         public bool Fitted { get; init; }
 
+        /// <summary>The cells fitted text is clipped to: its own, or its word's where it shares the word's room (<see cref="Spread"/>).</summary>
+        public Rect Ink { get; init; }
+
         /// <summary>How much narrower than shaped the text is drawn, to fit its cells (<see cref="Narrowed"/>): 1 for not.</summary>
         public double Narrowed { get; init; }
 
@@ -981,6 +1094,9 @@ public sealed partial class TerminalView
             current[line] = drawn;
             return drawn;
         }
+
+        /// <summary>The runs this frame drew for a line: null for a line it has not drawn.</summary>
+        public Drawn? Shown(TerminalLine line) => current.GetValueOrDefault(line);
 
         public void EndFrame()
         {

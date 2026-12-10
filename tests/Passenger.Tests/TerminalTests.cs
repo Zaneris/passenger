@@ -947,8 +947,9 @@ public sealed class TerminalTests
     }
 
     /// <summary>Where the ink of the cells a line draws from a column on begins and ends, in cells from their left, and
-    /// whether it is one stroke between: every pixel across it inked somewhere at least a third as much as the most inked.</summary>
-    private static (double From, double To, bool Unbroken) Reach(MainWindow window, long line, int column, int columns)
+    /// the widest blank between, 0 for one stroke: every pixel across it inked somewhere at least a third as much as the
+    /// most inked.</summary>
+    private static (double From, double To, double Blank) Reach(MainWindow window, long line, int column, int columns)
     {
         double[][] inks = Inks(window, line, column, columns);
         double least = inks.Max(row => row.Max()) / 3;
@@ -956,7 +957,13 @@ public sealed class TerminalTests
         int first = Array.IndexOf(inked, true);
         int last = Array.LastIndexOf(inked, true);
         double cell = CellSize(window.TerminalPanel.View).Width;
-        return (first / cell, (last + 1) / cell, first >= 0 && !inked.AsSpan(first, last - first).Contains(false));
+        int widest = 0;
+        for (int x = Math.Max(0, first), blank = 0; x <= last; x++)
+        {
+            blank = inked[x] ? 0 : blank + 1;
+            widest = Math.Max(widest, blank);
+        }
+        return (first / cell, (last + 1) / cell, first < 0 ? columns : widest / cell);
     }
 
     /// <summary>How far each pixel of the cells a line draws from a column on stands from the terminal's ground, row by
@@ -1024,10 +1031,16 @@ public sealed class TerminalTests
             (string seenHebrew, string seenMixed) = (Seen(hebrew), Seen(mixed));
             double joined = LongestStroke(window, hebrew + 1, 0, 5);
             double alone = Enumerable.Range(0, 5).Max(letter => LongestStroke(window, hebrew + 1, 6 + (letter * 2), 1));
-            (double from, double to, bool unbroken) = Reach(window, hebrew + 1, 0, 5);
+            (double from, double to, double broken) = Reach(window, hebrew + 1, 0, 5);
+            bool unbroken = broken == 0;
             (double houseFrom, double houseTo, _) = Reach(window, hebrew + 1, 16, 3);
+            // Words whose lam and alef no letter joins: "the first", "no" and "Islam".
+            (double firstFrom, double firstTo, double firstBlank) = Reach(window, hebrew + 1, 20, 5);
+            (double noFrom, double noTo, _) = Reach(window, hebrew + 1, 26, 2);
+            double islam = LongestStroke(window, hebrew + 1, 29, 7);
             TestContext.Current.TestOutputHelper?.WriteLine($"{Word}'s longest stroke runs {joined:F2} cells, its longest letter's drawn alone {alone:F2}; "
-                + $"its ink reaches from {from:F2} to {to:F2} of its five cells{(unbroken ? "" : ", broken between")}.");
+                + $"its ink reaches from {from:F2} to {to:F2} of its five cells{(unbroken ? "" : ", broken between")}. الأول reaches from {firstFrom:F2} to "
+                + $"{firstTo:F2} of its five, its widest blank {firstBlank:F2}; لا from {noFrom:F2} to {noTo:F2} of its two; الإسلام's longest stroke runs {islam:F2}.");
 
             Size cell = CellSize(view);
             Color ground = ((ISolidColorBrush)view.FindResource(window.ActualThemeVariant, TokenKeys.Terminal_Background)!).Color;
@@ -1065,6 +1078,13 @@ public sealed class TerminalTests
                 + "room is left beside it, so a line's words stand unevenly apart, or the kashidas widening it do not join its letters");
             Assert.True(houseFrom < 0.5 && houseTo > 2.5,
                 $"دار, whose letters join nothing, is drawn from {houseFrom:F2} to {houseTo:F2} of its three cells: its letters stand together at one end, not one in each cell");
+            Assert.True(firstFrom < 2.0 / 3 && firstTo > 5 - (2.0 / 3) && firstBlank < 1,
+                $"الأول, whose lam and alef no letter joins, is drawn from {firstFrom:F2} to {firstTo:F2} of its five cells, its widest blank {firstBlank:F2}: "
+                + "it stands at one end of them with room beside it, or its room is all beside one letter, so it reads apart from its neighbors or in two");
+            Assert.True(Math.Abs(noFrom - (2 - noTo)) < 0.25,
+                $"لا is drawn from {noFrom:F2} to {noTo:F2} of its two cells: its room is all on one side, so it stands nearer one neighbor than the other");
+            Assert.True(islam < 3.5,
+                $"الإسلام's longest stroke runs {islam:F2} cells, past the three of its seen, lam and alef: its room went into one long kashida");
             Assert.True(after == cursor && inText == ground, $"The cursor waiting after the row's text is not drawn after it at the 17th place ({after}), or is drawn in the text ({inText})");
             Assert.True(chosen == "يت", $"A drag over the two leftmost letters of {Word} as drawn chose \"{chosen}\", not its last two letters as written");
             Assert.True(chosenFills[0] != ground && chosenFills[1] != ground && chosenFills[2] == ground && chosenFills[3] == ground,
