@@ -760,7 +760,7 @@ def cards():
             out.write(made[language.tag])
         large, card = os.path.join(CARDS, f"{language.tag}-2x.png"), os.path.join(CARDS, f"{language.tag}.png")
         subprocess.run([chrome, "--headless=new", "--hide-scrollbars", "--no-first-run", "--no-default-browser-check",
-                        "--disable-updater-scheduler", "--use-mock-keychain", "--allow-file-access-from-files",
+                        "--disable-updater-scheduler", "--use-mock-keychain",
                         f"--user-data-dir={os.path.join(ROOT, 'artifacts', 'social-card-chrome')}",
                         "--window-size=1200,630", "--force-device-scale-factor=2", "--virtual-time-budget=5000",
                         f"--screenshot={large}", "file://" + page], check=True, capture_output=True, timeout=120)
