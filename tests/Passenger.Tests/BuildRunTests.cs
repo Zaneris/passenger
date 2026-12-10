@@ -75,8 +75,8 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
 
     /// <summary>Rerun asks first and Stop ends the program, each stream's lines heard and shown whole however the other
     /// writes into them, characters outside the system's code page reaching both ways, the apphost started on
-    /// Passenger's dotnet, a message naming a file linked, and the build's compiled code shown, as one flow, each step the
-    /// check one test made in an instance of its own.</summary>
+    /// Passenger's dotnet, a build's switches those the folder's SDK takes, a message naming a file linked, and the build's
+    /// compiled code shown, as one flow, each step the check one test made in an instance of its own.</summary>
     [AvaloniaFact]
     public void The_run_window_shows_a_programs_output_whole_and_reruns_or_stops_as_asked()
     {
@@ -85,6 +85,7 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         Flow.StepApart("the run window shows each streams line whole whatever the other writes into it and a prompt as written", () => new BuildRunTests(folders), t => t.The_run_window_shows_each_streams_line_whole_whatever_the_other_writes_into_it_and_a_prompt_as_written());
         Flow.StepApart("a programs characters outside the systems code page reach the run window as written and the program as typed", () => new BuildRunTests(folders), t => t.A_programs_characters_outside_the_systems_code_page_reach_the_run_window_as_written_and_the_program_as_typed());
         Flow.StepApart("Run starts the projects apphost on the dotnet passenger builds with", () => new BuildRunTests(folders), t => t.Run_starts_the_projects_apphost_on_the_dotnet_passenger_builds_with());
+        Flow.StepApart("a builds command line turns the terminal logger off only where the folders SDK takes the switch", () => new BuildRunTests(folders), t => t.A_builds_command_line_turns_the_terminal_logger_off_only_where_the_folders_SDK_takes_the_switch());
         Flow.StepApart("Choose and Run runs the configuration chosen and Run Anything a command line in a Terminal tab from their keys", () => new BuildRunTests(folders), t => t.Choose_and_Run_runs_the_configuration_chosen_and_Run_Anything_a_command_line_in_a_Terminal_tab_from_their_keys());
         Flow.StepApart("a build message naming a file but no place in it links the file and a failed builds error reads whole where it was first said", () => new BuildRunTests(folders), t => t.A_build_message_naming_a_file_but_no_place_in_it_links_the_file_and_a_failed_builds_error_reads_whole_where_it_was_first_said());
         Flow.StepApart("Compiled Code shows the last build's IL and low-level C# of the file shown and follows the caret and the file", () => new BuildRunTests(folders), t => t.Compiled_Code_shows_the_last_builds_il_and_low_level_csharp_of_the_file_shown_and_follows_the_caret_and_the_file());
@@ -1201,6 +1202,69 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
         finally
         {
             window.Close();
+        }
+    }
+
+    /// <summary>A build's command line holds MSBuild's terminal logger switch only where the SDK the folder's dotnet names
+    /// takes it: one before 8.0.100 (here a stand-in for the folder's dotnet --version, its project host loading this
+    /// machine's SDK, which builds) refuses it as unknown (MSB1001), so its build leaves it out and keeps its other switches;
+    /// this machine's SDK takes it, so its build turns the terminal logger off (#2946).</summary>
+    private void A_builds_command_line_turns_the_terminal_logger_off_only_where_the_folders_SDK_takes_the_switch()
+    {
+        string folder = PathNames.Canonical(Folder);
+        string standIn = TestFolders.StandIn(TestFolders.Create("sdk-"), "version", "echo 7.0.410", "echo 7.0.410");
+        List<IReadOnlyList<string>> builds = [];
+        EventHandler<ChildStart> started = (_, child) =>
+        {
+            if (child.Start is { ArgumentList: ["build", ..] } start)
+            {
+                lock (builds)
+                {
+                    builds.Add([.. start.ArgumentList]);
+                }
+            }
+        };
+        Func<string, ProcessStartInfo> question = Dotnet.SdkQuestion;
+        // Named before the window opens, so the folder's project host is its own.
+        Dotnet.SdkQuestion = at => PathNames.Same(PathNames.Canonical(at), folder) ? ChildProcesses.Command(standIn, [], at) : question(at);
+        Dotnet.ForgetSdks();
+        ChildProcesses.Started += started;
+        MainWindow? window = null;
+        try
+        {
+            window = Ui.OpenFolder(Folder, languageServer: false);
+            IReadOnlyList<string> old = BuiltWith(window, builds, "the build of a folder whose dotnet names the SDK 7.0.410");
+            Assert.True(!old.Contains("-tl:off") && old.Contains("-clp:NoSummary;ForceNoAlign"),
+                $"The build of a folder whose dotnet names the SDK 7.0.410 ran as `dotnet {string.Join(' ', old)}`: with -tl:off, which MSBuild before 17.8 refuses as unknown, a folder whose global.json pins an SDK before 8.0.100 builds nothing, and without its console logger's switches every problem is said twice");
+
+            Dotnet.SdkQuestion = question;
+            Dotnet.ForgetSdks();
+            IReadOnlyList<string> own = BuiltWith(window, builds, "the build of a folder on this machine's SDK");
+            Assert.True(own.Contains("-tl:off"),
+                $"The build of a folder on this machine's SDK ran as `dotnet {string.Join(' ', own)}`, without -tl:off, so where a person's environment turns MSBuild's terminal logger on its animation fills the Build window");
+        }
+        finally
+        {
+            ChildProcesses.Started -= started;
+            Dotnet.SdkQuestion = question;
+            Dotnet.ForgetSdks();
+            window?.Close();
+        }
+
+        static IReadOnlyList<string> BuiltWith(MainWindow window, List<IReadOnlyList<string>> builds, string what)
+        {
+            int before;
+            lock (builds)
+            {
+                before = builds.Count;
+            }
+            BuildOutcome built = Ui.Await(window.BuildAsync(), what, TimeSpan.FromMinutes(2));
+            Assert.True(built.Succeeded, $"{what} ended {built.Status}: {built.Message.English}\n{string.Join("\n", built.Output)}");
+            lock (builds)
+            {
+                Assert.True(builds.Count == before + 1, $"{what} ran {builds.Count - before} dotnet builds, not one, so its command line is not the one read");
+                return builds[^1];
+            }
         }
     }
 

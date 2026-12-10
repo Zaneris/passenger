@@ -148,22 +148,30 @@ public static partial class BuildOutput
 
     /// <summary>What ends a build's and a publish's command line: Windows targeting, which builds a WPF or Windows Forms
     /// project off Windows (<see cref="WindowsTargeting(string, IReadOnlyList{ProjectModel})"/>), then no terminal logger
-    /// animation, no repeated summary and lines not wrapped, so every problem is one line read once.</summary>
+    /// animation, no repeated summary and lines not wrapped, so every problem is one line read once; each left out where the
+    /// folder's SDK does not take it (<see cref="TakenBy"/>).</summary>
     public static IReadOnlyList<string> Tail(bool windowsTargeting) =>
         windowsTargeting ? [PropertySwitch.Of(MSBuildNames.EnableWindowsTargeting, "true"), .. LoggerSwitches] : LoggerSwitches;
 
+    /// <summary>The switch of <see cref="MSBuildSwitches"/> that turns MSBuild's terminal logger off.</summary>
+    private const string NoTerminalLogger = "-tl:off";
+
     /// <summary>The switches of <see cref="LoggerSwitches"/> that are MSBuild's own, which the .NET command line passes on.</summary>
-    private static readonly string[] MSBuildSwitches = ["-tl:off", "-clp:NoSummary;ForceNoAlign"];
+    private static readonly string[] MSBuildSwitches = [NoTerminalLogger, "-clp:NoSummary;ForceNoAlign"];
 
     private static readonly string[] LoggerSwitches = ["--nologo", .. MSBuildSwitches];
 
-    /// <summary>A build's, publish's or clean's command line as the folder's SDK takes it: a file-based program's without
-    /// MSBuild's own switches where that SDK would read its C# file as a project file beside them
-    /// (<see cref="Dotnet.ProgramsTakeMSBuildSwitches"/>), so its output has MSBuild's summary; any other as it is.</summary>
-    public static IReadOnlyList<string> TakenBy(IReadOnlyList<string> arguments, string? sdk) =>
-        arguments.Count > 1 && Passenger.Host.ProgramFiles.IsProgram(arguments[1]) && !Dotnet.ProgramsTakeMSBuildSwitches(sdk)
-            ? [.. arguments.Where(argument => !MSBuildSwitches.Contains(argument, StringComparer.Ordinal))]
-            : arguments;
+    /// <summary>A build's, publish's or clean's command line as the SDK the folder's dotnet runs takes it: a file-based
+    /// program's without MSBuild's own switches where that SDK would read its C# file as a project file beside them
+    /// (<see cref="Dotnet.ProgramsTakeMSBuildSwitches"/>), so its output has MSBuild's summary; any other without the
+    /// terminal logger's switch where that SDK's MSBuild refuses it (<see cref="Dotnet.TakesTerminalLoggerSwitch"/>), else
+    /// as it is.</summary>
+    public static IReadOnlyList<string> TakenBy(IReadOnlyList<string> arguments, string? sdk)
+    {
+        string[] untaken = arguments.Count > 1 && Passenger.Host.ProgramFiles.IsProgram(arguments[1]) && !Dotnet.ProgramsTakeMSBuildSwitches(sdk) ? MSBuildSwitches
+            : Dotnet.TakesTerminalLoggerSwitch(sdk) ? [] : [NoTerminalLogger];
+        return untaken.Length == 0 ? arguments : [.. arguments.Where(argument => !untaken.Contains(argument, StringComparer.Ordinal))];
+    }
 
     /// <summary>Whether a build of a target (the solution, the folder, or one project) needs EnableWindowsTargeting: a
     /// project it builds (the one named and those it references, or every one) is one the project host evaluated with it,
