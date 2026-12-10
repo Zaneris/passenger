@@ -28,6 +28,36 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
   - Outside the code: 7 (the runner, GitHub, xunit, Rosetta).
   - Unlabelled: 7.
 
+## 2026-12-10
+
+- `SolutionViewTests`' `The_gates_solution_view_holds_as_one_flow`, step 1, CI 48504202452 (gate shard 2 on Linux,
+  Windows and macOS), at 41cc94310: "Expected: ··· public int Total;\n}\n" "Actual: ··· public int Total; // the
+  sum\n}\n". **The test**: since 1e76bbfa8 (#2864) Undo in a file's editor reaches the latest command of several files
+  where nothing of the file's own is newer, asking first; the step typed in a file, cut and pasted it, and held Undo in
+  its editor to the typing, older than the move, so the question stood open. The step answers it, finds the move taken
+  back with the same tab, and a second Undo taking the typing back (6c5facd24).
+- `McpUnityTests`' `An_agents_own_passenger_links_only_an_editor_started_on_its_state_and_reads_the_scenes_it_plays`,
+  step 3, CI 48504202452 (Windows gate shard 1), at 41cc94310: "Usages of a Unity package's type asked from
+  Library\PackageCache\com.example.kit@1.2.0\Kit.cs did not list its declaration in the package's source and its use,
+  each once: … "3:25 public sealed class Wheel","3:25 public sealed class Wheel"". **The IDE on Windows**: Roslyn's
+  server writes a Windows file's URI as vscode-uri does (file:///c%3A/…), Passenger and its extension as .NET does, so
+  the places' URI text told the declaration apart from itself, and read as a path the server's kept its forward slashes,
+  so from a script the usages named a decompiled copy; a file's URI is read as its path made whole, by which places are
+  told apart and a library read where it lies is known (6098e5fbe). The Windows VM failed both ways before and passes
+  after.
+- `FileTests`' `The_gates_saves_hold_as_one_flow`, step 6, CI 48504202452 (Windows gate shard 1), at 41cc94310: "The
+  process cannot access the file '…\test-93f3ca85' because it is being used by another process. Processes working in it:
+  … git.exe rev-parse --show-toplevel --absolute-git-dir". **A git left running**: the window's look for the folder's
+  working tree, which a folder in none runs at each save, still worked in the folder 30 s after the window closed; why
+  it ran so long is not known, as the flow passed 35 times on the Windows VM, two of them under load. Leaving a folder
+  now ends that git, and the rig names how long a program holding a folder has run and how its threads stand (387c8d661).
+- `WordsCheckTests`' `The_sites_translations_are_refused_where_their_markup_is_not_their_Englishs`, CI 48504202452
+  (Linux report shard 4), at 41cc94310: "AttributeError: 'NoneType' object has no attribute '__dict__'" from
+  tools/site-words.py's `@dataclass` at line 87. **The tools**: a module loaded from its file ran before sys.modules
+  held it, where a dataclass looks up its annotations written as text on Python before 3.15 (the runner's 3.14; the
+  Mac's Homebrew 3.15 passes over it); every tool's and test's loader puts its module there first, ToolsRulesTests
+  holding the tools to it, and site-words.py runs on macOS's own 3.9 (e71edaccb).
+
 ## 2026-12-09
 
 - `SameOnEverySystemRulesTests`' `A_class_marked_same_on_every_system_runs_nothing_that_behaves_otherwise_on_another`,
