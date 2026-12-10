@@ -66,8 +66,8 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>MAUI expressions as an agent reads them as one flow, each step one test's check in an instance of its
     /// own: a page's InitializeComponent answered from the generator's declaration in a copy of its code, an attached
     /// property's element, a method and its type renamed with the expression naming them, a definition asked first
-    /// waiting for the generator's code, and an element's usages listing each expression and the code-
-    /// behind's.</summary>
+    /// waiting for the generator's code, an element's usages listing each expression and the code-behind's, and an
+    /// expression's error placed at the page's line in the solution's diagnostics.</summary>
     [Fact]
     public async Task An_agent_reads_and_renames_what_a_MAUI_expression_names_through_the_generators_code()
     {
@@ -76,6 +76,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         await Flow.StepApartAsync("renaming a method and its type a maui expression names renames the expression with them", () => new McpNavigationTests(restored), t => t.Renaming_a_method_and_its_type_a_maui_expression_names_renames_the_expression_with_them());
         await Flow.StepApartAsync("definition in a maui expression asked first waits for the generators code and answers the element", () => new McpNavigationTests(restored), t => t.Definition_in_a_maui_expression_asked_first_waits_for_the_generators_code_and_answers_the_element());
         await Flow.StepApartAsync("usages of an element a maui expression reads list the element each expression and the code behinds use and rename renames them", () => new McpNavigationTests(restored), t => t.Usages_of_an_element_a_maui_expression_reads_list_the_element_each_expression_and_the_code_behinds_use_and_rename_renames_them());
+        await Flow.StepApartAsync("a maui expressions error is placed at its pages line in the solutions diagnostics as in the pages own", () => new McpNavigationTests(restored), t => t.A_maui_expressions_error_is_placed_at_its_pages_line_in_the_solutions_diagnostics_as_in_the_pages_own());
     }
 
     /// <summary>Code questions as files, builds and loads change as one flow, each step one test's check in an instance
@@ -229,6 +230,37 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         int element = Array.FindIndex(lines, l => l.Contains("x:Name=\"CounterBtn\"", StringComparison.Ordinal));
         Assert.True(answer.GetArrayLength() == 1 && answer[0].GetProperty("path").GetString() == "MainPage.xaml" && answer[0].GetProperty("line").GetInt32() == element + 1,
             $"definition of CounterBtn in {Read}, asked as the folder opened, answered no place naming the element: {answer.GetRawText()}");
+    }
+
+    /// <summary>A C# error in a MAUI page's expression, which the language server finds in the code MAUI's generator writes of
+    /// the page, is placed at the page's line and column in an agent's solution-wide diagnostics, as the page's own place it,
+    /// never in that code, whose document names no file.</summary>
+    private async Task A_maui_expressions_error_is_placed_at_its_pages_line_in_the_solutions_diagnostics_as_in_the_pages_own()
+    {
+        string folder = MauiPage("mcp-maui-error-");
+        DeleteAtEnd(folder);
+        TestFolders.Write(folder, "Greeter.cs", "namespace MauiApp1;\n\npublic class Greeter\n{\n    public string Name { get; set; } = \"\";\n}\n");
+        const string Read = "Text=\"{Name.Nope}\"";
+        string page = File.ReadAllText(Path.Combine(folder, "MainPage.xaml"))
+            .Replace("<ContentPage x:Class=\"MauiApp1.MainPage\">", "<ContentPage x:Class=\"MauiApp1.MainPage\" xmlns:local=\"clr-namespace:MauiApp1\">", StringComparison.Ordinal)
+            .Replace("Text=\"Hello, World!\"", $"x:DataType=\"local:Greeter\" {Read}", StringComparison.Ordinal);
+        TestFolders.Write(folder, "MainPage.xaml", page);
+        string[] lines = page.Split('\n');
+        int line = Array.FindIndex(lines, l => l.Contains(Read, StringComparison.Ordinal));
+        string expected = $"CS1061 MainPage.xaml:{line + 1}:{lines[line].IndexOf("Nope", StringComparison.Ordinal) + 1}";
+        await using McpClient client = await Start(["--mcp", folder]);
+        await Call(client, McpTools.SettingsSet, new() { ["changes"] = new Dictionary<string, object> { ["solutionWideAnalysis"] = true } });
+
+        // The solution's first, which waits for the analysis of the code the generator wrote once the server loaded.
+        string[] solution = [.. (await Call(client, McpTools.Diagnostics)).GetProperty("solution").EnumerateArray().Select(Said)];
+        string[] own = [.. (await Call(client, McpTools.Diagnostics, new() { ["path"] = "MainPage.xaml" })).EnumerateArray().Select(Said)];
+        Assert.True(own.Where(Missing).SequenceEqual([expected]) && solution.Where(Missing).SequenceEqual([expected]),
+            $"{Read}'s error, at {expected}, placed otherwise: the page's own diagnostics {string.Join("; ", own)}, the solution's {string.Join("; ", solution)}");
+
+        static bool Missing(string problem) => problem.StartsWith("CS1061 ", StringComparison.Ordinal);
+
+        static string Said(JsonElement problem) =>
+            $"{problem.GetProperty("code").GetString()} {problem.GetProperty("path").GetString()}:{problem.GetProperty("line").GetInt32()}:{problem.GetProperty("column").GetInt32()}";
     }
 
     /// <summary>An element a MAUI page's C# expressions read by its name (<c>label.(Grid.Row)</c>, the field MAUI's generator

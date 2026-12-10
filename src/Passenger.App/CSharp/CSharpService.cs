@@ -1134,16 +1134,17 @@ public sealed partial class CSharpService : IAsyncDisposable
     }
 
     /// <summary>The reports a pull changed, each URI made a path once and each file with problems looked at as the server read
-    /// it (a file not open is the disk's) for breaks only the server counts, its problems placed on the editor's lines: off
-    /// the UI thread, as they come.</summary>
-    private static List<WorkspaceReport> Placed(IReadOnlyList<WorkspaceDocumentDiagnosticReport> changed)
+    /// it (a file not open is the disk's) for breaks only the server counts, its problems placed on the editor's lines, a
+    /// source generator's document's where <paramref name="made"/> shows them: off the UI thread, as they come.</summary>
+    private static List<WorkspaceReport> Placed(IReadOnlyList<WorkspaceDocumentDiagnosticReport> changed, IReadOnlyDictionary<string, MadeShown> made)
     {
         Dictionary<string, string> paths = DocumentUris.ToPaths(changed.Select(r => r.Uri));
         Dictionary<string, ServerLines?> lines = new(PathNames.Comparer);
         List<WorkspaceReport> placed = new(changed.Count);
         foreach (WorkspaceDocumentDiagnosticReport report in changed)
         {
-            string path = paths[report.Uri];
+            MadeShown? shown = made.GetValueOrDefault(report.Uri);
+            string path = shown is null ? paths[report.Uri] : PathNames.Canonical(shown.Path);
             List<SolutionProblem> problems = [];
             foreach (Diagnostic diagnostic in report.Items ?? [])
             {
@@ -1155,12 +1156,53 @@ public sealed partial class CSharpService : IAsyncDisposable
                 {
                     lines[path] = counted = ServerPlaces.DifferingOnDisk(path);
                 }
-                problems.Add(new SolutionProblem(path, diagnostic, ServerPlaces.PositionOf(counted, diagnostic.Range.Start)));
+                LspPosition at = shown?.At?[problems.Count] ?? diagnostic.Range.Start;
+                problems.Add(new SolutionProblem(path, diagnostic, ServerPlaces.PositionOf(counted, at)));
             }
             placed.Add(new WorkspaceReport(report.Uri, path, report.ResultId is { } id ? new PreviousResultId(report.Uri, id, report.ProjectContext) : null, problems,
                 report.ProjectContext));
         }
         return placed;
+    }
+
+    /// <summary>Where the problems the reports list of source generators' documents show, by each report's URI: in the file
+    /// of the project's own the code is written from, each at its place there, where every one shows in one such file (a
+    /// MAUI page's expressions in its XAML, <see cref="Roslyn.Extension.MadePlaces"/>); else in the code as the build wrote it or
+    /// copied (<see cref="GeneratedCode"/>), at its own places, as the server's URI names no file; where the server named them
+    /// when it can't say.</summary>
+    private async Task<IReadOnlyDictionary<string, MadeShown>> MadeShownAsync(RoslynSession running, IReadOnlyList<WorkspaceDocumentDiagnosticReport> changed,
+        CancellationToken cancel)
+    {
+        List<(WorkspaceDocumentDiagnosticReport Report, Diagnostic[] Listed)> made = [.. changed.Where(r => DocumentUris.GeneratedName(r.Uri) is not null)
+            .Select(r => (r, (r.Items ?? []).Where(Listed).ToArray())).Where(r => r.Item2.Length > 0)];
+        Dictionary<string, MadeShown> shown = new(StringComparer.Ordinal);
+        if (made.Count == 0)
+        {
+            return shown;
+        }
+        try
+        {
+            IReadOnlyList<Roslyn.Extension.MadePlace?> places = await running.MadePlacesAsync([.. made.SelectMany(m => m.Listed.Select(d => new Roslyn.Extension.UriSpan(
+                m.Report.Uri, new Roslyn.Extension.Place(d.Range.Start.Line, d.Range.Start.Character), new Roslyn.Extension.Place(d.Range.End.Line, d.Range.End.Character))))], cancel);
+            int next = 0;
+            foreach ((WorkspaceDocumentDiagnosticReport report, Diagnostic[] listed) in made)
+            {
+                Roslyn.Extension.MadePlace?[] own = [.. places.Skip(next).Take(listed.Length)];
+                next += listed.Length;
+                if (own.Length == listed.Length && own.All(p => p is not null) && own.Select(p => p!.Path).Distinct(PathNames.Comparer).Count() == 1)
+                {
+                    shown[report.Uri] = new MadeShown(own[0]!.Path, [.. own.Select(p => new LspPosition(p!.At.Line, p.At.Character))]);
+                    continue;
+                }
+                IReadOnlyList<LspLocation> written = await running.WrittenAsync([new LspLocation(report.Uri, listed[0].Range)], cancel);
+                shown[report.Uri] = new MadeShown(new Uri((await Generated.CopiedAsync(written, cancel))[0].Uri).LocalPath, null);
+            }
+        }
+        catch (LanguageServerFailed) when (!cancel.IsCancellationRequested)
+        {
+            shown.Clear();
+        }
+        return shown;
     }
 
     /// <summary>A file's report let go of, its file's problems merged again by the caller.</summary>
@@ -1383,13 +1425,20 @@ public sealed partial class CSharpService : IAsyncDisposable
             {
                 return 0;
             }
-            List<WorkspaceReport> placed = await BackgroundWork.Run(() => Placed(changed), cancel);
+            IReadOnlyDictionary<string, MadeShown> made = await MadeShownAsync(running, changed, cancel);
+            List<WorkspaceReport> placed = await BackgroundWork.Run(() => Placed(changed, made), cancel);
             cancel.ThrowIfCancellationRequested();
             HashSet<string> files = new(PathNames.Comparer);
             foreach (WorkspaceReport report in placed)
             {
                 ReportKey key = new(source, report.Uri, report.Context?.Id);
                 files.Add(report.Path);
+                if (solutionReports.TryGetValue(key, out WorkspaceReport? kept) && !PathNames.Same(kept.Path, report.Path))
+                {
+                    // A generator's document whose problems show in another file now: they go from where they showed.
+                    Forget(key, kept.Path);
+                    files.Add(kept.Path);
+                }
                 // A report with no result says the document is gone from the source, or from the project it names.
                 if (report.Previous is null && report.Problems.Count == 0)
                 {
@@ -2972,6 +3021,10 @@ public sealed partial class CSharpService : IAsyncDisposable
 
 /// <summary>One error or warning of the solution's, in its file, where it starts as the editor counts the file's lines.</summary>
 public readonly record struct SolutionProblem(string Path, Diagnostic Diagnostic, TextPosition At);
+
+/// <summary>Where a source generator's document's listed problems show: the file, as given, and each one's place in it as
+/// the server counts its lines, in the order listed (none where they keep the document's own places).</summary>
+internal sealed record MadeShown(string Path, IReadOnlyList<LspPosition>? At);
 
 /// <summary>A file's last report from one source of the solution-wide analysis: its URI, made a path once, the result id
 /// to give back on the next pull, its errors and warnings placed, and the project it was analysed in where the server

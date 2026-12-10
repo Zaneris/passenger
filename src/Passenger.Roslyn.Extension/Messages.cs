@@ -22,6 +22,7 @@ public static class Handlers
     public const string DocumentTexts = "Passenger.Roslyn.Extension.DocumentTexts";
     public const string DocumentsWritten = "Passenger.Roslyn.Extension.DocumentsWritten";
     public const string MadeEdits = "Passenger.Roslyn.Extension.MadeEdits";
+    public const string MadePlaces = "Passenger.Roslyn.Extension.MadePlaces";
     public const string ServerWordings = "Passenger.Roslyn.Extension.ServerWordings";
     public const string EnglishWords = "Passenger.Roslyn.Extension.EnglishWords";
     public const string ReferencesRead = "Passenger.Roslyn.Extension.ReferencesRead";
@@ -103,7 +104,7 @@ public static class Handlers
     public static readonly IReadOnlyList<string> All =
     [
         DescribeSignature, ChangeSignature, DescribeInterface, ExtractInterface, DescribeType, MoveTypeToFile, MoveTypeToNamespace,
-        DescribeHierarchy, PullMembersUp, PushMembersDown, InterfacesLacking, DocumentTexts, DocumentsWritten, MadeEdits, ServerWordings, EnglishWords, ReferencesRead, ReferencedFiles, GeneratorsRun, AspireProjectDeclaration, AspireCodeHelp, AspireReferenceFix, AspireRunResources,
+        DescribeHierarchy, PullMembersUp, PushMembersDown, InterfacesLacking, DocumentTexts, DocumentsWritten, MadeEdits, MadePlaces, ServerWordings, EnglishWords, ReferencesRead, ReferencedFiles, GeneratorsRun, AspireProjectDeclaration, AspireCodeHelp, AspireReferenceFix, AspireRunResources,
         AspireRename, AspireParameters, AspireNames, AspireRenameReads, ConnectionReads, WebRoutes, RouteBody, LocalizedReads, SymbolsNamed, SymbolAt, LibrarySymbolAt, LibraryDeclaredHere, LibraryUsages, LibraryHold, LibraryDeclaration, ParameterAliases, SymbolContainers, WrittenPlaces,
         ComponentClass, GeneratedTexts, GeneratedNamed, GeneratedListed, PartialHalf, GeneratedParts, GeneratedDocuments, JsInteropCalls, GodotCode, GodotNames, GodotPaths, GodotKindStrings, GodotNameStrings, GodotFix, ToolkitRenames, GeneratedMembers,
         MauiExpressionCompletion, MauiExpressionSymbol, MauiXamlChecks, MauiExpressionUses, MauiExpressionHover, XamlCodeCompletion, XamlCodeSymbol, XamlCodeChecks, XamlCodeHover, XamlCodeUses,
@@ -287,6 +288,17 @@ public sealed record MadeEditsPlaced(
     [property: JsonPropertyName("files")] IReadOnlyList<FileChange> Files,
     [property: JsonPropertyName("taken")] IReadOnlyList<string> Taken,
     [property: JsonPropertyName("problem")] Wording? Problem);
+
+/// <summary>Spans of source generators' documents (<paramref name="Places"/>, by the URIs the server names them by) whose places
+/// in the files of the projects' own that the generators' code is written from are asked for.</summary>
+public sealed record MadePlacesAsked([property: JsonPropertyName("places")] IReadOnlyList<UriSpan> Places);
+
+/// <summary>Each span asked's place in the file of the project's own its code is written from, in order; null for one written
+/// from none.</summary>
+public sealed record MadePlacesFound([property: JsonPropertyName("places")] IReadOnlyList<MadePlace?> Places);
+
+/// <summary>A place in a file of a project's own (<paramref name="Path"/>) that a generator's code is written from.</summary>
+public sealed record MadePlace([property: JsonPropertyName("path")] string Path, [property: JsonPropertyName("at")] Place At);
 
 /// <summary>The solution's documents written on disk at or after a time, or gone from it since, asked for, and of the files
 /// whose change on disk the server is told of (<paramref name="Changed"/>), those that are documents: what the server worked

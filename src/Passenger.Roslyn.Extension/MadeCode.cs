@@ -55,11 +55,77 @@ internal static class MadeCode
             : null;
     }
 
+    /// <summary>Where a span of a generator's code shows in the file of the project's own it is written from: the same text
+    /// there where its line directives map it so (<see cref="SourceOfAsync"/>), else, as a directive naming a line alone
+    /// stands for every line of code after it (MAUI's for a XAML element's or attribute's), the line the directive covering
+    /// the span names, at the first place that line holds the span's text, else at its first character that is no white
+    /// space; null where no directive names a file of the project's.</summary>
+    public static async Task<(AdditionalDocument File, LinePosition At)?> ShownAtAsync(Solution solution, SourceGeneratedDocument generated, TextSpan span,
+        CancellationToken cancel)
+    {
+        if (await SourceOfAsync(solution, generated, span, cancel).ConfigureAwait(false) is { } source)
+        {
+            return (source.File, source.Text.Lines.GetLinePosition(source.Span.Start));
+        }
+        SyntaxTree tree = (await generated.GetSyntaxTreeAsync(cancel).ConfigureAwait(false))!;
+        SourceText code = await generated.GetTextAsync(cancel).ConfigureAwait(false);
+        LinePosition start = code.Lines.GetLinePosition(span.Start);
+        if (tree.GetLineMappings(cancel).Where(m => !m.IsHidden && m.Span.Start <= start && start <= m.Span.End).Select(m => m.MappedSpan).FirstOrDefault() is not
+                { HasMappedPath: true } mapped
+            || DocumentIdsOf(solution, MappedPath(tree, mapped.Path)).Select(solution.GetAdditionalDocument).OfType<AdditionalDocument>().FirstOrDefault() is not { FilePath: { } } file)
+        {
+            return null;
+        }
+        SourceText text = await file.GetTextAsync(cancel).ConfigureAwait(false);
+        int line = mapped.StartLinePosition.Line;
+        if (line >= text.Lines.Count)
+        {
+            return null;
+        }
+        string written = text.Lines[line].ToString();
+        string named = code.ToString(span);
+        int at = named.Length > 0 && written.IndexOf(named, StringComparison.Ordinal) is >= 0 and int found ? found : written.Length - written.TrimStart().Length;
+        return (file, new LinePosition(line, at));
+    }
+
     /// <summary>A line and character's offset in a text, null where the text has no such place.</summary>
     public static int? OffsetOf(SourceText text, LinePosition position) =>
         position.Line < text.Lines.Count && position.Character <= text.Lines[position.Line].End - text.Lines[position.Line].Start
             ? text.Lines[position.Line].Start + position.Character
             : null;
+}
+
+/// <summary>Where spans of source generators' documents show in the files of the projects' own their code is written from
+/// (<see cref="MadeCode.ShownAtAsync"/>), as a problem the server finds in that code is shown; a span of a document no
+/// generator made, or written from no such file, is placed nowhere.</summary>
+public sealed class MadePlaces : IExtensionWorkspaceMessageHandler<MadePlacesAsked, MadePlacesFound>
+{
+    public async Task<MadePlacesFound> ExecuteAsync(MadePlacesAsked message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken)
+    {
+        Solution solution = context.Solution;
+        Dictionary<string, SourceGeneratedDocument?> documents = new(StringComparer.Ordinal);
+        List<MadePlace?> places = [];
+        foreach (UriSpan asked in message.Places)
+        {
+            if (!documents.TryGetValue(asked.Uri, out SourceGeneratedDocument? made))
+            {
+                documents[asked.Uri] = made = (await solution.GetTextDocumentsAsync(new DocumentUri(asked.Uri), cancellationToken).ConfigureAwait(false))
+                    .OfType<SourceGeneratedDocument>().FirstOrDefault();
+            }
+            if (made is null)
+            {
+                places.Add(null);
+                continue;
+            }
+            SourceText code = await made.GetTextAsync(cancellationToken).ConfigureAwait(false);
+            int start = Changes.OffsetIn(code, asked.Start);
+            TextSpan span = TextSpan.FromBounds(start, Math.Max(start, Changes.OffsetIn(code, asked.End)));
+            places.Add(await MadeCode.ShownAtAsync(solution, made, span, cancellationToken).ConfigureAwait(false) is { } shown
+                ? new MadePlace(shown.File.FilePath!, PlaceOf(shown.At))
+                : null);
+        }
+        return new MadePlacesFound(places);
+    }
 }
 
 /// <summary>A server's edits of what source generators made (a Razor component's code, which no file on disk holds) taken to

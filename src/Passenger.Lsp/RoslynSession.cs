@@ -533,6 +533,14 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
             ? await ExtensionAsync<Roslyn.Extension.GeneratedMembersFound>(Roslyn.Extension.Handlers.GeneratedMembers, new Roslyn.Extension.GeneratedMembersAsked(projects, files, asking), cancel).ConfigureAwait(false)
             : null;
 
+    /// <summary>Where each span of a source generator's document shows in the file of the project's own its code is written
+    /// from (Passenger's extension's <see cref="Roslyn.Extension.MadePlaces"/>), in order: null for one written from none,
+    /// and for every one when the server has no extension to ask.</summary>
+    public async Task<IReadOnlyList<Roslyn.Extension.MadePlace?>> MadePlacesAsync(IReadOnlyList<Roslyn.Extension.UriSpan> spans, CancellationToken cancel = default) =>
+        Server.ExtensionProblem is null
+            ? (await ExtensionAsync<Roslyn.Extension.MadePlacesFound>(Roslyn.Extension.Handlers.MadePlaces, new Roslyn.Extension.MadePlacesAsked(spans), cancel).ConfigureAwait(false)).Places
+            : [.. spans.Select(_ => (Roslyn.Extension.MadePlace?)null)];
+
     /// <summary>Whether each document the server names is generated code as Roslyn's own check tells it (Passenger's
     /// extension's <see cref="Roslyn.Extension.GeneratedDocumentsAsked"/>), in order; null when the server has no extension
     /// to ask.</summary>
