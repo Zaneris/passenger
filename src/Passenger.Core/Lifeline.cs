@@ -35,9 +35,9 @@ internal static partial class Lifeline
 
     /// <summary>The watchdog: "+N" puts group N on its list and "-N" strikes it off; "@P F" lists file F of process P's
     /// runtime and "-@P" strikes off all of P's; "^F" makes F the commands it runs first, "!C" the command it runs last. At
-    /// the end of its input F runs, its commands beside each other, each one still running 10 s on killed; then every group
-    /// still listed is killed, then each file listed is removed once its process has gone (for 2 s at most), then C runs.
-    /// It writes nothing, and a terminal's hangup or interrupt is not its to obey.</summary>
+    /// its input's end F runs, its commands side by side, each still running 10 s on killed; every group listed is killed;
+    /// each file listed goes once its process has (2 s waited), C runs, and one of a process started apart, which its own
+    /// starter ends later, goes as it does, for 30 s more. It writes nothing, nor obeys a terminal's hangup or interrupt.</summary>
     private const string Watch = """
         exec >/dev/null 2>&1
         trap '' HUP INT
@@ -78,9 +78,19 @@ internal static partial class Lifeline
           [ -z "$alive" ] && break
           sleep 0.1; tries=$((tries + 1))
         done
-        for entry in $files; do kill -0 "${entry%% *}" || rm -f -- "${entry#* }"; done
+        kept=''
+        for entry in $files; do if kill -0 "${entry%% *}"; then kept="$kept$entry$nl"; else rm -f -- "${entry#* }"; fi; done
+        files=$kept
         unset IFS; set +f
         if [ -n "$last" ]; then eval "$last"; fi
+        set -f; IFS=$nl
+        tries=0
+        while [ -n "$files" ] && [ "$tries" -lt 300 ]; do
+          sleep 0.1; tries=$((tries + 1))
+          kept=''
+          for entry in $files; do if kill -0 "${entry%% *}"; then kept="$kept$entry$nl"; else rm -f -- "${entry#* }"; fi; done
+          files=$kept
+        done
         """;
 
     /// <summary>Starts the watchdog (<c>$1</c>, named <c>$2</c>) on this shell's input and ends at once, so the system takes
@@ -263,8 +273,8 @@ internal static partial class Lifeline
 
     /// <summary>A start as the watchdog's shell runs it (<see cref="BeforeEnd"/>): in its folder, given each variable it sets
     /// otherwise than this process has it and none it takes away (through the shell, never a command line, as one may be a
-    /// secret), its program in the subshell's place; a variable whose name no shell takes is passed over. Null for a start
-    /// of arguments in one string, which no shell's words hold as given.</summary>
+    /// secret), its program in the subshell's place, its runtime making no socket or pipes, which none takes once the
+    /// watchdog has killed it; a variable no shell names is passed over. Null for arguments in one string.</summary>
     internal static string? LineOf(ProcessStartInfo start)
     {
         if (start.Arguments.Length > 0)
@@ -272,17 +282,15 @@ internal static partial class Lifeline
             return null;
         }
         System.Collections.IDictionary own = Environment.GetEnvironmentVariables();
-        string[] given = [.. start.Environment.Where(v => v.Value is not null && Named(v.Key) && own[v.Key] as string != v.Value).Select(v => ShellKinds.QuotedAsSh($"{v.Key}={v.Value}"))];
-        string[] taken = [.. own.Keys.OfType<string>().Where(name => Named(name) && !start.Environment.ContainsKey(name))];
+        string[] given = [.. start.Environment.Where(v => v.Value is not null && Named(v.Key) && own[v.Key] as string != v.Value).Select(v => ShellKinds.QuotedAsSh($"{v.Key}={v.Value}")),
+            ShellKinds.QuotedAsSh($"{RuntimeVariables.EnableDiagnostics}=0")];
+        string[] taken = [.. own.Keys.OfType<string>().Where(name => Named(name) && !start.Environment.ContainsKey(name) && name != RuntimeVariables.EnableDiagnostics)];
         StringBuilder line = new();
         if (start.WorkingDirectory.Length > 0)
         {
             line.Append($"cd -- {ShellKinds.QuotedAsSh(start.WorkingDirectory)} && ");
         }
-        if (given.Length > 0)
-        {
-            line.Append($"export {string.Join(' ', given)} && ");
-        }
+        line.Append($"export {string.Join(' ', given)} && ");
         if (taken.Length > 0)
         {
             line.Append($"unset {string.Join(' ', taken)} && ");
