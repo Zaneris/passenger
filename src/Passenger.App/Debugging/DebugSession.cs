@@ -78,6 +78,10 @@ public sealed class DebugSession
     private readonly Func<string, int, string?, int?, int?> columns;
     private readonly Dictionary<string, string> sent = new(StringComparer.Ordinal);
 
+    /// <summary>Each file's sendings of its breakpoints, counted: the debugger keeps the latest request, and only the latest's
+    /// answer lands here (<see cref="Overtaken"/>), as two answers each cross from the thread pool and may land in either order.</summary>
+    private readonly Dictionary<string, int> sendings = new(StringComparer.Ordinal);
+
     /// <summary>The exception breakpoints as last sent, and each by the id the debugger gave it.</summary>
     private string? exceptionsSent;
     private readonly Dictionary<int, ExceptionBreakpoint> exceptionById = [];
@@ -1565,10 +1569,15 @@ public sealed class DebugSession
             }
         }
         sent[path] = Signature(path);
+        int mine = Numbered(path);
         // A library's file kept for a frame is asked for at its document as the library's symbols name it.
         string asked = Engine == DebugEngine.Managed && LibraryCode.DocumentOf(path) is { } document ? document : ToProgram(path);
         SetBreakpointsResponse response = await connection.RequestAsync<SetBreakpointsResponse>(
             DapCommands.SetBreakpoints, new SetBreakpointsArguments(new DapSource { Path = asked, Name = Path.GetFileName(path) }, requests));
+        if (Overtaken(path, mine))
+        {
+            return;
+        }
         foreach (int id in byId.Where(p => p.Value.Path == path).Select(p => p.Key).ToList())
         {
             byId.Remove(id);
@@ -1592,6 +1601,13 @@ public sealed class DebugSession
             [.. response.Breakpoints.Take(built.Count).Select(b => Status(path, b)), .. unbuilt.Select(_ => (BreakpointStatus.Invalid, (Words?)unbuiltWhy, (int?)null))],
             [.. built.Take(response.Breakpoints.Count), .. unbuilt]);
     }
+
+    /// <summary>Counts one more sending of a file's breakpoints, its number.</summary>
+    private int Numbered(string path) => sendings[path] = sendings.GetValueOrDefault(path) + 1;
+
+    /// <summary>Whether a later sending of a file's breakpoints than <paramref name="mine"/> was made: its answer is the one
+    /// to land, the debugger's ids those it gives, so an event naming one is heard (<see cref="OnEvent"/>).</summary>
+    private bool Overtaken(string path, int mine) => sendings.GetValueOrDefault(path) != mine;
 
     /// <summary>A .NET MAUI XAML file's breakpoints sent for the code MAUI's source generator wrote of it, at each place its
     /// element or attribute binds to (the page's InitializeComponent, an update's patch, the XAML a #line maps code to), one
@@ -1624,12 +1640,15 @@ public sealed class DebugSession
             }
         }
         sent[path] = Signature(path);
+        int mine = Numbered(path);
         foreach (int id in byId.Where(p => p.Value.Path == path).Select(p => p.Key).ToList())
         {
             byId.Remove(id);
         }
         HashSet<string> documents = [.. bound.SelectMany(b => b.At).Select(a => a.Document)];
-        IEnumerable<string> emptied = generatedSent.TryGetValue(path, out HashSet<string>? before) ? before.Except(documents, StringComparer.Ordinal) : [];
+        List<string> emptied = generatedSent.TryGetValue(path, out HashSet<string>? before) ? [.. before.Except(documents, StringComparer.Ordinal)] : [];
+        // Kept as sent before any answer: a later sending, overtaking this one, empties what this one sent.
+        generatedSent[path] = documents;
         Dictionary<LineBreakpoint, DapBreakpoint> answered = [];
         foreach (string document in documents.Concat(emptied).ToList())
         {
@@ -1637,6 +1656,10 @@ public sealed class DebugSession
             SetBreakpointsResponse response = await connection.RequestAsync<SetBreakpointsResponse>(DapCommands.SetBreakpoints,
                 new SetBreakpointsArguments(new DapSource { Path = document, Name = Path.GetFileName(document) },
                     [.. here.Select(b => Request(path, b.Breakpoint) with { Line = b.Line, Column = null })]));
+            if (Overtaken(path, mine))
+            {
+                return;
+            }
             for (int i = 0; i < Math.Min(here.Count, response.Breakpoints.Count); i++)
             {
                 if (response.Breakpoints[i].Id is int id)
@@ -1650,7 +1673,6 @@ public sealed class DebugSession
                 }
             }
         }
-        generatedSent[path] = documents;
         KeepLoggers();
         if (breakpoints.Muted)
         {
