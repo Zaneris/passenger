@@ -30,7 +30,14 @@ public sealed class MauiXamlTests
         ("bindings compile where an x data type names a type and not below one of x null", Bindings_compile_where_an_x_data_type_names_a_type_and_not_below_one_of_x_null),
         ("a namespaces target platform is read and a project builds for it only where its framework names that platform", A_namespaces_target_platform_is_read_and_a_project_builds_for_it_only_where_its_framework_names_that_platform),
         ("the windows heads winui xaml is left out of mauis", The_windows_heads_winui_xaml_is_left_out_of_mauis),
-        ("a csharp extension property is set by its name in the default namespace and through its class as mauis generator sets one", A_csharp_extension_property_is_set_by_its_name_in_the_default_namespace_and_through_its_class_as_mauis_generator_sets_one));
+        ("a csharp extension property is set by its name in the default namespace and through its class as mauis generator sets one", A_csharp_extension_property_is_set_by_its_name_in_the_default_namespace_and_through_its_class_as_mauis_generator_sets_one),
+        ("a csharp extension property is set only where the project resolves a maui whose generator sets one", () => Cases.Each<(string?, bool)>(
+        [
+            ("11.0.10", false),
+            ("11.0.20", true),
+            ("12.0.0-preview.1.26101.3", true),
+            (null, true),
+        ], row => A_csharp_extension_property_is_set_only_where_the_project_resolves_a_maui_whose_generator_sets_one(row.Item1, row.Item2))));
 
     private void A_file_that_declares_no_namespace_reads_xaml_2009s_directives_and_mauis_global_namespace_by_default()
     {
@@ -362,6 +369,23 @@ public sealed class MauiXamlTests
         XmlElement wpfLabel = wpf.Tree.Elements.First(e => e.LocalName == "Label");
         Assert.True(wpf.MeaningOf(wpfLabel.Attribute("Tag")!).Kind == XamlAttributeKind.Unknown, "WPF's compiler sets no extension property, but Tag was read as set");
         Assert.Equal(XamlAttributeKind.Unknown, wpf.MeaningOf(wpfLabel.Attribute("hidden:HiddenExtensions.Secret")!).Kind);
+    }
+
+    private static void A_csharp_extension_property_is_set_only_where_the_project_resolves_a_maui_whose_generator_sets_one(string? resolved, bool sets)
+    {
+        const string Page = "<ContentPage x:Class=\"App.MainPage\" xmlns:local=\"clr-namespace:App.Extensions\"><Label Tag=\"a\" local:LabelExtensions.Tag=\"b\" /></ContentPage>";
+        XamlProject project = XamlFiles.Project(MauiDialect.Instance, ("Extended.cs", Extended));
+        Dictionary<string, string> versions = new(StringComparer.OrdinalIgnoreCase);
+        if (resolved is not null)
+        {
+            versions["Microsoft.Maui.Controls"] = resolved;
+        }
+        XamlProject restored = new(project.Inputs with { PackageVersions = versions }, project.Types, project.Dialect, project.Files, project.Assets, project.ThemeKeys, project.Referenced);
+        XamlFile file = new(XamlFiles.PathOf("MainPage.xaml"), XmlTree.Parse(Page), restored);
+        XmlElement label = file.Tree.Elements.First(e => e.LocalName == "Label");
+        XamlAttributeKind expected = sets ? XamlAttributeKind.Property : XamlAttributeKind.Unknown;
+        Assert.True(file.MeaningOf(label.Attribute("Tag")!).Kind == expected, $"Tag on MAUI {resolved ?? "unknown"} was read as {file.MeaningOf(label.Attribute("Tag")!).Kind}");
+        Assert.Equal(sets ? XamlAttributeKind.Attached : XamlAttributeKind.Unknown, file.MeaningOf(label.Attribute("local:LabelExtensions.Tag")!).Kind);
     }
 
     private void A_namespaces_target_platform_is_read_and_a_project_builds_for_it_only_where_its_framework_names_that_platform()

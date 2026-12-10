@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Passenger.Core;
 using Passenger.Xaml.Metadata;
+using Passenger.Xaml.Projects;
 using Passenger.Xaml.Syntax;
 
 namespace Passenger.Xaml.Dialects;
@@ -205,11 +206,12 @@ public abstract class XamlDialect
     public virtual XamlProperty? Attached(TypeSystem types, ClrType owner, string name) =>
         AttachedOf(types, owner).FirstOrDefault(p => p.Name == name);
 
-    /// <summary>Whether its compiler sets a C# extension property on an element (<c>&lt;Label Tag="hello"/&gt;</c> for a static
-    /// class's <c>extension(Label label) { public string Tag { get; set; } }</c>): by its name alone where the element's
-    /// default namespace brings the class in and the element's type has no instance property or field of that name, or
-    /// through its class (<c>local:LabelExtensions.Tag</c>), as an attribute or a property element.</summary>
-    public virtual bool SetsExtensionProperties => false;
+    /// <summary>Whether its compiler, as a project resolves it, sets a C# extension property on an element
+    /// (<c>&lt;Label Tag="hello"/&gt;</c> for a static class's <c>extension(Label label) { public string Tag { get; set; } }</c>):
+    /// by its name alone where the element's default namespace brings the class in and the element's type has no instance
+    /// property or field of that name, or through its class (<c>local:LabelExtensions.Tag</c>), as an attribute or a
+    /// property element.</summary>
+    public virtual bool SetsExtensionProperties(ProjectInputs project) => false;
 
     /// <summary>The extension properties a static class of no type parameters declares that an element can set: instance ones
     /// with a public setter, each read as its own type.</summary>

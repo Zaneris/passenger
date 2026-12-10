@@ -282,16 +282,19 @@ public sealed class XamlFile
         return (owner, found);
     }
 
+    /// <summary>Whether the dialect's compiler, as the project resolves it, sets C# extension properties.</summary>
+    private bool SetsExtensionProperties => Dialect.SetsExtensionProperties(Project.Inputs);
+
     /// <summary>The extension property a static class declares that an element of a type sets, named through the class
     /// (<c>local:LabelExtensions.Tag</c>), where the dialect's compiler sets one.</summary>
     private XamlProperty? ExtensionThrough(ClrType owner, ClrType? target, string name) =>
-        Dialect.SetsExtensionProperties && target is not null ? Dialect.ExtensionProperty(Types, [owner], target, name) : null;
+        SetsExtensionProperties && target is not null ? Dialect.ExtensionProperty(Types, [owner], target, name) : null;
 
     /// <summary>The extension property an element's attribute sets by its name alone, as the dialect's compiler finds one
     /// where it sets them: one of the static classes of the element's default namespace declares it for the element's type,
     /// which has no instance property or field of that name, as C# binds the type's own first.</summary>
     public XamlProperty? ExtensionNamed(XmlElement element, ClrType type, string name) =>
-        Dialect.SetsExtensionProperties && !HasOwn(type, name) ? Dialect.ExtensionProperty(Types, ExtensionClassesIn(UriOf(element, string.Empty)), type, name) : null;
+        SetsExtensionProperties && !HasOwn(type, name) ? Dialect.ExtensionProperty(Types, ExtensionClassesIn(UriOf(element, string.Empty)), type, name) : null;
 
     /// <summary>Every extension property an element of a type sets by its name alone (<see cref="ExtensionNamed"/>).</summary>
     public IEnumerable<XamlProperty> ExtensionsAt(XmlElement element, ClrType type) =>
@@ -300,7 +303,7 @@ public sealed class XamlFile
     /// <summary>The extension properties an element of a type sets from the static classes given, each name once, as the
     /// dialect's compiler chooses among them; none where it sets none.</summary>
     public IEnumerable<XamlProperty> ExtensionsFrom(IReadOnlyList<ClrType> classes, ClrType type) =>
-        Dialect.SetsExtensionProperties
+        SetsExtensionProperties
             ? classes.SelectMany(c => Dialect.ExtensionsOf(Types, c)).Select(p => p.Name).Distinct(StringComparer.Ordinal)
                 .Select(name => Dialect.ExtensionProperty(Types, classes, type, name)).OfType<XamlProperty>()
             : [];

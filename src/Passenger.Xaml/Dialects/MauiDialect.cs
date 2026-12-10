@@ -1,5 +1,6 @@
 using Passenger.Core;
 using Passenger.Xaml.Metadata;
+using Passenger.Xaml.Projects;
 using Passenger.Xaml.Syntax;
 
 namespace Passenger.Xaml.Dialects;
@@ -53,9 +54,18 @@ public sealed class MauiDialect : XamlDialect
 
     public override bool MakesClasses => true;
 
-    /// <summary>As its source generator does from MAUI 11.0.20; XamlC and the loader a page reads its XAML with as it runs set
-    /// none.</summary>
-    public override bool SetsExtensionProperties => true;
+    /// <summary>The first MAUI whose source generator sets a C# extension property.</summary>
+    private static readonly Version FirstSettingExtensions = new(11, 0, 20);
+
+    /// <summary>As its source generator does where a project's restore resolves MAUI 11.0.20 or a newer one, or names none (a
+    /// project not yet restored, MAUI's own built from source), as the newest does; XamlC and the loader a page reads its
+    /// XAML with as it runs set none.</summary>
+    public override bool SetsExtensionProperties(ProjectInputs project) => VersionOf(project) is not { } version || version >= FirstSettingExtensions;
+
+    /// <summary>The version of MAUI's controls a project's restore resolved, its numbers alone; null where it names none.</summary>
+    public static Version? VersionOf(ProjectInputs project) =>
+        (project.PackageVersions.GetValueOrDefault("Microsoft.Maui.Controls") ?? project.PackageVersions.GetValueOrDefault("Microsoft.Maui.Controls.Core")) is { } named
+            && Version.TryParse(named.Split('-', '+')[0], out Version? version) ? version : null;
 
     /// <summary>The prefixes the compiler declares for every file, a file's own declarations above them.</summary>
     private static readonly Dictionary<string, string> Implicit = new(StringComparer.Ordinal)

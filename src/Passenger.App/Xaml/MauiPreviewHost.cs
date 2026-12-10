@@ -8,6 +8,7 @@ using Passenger.MauiPreview;
 using Passenger.Text;
 using Passenger.Workspace;
 using Passenger.Xaml;
+using Passenger.Xaml.Dialects;
 using Passenger.Xaml.Features;
 using Passenger.Xaml.Projects;
 using Passenger.Xaml.Syntax;
@@ -38,7 +39,7 @@ internal sealed class MauiPreviewHost : ChildPreviewHost
     public static async Task<MauiPreviewHost?> StartAsync(XamlPreview preview, XamlProjectBuilder builder)
     {
         ProjectInputs inputs = builder.Current.Inputs;
-        if (MauiOf(inputs) is { } older && older.Major < FirstMaui)
+        if (MauiDialect.VersionOf(inputs) is { } older && older.Major < FirstMaui)
         {
             preview.Say(XamlWords.MauiTooOld(Words.Verbatim(FirstMaui.ToString(CultureInfo.InvariantCulture)), Words.Verbatim(Path.GetFileNameWithoutExtension(inputs.ProjectPath)),
                 Words.Verbatim(older.Major.ToString(CultureInfo.InvariantCulture))));
@@ -69,11 +70,6 @@ internal sealed class MauiPreviewHost : ChildPreviewHost
             return null;
         }
     }
-
-    /// <summary>The version of MAUI's controls the project's restore resolved; null where it names none.</summary>
-    internal static Version? MauiOf(ProjectInputs inputs) =>
-        (inputs.PackageVersions.GetValueOrDefault("Microsoft.Maui.Controls") ?? inputs.PackageVersions.GetValueOrDefault("Microsoft.Maui.Controls.Core")) is { } named
-            && Version.TryParse(named.Split('-', '+')[0], out Version? version) ? version : null;
 
     /// <summary>The project's newest build: of the one an app's or a library's preview draws (<see cref="XamlPreview.Output"/>),
     /// its assembly for any target under its bin/ (a platform's has no .deps.json) and the build for no platform Build for
