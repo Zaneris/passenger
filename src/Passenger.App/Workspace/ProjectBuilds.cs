@@ -535,7 +535,7 @@ public sealed class ProjectBuilds
         List<string> round = [.. queued.Where(Unheld)];
         queued.RemoveAll(round.Contains);
         Dictionary<string, string> properties = Properties(solution());
-        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? each = ProjectModels.Each(workspace());
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? each = ProjectModels.Built(workspace());
         TaskCompletionSource ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
         running = new DesignTimeRound(round, ended.Task);
         // Not background work: only the language server's load waits on it, and a large solution's round takes minutes.
@@ -703,7 +703,11 @@ public sealed record ProjectBuildCache : IStateDocument<ProjectBuildCache>
     public Dictionary<string, KeptBuild> Projects { get; init; } = [];
 
     public static IReadOnlyList<Action<JsonObject>> Upgrades { get; } =
-        [StateStore.Unversioned, ForgetWindowsTargeting, ForgetAll, ForgetUnrestored, ForgetUnconfigured, ForgetUnlisted, ForgetUnimplemented];
+        [StateStore.Unversioned, ForgetWindowsTargeting, ForgetAll, ForgetUnrestored, ForgetUnconfigured, ForgetUnlisted, ForgetUnimplemented, ForgetUntold];
+
+    /// <summary>Every build, kept before a project's build was told what the solution maps the projects it references to
+    /// (<see cref="ProjectModels.Built"/>), whose references to a project mapped otherwise read outputs it is not loaded with.</summary>
+    private static void ForgetUntold(JsonObject document) => document.Remove("projects");
 
     /// <summary>Every build, kept before they named the assembly each project reference's reference assembly stands for, by
     /// which the language server finds the sources of a project it does not load (a Unity package's).</summary>

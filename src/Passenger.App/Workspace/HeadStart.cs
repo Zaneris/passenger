@@ -183,7 +183,7 @@ public sealed class HeadStart
                     {
                         made(project.Path, KeptBuild.Of(project));
                     }
-                }, each: ProjectModels.Each(read));
+                }, each: ProjectModels.Built(read));
                 return (done.Built, done.Seconds);
             });
             return new ProjectBuildCache { Sdk = host.Sdk, Solution = read.Solution?.Path, Configured = read.Build?.Chosen.Key, Projects = built };
@@ -369,7 +369,7 @@ public sealed class HeadStart
             WorkspaceModel read = AsBuilt(await head.Read);
             try
             {
-                await host.BuildAsync([path], ProjectBuilds.Properties(ProjectModels.Properties(read)), project => built = project, cancel, ProjectModels.Each(read));
+                await host.BuildAsync([path], ProjectBuilds.Properties(ProjectModels.Properties(read)), project => built = project, cancel, ProjectModels.Built(read));
             }
             catch (ProjectHostFailed failed)
             {
