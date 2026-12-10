@@ -6,10 +6,11 @@ namespace Passenger.Tests;
 
 /// <summary>What the tools' recipes share is written once: a fetch of another project's file, and the Godot commit the
 /// GDScript port's tables are read at, in tools/fetched.py; a failure said, the checkout's root and a Release publish in
-/// tools/release-common.sh; each Python script writes its standard output and error as UTF-8 by the same two lines, and
-/// puts a module it loads from its file in sys.modules first, read from the scripts as written, comments passed over. The
-/// tools follow no symbolic link: the repository holds none, as git's index says, and a tool given a folder stops at one
-/// in it (tools/unlinked.py), each run as a recipe runs it. Git and the tools run here, so the class runs on each system.</summary>
+/// tools/release-common.sh; the .NET every workflow installs in .github/actions/dotnet; each Python script writes its
+/// standard output and error as UTF-8 by the same two lines, and puts a module it loads from its file in sys.modules
+/// first, read from the scripts as written, comments passed over. The tools follow no symbolic link: the repository holds
+/// none, as git's index says, and a tool given a folder stops at one in it (tools/unlinked.py), each run as a recipe runs
+/// it. Git and the tools run here, so the class runs on each system.</summary>
 [Collection(Beside.Name)]
 public sealed partial class ToolsRulesTests
 {
@@ -45,6 +46,41 @@ public sealed partial class ToolsRulesTests
         }
         Assert.True(found.Count == 0, "A release script says a failure, finds the checkout or publishes by its own words, so it fails unlike the rest, "
             + $"or its publish restores unlocked and leaves MSBuild's nodes running: take fail, checkout_root and publish_project from release-common.sh:\n{string.Join('\n', found)}");
+    }
+
+    /// <summary>Every workflow sets .NET up through .github/actions/dotnet, never setup-dotnet itself, and that action
+    /// installs the SDK tools/dotnet-sdk.py reads from global.json, never global.json's roll-forward, which took each
+    /// servicing release's SDK the day it came out and broke the locked restore; a workload goes in only at the action's
+    /// WORKLOAD_SET, never the newest set. Comments passed over.</summary>
+    [Fact]
+    public void Every_workflow_installs_global_jsons_SDK_and_the_workload_set_exactly_through_one_action()
+    {
+        string github = Path.Combine(Debuggees.Root, ".github");
+        string[] action = File.ReadAllLines(Path.Combine(github, "actions", "dotnet", "action.yml"));
+        List<string> found = [];
+        int uses = 0;
+        foreach (string workflow in Directory.EnumerateFiles(Path.Combine(github, "workflows"), "*.yml").Order(StringComparer.Ordinal))
+        {
+            foreach ((int at, string line) in File.ReadAllLines(workflow).Index().Where(line => !line.Item.TrimStart().StartsWith('#')))
+            {
+                uses += line.Contains("uses: ./.github/actions/dotnet", StringComparison.Ordinal) ? 1 : 0;
+                if (line.Contains("actions/setup-dotnet", StringComparison.Ordinal) || line.Contains("global-json-file", StringComparison.Ordinal)
+                    || (line.Contains("workload install", StringComparison.Ordinal) && !line.Contains("--version \"$WORKLOAD_SET\"", StringComparison.Ordinal)))
+                {
+                    found.Add($".github/workflows/{Path.GetFileName(workflow)}:{at + 1}: {line.Trim()}");
+                }
+            }
+        }
+        Assert.True(uses >= 10, $"Only {uses} jobs' steps set .NET up through .github/actions/dotnet: the rule no longer reads the workflows");
+        Assert.True(found.Count == 0, "A workflow sets .NET up or installs a workload by its own words, so a .NET servicing release changes what it builds "
+            + "with on the day it comes out: use ./.github/actions/dotnet, and install workloads with --version \"$WORKLOAD_SET\":\n" + string.Join('\n', found));
+        int dotnetVersion = Array.FindIndex(action, line => line.Trim() == "dotnet-version: |");
+        Assert.True(action.Count(line => line.Contains("uses: actions/setup-dotnet@", StringComparison.Ordinal)) == 1
+            && action.Any(line => line.Contains("-I tools/dotnet-sdk.py)", StringComparison.Ordinal))
+            && !action.Any(line => line.Contains("global-json-file", StringComparison.Ordinal))
+            && dotnetVersion >= 0 && dotnetVersion + 1 < action.Length && action[dotnetVersion + 1].Trim() == "${{ steps.sdk.outputs.version }}",
+            ".github/actions/dotnet no longer installs exactly the SDK tools/dotnet-sdk.py reads from global.json, so CI takes whatever newer one "
+            + "global.json's roll-forward allows: give its one setup-dotnet dotnet-version: ${{ steps.sdk.outputs.version }} first");
     }
 
     /// <summary>Every Python script of the tools that is run by itself or writes sets its standard output and error to

@@ -1,0 +1,100 @@
+# The .NET every workflow's job sets up, in one place: exactly the SDK global.json names (tools/dotnet-sdk.py reads it),
+# never global.json's roll-forward, so a servicing release changes nothing here until the repository moves to it, and
+# the workload set a job installs workloads at. A move is one change: global.json's version, WORKLOAD_SET below and the
+# lock files a build on the new SDK rewrites. setup-dotnet is pinned to a release's commit.
+name: .NET
+description: The .NET SDK global.json names, exactly, and the workload set beside it
+
+inputs:
+  beside:
+    description: Versions setup-dotnet installs beside it, one a line (10.0.x)
+    default: ''
+  architecture:
+    description: Another processor's .NET (x86, x64), which setup-dotnet puts in a folder of that name beneath folder
+    default: ''
+  folder:
+    description: A folder of its own for it, beside the runner's own .NET, holding the SDK alone
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    # WORKLOAD_SET goes into the job's environment for its workload installs (dotnet workload install --version).
+    - name: The SDK global.json names
+      id: sdk
+      shell: bash
+      env:
+        WORKLOAD_SET: 11.0.101
+      run: |
+        python=python3
+        [ "$RUNNER_OS" != Windows ] || python=python
+        version=$("$python" -I tools/dotnet-sdk.py)
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+        echo "WORKLOAD_SET=$WORKLOAD_SET" >> "$GITHUB_ENV"
+
+    # setup-dotnet's installer on Windows writes nothing into a versioned folder the image already holds, an SDK band's
+    # workload manifests among them (sdk-manifests/11.0.100, there with the image's own SDK of the band): the SDK would
+    # read the image's SDK's, and the tests' Blazor apps take another month's WebAssembly and runtime packs. So the
+    # image's stand aside while .NET is set up; where they can't, the SDK reads them, which is said.
+    - name: Set the image's workload manifests aside
+      if: runner.os == 'Windows' && inputs.folder == ''
+      shell: bash
+      run: |
+        dotnet=$(cygpath -u "$PROGRAMFILES")/dotnet
+        [ ! -d "$dotnet/sdk-manifests" ] || mv "$dotnet/sdk-manifests" "$dotnet/sdk-manifests-of-image" \
+          || echo "::warning title=Workload manifests::The image's stayed in place, so the SDK reads them, not its own"
+
+    - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      env:
+        DOTNET_INSTALL_DIR: ${{ inputs.folder }}
+      with:
+        dotnet-version: |
+          ${{ steps.sdk.outputs.version }}
+          ${{ inputs.beside }}
+        architecture: ${{ inputs.architecture }}
+        skip-lts-prepass: ${{ inputs.folder != '' }}
+
+    # Back beside what the installer wrote, as an SDK's own installer leaves an earlier SDK's: every band, manifest and
+    # version the installer didn't write (Visual Studio's too), never into one it did, which the log lists first.
+    - name: Put the image's workload manifests back
+      if: runner.os == 'Windows' && inputs.folder == ''
+      shell: bash
+      run: |
+        dotnet=$(cygpath -u "$PROGRAMFILES")/dotnet
+        back() {
+          local entry
+          for entry in "$1"/*; do
+            if [ ! -e "$entry" ]; then continue
+            elif [ ! -e "$2/${entry##*/}" ]; then mv "$entry" "$2/"
+            elif [ "$3" -gt 1 ]; then back "$entry" "$2/${entry##*/}" $(($3 - 1))
+            fi
+          done
+        }
+        ls -d "$dotnet"/sdk-manifests/*/*/* 2>/dev/null || echo "The installer wrote no workload manifests"
+        if [ -d "$dotnet/sdk-manifests-of-image" ]; then
+          mkdir -p "$dotnet/sdk-manifests"
+          back "$dotnet/sdk-manifests-of-image" "$dotnet/sdk-manifests" 3
+          rm -r -f "$dotnet/sdk-manifests-of-image"
+        fi
+
+    # The runner's .NET, where the image carries SDKs too, holds none newer than global.json's, which a folder with no
+    # global.json (a test's project) would take: taken out, by root where only root may write there. Then dotnet says the
+    # SDK it takes, here and where no global.json is, and the step fails unless both are global.json's.
+    - name: No .NET SDK newer than global.json's
+      if: inputs.folder == ''
+      shell: bash
+      env:
+        VERSION: ${{ steps.sdk.outputs.version }}
+      run: |
+        python=python3
+        [ "$RUNNER_OS" != Windows ] || python=python
+        root=${DOTNET_ROOT:-$(dirname "$(command -v dotnet)")}
+        "$python" -I tools/dotnet-sdk.py --newest "$root" \
+          || { [ "$RUNNER_OS" = Linux ] && sudo "$python" -I tools/dotnet-sdk.py --newest "$root"; }
+        here=$(dotnet --version)
+        elsewhere=$(cd "$RUNNER_TEMP" && dotnet --version)
+        echo "dotnet --version: $here here, $elsewhere where no global.json is, in $root"
+        if [ "$here" != "$VERSION" ] || [ "$elsewhere" != "$VERSION" ]; then
+          echo "::error title=Another .NET SDK::dotnet takes $here here and $elsewhere elsewhere, not $VERSION, which global.json names"
+          exit 1
+        fi

@@ -139,12 +139,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: global.json
+      - name: .NET
+        uses: ./.github/actions/dotnet
 
       - name: The Android workload
-        run: dotnet workload install android
+        run: dotnet workload install android --version "$WORKLOAD_SET"
 
       # The relay is Rust (src/Passenger.DebugRelay): rustup's standard parts for each device's target.
       - name: Rust for the relays
@@ -211,13 +210,10 @@ jobs:
       # runner's own builds; tools/package-mac.sh takes it from DOTNET_ROOT_X64.
       - name: An Intel .NET SDK for the check
         if: matrix.rid == 'osx-x64'
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        env:
-          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet-intel
+        uses: ./.github/actions/dotnet
         with:
-          global-json-file: global.json
           architecture: x64
-          skip-lts-prepass: true
+          folder: ${{ runner.temp }}/dotnet-intel
 
       # Rosetta, which the runner may lack; setup-dotnet puts another processor's .NET in a folder beneath the one given.
       - name: Rosetta
@@ -231,10 +227,10 @@ jobs:
           echo "DOTNET_ROOT_X64=$root" >> "$GITHUB_ENV"
 
       # .NET 10 runs vpk.
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      - name: .NET
+        uses: ./.github/actions/dotnet
         with:
-          global-json-file: global.json
-          dotnet-version: 10.0.x
+          beside: 10.0.x
 
       # The test shards' packages; this job saves none of its own.
       - name: Restore cached NuGet packages
@@ -479,9 +475,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: global.json
+      - name: .NET
+        uses: ./.github/actions/dotnet
 
       - name: Restore cached NuGet packages
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
