@@ -960,13 +960,21 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## .NET MAUI's C# expressions' interpolation holes
+## .NET MAUI's C# expressions' prefixed types and interpolation holes
 
 Which hole of a C# expression in a .NET MAUI page's XAML is put in parentheses for an alias's member it names
 (`global::`), and where its alignment or format starts (`MauiExpressionCode.Aliased` in
 `src/Passenger.Xaml/Dialects/MauiExpressionCode.cs`), are found as MAUI's XAML source generator's own
 `WrapHoleGlobalAlias`, `TryFindInterpolationClauseIndex`, `MaskAliasQualifiers`, `FindInterpolationClauseIndexFallback`
-and `TrySkipBalancedGenericArguments` find them, ported from `src/Controls/src/SourceGen/CSharpExpressionHelpers.cs` in
+and `TrySkipBalancedGenericArguments` find them; which type named by a XAML prefix is written as its C# name, read again
+until nothing changes (`MauiExpressionCode.Prefixed`, `ReadOtherwise`), as its `ResolveXmlnsPrefixes`,
+`ResolveXmlnsPrefixesPass`, `GetLiteralSegmentSpans`, `OverlapsLiteralSegment`, `SpansFormatClauseStartBoundary`,
+`IsPrecededByMemberAccess`, `IsFollowedByMemberAccess`, `IsConditionalSeparatorColon` and `IsTupleElementLabelSyntax`
+read them; and what a name reaches from the page (`MauiExpressionScope` in
+`src/Passenger.Xaml/Dialects/MauiExpressionScope.cs`) as its `HasMemberInExpressionScope`, `HasExpressionRootInScope`,
+`HasNamespaceOrTypeInCompilationScope`, `TryCollectAccessibleNestedTypes`, `HasStaticOrNestedMember`,
+`HasImportedStaticMemberInCompilationScope`, `ResolveNamespaceSymbol` and `MemberResolver.HasMember` ask it. Each is
+ported from `src/Controls/src/SourceGen/CSharpExpressionHelpers.cs` and `src/Controls/src/SourceGen/MemberResolver.cs` in
 https://github.com/dotnet/maui at tag 11.0.20 (commit 85a476d96bf7ec229fc2101ac8eb7e57fa7cf806), under the MIT License
 below.
 

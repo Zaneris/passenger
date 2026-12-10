@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
 using Passenger.Core;
 using Passenger.Languages.CSharp;
 using Passenger.Text;
@@ -12,10 +13,11 @@ namespace Passenger.Xaml.Dialects;
 /// file writes it, in the generator's steps: what stands between its braces (after <c>{=</c> for an explicit one), trimmed,
 /// its character references read; the operator words MAUI takes for what XML would escape (<c>AND</c>, <c>OR</c>,
 /// <c>LT</c>, <c>GT</c>, <c>LTE</c>, <c>GTE</c>, each between spaces) as C#'s operators; a conditional written straight
-/// into an interpolation's hole put in parentheses; each single-quoted string a double-quoted one; and a hole whose code
-/// names an alias's member at its top (<c>global::App.Helper.Name</c>, as a prefixed type is written) put in parentheses
-/// before its alignment or format. Each step keeps where each character of its text came from, so a place in the code is
-/// a place in the value. A value still being typed may lack its closing brace.</summary>
+/// into an interpolation's hole put in parentheses; each single-quoted string a double-quoted one; then, in turn until
+/// nothing changes, each prefixed type the generator reads as one written as a C# name, and a hole whose code names an
+/// alias's member at its top (<c>global::App.Helper.Name</c>) put in parentheses before its alignment or format, whether
+/// C# then compiles it or not. Each step keeps where each character of its text came from, so a place in the code is a place in the value.
+/// A value still being typed may lack its closing brace.</summary>
 public sealed class MauiExpressionCode
 {
     private static readonly (string Word, string Operator)[] Words = [("AND", "&&"), ("OR", "||"), ("LTE", "<="), ("GTE", ">="), ("LT", "<"), ("GT", ">")];
@@ -95,10 +97,10 @@ public sealed class MauiExpressionCode
 
     /// <summary>The code of a value that opens with a brace (a markup extension's or an expression's), as written between
     /// its quotes, a type named by its XAML prefix (<c>local:Helper</c>) written as <paramref name="types"/> names it in C#
-    /// (<c>global::App.Helper</c>) and an attached property read from an element (<c>label.(Grid.Row)</c>) as its getter's
-    /// call (<c>Grid.GetRow(label)</c>), as the generator writes both; null for any other value, and for <c>{}</c>, which
-    /// escapes a brace.</summary>
-    public static MauiExpressionCode? Of(string raw, IReadOnlyDictionary<string, string>? types = null)
+    /// (<c>global::App.Helper</c>) where the generator reads a type (asking <paramref name="scope"/>), an attached property
+    /// read from an element (<c>label.(Grid.Row)</c>) as its getter's call (<c>Grid.GetRow(label)</c>), as the generator
+    /// writes both; null for any other value, and for <c>{}</c>, which escapes a brace.</summary>
+    public static MauiExpressionCode? Of(string raw, IReadOnlyDictionary<string, string>? types = null, MauiExpressionScope? scope = null)
     {
         Step decoded = Decoded(raw);
         string text = decoded.Text;
@@ -137,11 +139,25 @@ public sealed class MauiExpressionCode
         Step operators = Operators(body.Text);
         Step ternaries = Ternaries(operators.Text);
         Step quoted = Quoted(ternaries.Text);
-        Step prefixed = Prefixed(quoted.Text, types ?? new Dictionary<string, string>());
-        Step attached = Attached(prefixed.Text);
-        Step code = Then(Then(Then(Then(Then(Then(Then(decoded, body), operators), ternaries), quoted), prefixed), attached), Aliased(attached.Text));
+        Step code = Then(Then(Then(Then(decoded, body), operators), ternaries), quoted);
+        // The generator's passes: each read of the prefixes and the holes it parenthesizes reread, until a pass changes nothing.
+        for (int pass = 0; pass < PrefixPasses; pass++)
+        {
+            Step prefixed = Prefixed(code.Text, types ?? new Dictionary<string, string>(), scope);
+            Step aliased = Aliased(prefixed.Text);
+            if (aliased.Text == code.Text)
+            {
+                break;
+            }
+            code = Then(Then(code, prefixed), aliased);
+        }
+        Step attached = Attached(code.Text);
+        code = Then(Then(code, attached), Aliased(attached.Text));
         return new MauiExpressionCode(code.Text, code.From, code.To);
     }
+
+    /// <summary>How many times the generator reads the prefixes at most.</summary>
+    private const int PrefixPasses = 4;
 
     /// <summary>The types a code names by a XAML prefix (<c>local:Helper</c>), outside its strings, but <c>x:</c>'s, as the
     /// generator finds them to resolve.</summary>
@@ -151,13 +167,16 @@ public sealed class MauiExpressionCode
         List<string> found = [];
         for (int i = 0; i < code.Length; i++)
         {
-            if (!literal[i] && PrefixedAt(code, i) is { } length && !found.Contains(code.Substring(i, length), StringComparer.Ordinal))
+            if (!literal[i] && PrefixedAt(code, i) is { } length && !NoTypes(code[i..code.IndexOf(':', i)]) && !found.Contains(code.Substring(i, length), StringComparer.Ordinal))
             {
                 found.Add(code.Substring(i, length));
             }
         }
         return found;
     }
+
+    /// <summary>Whether a prefix is one the generator never reads a type by: XAML's own <c>x</c>, and C#'s <c>global</c>.</summary>
+    private static bool NoTypes(string prefix) => prefix is "x" or "global";
 
     /// <summary>Where a name being written at a place of the code starts, where MAUI may bind it to the data type: not
     /// after a dot, in a string or past a name's end; null elsewhere, and in code nested too deeply to read.</summary>
@@ -201,11 +220,30 @@ public sealed class MauiExpressionCode
             return null;
         }
         int colon = NameEnd(code, at);
-        if (colon + 1 >= code.Length || code[colon] != ':' || !char.IsAsciiLetterUpper(code[colon + 1]) || code[at..colon] is "x" or "global")
+        if (colon + 1 >= code.Length || code[colon] != ':' || !char.IsAsciiLetterUpper(code[colon + 1]))
         {
             return null;
         }
         return NameEnd(code, colon + 1) - at;
+    }
+
+    /// <summary>Each prefixed type's name the code holds, where and how long, found in turn as the generator's pattern finds
+    /// them, each read on from the end of the last, strings and all.</summary>
+    private static List<(int At, int Length)> PrefixedMatches(string code)
+    {
+        List<(int At, int Length)> found = [];
+        int i = 0;
+        while (i < code.Length)
+        {
+            if (PrefixedAt(code, i) is { } length)
+            {
+                found.Add((i, length));
+                i += length;
+                continue;
+            }
+            i++;
+        }
+        return found;
     }
 
     /// <summary>Whether a name in the generator's patterns starts with a character: an ASCII letter or '_'.</summary>
@@ -228,31 +266,177 @@ public sealed class MauiExpressionCode
         return end;
     }
 
-    /// <summary>Each prefixed type's name a map names written as the map names it in C#.</summary>
-    private static Step Prefixed(string text, IReadOnlyDictionary<string, string> types)
+    /// <summary>One of the generator's reads of the code's prefixed types: each a map names written as the map names it in C#,
+    /// but where C# reads the code as it stands otherwise (<see cref="ReadOtherwise"/>).</summary>
+    private static Step Prefixed(string text, IReadOnlyDictionary<string, string> types, MauiExpressionScope? scope)
     {
         Made made = new();
-        bool[] literal = Literals(text);
         int i = 0;
-        while (i < text.Length)
+        List<(int At, int Length)> matches = PrefixedMatches(text);
+        // Read as C# only where a type would be written.
+        if (matches.Any(m => types.ContainsKey(text.Substring(m.At, m.Length))) && Read(text) is { } parsed)
         {
-            if (!literal[i] && PrefixedAt(text, i) is { } length && types.TryGetValue(text.Substring(i, length), out string? named))
+            List<(int Start, int End, bool Format)> literals = LiteralSpans(parsed);
+            foreach ((int at, int length) in matches)
             {
-                // The type's own name keeps its place; what stands for the prefix is the prefix's.
-                int colon = text.IndexOf(':', i);
-                int own = named.LastIndexOf('.') + 1;
-                made.Put(named[..own], i, colon + 1 - i);
-                for (int k = colon + 1; k < i + length; k++)
+                if (!types.TryGetValue(text.Substring(at, length), out string? named) || ReadOtherwise(text, parsed, literals, at, length, scope))
                 {
-                    made.Put(text[k], k);
+                    continue;
                 }
-                i += length;
-                continue;
+                for (; i < at; i++)
+                {
+                    made.Put(text[i], i);
+                }
+                // The type's own name keeps its place; what stands for the prefix is the prefix's.
+                int colon = text.IndexOf(':', at);
+                int own = named.LastIndexOf('.') + 1;
+                made.Put(named[..own], at, colon + 1 - at);
+                for (i = colon + 1; i < at + length; i++)
+                {
+                    made.Put(text[i], i);
+                }
             }
+        }
+        for (; i < text.Length; i++)
+        {
             made.Put(text[i], i);
-            i++;
         }
         return made.Ended(text.Length);
+    }
+
+    /// <summary>Whether the generator leaves a prefixed type's name at a place as written, as C# reads the code as it stands:
+    /// in a string's text; a prefix of no type, or after a member access's dot; in an interpolation's format, unless the
+    /// format starts within the name, a member's name follows it and the prefix names no member the code reaches; a
+    /// conditional's ':' between two names; or a tuple's element name, its value's first name one the code reaches.</summary>
+    private static bool ReadOtherwise(string text, SyntaxNode parsed, List<(int Start, int End, bool Format)> literals, int at, int length,
+        MauiExpressionScope? scope)
+    {
+        if (InLiteral(literals, at, length, out bool format))
+        {
+            return true;
+        }
+        int colon = text.IndexOf(':', at);
+        string prefix = text[at..colon];
+        if (NoTypes(prefix) || Before(text, at) == '.')
+        {
+            return true;
+        }
+        if (format)
+        {
+            return !literals.Any(l => l.Format && at < l.Start && at + length > l.Start) || !MemberFollows(text, at + length) || scope?.HasMember(prefix, methods: false) == true;
+        }
+        string type = text[(colon + 1)..(at + length)];
+        return ConditionalColon(text, parsed, at, length, colon)
+            || (TupleLabel(parsed, colon) && scope is not null && (scope.HasMember(type, methods: true) || scope.HasNamespaceOrType(type)));
+    }
+
+    private static readonly CSharpParseOptions Script = new(kind: SourceCodeKind.Script);
+
+    /// <summary>A code read as the generator reads it, as a script; null for one nested too deeply for a parser.</summary>
+    private static SyntaxNode? Read(string code)
+    {
+        SyntaxTree tree = CodeBrackets.Parse(SourceText.From(code), Script);
+        return CodeBrackets.DeepAt(tree) is null ? tree.GetRoot() : null;
+    }
+
+    /// <summary>Where a code's strings' and characters' texts stand, as its tokens have them, each with whether it is an
+    /// interpolation's format.</summary>
+    private static List<(int Start, int End, bool Format)> LiteralSpans(SyntaxNode parsed)
+    {
+        List<(int Start, int End, bool Format)> found = [];
+        foreach (SyntaxToken token in parsed.DescendantTokens(descendIntoTrivia: true))
+        {
+            string kind = token.Kind().ToString();
+            if (kind.Contains("StringLiteralToken", StringComparison.Ordinal) || kind.Contains("CharacterLiteralToken", StringComparison.Ordinal)
+                || kind is "InterpolatedStringTextToken" or "InterpolatedRawStringTextToken")
+            {
+                found.Add((token.SpanStart, token.Span.End, token.Parent is InterpolationFormatClauseSyntax));
+            }
+        }
+        return found;
+    }
+
+    /// <summary>Whether a stretch of code overlaps a string's text other than a format's, and whether it overlaps a format.</summary>
+    private static bool InLiteral(List<(int Start, int End, bool Format)> literals, int at, int length, out bool format)
+    {
+        format = false;
+        foreach ((int start, int end, bool isFormat) in literals)
+        {
+            if (at < end && at + length > start)
+            {
+                if (!isFormat)
+                {
+                    format = false;
+                    return true;
+                }
+                format = true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>The first character before a place that is no white space; '\0' at the code's start.</summary>
+    private static char Before(string text, int at)
+    {
+        int i = at - 1;
+        while (i >= 0 && char.IsWhiteSpace(text[i]))
+        {
+            i--;
+        }
+        return i >= 0 ? text[i] : '\0';
+    }
+
+    /// <summary>Whether a member's name follows a place, after white space and generic arguments: a dot, then a letter or '_'.</summary>
+    private static bool MemberFollows(string text, int at)
+    {
+        int i = Skip(text, at);
+        if (i < text.Length && text[i] == '<' && GenericsEnd(text, i, text.Length) is int after)
+        {
+            i = Skip(text, after);
+        }
+        if (i >= text.Length || text[i] != '.')
+        {
+            return false;
+        }
+        int member = Skip(text, i + 1);
+        return member < text.Length && (char.IsLetter(text[member]) || text[member] == '_');
+    }
+
+    private static int Skip(string text, int at)
+    {
+        while (at < text.Length && char.IsWhiteSpace(text[at]))
+        {
+            at++;
+        }
+        return at;
+    }
+
+    /// <summary>Whether a prefixed type's ':' is a conditional's that C# would lose without the name before it: the code with
+    /// the name taken for one name leaves that conditional with no ':'.</summary>
+    private static bool ConditionalColon(string text, SyntaxNode parsed, int at, int length, int colon)
+    {
+        if (TokenAt(parsed, colon) is not { Parent: ConditionalExpressionSyntax }
+            || Read(text[..at] + "__x" + text[(at + length)..]) is not { FullSpan.Length: > 0 } read)
+        {
+            return false;
+        }
+        SyntaxToken near = read.FindToken(Math.Min(at, read.FullSpan.End - 1));
+        return near.Parent?.AncestorsAndSelf().OfType<ConditionalExpressionSyntax>().FirstOrDefault() is { } conditional && conditional.ColonToken.IsMissing;
+    }
+
+    /// <summary>Whether a prefixed type's ':' names a tuple's element.</summary>
+    private static bool TupleLabel(SyntaxNode parsed, int colon) =>
+        TokenAt(parsed, colon) is { Parent: NameColonSyntax { Parent: ArgumentSyntax { Parent: TupleExpressionSyntax } } };
+
+    /// <summary>The ':' token starting at a place; null where none does.</summary>
+    private static SyntaxToken? TokenAt(SyntaxNode parsed, int colon)
+    {
+        if (colon >= parsed.FullSpan.End)
+        {
+            return null;
+        }
+        SyntaxToken token = parsed.FindToken(colon);
+        return token.IsKind(SyntaxKind.ColonToken) && token.SpanStart == colon ? token : null;
     }
 
     /// <summary>Each attached property read from an element (<c>label.(Grid.Row)</c>) as its getter's call
@@ -528,7 +712,9 @@ public sealed class MauiExpressionCode
 
     /// <summary>Each interpolation's hole whose code names an alias's member at its top (<c>global::App.Helper.Name</c>) put in
     /// parentheses up to its alignment or format, which C# would otherwise read the alias's "::" in as a format's start.</summary>
-    private static Step Aliased(string text) => Holes(text, AliasedEnd);
+    private static Step Aliased(string text) => text.Contains('$', StringComparison.Ordinal) && text.Contains("::", StringComparison.Ordinal)
+        ? Holes(text, AliasedEnd)
+        : new(text, [.. Enumerable.Range(0, text.Length + 1)], [.. Enumerable.Range(1, text.Length), text.Length]);
 
     /// <summary>The text with each interpolation's hole put in parentheses from its code's first character up to where
     /// <paramref name="wrapped"/> says, given the hole's code trimmed; left as it is where that says null.</summary>

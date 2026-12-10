@@ -29,7 +29,7 @@ public sealed class MauiExpressionCompletion : IExtensionWorkspaceMessageHandler
     public async Task<MauiCompletions> ExecuteAsync(MauiExpressionAsked message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken)
     {
         if (MauiExpressionDocument.ProjectOf(context.Solution, message.Path) is not { } project
-            || MauiExpressionCode.Of(message.Expression.Value, message.Expression.Types) is not { } code)
+            || await MauiExpressionDocument.CodeAsync(project, message.Expression, cancellationToken).ConfigureAwait(false) is not { } code)
         {
             return new MauiCompletions(message.At, []);
         }
@@ -84,12 +84,11 @@ public sealed class MauiExpressionSymbol : IExtensionWorkspaceMessageHandler<Mau
     public async Task<SymbolsFound> ExecuteAsync(MauiExpressionAsked message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken)
     {
         if (MauiExpressionDocument.ProjectOf(context.Solution, message.Path) is not { } project
-            || MauiExpressionCode.Of(message.Expression.Value, message.Expression.Types) is not { } code
             || await MauiExpressionDocument.MakeAsync(project, [message.Expression], null, cancellationToken).ConfigureAwait(false) is not { } made)
         {
             return new SymbolsFound([], 0);
         }
-        int position = made.Expressions[0].DocumentAt(code.CodeAt(message.At));
+        int position = made.Expressions[0].DocumentAt(made.Expressions[0].Code.CodeAt(message.At));
         ISymbol? symbol = await SymbolNames.AtOrBeforeAsync(made.Document, position, cancellationToken).ConfigureAwait(false);
         return new SymbolsFound(symbol is null || symbol.Name.StartsWith("__", StringComparison.Ordinal) ? [] : [SymbolNames.Named(made.Document.Project.Solution, symbol)], 0);
     }
@@ -107,12 +106,11 @@ public sealed class MauiExpressionHover : IExtensionWorkspaceMessageHandler<Maui
     public async Task<MauiHover> ExecuteAsync(MauiExpressionAsked message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken)
     {
         if (MauiExpressionDocument.ProjectOf(context.Solution, message.Path) is not { } project
-            || MauiExpressionCode.Of(message.Expression.Value, message.Expression.Types) is not { } code
             || await MauiExpressionDocument.MakeAsync(project, [message.Expression], null, cancellationToken).ConfigureAwait(false) is not { } made)
         {
             return new MauiHover(null);
         }
-        int position = made.Expressions[0].DocumentAt(code.CodeAt(message.At));
+        int position = made.Expressions[0].DocumentAt(made.Expressions[0].Code.CodeAt(message.At));
         if (await SymbolFinder.FindSymbolAtPositionAsync(made.Document, position, cancellationToken).ConfigureAwait(false) is { } symbol
             && symbol.Name.StartsWith("__", StringComparison.Ordinal))
         {
@@ -286,6 +284,17 @@ internal sealed class MauiExpressionDocument
     public static Project? ProjectOf(Solution solution, string path) =>
         SyntaxReads.DocumentIdsOf(solution, path).FirstOrDefault(id => solution.GetAdditionalDocument(id) is not null) is { } id ? solution.GetProject(id.ProjectId) : null;
 
+    /// <summary>An expression's code as MAUI's source generator writes it in a project, what it reads each prefixed type as
+    /// asked of the project's compilation, the page's class and the data type; null for none.</summary>
+    public static async Task<MauiExpressionCode?> CodeAsync(Project project, MauiExpression expression, CancellationToken cancel) =>
+        await project.GetCompilationAsync(cancel).ConfigureAwait(false) is { } compilation ? CodeOf(compilation, expression) : null;
+
+    private static MauiExpressionCode? CodeOf(Compilation compilation, MauiExpression expression) =>
+        MauiExpressionCode.Of(expression.Value, expression.Types,
+            new MauiExpressionScope(compilation, TypeOf(compilation, expression.Root), TypeOf(compilation, expression.DataType)));
+
+    private static INamedTypeSymbol? TypeOf(Compilation compilation, string? name) => name is null ? null : compilation.GetTypeByMetadataName(name);
+
     /// <summary>The expressions written into a document added to a project of the solution; <paramref name="bound"/>, a place
     /// of the first one's code where a name starts, qualified as the data type's whatever the type has. Null where none can
     /// be written.</summary>
@@ -300,16 +309,16 @@ internal sealed class MauiExpressionDocument
         for (int i = 0; i < expressions.Count; i++)
         {
             MauiExpression expression = expressions[i];
-            if (MauiExpressionCode.Of(expression.Value, expression.Types) is not { } code || CodeBrackets.Expression(code.Code) is not { } parsed)
-            {
-                continue;
-            }
-            INamedTypeSymbol? root = expression.Root is { } rootName ? compilation.GetTypeByMetadataName(rootName) : null;
-            INamedTypeSymbol? data = expression.DataType is { } dataName ? compilation.GetTypeByMetadataName(dataName) : null;
-            INamedTypeSymbol? owner = expression.EventOwner is { } ownerName ? compilation.GetTypeByMetadataName(ownerName) : null;
+            INamedTypeSymbol? root = TypeOf(compilation, expression.Root);
+            INamedTypeSymbol? data = TypeOf(compilation, expression.DataType);
+            INamedTypeSymbol? owner = TypeOf(compilation, expression.EventOwner);
             if (data is null && expression.DataType is not null)
             {
                 // A data type the compilation lacks: what the code names on it can't be told.
+                continue;
+            }
+            if (CodeOf(compilation, expression) is not { } code || CodeBrackets.Expression(code.Code) is not { } parsed)
+            {
                 continue;
             }
             bool partOfRoot = root is { ContainingType: null, IsGenericType: false, TypeKind: TypeKind.Class };
@@ -418,7 +427,7 @@ internal sealed class MauiExpressionDocument
         foreach (IdentifierNameSyntax name in CodeBrackets.Expression(read)?.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>() ?? [])
         {
             string named = name.Identifier.ValueText;
-            if (name.IsMissing || named.StartsWith("__", StringComparison.Ordinal) || IsMemberName(name) || IsParameter(name, named) || !Has(data, named))
+            if (name.IsMissing || named.StartsWith("__", StringComparison.Ordinal) || IsMemberName(name) || IsParameter(name, named) || !MauiExpressionScope.HasMember(data, named, methods: true))
             {
                 continue;
             }
@@ -470,18 +479,4 @@ internal sealed class MauiExpressionDocument
             AnonymousMethodExpressionSyntax method => method.ParameterList?.Parameters.Any(p => p.Identifier.ValueText == named) == true,
             _ => false,
         });
-
-    /// <summary>Whether a type, its bases or (an interface) the interfaces it extends have a property, field or method of a
-    /// name, as MAUI's generator asks of the data type.</summary>
-    private static bool Has(ITypeSymbol type, string name)
-    {
-        for (ITypeSymbol? at = type; at is not null; at = at.BaseType)
-        {
-            if (at.GetMembers(name).Any(m => m is IPropertySymbol or IFieldSymbol or IMethodSymbol))
-            {
-                return true;
-            }
-        }
-        return type.TypeKind == TypeKind.Interface && type.AllInterfaces.Any(i => i.GetMembers(name).Any(m => m is IPropertySymbol or IFieldSymbol or IMethodSymbol));
-    }
 }

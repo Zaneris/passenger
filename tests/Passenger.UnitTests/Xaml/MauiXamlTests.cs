@@ -98,6 +98,15 @@ public sealed class MauiXamlTests
             ("{$'{label.(local:Layout.Row)}'}", "$\"{(global::App.Layout.GetRow(label))}\""),
             ("{local:Helper.Greeting + $'{Name}'}", "global::App.Helper.Greeting + $\"{Name}\""),
         ], row => A_prefixed_type_in_an_interpolations_hole_is_put_in_parentheses_before_its_alignment_or_format(row.Item1, row.Item2))),
+        ("a prefixed type is left as written where mauis generator reads it otherwise", () => Cases.Each<(string, string)>(
+        [
+            ("{Name + $'{local:Helper.Greeting + local:Helper.Greeting}'}", "Name + $\"{(global::App.Helper.Greeting + local):Helper.Greeting}\""),
+            ("{$'{local:Helper.Twice(local:Helper.Seven)}'}", "$\"{(global::App.Helper.Twice(global::App.Helper.Seven))}\""),
+            ("{(local:Helper.Seven) GT Count}", "(local:Helper.Seven) > Count"),
+            ("{(tools:Numbers.Seven) GT Count}", "(global::App.Tools.Numbers.Seven) > Count"),
+            ("{Math.Max(local:Helper.Seven, Count) GT 3}", "Math.Max(global::App.Helper.Seven, Count) > 3"),
+            ("{A ? local:Helper.Greeting : Name}", "A ? global::App.Helper.Greeting : Name"),
+        ], row => A_prefixed_type_is_left_as_written_where_mauis_generator_reads_it_otherwise(row.Item1, row.Item2))),
         ("each place of an expressions code is a place of its value as written", Each_place_of_an_expressions_code_is_a_place_of_its_value_as_written),
         ("a caret in an expression being typed finds it with the page its x data type and whether its first name is still open", A_caret_in_an_expression_being_typed_finds_it_with_the_page_its_x_data_type_and_whether_its_first_name_is_still_open));
 
@@ -134,6 +143,45 @@ public sealed class MauiXamlTests
         Assert.Equal(written, code.Code);
         string own = value.Contains("Helper", StringComparison.Ordinal) ? "Helper" : "Layout";
         Assert.Equal(value.IndexOf(own, StringComparison.Ordinal), code.WrittenAt(code.Code.IndexOf(own, StringComparison.Ordinal)));
+    }
+
+    /// <summary>A page's project: its class and data type, a helper in its namespace, which C# reaches unqualified, and one in
+    /// another, which it reaches only by its namespace.</summary>
+    private const string PageCode = """
+        namespace App
+        {
+            public partial class MainPage { }
+
+            public class Model
+            {
+                public bool A { get; set; }
+                public int Count { get; set; }
+                public string Name { get; set; } = "";
+            }
+
+            public static class Helper
+            {
+                public static string Greeting => "hi";
+                public static int Seven => 7;
+                public static int Twice(int value) => value * 2;
+            }
+        }
+
+        namespace App.Tools
+        {
+            public static class Numbers
+            {
+                public static int Seven => 7;
+            }
+        }
+        """;
+
+    private static void A_prefixed_type_is_left_as_written_where_mauis_generator_reads_it_otherwise(string value, string written)
+    {
+        CSharpCompilation compilation = CSharpCompilation.Create("App", [Passenger.Languages.CSharp.CSharpParsing.Parse(PageCode)]);
+        MauiExpressionScope scope = new(compilation, compilation.GetTypeByMetadataName("App.MainPage"), compilation.GetTypeByMetadataName("App.Model"));
+        Dictionary<string, string> types = new() { ["local:Helper"] = "global::App.Helper", ["tools:Numbers"] = "global::App.Tools.Numbers" };
+        Assert.Equal(written, MauiExpressionCode.Of(value, types, scope)?.Code);
     }
 
     private void Each_place_of_an_expressions_code_is_a_place_of_its_value_as_written()

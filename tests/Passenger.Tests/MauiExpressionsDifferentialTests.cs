@@ -1,5 +1,9 @@
+using System.Globalization;
 using System.Text;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Passenger.Core;
+using Passenger.Languages.CSharp;
 using Passenger.Xaml.Dialects;
 
 namespace Passenger.Tests;
@@ -7,11 +11,12 @@ namespace Passenger.Tests;
 /// <summary>Passenger's reading of a MAUI page's C# expressions held to MAUI's own source generator over random expressions,
 /// seeded: operator words in any letter case, XML's entities, single-quoted strings with their escapes, interpolations
 /// whose holes hold conditionals, an alignment or a format, static members of a global using's types (<c>Math</c>,
-/// <c>string</c>) and of a XAML namespace's (<c>local:Helper</c>, in a hole too) beside the data type's, and <c>{=</c>.
-/// Each is written into a page of a project on MAUI's controls (from the
-/// package cache tests/MauiGraphs fills), built, and the code the generator writes of it, the data type's members it
-/// qualifies (<c>__source.Name</c>) taken back to their names, held to the code <see cref="MauiExpressionCode"/> reads of
-/// it. A difference is shrunk to its smallest expression and said with its seed.</summary>
+/// <c>string</c>) and of a XAML namespace's (<c>local:Helper</c>, two in a hole, opening a bracket or an argument too)
+/// beside the data type's, and <c>{=</c>. Each is written into a page of a project on MAUI's controls (from the package
+/// cache tests/MauiGraphs fills), built, and the code the generator writes of it, whether C# then compiles it or not, the
+/// data type's members it qualifies (<c>__source.Name</c>) taken back to their names, held to the code
+/// <see cref="MauiExpressionCode"/> reads of it, what it reads asked of the project's own code; one the generator writes
+/// nothing of is one it said its own error of. A difference is shrunk to its smallest expression and said with its seed.</summary>
 [Collection(Beside.Name)]
 public sealed class MauiExpressionsDifferentialTests
 {
@@ -24,9 +29,8 @@ public sealed class MauiExpressionsDifferentialTests
 
     // Kept out on purpose: a one-character string a char parameter takes (Passenger's char only where it binds the method),
     // so no method is called; a value naming no member, no binding; an operator word or escaped quote in a hole, which the
-    // generator writes as it stands; a second prefixed type in a hole, which 11.0.20's generator reads as a format, or one
-    // opening a bracket or an argument, a name given there to it; and a name of MAUI's types (Size: which value is an
-    // expression is MauiDialect.IsExpression's question) or of the page's (Title).
+    // generator writes as it stands; and a name of MAUI's types (Size: which value is an expression is
+    // MauiDialect.IsExpression's question) or of the page's (Title).
 
     private static readonly string[] Ints = ["Count", "Total"];
 
@@ -41,6 +45,9 @@ public sealed class MauiExpressionsDifferentialTests
 
     private static readonly Dictionary<string, string> Types = new() { ["local:Helper"] = "global::Gen.Helper" };
 
+    /// <summary>The project's own code once built, which what the generator reads of a prefixed type is asked of.</summary>
+    private MauiExpressionScope? scope;
+
     [Fact]
     public async Task Passengers_reading_of_maui_expressions_agrees_with_mauis_source_generator_over_random_expressions()
     {
@@ -49,7 +56,7 @@ public sealed class MauiExpressionsDifferentialTests
         string folder = await PreparedAsync();
         try
         {
-            IReadOnlyList<string> generated = await GeneratedAsync(folder, made);
+            IReadOnlyList<string?> generated = await GeneratedAsync(folder, made);
             for (int i = 0; i < made.Count; i++)
             {
                 if (Difference(made[i], generated[i]) is { } difference)
@@ -112,9 +119,8 @@ public sealed class MauiExpressionsDifferentialTests
     private static Node Of(Kind kind, string shape, params Node[] parts) => new(kind, shape, parts);
 
     /// <summary>A random expression of a kind; in an interpolation's <paramref name="hole"/>, with no operator word and no
-    /// escaped quote, which MAUI's generator writes there as they stand, so C# refuses them; and no prefixed type where it
-    /// <paramref name="opens"/> a bracket or an argument, as the generator reads its prefix as a name given there.</summary>
-    private static Node Made(Random random, Kind kind, int depth, bool hole, bool opens = false)
+    /// escaped quote, which MAUI's generator writes there as they stand, so C# refuses them.</summary>
+    private static Node Made(Random random, Kind kind, int depth, bool hole)
     {
         if (depth == 0 || random.Next(4) == 0)
         {
@@ -124,48 +130,45 @@ public sealed class MauiExpressionsDifferentialTests
                 Kind.Int => random.Next(4) switch
                 {
                     0 => Leaf(kind, random.Next(100).ToString(System.Globalization.CultureInfo.InvariantCulture)),
-                    1 when !hole && !opens => Leaf(kind, Seven),
+                    1 => Leaf(kind, Seven),
                     _ => Leaf(kind, Pick(random, Ints)),
                 },
                 _ => random.Next(3) switch
                 {
                     0 => Leaf(kind, Pick(random, Strings)),
-                    1 when !hole && !opens => Leaf(kind, Greeting),
+                    1 => Leaf(kind, Greeting),
                     _ => Leaf(kind, Quoted(random, hole)),
                 },
             };
         }
-        // The first part keeps whether its expression opens a bracket or an argument; Opening's opens one itself.
-        Node First(Kind of) => Made(random, of, depth - 1, hole, opens);
         Node Next(Kind of) => Made(random, of, depth - 1, hole);
-        Node Opening(Kind of) => Made(random, of, depth - 1, hole, opens: true);
         Node InHole(Kind of) => Made(random, of, depth - 1, hole: true);
         return kind switch
         {
             Kind.Bool => random.Next(6) switch
             {
-                0 or 1 => Of(kind, "§0" + Pick(random, hole ? Symbols : [.. Symbols, " GT ", " gt ", " Gt ", " GTE ", " LT ", " lt ", " LTE ", " lte "]) + "§1", First(Kind.Int), Next(Kind.Int)),
-                2 or 3 => Of(kind, "§0" + Pick(random, hole ? [" &amp;&amp; ", " || "] : [" AND ", " and ", " And ", " &amp;&amp; ", " OR ", " or ", " || "]) + "§1", First(Kind.Bool), Next(Kind.Bool)),
-                4 => Of(kind, "!(§0)", Opening(Kind.Bool)),
-                _ => Of(kind, "(§0)", Opening(Kind.Bool)),
+                0 or 1 => Of(kind, "§0" + Pick(random, hole ? Symbols : [.. Symbols, " GT ", " gt ", " Gt ", " GTE ", " LT ", " lt ", " LTE ", " lte "]) + "§1", Next(Kind.Int), Next(Kind.Int)),
+                2 or 3 => Of(kind, "§0" + Pick(random, hole ? [" &amp;&amp; ", " || "] : [" AND ", " and ", " And ", " &amp;&amp; ", " OR ", " or ", " || "]) + "§1", Next(Kind.Bool), Next(Kind.Bool)),
+                4 => Of(kind, "!(§0)", Next(Kind.Bool)),
+                _ => Of(kind, "(§0)", Next(Kind.Bool)),
             },
             Kind.Int => random.Next(5) switch
             {
-                0 => Of(kind, "§0 + §1", First(Kind.Int), Next(Kind.Int)),
-                1 => Of(kind, "§0 - §1", First(Kind.Int), Next(Kind.Int)),
-                2 => Of(kind, "§0 * §1", First(Kind.Int), Next(Kind.Int)),
-                3 when !hole => Of(kind, "Math.Max(§0, §1)", Opening(Kind.Int), Opening(Kind.Int)),
-                _ => Of(kind, "(§0)", Opening(Kind.Int)),
+                0 => Of(kind, "§0 + §1", Next(Kind.Int), Next(Kind.Int)),
+                1 => Of(kind, "§0 - §1", Next(Kind.Int), Next(Kind.Int)),
+                2 => Of(kind, "§0 * §1", Next(Kind.Int), Next(Kind.Int)),
+                3 when !hole => Of(kind, "Math.Max(§0, §1)", Next(Kind.Int), Next(Kind.Int)),
+                _ => Of(kind, "(§0)", Next(Kind.Int)),
             },
             _ => random.Next(8) switch
             {
-                0 or 1 => Of(kind, "§0 + §1", First(Kind.Text), Next(Kind.Text)),
+                0 or 1 => Of(kind, "§0 + §1", Next(Kind.Text), Next(Kind.Text)),
                 2 => Of(kind, "$'" + Plain(random) + "{§0}" + Plain(random) + "{§1}'", InHole(Kind.Text), InHole(Kind.Int)),
                 3 => Of(kind, "$'" + Plain(random) + "{§0 ? §1 : §2}'", InHole(Kind.Bool), InHole(Kind.Text), InHole(Kind.Text)),
-                4 when !hole => Of(kind, "string.Concat(§0, string.Empty)", Opening(Kind.Text)),
+                4 when !hole => Of(kind, "string.Concat(§0, string.Empty)", Next(Kind.Text)),
                 6 => Of(kind, "$'" + Plain(random) + "{§0:d2}" + Plain(random) + "{§1,4}'", InHole(Kind.Int), InHole(Kind.Text)),
                 7 when !hole => Of(kind, "$'" + Plain(random) + "{" + Greeting + " + §0}" + Plain(random) + "{" + Seven + ":d2}'", InHole(Kind.Text)),
-                _ => Of(kind, "(§0 ? §1 : §2)", Opening(Kind.Bool), Next(Kind.Text), Next(Kind.Text)),
+                _ => Of(kind, "(§0 ? §1 : §2)", Next(Kind.Bool), Next(Kind.Text), Next(Kind.Text)),
             },
         };
     }
@@ -189,11 +192,16 @@ public sealed class MauiExpressionsDifferentialTests
 
     private static string Plain(Random random) => Pick(random, ["", "a", "hi ", "x y", "Tom"]);
 
-    /// <summary>What Passenger reads of an expression otherwise than the generator writes it, or null where they agree.</summary>
-    private static string? Difference(Node node, string generated)
+    /// <summary>What Passenger reads of an expression otherwise than the generator writes it, or null where they agree or
+    /// the generator wrote nothing of it, having said its own error.</summary>
+    private string? Difference(Node node, string? generated)
     {
+        if (generated is null)
+        {
+            return null;
+        }
         string written = Value(node);
-        string? ours = MauiExpressionCode.Of(written, Types)?.Code;
+        string? ours = MauiExpressionCode.Of(written, Types, scope)?.Code;
         string theirs = generated.Replace("__source.", string.Empty, StringComparison.Ordinal);
         return ours == theirs ? null : $"{written} reads as {ours ?? "no expression"}, where the generator writes {theirs}";
     }
@@ -202,7 +210,7 @@ public sealed class MauiExpressionsDifferentialTests
     private static string Value(Node node) => "{" + (node.Written().Length % 5 == 0 ? "=" : string.Empty) + node.Written() + "}";
 
     /// <summary>The smallest expression a step at a time that still differs, each round's candidates built on one page.</summary>
-    private static async Task<Node> ShrunkAsync(string folder, Node node)
+    private async Task<Node> ShrunkAsync(string folder, Node node)
     {
         while (true)
         {
@@ -211,7 +219,7 @@ public sealed class MauiExpressionsDifferentialTests
             {
                 return node;
             }
-            IReadOnlyList<string> generated = await GeneratedAsync(folder, smaller);
+            IReadOnlyList<string?> generated = await GeneratedAsync(folder, smaller);
             int differing = Enumerable.Range(0, smaller.Count).FirstOrDefault(i => Difference(smaller[i], generated[i]) is not null, -1);
             if (differing < 0)
             {
@@ -250,8 +258,10 @@ public sealed class MauiExpressionsDifferentialTests
         return folder;
     }
 
-    /// <summary>The code the generator writes of each expression, in order, from one build of a page holding them all.</summary>
-    private static async Task<IReadOnlyList<string>> GeneratedAsync(string folder, IReadOnlyList<Node> expressions)
+    /// <summary>The code the generator writes of each expression, in order, from one build of a page holding them all, each
+    /// found by the line directive before it, whether C# then compiles it or not; null for one it wrote nothing of, having
+    /// said its own error at its line.</summary>
+    private async Task<IReadOnlyList<string?>> GeneratedAsync(string folder, IReadOnlyList<Node> expressions)
     {
         StringBuilder page = new("<ContentPage x:Class=\"Gen.Page\" xmlns:local=\"clr-namespace:Gen\" x:DataType=\"local:Model\">\n    <VerticalStackLayout>\n");
         foreach (Node expression in expressions)
@@ -261,14 +271,49 @@ public sealed class MauiExpressionsDifferentialTests
         await File.WriteAllTextAsync(Path.Combine(folder, "Page.xaml"), page.Append("    </VerticalStackLayout>\n</ContentPage>\n").ToString());
         ChildResult built = await ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["build", Path.Combine(folder, "Gen.csproj"), "-nologo", "-v:q"], folder),
             limit: Restore.Limit.Scaled(), cancel: TestContext.Current.CancellationToken);
-        Assert.True(built.Succeeded, $"The page of expressions did not build, so MAUI's generator refused one the test wrote:\n{built.Output}{built.Error}\n{page}");
-        string code = await File.ReadAllTextAsync(Path.Combine(folder, "obj", "Debug", "net11.0", "generated", "Microsoft.Maui.Controls.SourceGen",
-            "Microsoft.Maui.Controls.SourceGen.XamlGenerator", "Page.xaml.xsg.cs"));
+        string said = built.Output + built.Error;
+        string generated = Path.Combine(folder, "obj", "Debug", "net11.0", "generated", "Microsoft.Maui.Controls.SourceGen",
+            "Microsoft.Maui.Controls.SourceGen.XamlGenerator", "Page.xaml.xsg.cs");
+        Assert.True(File.Exists(generated), $"MAUI's generator wrote no code of the page of expressions:\n{said}\n{page}");
+        scope ??= await ScopeAsync(folder);
+        string code = await File.ReadAllTextAsync(generated);
         const string Opened = "__source => (";
         const string Closed = ", true),";
-        List<string> found = [.. code.Split('\n').Select(l => l.Trim()).Where(l => l.StartsWith(Opened, StringComparison.Ordinal) && l.EndsWith(Closed, StringComparison.Ordinal))
-            .Select(l => l[Opened.Length..^Closed.Length])];
-        Assert.True(found.Count == expressions.Count, $"The generator wrote {found.Count} bindings of the page's {expressions.Count} expressions:\n{code}");
+        string?[] found = new string?[expressions.Count];
+        int line = 0;
+        foreach (string written in code.Split('\n').Select(l => l.Trim()))
+        {
+            if (written.StartsWith("#line ", StringComparison.Ordinal) && int.TryParse(written.Split(' ')[1], NumberStyles.None, CultureInfo.InvariantCulture, out int directive))
+            {
+                line = directive;
+            }
+            else if (written.StartsWith(Opened, StringComparison.Ordinal) && written.EndsWith(Closed, StringComparison.Ordinal) && line - FirstLine is int at && at >= 0 && at < found.Length)
+            {
+                found[at] = written[Opened.Length..^Closed.Length];
+            }
+        }
+        for (int i = 0; i < found.Length; i++)
+        {
+            string at = $"Page.xaml({i + FirstLine},";
+            Assert.True(found[i] is not null || said.Split('\n').Any(l => l.Contains(at, StringComparison.Ordinal) && l.Contains(": error MAUIX", StringComparison.Ordinal)),
+                $"MAUI's generator wrote no binding of {Value(expressions[i])}, on line {i + FirstLine}, and said no error of its own there:\n{said}\n{code}");
+        }
         return found;
+    }
+
+    /// <summary>The page's line its first expression's label stands on, counted from 1.</summary>
+    private const int FirstLine = 3;
+
+    /// <summary>What the generator reads of a prefixed type asked of the project's own code as built: its C# and the global
+    /// usings the build wrote.</summary>
+    private static async Task<MauiExpressionScope> ScopeAsync(string folder)
+    {
+        List<SyntaxTree> trees = [];
+        foreach (string file in (string[])["Model.cs", "Helper.cs", "Page.xaml.cs", Path.Combine("obj", "Debug", "net11.0", "Gen.GlobalUsings.g.cs")])
+        {
+            trees.Add(CSharpParsing.Parse(await File.ReadAllTextAsync(Path.Combine(folder, file)), CSharpParsing.Default, Path.Combine(folder, file)));
+        }
+        CSharpCompilation compilation = CSharpCompilation.Create("Gen", trees);
+        return new MauiExpressionScope(compilation, compilation.GetTypeByMetadataName("Gen.Page"), compilation.GetTypeByMetadataName("Gen.Model"));
     }
 }

@@ -470,7 +470,9 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
 
     /// <summary>MAUI's source generator runs over the page as it is typed, before any build: its error for an expression
     /// naming what neither the page nor its x:DataType has is marked on the expression, and C#'s for a member a step's
-    /// type lacks on that member's name, the expression compiled as the generator writes it; each goes once fixed.</summary>
+    /// type lacks on that member's name, the expression compiled as the generator writes it; each goes once fixed. Forms
+    /// the generator writes otherwise than C# reads them are marked as the build marks them: two prefixed types in a hole
+    /// (its own error, or C#'s at the second prefix after a member) and one opening parentheses (C#'s tuple).</summary>
     private void Before_any_build_mauis_source_generators_error_and_csharps_in_an_expression_are_marked_as_typed()
     {
         MainWindow window = app.Open(app.PathOf("PeoplePage.xaml"));
@@ -490,6 +492,17 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
         Replace(editor, "{Greting}", "{Greeting}");
         Replace(editor, "{Owner.Nam}", "{$'{Owner.Name} ({Owner.Age})'}");
         Ui.WaitFor(() => page.Markers.Count == 0, () => $"the fixed expressions' marks gone: {string.Join("; ", page.Markers.Select(m => m.Message))}");
+
+        // What MAUI's generator writes otherwise than the C# reads: a second prefixed type in a hole read as a format, a
+        // first in parentheses read as a tuple's element name where its type's name is in scope.
+        const string TwoInHole = "{$'{vm:Helper.Shout(Greeting) + vm:Helper.Shout(Greeting)}'}";
+        Replace(editor, "Title=\"{Greeting}\"", $"Title=\"{TwoInHole}\" xmlns:local=\"clr-namespace:MauiApp1\"");
+        Replace(editor, "<Label Text=\"{$'{Owner.Name} ({Owner.Age})'}\"",
+            "<Label Text=\"{Greeting + $'{vm:Helper.Shout(Greeting) + vm:Helper.Shout(Greeting)}'}\" IsVisible=\"{(local:App.Current) != null}\"");
+        Ui.WaitFor(() => page.Markers.Count == 3, () => $"the three forms the build refuses marked once typing paused: {string.Join("; ", page.Markers.Select(m => m.Message))}");
+        Assert.StartsWith("MAUIX2009: 'vm' not found on 'PeoplePage'", MarkerOn(editor, page, TwoInHole).Message, StringComparison.Ordinal);
+        Assert.StartsWith("CS0103: The name 'vm' does not exist", MarkerOn(editor, page, "vm").Message, StringComparison.Ordinal);
+        Assert.StartsWith("CS8124: Tuple must contain at least two elements", MarkerOn(editor, page, ")").Message, StringComparison.Ordinal);
         window.Close();
     }
 
