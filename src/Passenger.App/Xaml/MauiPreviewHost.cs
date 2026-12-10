@@ -10,6 +10,7 @@ using Passenger.Workspace;
 using Passenger.Xaml;
 using Passenger.Xaml.Features;
 using Passenger.Xaml.Projects;
+using Passenger.Xaml.Syntax;
 
 namespace Passenger.App.Xaml;
 
@@ -17,8 +18,8 @@ namespace Passenger.App.Xaml;
 /// <c>mauipreview/</c>) with Avalonia's backend for MAUI, headless, on every system: run as a helper on Passenger's runtime
 /// from a copy of the project's newest build of any target (<see cref="ChildPreviewHost"/>), a platform's types the
 /// previewer cannot load passed over. Each request says the screen, platform and theme the preview is drawn as
-/// (<see cref="XamlPreview.Look"/>), and carries the file's and App.xaml's text with MAUI's implicit namespaces written
-/// (<see cref="MauiPreviewText"/>). A UI-thread object.</summary>
+/// (<see cref="XamlPreview.Look"/>), and carries the file's and App.xaml's text with MAUI's implicit namespaces written,
+/// the file's C# extension properties left out (<see cref="MauiPreviewText"/>). A UI-thread object.</summary>
 internal sealed class MauiPreviewHost : ChildPreviewHost
 {
     /// <summary>The first MAUI whose controls the previewer draws: its own, which a project's assembly binds to by name.</summary>
@@ -156,7 +157,7 @@ internal sealed class MauiPreviewHost : ChildPreviewHost
         {
             Sequence = sequence,
             Path = path,
-            Xaml = MauiPreviewText.Declared(text.ToString()),
+            Xaml = MauiPreviewText.Declared(MauiPreviewText.WithoutExtensionProperties(new XamlFile(path, XmlTree.Parse(text.ToString()), project))),
             Application = application is { } app ? new PreviewSource(app.Path, MauiPreviewText.Declared(MauiPreviewText.WithOpenDictionaries(app.Xaml, source => Opened(project, open, app.Path, source)))) : null,
             Scale = scale,
             Width = screen.Width,

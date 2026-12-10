@@ -37,6 +37,44 @@ public static class MauiPreviewText
         return string.Concat(xaml.AsSpan(0, at), added, xaml.AsSpan(at));
     }
 
+    /// <summary>The XAML with each C# extension property it sets taken out, as an attribute or a property element: MAUI's
+    /// runtime loader, which the previewer draws with, sets none, refusing the whole page for one. Each is blanked where it
+    /// stands, its line breaks kept, so no place moves.</summary>
+    public static string WithoutExtensionProperties(XamlFile file)
+    {
+        List<TextEdit> blanked = [];
+        foreach (XmlElement element in file.Tree.Elements)
+        {
+            if (element.IsPropertyElement)
+            {
+                if (file.PropertyElement(element).Property?.Kind == XamlPropertyKind.Extension)
+                {
+                    blanked.Add(Blank(file.Text, element.Start, element.End));
+                }
+                continue;
+            }
+            foreach (XmlAttribute attribute in element.Attributes)
+            {
+                if (file.MeaningOf(attribute).Property?.Kind == XamlPropertyKind.Extension)
+                {
+                    blanked.Add(Blank(file.Text, attribute.NameStart, attribute.End));
+                }
+            }
+        }
+        // What lies inside a stretch taken out goes with it.
+        return blanked.Count == 0 ? file.Text : TextEdit.Applied(file.Text, blanked.Where(b => !blanked.Any(o => o != b && o.Start <= b.Start && b.End <= o.End)));
+    }
+
+    /// <summary>A stretch of a text as spaces, its line breaks kept.</summary>
+    private static TextEdit Blank(string text, int start, int end) =>
+        new(start, end - start, string.Create(end - start, (text, start), static (blank, at) =>
+        {
+            for (int i = 0; i < blank.Length; i++)
+            {
+                blank[i] = at.text[at.start + i] is '\n' or '\r' ? at.text[at.start + i] : ' ';
+            }
+        }));
+
     /// <summary>App.xaml's text with each merged dictionary it names by a Source of the project's own written inline as
     /// that file's text stands where <paramref name="open"/> gives it (an open file, edited or not): the loader takes a
     /// Source from the build's compiled dictionary, so an edit not yet built would not be drawn. The dictionary's own
