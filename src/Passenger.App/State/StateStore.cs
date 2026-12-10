@@ -290,8 +290,8 @@ public sealed class StateStore
 /// layout.json an earlier Passenger kept here is passed over.</summary>
 public sealed class ProjectState
 {
-    /// <summary>The files of <see cref="ProjectModels"/> and <see cref="ProjectBuilds"/>.</summary>
-    private const string ModelsFile = "projectModels.json", BuildsFile = "projectBuilds.json";
+    /// <summary>The files of <see cref="ProjectModels"/>, <see cref="ProjectBuilds"/> and <see cref="Workspace"/>.</summary>
+    private const string ModelsFile = "projectModels.json", BuildsFile = "projectBuilds.json", WorkspaceFile = "workspace.json";
 
     private readonly KeptDocuments documents;
 
@@ -301,7 +301,7 @@ public sealed class ProjectState
         documents = new(Folder);
         ProjectModels = documents.Of<ProjectModelCache>(ModelsFile);
         ProjectBuilds = documents.Of<ProjectBuildCache>(BuildsFile);
-        Workspace = documents.Of<WorkspaceState>("workspace.json", formerly: Folder + ".json");
+        Workspace = documents.Of<WorkspaceState>(WorkspaceFile, formerly: Folder + ".json");
         Breakpoints = documents.Of<BreakpointsState>("breakpoints.json");
         Bookmarks = documents.Of<BookmarksState>("bookmarks.json");
         RunConfigurations = documents.Of<RunConfigurationsState>("runConfigurations.json");
@@ -342,6 +342,12 @@ public sealed class ProjectState
         return ours ? (new StateDocument<ProjectModelCache>(models).KeptNow(), new StateDocument<ProjectBuildCache>(builds).KeptNow())
             : (StateDocument<ProjectModelCache>.KeptUnwritten(models), StateDocument<ProjectBuildCache>.KeptUnwritten(builds));
     }
+
+    /// <summary>The build configuration the store at <paramref name="root"/> keeps chosen for the folder
+    /// (<see cref="WorkspaceState.Build"/>), null where it keeps none: read on any thread with nothing there written, for the
+    /// opening begun ahead of a window, which the window's own document holds once it opens the folder.</summary>
+    public static KeptBuildChoice? ChoiceOf(string root, string folder) =>
+        StateDocument<WorkspaceState>.KeptUnwritten(Path.Combine(FolderOf(root, folder), WorkspaceFile))?.Build;
 
     /// <summary>The editors' splits, tabs and carets, the recent files and the projects unloaded.</summary>
     public StateDocument<WorkspaceState> Workspace { get; }

@@ -53,19 +53,28 @@ public sealed class BuildConfigurationChoices
     public void Take(WorkspaceState state)
     {
         UiThread.Check();
-        choice = state.Build is { Configuration.Length: > 0, Platform.Length: > 0 } build
-            ? new BuildChoice(new BuildConfiguration(build.Configuration, build.Platform), build.OfSolution) { Mapped = build.Mapped }
-            : null;
+        choice = OfKept(state.Build);
     }
 
+    /// <summary>What builds are given for a choice a folder kept: null for the one MSBuild takes given none.</summary>
+    public static BuildChoice? OfKept(KeptBuildChoice? kept) => kept is { Configuration.Length: > 0, Platform.Length: > 0 }
+        ? new BuildChoice(new BuildConfiguration(kept.Configuration, kept.Platform), kept.OfSolution) { Mapped = kept.Mapped }
+        : null;
+
     /// <summary>The folder opens on this read of it, before anything of it is evaluated or built: one whose projects Unity
-    /// compiles itself takes the configuration Unity compiled them in (<see cref="AsUnityCompiles"/>), whatever was kept.</summary>
-    public void Opens(WorkspaceModel opening)
+    /// compiles itself takes the configuration Unity compiled them in (<see cref="AsUnityCompiles"/>), whatever was kept; one
+    /// that kept none the choice the opening begun ahead of the window made as this would (<paramref name="ahead"/>,
+    /// <see cref="HeadStart.Choice"/>), so what that opening evaluated and built is taken as made under it.</summary>
+    public void Opens(WorkspaceModel opening, BuildChoice? ahead)
     {
         UiThread.Check();
         if (opening.UnityCompilesAll)
         {
             choice = AsUnityCompiles(opening);
+        }
+        else
+        {
+            choice ??= ahead;
         }
     }
 
@@ -118,11 +127,10 @@ public sealed class BuildConfigurationChoices
             Listed?.Invoke(this, EventArgs.Empty);
             return;
         }
-        List<BuildConfiguration> declaredBySolution = [.. read.Declared.Select(c => new BuildConfiguration(c.Configuration, c.Platform))];
-        Take(declaredBySolution, BuildConfigurations.Here(declaredBySolution,
-            read.Default is { } fallback ? new BuildConfiguration(fallback.Configuration, fallback.Platform) : null, RuntimeInformation.OSArchitecture), ofSolution: true, problem: null);
+        (List<BuildConfiguration> declaredBySolution, BuildConfiguration? solutionDefault) = OfferedBy(read);
+        Take(declaredBySolution, solutionDefault, ofSolution: true, problem: null);
         BuildConfiguration? chosen = BuildConfigurations.Chosen(Offered, Default, wanted?.Key);
-        if (chosen is not null && read.Taken is { } taken && !chosen.Is(new BuildConfiguration(taken.Configuration, taken.Platform)))
+        if (chosen is not null && !Answers(read, chosen))
         {
             // The one kept is gone: the default's mapping is the one to give.
             (read, _) = await AskAsync(folder, solution.Path, chosen);
@@ -191,12 +199,29 @@ public sealed class BuildConfigurationChoices
         return read is null ? (null, problem) : (Of(offered, ofSolution: true, read.Mapped), null);
     }
 
-    /// <summary>What builds are given for one offered and what the solution maps each project to under it: nothing for the
-    /// default where it maps each as a build of it given nothing builds it (<see cref="BuildConfigurations.MapsAsGivenNone"/>),
-    /// or with no solution where it is that build (Debug|AnyCPU); a default of one processor's (a WinUI app's) is given.</summary>
-    private BuildChoice? Of(BuildConfiguration offered, bool ofSolution, IReadOnlyList<SolutionBuilt> mapped) =>
-        Default is { } fallback && offered.Is(fallback) && (ofSolution ? BuildConfigurations.MapsAsGivenNone(mapped) : offered.Is(BuildConfigurations.GivenNone)) ? null
+    /// <summary>What builds are given for one offered and what the solution maps each project to under it (<see cref="Of(BuildConfiguration?, BuildConfiguration, bool, IReadOnlyList{SolutionBuilt})"/>).</summary>
+    private BuildChoice? Of(BuildConfiguration offered, bool ofSolution, IReadOnlyList<SolutionBuilt> mapped) => Of(Default, offered, ofSolution, mapped);
+
+    /// <summary>What builds are given for one offered and what the solution maps each project to under it, given the default
+    /// (<paramref name="fallback"/>): nothing for the default where it maps each as a build of it given nothing builds it
+    /// (<see cref="BuildConfigurations.MapsAsGivenNone"/>), or with no solution where it is that build (Debug|AnyCPU); a
+    /// default of one processor's (a WinUI app's) is given.</summary>
+    public static BuildChoice? Of(BuildConfiguration? fallback, BuildConfiguration offered, bool ofSolution, IReadOnlyList<SolutionBuilt> mapped) =>
+        fallback is not null && offered.Is(fallback) && (ofSolution ? BuildConfigurations.MapsAsGivenNone(mapped) : offered.Is(BuildConfigurations.GivenNone)) ? null
         : new BuildChoice(offered, ofSolution) { Mapped = mapped };
+
+    /// <summary>The configurations a solution declares, in its order, and the one a build given none takes, this machine's
+    /// processor's where the solution offers it as one processor's (<see cref="BuildConfigurations.Here"/>).</summary>
+    public static (List<BuildConfiguration> Declared, BuildConfiguration? Default) OfferedBy(SolutionBuild read)
+    {
+        List<BuildConfiguration> declared = [.. read.Declared.Select(c => new BuildConfiguration(c.Configuration, c.Platform))];
+        return (declared, BuildConfigurations.Here(declared, read.Default is { } fallback ? new BuildConfiguration(fallback.Configuration, fallback.Platform) : null,
+            RuntimeInformation.OSArchitecture));
+    }
+
+    /// <summary>Whether a solution's answer maps its projects for <paramref name="chosen"/>, the one it was asked of.</summary>
+    public static bool Answers(SolutionBuild read, BuildConfiguration chosen) =>
+        read.Taken is not { } taken || chosen.Is(new BuildConfiguration(taken.Configuration, taken.Platform));
 
     private static async Task<(SolutionBuild? Read, Words? Problem)> AskAsync(string folder, string solution, BuildConfiguration? chosen)
     {

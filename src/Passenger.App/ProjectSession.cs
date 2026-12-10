@@ -400,8 +400,8 @@ public sealed class ProjectSession : IAsyncDisposable
         WorkspaceModel opening = ahead?.Read is { IsCompletedSuccessfully: true } walked ? walked.Result
             : withSolution ?? new WorkspaceModel(folder, null, []) { Unread = unread };
         OpenedByPerson(opening);
-        // A Unity project's as Unity compiled it, which its first evaluations and design-time builds are made in.
-        session.BuildChoices.Opens(opening);
+        // A Unity project's as Unity compiled it, else the one chosen ahead where none was kept, which its first evaluations and design-time builds are made in.
+        session.BuildChoices.Opens(opening, ahead?.Choice is { IsCompletedSuccessfully: true } chosen ? chosen.Result : null);
         session.Workspace = session.Models.Apply(opening);
         session.TakeFilter(session.Workspace);
         session.TimeSolutionView();

@@ -37,6 +37,9 @@ public sealed class HeadStart
     /// head start begins.</summary>
     private Task<(ProjectModelCache? Evaluated, ProjectBuildCache? Built)> kept = Task.FromResult<(ProjectModelCache?, ProjectBuildCache?)>((null, null));
 
+    /// <summary>The build configuration the store keeps chosen for the folder, read as the head start begins.</summary>
+    private Task<KeptBuildChoice?> keptChoice = Task.FromResult<KeptBuildChoice?>(null);
+
     private HeadStart(string folder, string? named)
     {
         Folder = folder;
@@ -52,6 +55,10 @@ public sealed class HeadStart
     /// <summary>The folder read as a session reads it (<see cref="WorkspaceModel.Read"/>): its solution, and its projects
     /// walked for.</summary>
     public Task<WorkspaceModel> Read { get; private set; } = null!;
+
+    /// <summary>The build configuration the folder's window opens on, which every evaluation and build begun ahead is made
+    /// under (<see cref="ChooseAsync"/>).</summary>
+    public Task<BuildChoice?> Choice { get; private set; } = Task.FromResult<BuildChoice?>(null);
 
     /// <summary>The projects' complete evaluations, and the SDK they were made with; none where the host could not
     /// evaluate them.</summary>
@@ -94,9 +101,11 @@ public sealed class HeadStart
         if (keptIn is not null)
         {
             kept = BackgroundWork.Unheld(() => State.ProjectState.CachesOf(keptIn, Folder, ours));
+            keptChoice = BackgroundWork.Unheld(() => State.ProjectState.ChoiceOf(keptIn, Folder));
         }
         Read = BackgroundWork.Unheld(() => WorkspaceModel.Read(Folder, Named));
         hosting = BackgroundWork.Unheld(HostAsync);
+        Choice = BackgroundWork.Unheld(ChooseAsync);
         Evaluations = BackgroundWork.Unheld(EvaluateAsync);
         Builds = languageServer ? BackgroundWork.Unheld(BuildAsync) : Task.FromResult(new ProjectBuildCache());
         if (languageServer)
@@ -119,9 +128,62 @@ public sealed class HeadStart
         }
     }
 
-    /// <summary>The read as its projects are evaluated and built: a Unity project's as Unity compiled it
-    /// (<see cref="BuildConfigurationChoices.AsUnityCompiles"/>), as the window's session takes it as it opens.</summary>
-    private static WorkspaceModel AsBuilt(WorkspaceModel read) => read with { Build = BuildConfigurationChoices.AsUnityCompiles(read) };
+    /// <summary>The read as its projects are evaluated, under the configuration chosen (<see cref="Choice"/>).</summary>
+    private async Task<WorkspaceModel> AsEvaluatedAsync() => (await Read) with { Build = await Choice };
+
+    /// <summary>The read as its projects are built at design time: under the configuration chosen, each project as evaluated
+    /// ahead where the choice maps projects, so each build is told what the solution maps the projects it references to
+    /// (<see cref="ProjectModels.Built"/>), which only evaluations say.</summary>
+    private async Task<WorkspaceModel> AsBuiltAsync()
+    {
+        WorkspaceModel read = await AsEvaluatedAsync();
+        if (read.Build is not { Mapped.Count: > 0 })
+        {
+            return read;
+        }
+        Dictionary<string, EvaluatedProject> evaluated = (await Evaluations).Projects;
+        return read.WithProjects(p => evaluated.TryGetValue(p.Path, out EvaluatedProject? project) ? ProjectModel.From(p.Path, project) : p);
+    }
+
+    /// <summary>The configuration the window's session opens on (<see cref="BuildConfigurationChoices"/>): a Unity project's as
+    /// Unity compiled it, else the one the folder kept, with the mapping kept, else its solution's default with what the
+    /// solution maps each project to under it, as the project host reads the solution; nothing for the one MSBuild takes given
+    /// none, where that maps each project as given none, and for a folder of no solution, whose projects say what they
+    /// declare only once evaluated.</summary>
+    private async Task<BuildChoice?> ChooseAsync()
+    {
+        WorkspaceModel read = await Read;
+        if (read.UnityCompilesAll)
+        {
+            return BuildConfigurationChoices.AsUnityCompiles(read);
+        }
+        if (BuildConfigurationChoices.OfKept(await keptChoice) is { } chosen)
+        {
+            return chosen;
+        }
+        if (read.Solution is not { } solution || await hosting is not { } host)
+        {
+            return null;
+        }
+        try
+        {
+            SolutionBuild asked = await host.SolutionBuildAsync(solution.Path, CancellationToken.None, null);
+            if (BuildConfigurationChoices.OfferedBy(asked).Default is not { } fallback)
+            {
+                return null;
+            }
+            if (!BuildConfigurationChoices.Answers(asked, fallback))
+            {
+                asked = await host.SolutionBuildAsync(solution.Path, CancellationToken.None, new SolutionConfiguration(fallback.Configuration, fallback.Platform));
+            }
+            return asked.Problem is null ? BuildConfigurationChoices.Of(fallback, fallback, ofSolution: true, asked.Mapped) : null;
+        }
+        catch (Exception unread) when (unread is ProjectHostFailed or InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            // The window reads the solution's configurations itself, and says why it could not.
+            return null;
+        }
+    }
 
     /// <summary>The projects the read found that are there, each once.</summary>
     private static List<string> Projects(WorkspaceModel read) =>
@@ -135,7 +197,7 @@ public sealed class HeadStart
     {
         try
         {
-            WorkspaceModel read = AsBuilt(await Read);
+            WorkspaceModel read = await AsEvaluatedAsync();
             if (await hosting is not { } host || Projects(read) is not { Count: > 0 } projects)
             {
                 return new ProjectModelCache();
@@ -166,7 +228,7 @@ public sealed class HeadStart
     {
         try
         {
-            WorkspaceModel read = AsBuilt(await Read);
+            WorkspaceModel read = await AsBuiltAsync();
             if (await hosting is not { } host || Loaded(read) is not { Count: > 0 } projects)
             {
                 return new ProjectBuildCache();
@@ -366,7 +428,7 @@ public sealed class HeadStart
             }
             // One whose build failed ahead, built again for its problem, or whose inputs changed since it was built.
             BuiltProject? built = null;
-            WorkspaceModel read = AsBuilt(await head.Read);
+            WorkspaceModel read = await head.AsBuiltAsync();
             try
             {
                 await host.BuildAsync([path], ProjectBuilds.Properties(ProjectModels.Properties(read)), project => built = project, cancel, ProjectModels.Built(read));
