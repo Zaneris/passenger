@@ -46,8 +46,9 @@ public static partial class HelperMemory
 
     /// <summary>Watches a helper's process: the first look that finds it holding more than <paramref name="bound"/> says
     /// (<see cref="Bound"/>, or a test's own for that helper alone) calls <paramref name="over"/> with what it held, on the
-    /// timer's thread, once. Disposed, or the process gone, it is looked at no more.</summary>
-    public static IDisposable Watch(Process process, Func<long> bound, Action<long> over)
+    /// timer's thread, which answers whether its owner ends it; until one does, each look past the bound asks again.
+    /// Disposed, or the process gone, it is looked at no more.</summary>
+    public static IDisposable Watch(Process process, Func<long> bound, Func<long, bool> over)
     {
         Watched watched = new(process, bound, over);
         lock (Gate)
@@ -90,11 +91,12 @@ public static partial class HelperMemory
     {
         lock (Gate)
         {
+            watched.Stopped = true;
             Watching.Remove(watched);
         }
     }
 
-    /// <summary>Each helper watched, looked at in turn; one past the bound told once and let go of.</summary>
+    /// <summary>Each helper watched, looked at in turn; one past the bound told, and let go of once its owner ends it.</summary>
     private static void Look()
     {
         Watched? past = null;
@@ -117,7 +119,16 @@ public static partial class HelperMemory
             }
         }
         // Outside the lock: the owner ends the helper, which may watch another in its place.
-        past?.Over(held);
+        if (past is not null && !past.Over(held))
+        {
+            lock (Gate)
+            {
+                if (!past.Stopped)
+                {
+                    Watching.Add(past);
+                }
+            }
+        }
     }
 
     /// <summary>What a process watched holds (<see cref="Of"/>); null for one that went as it was looked at, whose handle
@@ -160,13 +171,16 @@ public static partial class HelperMemory
         return long.TryParse(end < 0 ? rest : rest[..end], NumberStyles.None, CultureInfo.InvariantCulture, out long kilobytes) ? kilobytes : null;
     }
 
-    private sealed class Watched(Process process, Func<long> bound, Action<long> over)
+    private sealed class Watched(Process process, Func<long> bound, Func<long, bool> over)
     {
         public Process Process { get; } = process;
 
         public Func<long> Bound { get; } = bound;
 
-        public void Over(long held) => over(held);
+        /// <summary>Disposed (<see cref="Stop"/>), so never watched again; under <see cref="Gate"/>.</summary>
+        public bool Stopped { get; set; }
+
+        public bool Over(long held) => over(held);
     }
 
     private sealed class Scope(Action end) : IDisposable

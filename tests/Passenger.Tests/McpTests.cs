@@ -105,14 +105,15 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>Starts and loads that run long as one flow, each step one test's check in an instance of its own: a
-    /// load and a head start past their limits said to be under way and ready once done, and a load past its limit
-    /// holding no background work once its warning is said.</summary>
+    /// load and a head start past their limits said to be under way and ready once done, a load past its limit
+    /// holding no background work once its warning is said, and helpers past the memory a helper may hold started again.</summary>
     [Fact]
     public async Task A_start_or_load_past_its_limit_is_said_still_under_way_and_ready_once_done()
     {
         await Flow.StepApartAsync("a load past its limit is said to be still loading and once it loads the solution is ready and analysed", () => new McpTests(restored), t => t.A_load_past_its_limit_is_said_to_be_still_loading_and_once_it_loads_the_solution_is_ready_and_analysed());
         await Flow.StepApartAsync("a head start past its limit is said to be still starting and once its builds end the solution is ready and analysed", () => new McpTests(restored), t => t.A_head_start_past_its_limit_is_said_to_be_still_starting_and_once_its_builds_end_the_solution_is_ready_and_analysed());
         await Flow.StepApartAsync("a load past its limit holds no background work once its warning is said", () => new McpTests(restored), t => t.A_load_past_its_limit_holds_no_background_work_once_its_warning_is_said());
+        await Flow.StepApartAsync("an agents passenger ends its language server and project host past the memory a helper may hold and starts the server again", () => new McpTests(restored), t => t.An_agents_passenger_ends_its_language_server_and_project_host_past_the_memory_a_helper_may_hold_and_starts_the_server_again());
     }
 
     /// <summary>An agent's runs as one flow, each step one test's check in an instance of its own: a program's
@@ -1233,6 +1234,32 @@ public sealed class McpTests : McpRig, IClassFixture<RestoredFolders>
         {
             ReleaseDesignTimeBuilds(folder);
         }
+    }
+
+    /// <summary>An agent's Passenger whose helpers may hold no more than <see cref="HelperMemory.BoundVariable"/> says (1 MB,
+    /// which each passes as it starts) ends its C# language server, the one it started ahead, and its project host once each
+    /// holds more, as it would one grown past half the machine, saying so in its log, and starts the language server again
+    /// in its place: a helper's memory is watched in a Passenger nobody sees as in a person's.</summary>
+    private async Task An_agents_passenger_ends_its_language_server_and_project_host_past_the_memory_a_helper_may_hold_and_starts_the_server_again()
+    {
+        string folder = PathNames.Canonical(await TakeFolderAsync());
+        await using McpClient client = await Start(["--mcp", folder], environment: new() { [HelperMemory.BoundVariable] = "1" });
+        string logged = Path.Combine(OwnState, "logs", "passenger.log");
+        Regex server = new(@"The C# language server \(process (\d+)\) held [^,]+, past the 1 MB a helper may hold, so it was ended");
+        Regex host = new(@"Project host \(process (\d+)\) held [^,]+, past the 1 MB a helper may hold");
+        string log = string.Empty;
+        // Each helper is looked at every HelperMemory.Every, and one ended at a look.
+        Assert.True(await Waiting.UntilAsync(() => server.IsMatch(log = Ui.Shared(logged)) && host.IsMatch(log), TimeSpan.FromMinutes(2), Cancel, TimeSpan.FromMilliseconds(250)),
+            $"The agent's Passenger did not end its language server and its project host past the 1 MB a helper may hold, as one grown past half the machine would be.{Said()}");
+        Match ended = server.Match(log);
+        string first = ended.Groups[1].Value;
+        Assert.True(log.Contains($"C# language server (process {first}) started ahead for {folder} ", StringComparison.Ordinal),
+            $"The language server ended was not the one the agent's Passenger started ahead for its folder, process {first}.{Said()}");
+        Regex again = new($@"C# language server \(process (\d+)\) started for {Regex.Escape(folder)} ");
+        Assert.True(await Waiting.UntilAsync(() => again.Match(log = Ui.Shared(logged), ended.Index) is { Success: true } next && next.Groups[1].Value != first, TimeSpan.FromMinutes(1), Cancel, TimeSpan.FromMilliseconds(250)),
+            $"No language server was started in place of process {first}, ended past the memory a helper may hold.{Said()}");
+        int gone = int.Parse(first, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.True(Processes.Gone(gone), $"The language server ended past the memory a helper may hold still runs: {Processes.Describe(gone)}");
     }
 
     /// <summary>Holds the folder's design-time builds, which the language server loads the projects from, until

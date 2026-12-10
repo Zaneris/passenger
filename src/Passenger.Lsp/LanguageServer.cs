@@ -165,11 +165,18 @@ public sealed class LanguageServer : IAsyncDisposable
         watch = new Timer(_ => Watch(), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
         memory = process is null ? null : HelperMemory.Watch(process, () => MemoryBound, held =>
         {
-            if (!disposing)
+            if (disposing)
             {
-                Note($"Held {Sizes.Said(held)}, past the {Sizes.Said(MemoryBound)} a helper may hold");
-                HeldTooMuch?.Invoke(this, held);
+                return true;
             }
+            // Nobody to end it yet: the next look past the bound asks again.
+            if (HeldTooMuch is not { } heard)
+            {
+                return false;
+            }
+            Note($"Held {Sizes.Said(held)}, past the {Sizes.Said(MemoryBound)} a helper may hold");
+            heard(this, held);
+            return true;
         });
     }
 
@@ -187,7 +194,8 @@ public sealed class LanguageServer : IAsyncDisposable
     public event EventHandler<string>? NotResponding;
 
     /// <summary>The server's process held more of the machine's memory than a helper may (<see cref="MemoryBound"/>): raised
-    /// once, with the bytes it held, on any thread; the server is left running for the caller to <see cref="Kill"/>.</summary>
+    /// once, with the bytes it held, on any thread, at the first look past it with a handler here; the server is left
+    /// running for the caller to <see cref="Kill"/>.</summary>
     public event EventHandler<long>? HeldTooMuch;
 
     /// <summary>The most the server's process may hold before <see cref="HeldTooMuch"/>: <see cref="HelperMemory.Bound"/>,

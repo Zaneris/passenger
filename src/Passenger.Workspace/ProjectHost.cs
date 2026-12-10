@@ -78,7 +78,11 @@ public sealed class ProjectHost : IAsyncDisposable
         Sdk = ready.Sdk;
         Version = ready.Version;
         startedFor = (folder, globalJson);
-        memory = HelperMemory.Watch(process, () => HelperMemory.Bound, held => UnawaitedWork.Observe(ProjectHosts.EndHeldTooMuchAsync(this, held)));
+        memory = HelperMemory.Watch(process, () => HelperMemory.Bound, held =>
+        {
+            UnawaitedWork.Observe(ProjectHosts.EndHeldTooMuchAsync(this, held));
+            return true;
+        });
     }
 
     /// <summary>The folders the host was handed out for (<see cref="ProjectHosts.ForAsync"/>), whose MSBuild files it may
