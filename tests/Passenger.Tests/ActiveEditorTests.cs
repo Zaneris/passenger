@@ -26,7 +26,8 @@ public sealed class ActiveEditorTests : ActiveEditorFolders
     /// <summary>Soft wrap: a Markdown file opens wrapped at the editor's width numbered by its first row, Down and Up
     /// go by rows and End and Home by IntelliJ's rules, a click on a wrapped row puts the caret on the character
     /// clicked, a narrower window wraps again keeping the line at the top, and folds and a breakpoint stay on their
-    /// lines among wrapped ones; and the rows a host draws above lines, which every key, click and fold passes by.</summary>
+    /// lines among wrapped ones; and the rows a host draws above lines, which every key, click and fold passes by, and
+    /// which said again move no view.</summary>
     [AvaloniaFact]
     public void Soft_wrap_wraps_at_the_editors_width_and_moves_clicks_and_folds_by_rows()
     {
@@ -37,6 +38,7 @@ public sealed class ActiveEditorTests : ActiveEditorFolders
         Flow.StepApart<ActiveEditorTests>("folding and a breakpoint stay on their lines with wrapped lines above and among them", t => t.Folding_and_a_breakpoint_stay_on_their_lines_with_wrapped_lines_above_and_among_them());
         Flow.StepApart<ActiveEditorTests>("a breakpoint preview follows the hovered line number and a click sets the breakpoint", t => t.A_breakpoint_preview_follows_the_hovered_line_number_and_a_click_sets_the_breakpoint());
         Flow.StepApart<ActiveEditorTests>("rows above lines are passed by keys clicks column selections folds Vim and a screen reader and go with their lines", t => t.Rows_above_lines_are_passed_by_keys_clicks_column_selections_folds_Vim_and_a_screen_reader_and_go_with_their_lines());
+        Flow.StepApart<ActiveEditorTests>("rows above said again in a view resized since a jump leave its top line where it stands", t => t.Rows_above_said_again_in_a_view_resized_since_a_jump_leave_its_top_line_where_it_stands());
     }
 
     private void A_Markdown_file_opens_wrapped_at_the_editors_width_each_row_from_a_word_and_its_number_by_its_first_row_only()
@@ -434,6 +436,37 @@ public sealed class ActiveEditorTests : ActiveEditorFolders
         editor.SetRowsAbove([.. Enumerable.Range(0, 10).Select(i => Above(now, i)), new RowAbove(now.GetLineStart(3) + 8, [new RowAboveWord("more")])]);
         Ui.Settle();
         Assert.True(editor.RowAbovePoint(17, 0, 0) is { } kept && Math.Abs(kept.Y - (h / 2)) < 0.5, "A row set above the view's top moved M3's row above, at the top, down.");
+        rig.Window.Close();
+    }
+
+    /// <summary>A jump (a debugger's stop, a usage) keeps its line where it put it as rows land above it, but rows only said
+    /// again, moving no line, as a language put in force says each, leave the view as it stands, here a view the person made
+    /// shorter since the jump, where placing the line again would scroll it away.</summary>
+    private void Rows_above_said_again_in_a_view_resized_since_a_jump_leave_its_top_line_where_it_stands()
+    {
+        StringBuilder code = new("class Rows\n{\n");
+        for (int i = 0; i < 20; i++)
+        {
+            code.Append($"    int M{i}()\n    {{\n        return {i};\n    }}\n\n");
+        }
+        code.Append("}\n");
+        EditorRig rig = new(code.ToString());
+        CodeEditor editor = rig.Editor;
+        TextSnapshot text = rig.Document.Snapshot;
+        RowAbove[] Said(string usages) => [.. Enumerable.Range(0, 20).Select(i => new RowAbove(text.GetLineStart(2 + (i * 5)) + 4, [new RowAboveWord($"{i} {usages}", i)]))];
+        editor.SetRowsAbove(Said("usages"));
+        Ui.Settle();
+        editor.GoTo(new TextPosition(2 + (15 * 5), 8));
+        Ui.Settle();
+        double top = editor.ScrollOffset.Y;
+        Assert.True(top > 0, "The jump to M15 scrolled nothing, so nothing here holds where the view stands");
+        rig.Window.Height = 450;
+        Ui.Settle();
+        Assert.True(editor.ScrollOffset.Y == top, $"Making the view shorter moved its top from {top:0} to {editor.ScrollOffset.Y:0}");
+        editor.SetRowsAbove(Said("Verwendungen"));
+        Ui.Settle();
+        Assert.True(editor.ScrollOffset.Y == top,
+            $"Rows above said again in other words, moving no line, scrolled the view from {top:0} to {editor.ScrollOffset.Y:0}, as a language put in force would under a person who made the view shorter since the jump");
         rig.Window.Close();
     }
 }

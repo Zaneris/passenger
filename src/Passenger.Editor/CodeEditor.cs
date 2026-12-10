@@ -72,8 +72,8 @@ public sealed partial class CodeEditor : Control
     private TextRange? pendingGoTo;
 
     /// <summary>Where <see cref="GoTo(TextPosition)"/> last put the caret on screen: in which text, the caret, the view's top it went from,
-    /// its top since, and whether the jump left the view still (<see cref="PlaceFor"/>).</summary>
-    private (TextSnapshot Text, int Caret, double From, double Top, bool Still)? placed;
+    /// its top since, whether the jump left the view still (<see cref="PlaceFor"/>), and the caret's row then.</summary>
+    private (TextSnapshot Text, int Caret, double From, double Top, bool Still, int Row)? placed;
     private bool pendingEnd;
     private bool ligatures;
     private Metrics metrics;
@@ -667,21 +667,24 @@ public sealed partial class CodeEditor : Control
         (double top, bool still) = PlaceFor(offset, from);
         ScrollTo(new Vector(scroll.X, top));
         Reveal(offset);
-        placed = (document.Snapshot, offset, from, scroll.Y, still);
+        placed = (document.Snapshot, offset, from, scroll.Y, still, RowOfOffset(document.Snapshot, offset, LeansBack(offset)).Row);
     }
 
-    /// <summary>Rows come or gone (folds landing, rows above lines), while neither the view, the caret nor the text has moved
-    /// since a <see cref="GoTo(TextPosition)"/>: a view it left still is placed again as the jump would place it from where it went from
-    /// (<see cref="PlaceFor"/>), one it scrolled keeps the caret a third of the way down; else the view's top line stays.</summary>
+    /// <summary>Rows come or gone (folds landing, rows above lines) that moved the caret's row, while neither the view, the caret
+    /// nor the text has moved since a <see cref="GoTo(TextPosition)"/>: a view it left still is placed again as the jump would place it
+    /// from where it went from (<see cref="PlaceFor"/>), one it scrolled keeps the caret a third of the way down; else the view's top
+    /// line stays, as it does where rows were only said again (a language put in force) in a view resized since the jump.</summary>
     private void KeepPlace()
     {
-        if (placed is not { } at || !ReferenceEquals(at.Text, document.Snapshot) || at.Caret != selections.Primary.Caret || at.Top != scroll.Y || Bounds.Height <= 0)
+        int row = placed is { } jumped && ReferenceEquals(jumped.Text, document.Snapshot) && Bounds.Height > 0
+            ? RowOfOffset(document.Snapshot, jumped.Caret, LeansBack(jumped.Caret)).Row : -1;
+        if (placed is not { } at || row < 0 || row == at.Row || at.Caret != selections.Primary.Caret || at.Top != scroll.Y)
         {
             KeepTopLine(() => { });
             return;
         }
         double y = Math.Clamp(at.Still ? PlaceFor(at.Caret, at.From).Top : Fits ? 0 : ThirdDown(at.Caret), 0, MaxScrollY);
-        placed = at with { Top = y };
+        placed = at with { Top = y, Row = row };
         scroll = new Vector(scroll.X, y);
         UpdateScrollBars();
         Redraw();
