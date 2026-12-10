@@ -258,12 +258,7 @@ internal sealed class QuickInfo
         side = over;
         foreach (Marker marker in (over?.Editor ?? Editor).MarkersAt(offset))
         {
-            hoverCard.AddText(marker.Shown, marker.Kind switch
-            {
-                MarkerKind.Error => InfoCard.Brush(TokenKeys.Error),
-                MarkerKind.Warning => InfoCard.Brush(TokenKeys.Warning),
-                _ => null,
-            });
+            hoverCard.AddText(marker.Shown, marker.Kind);
         }
         DebuggerHover? debuggerValue = over is null && DebuggerValue is { } value ? await value(offset, cancel.Token) : null;
         if (cancel.IsCancellationRequested)
@@ -363,7 +358,7 @@ internal sealed class QuickInfo
         }
         if (value.Problem is { } problem)
         {
-            hoverCard.AddText(problem.Shown, InfoCard.Brush(TokenKeys.Error));
+            hoverCard.AddText(problem.Shown, MarkerKind.Error);
         }
         if (value.Values is { } rows)
         {

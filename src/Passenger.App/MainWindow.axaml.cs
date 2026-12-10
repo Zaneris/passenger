@@ -82,10 +82,9 @@ public partial class MainWindow : IdeWindow
         announcer = new Announcer(this, Root);
         status = new StatusBar(StatusMessage, StatusText, StatusIcon, StatusWorking, VimModeText, CaretButton, CaretText, IndentButton, IndentText, LanguageText, LineSeparatorButton,
             LineEndingText, EncodingButton, EncodingText, TargetFrameworkButton, TargetFrameworkText, announcer);
-        popups = new PopupHost(Overlay, OverlayHost, Editors, () => session.Debug.Breakpoints);
         // A search popup (Go to File, Find Action) stands just under the toolbar and the editor tabs, as tall as the theme draws them.
-        OverlayHost.Bind(MarginProperty, OverlayHost.GetResourceObservable(TokenKeys.TabStripHeight,
-            tabs => new Thickness(0, Toolbar.Height + (tabs is double strip ? strip : 0) + Gaps.Small, 0, 0)));
+        popups = new PopupHost(Overlay, OverlayHost, Editors, () => session.Debug.Breakpoints,
+            () => Toolbar.Height + (OverlayHost.TryFindResource(TokenKeys.TabStripHeight, ActualThemeVariant, out object? tabs) && tabs is double strip ? strip : 0) + Gaps.Small);
         navigator = new Navigation.Navigator(new Navigation.NavigatorParts(Editors, () => session, popups, status, (path, opened) => OpenFile(path, opened), Editors.TextOf)
         {
             Declare = () => Request(AppActions.GoToDeclaration),

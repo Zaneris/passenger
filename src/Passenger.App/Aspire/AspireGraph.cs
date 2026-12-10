@@ -152,8 +152,16 @@ public sealed class AspireGraph : Canvas
 
     /// <summary>The edges under the nodes: from a resource's left side to the right side of the one it waits for (an arrow)
     /// or references (dashed), in the theme's link and muted colours, one past a column between dipping below the rows.</summary>
-    private sealed class Lines(AspireGraph graph) : Control
+    private sealed class Lines : Control
     {
+        private readonly AspireGraph graph;
+
+        public Lines(AspireGraph graph)
+        {
+            this.graph = graph;
+            Tokens.Follow(this, InvalidateVisual);
+        }
+
         public override void Render(DrawingContext context)
         {
             IBrush? waits = Tokens.Find(this, TokenKeys.Link);

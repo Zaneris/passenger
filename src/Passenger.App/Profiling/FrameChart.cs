@@ -41,6 +41,7 @@ public sealed class FrameChart : Control
     {
         Height = Tall;
         Cursor = new Cursor(StandardCursorType.Hand);
+        Tokens.Follow(this, InvalidateVisual);
     }
 
     /// <summary>A frame was chosen (by its index), or none.</summary>

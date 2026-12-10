@@ -32,8 +32,7 @@ public sealed class RowGlyphs : Control
 
     public RowGlyphs()
     {
-        ActualThemeVariantChanged += (_, _) => InvalidateVisual();
-        ResourcesChanged += (_, _) => InvalidateVisual();
+        Tokens.Follow(this, InvalidateVisual);
         DoubleTapped += (_, e) => e.Handled |= OnChevron(e.GetPosition(this));
     }
 

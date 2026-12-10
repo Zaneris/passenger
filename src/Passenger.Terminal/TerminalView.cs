@@ -93,7 +93,8 @@ public sealed partial class TerminalView : Control
         Focusable = true;
         ClipToBounds = true;
         Cursor = new Cursor(StandardCursorType.Ibeam);
-        ActualThemeVariantChanged += (_, _) => Refresh();
+        // Dark or light, or a theme or colour scheme laid over the application's resources (Settings), changes the brushes.
+        Tokens.Follow(this, Refresh);
         AttachedToVisualTree += (_, _) =>
         {
             attached = true;
@@ -105,14 +106,6 @@ public sealed partial class TerminalView : Control
             attached = false;
             RestartBlink();
             ForgetDrawings();
-        };
-        // A theme laid over the application's resources (Settings) changes the brushes, not the variant.
-        ResourcesChanged += (_, _) =>
-        {
-            if (Find(TokenKeys.Terminal_Background) != background || Find(TokenKeys.Terminal_Foreground) != foreground)
-            {
-                Refresh();
-            }
         };
         ContextMenu = Menu();
         CodeFonts.Follow(this, FontFamilyProperty);

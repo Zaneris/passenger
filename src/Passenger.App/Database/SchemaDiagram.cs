@@ -420,8 +420,16 @@ public sealed class DiagramPanel : Panel
     }
 
     /// <summary>The foreign keys' lines, beneath the boxes as the panel's first child.</summary>
-    private sealed class DiagramLines(DiagramPanel owner) : Control
+    private sealed class DiagramLines : Control
     {
+        private readonly DiagramPanel owner;
+
+        public DiagramLines(DiagramPanel owner)
+        {
+            this.owner = owner;
+            Tokens.Follow(this, InvalidateVisual);
+        }
+
         public override void Render(DrawingContext context)
         {
             IBrush muted = Tokens.Brush(this, TokenKeys.TextMuted);

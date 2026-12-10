@@ -23,7 +23,7 @@ public sealed class ValueSlider : Control
         Height = 20;
         MinWidth = 60;
         Cursor = new Cursor(StandardCursorType.Hand);
-        ActualThemeVariantChanged += (_, _) => InvalidateVisual();
+        Tokens.Follow(this, InvalidateVisual);
     }
 
     /// <summary>Turns a place along the track (0 to 1) into the value there.</summary>

@@ -632,8 +632,7 @@ public sealed class GitLogView : DockPanel, IOwnKeys
         public Graph()
         {
             // A theme, or a look laid over the application's resources (Settings), gives other brushes.
-            ActualThemeVariantChanged += (_, _) => Recolour();
-            ResourcesChanged += (_, _) => Recolour();
+            Tokens.Follow(this, Recolour);
         }
 
         /// <summary>Draws another commit's part of the graph.</summary>

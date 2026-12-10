@@ -307,8 +307,7 @@ internal sealed partial class CodeActions
             TextBlock code = new TextBlock
             {
                 Text = used,
-                Classes = { StyleClasses.Code },
-                Foreground = InfoCard.Brush(TokenKeys.TextMuted),
+                Classes = { StyleClasses.Code, StyleClasses.Muted },
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 VerticalAlignment = VerticalAlignment.Center,
             };

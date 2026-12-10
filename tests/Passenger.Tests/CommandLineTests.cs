@@ -75,7 +75,7 @@ public sealed class CommandLineTests : IDisposable
 
     /// <summary>A screenshot wears the look named, types a key as the character it makes, opens on the settings kept
     /// where its state is named, ends where a crop reaches past a dialog, writes no file its steps type into but one a
-    /// step saves, and pictures its one window in another language as a start in it draws it, as one flow,
+    /// step saves, and pictures its one window in another language or theme as a start in it draws it, as one flow,
     /// each step the check one test made in an instance of its own.</summary>
     [AvaloniaFact]
     public async Task A_screenshot_wears_its_look_types_its_keys_on_the_settings_kept_and_writes_only_what_it_saves()
@@ -85,6 +85,7 @@ public sealed class CommandLineTests : IDisposable
         await Flow.StepApartAsync("a screenshot s key takes a key as the character it types so meta comma opens settings", () => new CommandLineTests(), t => t.A_screenshot_s_key_takes_a_key_as_the_character_it_types_so_meta_comma_opens_settings());
         await Flow.StepApartAsync("a screenshot opens on the settings kept where its state is named and its keys type shifted characters", () => new CommandLineTests(), t => t.A_screenshot_opens_on_the_settings_kept_where_its_state_is_named_and_its_keys_type_shifted_characters());
         await Flow.StepApartAsync("a screenshot's picture in another language is the one a window started in it draws", () => new CommandLineTests(), t => t.A_screenshots_picture_in_another_language_is_the_one_a_window_started_in_it_draws());
+        await Flow.StepApartAsync("a screenshot's picture after a theme change is the one a window started in it draws", () => new CommandLineTests(), t => t.A_screenshots_picture_after_a_theme_change_is_the_one_a_window_started_in_it_draws());
         await Flow.StepApartAsync("a screenshot writes no file its steps type into but one a step saves and says so and leaves no state of its own behind", () => new CommandLineTests(), t => t.A_screenshot_writes_no_file_its_steps_type_into_but_one_a_step_saves_and_says_so_and_leaves_no_state_of_its_own_behind());
     }
 
@@ -251,12 +252,9 @@ public sealed class CommandLineTests : IDisposable
             Assert.True(code == 0 && File.Exists(first) && File.Exists(switched), $"The screenshot's picture along the way and its last were not both taken: exit code {code}\n{error}");
             (code, error) = await Run([".", "--size", "960x500", "--scale", "1", "--theme", "dark", "--language", "de", "--window-buttons", "--screenshot", started], state, still);
             Assert.True(code == 0, $"The screenshot started in German was not taken: exit code {code}\n{error}");
-            using SKBitmap before = SKBitmap.Decode(first);
-            using SKBitmap after = SKBitmap.Decode(switched);
-            using SKBitmap fresh = SKBitmap.Decode(started);
-            Assert.False(before.Pixels.SequenceEqual(after.Pixels), "The picture before --set-language de was the one after it, so the window never followed the step");
-            int differing = after.Pixels.Zip(fresh.Pixels).Count(pair => pair.First != pair.Second);
-            Assert.True(after.Width == fresh.Width && after.Height == fresh.Height && differing <= 64,
+            Assert.True(Differing(first, switched) > EdgePixels, "The picture before --set-language de was the one after it, so the window never followed the step");
+            int differing = Differing(switched, started);
+            Assert.True(differing <= EdgePixels,
                 $"The picture after --set-language de differs from a window started in German in {differing} pixels, so a site picture taken from one setup in each language would not be what a person reading Passenger in that language sees");
         }
         finally
@@ -264,6 +262,62 @@ public sealed class CommandLineTests : IDisposable
             TestFolders.Delete(pictures);
             TestFolders.Delete(state);
         }
+    }
+
+    /// <summary>A theme put in force in a window as it stands reaches every colour it shows and every place that follows the
+    /// theme, as a person on the system's dark or light sees it change at sunset: breadcrumbs drawn in the dark turned
+    /// light, Find in Files opened in the dark turned light, then another theme fetched as it is put in force, each picture
+    /// the one a window started in that theme draws but for a few pixels of an edge drawn again. A kind's badge or muted
+    /// words keeping the colour they were made in, or the popup moved by the change, differ in hundreds.</summary>
+    private async Task A_screenshots_picture_after_a_theme_change_is_the_one_a_window_started_in_it_draws()
+    {
+        Dictionary<string, string> still = new() { [global::Passenger.App.SystemMotion.Variable] = "full,blink=none" };
+        // Headings the breadcrumbs mark with a kind's badge, and words Find in Files finds, listing each file muted.
+        File.WriteAllText(Path.Combine(folder, "plan.md"), "# Plan\n\n## Two weeks\n\nWater the two benches.\n");
+        string[] opened = [".", "--size", "960x500", "--scale", "1", "--file", "plan.md", "--caret", "5:3"];
+        string[] found = ["--key", OperatingSystem.IsMacOS() ? "meta+shift+F" : "control+shift+F", "--type", "two"];
+        // Apart from the folder, whose Explorer would list them.
+        string pictures = TestFolders.Create("pictures-"), light = TestFolders.Create("settings-"), other = TestFolders.Create("settings-");
+        try
+        {
+            string Picture(string name) => Path.Combine(pictures, name + ".png");
+            (int code, string error) = await Run([.. opened, "--theme", "dark", "--look", "passenger", "--picture", Picture("dark"), "--set-theme", "light",
+                "--picture", Picture("switched-light"), "--set-theme", "dark", .. found, "--set-theme", "light", "--picture", Picture("switched-popup"), "--key", "escape",
+                "--set-look", "harbour", "--screenshot", Picture("switched-look")], settings, still);
+            Assert.True(code == 0 && File.Exists(Picture("switched-look")), $"The screenshot switching dark to light and to Harbour was not taken: exit code {code}\n{error}");
+            (code, error) = await Run([.. opened, "--theme", "light", "--look", "passenger", "--picture", Picture("started-light"), .. found,
+                "--screenshot", Picture("started-popup")], light, still);
+            Assert.True(code == 0, $"The screenshot started in light was not taken: exit code {code}\n{error}");
+            (code, error) = await Run([.. opened, "--theme", "light", "--look", "harbour", .. found, "--key", "escape", "--screenshot", Picture("started-look")], other, still);
+            Assert.True(code == 0, $"The screenshot started in Harbour was not taken: exit code {code}\n{error}");
+            Assert.True(Differing(Picture("dark"), Picture("switched-light")) > EdgePixels, "The picture before --set-theme light was the one after it, so the window never followed the step");
+            (string Switched, string Started, string What)[] pairs = [("switched-light", "started-light", "the breadcrumbs drawn in the dark"),
+                ("switched-popup", "started-popup", "Find in Files opened in the dark"), ("switched-look", "started-look", "the breadcrumbs as Harbour came")];
+            foreach ((string switched, string started, string what) in pairs)
+            {
+                int differing = Differing(Picture(switched), Picture(started));
+                Assert.True(differing <= EdgePixels,
+                    $"The window switched differs from one started in its theme in {differing} pixels with {what}, so a person whose theme changes sees colours or places of the theme before ({switched}.png against {started}.png in {pictures})");
+            }
+        }
+        finally
+        {
+            TestFolders.Delete(pictures);
+            TestFolders.Delete(light);
+            TestFolders.Delete(other);
+        }
+    }
+
+    /// <summary>The most pixels a window's picture differs in from another of the same window drawn otherwise in the same
+    /// state, a few of an edge laid out or drawn again (a box's border, an icon's).</summary>
+    private const int EdgePixels = 64;
+
+    /// <summary>How many pixels two pictures differ in, every one where their sizes differ.</summary>
+    private static int Differing(string one, string other)
+    {
+        using SKBitmap first = SKBitmap.Decode(one);
+        using SKBitmap second = SKBitmap.Decode(other);
+        return first.Width == second.Width && first.Height == second.Height ? first.Pixels.Zip(second.Pixels).Count(pair => pair.First != pair.Second) : first.Pixels.Length;
     }
 
     /// <summary>The headless capture has none of the system's chrome, so on macOS the traffic lights are missing unless

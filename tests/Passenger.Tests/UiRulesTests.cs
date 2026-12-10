@@ -6372,6 +6372,57 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             + string.Join("\n", found));
     }
 
+    /// <summary>A theme's colour the code takes follows the theme in force, one way, so a change of dark or light or of theme
+    /// reaches every colour shown at once: a property takes a token by a binding to its resource (a style class,
+    /// GetResourceObservable, ReusedRows.Resource), and code drawing for itself reads it through Tokens as it draws, from a
+    /// control that follows the theme through Tokens.Follow. A token's brush read in a type that follows no change (nor
+    /// one it lies in), one given to a control's property, or one found by hand as a brush, fails here, naming its line.</summary>
+    [Fact]
+    public void Every_colour_the_code_takes_follows_the_theme_in_force()
+    {
+        // The accent a game outlines the node chosen in, sent with each choice, never kept in the window.
+        string[] apart = ["src/Passenger.App/LiveTree/LiveTreeController.cs"];
+        string[] brushes = ["Background", "Foreground", "BorderBrush", "Fill", "Stroke", "CaretBrush", "SelectionBrush", "SelectionForegroundBrush", "OpacityMask"];
+        Microsoft.CodeAnalysis.SyntaxNode[] roots = [.. UiFiles(theme: true).Where(f => f.Path.EndsWith(".cs", StringComparison.Ordinal)).Select(f =>
+            Microsoft.CodeAnalysis.CSharp.CSharpSyntaxTree.ParseText(f.Text, path: f.Path, cancellationToken: TestContext.Current.CancellationToken).GetRoot(TestContext.Current.CancellationToken))];
+        static bool Calls(Syntax.InvocationExpressionSyntax call, params string[] names) =>
+            call.Expression is Syntax.MemberAccessExpressionSyntax { Expression: Syntax.IdentifierNameSyntax { Identifier.ValueText: "Tokens" } } member
+            && names.Contains(member.Name.Identifier.ValueText);
+        // A type by its namespace and the types it lies in, one for all its partial parts.
+        static string TypeOf(Syntax.BaseTypeDeclarationSyntax type) => string.Join(".", type.AncestorsAndSelf().Select(node => node switch
+        {
+            Syntax.BaseTypeDeclarationSyntax declared => declared.Identifier.ValueText,
+            Syntax.BaseNamespaceDeclarationSyntax space => space.Name.ToString(),
+            _ => null,
+        }).OfType<string>().Reverse());
+        HashSet<string> following = [.. roots.SelectMany(root => root.DescendantNodes().OfType<Syntax.InvocationExpressionSyntax>())
+            .Where(call => Calls(call, "Follow")).Select(call => call.Ancestors().OfType<Syntax.BaseTypeDeclarationSyntax>().FirstOrDefault()).OfType<Syntax.BaseTypeDeclarationSyntax>().Select(TypeOf)];
+        List<string> found = [];
+        foreach (Microsoft.CodeAnalysis.SyntaxNode root in roots.Where(r => !apart.Contains(r.SyntaxTree.FilePath)))
+        {
+            string path = root.SyntaxTree.FilePath;
+            foreach (Syntax.InvocationExpressionSyntax read in root.DescendantNodes().OfType<Syntax.InvocationExpressionSyntax>().Where(call => Calls(call, "Brush", "Find")))
+            {
+                string line = $"{path}:{read.GetLocation().GetLineSpan().StartLinePosition.Line + 1}";
+                if (!read.Ancestors().OfType<Syntax.BaseTypeDeclarationSyntax>().Any(type => following.Contains(TypeOf(type))))
+                {
+                    found.Add($"{line}: read in a type that follows no change of theme (Tokens.Follow)");
+                }
+                if (read.Ancestors().OfType<Syntax.AssignmentExpressionSyntax>().FirstOrDefault()?.Left is { } given
+                    && brushes.Contains((given as Syntax.MemberAccessExpressionSyntax)?.Name.Identifier.ValueText ?? (given as Syntax.IdentifierNameSyntax)?.Identifier.ValueText))
+                {
+                    found.Add($"{line}: given to a control's {given} once, which keeps it as the theme changes (bind it to the token's resource)");
+                }
+            }
+        }
+        Regex byHand = new(@"\bTry(?:Find|Get)Resource\(\s*TokenKeys\.\w+[^;]*?\bis\s+I(?:SolidColor)?Brush\b");
+        found.AddRange(UiFiles().Where(f => !apart.Contains(f.Path)).SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}: a token's brush found by hand (Tokens.Find)")));
+        Assert.True(found.Count == 0, $"{found.Count} of the theme's colours are taken once and kept, so a change of dark or light or of theme leaves them in the colours before:\n"
+            + string.Join("\n", found));
+        Assert.Contains("Passenger.Editor.CodeEditor", following);
+        Assert.Matches(byHand, "        if (this.TryFindResource(TokenKeys.Icon, ActualThemeVariant, out object? found) && found is IBrush brush)");
+    }
+
     /// <summary>A dialog's OK and Cancel are made one way, by DialogFooter (Default, Cancel, OkCancel, Popup), so each
     /// stands in the platform's order and Cancel takes Escape where it should: a button worded OK or Cancel, or made the
     /// default or the one Escape clicks, anywhere else fails here, naming its line.</summary>

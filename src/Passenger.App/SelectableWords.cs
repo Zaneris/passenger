@@ -37,6 +37,9 @@ public class SelectableWords : SelectableTextBlock
     /// <summary>The link a press began on, followed where the press ends as a click on it.</summary>
     private WordsLink? pressed;
 
+    /// <summary>A link stepped to is ringed in the theme's focus colour as the words draw, drawn again as the theme changes.</summary>
+    public SelectableWords() => Tokens.Follow(this, InvalidateVisual);
+
     protected override Type StyleKeyOverride => typeof(SelectableTextBlock);
 
     /// <summary>The stretches a click follows, by their place in the words as drawn.</summary>

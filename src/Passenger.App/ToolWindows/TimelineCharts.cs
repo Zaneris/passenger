@@ -174,8 +174,16 @@ public sealed class TimelineOverview : TimelineChart
     }
 
     /// <summary>The lanes and the marks, drawn on the theme's tokens.</summary>
-    private sealed class Chart(TimelineOverview owner) : Control
+    private sealed class Chart : Control
     {
+        private readonly TimelineOverview owner;
+
+        public Chart(TimelineOverview owner)
+        {
+            this.owner = owner;
+            Tokens.Follow(this, InvalidateVisual);
+        }
+
         public TimelineBinsResponse? Read { get; set; }
 
         public int? ChosenAt { get; set; }
@@ -189,15 +197,6 @@ public sealed class TimelineOverview : TimelineChart
             {
                 widthTold = e.NewSize.Width;
                 owner.Widened?.Invoke(owner, owner.BinsWide);
-            }
-        }
-
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnPropertyChanged(change);
-            if (change.Property == ThemeVariantScope.ActualThemeVariantProperty)
-            {
-                InvalidateVisual();
             }
         }
 
@@ -316,18 +315,11 @@ public sealed class TimelineTrend : TimelineChart
     /// <summary>The points and bars, drawn on the theme's tokens.</summary>
     private sealed class Chart : Control
     {
+        public Chart() => Tokens.Follow(this, InvalidateVisual);
+
         public TrendResponse? Read { get; set; }
 
         public (int At, double Value)? Chosen { get; set; }
-
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnPropertyChanged(change);
-            if (change.Property == ThemeVariantScope.ActualThemeVariantProperty)
-            {
-                InvalidateVisual();
-            }
-        }
 
         /// <summary>Where a stretch's points stand across: the middle of its first and last moments.</summary>
         public double XOf(TrendResponse read, DapTrendBin bin) =>

@@ -42,8 +42,7 @@ public sealed class FlameGraph : Control
     {
         Focusable = true;
         ClipToBounds = true;
-        ActualThemeVariantChanged += (_, _) => Restyle();
-        ResourcesChanged += (_, _) => Restyle();
+        Tokens.Follow(this, Restyle);
     }
 
     /// <summary>Its threads' bars named again in the language put in force, while it is shown.</summary>

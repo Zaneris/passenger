@@ -8,9 +8,22 @@ namespace Passenger.App;
 /// colour token of its own, all on one scale: from zero to the highest reading (at least <see cref="Least"/>) where it counts from zero, else
 /// from the lowest reading to the highest. Each reading takes one place of <see cref="Kept"/> across, filling from the left
 /// edge, or with the newest at the right edge where it ends at now; past <see cref="Kept"/> the oldest goes.</summary>
-public sealed class Sparkline(int kept, bool fromZero, bool fromRight, params string[] brushes) : Control
+public sealed class Sparkline : Control
 {
     private readonly List<double[]> readings = [];
+    private readonly int kept;
+    private readonly bool fromZero;
+    private readonly bool fromRight;
+    private readonly string[] brushes;
+
+    public Sparkline(int kept, bool fromZero, bool fromRight, params string[] brushes)
+    {
+        this.kept = kept;
+        this.fromZero = fromZero;
+        this.fromRight = fromRight;
+        this.brushes = brushes;
+        Tokens.Follow(this, InvalidateVisual);
+    }
 
     /// <summary>The least its scale reaches up to where it counts from zero: 1 for a percentage, nothing for a value of any size.</summary>
     public double Least { get; init; } = 1;

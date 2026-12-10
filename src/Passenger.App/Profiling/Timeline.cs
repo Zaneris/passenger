@@ -35,8 +35,7 @@ public sealed class Timeline : Control
         Cursor = new Cursor(StandardCursorType.Cross);
         stretch = new Stretch(this) { IsHitTestVisible = false };
         VisualChildren.Add(stretch);
-        ActualThemeVariantChanged += (_, _) => Restyle();
-        ResourcesChanged += (_, _) => Restyle();
+        Tokens.Follow(this, Restyle);
     }
 
     /// <summary>Its rows' names and ticks drawn again in the language put in force, while it is shown.</summary>

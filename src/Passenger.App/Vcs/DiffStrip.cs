@@ -64,6 +64,8 @@ public sealed class DiffStrip : Control, ICustomHitTest
         this.pressed = pressed;
         ClipToBounds = true;
         SizeChanged += (_, _) => Place();
+        // Its colours are the theme's as it draws, so a change of theme draws it again.
+        Tokens.Follow(this, InvalidateVisual);
     }
 
     public bool HitTest(Point point) => false;
@@ -73,16 +75,6 @@ public sealed class DiffStrip : Control, ICustomHitTest
     {
         InvalidateVisual();
         Place();
-    }
-
-    /// <summary>Its colours are the theme's as it draws, so a change of theme draws it again.</summary>
-    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-    {
-        base.OnPropertyChanged(change);
-        if (change.Property == ThemeVariantScope.ActualThemeVariantProperty)
-        {
-            InvalidateVisual();
-        }
     }
 
     /// <summary>Each band in view, tinted and edged in its change's colour: closed at the panes' edges only while its arrow
@@ -285,21 +277,14 @@ public sealed class DiffStrip : Control, ICustomHitTest
         private int pointing;
         private string edge = TokenKeys.Vcs_Modified;
 
+        public BandGlyph() => Tokens.Follow(this, InvalidateVisual);
+
         public void Show(int toward, string colour)
         {
             if (toward != pointing || colour != edge)
             {
                 pointing = toward;
                 edge = colour;
-                InvalidateVisual();
-            }
-        }
-
-        protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-        {
-            base.OnPropertyChanged(change);
-            if (change.Property == ThemeVariantScope.ActualThemeVariantProperty)
-            {
                 InvalidateVisual();
             }
         }

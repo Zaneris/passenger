@@ -370,12 +370,12 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
         return code;
     }
 
-    public void AddText(string text, IBrush? colour = null) => Into.Children.Add(new SelectableWords
+    /// <summary>Words at the caption's step, muted, or in a problem's colour where they say one (an error's, a warning's).</summary>
+    public void AddText(string text, MarkerKind? problem = null) => Into.Children.Add(new SelectableWords
     {
         Text = text,
         TextWrapping = TextWrapping.Wrap,
-        Classes = { StyleClasses.Caption },
-        Foreground = colour ?? Brush(TokenKeys.TextMuted),
+        Classes = { StyleClasses.Caption, problem switch { MarkerKind.Error => StyleClasses.Error, MarkerKind.Warning => StyleClasses.Warning, _ => StyleClasses.Muted } },
     });
 
     void IHoverCard.AddText(Words text) => AddText(text.Shown);
@@ -402,7 +402,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
                 {
                     Orientation = Orientation.Horizontal,
                     Spacing = Gaps.Small,
-                    Children = { play, new TextBlock { Classes = { StyleClasses.Caption }, Text = preview.Named, VerticalAlignment = VerticalAlignment.Center, Foreground = Brush(TokenKeys.TextMuted) } },
+                    Children = { play, new TextBlock { Classes = { StyleClasses.Caption, StyleClasses.Muted }, Text = preview.Named, VerticalAlignment = VerticalAlignment.Center } },
                 });
                 break;
             default:
@@ -450,7 +450,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
         }
         foreach ((Words heading, IReadOnlyList<string> said) in hover.Documentation is { } whole ? HoverWords.PartsOf(whole) : [])
         {
-            SelectableWords headed = new() { TextWrapping = TextWrapping.Wrap, Classes = { StyleClasses.Caption, StyleClasses.Strong }, Foreground = Brush(TokenKeys.TextMuted) };
+            SelectableWords headed = new() { TextWrapping = TextWrapping.Wrap, Classes = { StyleClasses.Caption, StyleClasses.Strong, StyleClasses.Muted } };
             ShownWords.Set(headed, TextBlock.TextProperty, heading);
             Into.Children.Add(headed);
             foreach (string markdown in said)
@@ -515,7 +515,7 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
                 MarkdownText words = MarkdownText.Of(Markdown.Inlines(HoverMarkdown.Dataless(text)), documentationPage, StyleClasses.Caption);
                 if (words.Shown.Length > 0)
                 {
-                    words.Foreground = Brush(TokenKeys.TextMuted);
+                    words.Classes.Add(StyleClasses.Muted);
                     Into.Children.Add(words);
                 }
             }
@@ -535,9 +535,6 @@ internal class InfoCard : Border, IHoverCard, IGivesWayInHeight, IHeardPopup
         return !root.ContainsDiagnostics && root.DescendantNodes().Any(node => node is PredefinedTypeSyntax or UsingDirectiveSyntax
             or BaseNamespaceDeclarationSyntax or BaseTypeDeclarationSyntax or VariableDeclarationSyntax { Type.IsVar: true });
     }
-
-    internal static IBrush Brush(string key) =>
-        Application.Current is { } app ? Tokens.Brush(app, key) : Brushes.Transparent;
 }
 
 /// <summary>Parameter Info's card: a card as every other (<see cref="InfoCard"/>), whose signature stays whole while what
@@ -944,8 +941,7 @@ internal sealed class CompletionPopup : Border, IHeardPopup, IGivesWayInHeight
 internal sealed class CompletionRowView : Decorator
 {
     private readonly CompletionPopup popup;
-    private readonly Border badge;
-    private readonly TextBlock letter;
+    private readonly SymbolBadge badge = SymbolBadge.Of(after: Gaps.Normal);
     private readonly TextBlock detail;
     private readonly TextBlock label;
 
@@ -953,8 +949,6 @@ internal sealed class CompletionRowView : Decorator
     {
         this.popup = popup;
         Height = ListRow.Height;
-        badge = Tags.Kind(out letter);
-        badge.Margin = new Thickness(0, 0, Gaps.Normal, 0);
         label = new TextBlock
         {
             FontFeatures = Fonts.NoLigatures,
@@ -963,9 +957,8 @@ internal sealed class CompletionRowView : Decorator
             VerticalAlignment = VerticalAlignment.Center,
         };
         detail = ListRow.DetailText();
-        detail.Foreground = InfoCard.Brush(TokenKeys.TextMuted);
         detail.MaxWidth = 200;
-        Child = new ShrinkingRow { Children = { badge, label, detail } };
+        Child = new ShrinkingRow { Children = { badge.Badge, label, detail } };
         this.Showing<CompletionSlot>(slot =>
         {
             if (slot.Row is { } row)
@@ -977,9 +970,14 @@ internal sealed class CompletionRowView : Decorator
 
     private void Show(CompletionRow row)
     {
-        IBrush? swatch = popup.Swatch?.Invoke(row.Item);
-        letter.Text = swatch is null ? row.Letter : string.Empty;
-        badge.Background = swatch ?? InfoCard.Brush(row.BadgeKey);
+        if (popup.Swatch?.Invoke(row.Item) is { } swatch)
+        {
+            badge.ShowSwatch(swatch);
+        }
+        else
+        {
+            badge.Show((row.Letter, row.BadgeKey));
+        }
         detail.Text = row.Detail;
         label.Text = row.Label;
     }
@@ -1063,7 +1061,7 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
     /// font for code.</summary>
     private static Control ChoiceRow(bool numbered)
     {
-        TextBlock digit = new() { Classes = { StyleClasses.Code }, Width = 10, IsVisible = numbered, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Normal, 0) };
+        TextBlock digit = new() { Classes = { StyleClasses.Code, StyleClasses.Muted }, Width = 10, IsVisible = numbered, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Normal, 0) };
         TextBlock text = ReusedRows.Names(new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
         TextBlock detail = ListRow.DetailText();
         detail.MaxWidth = 460;
@@ -1071,10 +1069,8 @@ public sealed class ChoicePopup : FittingFrame, IHeardPopup, IHeldToEditor
         return row.Showing<Choice>(choice =>
         {
             digit.Text = choice.Mnemonic?.ToString();
-            digit.Foreground = InfoCard.Brush(TokenKeys.TextMuted);
             ShownWords.Set(text, TextBlock.TextProperty, choice.Text);
             ShownWords.Set(detail, TextBlock.TextProperty, choice.Detail);
-            detail.Foreground = InfoCard.Brush(TokenKeys.TextMuted);
             detail.Classes.Set(StyleClasses.Code, choice.DetailIsCode);
         });
     }

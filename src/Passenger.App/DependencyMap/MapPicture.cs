@@ -52,8 +52,7 @@ public sealed class MapPicture : Control, IZoomed
         LogicalChildren.Add(layer);
         ClipToBounds = true;
         Focusable = true;
-        ActualThemeVariantChanged += (_, _) => Restyle();
-        ResourcesChanged += (_, _) => Restyle();
+        Tokens.Follow(this, Restyle);
     }
 
     /// <summary>A node chosen in the picture.</summary>

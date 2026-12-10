@@ -282,9 +282,22 @@ public sealed class ColourPicker : Border, CSharp.IGivesWayInHeight, CSharp.IHea
         {
             Picker = picker;
             Cursor = new Cursor(StandardCursorType.Cross);
+            Tokens.Follow(this, InvalidateVisual);
         }
 
         protected ColourPicker Picker { get; }
+
+        /// <summary>A token's brush as the area draws, in the theme in force.</summary>
+        protected IBrush Token(string key) => Tokens.Brush(this, key);
+
+        /// <summary>A bar's marker at a place along it (0 to 1).</summary>
+        protected void Marker(DrawingContext context, Rect area, double at)
+        {
+            // A bar hidden (a colour without alpha) is drawn at no width.
+            double x = Math.Clamp(at * area.Width, 2, Math.Max(2, area.Width - 2));
+            context.DrawRectangle(null, new Pen(Token(TokenKeys.Picker_RingInner), 2), new Rect(x - 3, -1, 6, area.Height + 2), 2, 2);
+            context.DrawRectangle(null, new Pen(Token(TokenKeys.Picker_RingOuter), 1), new Rect(x - 4.5, -2.5, 9, area.Height + 5), 3, 3);
+        }
 
         protected abstract void At(double x, double y);
 
@@ -388,14 +401,4 @@ public sealed class ColourPicker : Border, CSharp.IGivesWayInHeight, CSharp.IHea
             Marker(context, area, Picker.a / 255.0);
         }
     }
-
-    private static void Marker(DrawingContext context, Rect area, double at)
-    {
-        // A bar hidden (a colour without alpha) is drawn at no width.
-        double x = Math.Clamp(at * area.Width, 2, Math.Max(2, area.Width - 2));
-        context.DrawRectangle(null, new Pen(Token(TokenKeys.Picker_RingInner), 2), new Rect(x - 3, -1, 6, area.Height + 2), 2, 2);
-        context.DrawRectangle(null, new Pen(Token(TokenKeys.Picker_RingOuter), 1), new Rect(x - 4.5, -2.5, 9, area.Height + 5), 3, 3);
-    }
-
-    private static IBrush Token(string key) => CSharp.InfoCard.Brush(key);
 }

@@ -40,8 +40,7 @@ public sealed class RowIcon : Control
 
     public RowIcon()
     {
-        ActualThemeVariantChanged += (_, _) => InvalidateVisual();
-        ResourcesChanged += (_, _) => InvalidateVisual();
+        Tokens.Follow(this, InvalidateVisual);
     }
 
     /// <summary>A glyph of a theme key's geometry, <see cref="GlyphSize"/> square: a tab's close or pin.</summary>

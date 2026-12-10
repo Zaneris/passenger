@@ -533,12 +533,7 @@ public sealed class CodeAssist
         LineSpan line = text.GetLine(text.GetLineFromOffset(Math.Min(context.Caret, text.Length)));
         foreach (Marker marker in context.Editor.Markers.Where(m => m.Range.Start <= line.End && (m.Range.End > line.Start || m.Range.Start == line.Start)))
         {
-            card.AddText(marker.Shown, marker.Kind switch
-            {
-                MarkerKind.Error => InfoCard.Brush(TokenKeys.Error),
-                MarkerKind.Warning => InfoCard.Brush(TokenKeys.Warning),
-                _ => null,
-            });
+            card.AddText(marker.Shown, marker.Kind);
         }
         return Task.CompletedTask;
     });

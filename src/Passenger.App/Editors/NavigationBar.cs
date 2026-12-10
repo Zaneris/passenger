@@ -482,15 +482,12 @@ public sealed class NavigationBar
     /// opens; or, as the last mark, the mark alone, named by its list.</summary>
     private sealed class Part
     {
-        private readonly Border badge;
-        private readonly TextBlock letter;
+        private readonly SymbolBadge badge = SymbolBadge.Of(after: Gaps.Tight);
         private readonly TextBlock name = new() { VerticalAlignment = VerticalAlignment.Center };
 
         public Part()
         {
-            badge = Tags.Kind(out letter);
-            badge.Margin = new Thickness(0, 0, Gaps.Tight, 0);
-            Button = new Button { Classes = { StyleClasses.Crumb }, Content = new DockPanel { Children = { badge, name } } };
+            Button = new Button { Classes = { StyleClasses.Crumb }, Content = new DockPanel { Children = { badge.Badge, name } } };
         }
 
         public TextBlock Mark { get; } = new() { Text = "›", Classes = { StyleClasses.Status }, Margin = new Thickness(Gaps.Tight, 0) };
@@ -499,10 +496,7 @@ public sealed class NavigationBar
 
         public void Show(SymbolRow row, Words list, bool first)
         {
-            (string kind, string brush) = SymbolPopup.Badge(row.Kind);
-            letter.Text = kind;
-            badge.Background = InfoCard.Brush(brush);
-            badge.IsVisible = true;
+            badge.Show(SymbolPopup.Badge(row.Kind));
             ShownWords.Set(name, TextBlock.TextProperty, Words.Verbatim(row.Name));
             Mark.IsVisible = !first;
             Button.IsVisible = true;
@@ -514,7 +508,7 @@ public sealed class NavigationBar
 
         public void ShowMore(Words list, bool after)
         {
-            badge.IsVisible = false;
+            badge.Show(kind: null);
             // Alone on the bar, it names what it lists (the file's top level, by the file's name), never a mark of nothing.
             ShownWords.Set(name, TextBlock.TextProperty, after ? Words.Verbatim("›") : list);
             // The mark is the button itself, standing where a part's mark would.

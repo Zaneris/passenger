@@ -96,8 +96,7 @@ public sealed class CellGrid : Control, IOwnKeys
         LogicalChildren.Add(horizontal);
         vertical.PropertyChanged += OnScrollBarChanged;
         horizontal.PropertyChanged += OnScrollBarChanged;
-        ActualThemeVariantChanged += (_, _) => Restyle();
-        ResourcesChanged += (_, _) => Restyle();
+        Tokens.Follow(this, Restyle);
         ContextRequested += (_, e) =>
         {
             ShowMenu(e.TryGetPosition(this, out Point at) ? at : null);

@@ -201,6 +201,7 @@ public sealed class ResizeGrip : Control
         VerticalAlignment = VerticalAlignment.Bottom;
         Margin = new Thickness(0, 0, -PopupFrame.Inset.Right, -PopupFrame.Inset.Bottom);
         Cursor = new Cursor(StandardCursorType.BottomRightCorner);
+        Tokens.Follow(this, InvalidateVisual);
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
@@ -254,7 +255,7 @@ public sealed class ResizeGrip : Control
     {
         // As hit as it is drawn, its whole square taking the press.
         context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
-        if (this.TryFindResource(TokenKeys.Icon, ActualThemeVariant, out object? found) && found is IBrush brush)
+        if (Tokens.Find(this, TokenKeys.Icon) is { } brush)
         {
             Pen pen = new(brush, 1);
             double size = Bounds.Width;

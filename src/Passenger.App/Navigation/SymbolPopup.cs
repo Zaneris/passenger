@@ -158,14 +158,13 @@ public sealed class SymbolPopup : SearchPopup<SymbolRow>
     public static Control ReusedRow()
     {
         RowIcon icon = new() { Margin = new Thickness(0, 0, Gaps.Small, 0), VerticalAlignment = VerticalAlignment.Center };
-        Border badge = Tags.Kind(out TextBlock letter);
-        badge.Margin = new Thickness(0, 0, Gaps.Small, 0);
+        SymbolBadge badge = SymbolBadge.Of();
         TextBlock where = ListRow.DetailText(path: true);
         TextBlock name = new() { [DockPanel.DockProperty] = Dock.Left, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         // A member's type follows its name close, as "Sum(int): decimal"; a container stands apart.
         TextBlock detail = new()
         {
-            Classes = { StyleClasses.Caption },
+            Classes = { StyleClasses.Caption, StyleClasses.Muted },
             VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis,
             MaxWidth = 300,
@@ -173,28 +172,20 @@ public sealed class SymbolPopup : SearchPopup<SymbolRow>
         };
         // The detail is cut short where the row is narrower than its words, never drawn under where it is.
         DockPanel named = new() { ClipToBounds = true, Children = { name, detail } };
-        ShrinkingRow row = new() { Height = ListRow.Height, Children = { icon, badge, named, where } };
+        ShrinkingRow row = new() { Height = ListRow.Height, Children = { icon, badge.Badge, named, where } };
         return row.Showing<SymbolRow>(symbol =>
         {
             bool file = symbol.Kind == SymbolRow.FileKind;
             icon.IsVisible = file;
-            badge.IsVisible = !file;
+            badge.Show(file ? null : Badge(symbol.Kind));
             if (file)
             {
                 icon.DataKey = Explorer.FileIcons.FileKey(symbol.Path);
                 icon.ForegroundKey = Explorer.FileIcons.FileBrushKey(symbol.Path);
             }
-            else
-            {
-                (string kind, string brush) = Badge(symbol.Kind);
-                letter.Text = kind;
-                badge.Background = InfoCard.Brush(brush);
-            }
             ShownWords.Set(where, TextBlock.TextProperty, symbol.Where);
-            where.Foreground = InfoCard.Brush(TokenKeys.TextMuted);
             name.Text = symbol.Name;
             ShownWords.Set(detail, TextBlock.TextProperty, symbol.Detail);
-            detail.Foreground = InfoCard.Brush(TokenKeys.TextMuted);
             detail.Margin = new Thickness(symbol.Detail?.Shown.StartsWith(':') == true ? 0 : Gaps.Normal, 0, 0, 0);
             row.Margin = ListRow.Indent(symbol.Depth);
         });
@@ -203,10 +194,9 @@ public sealed class SymbolPopup : SearchPopup<SymbolRow>
     /// <summary>A kind's letter on its colour, marking a symbol or a kind of type.</summary>
     public static Control KindBadge(string letter, string brush)
     {
-        Border badge = Tags.Kind(out TextBlock shown);
-        shown.Text = letter;
-        badge.Background = InfoCard.Brush(brush);
-        return badge;
+        SymbolBadge badge = SymbolBadge.Of(after: 0);
+        badge.Show((letter, brush));
+        return badge.Badge;
     }
 
     /// <summary>The letter and colour of a symbol of each kind (the protocol's SymbolKind), a Godot node's and a Markdown

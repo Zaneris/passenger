@@ -715,6 +715,8 @@ public sealed class InteractiveRebaseDialog : IdeWindow
         private int place = Through;
         private bool hollow;
 
+        public Lane() => Tokens.Follow(this, InvalidateVisual);
+
         public void Show(int at, bool kept)
         {
             place = at;

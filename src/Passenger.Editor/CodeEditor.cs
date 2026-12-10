@@ -114,15 +114,14 @@ public sealed partial class CodeEditor : Control
         document.ChangedFirst += OnChangedFirst;
         document.Changed += OnDocumentChanged;
         caretsText = document.Snapshot;
-        ActualThemeVariantChanged += (_, _) => RefreshStyle();
-        // A theme or a colour scheme laid over the application's resources (Settings) changes the brushes, not the variant.
-        ResourcesChanged += (_, _) =>
+        // Dark or light, or a theme or colour scheme laid over the application's resources (Settings), changes the brushes.
+        Tokens.Follow(this, () =>
         {
             if (palette is not { } shown || !Palette.From(this).SameAs(shown) || GutterBrushesChanged())
             {
                 RefreshStyle();
             }
-        };
+        });
         AddHandler(TextInputMethodClientRequestedEvent, (_, e) => e.Client = InputMethod);
         metrics = Metrics.Measure(Typeface, FontSize, LineSpacing);
         palette = Palette.Default;
