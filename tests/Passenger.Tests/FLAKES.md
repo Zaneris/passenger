@@ -30,6 +30,16 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-12-10
 
+- `AvaloniaSimulatorTests` and `MauiSimulatorTests`, unreached in CI 48573678387 (macOS report shard 3: 0 of 1 and 0 of
+  1 of their tests ran), at 9810dfc14: "No test began or ended for 9 minutes: the test host ends itself before blame
+  would dump it whole", Avalonia's head after a 5.4-minute boot of the simulator, the iostest step after a 3-minute boot
+  and a 1.5-minute install. **The test**: each test's own wait gave up at its 8.5 minutes, as 2a6ab956e meant, but
+  closing its window (MSBuild's nodes, `dotnet build-server shutdown` 7 to 14 s, `simctl shutdown` of the simulator it
+  booted 16 to 23 s) and ending what it started outlasted the half minute left before the host ended itself, so no
+  failure was told. A test of minutes now leaves itself a minute and a half to tell one in (da5900206), and
+  MauiSimulatorTests' flow, whose two device-test steps alone took 9 to 10 minutes on that Mac, is four tests,
+  MauiCatalystTests' three (c36bba550). The runner: three processors, 7 GB with 0.8 GB free at the least, load averages
+  321 to 531 as the simulator first booted.
 - `SolutionViewTests`' `The_gates_solution_view_holds_as_one_flow`, step 1, CI 48504202452 (gate shard 2 on Linux,
   Windows and macOS), at 41cc94310: "Expected: ··· public int Total;\n}\n" "Actual: ··· public int Total; // the
   sum\n}\n". **The test**: since 1e76bbfa8 (#2864) Undo in a file's editor reaches the latest command of several files
