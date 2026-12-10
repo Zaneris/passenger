@@ -305,6 +305,114 @@ public sealed class WordsCheckTests
         }, row => row.Holds);
     }
 
+    /// <summary>The site's translations keep their English's markup (tools/site-words.py, in a stand-in site of its own),
+    /// read as a browser reads it where each stands: one adding a tag, changing an attribute, writing one with no space
+    /// after a quoted value, ending the attribute's value it stands in or naming a tag by its references in JSON-LD is
+    /// refused by just site-words --check, naming its language, place and what differs, and by put before it is written;
+    /// translations with their English's markup pass, counted.</summary>
+    [Fact]
+    public async Task The_sites_translations_are_refused_where_their_markup_is_not_their_Englishs()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "just site-words runs with python3, which Windows names otherwise");
+        Assert.SkipWhen(Programs.OnPath("python3") is null, "No python3 on the PATH to run the site's words");
+        const string untouched = "out of step";
+        await Cases.EachAsync<(string Holds, string Language, string Place, string Words, bool Put, bool Refused, string[] Named, string[] Unnamed)>(
+        [
+            ("translations each with its English's markup pass, counted", "", "", "", false, false,
+                ["each of the 60 translated units with its English's markup"], ["markup is not", "problems"]),
+            ("a tag added is refused, naming its language, its place and the tag", "de", "index: p 1", "Lies <a href=\"/notes\">die Notizen</a> <b>zuerst</b>.", false, true,
+                ["de: at index: p 1, its markup is not its English's: <b> where its English has nothing"], ["fr:", untouched, "share card"]),
+            ("a link's address changed is refused, naming both", "fr", "index: p 1", "Lisez <a href=\"https://example.com/\">les notes</a> d'abord.", false, true,
+                ["fr: at index: p 1, its markup is not its English's: <a href=\"https://example.com/\"> where its English has <a href=\"/notes\">"], ["de:", untouched]),
+            ("an attribute with no space after the quoted value before it is read as a browser reads it and refused", "ja", "index: p 1",
+                "<a href=\"/notes\"onclick=\"go()\">ノート</a>を先に読む。", false, true,
+                ["ja: at index: p 1, its markup is not its English's: <a href=\"/notes\" onclick=\"go()\"> where its English has <a href=\"/notes\">"], [untouched]),
+            ("a quotation mark ending the attribute's value a translation stands in is refused, naming what the element reads after it", "es", "index: img alt 1",
+                "La ventana\" onerror=\"go()", false, true,
+                ["es: at index: img alt 1, its markup is not its English's: the end of the attribute's value, then onerror=\"go()\" where its English has nothing"], [untouched]),
+            ("a JSON-LD string naming a tag by its references, which the build reads before it writes the string, is refused", "zh-Hans", "index: JSON-LD description 1",
+                "一个 IDE&lt;/script&gt;&lt;script&gt;go()&lt;/script&gt;", false, true,
+                ["zh-Hans: at index: JSON-LD description 1, its markup is not its English's: </script> where its English has nothing"], [untouched]),
+            ("put refuses an attribute with no space after a quoted value, as the check does, writing nothing of it", "de", "index: p 1",
+                "<a href=\"/notes\"onclick=\"go()\">Die Notizen</a> zuerst lesen.", true, true,
+                ["refused 4 (index: p 1): its markup is not its English's: <a href=\"/notes\" onclick=\"go()\"> where its English has <a href=\"/notes\">", "de: refused 1"], []),
+        ], async row =>
+        {
+            string root = TestFolders.Create("site-words-");
+            TestFolders.Write(root, "tools/site-words.py", File.ReadAllText(Path.Combine(Debuggees.Root, "tools", "site-words.py")));
+            TestFolders.Write(root, "tools/site-words/reading.json", File.ReadAllText(Path.Combine(Debuggees.Root, "tools", "site-words", "reading.json")));
+            TestFolders.Write(root, "tools/site-words/words.json", "{}\n");
+            TestFolders.Write(root, "tools/social-card.html", "<!doctype html>\n<html lang=\"en\">\n<head><style></style></head>\n<body><h1>A card to share</h1></body>\n</html>\n");
+            TestFolders.Write(root, "site/index.html", SitePage);
+            ChildResult stood = await ChildProcesses.RunAsync(ChildProcesses.Command("python3",
+                    ["-I", "-B", "-c", SiteTranslated, "tools/site-words.py", .. (row.Put ? (string[])[] : [row.Language, row.Place, row.Words])], root),
+                limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
+            Assert.True(stood.Succeeded, $"The stand-in site's words could not be translated (exit {stood.ExitCode}):\n{stood.Output}{stood.Error}");
+            string units = Path.Combine(root, "tools", "site-words", $"site.{row.Language}.xlf");
+            string? before = row.Put ? File.ReadAllText(units) : null;
+            if (row.Put)
+            {
+                TestFolders.Write(root, "put.txt", $"{Array.IndexOf(SitePlaces, row.Place) + 1}\t{row.Words}\n");
+            }
+            ChildResult ran = await ChildProcesses.RunAsync(ChildProcesses.Command("python3",
+                    ["-I", "-B", "tools/site-words.py", .. (row.Put ? (string[])["put", row.Language, "put.txt"] : ["--check"])], root),
+                limit: TimeSpan.FromMinutes(1).Scaled(), cancel: TestContext.Current.CancellationToken);
+            string said = ran.Output + ran.Error;
+            Assert.True(ran.Succeeded != row.Refused && !said.Contains("Traceback", StringComparison.Ordinal), $"The site's words were {(row.Refused ? "taken" : "refused")} "
+                + $"with exit {ran.ExitCode}, so {(row.Refused ? "a translation puts markup its English lacks into a page and the share card" : "a translation is held back for markup it carries as its English does")}:\n{said}");
+            Assert.True(before is null || File.ReadAllText(units) == before, $"put wrote {units} with a translation it refused, so the site is made from it:\n{said}");
+            string[] unsaid = [.. row.Named.Where(line => !said.Contains(line, StringComparison.Ordinal))];
+            Assert.True(unsaid.Length == 0, $"The site's words said nothing of {string.Join("; ", unsaid)}, so whoever translates can't tell what to put right:\n{said}");
+            string[] named = [.. row.Unnamed.Where(line => said.Contains(line, StringComparison.Ordinal))];
+            Assert.True(named.Length == 0, $"The site's words named {string.Join("; ", named)}, which they hold nothing against:\n{said}");
+        }, row => row.Holds);
+    }
+
+    /// <summary>The stand-in site's one page: its title, description, JSON-LD, a paragraph with a link and a picture's
+    /// words.</summary>
+    private const string SitePage = """
+        <!doctype html>
+        <html lang="en">
+        <head>
+        <meta charset="utf-8">
+        <title>A page of the site</title>
+        <meta name="description" content="What the page says">
+        <script type="application/ld+json">{"@type": "SoftwareApplication", "description": "An IDE that runs anywhere"}</script>
+        </head>
+        <body>
+        <p>Read <a href="/notes">the notes</a> first.</p>
+        <img src="/window.webp" alt="The window">
+        </body>
+        </html>
+
+        """;
+
+    /// <summary>The stand-in site's units in the order just site-words todo numbers them, the share card's last.</summary>
+    private static readonly string[] SitePlaces =
+        ["index: title 1", "index: meta description 1", "index: JSON-LD description 1", "index: p 1", "index: img alt 1", "social-card: h1 1"];
+
+    /// <summary>Python that has a copy of tools/site-words.py, named as its first argument, translate each of the site's
+    /// units in each language as its English, but the unit a language and a place name as the words after them, written
+    /// as just site-words put writes them, and mark each share card drawn from them as just site-words cards does.</summary>
+    private const string SiteTranslated = """
+        import importlib.util, json, os, sys
+        spec = importlib.util.spec_from_file_location("site_words", sys.argv[1])
+        words = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(words)
+        order = words.wanted()[0]
+        for language in words.LANGUAGES:
+            units = {key: words.Unit(english, sys.argv[4] if sys.argv[2:4] == [language.tag, place] else english, "translated", words.MACHINE, place)
+                     for key, (english, place) in order.items()}
+            with open(words.xliff_path(language), "w", encoding="utf-8", newline="\n") as out:
+                out.write(words.xliff_text(language, units))
+        for language in [words.ENGLISH, *words.LANGUAGES]:
+            folder = os.path.join(words.SITE, words.card_folder(language))
+            os.makedirs(folder, exist_ok=True)
+            open(os.path.join(folder, "social-00000000.png"), "wb").close()
+        with open(words.CARDS_DRAWN, "w", encoding="utf-8") as out:
+            json.dump({tag: words.card_digest(page) for tag, page in words.everything()[4].items()}, out)
+        """;
+
     /// <summary>The stand-in repository's place in a test's folder, with folders above it that are the test's own.</summary>
     private const string Repository = "deep/er/repo";
 

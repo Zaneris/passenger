@@ -242,7 +242,8 @@ site *args:
 
 # The site's words in each language Passenger carries (tools/site-words.py): each language's tools/site-words/site.<lang>.xlf
 # in step with the English pages just site built, untranslated units listed and put, the share cards drawn; --check writes
-# nothing and fails naming each unit or card out of step: just site-words [--check | todo LANG | put LANG FILE | cards]
+# nothing and fails naming each unit or card out of step and each translation whose markup is not its English's:
+# just site-words [--check | todo LANG | put LANG FILE | cards]
 site-words *args:
     python3 -I tools/site-words.py {{args}}
 

@@ -105,7 +105,9 @@ def made():
 
 
 def scripts(files):
-    """Each page's script that is not the site's own file, and any code or style written into a page."""
+    """Each page's script that is not the site's own file, and any code or style written into a page, its tags read as a
+    browser reads them (tools/site-words.py's markup)."""
+    markup = site_words().markup
     problems = []
     for path, data in files.items():
         if not path.endswith(".html"):
@@ -114,12 +116,15 @@ def scripts(files):
         own = OWN_SCRIPT.findall(text)
         if len(own) != 1:
             problems.append(f"{path} loads the site's script {len(own)} times, where every page loads it once")
-        for tag in re.findall(r"<script\b[^>]*>", text, re.I):
-            if not OWN_SCRIPT.match(tag + "</script>") and tag != '<script type="application/ld+json">':
-                problems.append(f"{path} has a script that is not the site's own file: {tag}")
-        for found in re.findall(r"<[a-z][^>]*\s(on[a-z]+|style)=", text, re.I):
-            problems.append(f"{path} writes {found}= into an element, which the site's CSP refuses")
-        if re.search(r"<style\b", text, re.I) or "javascript:" in text:
+        for kind, name, attributes in (tag for tag in markup(text) if tag[0] == "<"):
+            written = "<" + name + "".join(f' {attribute}="{value}"' for attribute, value in attributes) + ">"
+            if name == "script" and not OWN_SCRIPT.match(written + "</script>") and attributes != (("type", "application/ld+json"),):
+                problems.append(f"{path} has a script that is not the site's own file: {written}")
+            for attribute in (attribute for attribute, _ in attributes if attribute.startswith("on") or attribute == "style"):
+                problems.append(f"{path} writes {attribute}= into an element, which the site's CSP refuses")
+            if name == "style":
+                problems.append(f"{path} writes code or style into the page")
+        if "javascript:" in text:
             problems.append(f"{path} writes code or style into the page")
     return problems
 

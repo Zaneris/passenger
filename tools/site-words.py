@@ -3,7 +3,7 @@
 and the share card, tools/social-card.html, hold their words; each language's are tools/site-words/site.<lang>.xlf (XLIFF
 1.2 as the app's), a unit for each text keyed by its English, with the words no page holds (tools/site-words/words.json).
 How a page's words are read is tools/site-words/reading.json's, which the site's build reads too as it makes each
-language's pages from these units.
+language's pages from these units, each translation with its English's markup, as --check and put hold it.
     just site-words                 # each translation in step with its English
     just site-words --check         # nothing written: fails naming each page or unit untranslated, each file out of step
     just site-words todo LANG       # the units LANG has left to translate, numbered, one English a line
@@ -418,7 +418,7 @@ def translated_pages(all_units, by_page):
 
 def everything():
     """Each language's units in step with the English pages, by path, with its text; what is left untranslated, by
-    language; and each language's share card."""
+    language; each language's share card; and where each unit stands."""
     order, by_page, card = wanted()
     all_units = {language.tag: in_step(language, order) for language in LANGUAGES}
     have = translated_pages(all_units, by_page)
@@ -431,11 +431,11 @@ def everything():
         untranslated[language.tag] = (left, review, sorted(set(by_page) - have[language.tag]))
     all_units[ENGLISH.tag] = {}
     cards = {language.tag: card_page(language, all_units[language.tag], card) for language in [ENGLISH, *LANGUAGES]}
-    return files, untranslated, all_units, by_page, cards
+    return files, untranslated, all_units, by_page, cards, standings(by_page, card)
 
 
 def write_all():
-    files, untranslated, _, _, _ = everything()
+    files, untranslated, _, _, _, _ = everything()
     written = 0
     for path, text in files.items():
         before = read(path) if os.path.exists(path) else None
@@ -453,7 +453,7 @@ def write_all():
 
 
 def check():
-    files, untranslated, _, by_page, cards = everything()
+    files, untranslated, all_units, _, cards, places = everything()
     problems = []
     for path, text in files.items():
         if not os.path.exists(path) or read(path) != text:
@@ -463,6 +463,14 @@ def check():
             problems.append(f"{tag}: site/{page}.html is not translated at all, so the site has no {tag} page of it")
         for _, unit in left:
             problems.append(f"{tag}: untranslated at {unit.place}: {unit.english[:120]}")
+    checked = 0
+    for language in LANGUAGES:
+        for key, unit in all_units[language.tag].items():
+            if unit.state != "new":
+                checked += 1
+                differs = markup_differs(unit.english, unit.target, places[key])
+                if differs:
+                    problems.append(f"{language.tag}: at {unit.place}, {differs}: {unit.target[:120]}")
     problems += cards_out_of_step(cards)
     for tag, (_, review, _) in untranslated.items():
         if review:
@@ -472,12 +480,13 @@ def check():
         for problem in problems:
             print(f"  {problem}")
         return 1
-    print(f"site-words: every page in step and translated in {', '.join(language.tag for language in LANGUAGES)}")
+    print(f"site-words: every page in step and translated in {', '.join(language.tag for language in LANGUAGES)}, "
+          f"each of the {checked} translated units with its English's markup")
     return 0
 
 
 def todo(tag, page=None):
-    _, _, all_units, by_page, _ = everything()
+    _, _, all_units, by_page, _, _ = everything()
     units = all_units[tag]
     wanted_keys = None
     if page:
@@ -489,22 +498,151 @@ def todo(tag, page=None):
             print(f"{number}\t{unit.english}")
 
 
-def markup(text):
-    """A text's markup, its translatable attributes aside: what a translation keeps."""
-    found = []
-    for match in TAG.finditer(text):
-        if match.group(2) is None:
+# What a browser's tokenizer takes for white space inside a tag, the letters it lowers in a name, and a comment's end.
+SPACE = "\t\n\f\r "
+LOWERED = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
+COMMENT_END = re.compile(r"-->|--!>")
+
+
+def tag_at(text, at, closing):
+    """The tag whose name begins at text[at], as a browser's tokenizer reads it, and where it ends: its name and its
+    attributes in order, each value as written but a said attribute's, None; None where the text ends inside it."""
+    end = len(text)
+    start = at
+    while at < end and text[at] not in SPACE + "/>":
+        at += 1
+    name, attributes = text[start:at].translate(LOWERED), []
+    while True:
+        while at < end and text[at] in SPACE:
+            at += 1
+        if at == end:
+            return None
+        if text[at] == ">":
+            return ("</" if closing else "<", name, tuple(attributes)), at + 1
+        if text[at] == "/":
+            at += 1
+            if at < end and text[at] == ">":
+                return ("</" if closing else "<", name, tuple(attributes)), at + 1
             continue
-        attributes = sorted((a.group(1), next((a.group(g) for g in (2, 3, 4) if a.group(g) is not None), ""))
-                            for a in ATTRIBUTE.finditer(match.group(3)) if a.group(1) not in SAID)
-        found.append((match.group(1), match.group(2).lower(), tuple(attributes)))
-    return sorted(found)
+        start, at = at, at + 1
+        while at < end and text[at] not in SPACE + "/>=":
+            at += 1
+        attribute, value = text[start:at].translate(LOWERED), ""
+        while at < end and text[at] in SPACE:
+            at += 1
+        if at < end and text[at] == "=":
+            at += 1
+            while at < end and text[at] in SPACE:
+                at += 1
+            if at == end:
+                return None
+            if text[at] in "\"'":
+                close = text.find(text[at], at + 1)
+                if close < 0:
+                    return None
+                value, at = text[at + 1:close], close + 1
+            else:
+                start = at
+                while at < end and text[at] not in SPACE + ">":
+                    at += 1
+                value = text[start:at]
+        attributes.append((attribute, None if attribute in SAID else value))
+
+
+def markup(text):
+    """A text's markup as a browser reads it among a page's words: each tag in order with its name and its attributes in
+    order (a said attribute's words aside, as a translation says them), each comment, and markup the text leaves open,
+    which would take in what the page has after it. Two texts whose markup is the same differ only in their words."""
+    found = []
+    at = text.find("<")
+    while at >= 0:
+        rest = text[at + 1:at + 3]
+        if rest[:1].isascii() and rest[:1].isalpha() or rest[:1] == "/" and rest[1:2].isascii() and rest[1:2].isalpha():
+            closing = rest[:1] == "/"
+            tag = tag_at(text, at + (2 if closing else 1), closing)
+            if tag is None:
+                return found + [("open", text[at:at + 40])]
+            found.append(tag[0])
+            at = tag[1]
+        elif text.startswith("<!--", at):
+            close = COMMENT_END.search(text, at + 4)
+            if text.startswith((">", "->"), at + 4):
+                found.append(("<!--",))
+                at = text.index(">", at + 4) + 1
+            elif close is None:
+                return found + [("open", text[at:at + 40])]
+            else:
+                found.append(("<!--",))
+                at = close.end()
+        elif rest[:1] in ("!", "?", "/") and rest != "/>":
+            close = text.find(">", at)
+            if close < 0:
+                return found + [("open", text[at:at + 40])]
+            found.append(("<!",))
+            at = close + 1
+        else:
+            at += 1
+        at = text.find("<", at)
+    return found
+
+
+def placed_markup(text, standing):
+    """A unit's markup where a page or the share card places it: among an element's words ("inner"), in a JSON-LD string
+    as the site's build writes it, its references read first ("json"), or as an attribute's value between the quote given
+    ("" where unquoted), where a value that ends inside the text, and whatever its element reads after it, is markup."""
+    if standing == "inner":
+        return markup(text)
+    if standing == "json":
+        return markup(unescape(text))
+    begun = f"<x v={standing}"
+    (holder, *rest) = markup(f"{begun}{text}{standing}>")
+    if holder[0] == "open":
+        return [("open", holder[1][len(begun):])]
+    if holder[2] == (("v", text),) and not rest:
+        return []
+    return [("ended", holder[2][1:]), *rest]
+
+
+def standings(by_page, card):
+    """Where each unit stands, by id, as placed_markup reads it: the words no page holds stand among an element's."""
+    found = {f"script.{key}": {"inner"} for key in script_words()}
+    for source, placed in [*by_page.values(), card]:
+        for segment in placed:
+            quote = source[segment.start - 1] if source[segment.start - 1] in "\"'" else ""
+            found.setdefault(unit_id(segment.english), set()).add(quote if segment.kind == "attribute" else segment.kind)
+    return found
+
+
+def shown_markup(token):
+    """A piece of markup as placed_markup reads it, written as markup, a said attribute's words left out."""
+    if token is None:
+        return "nothing"
+    if token[0] == "open":
+        return f"markup left open ({token[1]})"
+    if token[0] in ("<!--", "<!"):
+        return "a comment"
+    attributes = "".join(f" {name}" if value == "" else f" {name}=\"{'…' if value is None else value}\"" for name, value in token[-1])
+    if token[0] == "ended":
+        return "the end of the attribute's value" + (f", then{attributes}" if attributes else "")
+    return f"{token[0]}{token[1]}{attributes}>"
+
+
+def markup_differs(english, words, places):
+    """How a translation's markup differs from its English's where the unit stands, None where it carries it."""
+    for standing in sorted(places):
+        theirs, ours = placed_markup(english, standing), placed_markup(words, standing)
+        for index in range(max(len(theirs), len(ours))):
+            english_token = theirs[index] if index < len(theirs) else None
+            token = ours[index] if index < len(ours) else None
+            if english_token != token:
+                return f"its markup is not its English's: {shown_markup(token)} where its English has {shown_markup(english_token)}"
+    return None
 
 
 def put(tag, path):
     language = BY_TAG[tag]
-    order, _, _ = wanted()
-    units = in_step(language, order)
+    order, by_page, card = wanted()
+    units, places = in_step(language, order), standings(by_page, card)
     keys = list(units)
     refused = 0
     for line in read(path).splitlines():
@@ -519,14 +657,10 @@ def put(tag, path):
         key = keys[int(number) - 1]
         unit = units[key]
         text = text.strip()
-        problem = None
-        if markup(text) != markup(unit.english):
-            problem = "its markup is not its English's"
-        elif "\"" in text and re.match(r"[^:]+: (meta |\w+ (alt|title|aria-label|placeholder) \d+$)", unit.place.split(" (and ")[0]):
-            problem = "a quotation mark ends the attribute"
-        elif re.search(r"&(?![a-zA-Z]+;|#[0-9]+;)", text):
+        problem = markup_differs(unit.english, text, places[key])
+        if problem is None and re.search(r"&(?![a-zA-Z]+;|#[0-9]+;)", text):
             problem = "an ampersand is no entity"
-        elif key.startswith("script.") and set(re.findall(r"\{[a-z]+\}", text)) != set(re.findall(r"\{[a-z]+\}", unit.english)):
+        elif problem is None and key.startswith("script.") and set(re.findall(r"\{[a-z]+\}", text)) != set(re.findall(r"\{[a-z]+\}", unit.english)):
             problem = "its {arguments} are not its English's"
         if problem:
             refused += 1
@@ -617,7 +751,7 @@ def cards():
     chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
     if not os.path.exists(chrome):
         sys.exit(f"site-words cards draws with Chrome, which is not at {chrome}")
-    _, _, _, _, made = everything()
+    _, _, _, _, made, _ = everything()
     os.makedirs(CARDS, exist_ok=True)
     kept = {}
     for language in [ENGLISH, *LANGUAGES]:
