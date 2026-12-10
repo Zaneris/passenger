@@ -60,6 +60,12 @@ public static partial class CursiveJoining
         0x870, 0x882,
     ];
 
+    /// <summary>The first and last code point of each range of the groups Heh and Heh Goal, in order.</summary>
+    private static ReadOnlySpan<int> Hehs =>
+    [
+        0x647, 0x647, 0x6C1, 0x6C2,
+    ];
+
     /// <summary>The first and last code point of each range of the groups Seen and Sad, in order.</summary>
     private static ReadOnlySpan<int> Seens =>
     [

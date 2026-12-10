@@ -3,9 +3,10 @@
 
 Each code point the file lists keeps its Joining_Type, as the file's own letter (R, L, D, C, U, T); one it leaves out is
 Transparent or non-joining by its General_Category, which the reader asks of .NET, so VERSION is the Unicode version
-.NET's CharUnicodeInfo knows, as tools/unicode-widths.py's is. Of the joining groups it keeps the three a kashida's
-place is decided by: Lam and Alef, which join as one ligature, and Seen with Sad, after which a kashida goes first. The
-file is fetched once into artifacts/unicode/<version>/. THIRD_PARTY_NOTICES.md carries the Unicode licence.
+.NET's CharUnicodeInfo knows, as tools/unicode-widths.py's is. Of the joining groups it keeps those a kashida's place is
+decided by: Lam and Alef, which join as one ligature, Heh and Heh Goal, which end the name of God's, and Seen with Sad,
+after which a kashida goes first. The file is fetched once into artifacts/unicode/<version>/. THIRD_PARTY_NOTICES.md
+carries the Unicode licence.
 """
 import importlib.util
 import os
@@ -20,7 +21,7 @@ _spec.loader.exec_module(unicode)
 
 VERSION = "16.0.0"
 FILES = {"ArabicShaping.txt": f"https://www.unicode.org/Public/{VERSION}/ucd/ArabicShaping.txt"}
-GROUPS = {"Lams": {"LAM"}, "Alefs": {"ALEF"}, "Seens": {"SEEN", "SAD"}}
+GROUPS = {"Lams": {"LAM"}, "Alefs": {"ALEF"}, "Hehs": {"HEH", "HEH GOAL"}, "Seens": {"SEEN", "SAD"}}
 
 
 def table(runs):
@@ -59,7 +60,7 @@ def main():
         "    private static ReadOnlySpan<byte> Types =>",
         *[f"        {'+ ' if i else ''}\"{letters[i:i + 100]}\"u8{';' if i + 100 >= len(letters) else ''}" for i in range(0, len(letters), 100)],
     ]
-    said = {"Lams": "the group Lam", "Alefs": "the group Alef", "Seens": "the groups Seen and Sad"}
+    said = {"Lams": "the group Lam", "Alefs": "the group Alef", "Hehs": "the groups Heh and Heh Goal", "Seens": "the groups Seen and Sad"}
     for name in GROUPS:
         lines += [
             "",

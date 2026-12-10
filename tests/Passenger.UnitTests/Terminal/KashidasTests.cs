@@ -4,10 +4,10 @@ using Passenger.Terminal;
 namespace Passenger.UnitTests.Terminal;
 
 /// <summary>Where an Arabic word takes the kashidas that widen it (<see cref="Kashidas"/>), by its letters' joining types
-/// (<see cref="CursiveJoining"/>): at each join, never beside a letter that joins nothing nor between a lam and its
-/// alef, the marks staying on their letters; spread evenly, an odd one first after a seen, then before a final letter,
-/// then after a kashida the program wrote, the later place first, none running past two cells at a place; which of them
-/// is cut short; and how a word's runs share the room they leave.</summary>
+/// (<see cref="CursiveJoining"/>): at each join, never beside a letter that joins nothing nor inside a lam and its
+/// alef or the name of God, the marks staying on their letters; spread evenly, an odd one first after a seen, then
+/// before a final letter, then after a kashida the program wrote, the later place first, none running past two cells at
+/// a place; which of them is cut short; and how a word's runs share the room they leave.</summary>
 public class KashidasTests
 {
     private const char K = Kashidas.Kashida;
@@ -17,6 +17,7 @@ public class KashidasTests
         ("A character joins as Unicode lists it, a mark or a format character passed over", A_character_joins_as_Unicode_lists_it_a_mark_or_a_format_character_passed_over),
         ("A kashida goes at each join and nowhere a letter joins nothing", A_kashida_goes_at_each_join_and_nowhere_a_letter_joins_nothing),
         ("No kashida goes between a lam and its alef whatever marks stand between", No_kashida_goes_between_a_lam_and_its_alef_whatever_marks_stand_between),
+        ("No kashida goes inside the name of God a lam lam and heh joined to no other letter", No_kashida_goes_inside_the_name_of_God_a_lam_lam_and_heh_joined_to_no_other_letter),
         ("A kashida goes after the marks of the letter before it", A_kashida_goes_after_the_marks_of_the_letter_before_it),
         ("An odd kashida goes after a seen then before a final letter then after a written kashida the later place first", An_odd_kashida_goes_after_a_seen_then_before_a_final_letter_then_after_a_written_kashida_the_later_place_first),
         ("The kashida to cut short is the last at the place that takes them first", The_kashida_to_cut_short_is_the_last_at_the_place_that_takes_them_first),
@@ -36,8 +37,9 @@ public class KashidasTests
         {
             Assert.True(CursiveJoining.Of(rune) == type, $"U+{rune:X4} joins as {CursiveJoining.Of(rune)}, not {type} as Unicode lists it");
         }
-        Assert.True(CursiveJoining.IsLam('ل') && CursiveJoining.IsAlef('أ') && CursiveJoining.IsSeen('ص') && !CursiveJoining.IsLam('ك') && !CursiveJoining.IsAlef('ى') && !CursiveJoining.IsSeen('ط'),
-            "A lam, an alef with a hamza or a sad is not told as one, or a kaf, an alef maksura or a tah is");
+        Assert.True(CursiveJoining.IsLam('ل') && CursiveJoining.IsAlef('أ') && CursiveJoining.IsSeen('ص') && CursiveJoining.IsHeh('ہ')
+            && !CursiveJoining.IsLam('ك') && !CursiveJoining.IsAlef('ى') && !CursiveJoining.IsSeen('ط') && !CursiveJoining.IsHeh('ة'),
+            "A lam, an alef with a hamza, a sad or a heh goal is not told as one, or a kaf, an alef maksura, a tah or a teh marbuta is");
     }
 
     private void A_kashida_goes_at_each_join_and_nowhere_a_letter_joins_nothing()
@@ -68,6 +70,19 @@ public class KashidasTests
         Assert.Equal($"س{K}لام", Kashidas.Widened("سلام", 1, out _));
         Assert.Equal($"الإس{K}{K}لام", Kashidas.Widened("الإسلام", 2, out _));
         Assert.Equal($"ل{K}م", Kashidas.Widened("لم", 1, out _));
+    }
+
+    private void No_kashida_goes_inside_the_name_of_God_a_lam_lam_and_heh_joined_to_no_other_letter()
+    {
+        foreach (string word in (string[])["الله", "لله", "والله", "اللّٰه", "لِلّٰهِ", "اللہ"])
+        {
+            Assert.True(Kashidas.Places(word) == 0, $"{word}, the name of God, has {Kashidas.Places(word)} places for a kashida: one would break its ligature");
+        }
+        Assert.Equal($"ب{K}الله", Kashidas.Widened("بالله", 1, out _));
+        Assert.Equal($"ع{K}ب{K}دالله", Kashidas.Widened("عبدالله", 2, out _));
+        Assert.Equal($"ال{K}ل{K}ه{K}م", Kashidas.Widened("اللهم", 3, out _));
+        Assert.Equal($"ظ{K}ل{K}ل{K}ه", Kashidas.Widened("ظلله", 3, out _));
+        Assert.Equal($"ل{K}ل{K}م", Kashidas.Widened("للم", 2, out _));
     }
 
     private void A_kashida_goes_after_the_marks_of_the_letter_before_it() =>

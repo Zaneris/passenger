@@ -3,11 +3,12 @@ using System.Text;
 namespace Passenger.Terminal;
 
 /// <summary>Where an Arabic word may be made wider by kashidas (tatweel, U+0640), the script's own way of lengthening
-/// the stroke between two joined letters, and how a number of them is spread over those places. A kashida may go after a
-/// dual-joining letter and before a letter that joins back to it, the marks between passed over, never between a lam
-/// and its alef, which join as one ligature, nor beside a letter that joins nothing. The places share the kashidas
-/// evenly, none taking more than <see cref="Longest"/> cells of them; an odd one goes first after a seen or a sad, then
-/// before a letter in its final form, then after a kashida the program wrote, the later place first.</summary>
+/// the stroke between two joined letters, and how a number of them is spread over those places. A kashida lengthens a
+/// join (W3C's Arabic layout requirements, alreq §7.2.5): it goes after a dual-joining letter and before a letter that
+/// joins back to it, the marks between passed over, never beside a letter that joins nothing nor inside a ligature, whose
+/// letters are one shape with no stroke between them (<see cref="Ligated"/>). The places share the kashidas evenly, none
+/// taking more than <see cref="Longest"/> cells of them; an odd one goes first after a seen or a sad, then before a
+/// letter in its final form, then after a kashida the program wrote, the later place first.</summary>
 public static class Kashidas
 {
     /// <summary>The kashida: Arabic's tatweel, which joins the letters on both its sides.</summary>
@@ -134,36 +135,48 @@ public static class Kashidas
     /// <summary>A word's places, each the index of the letter a kashida goes before, and each one's rank for an odd kashida.</summary>
     private static int Read(ReadOnlySpan<char> word, Span<int> places, Span<byte> ranks)
     {
-        int count = 0;
-        int before = 0;
-        bool open = false;
+        Span<int> letters = word.Length <= OnStack ? stackalloc int[OnStack] : new int[word.Length];
+        Span<int> starts = word.Length <= OnStack ? stackalloc int[OnStack] : new int[word.Length];
+        int length = 0;
         int index = 0;
         foreach (Rune rune in word.EnumerateRunes())
         {
-            int at = index;
+            if (CursiveJoining.Of(rune.Value) != Joining.Transparent)
+            {
+                letters[length] = rune.Value;
+                starts[length++] = index;
+            }
             index += rune.Utf16SequenceLength;
-            if (CursiveJoining.Of(rune.Value) == Joining.Transparent)
+        }
+        letters = letters[..length];
+        int count = 0;
+        for (int letter = 1; letter < length; letter++)
+        {
+            int before = letters[letter - 1];
+            if (!Joined(before, letters[letter]) || Ligated(letters, letter))
             {
                 continue;
             }
-            bool joined = Joined(before, rune.Value);
-            if (open && !joined)
-            {
-                ranks[count - 1] = Math.Max(ranks[count - 1], BeforeFinal);
-            }
-            open = false;
-            if (joined && !(CursiveJoining.IsLam(before) && CursiveJoining.IsAlef(rune.Value)))
-            {
-                places[count] = at;
-                ranks[count++] = CursiveJoining.IsSeen(before) ? AfterSeen : before == Kashida ? AfterKashida : (byte)0;
-                open = true;
-            }
-            before = rune.Value;
-        }
-        if (open)
-        {
-            ranks[count - 1] = Math.Max(ranks[count - 1], BeforeFinal);
+            bool final = letter + 1 == length || !Joined(letters[letter], letters[letter + 1]);
+            places[count] = starts[letter];
+            ranks[count++] = Math.Max(CursiveJoining.IsSeen(before) ? AfterSeen : before == Kashida ? AfterKashida : (byte)0, final ? BeforeFinal : (byte)0);
         }
         return count;
+    }
+
+    /// <summary>Whether the join before a word's letter, its marks left out, lies inside a ligature, which no kashida may
+    /// break: a lam with its alef, obligatory wherever a style draws it (alreq §4.2.6, The Unicode Standard §9.2.3), and
+    /// the name of God, a lam, a lam and a heh joined to no other letter, as U+FDF2 writes them after its alef, the one
+    /// word ligature Unicode tells as in common use (§9.2.11).</summary>
+    private static bool Ligated(ReadOnlySpan<int> letters, int at)
+    {
+        if (CursiveJoining.IsLam(letters[at - 1]) && CursiveJoining.IsAlef(letters[at]))
+        {
+            return true;
+        }
+        int lam = CursiveJoining.IsHeh(letters[at]) ? at - 2 : at - 1;
+        return lam >= 0 && lam + 2 < letters.Length
+            && CursiveJoining.IsLam(letters[lam]) && CursiveJoining.IsLam(letters[lam + 1]) && CursiveJoining.IsHeh(letters[lam + 2])
+            && (lam == 0 || !Joined(letters[lam - 1], letters[lam])) && (lam + 3 == letters.Length || !Joined(letters[lam + 2], letters[lam + 3]));
     }
 }

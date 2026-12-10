@@ -9,10 +9,10 @@ namespace Passenger.Terminal;
 /// its letters, a word is shaped a run of joined letters at a time (<see cref="Kashidas.Run"/>), each over its own
 /// cells; a run narrower than its cells is shaped again with kashidas at its joins (<see cref="Kashidas"/>), as many
 /// as cover the room but <see cref="Kashidas.Longest"/> at a place, the last cut short by what they overshoot, so it
-/// ends where its cells do. The room its runs still leave, a letter's that joins nothing, a lam and alef's, stands
-/// evenly between them (<see cref="Spread"/>). It is drawing alone: the cells keep the program's text. A run under
-/// <see cref="Kashidas.LeastRoom"/> of a cell of room stays as shaped, and where the face joins no kashida a word is
-/// shaped whole from its first cell.</summary>
+/// ends where its cells do. The room its runs still leave, a letter's that joins nothing, a ligature's (a lam and
+/// alef, the name of God), stands evenly between them (<see cref="Spread"/>). It is drawing alone: the cells keep the
+/// program's text. A run under <see cref="Kashidas.LeastRoom"/> of a cell of room stays as shaped, and where the face
+/// joins no kashida a word is shaped whole from its first cell.</summary>
 public sealed partial class TerminalView
 {
     /// <summary>Beh, a kashida and beh: what a face is asked to shape, to see that it joins a letter to a kashida.</summary>

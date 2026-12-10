@@ -44,6 +44,9 @@ public static partial class CursiveJoining
     /// <summary>Whether a letter is an alef, which a lam before it joins as one ligature.</summary>
     public static bool IsAlef(int rune) => Within(Alefs, rune) >= 0;
 
+    /// <summary>Whether a letter is a heh or a heh goal, which ends the name of God after its two lams.</summary>
+    public static bool IsHeh(int rune) => Within(Hehs, rune) >= 0;
+
     /// <summary>Whether a letter is a seen or a sad, whose long stroke a kashida goes after first.</summary>
     public static bool IsSeen(int rune) => Within(Seens, rune) >= 0;
 
