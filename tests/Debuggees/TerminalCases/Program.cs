@@ -171,11 +171,11 @@ switch (args)
         break;
     case ["bidi"]:
         // Hebrew among English and a number; Arabic's "installation" whole and its letters apart, then "house", whose letters
-        // join nothing, "the first", "no" and "Islam", whose lam and alef no letter joins, and the name of God; then English, that
-        // word, a number and Hebrew on one row, the cursor waiting after them for a key and then on the Hebrew word's first letter.
+        // join nothing, "the first", "no" and "Islam", whose lam and alef no letter joins, the name of God, "by God" and "except";
+        // then English, that word, a number and Hebrew on one row, the cursor waiting after them, then on the Hebrew word's first letter.
         using (Terminal.Raw())
         {
-            Write("abc שלום עולם 123 xyz|\r\nتثبيت|ت ث ب ي ت دار الأول لا الإسلام الله\r\nrun تثبيت 12 מהר");
+            Write("abc שלום עולם 123 xyz|\r\nتثبيت|ت ث ب ي ت دار الأول لا الإسلام الله بالله إلا\r\nrun تثبيت 12 מהר");
             input.ReadByte();
             Write("\e[3D");
             input.ReadByte();

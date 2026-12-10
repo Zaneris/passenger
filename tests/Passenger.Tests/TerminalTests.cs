@@ -1041,10 +1041,18 @@ public sealed class TerminalTests
             // The name of God, whose lam, lam and heh are one ligature.
             (double godFrom, double godTo, double godBlank) = Reach(window, hebrew + 1, 37, 4);
             double god = LongestStroke(window, hebrew + 1, 37, 4);
+            // Across a word and the one before it, the widest blank is the space between them.
+            (double godBefore, double firstBefore) = (Reach(window, hebrew + 1, 29, 12).Blank, Reach(window, hebrew + 1, 16, 9).Blank);
+            (double byGod, double byGodBefore) = (Reach(window, hebrew + 1, 42, 5).Blank, Reach(window, hebrew + 1, 37, 10).Blank);
+            (double except, double exceptBefore) = (Reach(window, hebrew + 1, 48, 3).Blank, Reach(window, hebrew + 1, 42, 9).Blank);
+            // A blank as measured takes an outline's faint edge for ground, so it runs a little past the room between two runs.
+            const double Apart = Kashidas.Apart + 0.2;
             TestContext.Current.TestOutputHelper?.WriteLine($"{Word}'s longest stroke runs {joined:F2} cells, its longest letter's drawn alone {alone:F2}; "
                 + $"its ink reaches from {from:F2} to {to:F2} of its five cells{(unbroken ? "" : ", broken between")}. الأول reaches from {firstFrom:F2} to "
-                + $"{firstTo:F2} of its five, its widest blank {firstBlank:F2}; لا from {noFrom:F2} to {noTo:F2} of its two; الإسلام's longest stroke runs {islam:F2}; "
-                + $"الله reaches from {godFrom:F2} to {godTo:F2} of its four, its widest blank {godBlank:F2}, its longest stroke {god:F2}.");
+                + $"{firstTo:F2} of its five, its widest blank {firstBlank:F2}, {firstBefore:F2} before it; لا from {noFrom:F2} to {noTo:F2} of its two; "
+                + $"الإسلام's longest stroke runs {islam:F2}; الله reaches from {godFrom:F2} to {godTo:F2} of its four, its widest blank {godBlank:F2}, "
+                + $"{godBefore:F2} before it, its longest stroke {god:F2}; بالله's widest blank {byGod:F2}, {byGodBefore:F2} before it; إلا's {except:F2}, "
+                + $"{exceptBefore:F2} before it.");
 
             Size cell = CellSize(view);
             Color ground = ((ISolidColorBrush)view.FindResource(window.ActualThemeVariant, TokenKeys.Terminal_Background)!).Color;
@@ -1082,17 +1090,18 @@ public sealed class TerminalTests
                 + "room is left beside it, so a line's words stand unevenly apart, or the kashidas widening it do not join its letters");
             Assert.True(houseFrom < 0.5 && houseTo > 2.5,
                 $"دار, whose letters join nothing, is drawn from {houseFrom:F2} to {houseTo:F2} of its three cells: its letters stand together at one end, not one in each cell");
-            Assert.True(firstFrom < 2.0 / 3 && firstTo > 5 - (2.0 / 3) && firstBlank < 1,
-                $"الأول, whose lam and alef no letter joins, is drawn from {firstFrom:F2} to {firstTo:F2} of its five cells, its widest blank {firstBlank:F2}: "
-                + "it stands at one end of them with room beside it, or its room is all beside one letter, so it reads apart from its neighbors or in two");
+            Assert.True(Math.Abs(firstFrom - (5 - firstTo)) < 0.25 && firstBlank < Apart && firstBlank * 2 < firstBefore,
+                $"الأول, whose lam and alef no letter joins, is drawn from {firstFrom:F2} to {firstTo:F2} of its five cells, its widest blank {firstBlank:F2}, "
+                + $"{firstBefore:F2} before it: it stands at one end of them with room beside it, or its pieces stand as far apart as words, so it reads in two");
             Assert.True(Math.Abs(noFrom - (2 - noTo)) < 0.25,
                 $"لا is drawn from {noFrom:F2} to {noTo:F2} of its two cells: its room is all on one side, so it stands nearer one neighbor than the other");
             Assert.True(islam < 3.5,
                 $"الإسلام's longest stroke runs {islam:F2} cells, past the three of its seen, lam and alef: its room went into one long kashida");
             Assert.True(god < 2,
                 $"الله's longest stroke runs {god:F2} cells: kashidas stand between its lams and its heh, breaking the ligature the name of God is drawn in");
-            Assert.True(godTo - godFrom > 2 && Math.Abs(godFrom - (4 - godTo)) < 0.25,
-                $"الله is drawn from {godFrom:F2} to {godTo:F2} of its four cells: its room is left at its ends, or more at one than the other, so it reads apart from its neighbors");
+            Assert.True(Math.Abs(godFrom - (4 - godTo)) < 0.25 && godBlank < Apart && godBlank * 2 < godBefore,
+                $"الله is drawn from {godFrom:F2} to {godTo:F2} of its four cells, its alef {godBlank:F2} from the rest and {godBefore:F2} from the word before: "
+                + "more room at one end than the other, or its alef as far from it as a word, so it reads as two");
             Assert.True(after == cursor && inText == ground, $"The cursor waiting after the row's text is not drawn after it at the 17th place ({after}), or is drawn in the text ({inText})");
             Assert.True(chosen == "يت", $"A drag over the two leftmost letters of {Word} as drawn chose \"{chosen}\", not its last two letters as written");
             Assert.True(chosenFills[0] != ground && chosenFills[1] != ground && chosenFills[2] == ground && chosenFills[3] == ground,

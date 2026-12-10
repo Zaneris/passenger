@@ -7,7 +7,7 @@ namespace Passenger.UnitTests.Terminal;
 /// (<see cref="CursiveJoining"/>): at each join, never beside a letter that joins nothing nor inside a lam and its
 /// alef or the name of God, the marks staying on their letters; spread evenly, an odd one first after a seen, then
 /// before a final letter, then after a kashida the program wrote, the later place first, none running past two cells at
-/// a place; which of them is cut short; and how a word's runs share the room they leave.</summary>
+/// a place; which of them is cut short; and how a word's runs share the room they leave, never far apart.</summary>
 public class KashidasTests
 {
     private const char K = Kashidas.Kashida;
@@ -23,6 +23,7 @@ public class KashidasTests
         ("The kashida to cut short is the last at the place that takes them first", The_kashida_to_cut_short_is_the_last_at_the_place_that_takes_them_first),
         ("No place takes more than two cells of kashidas the room past them left", No_place_takes_more_than_two_cells_of_kashidas_the_room_past_them_left),
         ("A word's runs share the room they leave evenly around each", A_words_runs_share_the_room_they_leave_evenly_around_each),
+        ("No two runs of a word stand further apart than a word's pieces do the room past it at its ends", No_two_runs_of_a_word_stand_further_apart_than_a_words_pieces_do_the_room_past_it_at_its_ends),
         ("A word longer than the stack's room is read whole", A_word_longer_than_the_stacks_room_is_read_whole));
 
     private void A_character_joins_as_Unicode_lists_it_a_mark_or_a_format_character_passed_over()
@@ -122,16 +123,32 @@ public class KashidasTests
         // الإسلام's runs over its seven cells: its alef, its lam and alef, its widened سلا filling its three cells, its meem.
         double[] widths = [0.3, 0.85, 3, 0.6];
         double[] starts = new double[widths.Length];
-        Kashidas.Spread(7, widths, starts);
+        Kashidas.Spread(7, 1, widths, starts);
         double[] gaps = [.. Enumerable.Range(0, widths.Length - 1).Select(run => starts[run + 1] - starts[run] - widths[run])];
         double end = 7 - starts[^1] - widths[^1];
         Assert.True(gaps.All(gap => Math.Abs(gap - 0.5625) < 1e-9) && Math.Abs(starts[0] - 0.28125) < 1e-9 && Math.Abs(end - 0.28125) < 1e-9,
             $"Runs {string.Join(", ", widths)} cells wide stand {string.Join(", ", gaps.Select(gap => gap.ToString("F3", CultureInfo.InvariantCulture)))} apart in seven cells, "
             + $"{starts[0].ToString("F3", CultureInfo.InvariantCulture)} and {end.ToString("F3", CultureInfo.InvariantCulture)} from its ends: not as much between each, half that at the ends");
-        Kashidas.Spread(2, [0.85], starts);
+        Kashidas.Spread(2, 1, [0.85], starts);
         Assert.True(Math.Abs(starts[0] - 0.575) < 1e-9, $"لا, 0.85 of a cell in its two, begins {starts[0]} from their start: not in their middle");
-        Kashidas.Spread(3, [2, 2], starts);
+        Kashidas.Spread(3, 1, [2, 2], starts);
         Assert.True(starts[0] == 0 && starts[1] == 2, $"Runs wider together than their word begin at {starts[0]} and {starts[1]}: not side by side from its start");
+    }
+
+    private void No_two_runs_of_a_word_stand_further_apart_than_a_words_pieces_do_the_room_past_it_at_its_ends()
+    {
+        // الله's alef and its ligature in four cells ten wide, then والله's waw, alef and ligature in five of one.
+        foreach ((double across, double cell, double[] widths) in (ReadOnlySpan<(double, double, double[])>)[(40, 10, [2, 12]), (5, 1, [0.5, 0.2, 1.2])])
+        {
+            double[] starts = new double[widths.Length];
+            Kashidas.Spread(across, cell, widths, starts);
+            double[] gaps = [.. Enumerable.Range(0, widths.Length - 1).Select(run => starts[run + 1] - starts[run] - widths[run])];
+            double end = across - starts[^1] - widths[^1];
+            Assert.True(gaps.All(gap => Math.Abs(gap - (Kashidas.Apart * cell)) < 1e-9) && Math.Abs(starts[0] - end) < 1e-9,
+                $"Runs {string.Join(", ", widths)} wide in {across}, a cell {cell}, stand {string.Join(", ", gaps.Select(gap => gap.ToString("F3", CultureInfo.InvariantCulture)))} apart, "
+                + $"{starts[0].ToString("F3", CultureInfo.InvariantCulture)} and {end.ToString("F3", CultureInfo.InvariantCulture)} from its ends: "
+                + "a word's pieces as far apart as words, so it reads as two, or its room past that not shared by its ends");
+        }
     }
 
     private void A_word_longer_than_the_stacks_room_is_read_whole()

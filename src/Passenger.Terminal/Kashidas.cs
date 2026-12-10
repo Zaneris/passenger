@@ -21,6 +21,10 @@ public static class Kashidas
     /// left beside the word.</summary>
     public const double Longest = 2;
 
+    /// <summary>The most room, in cells, between two runs of a word: a word's pieces stand clearly nearer each other than
+    /// words do, a cell's space and more apart, so it never reads as two.</summary>
+    public const double Apart = 0.6;
+
     private const int OnStack = 256;
     private const byte AfterKashida = 1;
     private const byte BeforeFinal = 2;
@@ -64,20 +68,22 @@ public static class Kashidas
 
     /// <summary>Where each run of a word so wide begins, from the word's start in the order read, so the room its runs
     /// (<paramref name="widths"/>, in that order) leave stands evenly between them: the only space inside an Arabic word
-    /// is beside a letter that joins nothing, as much beside each, half that at the word's ends.</summary>
-    public static void Spread(double across, ReadOnlySpan<double> widths, Span<double> starts)
+    /// is beside a letter that joins nothing, as much beside each, half that at the word's ends, but no more than
+    /// <see cref="Apart"/> of a <paramref name="cell"/> between two runs, the room past it shared by the word's ends.</summary>
+    public static void Spread(double across, double cell, ReadOnlySpan<double> widths, Span<double> starts)
     {
         double room = across;
         foreach (double width in widths)
         {
             room -= width;
         }
-        double each = Math.Max(0, room) / widths.Length;
-        double at = each / 2;
+        room = Math.Max(0, room);
+        double between = Math.Min(room / widths.Length, Apart * cell);
+        double at = (room - (between * (widths.Length - 1))) / 2;
         for (int run = 0; run < widths.Length; run++)
         {
             starts[run] = at;
-            at += widths[run] + each;
+            at += widths[run] + between;
         }
     }
 

@@ -273,7 +273,8 @@ public sealed partial class TerminalView
 
     /// <summary>The runs of an Arabic word shaped a run at a time (<see cref="Kashidas.Run"/>), the parts
     /// <see cref="spread"/> holds, placed from its right, where it is read from, so the room their ink leaves in the
-    /// word's cells stands evenly between them (<see cref="Kashidas.Spread"/>), each drawn within those cells.</summary>
+    /// word's cells stands evenly between them, at most <see cref="Kashidas.Apart"/> of a cell, the rest at the word's
+    /// ends (<see cref="Kashidas.Spread"/>), each drawn within those cells.</summary>
     private void Spread(Drawn drawn, TerminalLine line, (int From, int To) word)
     {
         int count = spread.Count;
@@ -287,7 +288,7 @@ public sealed partial class TerminalView
                 widths[run] = right - left;
             }
             Rect area = Area(line, word.From, word.To);
-            Kashidas.Spread(area.Width, widths[..count], starts[..count]);
+            Kashidas.Spread(area.Width, cellWidth, widths[..count], starts[..count]);
             for (int run = 0; run < count; run++)
             {
                 Part part = drawn.Parts[spread[run]];
