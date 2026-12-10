@@ -13,6 +13,11 @@ public sealed partial class CSharpService
     /// what was written since.</summary>
     private (RoslynSession Session, DateTime Began)? writtenLook;
 
+    /// <summary>The text of each file another program wrote that the server was last seen to hold as the disk has it, by its
+    /// fingerprint (none where it holds no document of it), in the session the last look was of: a text the server took in
+    /// counts as a change of its answers once (<see cref="WrittenLately.TookIn"/>), however many looks find it written.</summary>
+    private Dictionary<string, string?> tookIn = new(PathNames.Comparer);
+
     /// <summary>How often a file told the server is asked of again until it holds it as the disk has it.</summary>
     private static readonly TimeSpan ReadingEvery = TimeSpan.FromMilliseconds(50);
 
@@ -46,7 +51,12 @@ public sealed partial class CSharpService
             // A server gone, or one refusing, is said as it is; its answer is as of what it holds.
             return null;
         }
+        if (writtenLook?.Session != asked)
+        {
+            tookIn = new(PathNames.Comparer);
+        }
         writtenLook = (asked, began);
+        Dictionary<string, string?> held = texts.ToDictionary(t => t.Path, t => t.Hash, PathNames.Comparer);
         List<string> unread = await Unread(texts, cancel);
         HashSet<string> heard = new(asked.Server.WatchedFiles.Changing().Paths, PathNames.Comparer);
         List<FileEvent> untold = [.. unread.Where(p => !heard.Contains(p))
@@ -66,7 +76,12 @@ public sealed partial class CSharpService
             while (unread.Count > 0 && !until.Passed && session == asked)
             {
                 await Task.Delay(ReadingEvery, cancel);
-                unread = await Unread(await asked.HeldTextsAsync(unread, cancel), cancel);
+                IReadOnlyList<Roslyn.Extension.TextHeld> again = await asked.HeldTextsAsync(unread, cancel);
+                foreach (Roslyn.Extension.TextHeld text in again)
+                {
+                    held[text.Path] = text.Hash;
+                }
+                unread = await Unread(again, cancel);
             }
         }
         catch (LanguageServerFailed)
@@ -82,6 +97,16 @@ public sealed partial class CSharpService
         }
         // Those it holds open are the editor's, not the disk's: left as they were.
         lately.Settle([.. unread, .. open], unread);
+        // Taken in a while after it was told of them: a pull asked meanwhile is of the text before, however the count stood.
+        if (session == asked && held.Where(h => !unread.Contains(h.Key, PathNames.Comparer) && (!tookIn.TryGetValue(h.Key, out string? counted) || counted != h.Value))
+            .ToList() is [_, ..] taken)
+        {
+            foreach ((string path, string? text) in taken)
+            {
+                tookIn[path] = text;
+            }
+            lately.TookIn();
+        }
         return unread.Count > 0 && session == asked ? unread[0] : null;
     }
 

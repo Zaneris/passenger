@@ -91,12 +91,13 @@ public sealed class LanguageServer : IAsyncDisposable
 
     /// <summary>A count of what may have changed the server's answers since it started: each notification it was sent (an
     /// open, a change or close of a document, files changed on disk, options), each project it was given, each time it said
-    /// its projects loaded or its diagnostics changed, and each change it made as it was asked that nothing said
+    /// its projects loaded or its diagnostics changed, and each change it made, as asked or as told, that nothing said
     /// (<see cref="AnswersMoved"/>); never a request that only reads (a completion list, a symbol's lookup, a pull).
     /// Roslyn's server watches nothing itself, so an answer pulled at one count stands while the count does.</summary>
     public long Changes => Interlocked.Read(ref changes);
 
-    /// <summary>Counts a change the server has made as it was asked, which it says only seconds later, if at all.</summary>
+    /// <summary>Counts a change the server has made as it was asked, or as it took in a file it was told changed on disk
+    /// (<see cref="WrittenLately.TookIn"/>), which it says only seconds later, if at all.</summary>
     internal void AnswersMoved() => Interlocked.Increment(ref changes);
 
     /// <summary>Counts one more of what may change the server's answers (<see cref="Changes"/>): a method of the protocol's

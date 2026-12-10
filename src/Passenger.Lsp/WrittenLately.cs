@@ -9,15 +9,15 @@ namespace Passenger.Lsp;
 /// it holds. The command settles those (<see cref="Settle"/>) once it has judged them.</summary>
 public sealed class WrittenLately
 {
-    private readonly WatchedFiles watched;
+    private readonly LanguageServer server;
     private readonly IReadOnlyList<string> asked;
     private readonly long asOf;
 
-    private WrittenLately(IReadOnlyList<DocumentWritten> written, IReadOnlyList<TextHeld> changed, WatchedFiles watched, IReadOnlyList<string> asked, long asOf)
+    private WrittenLately(IReadOnlyList<DocumentWritten> written, IReadOnlyList<TextHeld> changed, LanguageServer server, IReadOnlyList<string> asked, long asOf)
     {
         Written = written;
         Changed = changed;
-        this.watched = watched;
+        this.server = server;
         this.asked = asked;
         this.asOf = asOf;
     }
@@ -31,14 +31,19 @@ public sealed class WrittenLately
     /// <summary>Lets go of the files heard changed but those the command waits for (<paramref name="behind"/>), those the
     /// server was found holding otherwise than the disk among them (<paramref name="unread"/>) only after a while
     /// (<see cref="WatchedFiles.Settle"/>).</summary>
-    public void Settle(IReadOnlyCollection<string> behind, IReadOnlyCollection<string> unread) => watched.Settle(asked, asOf, behind, unread);
+    public void Settle(IReadOnlyCollection<string> behind, IReadOnlyCollection<string> unread) => server.WatchedFiles.Settle(asked, asOf, behind, unread);
+
+    /// <summary>Counts the server's answers moved (<see cref="LanguageServer.Changes"/>) once the command has seen it hold as
+    /// the disk has them documents found here: it takes a file in a while after it is told the file changed, so a pull asked
+    /// between the two counts as asked after the change and answers of the text before it.</summary>
+    public void TookIn() => server.AnswersMoved();
 
     internal static async Task<WrittenLately> AskAsync(LanguageServer server, DateTime since, CancellationToken cancel)
     {
         (IReadOnlyList<string> changing, long asOf) = server.WatchedFiles.Changing();
         WrittenFound found = await RoslynExtension.AskWorkspaceAsync<WrittenFound>(server, Handlers.DocumentsWritten, new WrittenAsked(since, changing), cancel)
             .ConfigureAwait(false);
-        return new WrittenLately(found.Documents, found.Changed, server.WatchedFiles, changing, asOf);
+        return new WrittenLately(found.Documents, found.Changed, server, changing, asOf);
     }
 }
 
