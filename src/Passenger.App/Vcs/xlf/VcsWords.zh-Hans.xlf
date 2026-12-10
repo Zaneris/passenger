@@ -2705,8 +2705,8 @@ Click to compare {branch} with {upstream} in the Git window</source>
         <note>Open Worktree's work while it reads the repository's worktrees.</note>
       </trans-unit>
       <trans-unit id="WorktreesHint">
-        <source>Open a worktree; {keys} opens it in a new window, {remove} removes it</source>
-        <target state="translated" state-qualifier="leveraged-mt">打开工作树；按 {keys} 在新窗口中打开，按 {remove} 将其移除</target>
+        <source>Open a worktree; {keys} for a new window, {remove} to remove it</source>
+        <target state="translated" state-qualifier="leveraged-mt">打开工作树；{keys} 在新窗口中打开，{remove} 将其移除</target>
         <note>Open Worktree's hint in its search field: Enter opens the worktree chosen where Open project in says, and {keys} (Command+Enter on a Mac, Ctrl+Enter elsewhere) always opens it in a new window; {remove} (the Delete key, ⌦ on a Mac) removes the worktree chosen, asked first, while the field is empty.</note>
       </trans-unit>
       <trans-unit id="NoWorktreeMatches">

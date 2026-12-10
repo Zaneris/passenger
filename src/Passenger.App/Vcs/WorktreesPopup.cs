@@ -40,7 +40,7 @@ public sealed class WorktreesPopup : SearchPopup<WorktreeRow>, IOwnKeys
         : base(title, VcsWords.WorktreesHint(keys: KeyWords.Of(ApartKey), remove: KeyWords.Of(RemoveKey)), PopupFrame.Medium)
     {
         this.remove = remove;
-        this.worktrees = [.. worktrees.OrderByDescending(w => w.Here)];
+        this.worktrees = worktrees;
         QueryChanged();
     }
 
@@ -49,8 +49,19 @@ public sealed class WorktreesPopup : SearchPopup<WorktreeRow>, IOwnKeys
 
     protected override void QueryChanged()
     {
-        IReadOnlyList<WorktreeRow> found = ChoicePopup.Narrowed(worktrees, Query, w => w.Label, w => w.Detail);
+        IReadOnlyList<WorktreeRow> found = Found();
         Show(found, VcsWords.NoWorktreeMatches, Query.Length == 0 && found is [{ Here: true }, _, ..] ? 1 : 0);
+    }
+
+    private IReadOnlyList<WorktreeRow> Found() => ChoicePopup.Narrowed([.. worktrees.OrderByDescending(w => w.Here)], Query, w => w.Label, w => w.Detail);
+
+    /// <summary>Nothing is taken while a worktree is being removed: the one chosen may be the one going.</summary>
+    public override void Choose()
+    {
+        if (!removing)
+        {
+            base.Choose();
+        }
     }
 
     /// <summary>Removes the worktree chosen, one at a time: once it is gone the popup lists those left, the row that came
@@ -64,11 +75,11 @@ public sealed class WorktreesPopup : SearchPopup<WorktreeRow>, IOwnKeys
         removing = true;
         try
         {
-            int at = Rows.TakeWhile(row => row != chosen).Count();
             if (await remove(chosen) is { } left)
             {
-                worktrees = [.. left.OrderByDescending(w => w.Here)];
-                Show(ChoicePopup.Narrowed(worktrees, Query, w => w.Label, w => w.Detail), VcsWords.NoWorktreeMatches, at);
+                int at = Rows.ToList().IndexOf(chosen);
+                worktrees = left;
+                Show(Found(), VcsWords.NoWorktreeMatches, at);
             }
         }
         finally
@@ -88,8 +99,11 @@ public sealed class WorktreesPopup : SearchPopup<WorktreeRow>, IOwnKeys
         {
             return false;
         }
-        InNewWindow = true;
-        Choose();
+        if (!removing)
+        {
+            InNewWindow = true;
+            Choose();
+        }
         return true;
     }
 

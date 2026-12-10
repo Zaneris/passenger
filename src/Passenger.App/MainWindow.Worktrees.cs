@@ -135,8 +135,14 @@ public partial class MainWindow
             : changes is int changed and > 0
                 ? branch is null ? VcsWords.TrashWorktree(worktree.Name, folder, changed) : VcsWords.TrashWorktreeBranchStays(worktree.Name, folder, changed, branch)
                 : branch is null ? VcsWords.TrashCommittedWorktree(worktree.Name, folder) : VcsWords.TrashCommittedWorktreeBranchStays(worktree.Name, folder, branch);
-        if (!await ConfirmAsync(VcsWords.RemoveWorktreeTitle, text, VcsWords.RemoveAnswer, null))
+        if (!await ConfirmAsync(VcsWords.RemoveWorktreeTitle, text, VcsWords.RemoveAnswer, null) || vcs != session.Vcs)
         {
+            return false;
+        }
+        // A window may have opened the worktree while the question stood.
+        if (ToolWindows.BranchesPanel.WhyNotRemove(worktree, vcs, WhyNotRemoveWorktree) is { } kept)
+        {
+            Refuse(kept);
             return false;
         }
         await vcs.RemoveWorktreeAsync(worktree);

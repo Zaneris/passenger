@@ -2920,7 +2920,8 @@ public sealed partial class VcsTests : IDisposable
 
     /// <summary>Delete in Open Worktree… removes the worktree chosen as Remove Worktree… does, asked first naming the changes
     /// that go to the Trash and the branch that stays, its row gone and the rest still listed; this window's row, the main worktree's, and one
-    /// another window shows are refused saying why, a no keeps the worktree, and with text in the search Delete edits it.</summary>
+    /// another window shows are refused saying why, a locked one and a linked worktree's own window's too, a no keeps the worktree,
+    /// with text in the search Delete edits it, Backspace removes nothing, and nothing is taken or asked while a removal waits.</summary>
     private void Delete_in_Open_Worktree_removes_the_worktree_chosen_once_asked_and_keeps_the_rest_listed()
     {
         string worktrees = TestFolders.Create("git-worktree-");
@@ -2936,10 +2937,11 @@ public sealed partial class VcsTests : IDisposable
             Ui.Landed(() => window.Vcs.Branch == "main", "the window's repository read");
             List<string> asked = [];
             bool agreed = true;
+            TaskCompletionSource<bool>? held = null;
             window.Confirm = (title, text, yes) =>
             {
                 asked.Add($"{title}: {text} [{yes}]");
-                return Task.FromResult(agreed);
+                return held?.Task ?? Task.FromResult(agreed);
             };
             WorktreesPopup Listed()
             {
@@ -3012,6 +3014,68 @@ public sealed partial class VcsTests : IDisposable
             window.KeyTextInput("tw");
             Ui.Settle();
             Assert.Equal("two", Rows(popup));
+
+            // Backspace only ever edits the search: with nothing left to take, it removes nothing.
+            Ui.Press(window, "BACK_SPACE");
+            Ui.Press(window, "BACK_SPACE");
+            Ui.Press(window, "BACK_SPACE");
+            Ui.Settle();
+            Assert.Equal(string.Empty, popup.Query);
+            Assert.True(asked.Count == 2 && popup.Selected is { Label.Shown: "three" }, $"Backspace in an empty search asked to remove a worktree: {string.Join("; ", asked.Skip(2))}");
+
+            // While a removal waits for its answer, a second Delete asks nothing and neither Enter takes the worktree going.
+            string three = PathNames.Canonical(Path.Combine(worktrees, "three"));
+            held = new TaskCompletionSource<bool>();
+            Ui.Press(window, "DELETE");
+            Ui.WaitFor(() => asked.Count == 3, () => $"Delete's question for the worktree three: the status bar says \"{window.Status}\"");
+            Ui.Press(window, "DELETE");
+            Ui.Press(window, "ENTER");
+            Ui.Press(window, Ui.Command("ENTER"));
+            Ui.Settle();
+            Assert.Equal(3, asked.Count);
+            Assert.True(window.Popup == popup && !popup.InNewWindow && PassengerApp.Windows.Count == 1 && PathNames.Same(window.Folder!, PathNames.Canonical(folder)),
+                $"Enter while the worktree three was being removed opened it: {PassengerApp.Windows.Count} windows, this one on {window.Folder}");
+            held.SetResult(false);
+            Ui.Settle();
+
+            // A window that opens the worktree while the question stands keeps it, whatever the answer.
+            held = new TaskCompletionSource<bool>();
+            Ui.Press(window, "DELETE");
+            Ui.WaitFor(() => asked.Count == 4, () => $"Delete's question for the worktree three again: the status bar says \"{window.Status}\"");
+            window.OpenWorktree(three, newWindow: true);
+            Ui.WaitFor(() => PassengerApp.Windows.Any(w => w != window && w.Folder is { } shown && PathNames.Same(shown, three)), "the worktree three in a window of its own");
+            other = PassengerApp.Windows.Single(w => w != window);
+            held.SetResult(true);
+            Ui.WaitFor(() => window.Status == "A window shows three: close it there first", () => $"the removal refused once a window showed three: the status bar says \"{window.Status}\"");
+            Assert.True(Directory.Exists(three), "A yes to Delete's question threw away a worktree a window had opened meanwhile");
+            held = null;
+
+            // A linked worktree's own window refuses it too, as the main worktree's does.
+            Ui.Landed(() => other.Vcs.Branch == "three", "the other window's repository read");
+            Assert.True(other.Perform(AppActions.Worktrees), other.Status);
+            Ui.WaitFor(() => other.Popup is WorktreesPopup, () => $"the other window's list: its status bar says \"{other.Status}\"");
+            Ui.Press(other, "UP");
+            Ui.Press(other, "DELETE");
+            Ui.Settle();
+            Assert.Equal("This window shows three: open another to remove it", other.Status);
+            Assert.True(asked.Count == 4 && Directory.Exists(three), $"Delete asked to remove the worktree its own window shows: {string.Join("; ", asked.Skip(4))}");
+            other.Close();
+            Ui.Settle();
+            PassengerApp.BringForward(window);
+            if (window.Popup is not null)
+            {
+                Ui.Press(window, "ESCAPE");
+            }
+
+            Git("worktree", "lock", Path.Combine(worktrees, "two"));
+            popup = Listed();
+            Ui.Press(window, "DOWN");
+            Assert.True(popup.Selected is { Label.Shown: "two" }, $"{popup.Selected?.Label.Shown} is chosen, not two");
+            Ui.Press(window, "DELETE");
+            Ui.Settle();
+            Assert.Equal("two is locked", window.Status);
+            Assert.True(asked.Count == 4 && Directory.Exists(Path.Combine(worktrees, "two")), $"Delete asked to remove a locked worktree: {string.Join("; ", asked.Skip(4))}");
+            Git("worktree", "unlock", Path.Combine(worktrees, "two"));
             Ui.Press(window, "ESCAPE");
             window.Close();
         }

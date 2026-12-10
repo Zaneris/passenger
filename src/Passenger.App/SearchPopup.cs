@@ -134,7 +134,7 @@ public abstract class SearchPopup<T> : UserControl, IAnswers<T?>
     }
 
     /// <summary>Takes the row chosen, as Enter does.</summary>
-    public void Choose()
+    public virtual void Choose()
     {
         if (Selected is { } row)
         {
