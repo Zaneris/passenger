@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.IO.Compression;
 using System.Text;
@@ -73,6 +74,11 @@ public sealed class LocalHistory
     /// before the record of the one that made it comes: a record coming later is of a change of its own.</summary>
     private static readonly TimeSpan HeardWithin = TimeSpan.FromMinutes(1);
 
+    /// <summary>How long after a change made elsewhere to a file was kept it waits to be read for the next: a program
+    /// writing a file without pause (a log, a database in the open folder) has it read, hashed and kept whole this often
+    /// at most, its last write kept this long after it at most, where each of its writes was.</summary>
+    private static readonly TimeSpan ReadAgainAfter = TimeSpan.FromSeconds(10);
+
     private static readonly Dictionary<string, LocalHistory> Stores = new(StringComparer.Ordinal);
 
     private static readonly JsonSerializerOptions Compact = new() { WriteIndented = false };
@@ -96,6 +102,12 @@ public sealed class LocalHistory
 
     /// <summary>The saves of each path queued and not yet recorded, whose new content the disk may already hold.</summary>
     private readonly Dictionary<string, int> writing = new(PathNames.Comparer);
+
+    /// <summary>When a change made elsewhere to each file was last kept (<see cref="ReadAgainAfter"/>), a timestamp of
+    /// <see cref="Stopwatch.GetTimestamp"/>'s, and the files changed since that wait for their turn; on the gate.</summary>
+    private readonly Dictionary<string, long> readForElsewhere = new(PathNames.Comparer);
+    private readonly HashSet<string> waitingTurn = new(PathNames.Comparer);
+    private bool turnComing;
 
     /// <summary>Which of the files made or changed elsewhere that it does not know are read, on the queue.</summary>
     private readonly BulkArrivals arrivals = new();
@@ -351,9 +363,65 @@ public sealed class LocalHistory
         foreach (IGrouping<(long Set, string Name)?, string> named in kept.GroupBy(Claimed))
         {
             (long set, string name) = named.Key ?? Seen();
-            List<string> these = [.. named];
-            Enqueue(() => RecordNotice(these, come, set, name, time, heard));
+            List<string> these = name == ExternalChange ? InTurn(named, come) : [.. named];
+            if (these.Count > 0)
+            {
+                Enqueue(() => RecordNotice(these, come, set, name, time, heard));
+            }
         }
+    }
+
+    /// <summary>The files of a change made elsewhere to read now: each but one known (come again too, as a program saving by
+    /// putting a new file in its place makes it) whose last such change was kept less than <see cref="ReadAgainAfter"/>
+    /// ago, which waits for its turn and is noticed again then, as it stands.</summary>
+    private List<string> InTurn(IEnumerable<string> files, IReadOnlySet<string> come)
+    {
+        long now = Stopwatch.GetTimestamp();
+        List<string> read = [];
+        TimeSpan? turn = null;
+        lock (gate)
+        {
+            foreach (string file in files)
+            {
+                if ((!come.Contains(file) || known.ContainsKey(file)) && readForElsewhere.TryGetValue(file, out long last) && Stopwatch.GetElapsedTime(last, now) < ReadAgainAfter)
+                {
+                    waitingTurn.Add(file);
+                    if (!turnComing)
+                    {
+                        turnComing = true;
+                        turn = ReadAgainAfter - Stopwatch.GetElapsedTime(last, now);
+                    }
+                    continue;
+                }
+                read.Add(file);
+            }
+            if (readForElsewhere.Count > WalkLimit)
+            {
+                foreach (string old in readForElsewhere.Where(r => Stopwatch.GetElapsedTime(r.Value, now) >= ReadAgainAfter).Select(r => r.Key).ToList())
+                {
+                    readForElsewhere.Remove(old);
+                }
+            }
+        }
+        if (turn is { } wait)
+        {
+            // Unheld: a program that never stops writing would keep the window from ever being quiet.
+            IdeErrors.Observe(Task.Delay(wait).ContinueWith(_ => TakeTurn(), TaskScheduler.Default));
+        }
+        return read;
+    }
+
+    /// <summary>The files waiting their turn are noticed again, as they stand now; one whose turn has yet to come waits on.</summary>
+    private void TakeTurn()
+    {
+        List<string> turn;
+        lock (gate)
+        {
+            turnComing = false;
+            turn = [.. waitingTurn];
+            waitingTurn.Clear();
+        }
+        Noticed(turn, []);
     }
 
     /// <summary>Reads what a delete is about to take, off the UI thread: the file, or every text file under the folder.</summary>
@@ -1022,6 +1090,13 @@ public sealed class LocalHistory
             Store(bytes);
             bool late = until is { } limit && FileStamp.WrittenAt(path) > limit;
             (long Set, DateTimeOffset Time, string Name) named = late ? (laterSet ??= NewSet(), Keeping.Clock(), ExternalChange) : (set, time, name);
+            if (named.Name == ExternalChange)
+            {
+                lock (gate)
+                {
+                    readForElsewhere[path] = Stopwatch.GetTimestamp();
+                }
+            }
             made.Add(!isKnown
                 ? new HistoryEvent(isNew ? named.Set : NewSet(), named.Time, isNew ? HistoryKind.Created : HistoryKind.Seen, path, null, null, hash, isNew ? named.Name : null)
                 : new HistoryEvent(named.Set, named.Time, was is null ? HistoryKind.Created : HistoryKind.Changed, path, null, was, hash, named.Name));

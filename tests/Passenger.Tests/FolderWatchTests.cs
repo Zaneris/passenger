@@ -4,6 +4,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Passenger.App;
 using Passenger.App.Explorer;
+using Passenger.App.History;
 using Passenger.App.Workspace;
 using Passenger.Core;
 using Passenger.Text;
@@ -1401,15 +1402,69 @@ public sealed class FolderWatchTests : IDisposable
 [Collection(Alone.Name)]
 public sealed class FolderWatchBytesTests
 {
-    /// <summary>What a file made or deleted costs Go to File among twenty thousand against two thousand, and what a
-    /// change under build output no watch matches costs, each held to the small case, counted on every thread as this
-    /// class runs alone; and what the watcher's record keeps of names many folders list alike.</summary>
+    /// <summary>What a file made or deleted costs Go to File among twenty thousand against two thousand, what a change
+    /// under build output no watch matches costs, and what a large file another program keeps writing costs Local History,
+    /// each held to the small case, counted on every thread as this class runs alone; and what the watcher's record keeps
+    /// of names many folders list alike.</summary>
     [AvaloniaFact]
     public async Task What_a_file_change_and_a_childs_kill_cost_stays_the_same_as_the_folder_and_the_machine_grow()
     {
         Flow.StepApart<FolderWatchBytesTests>("a file made or deleted among twenty thousand costs Go to File what it does among two thousand", t => t.A_file_made_or_deleted_among_twenty_thousand_costs_go_to_file_what_it_does_among_two_thousand());
         Flow.StepApart<WatcherChurnTests>("a change under build output no registration matches costs no allocation", t => t.A_change_under_build_output_no_registration_matches_costs_no_allocation());
         Flow.StepApart<FolderWatchBytesTests>("names a hundred folders list alike are recorded once", t => t.Names_a_hundred_folders_list_alike_are_recorded_once());
+        Flow.StepApart<FolderWatchBytesTests>("a file another program keeps writing costs local history a read of it now and then whatever its size", t => t.A_file_another_program_keeps_writing_costs_local_history_a_read_of_it_now_and_then_whatever_its_size());
+    }
+
+    /// <summary>A file another program writes twenty times in four seconds, as it does a log or a database in the open
+    /// folder, is read by Local History at its first write and once more as its turn comes, its last write kept: the 2 MB
+    /// file costs, on every thread, under 8 MB more than the 2 KB one, where each write read and kept whole cost some 40 MB
+    /// more, for as long as the program wrote.</summary>
+    private void A_file_another_program_keeps_writing_costs_local_history_a_read_of_it_now_and_then_whatever_its_size()
+    {
+        long small = Writes(2 * 1024);
+        long large = Writes(2 * 1024 * 1024);
+        TestContext.Current.TestOutputHelper?.WriteLine($"Twenty writes made elsewhere: {small / 1024:N0} KB with a 2 KB file, {large / 1024:N0} KB with a 2 MB one");
+        Assert.True(large - small < 8L * 1024 * 1024,
+            $"Twenty writes of a 2 MB file made elsewhere allocated {large / 1024:N0} KB, against {small / 1024:N0} KB for a 2 KB one: Local History reads and keeps the file at write after write");
+
+        // What the writes cost, from the first until Local History holds the last, the file's bytes made before.
+        static long Writes(int size)
+        {
+            string root = PathNames.Canonical(TestFolders.Create("history-writes-"));
+            try
+            {
+                string file = Path.Combine(root, "app.log");
+                byte[] text = [.. Enumerable.Range(0, size).Select(at => at % 64 == 63 ? (byte)'\n' : (byte)('a' + at % 26))];
+                File.WriteAllBytes(file, text);
+                MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false };
+                window.Show();
+                window.OpenFolder(root);
+                LocalHistory history = window.LocalHistory!;
+                Ui.Settle();
+                Ui.WaitFor(() => !history.IsRecording, "Local History to have read the folder as it opened");
+                byte[] last = [.. text];
+                last[0] = (byte)'2';
+                last[1] = (byte)'0';
+                string lastHash = LocalHistory.Hash(last);
+                long before = GC.GetTotalAllocatedBytes(precise: true);
+                for (int write = 1; write <= 20; write++)
+                {
+                    text[0] = (byte)('0' + write / 10);
+                    text[1] = (byte)('0' + write % 10);
+                    File.WriteAllBytes(file, text);
+                    Ui.Hold(TimeSpan.FromMilliseconds(200), "a program's next write, apart enough for the watcher to hear each");
+                }
+                Ui.WaitFor(() => history.Snapshot().Known.TryGetValue(file, out string? kept) && kept == lastHash, "Local History to keep the last write", TimeSpan.FromSeconds(40));
+                Ui.Settle();
+                long cost = GC.GetTotalAllocatedBytes(precise: true) - before;
+                window.Close();
+                return cost;
+            }
+            finally
+            {
+                TestFolders.Delete(root);
+            }
+        }
     }
 
     /// <summary>A hundred folders listing the same fifty names, as each project's build output lists its packages' files:
