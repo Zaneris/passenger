@@ -3397,6 +3397,16 @@
         <target state="translated" state-qualifier="leveraged-mt">dotnet dev-certs https -ep s’est terminé avec {ending}</target>
         <note>Why the HTTPS development certificate was not exported for a container: the command, as typed, ended so ({ending}: its exit code and first line).</note>
       </trans-unit>
+      <trans-unit id="CertificateTrustEnded">
+        <source>dotnet dev-certs https --trust ended with {ending}</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet dev-certs https --trust s’est terminé avec {ending}</target>
+        <note>Why the HTTPS development certificate was not trusted: the command, as typed, ended so ({ending}: its exit code and everything it said, as written).</note>
+      </trans-unit>
+      <trans-unit id="CertificateTrustTimedOut">
+        <source>dotnet dev-certs https --trust did not end within {limit} (the system's certificate store may be asking for a password)</source>
+        <target state="translated" state-qualifier="leveraged-mt">dotnet dev-certs https --trust ne s’est pas terminé dans un délai de {limit} (le magasin de certificats du système demande peut-être un mot de passe)</target>
+        <note>Why the HTTPS development certificate was not trusted: the command, as typed, ran past {limit}.</note>
+      </trans-unit>
       <trans-unit id="CertificateExportTimedOut">
         <source>dotnet dev-certs https -ep did not end within {limit} (the system's certificate store may be asking for a password)</source>
         <target state="translated" state-qualifier="leveraged-mt">dotnet dev-certs https -ep ne s’est pas terminé dans un délai de {limit} (le magasin de certificats du système demande peut-être un mot de passe)</target>

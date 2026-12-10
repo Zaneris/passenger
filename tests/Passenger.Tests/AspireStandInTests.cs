@@ -216,11 +216,11 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
         static bool Found(MainWindow window, string file) => window.Configurations.Any(c => c.Aspire && PathNames.Same(c.Project, file));
     }
 
-    /// <summary>An AppHost whose launch profile serves HTTPS, with no trusted development certificate, has the person
-    /// asked once before it starts (dev-certs is <see cref="DevCerts"/>' stand-in, which trusts nothing on this
-    /// machine): Stop closes the question and starts nothing; Run over HTTP has it serve HTTP where it would have
-    /// served HTTPS, unsecured transport allowed, the status bar saying why; and Create and Trust has dev-certs trust
-    /// it, the AppHost serving HTTPS as its profile says.</summary>
+    /// <summary>An AppHost serving HTTPS with no trusted development certificate (<see cref="DevCerts"/>' stand-in) asks once
+    /// before it starts: Stop closes the question and starts nothing; Run over HTTP serves HTTP, unsecured transport allowed,
+    /// the status bar saying why; Create and Trust has dev-certs trust it and the AppHost serve HTTPS, or a failed trust says
+    /// all dev-certs said; on Linux a certificate dev-certs trusted for OpenSSL in its folder is found trusted with the folder
+    /// named in SSL_CERT_DIR, which the AppHost is told too.</summary>
     private void An_AppHost_that_serves_HTTPS_with_no_trusted_certificate_asks_once_before_it_starts_to_run_over_HTTP_or_trust_it()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in dev-certs is a shell script");
@@ -271,6 +271,34 @@ public sealed class AspireStandInTests(StandInAppHost project) : IClassFixture<S
             Assert.True(told[0].StartsWith(Https + ";", StringComparison.Ordinal) && told[1].Length == 0, $"The AppHost was told {string.Join(" and ", told)}");
             Assert.Equal("dev-certs https --check --trust\ndev-certs https --trust\n", DevCerts.Asked(standIn));
             Assert.DoesNotContain("over HTTP", window.Status, StringComparison.Ordinal);
+            Assert.True(window.Perform(AppActions.Stop), "Stop could not run");
+            Ui.WaitFor(() => window.AspireRuntime.Apps.Count == 0 && !window.IsRunning, "Stop to end the AppHost");
+            File.Delete(project.KeyFile);
+
+            // A trust dev-certs could not finish is said with all it said, which names the step that failed.
+            const string Why = "There was an error trusting the HTTPS developer certificate. It will be trusted by some clients but not by others.";
+            File.WriteAllText(Path.Combine(standIn, "untrustable"), Why);
+            running = window.RunAsync();
+            Ui.Click(Question(window, running).CreateButton);
+            Ui.Launched(window, running, "the AppHost to start over HTTP as its certificate's trust failed");
+            Assert.True(window.Status?.Contains(Why, StringComparison.Ordinal) == true && Told()[1] == "true",
+                $"A failed trust was said as \"{window.Status}\", not with what dev-certs said, the AppHost told {string.Join(" and ", Told())}");
+            Assert.True(window.Perform(AppActions.Stop), "Stop could not run");
+            Ui.WaitFor(() => window.AspireRuntime.Apps.Count == 0 && !window.IsRunning, "Stop to end the AppHost");
+            File.Delete(project.KeyFile);
+
+            // Linux's dev-certs trusts it for OpenSSL in a folder counted only where SSL_CERT_DIR names it, as Passenger does.
+            if (OperatingSystem.IsLinux())
+            {
+                string trust = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".aspnet", "dev-certs", "trust");
+                File.WriteAllText(Path.Combine(standIn, "openssl"), trust);
+                File.Delete(Path.Combine(standIn, "asked"));
+                running = window.RunAsync();
+                Ui.Launched(window, running, "the AppHost to start over HTTPS with no question, its certificate trusted for OpenSSL");
+                Assert.True(File.ReadAllText(project.OpenSslFile).StartsWith(trust + ":", StringComparison.Ordinal),
+                    $"The AppHost was told SSL_CERT_DIR={File.ReadAllText(project.OpenSslFile)}, which leaves out dev-certs' trust folder or puts it after another");
+                Assert.Equal("dev-certs https --check --trust\n", DevCerts.Asked(standIn));
+            }
         }
         finally
         {
@@ -3846,6 +3874,7 @@ public sealed class StandInAppHost : SharedProject
             string keyFile = Environment.GetEnvironmentVariable("PASSENGER_STAND_IN_KEY")!;
             File.WriteAllText(keyFile + ".urls", $"{Environment.GetEnvironmentVariable("ASPNETCORE_URLS")}\n{Environment.GetEnvironmentVariable("ASPIRE_ALLOW_UNSECURED_TRANSPORT")}");
             File.WriteAllText(keyFile + ".dashboard", Environment.GetEnvironmentVariable("AppHost__DashboardApiKey"));
+            File.WriteAllText(keyFile + ".openssl", Environment.GetEnvironmentVariable("SSL_CERT_DIR"));
             File.WriteAllText(keyFile + ".session", $"{Environment.GetEnvironmentVariable("DEBUG_SESSION_PORT")}\n{Environment.GetEnvironmentVariable("DEBUG_SESSION_TOKEN")}\n{Environment.GetEnvironmentVariable("DEBUG_SESSION_INFO")}");
             // Said before the key, which lets its resource service answer: an agent's run answers once its resources are up.
             Console.WriteLine($"Built into {AppContext.BaseDirectory}");
@@ -4246,6 +4275,9 @@ public sealed class StandInAppHost : SharedProject
     /// <summary>Where the stand-in AppHost writes, before its key, the dashboard key the IDE gave it, which the IDE's telemetry
     /// requests carry.</summary>
     public string DashboardKeyFile => KeyFile + ".dashboard";
+
+    /// <summary>Where the stand-in AppHost writes, before its key, the folders it was told OpenSSL reads certificates from.</summary>
+    public string OpenSslFile => KeyFile + ".openssl";
 
     /// <summary>When the stand-in AppHost began (its <see cref="UrlsFile"/> written) and wrote its key, or that it has not,
     /// as a run that found no resource service says them beside the IDE's log.</summary>

@@ -2728,6 +2728,14 @@
     <value>dotnet dev-certs https -ep ended with {ending}</value>
     <comment>Why the HTTPS development certificate was not exported for a container: the command, as typed, ended so ({ending}: its exit code and first line).</comment>
   </data>
+  <data name="CertificateTrustEnded" xml:space="preserve">
+    <value>dotnet dev-certs https --trust ended with {ending}</value>
+    <comment>Why the HTTPS development certificate was not trusted: the command, as typed, ended so ({ending}: its exit code and everything it said, as written).</comment>
+  </data>
+  <data name="CertificateTrustTimedOut" xml:space="preserve">
+    <value>dotnet dev-certs https --trust did not end within {limit} (the system's certificate store may be asking for a password)</value>
+    <comment>Why the HTTPS development certificate was not trusted: the command, as typed, ran past {limit}.</comment>
+  </data>
   <data name="CertificateExportTimedOut" xml:space="preserve">
     <value>dotnet dev-certs https -ep did not end within {limit} (the system's certificate store may be asking for a password)</value>
     <comment>Why the HTTPS development certificate was not exported for a container: the command, as typed, ran past {limit}.</comment>

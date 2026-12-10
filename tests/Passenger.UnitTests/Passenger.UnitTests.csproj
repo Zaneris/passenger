@@ -279,10 +279,12 @@
     <Compile Include="../../src/Passenger.WpfPreview/Protocol.cs" Link="WpfPreview/Protocol.cs" />
   </ItemGroup>
 
-  <!-- Where an AppHost's dashboard is called from where it listens, its deploy steps and their logins, and the id an AppHost
-       of another language's Aspire secrets are kept under, compiled in since their project is the app's. -->
+  <!-- Where an AppHost's dashboard is called from where it listens, its deploy steps and their logins, the id an AppHost
+       of another language's Aspire secrets are kept under, and the folders OpenSSL reads a development certificate from,
+       compiled in since their project is the app's. -->
   <ItemGroup>
     <Compile Include="../../src/Passenger.App/Aspire/DashboardAddress.cs" Link="App/DashboardAddress.cs" />
+    <Compile Include="../../src/Passenger.App/Run/OpenSslFolders.cs" Link="App/OpenSslFolders.cs" />
     <Compile Include="../../src/Passenger.App/Aspire/AppHostPipeline.cs" Link="App/AppHostPipeline.cs" />
     <AdditionalFiles Include="../../src/Passenger.App/Aspire/AppHostPipeline.resx" WordsNamespace="Passenger.App.Aspire" />
     <EmbeddedResource Include="../../src/Passenger.App/Aspire/AppHostPipeline.resx" LogicalName="Passenger.App.Aspire.AppHostPipeline.resources" WordsNamespace="Passenger.App.Aspire" />

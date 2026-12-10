@@ -10,6 +10,10 @@ public sealed record HttpsChoice(DevelopmentCertificate.Exported? Certificate, W
 {
     /// <summary>A run that serves no HTTPS, of which nothing was asked.</summary>
     public static readonly HttpsChoice None = new(null, null, false, []);
+
+    /// <summary>What the run's programs on this machine are given, over what they have, to take the certificate as trusted
+    /// as dev-certs found it (<see cref="DevelopmentCertificate.OpenSslAsync"/>); none where it is not.</summary>
+    public IReadOnlyDictionary<string, string> Given { get; init; } = System.Collections.Immutable.ImmutableDictionary<string, string>.Empty;
 }
 
 /// <summary>The development certificate of every run that serves HTTPS, a container run's and an Aspire AppHost's alike:
@@ -34,9 +38,11 @@ public sealed partial class BuildRunController
             return HttpsChoice.None;
         }
         string named = string.Join(", ", serving);
-        DotnetWords dotnet = parts.DevCertificates ?? DevelopmentCertificate.Machine;
         List<Words> said = [];
         work.Say(LaunchWords.CheckingCertificate);
+        // dev-certs checks and trusts with the folders OpenSSL reads named, as a run's programs then read them.
+        IReadOnlyDictionary<string, string> given = await BackgroundWork.Run(() => DevelopmentCertificate.OpenSslAsync(work.Stopping));
+        DotnetWords dotnet = DevelopmentCertificate.Giving(parts.DevCertificates ?? DevelopmentCertificate.Machine, given);
         (DevelopmentCertificate.Standing standing, string checkSaid, string? thumbprint) =
             await BackgroundWork.Run(() => DevelopmentCertificate.CheckAsync(dotnet, folder, work.Stopping));
         work.Stopping.ThrowIfCancellationRequested();
@@ -81,12 +87,12 @@ public sealed partial class BuildRunController
         if (!export)
         {
             // What runs on this machine takes the certificate from its own store.
-            return new HttpsChoice(null, null, false, said);
+            return new HttpsChoice(null, null, false, said) { Given = given };
         }
         work.Say(LaunchWords.ExportingCertificate);
         (DevelopmentCertificate.Exported? exported, Words? problem) = await BackgroundWork.Run(() => DevelopmentCertificate.ExportAsync(dotnet, state, thumbprint, work.Stopping));
         work.Stopping.ThrowIfCancellationRequested();
-        return exported is not null ? new HttpsChoice(exported, null, false, said) : Unmade(LaunchWords.CertificateNotExported(problem ?? Words.Verbatim(string.Empty)));
+        return exported is not null ? new HttpsChoice(exported, null, false, said) { Given = given } : Unmade(LaunchWords.CertificateNotExported(problem ?? Words.Verbatim(string.Empty)));
 
         HttpsChoice Unmade(Words why)
         {

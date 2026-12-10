@@ -12,7 +12,8 @@ public delegate ProcessStartInfo DotnetWords(IReadOnlyList<string> words, string
 /// AppHost and the services it starts): how it stands on this machine (<c>dotnet dev-certs https --check --trust</c>), made
 /// and trusted when the person asks (<c>--trust</c>, which the system may ask about too), and, for containers, exported
 /// once into the state as PEM with its key unencrypted (<c>-ep … --format Pem --no-password</c>) in a folder only the person
-/// enters, so no password is on any command line; each through ChildProcesses, bounded, saying why when it does not come.</summary>
+/// enters, so no password is on any command line; each through ChildProcesses, bounded, saying why when it does not come. On
+/// Linux each is given the folders OpenSSL reads the certificate trusted for it from (<see cref="OpenSslAsync"/>).</summary>
 public static partial class DevelopmentCertificate
 {
     /// <summary>The certificate exported for containers: its folder, which a container mounts read-only, and its certificate
@@ -93,22 +94,24 @@ public static partial class DevelopmentCertificate
     private static partial System.Text.RegularExpressions.Regex Thumbprint();
 
     /// <summary>Makes the certificate if there is none and trusts it, as <c>dotnet dev-certs https --trust</c> does (the
-    /// system may ask the person too), the copy exported before let go: null once trusted, else why not.</summary>
-    public static async Task<string?> TrustAsync(DotnetWords dotnet, string folder, string state, CancellationToken cancel)
+    /// system may ask the person too), the copy exported before let go: null once trusted, else why not, with all dev-certs
+    /// said, which names the step that failed and what it needs.</summary>
+    public static async Task<Words?> TrustAsync(DotnetWords dotnet, string folder, string state, CancellationToken cancel)
     {
         try
         {
             ChildResult trusted = await ChildProcesses.RunAsync(dotnet(["dev-certs", "https", "--trust"], folder), limit: ExportLimit, cancel: cancel);
             Forget(state);
-            return trusted.Succeeded ? null : $"dotnet dev-certs https --trust ended with {trusted.Ended}";
+            return trusted.Succeeded ? null : LaunchWords.CertificateTrustEnded(string.IsNullOrWhiteSpace(trusted.Output + trusted.Error)
+                ? ExitCodes.Words(trusted.ExitCode) : ChildProcesses.EndedSaying(ExitCodes.Words(trusted.ExitCode), trusted.Worded));
         }
         catch (TimeoutException)
         {
-            return $"dotnet dev-certs https --trust did not end within {Durations.Said(ExportLimit)} (the system's certificate store may be asking for a password)";
+            return LaunchWords.CertificateTrustTimedOut(Durations.Words(ExportLimit));
         }
         catch (Exception failed) when (ChildFailures.Of(failed))
         {
-            return failed.Message;
+            return RefusedException.Of(failed);
         }
     }
 

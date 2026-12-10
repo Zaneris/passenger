@@ -419,6 +419,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
                 ProfileTarget = profileTarget,
                 BuildBegan = began,
                 OverHttp = https.OverHttp is not null,
+                CertificateGiven = https.Given,
                 Restarting = (run, starts, build, cancel) => (RestartCommand ?? throw new RefusedException(AspireWords.RestartUnavailable(run.Name)))(run, starts, build, cancel),
                 Built = followed,
             };
@@ -466,6 +467,10 @@ public sealed partial class AspireController(ProjectSession workspace, string st
             foreach ((string name, string value) in execution.Environment)
             {
                 environment[name] = value;
+            }
+            foreach ((string name, string value) in app.CertificateGiven)
+            {
+                environment.TryAdd(name, value);
             }
             environment.Remove(AspireVariables.DebugSessionCertificate);
             environment[AspireVariables.DebugSessionRunMode] = mode == RunStart.Debug ? AspireRunModes.Debug : AspireRunModes.NoDebug;
@@ -1048,6 +1053,10 @@ public sealed partial class AspireController(ProjectSession workspace, string st
                 environment[name] = value;
             }
         }
+        foreach ((string name, string value) in app.CertificateGiven)
+        {
+            environment.TryAdd(name, value);
+        }
         IReadOnlyList<string> arguments = request.Arguments is { } given
             ? [.. plan.Arguments.Take(plan.Leading), .. given]
             : plan.Arguments;
@@ -1609,6 +1618,10 @@ public sealed class AspireAppRun : ServiceRun
     /// <summary>Whether it and the services it starts serve HTTP for this run where they would serve HTTPS, there being no
     /// trusted development certificate to serve it with (<see cref="HttpsChoice"/>).</summary>
     public bool OverHttp { get; internal init; }
+
+    /// <summary>What it and the services it starts are given to take the development certificate as trusted as its check
+    /// found it (<see cref="HttpsChoice.Given"/>), under what their own environments set.</summary>
+    internal IReadOnlyDictionary<string, string> CertificateGiven { get; init; } = System.Collections.Immutable.ImmutableDictionary<string, string>.Empty;
     public OutputView Console { get; } = new(runs: ConsoleRuns.AspireAppHost);
     public ProcessRunner Runner { get; }
     public int? ProcessId { get; internal set; }
