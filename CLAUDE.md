@@ -894,7 +894,7 @@ class with a test held to a time, that debugs through the window, or that counts
 (`GC.GetTotalAllocatedBytes`: a Beside class's are counted as its own), is `[Collection(Alone.Name)]`, run last alone (CollectionRulesTests), as is a unit test class unloading a load context, which empties the runtime's cast cache for the next thread to rebuild. A
 class sharing one project derives from `SharedProject` (one warm server; a new file through `project.Write`, which ends
 the server unless `loadsAgain`; `PrepareAsync(restore: false)` where nothing reads a restore, `byRealPath: true` where
-projects name each other by real path). xunit v3 calls only `DisposeAsync` on a class with both. `RestoredFolders` hands
+projects name each other by real path). xunit v3 calls only `DisposeAsync` on a class with both. `MadeApps` hands a class's later tests the app its first made, its files outside bin and obj written back as made (the device classes); `RestoredFolders` hands
 a later test the folder the first taker's `write` made: every test of a class writes the same. A test asking nothing of
 C# opens without the language server (`languageServer: false`).
 
@@ -902,7 +902,7 @@ C# opens without the language server (`languageServer: false`).
 deals each system's gate to two shards and its report lane to its `report_shards` (five, Linux six), two of them in the
 gate's jobs once their tests end (test.yml); a report class marked `[SameOnEverySystem]` runs on Linux alone (one that asks which system it runs on refused but for a test's own time, `SameOnEverySystemRulesTests`' `RigsOwn`). Blame stops a test after test-shards.py's
 `HANG` (10 min): a flow ends well within it, and a test of minutes begins `Limits.BeginHang`, so its waits fail first,
-naming themselves (half a minute before its host is ended as hung, on macOS the host's own end at its report: `HangReportsAttribute.HostEnds`). Tests hold to no time budget (the owner's choice): a class taking far longer than its work needs is a
+naming themselves (a minute and a half, `Limits.Telling`, before its host is ended as hung, on macOS the host's own end at its report: `HangReportsAttribute.HostEnds`). Tests hold to no time budget (the owner's choice): a class taking far longer than its work needs is a
 bug, never held to a limit. A test needing an MSBuild node waits for `Processes.MSBuildNodesCounted` or skips saying
 why. The VMs: Windows on Arm `~/Documents/passenger-vm/vm-test.sh NAME FILTER` (no Node.js; it can't see dot folders),
 Ubuntu 26.04 ARM64 `vm-test-linux.sh NAME FILTER`.
