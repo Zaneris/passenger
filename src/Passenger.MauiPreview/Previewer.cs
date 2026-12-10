@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
@@ -66,7 +67,7 @@ internal sealed partial class Previewer(Assembly project, Type? appType, IMauiCo
         Avalonia.Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
         MauiApplication application = Application(request);
         application.UserAppTheme = dark ? AppTheme.Dark : AppTheme.Light;
-        if (Root(request.Xaml) is not { } root)
+        if (Root(request.Xaml, request.Extensions) is not { } root)
         {
             return Nothing(request.Sequence, "A file with no root has nothing to draw");
         }
@@ -166,8 +167,9 @@ internal sealed partial class Previewer(Assembly project, Type? appType, IMauiCo
     }
 
     /// <summary>The file's root: its x:Class made without its constructor, or MAUI's own type of the root's name where it
-    /// names no class of the project's, the text loaded onto it; null for a file with no root.</summary>
-    private object? Root(string xaml)
+    /// names no class of the project's, the text loaded onto it and the C# extension properties it sets set; null for a file
+    /// with no root.</summary>
+    private object? Root(string xaml, IReadOnlyList<MauiPreviewExtension>? extensions)
     {
         XmlReaderSettings settings = new() { DtdProcessing = DtdProcessing.Prohibit };
         string? rootName = null;
@@ -195,7 +197,50 @@ internal sealed partial class Previewer(Assembly project, Type? appType, IMauiCo
             return root;
         }
         Load(root, xaml);
+        if (extensions is { Count: > 0 } && root is IVisualTreeElement tree)
+        {
+            SetExtensions(tree, extensions);
+        }
         return root;
+    }
+
+    /// <summary>Each C# extension property set on an element, or one under it, that MAUI made at its place, by its class's
+    /// own static setter, its value converted as its type converts text; one whose class or setter the build lacks, or whose
+    /// type converts no text, is left unset, as the text sent left it out.</summary>
+    private static void SetExtensions(IVisualTreeElement element, IReadOnlyList<MauiPreviewExtension> extensions)
+    {
+        if (VisualDiagnostics.GetSourceInfo(element) is { } source)
+        {
+            foreach (MauiPreviewExtension set in extensions)
+            {
+                if (set.Line == source.LineNumber && set.From <= source.LinePosition && source.LinePosition <= set.To)
+                {
+                    Set(element, set);
+                }
+            }
+        }
+        foreach (IVisualTreeElement child in element.GetVisualChildren())
+        {
+            SetExtensions(child, extensions);
+        }
+    }
+
+    private static void Set(object element, MauiPreviewExtension set)
+    {
+        MethodInfo? setter = Type.GetType(set.Class)?.GetMethods(BindingFlags.Public | BindingFlags.Static).FirstOrDefault(m => m.Name == "set_" + set.Property
+            && m.GetParameters() is [{ ParameterType: var receiver }, _] && receiver.FullName == set.Receiver && receiver.IsInstanceOfType(element));
+        if (setter?.GetParameters()[1].ParameterType is not { } type)
+        {
+            return;
+        }
+        if (type == typeof(string))
+        {
+            setter.Invoke(null, [element, set.Value]);
+        }
+        else if (TypeDescriptor.GetConverter(type) is { } converter && converter.CanConvertFrom(typeof(string)))
+        {
+            setter.Invoke(null, [element, converter.ConvertFromInvariantString(set.Value)]);
+        }
     }
 
     /// <summary>A class made as its nearest base of MAUI's own makes it: its own constructor never run.</summary>

@@ -79,8 +79,8 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
 
     /// <summary>A MAUI page's preview, drawn from the project's last build: the caret's element outlined and a click
     /// choosing one, a misspelt property said over the frame, OnPlatform and AppThemeBinding as chosen, what an element
-    /// sets itself in the XAML workspace, a dictionary's unsaved colour drawn, and a page whose code writes to the
-    /// previewer's standard output drawn all the same.</summary>
+    /// sets itself in the XAML workspace, a dictionary's unsaved colour drawn, a page whose code writes to the previewer's
+    /// standard output drawn all the same, and a C# extension property the page sets drawn.</summary>
     [AvaloniaFact]
     public void A_maui_page_previews_from_its_build_and_follows_the_caret_the_platform_theme_and_unsaved_resources()
     {
@@ -94,6 +94,8 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
             t => t.An_open_dictionarys_unsaved_colour_is_drawn_in_the_page_that_takes_it_through_app_xaml());
         Flow.StepApart("a page whose code writes to the previewer's standard output is drawn and what it wrote is said as the previewed code's", () => new MauiPreviewTests(app),
             t => t.A_page_whose_code_writes_to_the_previewers_standard_output_is_drawn_and_what_it_wrote_is_said_as_the_previewed_codes());
+        Flow.StepApart("a C# extension property the page sets is drawn, set by the previewer through its class", () => new MauiPreviewTests(app),
+            t => t.A_csharp_extension_property_the_page_sets_is_drawn_set_by_the_previewer_through_its_class());
     }
 
     /// <summary>A MAUI project built for Android alone: its views complete and check, iOS's namespace passed over, and its
@@ -1009,7 +1011,7 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
             """;
 
         /// <summary>The page's code-behind with a static class of a C# extension block beside it, in a namespace the
-        /// project maps to MAUI's own xmlns.</summary>
+        /// project maps to MAUI's own xmlns: a Label's Tag and the width it asks for.</summary>
         public const string ExtendedPageCode = """
             [assembly: XmlnsDefinition("http://schemas.microsoft.com/dotnet/2021/maui", "MauiApp1.Extensions")]
 
@@ -1038,6 +1040,12 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
                         {
                             get => label.AutomationId ?? string.Empty;
                             set => label.AutomationId = value;
+                        }
+
+                        public double Wide
+                        {
+                            get => label.WidthRequest;
+                            set => label.WidthRequest = value;
                         }
                     }
                 }

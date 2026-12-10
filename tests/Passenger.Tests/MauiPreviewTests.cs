@@ -315,6 +315,28 @@ public sealed class MauiPreviewTests
     /// <summary>A pixel of the preview's frame in its units, which the layout places what it draws on.</summary>
     private static double Pixel(XamlPreview preview) => preview.Frame is { } frame ? preview.FrameSize.Width / frame.PixelSize.Width : 1;
 
+    /// <summary>A C# extension property the page sets, which MAUI's runtime loader sets none of, is set by the previewer
+    /// through its class's setter on the element made at its place (#2941): the Label drawn as wide as its text until Wide
+    /// is typed on it, then as wide as Wide asks.</summary>
+    internal void A_csharp_extension_property_the_page_sets_is_drawn_set_by_the_previewer_through_its_class()
+    {
+        app.Rewrite("MainPage.xaml.cs", MauiXamlTests.Gallery.ExtendedPageCode);
+        app.Rewrite("MainPage.xaml", MauiXamlTests.Gallery.TaggedPage);
+        MainWindow window = app.Open(app.PathOf("MainPage.xaml"));
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        OpenDocument document = window.EditorArea.Active!;
+        Ui.Run(window, AppActions.Build);
+        Ui.Settle();
+        XamlPreview preview = Previewing(window, document);
+        PreviewElement? Tagged() => preview.ElementAround(editor.Document.Snapshot.ToString().IndexOf("Tag=", StringComparison.Ordinal));
+        Ui.WaitFor(() => Tagged() is not null, () => $"the tagged Label placed ({preview.Status} {preview.Error})", Drawing);
+        double natural = Tagged()!.Box.Width;
+        Assert.True(Math.Abs(natural - 300) > 20, $"The Label is drawn {natural} wide as its text, too near the width the test asks for");
+        Replace(editor, "Tag=\"greeting\"", "Tag=\"greeting\" Wide=\"300\"");
+        Ui.WaitFor(() => Tagged() is { Box.Width: > 295 and < 310 }, () => $"the Label drawn 300 wide, as its extension property asks ({Tagged()?.Box}; {preview.Status} {preview.Error})", Drawing);
+        window.Close();
+    }
+
     /// <summary>XAML Preview turned on beside a file, and its first frame waited for.</summary>
     private static XamlPreview Previewing(MainWindow window, OpenDocument document)
     {
