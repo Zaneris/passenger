@@ -959,15 +959,17 @@ public sealed class OutputView : DockPanel, IOwnKeys
         }
     }
 
-    /// <summary>Drops the oldest lines while the text is past the limit, from a line's start where one is near enough.</summary>
+    /// <summary>Drops the oldest lines once the text is past the limit, down to a sixteenth below it, from a line's start where
+    /// one is near enough: a program writing without pause moves the text along now and then, never at every batch, whose
+    /// every row on screen a cut at the top moves and so draws again.</summary>
     private void Trim()
     {
         TextSnapshot text = Document.Snapshot;
-        int over = text.Length - limit;
-        if (over <= 0)
+        if (text.Length <= limit)
         {
             return;
         }
+        int over = text.Length - (limit - (limit / 16));
         int line = text.GetLineFromOffset(over);
         int cut = text.GetLineStart(line) == over || line + 1 >= text.LineCount ? over : text.GetLineStart(line + 1);
         cut = Math.Min(cut, typedFrom);
