@@ -119,19 +119,16 @@ jobs:
       - name: A 32-bit .NET for the x86 designer
         if: runner.os == 'Windows' && runner.arch == 'X64'
         continue-on-error: true
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        env:
-          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet-x86
+        uses: ./.github/actions/dotnet
         with:
-          global-json-file: global.json
           architecture: x86
-          skip-lts-prepass: true
+          folder: ${{ runner.temp }}/dotnet-x86
 
       # The SDK global.json names exactly, and .NET 10 for the debuggees and the tests' projects.
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      - name: .NET
+        uses: ./.github/actions/dotnet
         with:
-          global-json-file: global.json
-          dotnet-version: 10.0.x
+          beside: 10.0.x
 
       # setup-dotnet puts another processor's .NET in a folder beneath the one given; an x86 apphost and the IDE read
       # DOTNET_ROOT_X86 first. Its runtimes are listed, for a step that still skips.
@@ -222,27 +219,25 @@ jobs:
           path: ~/.nuget/packages
           key: ${{ steps.nuget.outputs.cache-primary-key }}
 
-      # .NET's mobile workloads at the workload set the tests are written for, MAUI's packages for each mobile platform
-      # (tests/MauiGraphs) and the debug relays (Rust, rustup's targets for them), which the build carries: on Linux
-      # Android's, on macOS iOS's and Mac Catalyst's, with the Xcode the workload's iOS SDK names, whose simulators the
-      # tests boot themselves; and the JDK the Android workload takes, as JAVA_HOME. What fails here only has the tests
-      # needing it skip, saying why.
+      # .NET's mobile workloads at the workload set the tests are written for (WORKLOAD_SET, .github/actions/dotnet's),
+      # MAUI's packages for each mobile platform (tests/MauiGraphs) and the debug relays (Rust, rustup's targets for
+      # them), which the build carries: on Linux Android's, on macOS iOS's and Mac Catalyst's, with the Xcode the
+      # workload's iOS SDK names, whose simulators the tests boot themselves; and the JDK the Android workload takes, as
+      # JAVA_HOME. What fails here only has the tests needing it skip, saying why.
       - name: The mobile workloads and the debug relays
         if: env.MOBILE == 'true'
         continue-on-error: true
-        env:
-          WORKLOADS: 11.0.101
         run: |
           if [ "$RUNNER_OS" = Linux ]; then
             # Into the runner's .NET, which only root may write where the image put it there.
-            dotnet workload install android maui-android --version "$WORKLOADS" \
-              || sudo "$(command -v dotnet)" workload install android maui-android --version "$WORKLOADS"
+            dotnet workload install android maui-android --version "$WORKLOAD_SET" \
+              || sudo "$(command -v dotnet)" workload install android maui-android --version "$WORKLOAD_SET"
             echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
             dotnet restore tests/MauiGraphs/Android
             rustup target add aarch64-linux-android x86_64-linux-android
             tools/debug-relay.sh android
           else
-            dotnet workload install android ios maccatalyst maui --version "$WORKLOADS"
+            dotnet workload install android ios maccatalyst maui --version "$WORKLOAD_SET"
             echo "JAVA_HOME=$JAVA_HOME_21_arm64" >> "$GITHUB_ENV"
             xcode=$(ls -d "$DOTNET_ROOT"/packs/Microsoft.iOS.Sdk.net11.0_* | tail -n 1)
             sudo xcode-select --switch "/Applications/Xcode_${xcode##*_}.app"

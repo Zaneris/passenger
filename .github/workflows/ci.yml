@@ -43,12 +43,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: global.json
+      - name: .NET
+        uses: ./.github/actions/dotnet
 
       - name: The Android workload
-        run: dotnet workload install android
+        run: dotnet workload install android --version "$WORKLOAD_SET"
 
       # The relay is Rust (src/Passenger.DebugRelay): rustup's standard parts for each device's target, and the relay's own
       # tests on the runner.
@@ -91,13 +90,10 @@ jobs:
       # runner's own builds; tools/package-mac.sh takes it from DOTNET_ROOT_X64.
       - name: An Intel .NET SDK for the check
         if: matrix.rid == 'osx-x64'
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        env:
-          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet-intel
+        uses: ./.github/actions/dotnet
         with:
-          global-json-file: global.json
           architecture: x64
-          skip-lts-prepass: true
+          folder: ${{ runner.temp }}/dotnet-intel
 
       # Rosetta, which the runner may lack; setup-dotnet puts another processor's .NET in a folder beneath the one given.
       - name: Rosetta
@@ -110,9 +106,8 @@ jobs:
           arch -x86_64 "$root/dotnet" --version
           echo "DOTNET_ROOT_X64=$root" >> "$GITHUB_ENV"
 
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: global.json
+      - name: .NET
+        uses: ./.github/actions/dotnet
 
       # The test shards' packages, when one has saved them; this job saves none of its own.
       - name: Restore cached NuGet packages
@@ -155,10 +150,10 @@ jobs:
           fetch-depth: 0
 
       # .NET 10 runs vpk and the test's project.
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      - name: .NET
+        uses: ./.github/actions/dotnet
         with:
-          global-json-file: global.json
-          dotnet-version: 10.0.x
+          beside: 10.0.x
 
       # The test shards' packages, when one has saved them; this job saves none of its own.
       - name: Restore cached NuGet packages
@@ -217,8 +212,7 @@ jobs:
               throw "$extension does not list Passenger among the programs that open it"
             }
           }
-          # The passenger-ide command alone in bin\ beside current\, which an update renames, and found there by a new
-          # terminal, the Path naming no folder inside current\.
+          # passenger-ide alone in bin\, which a new terminal finds; no Path folder in current\ (an update renames it).
           $bin = Join-Path $root 'bin'
           $held = @(Get-ChildItem -Force $bin | ForEach-Object Name) -join ', '
           if ($held -ne 'passenger-ide.exe') { throw "$bin holds '$held', not the passenger-ide command alone" }
@@ -293,10 +287,10 @@ jobs:
           fetch-depth: 0
 
       # .NET 10 for the test's project.
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      - name: .NET
+        uses: ./.github/actions/dotnet
         with:
-          global-json-file: global.json
-          dotnet-version: 10.0.x
+          beside: 10.0.x
 
       # The libraries a person installs (site/linux.html), and the desktop's own tools that read what install.sh adds.
       - name: The libraries Passenger needs, and the desktop's tools
@@ -427,9 +421,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: global.json
+      - name: .NET
+        uses: ./.github/actions/dotnet
 
       - name: Restore
         run: dotnet restore Passenger.slnx --locked-mode
