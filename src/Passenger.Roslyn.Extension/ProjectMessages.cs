@@ -36,10 +36,13 @@ public static class ProjectMethods
     public const string AnalyzerCopiesVariable = "PASSENGER_ANALYZER_COPIES";
 }
 
-/// <summary>The projects to load (or load again), in order, and the solution they are of.</summary>
+/// <summary>The projects to load (or load again), in order, the solution they are of, and the global properties a restore
+/// the server runs from then on is given (the folder's build configuration: none for the one MSBuild takes given none;
+/// null leaving them as they were).</summary>
 public sealed record LoadProjectsParams(
     [property: JsonPropertyName("projects")] IReadOnlyList<ProjectToOpen> Projects,
-    [property: JsonPropertyName("solution")] string? Solution);
+    [property: JsonPropertyName("solution")] string? Solution,
+    [property: JsonPropertyName("restore")] IReadOnlyDictionary<string, string>? Restore = null);
 
 /// <summary>The projects the server is to hold no longer; one it does not hold is nothing to do.</summary>
 public sealed record UnloadProjectsParams([property: JsonPropertyName("projects")] IReadOnlyList<string> Projects);

@@ -540,7 +540,7 @@ public sealed class LanguageServer : IAsyncDisposable
             // NuGet's scratch stays where Passenger's own restores take it, its extraction locks shared with them.
             NuGetScratch.Give(start);
         }
-        // The server's restore takes no properties, and off Windows a WPF project restores only with this (NETSDK1100).
+        // The server's restore is given no property but the build configuration, and off Windows a WPF project restores only with this (NETSDK1100).
         if (!OperatingSystem.IsWindows() && !start.Environment.ContainsKey(MSBuildNames.EnableWindowsTargeting))
         {
             start.Environment[MSBuildNames.EnableWindowsTargeting] = "true";

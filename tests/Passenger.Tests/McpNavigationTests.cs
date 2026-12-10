@@ -81,7 +81,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
 
     /// <summary>Code questions as files, builds, loads and restores change, one flow of steps each in an instance of its own:
     /// a restore's load waited for beside a failed restore, not once a restore wrote nothing, a configuration a solution maps
-    /// followed by references and the opening ahead, a filtered-out project taken in by its builds, diagnostics
+    /// followed by references, the opening ahead and restores, a filtered-out project taken in by its builds, diagnostics
     /// not outlasting a build, find_symbol answering from files written, made or deleted, Unload and Reload Project, and Go
     /// to Declaration into a project the filter leaves out.</summary>
     [Fact]
@@ -91,6 +91,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         await Flow.StepApartAsync("diagnostics after a restore that writes nothing answers once the server has loaded nothing again", () => new McpNavigationTests(restored), t => t.Diagnostics_after_a_restore_that_writes_nothing_answers_once_the_server_has_loaded_nothing_again());
         await Flow.StepApartAsync("a use of a project the solution maps to another configuration reads the project as loaded", () => new McpNavigationTests(restored), t => t.A_use_of_a_project_the_solution_maps_to_another_configuration_reads_the_project_as_loaded());
         await Flow.StepApartAsync("a project the solution maps to another configuration loads once as mapped from a cold start", () => new McpNavigationTests(restored), t => t.A_project_the_solution_maps_to_another_configuration_loads_once_as_mapped_from_a_cold_start());
+        await Flow.StepApartAsync("a package the chosen configuration alone references is restored by the language server once", () => new McpNavigationTests(restored), t => t.A_package_the_chosen_configuration_alone_references_is_restored_by_the_language_server_once());
         await Flow.StepApartAsync("a first build of a project a solution filter leaves out takes its assembly in and each build after it what it added", () => new McpNavigationTests(restored), t => t.A_first_build_of_a_project_a_solution_filter_leaves_out_takes_its_assembly_in_and_each_build_after_it_what_it_added());
         await Flow.StepApartAsync("diagnostics asked while a build goes on do not outlast it once it has answered with what it wrote", () => new McpNavigationTests(restored), t => t.Diagnostics_asked_while_a_build_goes_on_do_not_outlast_it_once_it_has_answered_with_what_it_wrote());
         await Flow.StepApartAsync("find symbol asked right after another program wrote a closed file answers from it as written", () => new McpNavigationTests(restored), t => t.Find_symbol_asked_right_after_another_program_wrote_a_closed_file_answers_from_it_as_written());
@@ -425,29 +426,24 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
             $"definition of a class a restore brought, asked as it ran beside a restore that failed, answered: {said}");
     }
 
-    /// <summary>A solution's project given a package only in its Debug2 configuration, which an agent switches to: built
-    /// as Debug2, each load of it has the server restore the solution, which restores it as Debug, as a restore given no
-    /// configuration does, as it was, writing nothing, so no load comes after. An agent's diagnostics asked then answers once
-    /// the server has loaded nothing again for a while, never waiting out its limit for a load that never comes, workspace
-    /// saying what it waits for meanwhile, as the call is told, and ready after.</summary>
+    /// <summary>A solution's project referencing a package its design-time builds alone read: each load of it has the server
+    /// restore the solution, which reads it as a build does, as it was, writing nothing, so no load comes after. An agent's
+    /// diagnostics asked then answers once the server has loaded nothing again for a while, never waiting out its limit for a
+    /// load that never comes, workspace saying what it waits for meanwhile, as the call is told, and ready after.</summary>
     private async Task Diagnostics_after_a_restore_that_writes_nothing_answers_once_the_server_has_loaded_nothing_again()
     {
         string folder = PathNames.Canonical(TestFolders.Create("mcp-restored-nothing-"));
         DeleteAtEnd(folder);
-        await using StandInFeed feed = new();
-        feed.Add("Passenger.Sample", "1.0.0");
+        await using StandInFeed feed = Bringing();
         FedAlone(folder, feed);
-        TestFolders.Write(folder, "Uses/Uses.csproj", TestProjects.Library("<Configurations>Debug;Debug2</Configurations>")
-            .With("  <ItemGroup Condition=\"'$(Configuration)' == 'Debug2'\">\n    <PackageReference Include=\"Passenger.Sample\" Version=\"1.0.0\" />\n  </ItemGroup>\n"));
+        TestFolders.Write(folder, "Uses/Uses.csproj", TestProjects.Library()
+            .With("  <ItemGroup Condition=\"'$(DesignTimeBuild)' == 'true'\">\n    <PackageReference Include=\"Passenger.Sample\" Version=\"1.0.0\" />\n  </ItemGroup>\n"));
         TestFolders.Write(folder, "Uses/Caller.cs", "namespace Uses;\n\npublic static class Caller\n{\n    public static int Call() => 1;\n}\n");
-        TestFolders.Write(folder, "Shop.slnx", "<Solution>\n  <Configurations>\n    <BuildType Name=\"Debug\" />\n    <BuildType Name=\"Debug2\" />\n  </Configurations>\n"
-            + "  <Project Path=\"Uses/Uses.csproj\" />\n</Solution>\n");
+        TestFolders.Write(folder, "Shop.slnx", Debug2Solution(("Uses/Uses.csproj", false)));
         await using McpClient client = await Start(["--mcp", folder]);
-        await Call(client, McpTools.Diagnostics, new() { ["path"] = "Uses/Caller.cs" });
-        int restored = Restores();
 
-        await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.ChooseBuildConfiguration, ["input"] = "Debug2" });
-        Assert.True(await Waiting.UntilAsync(() => Restores() > restored, TimeSpan.FromMinutes(2), Cancel), $"The server did not restore the solution once Uses built as Debug2{Said()}");
+        // The first restore writes the assets a load reads; the second, for the package no restore reads, writes nothing.
+        Assert.True(await Waiting.UntilAsync(() => ServerLines("] Restore complete") >= 2, TimeSpan.FromMinutes(2), Cancel), $"The server did not restore the solution again{Said()}");
         Heard heard = new();
         Task<CallToolResult> asked = Result(client, McpTools.Diagnostics, new() { ["path"] = "Uses/Caller.cs" }, heard: heard);
         string awaited = global::Passenger.App.CSharp.AssistWords.ServerToLoadRestoredProjects.English;
@@ -458,11 +454,6 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(!heard.Told.Any(t => t.Message?.StartsWith($"Waiting for {awaited}", StringComparison.Ordinal) == true) || meanwhile == $"waiting for {awaited}",
             $"While diagnostics waited for the projects' load after the restore, workspace said the language server was \"{meanwhile}\"");
         Assert.Equal("ready", LanguageServer(await Call(client, McpTools.Workspace)));
-
-        // The restores the server's log has said ended, its English resources' words.
-        int Restores() => Directory.Exists(Path.Combine(OwnState, "logs", "roslyn"))
-            ? Directory.EnumerateFiles(Path.Combine(OwnState, "logs", "roslyn"), "server-*.log").Sum(log => Ui.Shared(log).Split('\n').Count(l => l.TrimEnd().EndsWith("] Restore complete", StringComparison.Ordinal)))
-            : 0;
 
         static string? LanguageServer(JsonElement workspace) => workspace.GetProperty("languageServer").GetString();
     }
@@ -509,6 +500,29 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         int loads = ServerLines($"completed load of {project}") + ServerLines($"while loading {project}");
         Assert.True(loads == 1 && ServerLines("Running dotnet restore on") == 0,
             $"The language server loaded Uses {loads} times and restored {ServerLines("Running dotnet restore on")} times as the folder opened, where it is built as the solution maps it from the first{Said()}");
+    }
+
+    /// <summary>A project referencing a package only in its Debug2 configuration, which an agent switches the folder to: the
+    /// project's load as Debug2 has the server restore it in Debug2, so the package comes, its code is known, and no load
+    /// after asks for a restore again (#2925).</summary>
+    private async Task A_package_the_chosen_configuration_alone_references_is_restored_by_the_language_server_once()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("mcp-restored-chosen-"));
+        DeleteAtEnd(folder);
+        await using StandInFeed feed = Bringing();
+        FedAlone(folder, feed);
+        TestFolders.Write(folder, "Uses/Uses.csproj", Debug2Only());
+        TestFolders.Write(folder, "Uses/Caller.cs", BroughtCaller);
+        TestFolders.Write(folder, "Shop.slnx", Debug2Solution(("Uses/Uses.csproj", false)));
+        await using McpClient client = await Start(["--mcp", folder]);
+        Assert.NotEmpty(await ErrorsAsync(client, "Uses/Caller.cs"));
+        int restored = ServerLines("Running dotnet restore on");
+
+        await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.ChooseBuildConfiguration, ["input"] = "Debug2" });
+        Assert.True(await Waiting.UntilAsync(() => ServerLines("Running dotnet restore on") > restored, TimeSpan.FromMinutes(2), Cancel), $"The server did not restore Uses once it built as Debug2{Said()}");
+        string[] errors = await ErrorsAsync(client, "Uses/Caller.cs");
+        Assert.True(errors.Length == 0, $"The code of a package Uses references as Debug2 alone was not known once the folder built as Debug2: {string.Join(", ", errors)}");
+        Assert.True(ServerLines("Running dotnet restore on") == restored + 1, $"The server restored Uses again after the restore that brought its package{Said()}");
     }
 
     /// <summary>A stand-in feed holding Passenger.Sample 1.0.0, whose build files bring a class of code (Sample.Brought).</summary>

@@ -390,6 +390,8 @@ public sealed class HeadStart
     /// and answers in their place: none when the host could not build them, and the server builds its projects itself.</summary>
     private sealed class Feed(HeadStart head) : IProjectFeed
     {
+        public IReadOnlyDictionary<string, string>? Restored => head.Choice is { IsCompletedSuccessfully: true } chosen ? BuildChoice.Restored(chosen.Result) : null;
+
         public async Task<FedProjects?> ProjectsAsync(CancellationToken cancel)
         {
             ProjectBuildCache builds = await head.Builds;

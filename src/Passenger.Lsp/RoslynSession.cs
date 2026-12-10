@@ -254,7 +254,7 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
                 Loading(project.Path, infos);
             }
         }
-        return Server.NotifyAsync(ProjectMethods.Load, new LoadProjectsParams(projects, Solution));
+        return Server.NotifyAsync(ProjectMethods.Load, new LoadProjectsParams(projects, Solution, Server.Feed?.Restored));
     }
 
     /// <summary>Whether the server loads its projects from the client's design-time builds (<see cref="IProjectFeed"/>)
@@ -275,7 +275,7 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
                     opens++;
                 }
             }
-            Server.Notify(ProjectMethods.Load, new LoadProjectsParams([.. projects.Select(p => new ProjectToOpen(p, null))], Solution));
+            Server.Notify(ProjectMethods.Load, new LoadProjectsParams([.. projects.Select(p => new ProjectToOpen(p, null))], Solution, Server.Feed?.Restored));
         }
     }
 
@@ -313,7 +313,7 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
             IsLoaded = false;
             opens = completed + 1;
         }
-        Server.Notify(ProjectMethods.Load, new LoadProjectsParams([.. projects.Select(p => new ProjectToOpen(p, null))], Solution));
+        Server.Notify(ProjectMethods.Load, new LoadProjectsParams([.. projects.Select(p => new ProjectToOpen(p, null))], Solution, Server.Feed?.Restored));
     }
 
     /// <summary>Starts following a document open in an editor: the server is sent its text, then every

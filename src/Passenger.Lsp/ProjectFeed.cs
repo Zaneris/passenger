@@ -15,6 +15,10 @@ public interface IProjectFeed
 
     /// <summary>One project's design-time builds, which the server asks for as it loads it or finds it changed.</summary>
     Task<FedProject> InfoAsync(string path, CancellationToken cancel);
+
+    /// <summary>The global properties the server's own restores are given from its next load on, those of the build
+    /// configuration the builds are made under; null leaves them as they were. Read on any thread.</summary>
+    IReadOnlyDictionary<string, string>? Restored => null;
 }
 
 /// <summary>The projects a feed gives a server as it starts, and when the earliest of the builds among them began reading

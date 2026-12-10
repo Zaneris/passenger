@@ -216,6 +216,24 @@ public sealed record BuildChoice(BuildConfiguration Chosen, bool OfSolution)
         return told;
     }
 
+    /// <summary>The global properties a restore of the solution, or of a project alone, takes for a choice: its configuration,
+    /// and its platform where that is not AnyCPU, which a restore given none takes, and is written alike in a solution's
+    /// form and a project's; none for the one MSBuild takes given none.</summary>
+    public static IReadOnlyDictionary<string, string> Restored(BuildChoice? choice)
+    {
+        Dictionary<string, string> properties = new(StringComparer.OrdinalIgnoreCase);
+        if (choice is null)
+        {
+            return properties;
+        }
+        properties[MSBuildNames.Configuration] = choice.Chosen.Configuration;
+        if (!BuildConfigurations.OfProject(choice.Chosen.Platform).Equals(BuildConfigurations.AnyCpu, StringComparison.OrdinalIgnoreCase))
+        {
+            properties[MSBuildNames.Platform] = choice.Chosen.Platform;
+        }
+        return properties;
+    }
+
     /// <summary>What a build of a solution tells each project of its references' configurations
     /// (<see cref="MSBuildNames.CurrentSolutionConfigurationContents"/>), for these projects: each by its path, given the
     /// configuration and platform it is mapped to.</summary>

@@ -58,6 +58,10 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
         {
             _workspaceFactory.HostProjectFactory.SolutionPath = solution;
         }
+        if (request.Restore is { } restore)
+        {
+            Volatile.Write(ref restoredWith, restore);
+        }
         await using WorkDoneProgressTracker? tracker = request.Projects.Count > 0 ? new WorkDoneProgressTracker(progress, request.Projects.Count) : null;
         ImmutableArray<LoadedProject>.Builder loading = ImmutableArray.CreateBuilder<LoadedProject>(request.Projects.Count);
         foreach (ProjectToOpen project in request.Projects)
@@ -143,10 +147,15 @@ internal sealed class PassengerProjectLoader : LanguageServerProjectLoader, ILsp
     public void LetGo(int projects, int files, TimeSpan took) =>
         _logger.LogInformation("{Projects} project(s) holding {Files} file(s) gone from disk loaded again without them in {Seconds:0.00} s, then told they are gone", projects, files, took.TotalSeconds);
 
+    /// <summary>The global properties the server's restores are given, as the last load said (<see cref="LoadProjectsParams.Restore"/>).</summary>
+    private IReadOnlyDictionary<string, string> restoredWith = new Dictionary<string, string>();
+
     /// <summary>What a load restores: the projects of the solution open restored with the solution, whose restore leaves
-    /// its MSBuild nodes with the server, and the rest on their own.</summary>
+    /// its MSBuild nodes with the server, and the rest on their own; each under the folder's build configuration, given the
+    /// dotnet restore the server starts through its environment (<see cref="RestoreEnvironment"/>).</summary>
     public override async ValueTask<ImmutableArray<string>> GetPathsToRestoreAsync(ImmutableArray<string> projectsThatNeedRestore, CancellationToken cancellationToken)
     {
+        RestoreEnvironment.Give(Volatile.Read(ref restoredWith));
         if (_workspaceFactory.HostProjectFactory.SolutionPath is not { } solution)
         {
             return projectsThatNeedRestore;
