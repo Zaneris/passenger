@@ -57,7 +57,7 @@
     <!-- .NET MAUI's controls at their line's newest servicing release, which MAUI's support policy covers, newer than the
          MAUI workload of global.json's band pins or not: the MAUI previewer draws with it, and the MAUI XAML tests' app
          (tests/MauiGraphs) is a plain net11.0 project of it. -->
-    <MauiVersion>11.0.10</MauiVersion>
+    <MauiVersion>11.0.20</MauiVersion>
     <!-- The line's first release, which the MAUI inspector is compiled against (VersionOverride), so it calls nothing an app
          on any MAUI of the line lacks: each release keeps the line's assembly versions (11.0.0.0). -->
     <MauiOldestVersion>11.0.0</MauiOldestVersion>
