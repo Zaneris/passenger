@@ -357,10 +357,5 @@ internal static class Program
 
     /// <summary>The XAML previewer calls this by name, so it stays public and parameterless. Avalonia's log goes to the
     /// IDE's own (<see cref="IdeErrors"/>), which the app installs.</summary>
-    public static AppBuilder BuildAvaloniaApp() =>
-        AppBuilder.Configure<App>()
-            .UsePlatformDetect()
-#pragma warning disable AVALONIA_X11_CSD // X11 extends a window into its frame only with this on: the merged title bar (TitleBars).
-            .With(new X11PlatformOptions { EnableDrawnDecorations = true });
-#pragma warning restore AVALONIA_X11_CSD
+    public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>().UseDesktopPlatform();
 }

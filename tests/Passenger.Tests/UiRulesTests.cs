@@ -551,6 +551,20 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         Assert.DoesNotMatch(byHand, "    private Track? BarTrack() => vertical.GetVisualDescendants().OfType<Track>().FirstOrDefault();");
     }
 
+    /// <summary>Every AppBuilder that shows a window takes DesktopPlatform, whose X11 options keep each window's framebuffer
+    /// from frame to frame on the software path: a platform chosen, or X11's options given, anywhere else in src fails here,
+    /// naming its line. Read from the code as written, comments passed over.</summary>
+    [Fact]
+    public void Every_window_shown_draws_on_DesktopPlatform_which_keeps_X11s_framebuffer_between_frames()
+    {
+        List<string> found = SourceFiles.Lines(@"\bUsePlatformDetect\(|\bUseX11\(|\bX11PlatformOptions\b", homes: ["src/Passenger.App/DesktopPlatform.cs"]);
+        Assert.True(found.Count == 0, "An AppBuilder choosing its platform, or giving X11 its options, outside DesktopPlatform draws on X11's software path "
+            + "into a framebuffer made anew at every frame, so each frame copies the whole window into it and has the GC collect its gen 2: take "
+            + $"DesktopPlatform.UseDesktopPlatform:\n{string.Join('\n', found)}");
+        Assert.True(DesktopPlatform.X11().UseRetainedFramebuffer == true, "On X11's software path every window's framebuffer is made anew at every frame, "
+            + "so each frame copies the whole window into it and has the GC collect its gen 2: DesktopPlatform's X11 options keep it (UseRetainedFramebuffer)");
+    }
+
     /// <summary>The rest of the member a place in a C# file stands in, to its closing brace at a member's indent.</summary>
     private static string MemberAfter(string text, int at)
     {
