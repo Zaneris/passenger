@@ -233,6 +233,12 @@ public sealed partial class CodeEditor
     /// place after it and back, the fold left folded.</summary>
     private void StepHorizontally(TextSnapshot text, bool forward, bool extend)
     {
+        // Vim's insert and replace mode keep Left and Right to their line: where every caret stands at its edge nothing moves, the insert going on.
+        bool inLine = !extend && vim is { Mode: VimMode.Insert or VimMode.Replace };
+        if (inLine && selections.Items.All(s => s.IsEmpty && Vim.StaysInLine(text, s.Caret, forward)))
+        {
+            return;
+        }
         document.BreakUndoGroup();
         HashSet<int>? lean = null;
         HashSet<int>? wrapLean = null;
@@ -277,8 +283,8 @@ public sealed partial class CodeEditor
             }
             else
             {
-                to = forward ? TextNavigation.NextGrapheme(text, caret) : TextNavigation.PreviousGrapheme(text, caret);
-                // At either end of the text there is nowhere to go: the caret keeps its side.
+                to = inLine && Vim.StaysInLine(text, caret, forward) ? caret : forward ? TextNavigation.NextGrapheme(text, caret) : TextNavigation.PreviousGrapheme(text, caret);
+                // At either end of the text, or of a line Vim keeps it to, there is nowhere to go: the caret keeps its side.
                 toAfter = to == caret ? after : !forward;
                 // Stepped forward onto a wrap or a change of direction, it stands against the character it passed.
                 if (forward && to != caret && (IsWrapAt(text, to) || TurnsAt(text, to)))

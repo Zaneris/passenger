@@ -275,7 +275,8 @@ public sealed partial class VimTests
         /// <summary>Whether a command of the case uses what <paramref name="use"/> names.</summary>
         public bool Uses(string use) => Commands.Any(command => command.Uses.Contains(use));
 
-        /// <summary>The keys as Vim reads them typed: each named key its control character, as a register holds it.</summary>
+        /// <summary>The keys as Vim reads them typed: each named key its control character, as a register holds it, but those no
+        /// register holds (an arrow, Home, End, a Page key) in Vim's notation, which the script presses as those keys.</summary>
         public string Typed => VimKeys.Recorded(Keys);
 
         public string Text => string.Join("\n", Lines) + "\n";
@@ -728,6 +729,12 @@ public sealed partial class VimTests
             .Select(keys => Pressing(["one", "two", "three", "four"], 2, 1, keys)),
         // :s whose replacement is a Vim script expression is refused in words, as Kept says.
         Pressing(["x 21 y"], 1, 1, ":s/\\d\\+/\\=submatch(0)*2/<CR>"),
+        // An arrow that moves, Home or End in insert mode begins an insert as i does, u . and [ taking what came after, else the change before; Left and Right keep to their line.
+        .. new[] { "ia<Right>b<Esc>u", "ia<Right>b<Esc>0.", "ia<Right>b<Esc>0`[", "3ia<Right><Esc>0.", "cwX<Left>Y<Esc>w.", "Ax<Right>y<Esc>u", "ix<CR><Left>y<Esc>u",
+            "Aa<Home>b<Esc>u", "ix<CR><Home>y<Esc>u", "Ax<End>y<Esc>0." }.Select(keys => Pressing(["abc def", "ghi"], 1, 1, keys)),
+        // An arrow a mapping presses, in a macro too, begins one the same.
+        Mapping(["abc def", "ghi"], 1, 2, "ax<C-l>y<Esc>w.", "inoremap <C-l> <Right>"),
+        Mapping(["abc def", "ghi"], 1, 2, "qaax<C-l>y<Esc>qj0@aw.", "inoremap <C-l> <Right>"),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);
@@ -996,6 +1003,10 @@ public sealed partial class VimTests
             set nocp sw=4 ts=4 et ai nojoinspaces nofixeol backspace=indent,eol,start nomore shortmess=aoOstTWAIcCqFS cmdheight=20 noswapfile
             let s:registers = split('{{Registers.Replace("'", "''", StringComparison.Ordinal)}}', '\zs')
             let s:results = []
+            " The keys no register holds a character for, an arrow, Home, End and the Page keys, come in Vim's notation: pressed as those keys.
+            function! s:Pressed(keys)
+              return substitute(a:keys, '<\(Left\|Right\|Up\|Down\|Home\|End\|PageUp\|PageDown\)>', '\=eval(''"\<'' . submatch(1) . ''>"'')', 'g')
+            endfunction
             for c in json_decode(join(readfile('{{named.Replace("'", "''", StringComparison.Ordinal)}}'), "\n"))
               silent %delete _
               call setline(1, ['{{Before.Text}}'])
@@ -1014,7 +1025,7 @@ public sealed partial class VimTests
               for m in c.maps
                 execute m
               endfor
-              silent! call feedkeys(c.keys, 'xt')
+              silent! call feedkeys(s:Pressed(c.keys), 'xt')
               let m = mode()
               let visual = []
               if m ==# 'v' || m ==# 'V' || m ==# "\<C-v>"
@@ -1271,10 +1282,25 @@ public sealed partial class VimTests
             }
             if (!result.Taken && key is VimKeys.Left or VimKeys.Right)
             {
-                // The keymap's Left and Right, which Vim mode leaves: a character either way, over a line's end too, as the editor's.
+                // The keymap's Left and Right, which Vim mode leaves: a character either way, as the editor's, over a line's end but in insert and replace mode.
+                bool forward = key == VimKeys.Right;
+                bool inLine = vim.Mode is VimMode.Insert or VimMode.Replace;
+                if (inLine && carets.Items.All(c => c.IsEmpty && Vim.StaysInLine(text, c.Caret, forward)))
+                {
+                    // Where every caret stands at its line's edge nothing moves, and no step of undo begins.
+                    continue;
+                }
                 view.BreakUndo();
-                carets = carets.With(c => Selection.At(key == VimKeys.Right ? TextNavigation.NextGrapheme(text, c.Caret) : TextNavigation.PreviousGrapheme(text, c.Caret)));
+                carets = carets.With(c => Selection.At(inLine && Vim.StaysInLine(text, c.Caret, forward) ? c.Caret
+                    : forward ? TextNavigation.NextGrapheme(text, c.Caret) : TextNavigation.PreviousGrapheme(text, c.Caret)));
                 carets = vim.Mode == VimMode.Normal ? Vim.Settled(text, carets, view.KeepsFinalLineBreak) : carets;
+                continue;
+            }
+            if (!result.Taken && vim.Mode == VimMode.Insert && key is VimKeys.Home or VimKeys.End)
+            {
+                // The keymap's Home and End in insert mode: the line's first non-blank or its start, and its end, each a step of undo apart, as the editor's.
+                view.BreakUndo();
+                carets = carets.With(c => Selection.At(key == VimKeys.Home ? TextNavigation.SmartHome(text, c.Caret) : TextNavigation.LineEnd(text, c.Caret)));
                 continue;
             }
             // The keymap's other keys a mapping or macro may press are the window's to do.

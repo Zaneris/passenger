@@ -266,9 +266,9 @@ public sealed class VimModeTests : IDisposable
     }
 
     /// <summary>What insert mode types, Enter and Backspace included, is one step of undo however long it took, from the
-    /// key that began it (o opening its line too) to Escape; the caret undo puts back stands where Vim's undo leaves the
-    /// cursor, u's and the window's own alike; a change of nothing is a step of its own, and u and CTRL-R say what they took
-    /// back or made again as Vim's do.</summary>
+    /// key that began it (o opening its line too) to Escape, an arrow that moves beginning another as Vim's does, Right at a
+    /// line's end staying; the caret undo puts back stands where Vim's undo leaves the cursor, u's and the window's own
+    /// alike; a change of nothing is a step of its own, and u and CTRL-R say what they took back or made again as Vim's do.</summary>
     private void An_insert_session_is_one_step_of_undo_and_undo_leaves_the_caret_on_a_character()
     {
         (MainWindow window, CodeEditor editor) = Open("alpha\nomega\n");
@@ -296,6 +296,20 @@ public sealed class VimModeTests : IDisposable
             Key(window, "U", "u");
             Ui.WaitFor(() => Text(editor) == "alpha\nomega\n", () => $"u left \"{Text(editor)}\"");
             Assert.Equal(("NORMAL", "1:5"), Status(window));
+            // The keymap's Right in insert mode begins a new insert, u taking back only what came after it; at a line's end it stays, the insert going on.
+            Keys(window, "0ia");
+            Ui.Press(window, "RIGHT");
+            Keys(window, "b<Esc>u");
+            Ui.WaitFor(() => Text(editor) == "aalpha\nomega\n", () => $"u after Right in insert mode left \"{Text(editor)}\", not what came after it alone taken back");
+            Assert.Equal(("NORMAL", "1:3"), Status(window));
+            Keys(window, "u");
+            Ui.WaitFor(() => Text(editor) == "alpha\nomega\n", () => $"u left \"{Text(editor)}\"");
+            Keys(window, "Ax");
+            Ui.Press(window, "RIGHT");
+            Keys(window, "y<Esc>");
+            Assert.True(Text(editor) == "alphaxy\nomega\n", $"Right at a line's end in insert mode moved on, leaving \"{Text(editor)}\"");
+            Keys(window, "u");
+            Ui.WaitFor(() => Text(editor) == "alpha\nomega\n", () => $"u after Right at a line's end in insert mode left \"{Text(editor)}\", the insert split in two");
             // The window's undo and redo of a line put above mark ] as Vim's undo does, on the line after it.
             Keys(window, "yyPu`]");
             Assert.Equal(("NORMAL", "2:1"), Status(window));
