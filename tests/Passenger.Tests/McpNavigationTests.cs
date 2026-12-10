@@ -80,14 +80,15 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
     }
 
     /// <summary>Code questions as files, builds and loads change as one flow, each step one test's check in an instance
-    /// of its own: what a restore brings waited for beside one that fails, a project a solution filter leaves out taken
-    /// in by its builds, diagnostics during a build not outlasting it, find_symbol answering from files another program
-    /// wrote, made or deleted as they stand, Unload and Reload Project, and Go to Declaration into a project the filter
-    /// leaves out.</summary>
+    /// of its own: what a restore brings waited for beside one that fails, and no longer once a restore wrote nothing, a
+    /// project a solution filter leaves out taken in by its builds, diagnostics during a build not outlasting it,
+    /// find_symbol answering from files another program wrote, made or deleted as they stand, Unload and Reload Project,
+    /// and Go to Declaration into a project the filter leaves out.</summary>
     [Fact]
     public async Task An_agents_code_questions_answer_from_the_files_and_builds_as_they_stand_waiting_for_what_a_restore_or_load_brings()
     {
         await Flow.StepApartAsync("definition of what a restore brings waits for its projects load again beside a restore that fails", () => new McpNavigationTests(restored), t => t.Definition_of_what_a_restore_brings_waits_for_its_projects_load_again_beside_a_restore_that_fails());
+        await Flow.StepApartAsync("diagnostics after a restore that writes nothing answers once the server has loaded nothing again", () => new McpNavigationTests(restored), t => t.Diagnostics_after_a_restore_that_writes_nothing_answers_once_the_server_has_loaded_nothing_again());
         await Flow.StepApartAsync("a first build of a project a solution filter leaves out takes its assembly in and each build after it what it added", () => new McpNavigationTests(restored), t => t.A_first_build_of_a_project_a_solution_filter_leaves_out_takes_its_assembly_in_and_each_build_after_it_what_it_added());
         await Flow.StepApartAsync("diagnostics asked while a build goes on do not outlast it once it has answered with what it wrote", () => new McpNavigationTests(restored), t => t.Diagnostics_asked_while_a_build_goes_on_do_not_outlast_it_once_it_has_answered_with_what_it_wrote());
         await Flow.StepApartAsync("find symbol asked right after another program wrote a closed file answers from it as written", () => new McpNavigationTests(restored), t => t.Find_symbol_asked_right_after_another_program_wrote_a_closed_file_answers_from_it_as_written());
@@ -406,9 +407,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         });
         TaskCompletionSource answering = new(TaskCreationOptions.RunContinuationsAsynchronously);
         feed.Hold("Passenger.Missing", answering.Task);
-        // Only the stand-in, and restores kept out of the person's own package cache.
-        TestFolders.Write(folder, "nuget.config", $"<configuration>\n  <packageSources>\n    <clear />\n    <add key=\"stand-in\" value=\"{feed.Index}\" protocolVersion=\"3\" allowInsecureConnections=\"true\" />\n"
-            + "  </packageSources>\n  <config>\n    <add key=\"globalPackagesFolder\" value=\"packages\" />\n  </config>\n</configuration>\n");
+        FedAlone(folder, feed);
         TestFolders.Write(folder, "Uses/Uses.csproj", TestProjects.Library());
         TestFolders.Write(folder, "Uses/Caller.cs", "namespace Uses;\n\npublic static class Caller\n{\n    public static string Call() => Sample.Brought.Say();\n}\n");
         TestFolders.Write(folder, "Lacks/Lacks.csproj", TestProjects.Library());
@@ -428,6 +427,54 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         Assert.True(said.Contains($"{Path.DirectorySeparatorChar}Brought.cs", StringComparison.Ordinal) || said.Contains("/Brought.cs", StringComparison.Ordinal),
             $"definition of a class a restore brought, asked as it ran beside a restore that failed, answered: {said}");
     }
+
+    /// <summary>A solution's project given a package only in its Debug2 configuration, which an agent switches to: built
+    /// as Debug2, each load of it has the server restore the solution, which restores it as Debug, as a restore given no
+    /// configuration does, as it was, writing nothing, so no load comes after. An agent's diagnostics asked then answers once
+    /// the server has loaded nothing again for a while, never waiting out its limit for a load that never comes, workspace
+    /// saying what it waits for meanwhile, as the call is told, and ready after.</summary>
+    private async Task Diagnostics_after_a_restore_that_writes_nothing_answers_once_the_server_has_loaded_nothing_again()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("mcp-restored-nothing-"));
+        DeleteAtEnd(folder);
+        await using StandInFeed feed = new();
+        feed.Add("Passenger.Sample", "1.0.0");
+        FedAlone(folder, feed);
+        TestFolders.Write(folder, "Uses/Uses.csproj", TestProjects.Library("<Configurations>Debug;Debug2</Configurations>")
+            .With("  <ItemGroup Condition=\"'$(Configuration)' == 'Debug2'\">\n    <PackageReference Include=\"Passenger.Sample\" Version=\"1.0.0\" />\n  </ItemGroup>\n"));
+        TestFolders.Write(folder, "Uses/Caller.cs", "namespace Uses;\n\npublic static class Caller\n{\n    public static int Call() => 1;\n}\n");
+        TestFolders.Write(folder, "Shop.slnx", "<Solution>\n  <Configurations>\n    <BuildType Name=\"Debug\" />\n    <BuildType Name=\"Debug2\" />\n  </Configurations>\n"
+            + "  <Project Path=\"Uses/Uses.csproj\" />\n</Solution>\n");
+        await using McpClient client = await Start(["--mcp", folder]);
+        await Call(client, McpTools.Diagnostics, new() { ["path"] = "Uses/Caller.cs" });
+        int restored = Restores();
+
+        await Call(client, McpTools.IdeAction, new() { ["action"] = AppActions.ChooseBuildConfiguration, ["input"] = "Debug2" });
+        Assert.True(await Waiting.UntilAsync(() => Restores() > restored, TimeSpan.FromMinutes(2), Cancel), $"The server did not restore the solution once Uses built as Debug2{Said()}");
+        Heard heard = new();
+        Task<CallToolResult> asked = Result(client, McpTools.Diagnostics, new() { ["path"] = "Uses/Caller.cs" }, heard: heard);
+        string awaited = global::Passenger.App.CSharp.AssistWords.ServerToLoadRestoredProjects.English;
+        await Waiting.UntilAsync(() => heard.Told.Count > 0 || asked.IsCompleted, TimeSpan.FromMinutes(1), Cancel);
+        string? meanwhile = LanguageServer(await Call(client, McpTools.Workspace));
+        CallToolResult answer = await asked;
+        Assert.True(answer.IsError != true, $"diagnostics after a restore that wrote nothing did not answer: {Text(answer)}{Said()}");
+        Assert.True(!heard.Told.Any(t => t.Message?.StartsWith($"Waiting for {awaited}", StringComparison.Ordinal) == true) || meanwhile == $"waiting for {awaited}",
+            $"While diagnostics waited for the projects' load after the restore, workspace said the language server was \"{meanwhile}\"");
+        Assert.Equal("ready", LanguageServer(await Call(client, McpTools.Workspace)));
+
+        // The restores the server's log has said ended, its English resources' words.
+        int Restores() => Directory.Exists(Path.Combine(OwnState, "logs", "roslyn"))
+            ? Directory.EnumerateFiles(Path.Combine(OwnState, "logs", "roslyn"), "server-*.log").Sum(log => Ui.Shared(log).Split('\n').Count(l => l.TrimEnd().EndsWith("] Restore complete", StringComparison.Ordinal)))
+            : 0;
+
+        static string? LanguageServer(JsonElement workspace) => workspace.GetProperty("languageServer").GetString();
+    }
+
+    /// <summary>A folder's nuget.config naming the stand-in feed alone, its restores kept out of the person's own package
+    /// cache.</summary>
+    private static void FedAlone(string folder, StandInFeed feed) =>
+        TestFolders.Write(folder, "nuget.config", $"<configuration>\n  <packageSources>\n    <clear />\n    <add key=\"stand-in\" value=\"{feed.Index}\" protocolVersion=\"3\" allowInsecureConnections=\"true\" />\n"
+            + "  </packageSources>\n  <config>\n    <add key=\"globalPackagesFolder\" value=\"packages\" />\n  </config>\n</configuration>\n");
 
     /// <summary>The solution a filter leaves a library out of, as a fresh clone opens it: the assembly of the library is
     /// not there as C# loads the app, so nothing of it is known, and the first build, however quick, takes it in with no
