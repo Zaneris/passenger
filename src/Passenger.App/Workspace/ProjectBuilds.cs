@@ -277,7 +277,8 @@ public sealed class ProjectBuilds
             builtUnder = under;
             builtConfigured = configured;
         }
-        Dictionary<string, KeptBuild> held = new(known, StringComparer.Ordinal);
+        WorkspaceModel? givenBy = workspace();
+        Dictionary<string, KeptBuild> held = new(known.Where(k => k.Value.Given == GivenOf(givenBy, k.Key)), StringComparer.Ordinal);
         DateTime looked = DateTime.UtcNow;
         // Read off the window's thread: a large solution's builds are megabytes.
         Dictionary<string, ProjectToOpen> standing = await BackgroundWork.Run(() => all
@@ -356,7 +357,7 @@ public sealed class ProjectBuilds
         }
         await TakeCacheAsync();
         await LetGoneAsync(path, known.GetValueOrDefault(path)?.Inputs);
-        if (!waiting.ContainsKey(path) && known.TryGetValue(path, out KeptBuild? held) && await LookAsync(path, held.Inputs, held.Stands))
+        if (!waiting.ContainsKey(path) && known.TryGetValue(path, out KeptBuild? held) && held.Given == GivenOf(workspace(), path) && await LookAsync(path, held.Inputs, held.Stands))
         {
             return new FedProject(new ProjectInfoResult(held.Read(), null, Said(held.Diagnostics)), [], AsRead(held.Inputs));
         }
@@ -546,12 +547,21 @@ public sealed class ProjectBuilds
         List<string> round = [.. queued.Where(Unheld)];
         queued.RemoveAll(round.Contains);
         Dictionary<string, string> properties = Properties(solution());
-        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? each = ProjectModels.Built(workspace());
+        WorkspaceModel? givenBy = workspace();
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? each = ProjectModels.Built(givenBy);
         TaskCompletionSource ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
         running = new DesignTimeRound(round, ended.Task);
         // Not background work: only the language server's load waits on it, and a large solution's round takes minutes.
-        IdeErrors.Observe(RoundAsync(generation, folder, round, properties, each, ended, ending.Token));
+        IdeErrors.Observe(RoundAsync(generation, folder, round, properties, each, givenBy, ended, ending.Token));
     }
+
+    /// <summary>What a project's design-time build depends on beyond the solution's properties, as a key a kept build
+    /// carries (<see cref="KeptBuild.Given"/>): the configuration and platform its solution maps it to and what the projects
+    /// it reaches are mapped to where it must be told (<see cref="WorkspaceModel.BuiltWith"/>), so a build stands only for
+    /// the same, whatever is told of others; null for the configuration MSBuild takes.</summary>
+    public static string? GivenOf(WorkspaceModel? workspace, string project) =>
+        workspace?.Build is null ? null
+            : FileNames.Hash(string.Join('\n', workspace.BuiltWith(project).OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase).Select(p => $"{p.Key}={p.Value}")), 16);
 
     /// <summary>The global properties the projects are built with at design time under a solution's.</summary>
     public static Dictionary<string, string> Properties(IReadOnlyDictionary<string, string> solution) => new(solution, StringComparer.OrdinalIgnoreCase)
@@ -574,7 +584,7 @@ public sealed class ProjectBuilds
     /// <summary>Builds a round in the host, <paramref name="over"/> once the host has answered for all of it, which it does
     /// only once its build session has ended and the processes it started are gone, or once the folder is let go.</summary>
     private async Task RoundAsync(int mine, string following, List<string> round, Dictionary<string, string> properties,
-        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? each, TaskCompletionSource over, CancellationToken cancel)
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>>? each, WorkspaceModel? givenBy, TaskCompletionSource over, CancellationToken cancel)
     {
         string? configured = workspace()?.Build?.Chosen.Key;
         long began = Stopwatch.GetTimestamp();
@@ -615,7 +625,7 @@ public sealed class ProjectBuilds
                 IdeErrors.Write($"The project host could not build the projects of {following}: {why}");
                 foreach (string path in Left())
                 {
-                    Land(mine, new BuiltProject(path, RawJson.EmptyArray, [], why), configured);
+                    Land(mine, new BuiltProject(path, RawJson.EmptyArray, [], why), configured, given: null);
                 }
             }
         }
@@ -643,7 +653,7 @@ public sealed class ProjectBuilds
                 {
                     landed.Add(built.Path);
                 }
-                UiThread.Post(() => Land(mine, built, configured));
+                UiThread.Post(() => Land(mine, built, configured, GivenOf(givenBy, built.Path)));
             }, cancel, each);
         }
 
@@ -656,8 +666,9 @@ public sealed class ProjectBuilds
         }
     }
 
-    /// <summary>A project's builds landed, kept only where made under the configuration chosen now (<paramref name="configured"/>).</summary>
-    private void Land(int mine, BuiltProject built, string? configured)
+    /// <summary>A project's builds landed, kept only where made under the configuration chosen now (<paramref name="configured"/>),
+    /// with what they were given (<paramref name="given"/>, <see cref="GivenOf"/>).</summary>
+    private void Land(int mine, BuiltProject built, string? configured, string? given)
     {
         if (mine != generation)
         {
@@ -665,7 +676,7 @@ public sealed class ProjectBuilds
         }
         if (built.Problem is null && configured == builtConfigured)
         {
-            known[built.Path] = KeptBuild.Of(built);
+            known[built.Path] = KeptBuild.Of(built, given);
             Builds++;
         }
         else
@@ -769,7 +780,11 @@ public sealed record KeptBuild
     /// <summary>The code the builds wrote under the project's intermediate output for it to compile (<see cref="BuiltProject.Made"/>).</summary>
     public List<EvaluatedItem> Made { get; init; } = [];
 
-    public static KeptBuild Of(BuiltProject built)
+    /// <summary>What the builds were given beyond the solution's properties, as a key (<see cref="ProjectBuilds.GivenOf"/>):
+    /// they stand only for a project given the same, whose solution maps it and what it references as it did.</summary>
+    public string? Given { get; init; }
+
+    public static KeptBuild Of(BuiltProject built, string? given)
     {
         using MemoryStream packed = new();
         using (BrotliStream brotli = new(packed, CompressionLevel.Fastest, leaveOpen: true))
@@ -792,6 +807,7 @@ public sealed record KeptBuild
         return new KeptBuild
         {
             Builds = Convert.ToBase64String(packed.ToArray()), Inputs = inputs, Carried = carried, Diagnostics = [.. built.Diagnostics ?? []], Made = [.. built.Made ?? []],
+            Given = given,
         };
     }
 
