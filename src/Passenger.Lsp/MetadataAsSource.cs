@@ -17,13 +17,14 @@ public static class MetadataAsSource
     public static bool HoldsDocument(string uri) => Uri.TryCreate(uri, UriKind.Absolute, out Uri? parsed) && parsed.IsFile
         && parsed.Segments.Contains($"{Folder}/", StringComparer.Ordinal);
 
-    /// <summary>Whether a file (a path as a server names it) under no such folder is a library's source a server reads where
-    /// it lies, as its build's symbols name it (a package's, kept as fetched), which whoever knows such places says; none
-    /// until then. Asked at each request about a document, so it asks the disk no more than once for each place.</summary>
+    /// <summary>Whether a file (a path as a server's URI writes it, <see cref="DocumentUris.WrittenPath"/>) under no such folder
+    /// is a library's source a server reads where it lies, as its build's symbols name it (a package's, kept as fetched),
+    /// which whoever knows such places says; none until then. Asked at each request about a document, so it asks the disk
+    /// no more than once for each place.</summary>
     public static Func<string, bool> ReadInPlace { get; set; } = _ => false;
 
     /// <summary>Whether a document a server names by its URI is a library's code it holds apart from the solution: a file of
     /// such code (<see cref="HoldsDocument"/>), or a library's source read where it lies (<see cref="ReadInPlace"/>).</summary>
     public static bool ReadsDocument(string uri) =>
-        HoldsDocument(uri) || Uri.TryCreate(uri, UriKind.Absolute, out Uri? parsed) && parsed.IsFile && ReadInPlace(DocumentUris.LocalPath(uri));
+        HoldsDocument(uri) || Uri.TryCreate(uri, UriKind.Absolute, out Uri? parsed) && parsed.IsFile && ReadInPlace(DocumentUris.WrittenPath(uri));
 }

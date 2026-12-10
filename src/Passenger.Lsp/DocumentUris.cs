@@ -47,6 +47,27 @@ public static class DocumentUris
         return [.. own.Where(o => !at[o.Range.Start].Any(uri => Same(uri, o.Uri)))];
     }
 
+    /// <summary>The places, each once: a place is dropped where one before it starts at the same line and character of the
+    /// same document as the URIs spell it, with their escapes read and a file's path compared as the file system compares
+    /// names (com.example.kit%40… beside …@…, a Windows drive as vscode-uri writes it, file:///c%3A/…, beside file:///C:/…),
+    /// never asking the disk where each leads. Each kept in its order.</summary>
+    public static IReadOnlyList<LspLocation> Once(IEnumerable<LspLocation> places) => [.. places.DistinctBy(place => (AsWritten(place.Uri), place.Range.Start), SamePlace)];
+
+    /// <summary>A document as its URI writes it: a file's path (<see cref="WrittenPath"/>), else the URI with its escapes read.</summary>
+    private static string AsWritten(string uri) =>
+        Uri.TryCreate(uri, UriKind.Absolute, out Uri? parsed) && parsed.IsFile ? WrittenPath(uri) : Uri.UnescapeDataString(uri);
+
+    /// <summary>A file URI's local path as it writes it, made whole: its separators and dot segments as the system writes
+    /// them, a drive as vscode-uri writes it (file:///c%3A/…) read as one, the disk not asked, so no link is followed and a
+    /// name keeps the URI's letter case, as <see cref="ToPath"/> would not.</summary>
+    public static string WrittenPath(string uri) => Path.GetFullPath(LocalPath(uri));
+
+    /// <summary>Two places alike: at one line and character of one document, a file's path compared as the file system
+    /// compares names, any other document's text as written.</summary>
+    private static readonly IEqualityComparer<(string Document, LspPosition At)> SamePlace = EqualityComparer<(string Document, LspPosition At)>.Create(
+        (one, other) => one.At == other.At && (one.Document == other.Document || Path.IsPathFullyQualified(one.Document) && PathNames.Same(one.Document, other.Document)),
+        place => HashCode.Combine(PathNames.Comparer.GetHashCode(place.Document), place.At));
+
     /// <summary>The file name a source generator gave a document Roslyn's server names by a URI of its own (no file on
     /// disk, its hint name in the query), else null.</summary>
     public static string? GeneratedName(string uri)
