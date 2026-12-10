@@ -970,11 +970,20 @@ and `TrySkipBalancedGenericArguments` find them; which type named by a XAML pref
 until nothing changes (`MauiExpressionCode.Prefixed`, `ReadOtherwise`), as its `ResolveXmlnsPrefixes`,
 `ResolveXmlnsPrefixesPass`, `GetLiteralSegmentSpans`, `OverlapsLiteralSegment`, `SpansFormatClauseStartBoundary`,
 `IsPrecededByMemberAccess`, `IsFollowedByMemberAccess`, `IsConditionalSeparatorColon` and `IsTupleElementLabelSyntax`
-read them; and what a name reaches from the page (`MauiExpressionScope` in
-`src/Passenger.Xaml/Dialects/MauiExpressionScope.cs`) as its `HasMemberInExpressionScope`, `HasExpressionRootInScope`,
-`HasNamespaceOrTypeInCompilationScope`, `TryCollectAccessibleNestedTypes`, `HasStaticOrNestedMember`,
-`HasImportedStaticMemberInCompilationScope`, `ResolveNamespaceSymbol` and `MemberResolver.HasMember` ask it. Each is
-ported from `src/Controls/src/SourceGen/CSharpExpressionHelpers.cs` and `src/Controls/src/SourceGen/MemberResolver.cs` in
+read them, and an argument's name as its `IsNamedArgumentSyntax` reads one; what a name reaches from the page
+(`MauiExpressionScope` in `src/Passenger.Xaml/Dialects/MauiExpressionScope.cs`) as its `HasMemberInExpressionScope`,
+`HasExpressionRootInScope`, `HasNamespaceOrTypeInCompilationScope`, `TryCollectAccessibleNestedTypes`,
+`HasStaticOrNestedMember`, `HasImportedStaticMemberInCompilationScope`, `ResolveNamespaceSymbol` and
+`MemberResolver.HasMember` ask it; the call an argument stands in and the types its target and a member chain step
+through (`MauiExpressionScope.TakesParameter`, `PrefersPrefixedType`, and `src/Passenger.Xaml/Dialects/MauiCallText.cs`)
+as its `TryFindEnclosingArgumentListOpener`, `TryExtractInvocationTarget`, `TryHasMatchingParameterOnEnclosingCall`,
+`TryResolveExpressionTargetTypes`, `ShouldPreferXmlnsTypeOverExpressionRoot`, `CanExpressionRootStepMemberChain`,
+`StepReceiversForSegment`, `TryExtractMemberAccessSegments`, `ParseSegment` and the helpers they call find them, with
+`GetAllMembers` of `ITypeSymbolExtensions.cs`; the names an expression declares itself
+(`src/Passenger.Xaml/Dialects/MauiExpressionNames.cs`) as its `HasEnclosingLocalOrParameter`,
+`HasShallowVariableDeclaration` and `HasShallowStatementDeclaration` find them; and the C# name of a prefixed type no
+type has (`XamlExpressions` in `src/Passenger.Xaml/Features/XamlExpressions.cs`) as `ResolveXmlnsPrefixesPass` and
+`GetClrNamespace` of `XmlTypeExtensions.cs` write it. Each is ported from `src/Controls/src/SourceGen/` in
 https://github.com/dotnet/maui at tag 11.0.20 (commit 85a476d96bf7ec229fc2101ac8eb7e57fa7cf806), under the MIT License
 below.
 

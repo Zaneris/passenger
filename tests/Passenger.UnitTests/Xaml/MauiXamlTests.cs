@@ -106,7 +106,12 @@ public sealed class MauiXamlTests
             ("{(tools:Numbers.Seven) GT Count}", "(global::App.Tools.Numbers.Seven) > Count"),
             ("{Math.Max(local:Helper.Seven, Count) GT 3}", "Math.Max(global::App.Helper.Seven, Count) > 3"),
             ("{A ? local:Helper.Greeting : Name}", "A ? global::App.Helper.Greeting : Name"),
+            ("{local:Helper.Kept(local:Helper.Seven) GT Count}", "global::App.Helper.Kept(local:Helper.Seven) > Count"),
+            ("{Math.Max(local:Helper.Twice(Count), Count) GT 3}", "Math.Max(global::App.Helper.Twice(Count), Count) > 3"),
+            ("{(Count is int local AND $'{local:Helper.Seven}' != Name)}", "(Count is int local && $\"{local:Helper.Seven}\" != Name)"),
+            ("{local:Nope.Seven GT Count}", "global::App.Nope.Seven > Count"),
         ], row => A_prefixed_type_is_left_as_written_where_mauis_generator_reads_it_otherwise(row.Item1, row.Item2))),
+        ("a prefixed type no type has is named in its prefixs one namespace", A_prefixed_type_no_type_has_is_named_in_its_prefixs_one_namespace),
         ("each place of an expressions code is a place of its value as written", Each_place_of_an_expressions_code_is_a_place_of_its_value_as_written),
         ("a caret in an expression being typed finds it with the page its x data type and whether its first name is still open", A_caret_in_an_expression_being_typed_finds_it_with_the_page_its_x_data_type_and_whether_its_first_name_is_still_open));
 
@@ -164,6 +169,7 @@ public sealed class MauiXamlTests
                 public static string Greeting => "hi";
                 public static int Seven => 7;
                 public static int Twice(int value) => value * 2;
+                public static int Kept(int local) => local;
             }
         }
 
@@ -180,8 +186,26 @@ public sealed class MauiXamlTests
     {
         CSharpCompilation compilation = CSharpCompilation.Create("App", [Passenger.Languages.CSharp.CSharpParsing.Parse(PageCode)]);
         MauiExpressionScope scope = new(compilation, compilation.GetTypeByMetadataName("App.MainPage"), compilation.GetTypeByMetadataName("App.Model"));
-        Dictionary<string, string> types = new() { ["local:Helper"] = "global::App.Helper", ["tools:Numbers"] = "global::App.Tools.Numbers" };
+        Dictionary<string, string> types = new()
+        {
+            ["local:Helper"] = "global::App.Helper",
+            ["tools:Numbers"] = "global::App.Tools.Numbers",
+            ["local:Nope"] = "global::App.Nope",
+        };
         Assert.Equal(written, MauiExpressionCode.Of(value, types, scope)?.Code);
+    }
+
+    private void A_prefixed_type_no_type_has_is_named_in_its_prefixs_one_namespace()
+    {
+        const string Page = """
+            <ContentPage x:Class="App.MainPage" x:DataType="local:Model" xmlns:local="clr-namespace:App">
+                <Label Text="{local:Helper.Greeting + local:Nope.Greeting + Name}" />
+            </ContentPage>
+            """;
+        XamlFile file = XamlFiles.Read("MainPage.xaml", Page, MauiDialect.Instance, ("MainPage.cs", PageCode));
+        XamlExpression expression = Assert.Single(XamlExpressions.In(file));
+        Assert.Equal("global::App.Helper", expression.Types["local:Helper"]);
+        Assert.Equal("global::App.Nope", expression.Types["local:Nope"]);
     }
 
     private void Each_place_of_an_expressions_code_is_a_place_of_its_value_as_written()

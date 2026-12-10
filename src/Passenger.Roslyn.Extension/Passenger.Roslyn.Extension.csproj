@@ -51,6 +51,8 @@
     <!-- MAUI's expressions in XAML read as its source generator reads them, as Passenger's XAML reads them. -->
     <Compile Include="../Passenger.Xaml/Dialects/MauiExpressionCode.cs" Link="MauiExpressionCode.cs" />
     <Compile Include="../Passenger.Xaml/Dialects/MauiExpressionScope.cs" Link="MauiExpressionScope.cs" />
+    <Compile Include="../Passenger.Xaml/Dialects/MauiExpressionNames.cs" Link="MauiExpressionNames.cs" />
+    <Compile Include="../Passenger.Xaml/Dialects/MauiCallText.cs" Link="MauiCallText.cs" />
     <Compile Include="../Passenger.Core/Sorted.cs" Link="Sorted.cs" />
     <Compile Include="../Passenger.Text/XmlEntities.cs" Link="XmlEntities.cs" />
     <Compile Include="../Passenger.Lsp/EmbeddedText.cs" Link="EmbeddedText.cs" />

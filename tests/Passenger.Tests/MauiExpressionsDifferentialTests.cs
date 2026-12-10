@@ -11,7 +11,8 @@ namespace Passenger.Tests;
 /// <summary>Passenger's reading of a MAUI page's C# expressions held to MAUI's own source generator over random expressions,
 /// seeded: operator words in any letter case, XML's entities, single-quoted strings with their escapes, interpolations
 /// whose holes hold conditionals, an alignment or a format, static members of a global using's types (<c>Math</c>,
-/// <c>string</c>) and of a XAML namespace's (<c>local:Helper</c>, two in a hole, opening a bracket or an argument too)
+/// <c>string</c>) and of a XAML namespace's (<c>local:Helper</c>, two in a hole, opening a bracket, as an argument, one
+/// named like the call's parameter, beside a pattern's local of the prefix's name, and a type it lacks, <c>local:Nope</c>)
 /// beside the data type's, and <c>{=</c>. Each is written into a page of a project on MAUI's controls (from the package
 /// cache tests/MauiGraphs fills), built, and the code the generator writes of it, whether C# then compiles it or not, the
 /// data type's members it qualifies (<c>__source.Name</c>) taken back to their names, held to the code
@@ -43,7 +44,10 @@ public sealed class MauiExpressionsDifferentialTests
 
     private const string Seven = "local:Helper.Seven";
 
-    private static readonly Dictionary<string, string> Types = new() { ["local:Helper"] = "global::Gen.Helper" };
+    /// <summary>A member of a type the XAML namespace's CLR namespace lacks, which the generator names in it all the same.</summary>
+    private const string Missing = "local:Nope.Seven";
+
+    private static readonly Dictionary<string, string> Types = new() { ["local:Helper"] = "global::Gen.Helper", ["local:Nope"] = "global::Gen.Nope" };
 
     /// <summary>The project's own code once built, which what the generator reads of a prefixed type is asked of.</summary>
     private MauiExpressionScope? scope;
@@ -127,10 +131,11 @@ public sealed class MauiExpressionsDifferentialTests
             return kind switch
             {
                 Kind.Bool => Leaf(kind, Pick(random, Bools)),
-                Kind.Int => random.Next(4) switch
+                Kind.Int => random.Next(5) switch
                 {
                     0 => Leaf(kind, random.Next(100).ToString(System.Globalization.CultureInfo.InvariantCulture)),
                     1 => Leaf(kind, Seven),
+                    2 => Leaf(kind, Missing),
                     _ => Leaf(kind, Pick(random, Ints)),
                 },
                 _ => random.Next(3) switch
@@ -145,19 +150,21 @@ public sealed class MauiExpressionsDifferentialTests
         Node InHole(Kind of) => Made(random, of, depth - 1, hole: true);
         return kind switch
         {
-            Kind.Bool => random.Next(6) switch
+            Kind.Bool => random.Next(7) switch
             {
                 0 or 1 => Of(kind, "§0" + Pick(random, hole ? Symbols : [.. Symbols, " GT ", " gt ", " Gt ", " GTE ", " LT ", " lt ", " LTE ", " lte "]) + "§1", Next(Kind.Int), Next(Kind.Int)),
                 2 or 3 => Of(kind, "§0" + Pick(random, hole ? [" &amp;&amp; ", " || "] : [" AND ", " and ", " And ", " &amp;&amp; ", " OR ", " or ", " || "]) + "§1", Next(Kind.Bool), Next(Kind.Bool)),
                 4 => Of(kind, "!(§0)", Next(Kind.Bool)),
+                5 when !hole => Of(kind, "(§0 is int local AND $'{" + Seven + "}' != §1)", Next(Kind.Int), Next(Kind.Text)),
                 _ => Of(kind, "(§0)", Next(Kind.Bool)),
             },
-            Kind.Int => random.Next(5) switch
+            Kind.Int => random.Next(6) switch
             {
                 0 => Of(kind, "§0 + §1", Next(Kind.Int), Next(Kind.Int)),
                 1 => Of(kind, "§0 - §1", Next(Kind.Int), Next(Kind.Int)),
                 2 => Of(kind, "§0 * §1", Next(Kind.Int), Next(Kind.Int)),
                 3 when !hole => Of(kind, "Math.Max(§0, §1)", Next(Kind.Int), Next(Kind.Int)),
+                4 => Of(kind, "local:Helper.Twice(§0)", Next(Kind.Int)),
                 _ => Of(kind, "(§0)", Next(Kind.Int)),
             },
             _ => random.Next(8) switch
@@ -253,7 +260,8 @@ public sealed class MauiExpressionsDifferentialTests
             "namespace Gen;\n\npublic class Model\n{\n    public int Count { get; set; }\n    public int Total { get; set; }\n    public bool A { get; set; }\n"
             + "    public bool B { get; set; }\n    public string Name { get; set; } = \"\";\n    public string Note { get; set; } = \"\";\n}\n");
         await File.WriteAllTextAsync(Path.Combine(folder, "Helper.cs"),
-            "namespace Gen;\n\npublic static class Helper\n{\n    public static string Greeting => \"hi\";\n    public static int Seven => 7;\n}\n");
+            "namespace Gen;\n\npublic static class Helper\n{\n    public static string Greeting => \"hi\";\n    public static int Seven => 7;\n"
+            + "    public static int Twice(int local) => local * 2;\n}\n");
         await File.WriteAllTextAsync(Path.Combine(folder, "Page.xaml.cs"), "namespace Gen;\n\npublic partial class Page : ContentPage\n{\n    public Page()\n    {\n        InitializeComponent();\n    }\n}\n");
         return folder;
     }

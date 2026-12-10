@@ -276,10 +276,10 @@ public sealed class MauiExpressionCode
         // Read as C# only where a type would be written.
         if (matches.Any(m => types.ContainsKey(text.Substring(m.At, m.Length))) && Read(text) is { } parsed)
         {
-            List<(int Start, int End, bool Format)> literals = LiteralSpans(parsed);
+            List<MauiLiteral> literals = LiteralSpans(parsed);
             foreach ((int at, int length) in matches)
             {
-                if (!types.TryGetValue(text.Substring(at, length), out string? named) || ReadOtherwise(text, parsed, literals, at, length, scope))
+                if (!types.TryGetValue(text.Substring(at, length), out string? named) || ReadOtherwise(text, parsed, literals, at, length, named, types, scope))
                 {
                     continue;
                 }
@@ -306,10 +306,11 @@ public sealed class MauiExpressionCode
 
     /// <summary>Whether the generator leaves a prefixed type's name at a place as written, as C# reads the code as it stands:
     /// in a string's text; a prefix of no type, or after a member access's dot; in an interpolation's format, unless the
-    /// format starts within the name, a member's name follows it and the prefix names no member the code reaches; a
-    /// conditional's ':' between two names; or a tuple's element name, its value's first name one the code reaches.</summary>
-    private static bool ReadOtherwise(string text, SyntaxNode parsed, List<(int Start, int End, bool Format)> literals, int at, int length,
-        MauiExpressionScope? scope)
+    /// format starts within the name, a member's name follows it and the prefix names nothing the code reaches; a
+    /// conditional's ':' between two names; a tuple's element name, its value's first name one the code reaches; or an
+    /// argument's name (<see cref="NamedArgument"/>).</summary>
+    private static bool ReadOtherwise(string text, SyntaxNode parsed, List<MauiLiteral> literals, int at, int length, string named,
+        IReadOnlyDictionary<string, string> types, MauiExpressionScope? scope)
     {
         if (InLiteral(literals, at, length, out bool format))
         {
@@ -317,17 +318,53 @@ public sealed class MauiExpressionCode
         }
         int colon = text.IndexOf(':', at);
         string prefix = text[at..colon];
-        if (NoTypes(prefix) || Before(text, at) == '.')
+        if (NoTypes(prefix) || MauiCallText.Before(text, at) == '.')
         {
             return true;
         }
         if (format)
         {
-            return !literals.Any(l => l.Format && at < l.Start && at + length > l.Start) || !MemberFollows(text, at + length) || scope?.HasMember(prefix, methods: false) == true;
+            return !literals.Any(l => l.Format && at < l.Start && at + length > l.Start) || !MemberFollows(text, at + length)
+                || scope?.HasMember(prefix, methods: false) == true || MauiExpressionNames.Declares(parsed, at, prefix);
         }
         string type = text[(colon + 1)..(at + length)];
         return ConditionalColon(text, parsed, at, length, colon)
-            || (TupleLabel(parsed, colon) && scope is not null && (scope.HasMember(type, methods: true) || scope.HasNamespaceOrType(type)));
+            || (TupleLabel(parsed, colon) && Reaches(parsed, colon + 1, type, scope))
+            || NamedArgument(text, parsed, literals, at, length, named, types, scope);
+    }
+
+    /// <summary>Whether the code reaches a name as the root of an expression at a place: one it declares there, or one the
+    /// page's scope has as a member, a namespace or a type.</summary>
+    private static bool Reaches(SyntaxNode parsed, int at, string name, MauiExpressionScope? scope) =>
+        MauiExpressionNames.Declares(parsed, at, name) || (scope is not null && (scope.HasMember(name, methods: true) || scope.HasNamespaceOrType(name)));
+
+    /// <summary>Whether the generator reads a prefixed type standing as an argument as the argument's name: not where it is
+    /// cast to, and where the call is found, only where it has a parameter of the prefix's name; then, for a type the
+    /// compilation has, where nothing follows it, or the code reaches the type's name and the type steps through what
+    /// follows no better than that name; for one it lacks, where the code reaches the type's name.</summary>
+    private static bool NamedArgument(string text, SyntaxNode parsed, List<MauiLiteral> literals, int at, int length, string named,
+        IReadOnlyDictionary<string, string> types, MauiExpressionScope? scope)
+    {
+        if (scope is null || MauiCallText.ArgumentListAt(text, at, literals) is not (int open, bool indexer))
+        {
+            return false;
+        }
+        int colon = text.IndexOf(':', at);
+        string type = text[(colon + 1)..(at + length)];
+        bool member = MemberFollows(text, at + length);
+        int after = MauiCallText.Skip(text, at + length);
+        if (open == MauiCallText.SkipBack(text, at - 1) && !indexer && after < text.Length && text[after] == ')'
+            && MauiCallText.Skip(text, after + 1) is int operand && operand < text.Length && MauiCallText.StartsCastOperand(text[operand])
+            && MauiCallText.CalledOn(text, open, true, literals) is null)
+        {
+            return false;
+        }
+        bool takes = scope.TakesParameter(text, open, indexer, text[at..colon], literals, types, out bool found);
+        if (scope.TypeNamed(named) is { } resolved)
+        {
+            return takes && (!member || (Reaches(parsed, at, type, scope) && !scope.PrefersPrefixedType(text, parsed, at, colon + 1, literals, resolved)));
+        }
+        return member ? Reaches(parsed, at, type, scope) && (!found || takes) : (!found || takes) && (!found || Reaches(parsed, at, type, scope));
     }
 
     private static readonly CSharpParseOptions Script = new(kind: SourceCodeKind.Script);
@@ -341,23 +378,23 @@ public sealed class MauiExpressionCode
 
     /// <summary>Where a code's strings' and characters' texts stand, as its tokens have them, each with whether it is an
     /// interpolation's format.</summary>
-    private static List<(int Start, int End, bool Format)> LiteralSpans(SyntaxNode parsed)
+    private static List<MauiLiteral> LiteralSpans(SyntaxNode parsed)
     {
-        List<(int Start, int End, bool Format)> found = [];
+        List<MauiLiteral> found = [];
         foreach (SyntaxToken token in parsed.DescendantTokens(descendIntoTrivia: true))
         {
             string kind = token.Kind().ToString();
             if (kind.Contains("StringLiteralToken", StringComparison.Ordinal) || kind.Contains("CharacterLiteralToken", StringComparison.Ordinal)
                 || kind is "InterpolatedStringTextToken" or "InterpolatedRawStringTextToken")
             {
-                found.Add((token.SpanStart, token.Span.End, token.Parent is InterpolationFormatClauseSyntax));
+                found.Add(new MauiLiteral(token.SpanStart, token.Span.End, token.Parent is InterpolationFormatClauseSyntax));
             }
         }
         return found;
     }
 
     /// <summary>Whether a stretch of code overlaps a string's text other than a format's, and whether it overlaps a format.</summary>
-    private static bool InLiteral(List<(int Start, int End, bool Format)> literals, int at, int length, out bool format)
+    private static bool InLiteral(List<MauiLiteral> literals, int at, int length, out bool format)
     {
         format = false;
         foreach ((int start, int end, bool isFormat) in literals)
@@ -375,40 +412,20 @@ public sealed class MauiExpressionCode
         return false;
     }
 
-    /// <summary>The first character before a place that is no white space; '\0' at the code's start.</summary>
-    private static char Before(string text, int at)
-    {
-        int i = at - 1;
-        while (i >= 0 && char.IsWhiteSpace(text[i]))
-        {
-            i--;
-        }
-        return i >= 0 ? text[i] : '\0';
-    }
-
     /// <summary>Whether a member's name follows a place, after white space and generic arguments: a dot, then a letter or '_'.</summary>
     private static bool MemberFollows(string text, int at)
     {
-        int i = Skip(text, at);
+        int i = MauiCallText.Skip(text, at);
         if (i < text.Length && text[i] == '<' && GenericsEnd(text, i, text.Length) is int after)
         {
-            i = Skip(text, after);
+            i = MauiCallText.Skip(text, after);
         }
         if (i >= text.Length || text[i] != '.')
         {
             return false;
         }
-        int member = Skip(text, i + 1);
+        int member = MauiCallText.Skip(text, i + 1);
         return member < text.Length && (char.IsLetter(text[member]) || text[member] == '_');
-    }
-
-    private static int Skip(string text, int at)
-    {
-        while (at < text.Length && char.IsWhiteSpace(text[at]))
-        {
-            at++;
-        }
-        return at;
     }
 
     /// <summary>Whether a prefixed type's ':' is a conditional's that C# would lose without the name before it: the code with

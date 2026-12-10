@@ -85,9 +85,9 @@ public static class XamlExpressions
         Dictionary<string, string> types = new(StringComparer.Ordinal);
         foreach (string named in MauiExpressionCode.PrefixedNames(code.Code))
         {
-            if (file.ResolveType(attribute.Owner, named) is { } type)
+            if ((file.ResolveType(attribute.Owner, named) is { } type ? "global::" + type.FullName.Replace('+', '.') : Unresolved(file, attribute.Owner, named)) is { } written)
             {
-                types[named] = "global::" + type.FullName.Replace('+', '.');
+                types[named] = written;
             }
         }
         return new XamlExpression(attribute, code, file.ClassType?.FullName ?? file.ClassName, data,
@@ -95,6 +95,15 @@ public static class XamlExpressions
         {
             Types = types,
         };
+    }
+
+    /// <summary>The C# name MAUI's generator writes for a prefixed type no type of the project has: the type's name in the
+    /// one CLR namespace its prefix maps to (<c>global::App.Missing</c>); null where it maps to none or several.</summary>
+    private static string? Unresolved(XamlFile file, XmlElement scope, string named)
+    {
+        int colon = named.IndexOf(':', StringComparison.Ordinal);
+        string? uri = file.UriOf(scope, named[..colon]);
+        return file.KindOf(uri) != XamlNamespaceKind.Language && file.ClrNamespacesOf(uri) is [{ Length: > 0 } space] ? $"global::{space}.{named[(colon + 1)..]}" : null;
     }
 
     /// <summary>Whether a code's place is in the name it starts with, or where a name would start in code still empty.</summary>
