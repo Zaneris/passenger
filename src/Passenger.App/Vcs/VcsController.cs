@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using Passenger.App.Containers;
 using Passenger.App.Mcp;
@@ -55,6 +56,25 @@ public sealed class VcsController : IDisposable
     private bool reading;
     private TaskCompletionSource? asked;
     private bool historyAsked;
+
+    /// <summary>How long a read asked by a change in the folder waits after the last read ended, at least, as long as that
+    /// read took where it took longer: a program writing in the folder without pause has the status read about once a
+    /// second, git working half the time at most in a repository whose status takes longer, where each read began as the
+    /// last ended. The first after a quiet spell goes at once, as does one the window asks for itself.</summary>
+    private static readonly TimeSpan ReadPause = TimeSpan.FromSeconds(1);
+
+    /// <summary>When the last read ended (<see cref="Stopwatch.GetTimestamp"/>'s), and how long it took.</summary>
+    private long lastReadEnded;
+    private TimeSpan lastReadTook;
+
+    /// <summary>Whether a read waiting is asked for by the window itself (a save, a refresh, Git's own state moved), so it
+    /// goes at once; and what ends a pause under way for one asked so.</summary>
+    private bool askedAtOnce;
+    private TaskCompletionSource? hurry;
+
+    /// <summary>What git ignored at the last status read, below the working tree's top in forward slashes, a folder ignored
+    /// whole named alone: a change there alone asks no read.</summary>
+    private HashSet<string> ignored = new(PathNames.Comparer);
 
     /// <summary>The working tree the open folder is in, or null when it is in none.</summary>
     public Git? Repository => git;
@@ -218,6 +238,11 @@ public sealed class VcsController : IDisposable
 
     /// <summary>Raised when the branch or the changed files have been read again.</summary>
     public event EventHandler? Changed;
+
+    /// <summary>How many reads of the status have begun, and how many of them waited for <see cref="ReadPause"/> first.</summary>
+    public long StatusReads => readsBegun;
+
+    public long PausedReads { get; private set; }
 
     /// <summary>How many times git has been asked for last-commit texts: once for all the open files together when HEAD
     /// moves, once for each file looked at since, and never by a refresh that finds HEAD where it was.</summary>
@@ -508,21 +533,50 @@ public sealed class VcsController : IDisposable
         return ReadAsync();
     }
 
-    /// <summary>Another program changed the folder's files, or Git's own state with <paramref name="gitMoved"/>: the status
-    /// read again, and the history too where Git's state moved or the folder watcher cannot hear it move; where Git's state
-    /// moved, the working tree is looked for again first, as a repository made, removed or replaced moves it.</summary>
-    public Task FolderChangedAsync(bool gitMoved)
+    /// <summary>Another program changed the folder's files (<paramref name="paths"/>, where known), or Git's own state with
+    /// <paramref name="gitMoved"/>: the status read again, paced while changes keep coming (<see cref="ReadPause"/>), and
+    /// the history too where Git's state moved or the folder watcher cannot hear it move; where Git's state moved, the
+    /// working tree is looked for again first, as a repository made, removed or replaced moves it. A change of what git
+    /// ignores alone asks nothing.</summary>
+    public Task FolderChangedAsync(bool gitMoved, IReadOnlyCollection<string>? paths = null)
     {
         UiThread.Check();
+        if (!gitMoved && paths is { Count: > 0 } && git is { } repository && paths.All(path => Ignores(repository, path)))
+        {
+            return Task.CompletedTask;
+        }
         historyAsked |= gitMoved || !historyHeard;
         lookAgain |= gitMoved;
-        return ReadAsync();
+        return ReadAsync(atOnce: gitMoved);
     }
 
-    /// <summary>Asks for a read: the next one to start, which starts now unless one is running.</summary>
-    private Task ReadAsync()
+    /// <summary>Whether git ignored the path, or a folder over it, at the last status read.</summary>
+    private bool Ignores(Git repository, string path)
+    {
+        if (PathNames.Relative(path, repository.Root) is not { } below || below == ".")
+        {
+            return false;
+        }
+        for (int end = below.IndexOf('/'); end >= 0; end = below.IndexOf('/', end + 1))
+        {
+            if (ignored.Contains(below[..end]))
+            {
+                return true;
+            }
+        }
+        return ignored.Contains(below);
+    }
+
+    /// <summary>Asks for a read: the next one to start, which starts now unless one is running, or, asked by a change in the
+    /// folder rather than <paramref name="atOnce"/>, waits for <see cref="ReadPause"/> after the last.</summary>
+    private Task ReadAsync(bool atOnce = true)
     {
         TaskCompletionSource next = asked ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (atOnce)
+        {
+            askedAtOnce = true;
+            hurry?.TrySetResult();
+        }
         if (!reading)
         {
             IdeErrors.Observe(ReadInTurnAsync());
@@ -530,7 +584,8 @@ public sealed class VcsController : IDisposable
         return next.Task;
     }
 
-    /// <summary>Runs the reads asked for, one after another, until none is.</summary>
+    /// <summary>Runs the reads asked for, one after another, until none is, each asked by a change in the folder alone
+    /// waiting out the pause after the last (background work meanwhile, so a test or a screenshot settles on it).</summary>
     private async Task ReadInTurnAsync()
     {
         reading = true;
@@ -538,11 +593,25 @@ public sealed class VcsController : IDisposable
         {
             while (asked is { } answered)
             {
+                TimeSpan gap = lastReadTook > ReadPause ? lastReadTook : ReadPause;
+                TimeSpan since = Stopwatch.GetElapsedTime(lastReadEnded);
+                if (!askedAtOnce && lastReadEnded != 0 && since < gap)
+                {
+                    PausedReads++;
+                    using (BackgroundWork.Scope())
+                    {
+                        TaskCompletionSource hurried = hurry = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                        await Task.WhenAny(Task.Delay(gap - since), hurried.Task);
+                        hurry = null;
+                    }
+                }
                 asked = null;
+                askedAtOnce = false;
                 bool history = historyAsked;
                 bool again = lookAgain;
                 historyAsked = false;
                 lookAgain = false;
+                long began = Stopwatch.GetTimestamp();
                 try
                 {
                     await ReadOnceAsync(history, again);
@@ -551,6 +620,11 @@ public sealed class VcsController : IDisposable
                 catch (Exception failed)
                 {
                     answered.SetException(failed);
+                }
+                finally
+                {
+                    lastReadEnded = Stopwatch.GetTimestamp();
+                    lastReadTook = Stopwatch.GetElapsedTime(began, lastReadEnded);
                 }
             }
         }
@@ -652,6 +726,7 @@ public sealed class VcsController : IDisposable
                 ? [.. status.Changes.Where(c => (c.Kind is not ChangeKind.Unversioned || !IgnoredFolders.InToolOutput(c.Path)) && !Others(c))]
                 : status.Changes;
             Conflicts = status.Conflicts;
+            ignored = new HashSet<string>(status.Ignored.Select(path => PathNames.Relative(path, repository.Root)).OfType<string>(), PathNames.Comparer);
             Submodules = submodules ?? [];
             Merge = merge ?? MergeState.Idle;
             if (Conflicts.Count == 0 && begun > readsBeforeUnstash)

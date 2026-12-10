@@ -32,11 +32,14 @@ public class GitStatusTests
             "u DU N... 100644 000000 100644 100644 c1 0000 c3 src/Theirs.cs",
             "? notes/todo café.txt",
             "? src/Shop.cs.passenger-save.user",
+            "! logs/",
+            "! src/app.log",
             string.Empty);
 
         Git.StatusRead read = Git.StatusOf(Encoding.UTF8.GetBytes(written), new Git.DiskNames(Root));
 
         Assert.Equal(("main", "0123456789abcdef0123456789abcdef01234567"), (read.Branch, read.Head));
+        Assert.Equal([Full("logs"), Full("src/app.log")], read.Ignored);
         Assert.Equal(
         [
             new FileChange(Full("src/Shop.cs"), ChangeKind.Modified),

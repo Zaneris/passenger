@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -212,8 +213,8 @@ public sealed partial class VcsTests : IDisposable
     /// <summary>Changes made outside the IDE as one flow, each step the check one test made in an instance of its own:
     /// a commit and a branch switch from outside a linked worktree and a folder opened below the repository's top
     /// followed by the bars, colours, commit list and branch, a save leaving the Explorer's chosen rows, the log and Go
-    /// to File as they were, and coming back to the window reading no last commit's text again while HEAD moved
-    /// elsewhere moves every file's bars in one read.</summary>
+    /// to File as they were, coming back to the window reading no last commit's text again while HEAD moved elsewhere
+    /// moves every file's bars in one read, and a program writing without pause having the status read now and then.</summary>
     [AvaloniaFact]
     public void Commits_and_branch_switches_made_outside_are_followed_by_the_bars_colours_log_and_branch()
     {
@@ -221,6 +222,7 @@ public sealed partial class VcsTests : IDisposable
         Flow.StepApart<VcsTests>("a commit and a branch switch from outside a folder opened below the repositorys top are followed by the bars colours commit list and branch", t => t.A_commit_and_a_branch_switch_from_outside_a_folder_opened_below_the_repositorys_top_are_followed_by_the_bars_colours_commit_list_and_branch());
         Flow.StepApart<VcsTests>("a save leaves the explorers chosen rows the git log and go to file as they were", t => t.A_save_leaves_the_explorers_chosen_rows_the_git_log_and_go_to_file_as_they_were());
         Flow.StepApart<VcsTests>("coming back to the window reads no last commit text again and head moved elsewhere moves every files bars in one read", t => t.Coming_back_to_the_window_reads_no_last_commit_text_again_and_head_moved_elsewhere_moves_every_files_bars_in_one_read());
+        Flow.StepApart<VcsTests>("a program writing in the folder without pause has the status read a second apart and its writes git ignores none", t => t.A_program_writing_in_the_folder_without_pause_has_the_status_read_a_second_apart_and_its_writes_git_ignores_none());
         Flow.StepApart<VcsTests>("a folder holding a second repository lists and commits each from the commit windows tab of it", t => t.A_folder_holding_a_second_repository_lists_and_commits_each_from_the_commit_windows_tab_of_it());
     }
 
@@ -3541,6 +3543,56 @@ public sealed partial class VcsTests : IDisposable
         Assert.All(new[] { "A.cs", "B.cs", "New.cs" }, name => Assert.Empty(Bars(window, name)));
         Assert.True(window.Vcs.HeadReads == reads + 1, $"HEAD moving read the five open files' texts in {window.Vcs.HeadReads - reads} reads, not one");
         window.Close();
+    }
+
+    /// <summary>A program writing a log git ignores, sixty times 50 ms apart, has the status read for none of it; writing a
+    /// file git lists as often has it read no more than once a second, where a read followed the last at once and so ran
+    /// for every few writes, the file listed once the writes stop; and the first change after a quiet spell is read at
+    /// once, waiting for no pause.</summary>
+    private void A_program_writing_in_the_folder_without_pause_has_the_status_read_a_second_apart_and_its_writes_git_ignores_none()
+    {
+        File.WriteAllText(Path.Combine(folder, ".gitignore"), "logs/\n");
+        Git("add", ".gitignore");
+        Git("commit", "-q", "-m", "Logs ignored");
+        string log = Path.Combine(folder, "logs", "app.log");
+        Directory.CreateDirectory(Path.GetDirectoryName(log)!);
+        File.WriteAllText(log, "started\n");
+        MainWindow window = Open();
+        Task opened = window.Vcs.RefreshAsync();
+        Ui.Landed(() => opened.IsCompleted && window.Vcs.Branch == "main", "the working tree read");
+
+        long reads = window.Vcs.StatusReads;
+        Write(log, 60);
+        Assert.True(window.Vcs.StatusReads == reads, $"Sixty writes of a log git ignores had the status read {window.Vcs.StatusReads - reads} times");
+
+        string notes = Path.Combine(folder, "notes.txt");
+        reads = window.Vcs.StatusReads;
+        long began = Stopwatch.GetTimestamp();
+        Write(notes, 60);
+        double seconds = Stopwatch.GetElapsedTime(began).TotalSeconds;
+        long made = window.Vcs.StatusReads - reads;
+        TestContext.Current.TestOutputHelper?.WriteLine($"Sixty writes of a file git lists, over {seconds:F1} s: {made} status reads, {window.Vcs.PausedReads} paused");
+        Assert.True(made <= seconds + 2, $"Sixty writes of a file git lists, over {seconds:F1} s, had the status read {made} times, not a second apart");
+        Assert.Contains(window.Vcs.Changes, c => c.Name == "notes.txt");
+
+        Ui.Hold(TimeSpan.FromSeconds(2), "a quiet spell past the pause between reads");
+        (reads, long paused) = (window.Vcs.StatusReads, window.Vcs.PausedReads);
+        string late = Path.Combine(folder, "late.txt");
+        File.WriteAllText(late, "late\n");
+        Ui.WaitFor(() => window.Vcs.Changes.Any(c => c.Name == "late.txt"), "the file written after a quiet spell listed");
+        Assert.True(window.Vcs.StatusReads > reads && window.Vcs.PausedReads == paused, "The first change after a quiet spell waited for the pause between reads");
+        window.Close();
+
+        // A program's writes, 50 ms apart, then the window's work landed.
+        static void Write(string path, int times)
+        {
+            for (int write = 0; write < times; write++)
+            {
+                File.AppendAllText(path, $"line {write}\n");
+                Ui.Hold(TimeSpan.FromMilliseconds(50), "a program's next write");
+            }
+            Ui.Settle();
+        }
     }
 
     private static IReadOnlyList<ChangeMark> Bars(MainWindow window, string name) =>

@@ -1053,10 +1053,17 @@ public sealed partial class CodeEditor : Control
             ScrollWithinRows();
         }
         widestStale = true;
-        // An arrange draws the ground again, and so every row; what it lays out moves with the line count alone (gutter, extent).
         if (e.After.LineCount != e.Before.LineCount)
         {
-            InvalidateArrange();
+            // An arrange draws the ground again, and the compositor every row: only the gutter's width needs one, the extent none.
+            if (ShowLineNumbers && Math.Max(2, Digits(e.After.LineCount)) != Math.Max(2, Digits(e.Before.LineCount)))
+            {
+                InvalidateArrange();
+            }
+            else
+            {
+                UpdateScrollBars();
+            }
         }
         RedrawChanged();
     }

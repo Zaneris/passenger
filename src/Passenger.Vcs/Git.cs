@@ -174,7 +174,12 @@ public sealed record BlameLine(string Hash, string Author, DateTimeOffset Time, 
 /// tracks as git shortens it (origin/main; null where it tracks none), with whether the two name one commit (null where
 /// the upstream is gone from the remote's branches).</summary>
 public sealed record GitStatus(string? Branch, string? Head, IReadOnlyList<FileChange> Changes, IReadOnlyList<GitConflict> Conflicts,
-    string? Upstream = null, bool? Even = null);
+    string? Upstream = null, bool? Even = null)
+{
+    /// <summary>What git ignores that it does not track: each file an ignore pattern names, and each folder one names whole
+    /// (nothing under it listed), as the disk names them.</summary>
+    public IReadOnlyList<string> Ignored { get; init; } = [];
+}
 
 /// <summary>A file in conflict and which of git's three versions of it there are: the one both sides came from (stage
 /// 1), ours (stage 2, HEAD's side) and theirs (stage 3, the side brought in); a side without one deleted the file.
@@ -427,11 +432,12 @@ public sealed partial class Git
     }
 
     /// <summary>The branch, HEAD's commit, and the changed and unversioned files (ignored ones and a save's temporary file
-    /// left out, renames with where they came from, however many files moved), in one git so the three agree.</summary>
+    /// left out, renames with where they came from, however many files moved), in one git so the three agree; what git
+    /// ignores beside them, a folder it ignores whole named alone (<see cref="GitStatus.Ignored"/>).</summary>
     public async Task<GitStatus> StatusAsync()
     {
         (GitResult ran, PooledBytes? output) = await RunAsync(Root,
-            [.. Unlimited, "status", "--porcelain=v2", "-z", "--branch", "--no-ahead-behind", "--untracked-files=all"], PooledAsync);
+            [.. Unlimited, "status", "--porcelain=v2", "-z", "--branch", "--no-ahead-behind", "--untracked-files=all", "--ignored=matching"], PooledAsync);
         StatusRead read;
         using (output)
         {
@@ -451,7 +457,7 @@ public sealed partial class Git
             }
         }
         await MarkFilteredAsync(read.Changes);
-        return new GitStatus(read.Branch, read.Head, await MovedAsync(read.Changes), conflicts, read.Upstream, read.Even);
+        return new GitStatus(read.Branch, read.Head, await MovedAsync(read.Changes), conflicts, read.Upstream, read.Even) { Ignored = read.Ignored };
     }
 
     /// <summary>Marks each change git would store or write out through a filter, in a folder not trusted, with the filter's
@@ -804,6 +810,8 @@ public sealed partial class Git
     {
         public string? Upstream { get; init; }
 
+        public List<string> Ignored { get; init; } = [];
+
         public bool? Even { get; init; }
     }
 
@@ -819,6 +827,7 @@ public sealed partial class Git
         List<FileChange> changes = [];
         List<GitConflict> conflicts = [];
         List<string[]> stages = [];
+        List<string> ignored = [];
         Span<Range> fields = stackalloc Range[11];
         while (!output.IsEmpty)
         {
@@ -883,9 +892,13 @@ public sealed partial class Git
                 case (byte)'?':
                     changes.Add(new FileChange(names.Full(entry[2..]), ChangeKind.Unversioned));
                     break;
+                // A folder ignored whole ends in its separator.
+                case (byte)'!':
+                    ignored.Add(names.Full(entry[^1] == (byte)'/' ? entry[2..^1] : entry[2..]));
+                    break;
             }
         }
-        return new StatusRead(branch, head, changes, conflicts, stages) { Upstream = upstream, Even = even };
+        return new StatusRead(branch, head, changes, conflicts, stages) { Upstream = upstream, Even = even, Ignored = ignored };
 
         static ChangeKind Kind(ReadOnlySpan<byte> xy) =>
             xy.Contains((byte)'D') ? ChangeKind.Deleted : xy[0] == (byte)'A' ? ChangeKind.Added : ChangeKind.Modified;

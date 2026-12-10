@@ -255,14 +255,14 @@ public partial class MainWindow
         FollowOpenFiles(changes.Paths, every: changes.Lost || changes.Overflowed);
         if (changes.Paths.Count > 0 || changes.Git)
         {
-            IdeErrors.Observe(session.Vcs.FolderChangedAsync(changes.Git || changes.Lost));
+            IdeErrors.Observe(session.Vcs.FolderChangedAsync(changes.Git || changes.Lost, changes.Paths));
         }
         // Another repository the folder holds hears what changed under its top, its own Git's folder among it.
         foreach (VcsController other in session.Others)
         {
             if (other.Repository is { } its && (changes.Lost || changes.Paths.Any(p => PathNames.Within(p, its.Root))))
             {
-                IdeErrors.Observe(other.FolderChangedAsync(changes.Lost || changes.Paths.Any(p => PathNames.Within(p, its.GitDir))));
+                IdeErrors.Observe(other.FolderChangedAsync(changes.Lost || changes.Paths.Any(p => PathNames.Within(p, its.GitDir)), changes.Paths));
             }
         }
     }

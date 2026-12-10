@@ -32,6 +32,54 @@ public sealed class ConsoleSinkTests
         Flow.StepApart<ConsoleSinkTests>("a merged logs source keeps its own colours its name plain", t => t.A_merged_logs_source_keeps_its_own_colours_its_name_plain());
         Flow.StepApart<ConsoleSinkTests>("a line the other stream writes into shows whole after it and a prompt with no line break as written", t => t.A_line_the_other_stream_writes_into_shows_whole_after_it_and_a_prompt_with_no_line_break_as_written());
         Flow.StepApart<ConsoleSinkTests>("a line the sink says shows in the persons language between a programs and reads in english for an agent", t => t.A_line_the_sink_says_shows_in_the_persons_language_between_a_programs_and_reads_in_english_for_an_agent());
+        Flow.StepApart<ConsoleSinkTests>("a console taking a line at a time draws no ground and costs the same however much it holds", t => t.A_console_taking_a_line_at_a_time_draws_no_ground_and_costs_the_same_however_much_it_holds());
+    }
+
+    /// <summary>A console taking a program's line at a time, as dotnet watch's reports come, never draws its ground again,
+    /// which has the compositor draw every row on screen again where a line adds one, and costs the window's thread what it
+    /// does whether it holds a hundred lines or as many as it keeps: past its limit it lets its oldest lines go now and then
+    /// rather than at every batch, whose cut at the top moved every row on screen and drew each again.</summary>
+    private void A_console_taking_a_line_at_a_time_draws_no_ground_and_costs_the_same_however_much_it_holds()
+    {
+        OutputView console = new(toolbar: false);
+        Avalonia.Controls.Window window = new() { Width = 1000, Height = 300, Content = console };
+        window.Show();
+        try
+        {
+            (double Rows, long Bytes) few = Batches(console, 100);
+            (double Rows, long Bytes) full = Batches(console, 20_000);
+            TestContext.Current.TestOutputHelper?.WriteLine($"A batch of a line: {few.Rows:F1} rows drawn and {few.Bytes / 1024.0:F1} KB on the window's thread holding a hundred lines, "
+                + $"{full.Rows:F1} rows and {full.Bytes / 1024.0:F1} KB holding all it keeps");
+            Assert.True(full.Rows <= few.Rows + 0.5, $"A batch drew {full.Rows:F1} rows a time in a console at its limit, against {few.Rows:F1} in one of a hundred lines: its every row on screen moved");
+            // A cut at every batch cost some 15 KB more a batch; a console at its limit costs about 2 KB more without one.
+            Assert.True(full.Bytes - few.Bytes < 6 * 1024,
+                $"A batch allocated {full.Bytes / 1024.0:F1} KB on the window's thread in a console at its limit, against {few.Bytes / 1024.0:F1} KB in one of a hundred lines");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        // Twenty batches of a line after the console was given so many, a batch first to let it settle: the rows each drew and its bytes.
+        static (double Rows, long Bytes) Batches(OutputView console, int lines)
+        {
+            console.Clear();
+            console.Sink.Write(string.Concat(Enumerable.Range(0, lines).Select(line => $"line {line} the program wrote before, as a log's line is\n")));
+            console.Sink.Write("settled\n");
+            Ui.Settle();
+            CodeEditor editor = console.Editor;
+            (long rows, long grounds, long bytes) = (editor.RowsDrawn, editor.GroundsDrawn, 0);
+            for (int batch = 0; batch < 20; batch++)
+            {
+                console.Sink.Write($"dotnet watch : File updated: ./logs/app.log {batch}\n");
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                console.Flush();
+                Ui.Settle();
+                bytes += GC.GetAllocatedBytesForCurrentThread() - before;
+            }
+            Assert.True(editor.GroundsDrawn == grounds, $"Twenty batches of a line drew the console's ground {editor.GroundsDrawn - grounds} times, each having the compositor draw every row on screen");
+            return ((editor.RowsDrawn - rows) / 20.0, bytes / 20);
+        }
     }
 
     /// <summary>A secret in a program's output is masked wherever its reads or a colour code split it, the colours
