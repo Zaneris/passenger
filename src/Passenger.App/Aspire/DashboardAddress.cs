@@ -24,6 +24,14 @@ public static class DashboardAddress
         .Select(url => Uri.TryCreate(WebAddress.Callable(url, byFamily: true), UriKind.Absolute, out Uri? endpoint) ? endpoint : null)
         .FirstOrDefault(endpoint => endpoint?.Scheme == Uri.UriSchemeHttp);
 
+    /// <summary>Where a browser opens the dashboard: the origin of the first address of a list (';' between) at a port of its
+    /// own, as a browser calls it (an address on every interface at localhost, which its certificate names); null where none
+    /// is, its address left to the orchestrator to place.</summary>
+    public static Uri? PageFrom(string urls) => urls.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .Select(url => Uri.TryCreate(WebAddress.Callable(url), UriKind.Absolute, out Uri? page) && page is { Scheme: "http" or "https", Port: > 0 }
+            ? new Uri(page.GetLeftPart(UriPartial.Authority)) : null)
+        .FirstOrDefault(page => page is not null);
+
     /// <summary>Whether an AppHost of an Aspire version has its orchestrator place an address of port 0: from 9.4, an unknown
     /// version taken as a current one; before it the dashboard bound it itself, saying the port nowhere Passenger reads.</summary>
     public static bool PlacedIn(string? hostingVersion) => hostingVersion is null

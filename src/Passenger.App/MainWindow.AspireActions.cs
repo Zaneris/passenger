@@ -114,6 +114,13 @@ public partial class MainWindow
                 ShownAspire().ShowEndpointChoices();
             }
         }, NeedsAspire);
+        Add(A.AspireDashboard, ActionTitles.AspireDashboard, ActionGroups.Aspire, _ =>
+        {
+            if (ChosenDashboard() is { } app)
+            {
+                OpenDashboard(app);
+            }
+        }, c => NeedsAspire(c) ?? (ChosenDashboard() is null ? AspireWords.NoDashboard : null));
         Add(A.AspireSource, ActionTitles.AspireSource, ActionGroups.Aspire, _ =>
         {
             if (Aspire.SelectedResource?.Source is { } source && Path.IsPathFullyQualified(source))
@@ -131,6 +138,10 @@ public partial class MainWindow
         }, c => NeedsAspire(c) ?? (Aspire.SelectedContainerId is null ? AspireWords.NoContainerSelected
             : Aspire.SelectContainer is null ? AspireWords.ContainerSelectionUnavailable : null));
     }
+
+    /// <summary>The AppHost the Aspire window shows, where Passenger runs it and knows where its dashboard opens.</summary>
+    private AspireAppRun? ChosenDashboard() => Aspire.SelectedApp is { } chosen
+        && session.Aspire.FindApp(chosen.AppHostPath) is { Stopping: false, Dashboard: not null } app ? app : null;
 
     /// <summary>The AppHost whose log the Aspire window shows, while it runs.</summary>
     private AspireAppRun? ShownAppHost() => session.Aspire.Apps.FirstOrDefault(app => app.Console == Aspire.AppHostConsole && app.Runner.IsRunning);

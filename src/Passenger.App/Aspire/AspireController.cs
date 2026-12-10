@@ -1,4 +1,5 @@
 using System.Globalization;
+using Passenger.App.Containers;
 using Passenger.App.Debugging;
 using Passenger.App.LiveTree;
 using Passenger.App.Run;
@@ -361,6 +362,10 @@ public sealed partial class AspireController(ProjectSession workspace, string st
                     throw new LaunchException(failed);
                 }
             }
+            foreach (AspireAppRun app in started)
+            {
+                Started?.Invoke(this, app);
+            }
             return null;
         }
         catch (Exception error) when (error is LaunchException or IOException or InvalidOperationException
@@ -593,6 +598,7 @@ public sealed partial class AspireController(ProjectSession workspace, string st
                 && DashboardAddress.FromResources(snapshot.Select(resource => resource.Data)) is { } placed)
             {
                 app.DashboardEndpoint = placed;
+                app.PlaceDashboard(placed);
                 DashboardPlaced?.Invoke(this, app);
             }
         };
@@ -608,6 +614,9 @@ public sealed partial class AspireController(ProjectSession workspace, string st
     /// <summary>A run's dashboard, placed by its orchestrator, was read where it was placed: its telemetry is there now
     /// (<see cref="AspireAppRun.PlacesDashboard"/>).</summary>
     public event EventHandler<AspireAppRun>? DashboardPlaced;
+
+    /// <summary>An AppHost of a start came up, its start's every AppHost with it.</summary>
+    public event EventHandler<AspireAppRun>? Started;
 
     private static async Task Reported(Task work)
     {
@@ -688,6 +697,20 @@ public sealed partial class AspireController(ProjectSession workspace, string st
         {
             environment[AspNetCoreVariables.Urls] = string.IsNullOrWhiteSpace(urls) ? added : $"{urls.TrimEnd(';')};{added}";
         }
+        // Its pages' login token: the one it is given, else one of Passenger's, so its dashboard opens signed in.
+        string? Named(string name) => environment.TryGetValue(name, out string? value) ? value : Environment.GetEnvironmentVariable(name);
+        bool open = bool.TryParse(Named(AspireVariables.DashboardAllowsAnonymous) ?? Named(AspireVariables.DotnetDashboardAllowsAnonymous), out bool anonymous) && anonymous;
+        string? token = open ? null : new[] { Named(AspireVariables.DashboardBrowserToken), Named(AspireVariables.DotnetDashboardBrowserToken) }.FirstOrDefault(given => given is { Length: > 0 });
+        if (!open && token is null)
+        {
+            token = environment[AspireVariables.DashboardBrowserToken] = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+        }
+        if (token is not null)
+        {
+            ContainerSecrets.Mark(token);
+        }
+        app.DashboardToken = token;
+        app.PlaceDashboard(DashboardAddress.PageFrom(environment.TryGetValue(AspNetCoreVariables.Urls, out string? listened) ? listened : urls));
     }
 
     private Task<AspireExecutionServer> StartEndpointAsync(AspireAppRun app, CancellationToken cancellation)
@@ -1633,6 +1656,25 @@ public sealed class AspireAppRun : ServiceRun
     /// until the dashboard's resource says where (<see cref="DashboardAddress.FromResources"/>).</summary>
     internal bool PlacesDashboard { get; set; }
     internal string DashboardApiKey { get; set; } = string.Empty;
+
+    /// <summary>What its dashboard's login takes from a browser; null where its pages are open to anyone.</summary>
+    internal string? DashboardToken { get; set; }
+
+    /// <summary>Its dashboard opened in the browser signed in, once where a browser opens it is known; null until then.</summary>
+    public DashboardLogin? Dashboard { get; private set; }
+
+    /// <summary>Whether its start asked for its dashboard in the browser before its address was placed.</summary>
+    internal bool DashboardAwaited { get; set; }
+
+    /// <summary>Where a browser opens its dashboard, once known (null: not yet), its login ended with the run.</summary>
+    internal void PlaceDashboard(Uri? page)
+    {
+        if (Dashboard is null && page is not null)
+        {
+            Dashboard = new DashboardLogin(page, DashboardToken);
+            Lifetime.Token.Register(Dashboard.Dispose);
+        }
+    }
     public override Telemetry.TelemetrySource? Telemetry => DashboardEndpoint is { } endpoint && DashboardApiKey.Length > 0 ? new(endpoint, DashboardApiKey) : null;
     internal bool ProfileClaimed { get; set; }
 

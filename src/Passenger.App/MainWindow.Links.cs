@@ -1,4 +1,5 @@
 using Avalonia.Platform.Storage;
+using Passenger.App.Aspire;
 using Passenger.App.Run;
 using Passenger.App.ToolWindows;
 using Passenger.Core;
@@ -161,6 +162,10 @@ public partial class MainWindow
             case FolderLink folder:
                 ShowInFileManager(folder.Path);
                 break;
+            case WebLink web when session.Aspire.Apps.FirstOrDefault(app => app.Dashboard?.Opens(web.Address) == true) is { } signedIn:
+                // A run's dashboard login as its AppHost writes it, opened signed in, its token on no command line.
+                OpenDashboard(signedIn);
+                break;
             case WebLink web:
                 Browse(web.Address);
                 break;
@@ -293,15 +298,44 @@ public partial class MainWindow
     /// name that came after it. Each part of a run waits for its own.</summary>
     private void OpenBrowserOnceListening(LaunchPlan plan, Task ended)
     {
-        if (BrowserLaunch.Address(plan.BrowserUrl) is not { } address)
+        if (BrowserLaunch.Address(plan.BrowserUrl) is { } address)
         {
+            PageBrowser? browser = PageBrowsers.Of(plan.BrowserLine, plan.Name, settings.Browser);
+            OpenOnceUp(plan.Name, address, plan.BrowserService, ended, () => Browse(address, browser));
+        }
+    }
+
+    /// <summary>Open browser after launch, an AppHost's: its dashboard, signed in (<see cref="OpenDashboard"/>), once it
+    /// answers at its page; where its orchestrator places that, once placed.</summary>
+    private void OpenDashboardOnceAnswering(AspireAppRun app)
+    {
+        if (app.Dashboard is not { } dashboard)
+        {
+            app.DashboardAwaited = true;
             return;
         }
-        string name = plan.Name;
+        app.DashboardAwaited = false;
+        OpenOnceUp(app.Name, dashboard.Page, app.Name, app.Runner.Ended, () => OpenDashboard(app));
+    }
+
+    /// <summary>An AppHost's dashboard in the browser its configuration or Settings names, signed in, its token on no command
+    /// line (<see cref="DashboardLogin"/>); nothing once its run ends.</summary>
+    private void OpenDashboard(AspireAppRun app)
+    {
+        if (app.Dashboard is { } dashboard && !app.Lifetime.IsCancellationRequested)
+        {
+            Browse(dashboard.Next(), PageBrowsers.Of(app.Configuration.Browser, app.Name, settings.Browser));
+        }
+    }
+
+    /// <summary>Opens a run's page (<paramref name="open"/>) once its program listens at <paramref name="address"/>, or, for
+    /// a <paramref name="service"/>, answers HTTP there, the status saying meanwhile that it waits; never once
+    /// <paramref name="ended"/>, nor for a later wait of the same <paramref name="name"/>.</summary>
+    private void OpenOnceUp(string name, Uri address, string? service, Task ended, Action open)
+    {
         browserWaits.GetValueOrDefault(name)?.Cancel();
         CancellationTokenSource waiting = browserWaits[name] = new CancellationTokenSource();
         IdeErrors.Observe(ended.ContinueWith(_ => waiting.Cancel(), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default));
-        string? service = plan.BrowserService;
         TimeSpan limit = Waits.Of(BrowserLaunch.AnswerLimit);
         (Words? Text, ProblemSeverity? Severity, StatusPlace? Place) before = status.Said;
         Words? saying = service is null ? null : BrowserLaunch.Waiting(before.Text, service, address);
@@ -330,7 +364,7 @@ public partial class MainWindow
                 }
                 if (up == true)
                 {
-                    Browse(address, PageBrowsers.Of(plan.BrowserLine, plan.Name, settings.Browser));
+                    open();
                 }
                 else
                 {

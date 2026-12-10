@@ -102,6 +102,12 @@ public sealed class AspireModel : IDisposable
     /// <summary>Returns this app's dashboard endpoint and key on the UI thread. Null means no owned telemetry.</summary>
     public Func<string, TelemetrySource?>? TelemetryProvider { get; set; }
 
+    /// <summary>Where an AppHost's dashboard opens, by its path, where Passenger runs it and knows; null else.</summary>
+    public Func<string, Uri?>? DashboardProvider { get; set; }
+
+    /// <summary>Where the chosen AppHost's dashboard opens (<see cref="DashboardProvider"/>); null with none.</summary>
+    public Uri? Dashboard => SelectedApp is { } app ? DashboardProvider?.Invoke(app.AppHostPath) : null;
+
     /// <summary>The process of a resource's program on this machine, whose metrics the Stats tab reads; null for none. Called
     /// on the UI thread.</summary>
     public Func<AspireSelection, int?>? ProgramOf { get; set; }
@@ -276,6 +282,16 @@ public sealed class AspireModel : IDisposable
         AppsChanged?.Invoke(this, EventArgs.Empty);
         ResetApp();
         AppSelectionChanged?.Invoke(this, SelectedApp);
+    }
+
+    /// <summary>An AppHost's dashboard was placed: the window offers it where that AppHost is chosen.</summary>
+    public void DashboardMoved(string appHostPath)
+    {
+        UiThread.Check();
+        if (!disposed && SelectedApp is { } app && PathNames.Same(app.AppHostPath, appHostPath))
+        {
+            AppHostChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     /// <summary>An AppHost's telemetry is read elsewhere now (its dashboard's address found): the Telemetry tab follows it

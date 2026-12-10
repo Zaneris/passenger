@@ -522,6 +522,7 @@ public static class AppActions
     // The AppHost whose log the Aspire window shows stopped, as its log's Stop does: no key of Rider's.
     public const string AspireStopAppHost = "app.aspire.stopAppHost";
     public const string AspireOpenLink = "app.aspire.openLink";
+    public const string AspireDashboard = "app.aspire.dashboard";
     public const string AspireSource = "app.aspire.source";
     public const string AspireContainer = "app.aspire.container";
     public const string ShowProblems = "app.showProblems";

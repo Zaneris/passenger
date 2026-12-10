@@ -18,6 +18,14 @@ public sealed class DashboardAddressTests
             ("http://localhost:18888", "http://localhost:18888/"),
         ], row => A_dashboard_listening_on_every_interface_is_called_at_its_familys_loopback_on_its_port(row.Item1, row.Item2))),
         ("the first http address of the list is called", The_first_http_address_of_the_list_is_called),
+        ("a browser opens the dashboard at the first address of its own port as it calls it", () => Cases.Each<(string, string?)>(
+        [
+            ("https://localhost:17045;http://localhost:15209", "https://localhost:17045/"),
+            ("https://0.0.0.0:17045/", "https://localhost:17045/"),
+            ("http://127.0.0.1:0;https://[::]:17046", "https://localhost:17046/"),
+            (DashboardAddress.Unplaced, null),
+        ], row => Assert.True(DashboardAddress.PageFrom(row.Item1)?.AbsoluteUri == row.Item2,
+            $"A dashboard listening at {row.Item1} was opened at {DashboardAddress.PageFrom(row.Item1)?.AbsoluteUri ?? "nothing"}, not {row.Item2 ?? "nothing"}"))),
         ("the dashboard is called at the origin its resource says its http address was placed", () => Cases.Each<(string, string)>(
         [
             ("http://127.0.0.1:52411/login?t=0123abcd", "http://127.0.0.1:52411/"),

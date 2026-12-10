@@ -139,8 +139,21 @@ public partial class MainWindow
             if (session == next && !next.IsEnded)
             {
                 model.TelemetryMoved(app.Configuration.Project);
+                model.DashboardMoved(app.Configuration.Project);
+                if (app.DashboardAwaited)
+                {
+                    OpenDashboardOnceAnswering(app);
+                }
             }
         };
+        // Open browser after launch, an AppHost's own: its dashboard.
+        next.Aspire.Started += (_, app) => WhileBound(next, () =>
+        {
+            if (app.Configuration.LaunchBrowser)
+            {
+                OpenDashboardOnceAnswering(app);
+            }
+        });
         next.Aspire.ContainerEnginesChanged += (_, _) =>
         {
             if (session == next && !next.IsEnded)
@@ -150,6 +163,7 @@ public partial class MainWindow
         };
         model.LeftUnstarted = (path, resource) => next.Aspire.FindApp(path)?.IsLeftUnstarted(resource) == true;
         model.TelemetryProvider = path => next.Aspire.FindApp(path)?.Telemetry;
+        model.DashboardProvider = path => next.Aspire.FindApp(path) is { Stopping: false, Dashboard: { } dashboard } ? dashboard.Page : null;
         model.ProgramOf = selected => AspireController.ProgramOf(selected.Resource) ?? next.Aspire.FindService(selected)?.ProcessId;
         model.SelectContainer = id => IdeErrors.Observe(ShowAspireContainerAsync(next, id));
         if (aspireDisplayChanged is not null)

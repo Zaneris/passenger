@@ -157,6 +157,16 @@ public static class AspireVariables
     /// <summary>The key the dashboard gives the resource service.</summary>
     public const string DashboardResourceServiceKey = "ASPIRE_DASHBOARD_RESOURCESERVICE_APIKEY";
 
+    /// <summary>The token the dashboard's login takes from a browser.</summary>
+    public const string DashboardBrowserToken = "ASPIRE_DASHBOARD_FRONTEND_BROWSERTOKEN";
+
+    public const string DotnetDashboardBrowserToken = "DOTNET_DASHBOARD_FRONTEND_BROWSERTOKEN";
+
+    /// <summary>"true" opens the dashboard, its telemetry and resource service to anyone, with no token or key.</summary>
+    public const string DashboardAllowsAnonymous = "ASPIRE_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS";
+
+    public const string DotnetDashboardAllowsAnonymous = "DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS";
+
     /// <summary>"true" lets the dashboard, telemetry and resource service serve HTTP.</summary>
     public const string AllowUnsecuredTransport = "ASPIRE_ALLOW_UNSECURED_TRANSPORT";
 

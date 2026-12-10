@@ -57,6 +57,21 @@
         <target state="translated" state-qualifier="leveraged-mt">Hiçbir kaynak kodu seçili değil</target>
         <note>Go to Source in the Aspire window refused: the resource chosen has no source.</note>
       </trans-unit>
+      <trans-unit id="NoDashboard">
+        <source>The chosen AppHost has no dashboard Passenger opens</source>
+        <target state="translated" state-qualifier="leveraged-mt">Seçilen AppHost’un Passenger’ın açacağı bir panosu yok</target>
+        <note>Open Aspire Dashboard refused: the Aspire window shows no AppHost that Passenger runs whose dashboard's address it knows (none chosen, one run outside Passenger, or one still placing its dashboard).</note>
+      </trans-unit>
+      <trans-unit id="Dashboard">
+        <source>Dashboard</source>
+        <target state="translated" state-qualifier="leveraged-mt">Pano</target>
+        <note>The Aspire window's link, beside the AppHost it shows, that opens that AppHost's dashboard in the browser, signed in.</note>
+      </trans-unit>
+      <trans-unit id="DashboardTip">
+        <source>Open the AppHost's dashboard in the browser, signed in: {address}</source>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost’un panosunu tarayıcıda oturum açılmış olarak aç: {address}</target>
+        <note>The tip of the Aspire window's Dashboard link: {address} where the dashboard is (its address, as a URL).</note>
+      </trans-unit>
       <trans-unit id="NoContainerSelected">
         <source>No container resource is selected</source>
         <target state="translated" state-qualifier="leveraged-mt">Hiçbir kapsayıcı kaynağı seçili değil</target>

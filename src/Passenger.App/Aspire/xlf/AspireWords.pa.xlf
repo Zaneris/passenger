@@ -57,6 +57,21 @@
         <target state="translated" state-qualifier="leveraged-mt">ਸੰਸਾਧਨ ਦਾ ਕੋਈ ਸੋਰਸ ਨਹੀਂ ਚੁਣਿਆ ਗਿਆ ਹੈ</target>
         <note>Go to Source in the Aspire window refused: the resource chosen has no source.</note>
       </trans-unit>
+      <trans-unit id="NoDashboard">
+        <source>The chosen AppHost has no dashboard Passenger opens</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਚੁਣੇ ਗਏ AppHost ਦਾ ਅਜਿਹਾ ਕੋਈ ਡੈਸ਼ਬੋਰਡ ਨਹੀਂ ਜਿਸ ਨੂੰ Passenger ਖੋਲ੍ਹੇ</target>
+        <note>Open Aspire Dashboard refused: the Aspire window shows no AppHost that Passenger runs whose dashboard's address it knows (none chosen, one run outside Passenger, or one still placing its dashboard).</note>
+      </trans-unit>
+      <trans-unit id="Dashboard">
+        <source>Dashboard</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਡੈਸ਼ਬੋਰਡ</target>
+        <note>The Aspire window's link, beside the AppHost it shows, that opens that AppHost's dashboard in the browser, signed in.</note>
+      </trans-unit>
+      <trans-unit id="DashboardTip">
+        <source>Open the AppHost's dashboard in the browser, signed in: {address}</source>
+        <target state="translated" state-qualifier="leveraged-mt">AppHost ਦਾ ਡੈਸ਼ਬੋਰਡ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਸਾਈਨ ਇਨ ਕਰਕੇ ਖੋਲ੍ਹੋ: {address}</target>
+        <note>The tip of the Aspire window's Dashboard link: {address} where the dashboard is (its address, as a URL).</note>
+      </trans-unit>
       <trans-unit id="NoContainerSelected">
         <source>No container resource is selected</source>
         <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਕੰਟੇਨਰ ਸੰਸਾਧਨ ਨਹੀਂ ਚੁਣਿਆ ਗਿਆ ਹੈ</target>

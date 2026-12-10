@@ -56,6 +56,18 @@
     <value>No resource source is selected</value>
     <comment>Go to Source in the Aspire window refused: the resource chosen has no source.</comment>
   </data>
+  <data name="NoDashboard" xml:space="preserve">
+    <value>The chosen AppHost has no dashboard Passenger opens</value>
+    <comment>Open Aspire Dashboard refused: the Aspire window shows no AppHost that Passenger runs whose dashboard's address it knows (none chosen, one run outside Passenger, or one still placing its dashboard).</comment>
+  </data>
+  <data name="Dashboard" xml:space="preserve">
+    <value>Dashboard</value>
+    <comment>The Aspire window's link, beside the AppHost it shows, that opens that AppHost's dashboard in the browser, signed in.</comment>
+  </data>
+  <data name="DashboardTip" xml:space="preserve">
+    <value>Open the AppHost's dashboard in the browser, signed in: {address}</value>
+    <comment>The tip of the Aspire window's Dashboard link: {address} where the dashboard is (its address, as a URL).</comment>
+  </data>
   <data name="NoContainerSelected" xml:space="preserve">
     <value>No container resource is selected</value>
     <comment>Show in Containers refused: the resource chosen is no container.</comment>

@@ -1124,6 +1124,10 @@
     <value>Open Aspire Resource Endpoint</value>
     <comment>The title of the action app.aspire.openLink, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="AspireDashboard" xml:space="preserve">
+    <value>Open Aspire Dashboard</value>
+    <comment>The title of the action app.aspire.dashboard, as the menus, Find Action and its tips show it: the chosen AppHost's dashboard opened in the browser, signed in.</comment>
+  </data>
   <data name="AspireSource" xml:space="preserve">
     <value>Open Aspire Resource Source</value>
     <comment>The title of the action app.aspire.source, as the menus, Find Action and its tips show it.</comment>

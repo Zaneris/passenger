@@ -1392,6 +1392,11 @@
         <target state="translated" state-qualifier="leveraged-mt">Aspire संसाधन का एंडपॉइंट खोलें</target>
         <note>The title of the action app.aspire.openLink, as the menus, Find Action and its tips show it.</note>
       </trans-unit>
+      <trans-unit id="AspireDashboard">
+        <source>Open Aspire Dashboard</source>
+        <target state="translated" state-qualifier="leveraged-mt">Aspire डैशबोर्ड खोलें</target>
+        <note>The title of the action app.aspire.dashboard, as the menus, Find Action and its tips show it: the chosen AppHost's dashboard opened in the browser, signed in.</note>
+      </trans-unit>
       <trans-unit id="AspireSource">
         <source>Open Aspire Resource Source</source>
         <target state="translated" state-qualifier="leveraged-mt">Aspire संसाधन का सोर्स खोलें</target>

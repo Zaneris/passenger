@@ -57,6 +57,21 @@
         <target state="translated" state-qualifier="leveraged-mt">未选择资源的源代码</target>
         <note>Go to Source in the Aspire window refused: the resource chosen has no source.</note>
       </trans-unit>
+      <trans-unit id="NoDashboard">
+        <source>The chosen AppHost has no dashboard Passenger opens</source>
+        <target state="translated" state-qualifier="leveraged-mt">所选 AppHost 没有 Passenger 可打开的仪表板</target>
+        <note>Open Aspire Dashboard refused: the Aspire window shows no AppHost that Passenger runs whose dashboard's address it knows (none chosen, one run outside Passenger, or one still placing its dashboard).</note>
+      </trans-unit>
+      <trans-unit id="Dashboard">
+        <source>Dashboard</source>
+        <target state="translated" state-qualifier="leveraged-mt">仪表板</target>
+        <note>The Aspire window's link, beside the AppHost it shows, that opens that AppHost's dashboard in the browser, signed in.</note>
+      </trans-unit>
+      <trans-unit id="DashboardTip">
+        <source>Open the AppHost's dashboard in the browser, signed in: {address}</source>
+        <target state="translated" state-qualifier="leveraged-mt">在浏览器中以已登录状态打开 AppHost 的仪表板：{address}</target>
+        <note>The tip of the Aspire window's Dashboard link: {address} where the dashboard is (its address, as a URL).</note>
+      </trans-unit>
       <trans-unit id="NoContainerSelected">
         <source>No container resource is selected</source>
         <target state="translated" state-qualifier="leveraged-mt">未选择容器资源</target>

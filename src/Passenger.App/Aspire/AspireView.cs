@@ -70,7 +70,10 @@ public sealed class AspireView : DockPanel, IDisposable
         AppSelector = new ToolDropDown(AspireWords.NoAppHostRunning) { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Small, 0) };
         ShownWords.Set(AppSelector, AutomationProperties.NameProperty, AspireWords.AppHostSelector);
         ShownWords.Set(AppSelector, ToolTip.TipProperty, AspireWords.AppHostSelectorTip);
-        ToolFlow bar = RunWindowFrame.Tools(AppSelector);
+        DashboardLink = new Button { Classes = { StyleClasses.Link }, [ShownWords.ContentProperty] = AspireWords.Dashboard, Name = "aspireDashboard",
+            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, Gaps.Small, 0), IsVisible = false };
+        DashboardLink.Click += (_, _) => Request(AppActions.AspireDashboard);
+        ToolFlow bar = RunWindowFrame.Tools(AppSelector, DashboardLink);
         // Its Refresh, then the service actions (titled once bound), then the resource's own.
         foreach ((string action, string icon, Words tip) in (ReadOnlySpan<(string, string, Words)>)[
             (AppActions.AspireDiscover, IconKeys.Search, AspireWords.DiscoverTip),
@@ -149,6 +152,9 @@ public sealed class AspireView : DockPanel, IDisposable
     }
 
     public ComboBox AppSelector { get; }
+
+    /// <summary>The chosen AppHost's dashboard, opened signed in, shown while Passenger runs it and knows where it opens.</summary>
+    public Button DashboardLink { get; }
 
     /// <summary>The resources, each a row (<see cref="AspireRow"/>) at its depth.</summary>
     public TreeList ResourceList { get; }
@@ -326,6 +332,8 @@ public sealed class AspireView : DockPanel, IDisposable
     private void ShowAppHost()
     {
         ShownWords.Set(readiness, TextBlock.TextProperty, model.ContainerStatus);
+        DashboardLink.IsVisible = model.Dashboard is not null;
+        ShownWords.Set(DashboardLink, ToolTip.TipProperty, model.Dashboard is { } dashboard ? AspireWords.DashboardTip(dashboard.AbsoluteUri) : null);
         if (appHostConsole.Content == model.AppHostConsole)
         {
             return;
