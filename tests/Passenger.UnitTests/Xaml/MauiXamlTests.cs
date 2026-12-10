@@ -90,6 +90,14 @@ public sealed class MauiXamlTests
         ], row => A_value_in_braces_that_starts_with_no_markup_extension_is_a_csharp_expression(row.Item1, row.Item2))),
         ("an expression still being typed is read as far as it is written", () => An_expressions_code_is_read_as_mauis_source_generator_reads_it("{Owner.", "Owner.")),
         ("a prefixed type is written by its csharp name and an attached property read as its getters call", A_prefixed_type_is_written_by_its_csharp_name_and_an_attached_property_read_as_its_getters_call),
+        ("a prefixed type in an interpolations hole is put in parentheses before its alignment or format", () => Cases.Each<(string, string)>(
+        [
+            ("{$'{local:Helper.Greeting}, {Name}'}", "$\"{(global::App.Helper.Greeting)}, {Name}\""),
+            ("{$'{ local:Helper.Count :N0} of {Total,4}'}", "$\"{ (global::App.Helper.Count) :N0} of {Total,4}\""),
+            ("{$'{local:Helper.Pick<int, string>(Count),6:x}'}", "$\"{(global::App.Helper.Pick<int, string>(Count)),6:x}\""),
+            ("{$'{label.(local:Layout.Row)}'}", "$\"{(global::App.Layout.GetRow(label))}\""),
+            ("{local:Helper.Greeting + $'{Name}'}", "global::App.Helper.Greeting + $\"{Name}\""),
+        ], row => A_prefixed_type_in_an_interpolations_hole_is_put_in_parentheses_before_its_alignment_or_format(row.Item1, row.Item2))),
         ("each place of an expressions code is a place of its value as written", Each_place_of_an_expressions_code_is_a_place_of_its_value_as_written),
         ("a caret in an expression being typed finds it with the page its x data type and whether its first name is still open", A_caret_in_an_expression_being_typed_finds_it_with_the_page_its_x_data_type_and_whether_its_first_name_is_still_open));
 
@@ -117,6 +125,15 @@ public sealed class MauiXamlTests
         Assert.Equal("{local:Helper.Shout(Name) + ".Length, code.WrittenAt(label));
         Assert.Equal("{local:".Length, code.WrittenAt(code.Code.IndexOf("Helper", StringComparison.Ordinal)));
         Assert.Equal("{this.(Grid.Row)}", "{" + MauiExpressionCode.Of("{this.(Grid.Row)}")!.Code.Replace("Grid.GetRow(this)", "this.(Grid.Row)", StringComparison.Ordinal) + "}");
+    }
+
+    private static void A_prefixed_type_in_an_interpolations_hole_is_put_in_parentheses_before_its_alignment_or_format(string value, string written)
+    {
+        Dictionary<string, string> types = new() { ["local:Helper"] = "global::App.Helper", ["local:Layout"] = "global::App.Layout" };
+        MauiExpressionCode code = MauiExpressionCode.Of(value, types)!;
+        Assert.Equal(written, code.Code);
+        string own = value.Contains("Helper", StringComparison.Ordinal) ? "Helper" : "Layout";
+        Assert.Equal(value.IndexOf(own, StringComparison.Ordinal), code.WrittenAt(code.Code.IndexOf(own, StringComparison.Ordinal)));
     }
 
     private void Each_place_of_an_expressions_code_is_a_place_of_its_value_as_written()

@@ -12,9 +12,10 @@ namespace Passenger.Xaml.Dialects;
 /// file writes it, in the generator's steps: what stands between its braces (after <c>{=</c> for an explicit one), trimmed,
 /// its character references read; the operator words MAUI takes for what XML would escape (<c>AND</c>, <c>OR</c>,
 /// <c>LT</c>, <c>GT</c>, <c>LTE</c>, <c>GTE</c>, each between spaces) as C#'s operators; a conditional written straight
-/// into an interpolation's hole put in parentheses; and each single-quoted string a double-quoted one. Each step keeps
-/// where each character of its text came from, so a place in the code is a place in the value. A value still being typed
-/// may lack its closing brace.</summary>
+/// into an interpolation's hole put in parentheses; each single-quoted string a double-quoted one; and a hole whose code
+/// names an alias's member at its top (<c>global::App.Helper.Name</c>, as a prefixed type is written) put in parentheses
+/// before its alignment or format. Each step keeps where each character of its text came from, so a place in the code is
+/// a place in the value. A value still being typed may lack its closing brace.</summary>
 public sealed class MauiExpressionCode
 {
     private static readonly (string Word, string Operator)[] Words = [("AND", "&&"), ("OR", "||"), ("LTE", "<="), ("GTE", ">="), ("LT", "<"), ("GT", ">")];
@@ -137,7 +138,8 @@ public sealed class MauiExpressionCode
         Step ternaries = Ternaries(operators.Text);
         Step quoted = Quoted(ternaries.Text);
         Step prefixed = Prefixed(quoted.Text, types ?? new Dictionary<string, string>());
-        Step code = Then(Then(Then(Then(Then(Then(decoded, body), operators), ternaries), quoted), prefixed), Attached(prefixed.Text));
+        Step attached = Attached(prefixed.Text);
+        Step code = Then(Then(Then(Then(Then(Then(Then(decoded, body), operators), ternaries), quoted), prefixed), attached), Aliased(attached.Text));
         return new MauiExpressionCode(code.Text, code.From, code.To);
     }
 
@@ -522,14 +524,22 @@ public sealed class MauiExpressionCode
 
     /// <summary>Each interpolation's hole whose expression is a conditional at its top put in parentheses, which C# would
     /// otherwise read the conditional's ':' in as a format's start.</summary>
-    private static Step Ternaries(string text)
+    private static Step Ternaries(string text) => Holes(text, (code, first, last) => TopConditional(code, first, last) ? last : null);
+
+    /// <summary>Each interpolation's hole whose code names an alias's member at its top (<c>global::App.Helper.Name</c>) put in
+    /// parentheses up to its alignment or format, which C# would otherwise read the alias's "::" in as a format's start.</summary>
+    private static Step Aliased(string text) => Holes(text, AliasedEnd);
+
+    /// <summary>The text with each interpolation's hole put in parentheses from its code's first character up to where
+    /// <paramref name="wrapped"/> says, given the hole's code trimmed; left as it is where that says null.</summary>
+    private static Step Holes(string text, Func<string, int, int, int?> wrapped)
     {
         Made made = new();
-        Interpolations(text, 0, text.Length, made);
+        Interpolations(text, 0, text.Length, made, wrapped);
         return made.Ended(text.Length);
     }
 
-    private static void Interpolations(string text, int from, int to, Made made)
+    private static void Interpolations(string text, int from, int to, Made made, Func<string, int, int, int?> wrapped)
     {
         int i = from;
         while (i < to)
@@ -569,7 +579,7 @@ public sealed class MauiExpressionCode
                         int hole = i + 1;
                         int end = HoleEnd(text, hole, to);
                         made.Put('{', i);
-                        Hole(text, hole, end, made);
+                        Hole(text, hole, end, made, wrapped);
                         if (end < to && text[end] == '}')
                         {
                             made.Put('}', end);
@@ -601,8 +611,9 @@ public sealed class MauiExpressionCode
         }
     }
 
-    /// <summary>A hole's expression, its own interpolations read in turn, in parentheses where it is a conditional at its top.</summary>
-    private static void Hole(string text, int from, int to, Made made)
+    /// <summary>A hole's expression, its own interpolations read in turn, in parentheses up to where <paramref name="wrapped"/>
+    /// says.</summary>
+    private static void Hole(string text, int from, int to, Made made, Func<string, int, int, int?> wrapped)
     {
         int first = from;
         while (first < to && char.IsWhiteSpace(text[first]))
@@ -614,24 +625,197 @@ public sealed class MauiExpressionCode
         {
             last--;
         }
-        bool wrapped = TopConditional(text, first, last);
+        int? closed = wrapped(text, first, last);
         for (int k = from; k < first; k++)
         {
             made.Put(text[k], k);
         }
-        if (wrapped)
+        if (closed is int end)
         {
             made.Inserted('(', first);
+            Interpolations(text, first, end, made, wrapped);
+            made.Inserted(')', end);
+            Interpolations(text, end, last, made, wrapped);
         }
-        Interpolations(text, first, last, made);
-        if (wrapped)
+        else
         {
-            made.Inserted(')', last);
+            Interpolations(text, first, last, made, wrapped);
         }
         for (int k = last; k < to; k++)
         {
             made.Put(text[k], k);
         }
+    }
+
+    /// <summary>Where the parentheses close around a hole's code that names an alias's member ("::") outside its brackets and
+    /// strings before its alignment or format: before that clause and the white space ahead of it, else at the code's end;
+    /// null for a hole that names none there.</summary>
+    private static int? AliasedEnd(string text, int first, int last)
+    {
+        int clause = ClauseStart(text, first, last);
+        if (AtTop(text, first, clause, i => text[i] == ':' && i + 1 < clause && text[i + 1] == ':' ? null : i + 1) is null)
+        {
+            return null;
+        }
+        while (clause > first && char.IsWhiteSpace(text[clause - 1]))
+        {
+            clause--;
+        }
+        return clause;
+    }
+
+    /// <summary>Where a hole's alignment or format starts, the hole's code ending at <paramref name="last"/>: as C# reads the
+    /// hole with each alias's "::" read as no format's start, else, where C# can't read it whole, the first ',' or lone ':'
+    /// outside its brackets, strings and generic arguments; <paramref name="last"/> for a hole with neither.</summary>
+    private static int ClauseStart(string text, int first, int last)
+    {
+        string masked = Masked(text, first, last);
+        string fence = new('"', Math.Max(3, LongestRun(masked, '"') + 1));
+        string opened = "$" + fence + "\n{";
+        if (CodeBrackets.Expression(opened + masked + "}\n" + fence)?.DescendantNodes().OfType<InterpolationSyntax>()
+                .FirstOrDefault(h => h.OpenBraceToken.Span.End == opened.Length) is { ContainsDiagnostics: false } read
+            && !read.CloseBraceToken.IsMissing && read.CloseBraceToken.SpanStart == opened.Length + masked.Length)
+        {
+            return (read.AlignmentClause?.SpanStart ?? read.FormatClause?.SpanStart) is int clause ? first + clause - opened.Length : last;
+        }
+        return AtTop(text, first, last, i => text[i] switch
+        {
+            '<' when GenericsEnd(text, i, last) is int after => after,
+            ':' when i + 1 < last && text[i + 1] == ':' => i + 2,
+            ':' or ',' => null,
+            _ => i + 1,
+        }) ?? last;
+    }
+
+    /// <summary>Code with each alias's "::" outside its strings written as ". ", which C# reads as no format's start, its
+    /// length kept.</summary>
+    private static string Masked(string text, int from, int to)
+    {
+        char[] masked = text[from..to].ToCharArray();
+        int i = from;
+        while (i < to)
+        {
+            if (Skipped(text, ref i, to))
+            {
+                continue;
+            }
+            if (text[i] == ':' && i + 1 < to && text[i + 1] == ':')
+            {
+                (masked[i - from], masked[i + 1 - from]) = ('.', ' ');
+                i += 2;
+                continue;
+            }
+            i++;
+        }
+        return new string(masked);
+    }
+
+    /// <summary>The most of one character a text holds in a row.</summary>
+    private static int LongestRun(string text, char of)
+    {
+        int longest = 0;
+        int run = 0;
+        foreach (char c in text)
+        {
+            run = c == of ? run + 1 : 0;
+            longest = Math.Max(longest, run);
+        }
+        return longest;
+    }
+
+    /// <summary>Just past generic arguments opened at <paramref name="at"/> (<c>&lt;int, string&gt;</c>), read as the
+    /// generator tells them from a comparison: names, dots, commas and the like alone up to the '&gt;' that closes them, a
+    /// bracket, a dot, a comma, a ':' or the code's end after it; null where it reads none.</summary>
+    private static int? GenericsEnd(string text, int at, int to)
+    {
+        if (at + 1 < to && text[at + 1] is '<' or '=')
+        {
+            return null;
+        }
+        int angles = 0;
+        int parentheses = 0;
+        int brackets = 0;
+        for (int i = at; i < to; i++)
+        {
+            char c = text[i];
+            if (c == '(')
+            {
+                parentheses++;
+            }
+            else if (c == '[')
+            {
+                brackets++;
+            }
+            else if (c == ')' && parentheses-- == 0)
+            {
+                return null;
+            }
+            else if (c == ']' && brackets-- == 0)
+            {
+                return null;
+            }
+            else if (c is ')' or ']' || parentheses > 0 || brackets > 0)
+            {
+                continue;
+            }
+            else if (c == '<')
+            {
+                angles++;
+            }
+            else if (c == '>')
+            {
+                angles--;
+                if (angles == 0)
+                {
+                    int next = i + 1;
+                    while (next < to && char.IsWhiteSpace(text[next]))
+                    {
+                        next++;
+                    }
+                    return next >= to || text[next] is '(' or '.' or '[' or ',' or ':' or ')' or ']' or '}' ? i + 1 : null;
+                }
+            }
+            else if (!char.IsLetterOrDigit(c) && !char.IsWhiteSpace(c) && c is not ('_' or '.' or ',' or ':' or '?' or '*'))
+            {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>The first place of code outside its brackets and strings where <paramref name="step"/> stops, else null:
+    /// given each such place in turn, it says where to read on from, or null to stop there.</summary>
+    private static int? AtTop(string text, int from, int to, Func<int, int?> step)
+    {
+        int depth = 0;
+        int i = from;
+        while (i < to)
+        {
+            if (Skipped(text, ref i, to))
+            {
+                continue;
+            }
+            char c = text[i];
+            if (c is '(' or '[' or '{')
+            {
+                depth++;
+            }
+            else if (c is ')' or ']' or '}')
+            {
+                depth = Math.Max(0, depth - 1);
+            }
+            else if (depth == 0)
+            {
+                if (step(i) is not int next)
+                {
+                    return i;
+                }
+                i = next;
+                continue;
+            }
+            i++;
+        }
+        return null;
     }
 
     /// <summary>Moves past an escaped character or a string at <paramref name="i"/>, whether there was one.</summary>
@@ -677,42 +861,13 @@ public sealed class MauiExpressionCode
     }
 
     /// <summary>Whether an expression holds a conditional's '?' outside its brackets and strings (not '??', '?.' or '?[').</summary>
-    private static bool TopConditional(string text, int from, int to)
-    {
-        int depth = 0;
-        int i = from;
-        while (i < to)
+    private static bool TopConditional(string text, int from, int to) =>
+        AtTop(text, from, to, i => text[i] != '?' ? i + 1 : (i + 1 < to ? text[i + 1] : '\0') switch
         {
-            if (Skipped(text, ref i, to))
-            {
-                continue;
-            }
-            char c = text[i];
-            if (c is '(' or '[' or '{')
-            {
-                depth++;
-            }
-            else if (c is ')' or ']' or '}')
-            {
-                depth = Math.Max(0, depth - 1);
-            }
-            else if (c == '?' && depth == 0)
-            {
-                char next = i + 1 < to ? text[i + 1] : '\0';
-                if (next == '?')
-                {
-                    i += 2;
-                    continue;
-                }
-                if (next is not '.' and not '[')
-                {
-                    return true;
-                }
-            }
-            i++;
-        }
-        return false;
-    }
+            '?' => i + 2,
+            '.' or '[' => i + 1,
+            _ => null,
+        }) is not null;
 
     /// <summary>Each single-quoted string as a double-quoted one: an escaped single quote unescaped, a bare double quote
     /// escaped, every other escape kept; an unclosed one left as it stands, as the generator leaves it.</summary>

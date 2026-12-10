@@ -6,8 +6,9 @@ namespace Passenger.Tests;
 
 /// <summary>Passenger's reading of a MAUI page's C# expressions held to MAUI's own source generator over random expressions,
 /// seeded: operator words in any letter case, XML's entities, single-quoted strings with their escapes, interpolations
-/// whose holes hold conditionals, static members of a global using's types (<c>Math</c>, <c>string</c>) beside the data
-/// type's, and <c>{=</c>. Each is written into a page of a project on MAUI's controls (from the
+/// whose holes hold conditionals, an alignment or a format, static members of a global using's types (<c>Math</c>,
+/// <c>string</c>) and of a XAML namespace's (<c>local:Helper</c>, in a hole too) beside the data type's, and <c>{=</c>.
+/// Each is written into a page of a project on MAUI's controls (from the
 /// package cache tests/MauiGraphs fills), built, and the code the generator writes of it, the data type's members it
 /// qualifies (<c>__source.Name</c>) taken back to their names, held to the code <see cref="MauiExpressionCode"/> reads of
 /// it. A difference is shrunk to its smallest expression and said with its seed.</summary>
@@ -21,17 +22,24 @@ public sealed class MauiExpressionsDifferentialTests
 
     private const int Depth = 3;
 
-    // Kept out on purpose: a one-character string a char parameter takes (Passenger's char only where it binds the
-    // method, MauiExpressionDocument), so no method is called; a value naming no member, which is no binding; an operator
-    // word or an escaped quote in an interpolation's hole, which the generator writes as it stands; and a name of MAUI's
-    // types (Size, a markup extension to MAUI's reader: which value is an expression is MauiDialect.IsExpression's
-    // question) or of the page's (Title).
+    // Kept out on purpose: a one-character string a char parameter takes (Passenger's char only where it binds the method),
+    // so no method is called; a value naming no member, no binding; an operator word or escaped quote in a hole, which the
+    // generator writes as it stands; a second prefixed type in a hole, which 11.0.20's generator reads as a format, or one
+    // opening a bracket or an argument, a name given there to it; and a name of MAUI's types (Size: which value is an
+    // expression is MauiDialect.IsExpression's question) or of the page's (Title).
 
     private static readonly string[] Ints = ["Count", "Total"];
 
     private static readonly string[] Bools = ["A", "B"];
 
     private static readonly string[] Strings = ["Name", "Note"];
+
+    /// <summary>The page's XAML namespace's static members, a text's and a number's, and the C# name the namespace's type has.</summary>
+    private const string Greeting = "local:Helper.Greeting";
+
+    private const string Seven = "local:Helper.Seven";
+
+    private static readonly Dictionary<string, string> Types = new() { ["local:Helper"] = "global::Gen.Helper" };
 
     [Fact]
     public async Task Passengers_reading_of_maui_expressions_agrees_with_mauis_source_generator_over_random_expressions()
@@ -104,44 +112,60 @@ public sealed class MauiExpressionsDifferentialTests
     private static Node Of(Kind kind, string shape, params Node[] parts) => new(kind, shape, parts);
 
     /// <summary>A random expression of a kind; in an interpolation's <paramref name="hole"/>, with no operator word and no
-    /// escaped quote, which MAUI's generator writes there as they stand, so C# refuses them.</summary>
-    private static Node Made(Random random, Kind kind, int depth, bool hole)
+    /// escaped quote, which MAUI's generator writes there as they stand, so C# refuses them; and no prefixed type where it
+    /// <paramref name="opens"/> a bracket or an argument, as the generator reads its prefix as a name given there.</summary>
+    private static Node Made(Random random, Kind kind, int depth, bool hole, bool opens = false)
     {
         if (depth == 0 || random.Next(4) == 0)
         {
             return kind switch
             {
                 Kind.Bool => Leaf(kind, Pick(random, Bools)),
-                Kind.Int => random.Next(3) == 0 ? Leaf(kind, random.Next(100).ToString(System.Globalization.CultureInfo.InvariantCulture)) : Leaf(kind, Pick(random, Ints)),
-                _ => random.Next(2) == 0 ? Leaf(kind, Pick(random, Strings)) : Leaf(kind, Quoted(random, hole)),
+                Kind.Int => random.Next(4) switch
+                {
+                    0 => Leaf(kind, random.Next(100).ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                    1 when !hole && !opens => Leaf(kind, Seven),
+                    _ => Leaf(kind, Pick(random, Ints)),
+                },
+                _ => random.Next(3) switch
+                {
+                    0 => Leaf(kind, Pick(random, Strings)),
+                    1 when !hole && !opens => Leaf(kind, Greeting),
+                    _ => Leaf(kind, Quoted(random, hole)),
+                },
             };
         }
+        // The first part keeps whether its expression opens a bracket or an argument; Opening's opens one itself.
+        Node First(Kind of) => Made(random, of, depth - 1, hole, opens);
         Node Next(Kind of) => Made(random, of, depth - 1, hole);
+        Node Opening(Kind of) => Made(random, of, depth - 1, hole, opens: true);
         Node InHole(Kind of) => Made(random, of, depth - 1, hole: true);
         return kind switch
         {
             Kind.Bool => random.Next(6) switch
             {
-                0 or 1 => Of(kind, "§0" + Pick(random, hole ? Symbols : [.. Symbols, " GT ", " gt ", " Gt ", " GTE ", " LT ", " lt ", " LTE ", " lte "]) + "§1", Next(Kind.Int), Next(Kind.Int)),
-                2 or 3 => Of(kind, "§0" + Pick(random, hole ? [" &amp;&amp; ", " || "] : [" AND ", " and ", " And ", " &amp;&amp; ", " OR ", " or ", " || "]) + "§1", Next(Kind.Bool), Next(Kind.Bool)),
-                4 => Of(kind, "!(§0)", Next(Kind.Bool)),
-                _ => Of(kind, "(§0)", Next(Kind.Bool)),
+                0 or 1 => Of(kind, "§0" + Pick(random, hole ? Symbols : [.. Symbols, " GT ", " gt ", " Gt ", " GTE ", " LT ", " lt ", " LTE ", " lte "]) + "§1", First(Kind.Int), Next(Kind.Int)),
+                2 or 3 => Of(kind, "§0" + Pick(random, hole ? [" &amp;&amp; ", " || "] : [" AND ", " and ", " And ", " &amp;&amp; ", " OR ", " or ", " || "]) + "§1", First(Kind.Bool), Next(Kind.Bool)),
+                4 => Of(kind, "!(§0)", Opening(Kind.Bool)),
+                _ => Of(kind, "(§0)", Opening(Kind.Bool)),
             },
             Kind.Int => random.Next(5) switch
             {
-                0 => Of(kind, "§0 + §1", Next(Kind.Int), Next(Kind.Int)),
-                1 => Of(kind, "§0 - §1", Next(Kind.Int), Next(Kind.Int)),
-                2 => Of(kind, "§0 * §1", Next(Kind.Int), Next(Kind.Int)),
-                3 when !hole => Of(kind, "Math.Max(§0, §1)", Next(Kind.Int), Next(Kind.Int)),
-                _ => Of(kind, "(§0)", Next(Kind.Int)),
+                0 => Of(kind, "§0 + §1", First(Kind.Int), Next(Kind.Int)),
+                1 => Of(kind, "§0 - §1", First(Kind.Int), Next(Kind.Int)),
+                2 => Of(kind, "§0 * §1", First(Kind.Int), Next(Kind.Int)),
+                3 when !hole => Of(kind, "Math.Max(§0, §1)", Opening(Kind.Int), Opening(Kind.Int)),
+                _ => Of(kind, "(§0)", Opening(Kind.Int)),
             },
-            _ => random.Next(6) switch
+            _ => random.Next(8) switch
             {
-                0 or 1 => Of(kind, "§0 + §1", Next(Kind.Text), Next(Kind.Text)),
+                0 or 1 => Of(kind, "§0 + §1", First(Kind.Text), Next(Kind.Text)),
                 2 => Of(kind, "$'" + Plain(random) + "{§0}" + Plain(random) + "{§1}'", InHole(Kind.Text), InHole(Kind.Int)),
                 3 => Of(kind, "$'" + Plain(random) + "{§0 ? §1 : §2}'", InHole(Kind.Bool), InHole(Kind.Text), InHole(Kind.Text)),
-                4 when !hole => Of(kind, "string.Concat(§0, string.Empty)", Next(Kind.Text)),
-                _ => Of(kind, "(§0 ? §1 : §2)", Next(Kind.Bool), Next(Kind.Text), Next(Kind.Text)),
+                4 when !hole => Of(kind, "string.Concat(§0, string.Empty)", Opening(Kind.Text)),
+                6 => Of(kind, "$'" + Plain(random) + "{§0:d2}" + Plain(random) + "{§1,4}'", InHole(Kind.Int), InHole(Kind.Text)),
+                7 when !hole => Of(kind, "$'" + Plain(random) + "{" + Greeting + " + §0}" + Plain(random) + "{" + Seven + ":d2}'", InHole(Kind.Text)),
+                _ => Of(kind, "(§0 ? §1 : §2)", Opening(Kind.Bool), Next(Kind.Text), Next(Kind.Text)),
             },
         };
     }
@@ -169,7 +193,7 @@ public sealed class MauiExpressionsDifferentialTests
     private static string? Difference(Node node, string generated)
     {
         string written = Value(node);
-        string? ours = MauiExpressionCode.Of(written)?.Code;
+        string? ours = MauiExpressionCode.Of(written, Types)?.Code;
         string theirs = generated.Replace("__source.", string.Empty, StringComparison.Ordinal);
         return ours == theirs ? null : $"{written} reads as {ours ?? "no expression"}, where the generator writes {theirs}";
     }
@@ -220,6 +244,8 @@ public sealed class MauiExpressionsDifferentialTests
         await File.WriteAllTextAsync(Path.Combine(folder, "Model.cs"),
             "namespace Gen;\n\npublic class Model\n{\n    public int Count { get; set; }\n    public int Total { get; set; }\n    public bool A { get; set; }\n"
             + "    public bool B { get; set; }\n    public string Name { get; set; } = \"\";\n    public string Note { get; set; } = \"\";\n}\n");
+        await File.WriteAllTextAsync(Path.Combine(folder, "Helper.cs"),
+            "namespace Gen;\n\npublic static class Helper\n{\n    public static string Greeting => \"hi\";\n    public static int Seven => 7;\n}\n");
         await File.WriteAllTextAsync(Path.Combine(folder, "Page.xaml.cs"), "namespace Gen;\n\npublic partial class Page : ContentPage\n{\n    public Page()\n    {\n        InitializeComponent();\n    }\n}\n");
         return folder;
     }
