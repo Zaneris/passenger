@@ -145,10 +145,9 @@ public static class SharedProjects
 
     /// <summary>Items written into an items file's or a project's text (<paramref name="file"/>), each of its type, named from
     /// the file's folder with the separators its items have, its Link where it has one: after the last item of that type
-    /// every build sees, else, in an items file, the last of any, else in a group of its own. A file an item of its type
-    /// takes (a wildcard's too), or one of any type names, is left out; one a lone Remove of its type names (<see
-    /// cref="WithExcluded"/>) comes back by that Remove going, written in only where nothing takes it then (a wildcarded
-    /// one's taken by the project's wildcards).</summary>
+    /// every build sees, else, in an items file, the last of any, else in a group of its own. A file the text takes is left
+    /// out (<see cref="Takes"/>); one a lone Remove of its type names (<see cref="WithExcluded"/>) comes back by that Remove
+    /// going, written in only where nothing takes it then (a wildcarded one's taken by the project's wildcards).</summary>
     internal static void AddTo(XmlText xml, string file, IReadOnlyList<AddedItem> items)
     {
         string folder = Path.GetDirectoryName(file)!;

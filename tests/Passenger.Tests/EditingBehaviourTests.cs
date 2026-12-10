@@ -110,8 +110,7 @@ public sealed class EditingBehaviourTests
         Assert.True(carets == $"{X(0)}, {X(1)}, {X(2)}", $"Carets cloned down from before the X on line 1 stand at {carets}, not before the X on lines 1 to 3, {X(0)}, {X(1)} and {X(2)}");
         rig.Press("ESCAPE");
 
-        // Field k of the long line starts at column 8k + 608, far past what is laid out on screen; every column of fifty of
-        // them stands where it does, so a column read from a measure kept past an edit is held as well as one after a tab.
+        // Field k starts at column 8k + 608, far past what the screen lays out, so its place comes from the kept measure.
         int Field(int k) => Start(7) + 604 + (6 * k);
         void FieldsAtTheirStops(string after, int typed)
         {
