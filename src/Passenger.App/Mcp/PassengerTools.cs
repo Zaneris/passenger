@@ -538,13 +538,18 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
     /// <summary>Waits until a XAML file's marks are its check's of its text as it stands, and, where that check asks the C#
     /// language server (a MAUI page's, whose generator the server runs again over it; an x:Code block's), of the server as
     /// the page's C# questions wait for it (<see cref="PageSettledAsync"/>): asked first in a folder never restored, the
-    /// page is checked once the server has restored, loaded and generated its project, never answered as if clean before.</summary>
+    /// page is checked once the server has restored, loaded and generated its project, never answered as if clean before;
+    /// refused, as its project's C# files are, where the project met an error loading (<see cref="NotLoadedAsync"/>).</summary>
     private async Task XamlCheckedAsync(global::Passenger.App.Xaml.XamlDocument xaml, CancellationToken cancel)
     {
         await xaml.CheckedAsync().WaitAsync(cancel);
         if (xaml.AsksServer)
         {
             await PageSettledAsync(xaml.Document.Path, cancel);
+            if (await NotLoadedAsync(xaml.Document.Path, cancel) is { } notLoaded)
+            {
+                throw new InvalidOperationException(notLoaded);
+            }
             await xaml.CheckedByServerAsync().WaitAsync(cancel);
         }
     }
@@ -4268,11 +4273,11 @@ public sealed partial class PassengerTools(MainWindow window, AgentConnection? c
         [.. (Session.CSharp?.ProjectProblems ?? []).Where(p => p.Severity == ProblemSeverity.Error).GroupBy(p => p.Project, PathNames.Comparer)
             .Select(g => (Path.GetFileNameWithoutExtension(g.Key), g.First().Message))];
 
-    /// <summary>Why the server holds a C# file of one of the folder's projects in none: the project met an error loading,
-    /// said with it; null where it holds the file, or the project met none.</summary>
+    /// <summary>Why the server holds a C# file, or a XAML page whose C# it answers for, of one of the folder's projects in none:
+    /// the project met an error loading, said with it; null where it holds the file, or the project met none.</summary>
     private async Task<string?> NotLoadedAsync(string path, CancellationToken cancel)
     {
-        if (!path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) || Session.CSharp is not { Session: { } server } csharp || Session.ProjectOf(path) is not { } project
+        if (!(path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) || global::Passenger.App.Xaml.XamlService.IsXaml(path)) || Session.CSharp is not { Session: { } server } csharp || Session.ProjectOf(path) is not { } project
             || csharp.ProjectProblems.FirstOrDefault(p => p.Severity == ProblemSeverity.Error && PathNames.Same(p.Project, project.Path)) is not { } error)
         {
             return null;

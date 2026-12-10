@@ -66,8 +66,8 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
     /// <summary>MAUI expressions as an agent reads them as one flow, each step one test's check in an instance of its
     /// own: a page's InitializeComponent answered from the generator's declaration in a copy of its code, an attached
     /// property's element, a method and its type renamed with the expression naming them, a definition and a page's
-    /// diagnostics asked first waiting for the generator's code, an element's usages listing each expression and the
-    /// code-behind's, and an expression's error placed at the page's line in the solution's diagnostics.</summary>
+    /// diagnostics asked first waiting for the generator's code, a page of a project that did not load refused, an element's
+    /// usages listing each expression and the code-behind's, and an expression's error placed in the solution's diagnostics.</summary>
     [Fact]
     public async Task An_agent_reads_and_renames_what_a_MAUI_expression_names_through_the_generators_code()
     {
@@ -78,6 +78,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         await Flow.StepApartAsync("usages of an element a maui expression reads list the element each expression and the code behinds use and rename renames them", () => new McpNavigationTests(restored), t => t.Usages_of_an_element_a_maui_expression_reads_list_the_element_each_expression_and_the_code_behinds_use_and_rename_renames_them());
         await Flow.StepApartAsync("a maui expressions error is placed at its pages line in the solutions diagnostics as in the pages own", () => new McpNavigationTests(restored), t => t.A_maui_expressions_error_is_placed_at_its_pages_line_in_the_solutions_diagnostics_as_in_the_pages_own());
         await Flow.StepApartAsync("diagnostics of a maui page asked first in a folder never restored waits for the generators code and answers its error", () => new McpNavigationTests(restored), t => t.Diagnostics_of_a_maui_page_asked_first_in_a_folder_never_restored_waits_for_the_generators_code_and_answers_its_error());
+        await Flow.StepApartAsync("diagnostics of a maui page whose project did not load are refused as its csharps are", () => new McpNavigationTests(restored), t => t.Diagnostics_of_a_maui_page_whose_project_did_not_load_are_refused_as_its_csharps_are());
     }
 
     /// <summary>Code questions as files, builds, loads and restores change, one flow of steps each in an instance of its own:
@@ -289,6 +290,26 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
         JsonElement answer = await Call(client, McpTools.Diagnostics, new() { ["path"] = "MainPage.xaml" });
         string[] found = [.. answer.EnumerateArray().Select(p => $"{(p.TryGetProperty("code", out JsonElement code) ? code.GetString() : "-")} {p.GetProperty("line").GetInt32()}:{p.GetProperty("column").GetInt32()}")];
         Assert.True(found.Contains(expected), $"{Read}'s error, at {expected}, missing from the page's first diagnostics: {answer.GetRawText()}");
+    }
+
+    /// <summary>A MAUI page of a project the language server met an error loading (a target of its build refusing, its
+    /// packages restored) is refused by diagnostics in the words its code-behind's are, saying the project did not load
+    /// and why, never answered with an empty list as if the page were clean.</summary>
+    private async Task Diagnostics_of_a_maui_page_whose_project_did_not_load_are_refused_as_its_csharps_are()
+    {
+        string folder = MauiPage("mcp-maui-unloaded-");
+        DeleteAtEnd(folder);
+        string project = Path.Combine(folder, "MauiApp1.csproj");
+        TestFolders.Write(folder, "MauiApp1.csproj", File.ReadAllText(project).Replace("</Project>",
+            "  <Target Name=\"Refuse\" BeforeTargets=\"CoreCompile\">\n    <Error Text=\"MauiApp1 refuses to compile\" />\n  </Target>\n</Project>", StringComparison.Ordinal));
+        await Restore.RunAsync(project);
+        await using McpClient client = await Start(["--mcp", folder]);
+
+        CallToolResult page = await Result(client, McpTools.Diagnostics, new() { ["path"] = "MainPage.xaml" });
+        CallToolResult code = await Result(client, McpTools.Diagnostics, new() { ["path"] = "MainPage.xaml.cs" });
+        const string Why = "MauiApp1 did not load into the C# language server, which holds none of its code to answer from: ";
+        Assert.True(page.IsError == true && Text(page).Contains(Why, StringComparison.Ordinal) && Text(page).Contains("refuses to compile", StringComparison.Ordinal)
+            && Text(page) == Text(code), $"the page of a project that did not load answered {Text(page)}, where its code-behind answered {Text(code)}");
     }
 
     /// <summary>An element a MAUI page's C# expressions read by its name (<c>label.(Grid.Row)</c>, the field MAUI's generator
