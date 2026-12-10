@@ -271,6 +271,8 @@ public sealed partial class CodeEditor
         }
         document.BreakUndoGroup();
         TextSnapshot text = document.Snapshot;
+        // In Vim's insert and replace mode the carets a click places begin a new insert, as an arrow's do.
+        vim?.FollowClick(text, selections);
         int offset = OffsetAt(point.Position, out bool beforeWrap);
         KeyModifiers mods = e.KeyModifiers;
 

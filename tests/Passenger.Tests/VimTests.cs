@@ -735,6 +735,13 @@ public sealed partial class VimTests
         // An arrow a mapping presses, in a macro too, begins one the same.
         Mapping(["abc def", "ghi"], 1, 2, "ax<C-l>y<Esc>w.", "inoremap <C-l> <Right>"),
         Mapping(["abc def", "ghi"], 1, 2, "qaax<C-l>y<Esc>qj0@aw.", "inoremap <C-l> <Right>"),
+        // Replace mode's arrow begins a new insert too, typing over on: . inserts what came after it, u takes that alone back, Backspace puts back nothing from before it, its count goes.
+        .. new[] { "Rx<Right>y<Esc>0.", "Rx<Right>y<Esc>u", "Rx<Right><Esc>0.", "Rxy<Left>z<BS><BS><Esc>", "Rx<Down>y<Esc>0.", "2Rx<Right>y<Esc>", "Rx<Home>y<Esc>u",
+            "Rx<Up>y<Esc>u" }.Select(keys => Pressing(["abc def", "ghi"], 1, 1, keys)),
+        // An indent o, O, cc, Enter or R's Enter left alone goes as Up or Down leaves its line, in the change before; Up on the first line and Down on the last stay, the insert going on; Home goes to the first column.
+        .. new[] { "o<Down>x<Esc>u", "o<Down>x<Esc>uu", "O<Down>x<Esc>", "jcc<Up>x<Esc>u", "ox<CR><Down>y<Esc>0.", "o<Down><Esc>0.", "o<Up><Down>x<Esc>u", "O<Up>x<Esc>",
+            "$Ra<CR><Down>x<Esc>u", "Ax<Up>y<Esc>u", "GAx<Down>y<Esc>u", "Gix<Down>y<Esc>0.", "A<Home>x<Esc>", "A<Home>x<Esc>u", "jA<Home><Home>x<Esc>0." }
+            .Select(keys => Pressing(["    abc", "    ghi jkl", "mn"], 1, 5, keys)),
     ];
 
     private static VimCase Pressing(string[] lines, int line, int column, string keys) => new(lines, line, column, [new VimCommand(VimKeys.Written(keys), [])]);
@@ -1280,27 +1287,45 @@ public sealed partial class VimTests
                 }
                 continue;
             }
+            if (!result.Taken && result.Edits is { Count: > 0 })
+            {
+                // What Vim mode did before the keymap takes the key (an indent a move left taken back) lands first, as the editor applies it.
+                (text, carets) = Applied(result, text, carets, view, was, vim.Mode);
+                result = result with { Edits = null, Selections = null };
+            }
+            bool typing = vim.Mode is VimMode.Insert or VimMode.Replace;
             if (!result.Taken && key is VimKeys.Left or VimKeys.Right)
             {
                 // The keymap's Left and Right, which Vim mode leaves: a character either way, as the editor's, over a line's end but in insert and replace mode.
                 bool forward = key == VimKeys.Right;
-                bool inLine = vim.Mode is VimMode.Insert or VimMode.Replace;
-                if (inLine && carets.Items.All(c => c.IsEmpty && Vim.StaysInLine(text, c.Caret, forward)))
+                if (typing && carets.Items.All(c => c.IsEmpty && Vim.StaysInLine(text, c.Caret, forward)))
                 {
                     // Where every caret stands at its line's edge nothing moves, and no step of undo begins.
                     continue;
                 }
                 view.BreakUndo();
-                carets = carets.With(c => Selection.At(inLine && Vim.StaysInLine(text, c.Caret, forward) ? c.Caret
+                carets = carets.With(c => Selection.At(typing && Vim.StaysInLine(text, c.Caret, forward) ? c.Caret
                     : forward ? TextNavigation.NextGrapheme(text, c.Caret) : TextNavigation.PreviousGrapheme(text, c.Caret)));
                 carets = vim.Mode == VimMode.Normal ? Vim.Settled(text, carets, view.KeepsFinalLineBreak) : carets;
                 continue;
             }
-            if (!result.Taken && vim.Mode == VimMode.Insert && key is VimKeys.Home or VimKeys.End)
+            if (!result.Taken && typing && key is VimKeys.Home or VimKeys.End)
             {
-                // The keymap's Home and End in insert mode: the line's first non-blank or its start, and its end, each a step of undo apart, as the editor's.
+                // The keymap's Home and End in insert and replace mode: the line's start and end, each a step of undo apart, as the editor's.
                 view.BreakUndo();
-                carets = carets.With(c => Selection.At(key == VimKeys.Home ? TextNavigation.SmartHome(text, c.Caret) : TextNavigation.LineEnd(text, c.Caret)));
+                carets = carets.With(c => Selection.At(key == VimKeys.Home ? text.GetLineStart(text.GetLineFromOffset(c.Caret)) : TextNavigation.LineEnd(text, c.Caret)));
+                continue;
+            }
+            if (!result.Taken && typing && key is VimKeys.Up or VimKeys.Down)
+            {
+                // The keymap's Up and Down in insert and replace mode, as the editor's: a line either way at the column aimed for, kept to the text's lines.
+                int step = key == VimKeys.Up ? -1 : 1;
+                if (carets.Items.All(c => StaysOnLine(text, c.Caret, step, view.KeepsFinalLineBreak)))
+                {
+                    continue;
+                }
+                view.BreakUndo();
+                carets = carets.With(c => StaysOnLine(text, c.Caret, step, view.KeepsFinalLineBreak) ? c : Vertically(text, c, step, view.Indent.TabWidth));
                 continue;
             }
             // The keymap's other keys a mapping or macro may press are the window's to do.
@@ -1354,6 +1379,33 @@ public sealed partial class VimTests
         }
         Observe(text, seen);
         return (text, carets);
+    }
+
+    /// <summary>Whether insert and replace mode's Up (<paramref name="step"/> -1) or Down leaves a caret on its line, the
+    /// text's first or the last Vim's text holds, as the editor keeps them there.</summary>
+    private static bool StaysOnLine(TextSnapshot text, int caret, int step, bool breakEnds)
+    {
+        int line = text.GetLineFromOffset(caret) + step;
+        return line < 0 || line >= text.LineCount || Vim.PastLastLine(text, line, breakEnds);
+    }
+
+    /// <summary>A caret a line up or down at the column its run of vertical moves aims for (kept as its preferred x), or
+    /// the line's end where the line is shorter, as the editor's Up and Down go over text of one width a character.</summary>
+    private static Selection Vertically(TextSnapshot text, Selection caret, int step, int tabWidth)
+    {
+        int column = double.IsNaN(caret.PreferredX) ? TextNavigation.VisualColumn(text, caret.Caret, tabWidth) : (int)caret.PreferredX;
+        LineSpan line = text.GetLine(text.GetLineFromOffset(caret.Caret) + step);
+        int at = line.End;
+        for (int p = line.Start, cells = 0; p < line.End; p = TextNavigation.NextGrapheme(text, p))
+        {
+            if (cells >= column)
+            {
+                at = p;
+                break;
+            }
+            cells = TextNavigation.ColumnAfter(text, p, TextNavigation.NextGrapheme(text, p), cells, tabWidth);
+        }
+        return Selection.At(at) with { PreferredX = column };
     }
 
     /// <summary>Keys a result presses (a macro's, :normal's, a mapping's) driven as the editor presses them, as played, not
@@ -1442,9 +1494,15 @@ public sealed partial class VimTests
         SelectionSet began = from;
         foreach (EditPlan edit in result.Edits ?? [])
         {
+            long last = view.UndoPlace;
             (text, carets) = (text.Apply(edit.Edits), edit.Selections);
             view.Follow(edit, text, now == VimMode.Insert ? EditKind.Joined : edit.Kind, from);
             from = carets;
+            if (result.Amends && ReferenceEquals(edit, result.Edits![0]))
+            {
+                // It joins the step the text's last change went into, as the editor joins it.
+                view.JoinUndoSince(last - 1);
+            }
         }
         if (oneStep)
         {

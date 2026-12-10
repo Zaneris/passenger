@@ -352,18 +352,25 @@ public sealed partial class CodeEditor
     }
 
     /// <summary>Up and Down go by rows of text, a wrapped line's included and the rows above lines passed by, and keep
-    /// returning to the x a vertical run of moves started from, even through shorter rows.</summary>
+    /// returning to the x a vertical run of moves started from, even through shorter rows. In Vim's insert and replace mode
+    /// Up and Down keep to the text's lines, as Vim's do: a caret on the first row or the last line stays, and where every
+    /// caret stays nothing moves, the insert going on.</summary>
     private void MoveVertically(int rows, bool extend)
     {
-        document.BreakUndoGroup();
         TextSnapshot text = document.Snapshot;
+        bool inLines = !extend && Math.Abs(rows) == 1 && vim is { Mode: VimMode.Insert or VimMode.Replace };
         HashSet<int> lean = [];
+        bool stayed = true;
         SelectionSet moved = selections.With(s =>
         {
             (int row, double caretX) = Place(text, s.Caret, LeansBack(s.Caret));
             double x = double.IsNaN(s.PreferredX) ? caretX : s.PreferredX;
             int target = TextRowsAway(row, rows);
             int offset;
+            if (inLines && (target < 0 || target >= RowCount))
+            {
+                return Stays(s);
+            }
             if (target < 0)
             {
                 offset = 0;
@@ -375,15 +382,34 @@ public sealed partial class CodeEditor
             else
             {
                 offset = OffsetAtRow(text, target, x, out bool before, pastFolds: true);
+                if (inLines && Vim.PastLastLine(text, text.GetLineFromOffset(offset), VimView.KeepsFinalLineBreak))
+                {
+                    return Stays(s);
+                }
                 if (before)
                 {
                     lean.Add(offset);
                 }
             }
+            stayed = false;
             return s.MoveTo(offset, extend) with { PreferredX = x };
         });
+        if (inLines && stayed)
+        {
+            return;
+        }
+        document.BreakUndoGroup();
         nextWrapLeaning = lean;
         SetSelections(moved, reveal: true);
+
+        Selection Stays(Selection s)
+        {
+            if (LeansBack(s.Caret))
+            {
+                lean.Add(s.Caret);
+            }
+            return s;
+        }
     }
 
     private void CloneCaret(int direction)

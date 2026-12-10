@@ -489,10 +489,16 @@ public sealed partial class CodeEditor
     }
 
     /// <summary>Home on a wrapped line: on a row after the first, to the row's start, and from there to the row
-    /// before's; on the first row, to the text and then to the line's start, as without wraps.</summary>
+    /// before's; on the first row, to the text and then to the line's start, as without wraps. In Vim's insert and replace
+    /// mode, to the line's first column, as Vim's Home goes.</summary>
     private void MoveToRowStart(bool extend)
     {
         TextSnapshot text = document.Snapshot;
+        if (!extend && vim is { Mode: VimMode.Insert or VimMode.Replace })
+        {
+            Move(s => text.GetLineStart(text.GetLineFromOffset(BeforeFold(text, s.Caret))), extend);
+            return;
+        }
         if (Wraps is null)
         {
             Move(s => TextNavigation.SmartHome(text, BeforeFold(text, s.Caret)), extend);
@@ -521,11 +527,12 @@ public sealed partial class CodeEditor
     }
 
     /// <summary>End on a wrapped line: to the end of the caret's row, before the wrap, and from there to the end of the
-    /// next row; on a line's last row, to the line's end, past its placeholder where one ends it.</summary>
+    /// next row; on a line's last row, to the line's end, past its placeholder where one ends it. In Vim's insert and
+    /// replace mode, to the line's end, as Vim's End goes.</summary>
     private void MoveToRowEnd(bool extend)
     {
         TextSnapshot text = document.Snapshot;
-        if (Wraps is null)
+        if (Wraps is null || (!extend && vim is { Mode: VimMode.Insert or VimMode.Replace }))
         {
             Move(s => PastFold(text, TextNavigation.LineEnd(text, s.Caret)), extend);
             return;

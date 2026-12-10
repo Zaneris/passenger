@@ -253,12 +253,19 @@ public sealed partial class CodeEditor
         {
             document.BreakUndoGroup();
         }
-        foreach (EditPlan plan in edits)
+        for (int i = 0; i < edits.Count; i++)
         {
+            EditPlan plan = edits[i];
             // Marks on lines a plan moves (:m) go with them, where anchors would stay where the lines were taken.
             IReadOnlyList<(char Name, int LineStart, int Column)> carried = plan.Moved.Count > 0 ? vimView?.Marks.MovedBy(plan.Moved) ?? [] : [];
+            long last = document.UndoPlace;
             Apply(plan);
             vimView?.Marks.SetMoved(carried);
+            if (i == 0 && result.Amends)
+            {
+                // The edit belongs to the step before the last break, which it joins.
+                document.JoinUndoSince(last - 1);
+            }
         }
         if (oneStep)
         {
