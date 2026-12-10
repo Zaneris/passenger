@@ -48,10 +48,14 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
 
     private static int runnersOfBuilds;
 
+    /// <summary>The pairs of lines the console passes over in what the process last started writes (<see cref="ConsolePairs"/>),
+    /// or null for none.</summary>
+    private ConsolePairs? pairs;
+
     /// <summary>The wait of a run whose process has yet to start, which Stop ends.</summary>
     private CancellationTokenSource? waiting;
 
-    /// <summary>A start forking off the window's thread (<see cref="StartAsync(ProcessStartInfo, IReadOnlyDictionary{string, string}?)"/>):
+    /// <summary>A start forking off the window's thread (<see cref="StartAsync(ProcessStartInfo, IReadOnlyDictionary{string, string}?, ConsolePairs?)"/>):
     /// a Stop meanwhile ends the process as it comes.</summary>
     private bool forking;
     private TaskCompletionSource<int> ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -226,9 +230,10 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
     }
 
     /// <summary><see cref="StartDotnet"/> with no wait, its fork off the window's thread as <see cref="StartAsync(ProcessStartInfo,
-    /// IReadOnlyDictionary{string, string}?)"/>'s is, its start <paramref name="placed"/> where given (a desktop of its own).</summary>
+    /// IReadOnlyDictionary{string, string}?, ConsolePairs?)"/>'s is, its start <paramref name="placed"/> where given (a desktop of
+    /// its own), the console passing over the <paramref name="pairs"/> of lines given.</summary>
     public Task<Words?> StartDotnetAsync(IReadOnlyList<string> arguments, string folder, IReadOnlyDictionary<string, string>? environment = null,
-        Func<ProcessStartInfo, ProcessStartInfo>? placed = null)
+        Func<ProcessStartInfo, ProcessStartInfo>? placed = null, ConsolePairs? pairs = null)
     {
         ProcessStartInfo start;
         try
@@ -242,7 +247,7 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
             console.Say(RefusedException.Of(missing), error: true);
             return Task.FromResult<Words?>(RefusedException.Of(missing));
         }
-        return StartAsync(start, environment);
+        return StartAsync(start, environment, pairs);
     }
 
     /// <summary>For a runner of builds, what asks the nodes a dotnet command of its leaves to end: that command's dotnet and
@@ -263,7 +268,7 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
 
     public Words? Start(ProcessStartInfo start, IReadOnlyDictionary<string, string>? environment = null, Func<CancellationToken, Task>? after = null)
     {
-        Prepare(start, environment);
+        Prepare(start, environment, null);
         if (after is null)
         {
             return Launch(start, null);
@@ -281,9 +286,9 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
         StartAsync(ChildProcesses.Command(file, arguments, folder), environment);
 
     /// <inheritdoc cref="StartAsync(string, IReadOnlyList{string}, string, IReadOnlyDictionary{string, string}?)"/>
-    public async Task<Words?> StartAsync(ProcessStartInfo start, IReadOnlyDictionary<string, string>? environment = null)
+    public async Task<Words?> StartAsync(ProcessStartInfo start, IReadOnlyDictionary<string, string>? environment = null, ConsolePairs? pairs = null)
     {
-        Prepare(start, environment);
+        Prepare(start, environment, pairs);
         running = true;
         TaskCompletionSource<int> ending = ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
         if ((Unstarted = await LaunchAsync(start, ending)) is { } refused)
@@ -295,9 +300,9 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
     }
 
     /// <summary>A start's program made ready to run in this console: its output read, its input the console's when it takes
-    /// one, the environment given put in.</summary>
+    /// one, the environment given put in, the pairs of lines given passed over in what it writes.</summary>
     [VerbatimWords("a call made wrongly, which only a bug reaches and a bug report reads")]
-    private void Prepare(ProcessStartInfo start, IReadOnlyDictionary<string, string>? environment)
+    private void Prepare(ProcessStartInfo start, IReadOnlyDictionary<string, string>? environment, ConsolePairs? passedOver)
     {
         UiThread.Check();
         ObjectDisposedException.ThrowIf(deferredStop is not null, this);
@@ -307,6 +312,7 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
         }
         WasStopped = false;
         Unstarted = null;
+        pairs = passedOver;
         start.RedirectStandardOutput = true;
         start.RedirectStandardError = true;
         // Otherwise ChildProcesses closes it as the program starts.
@@ -437,7 +443,8 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
             landing.Ended();
         }
         CancellationTokenSource letGo = new();
-        Task outputs = reading = Task.WhenAll(Pump(ChildProcesses.Output(started), sink, ConsoleStream.Output, letGo.Token), Pump(ChildProcesses.Errors(started), sink, ConsoleStream.Error, letGo.Token));
+        Task outputs = reading = Task.WhenAll(Pump(ChildProcesses.Output(started), sink, ConsoleStream.Output, letGo.Token, pairs),
+            Pump(ChildProcesses.Errors(started), sink, ConsoleStream.Error, letGo.Token, pairs));
         draining = LandAsync(started, outputs, letGo, input, ending, landing);
     }
 
@@ -620,13 +627,14 @@ public sealed class ProcessRunner : IDisposable, IRunningProgram
 
     /// <summary>Reads a stream into the sink as it comes, a read at a time, and ends the stream's state at its end; once let
     /// go of (its program ended, and what holds the stream is out of the kill's reach), what still comes is nobody's,
-    /// since the console may be another program's by then. Its lines go to <see cref="OutputLine"/> where someone listens.</summary>
-    private Task Pump(TextReader reader, ConsoleSink sink, ConsoleStream stream, CancellationToken letGo)
+    /// since the console may be another program's by then. Its lines go to <see cref="OutputLine"/> where someone listens, as
+    /// written, the <paramref name="passedOver"/> pairs among them.</summary>
+    private Task Pump(TextReader reader, ConsoleSink sink, ConsoleStream stream, CancellationToken letGo, ConsolePairs? passedOver)
         => sink.PumpAsync(reader, stream, letGo, lines: OutputLine is null ? null : line =>
         {
             ProcessOutput output = new(line, stream == ConsoleStream.Error);
             UiThread.Post(() => OutputLine?.Invoke(this, output));
-        });
+        }, pairs: passedOver);
 
     private void Lines(ReadOnlySpan<char> text, StringBuilder partialLine) => ConsoleLines.Split(text, partialLine, tellLine);
 }

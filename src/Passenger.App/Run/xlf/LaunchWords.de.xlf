@@ -817,6 +817,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{ended}: dotnet watch startet es erneut, sobald eine Änderung gespeichert wird</target>
         <note>The Run window's line while dotnet watch waits for a change to start the program that ended.</note>
       </trans-unit>
+      <trans-unit id="WatchedWritesUnlisted">
+        <source>Hot Reload: dotnet watch hears every file the program writes in its project folder; a write that changes no code is not listed here</source>
+        <target state="translated" state-qualifier="leveraged-mt">Hot Reload: dotnet watch bemerkt jede Datei, die das Programm in seinen Projektordner schreibt; ein Schreibvorgang, der keinen Code ändert, wird hier nicht aufgeführt</target>
+        <note>Said once in the Run window under Run with Hot Reload, the first time dotnet watch reports a file the program wrote (a log, a database) whose change it applied nothing for: such reports are left out of the window.</note>
+      </trans-unit>
       <trans-unit id="WatchBuildFailed">
         <source>Hot Reload: {name}'s build failed; dotnet watch builds it again when a change is saved</source>
         <target state="translated" state-qualifier="leveraged-mt">Hot Reload: Der Build von {name} ist fehlgeschlagen; dotnet watch erstellt es erneut, sobald eine Änderung gespeichert wird</target>

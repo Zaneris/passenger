@@ -36,6 +36,29 @@ public sealed record ConsoleSaid(int Start, Words Said, string Shown);
 /// writes over.</summary>
 public delegate void ConsoleRead(ReadOnlySpan<char> text);
 
+/// <summary>Pairs of whole lines a console's pipe passes over (<see cref="ConsoleSink.PumpAsync"/>), each line read as
+/// shown, out of its control codes: one that may begin a pair is held until the stream's next line decides it, both
+/// passed over where that line ends the pair, else let out as written, as it is once <see cref="ConsoleSink.Undecided"/>
+/// passes with no line. The first pair a run passes over has its console say the note once, so what it leaves out is
+/// said; a pair's control codes still reach its stream.</summary>
+public sealed class ConsolePairs(ConsolePairs.Line begins, ConsolePairs.Pair ends, Words note)
+{
+    /// <summary>Whether a line, as shown, may begin a pair.</summary>
+    public delegate bool Line(ReadOnlySpan<char> shown);
+
+    /// <summary>Whether the next line, as shown, ends the pair the held line began.</summary>
+    public delegate bool Pair(ReadOnlySpan<char> held, ReadOnlySpan<char> next);
+
+    private int noted;
+
+    internal bool Begins(ReadOnlySpan<char> shown) => begins(shown);
+
+    internal bool Ends(ReadOnlySpan<char> held, ReadOnlySpan<char> next) => ends(held, next);
+
+    /// <summary>The note as the run passes over its first pair; null after.</summary>
+    internal Words? Note() => Interlocked.Exchange(ref noted, 1) == 0 ? note : null;
+}
+
 /// <summary>What a person types into a console goes to the program through these: a line at a time with its line break,
 /// then the end of its input (Ctrl+D). Called on the UI thread; neither may wait on the program.</summary>
 public sealed record ConsoleInput(Action<string> Send, Action Close);
@@ -65,6 +88,10 @@ public sealed class ConsoleSink
     /// enough that a prompt shows at once, long enough for the second of two writes of a line to come, longer on a slower
     /// machine.</summary>
     private static readonly TimeSpan Unfinished = Waits.Of(TimeSpan.FromMilliseconds(100));
+
+    /// <summary>The longest a pair's first line waits for the line that decides it (<see cref="ConsolePairs"/>) before it
+    /// shows as written: past what a program takes between the two lines, longer on a slower machine.</summary>
+    internal static readonly TimeSpan Undecided = Waits.Of(TimeSpan.FromSeconds(2));
 
     private readonly object gate = new();
     private readonly Action take;
@@ -190,6 +217,73 @@ public sealed class ConsoleSink
         }
     }
 
+    /// <summary>A read of a stream passing over pairs of lines (<see cref="Paired"/>), or its end: what it lets out read
+    /// through the stream's codes, a line it holds let out as written once <see cref="Undecided"/> has passed undecided, and
+    /// the run's note said after the first pair it passes over. Kept apart from the span's Write, whose text no reader a
+    /// delegate holds could take.</summary>
+    private void Write(Paired paired, ReadOnlySpan<char> came, ConsoleStream stream, ControlCodes codes, CancellationToken letGo, bool ended = false)
+    {
+        bool post;
+        Words? note = null;
+        lock (gate)
+        {
+            if (letGo.IsCancellationRequested)
+            {
+                return;
+            }
+            int before = waiting.Length;
+            if (paired.Take(came, ended, codes, into[(int)stream]))
+            {
+                note = paired.Pairs.Note();
+            }
+            if (paired.Began() is { } held)
+            {
+                Decide(paired, held, stream, codes, letGo);
+            }
+            post = Added(before);
+        }
+        if (post)
+        {
+            Post();
+        }
+        if (note is { } said)
+        {
+            Say(said);
+        }
+    }
+
+    /// <summary>Lets out a held line as written once <see cref="Undecided"/> has passed, unless the line that decides it
+    /// came first, which ends the wait; background work until then, so a screenshot or a test settles on what it shows.
+    /// Under the gate.</summary>
+    private void Decide(Paired paired, Paired.Hold held, ConsoleStream stream, ControlCodes codes, CancellationToken letGo)
+    {
+        IDisposable work = BackgroundWork.Scope();
+        IdeErrors.Observe(Task.Delay(Undecided, held.Decided).ContinueWith(_ =>
+        {
+            try
+            {
+                bool post;
+                lock (gate)
+                {
+                    int before = waiting.Length;
+                    if (letGo.IsCancellationRequested || !paired.LetOut(held, codes, into[(int)stream]))
+                    {
+                        return;
+                    }
+                    post = Added(before);
+                }
+                if (post)
+                {
+                    Post();
+                }
+            }
+            finally
+            {
+                work.Dispose();
+            }
+        }, TaskScheduler.Default));
+    }
+
     /// <inheritdoc cref="Write(ReadOnlySpan{char}, ConsoleStream)"/>
     public void Write(string text, ConsoleStream stream = ConsoleStream.Output) => Write(text.AsSpan(), stream);
 
@@ -271,19 +365,20 @@ public sealed class ConsoleSink
         }
     }
 
-    /// <summary>Reads a program's stream into the console as it comes, a read at a time (a prompt with no line end too),
-    /// with control-code state of its own, and ends it there however it ends. Each line read is told to <paramref name="lines"/>,
-    /// each read to <paramref name="chunks"/>. Once <paramref name="letGo"/> is cancelled what comes is dropped; <paramref name="shown"/>
-    /// makes whole lines as shown (secrets masked) from their text read out of its codes, so a code splits no secret from
-    /// its mask, and <paramref name="prefix"/> heads each whole line (<see cref="Prefixed"/>). Any thread; never throws.</summary>
+    /// <summary>Reads a program's stream into the console as it comes, a read at a time (a prompt with no line end too), with
+    /// control-code state of its own, and ends it there however it ends. Each line read is told to <paramref name="lines"/>, each
+    /// read to <paramref name="chunks"/>; once <paramref name="letGo"/> is cancelled what comes is dropped. <paramref name="shown"/>
+    /// makes whole lines as shown (secrets masked) out of its codes, <paramref name="prefix"/> heads each whole line, and a stream
+    /// neither passes over the <paramref name="pairs"/> of lines given (<see cref="Paired"/>). Any thread; never throws.</summary>
     public async Task PumpAsync(TextReader reader, ConsoleStream stream, CancellationToken letGo = default, Action<string>? lines = null,
-        ConsoleRead? chunks = null, Func<string, string>? shown = null, string? prefix = null)
+        ConsoleRead? chunks = null, Func<string, string>? shown = null, string? prefix = null, ConsolePairs? pairs = null)
     {
         ControlCodes codes = new();
         LineSplitter? split = lines is null ? null : new LineSplitter(lines);
         Held? held = shown is null ? null : new Held();
         Styled? styled = shown is null ? null : new Styled();
         Prefixed? prefixed = prefix is null ? null : new Prefixed(prefix);
+        Paired? paired = pairs is null || held is not null || prefixed is not null ? null : new Paired(pairs);
         char[] buffer = new char[8192];
         try
         {
@@ -301,6 +396,10 @@ public sealed class ConsoleSink
                     {
                         Write(prefixed, stream, codes, letGo);
                     }
+                }
+                else if (paired is not null)
+                {
+                    Write(paired, came, stream, codes, letGo);
                 }
                 else if (held is null)
                 {
@@ -334,6 +433,10 @@ public sealed class ConsoleSink
         if (held is not null && held.Rest() is { IsEmpty: false } rest)
         {
             Write(styled!.Read(rest, codes).Shown(shown!), stream, letGo);
+        }
+        if (paired is not null)
+        {
+            Write(paired, [], stream, codes, letGo, ended: true);
         }
         End(stream, codes);
         split?.End();
@@ -487,6 +590,193 @@ public sealed class ConsoleSink
             }
             written[count++] = '\n';
             ends.Add(count);
+        }
+    }
+
+    /// <summary>A stream's whole lines as reads bring them, passing over the pairs given (<see cref="ConsolePairs"/>): each
+    /// let out through the stream's codes as it ends, but one that may begin a pair, held until the next line decides it;
+    /// a pair passed over goes through the codes alone, so its colours still reach the stream. A line shows once it ends,
+    /// one past <see cref="LongestLine"/> in pieces as it comes, never held. Under the gate.</summary>
+    private sealed class Paired(ConsolePairs pairs)
+    {
+        private readonly ShownLine reading = new();
+        private char[] line = new char[256];
+        private int length;
+
+        /// <summary>Whether the line being read was let out in pieces already, its rest let out as it comes.</summary>
+        private bool piecemeal;
+
+        private char[] held = new char[256];
+        private int heldLength;
+        private char[] heldShown = new char[256];
+        private int heldShownLength;
+        private Hold? holding;
+
+        /// <summary>The hold the last read began and still holds, until <see cref="Began"/> takes it.</summary>
+        private Hold? begun;
+
+        public ConsolePairs Pairs => pairs;
+
+        /// <summary>A held line's wait, which the line that decides it ends.</summary>
+        public sealed class Hold
+        {
+            private readonly CancellationTokenSource decided = new();
+
+            public CancellationToken Decided => decided.Token;
+
+            public void End() => decided.Cancel();
+        }
+
+        /// <summary>Takes a read, or the stream's end, which lets out all it holds: whether it passed over a pair.</summary>
+        public bool Take(ReadOnlySpan<char> came, bool ended, ControlCodes codes, IStyledInto into)
+        {
+            bool passed = false;
+            while (!came.IsEmpty)
+            {
+                int end = came.IndexOf('\n');
+                ReadOnlySpan<char> part = end < 0 ? came : came[..(end + 1)];
+                came = came[part.Length..];
+                if (piecemeal)
+                {
+                    codes.Read(part, into);
+                    piecemeal = end < 0;
+                    continue;
+                }
+                Copy(ref line, ref length, part);
+                if (end >= 0)
+                {
+                    passed |= Ended(codes, into);
+                }
+                else if (length >= LongestLine)
+                {
+                    LetOutHeld(codes, into);
+                    codes.Read(line.AsSpan(0, length), into);
+                    length = 0;
+                    piecemeal = true;
+                }
+            }
+            if (ended)
+            {
+                LetOutHeld(codes, into);
+                codes.Read(line.AsSpan(0, length), into);
+                length = 0;
+                piecemeal = false;
+            }
+            return passed;
+        }
+
+        /// <summary>The hold the last read began, if it still holds, once.</summary>
+        public Hold? Began()
+        {
+            Hold? taken = begun;
+            begun = null;
+            return taken;
+        }
+
+        /// <summary>Lets out the held line as written where <paramref name="given"/> still holds it: whether it did.</summary>
+        public bool LetOut(Hold given, ControlCodes codes, IStyledInto into)
+        {
+            if (!ReferenceEquals(holding, given))
+            {
+                return false;
+            }
+            LetOutHeld(codes, into);
+            return true;
+        }
+
+        /// <summary>The line read has ended: it ends the pair held, is let out, or is held itself. Whether a pair was passed over.</summary>
+        private bool Ended(ControlCodes codes, IStyledInto into)
+        {
+            ReadOnlySpan<char> whole = line.AsSpan(0, length);
+            length = 0;
+            ReadOnlySpan<char> shown = reading.Of(whole);
+            if (holding is not null)
+            {
+                if (pairs.Ends(heldShown.AsSpan(0, heldShownLength), shown))
+                {
+                    codes.Read(held.AsSpan(0, heldLength), Discarded.Text);
+                    codes.Read(whole, Discarded.Text);
+                    Release();
+                    return true;
+                }
+                LetOutHeld(codes, into);
+            }
+            if (pairs.Begins(shown))
+            {
+                heldLength = 0;
+                heldShownLength = 0;
+                Copy(ref held, ref heldLength, whole);
+                Copy(ref heldShown, ref heldShownLength, shown);
+                holding = begun = new Hold();
+                return false;
+            }
+            codes.Read(whole, into);
+            return false;
+        }
+
+        private void LetOutHeld(ControlCodes codes, IStyledInto into)
+        {
+            if (holding is not null)
+            {
+                codes.Read(held.AsSpan(0, heldLength), into);
+                Release();
+            }
+        }
+
+        private void Release()
+        {
+            if (ReferenceEquals(begun, holding))
+            {
+                begun = null;
+            }
+            holding!.End();
+            holding = null;
+        }
+
+        private static void Copy(ref char[] into, ref int length, ReadOnlySpan<char> more)
+        {
+            if (length + more.Length > into.Length)
+            {
+                Array.Resize(ref into, Math.Max(2 * into.Length, length + more.Length));
+            }
+            more.CopyTo(into.AsSpan(length));
+            length += more.Length;
+        }
+    }
+
+    /// <summary>A whole line's text as shown, read out of its control codes by codes of its own, its line break left out:
+    /// what a pair's tests read (<see cref="ConsolePairs"/>), kept from line to line.</summary>
+    private sealed class ShownLine : IStyledInto
+    {
+        private readonly ControlCodes codes = new();
+        private char[] text = new char[256];
+        private int length;
+
+        public ReadOnlySpan<char> Of(ReadOnlySpan<char> line)
+        {
+            length = 0;
+            codes.Read(line, this);
+            return text.AsSpan(0, length).TrimEnd("\r\n");
+        }
+
+        public void Put(ReadOnlySpan<char> put, CellStyle style)
+        {
+            if (length + put.Length > text.Length)
+            {
+                Array.Resize(ref text, Math.Max(2 * text.Length, length + put.Length));
+            }
+            put.CopyTo(text.AsSpan(length));
+            length += put.Length;
+        }
+    }
+
+    /// <summary>Takes text and keeps none of it: a passed-over pair read for its stream's codes alone.</summary>
+    private sealed class Discarded : IStyledInto
+    {
+        public static readonly Discarded Text = new();
+
+        public void Put(ReadOnlySpan<char> text, CellStyle style)
+        {
         }
     }
 

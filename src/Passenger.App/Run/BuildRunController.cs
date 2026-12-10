@@ -1618,7 +1618,7 @@ public sealed partial class BuildRunController
             // A package's app is told its id by its starter, which Windows' start lasts as long as.
             string? startedFile = package is not null && heldStart && OperatingSystem.IsWindows() ? WindowsPackages.StartedFile() : null;
             // Its fork off the window's thread (#441): the program runs from now as Stop and IsRunning see it, its id known once started.
-            Words? notStarted = Started(watched ? await session.Runner.StartDotnetAsync(Watch(plan), plan.WorkingDirectory, variables, plan.Placed)
+            Words? notStarted = Started(watched ? await session.Runner.StartDotnetAsync(Watch(plan), plan.WorkingDirectory, variables, plan.Placed, WatchedWrites())
                 : package is not null && OperatingSystem.IsWindows()
                     ? await session.Runner.StartAsync(WindowsPackages.Starter(package, plan.Arguments, variables, plan.WorkingDirectory, startedFile), new Dictionary<string, string>())
                 : await session.Runner.StartAsync(plan.Start(), variables));
@@ -2312,6 +2312,34 @@ public sealed partial class BuildRunController
     private const string WatchBuildFails = "Fix the error to continue";
 
     private const string WatchWatches = "Waiting for changes";
+
+    /// <summary>dotnet watch's reports of files it heard written that changed no code, a log or a database the program
+    /// writes in its project folder among them: its "File updated" line and the "No managed code changes" line after it,
+    /// which the Run window passes over, saying so once in a run (<see cref="ConsolePairs"/>). A file whose change it
+    /// applied, or any other line of its, still shows.</summary>
+    private static ConsolePairs WatchedWrites() =>
+        new(shown => WatchSays(shown) is var said && (said.StartsWith(WatchUpdated, StringComparison.Ordinal) || said.StartsWith(WatchUpdatedSeveral, StringComparison.Ordinal)),
+            (_, next) => WatchSays(next).EndsWith(WatchAppliedNothing, StringComparison.Ordinal), LaunchWords.WatchedWritesUnlisted);
+
+    private const string WatchUpdated = "File updated: ";
+
+    private const string WatchUpdatedSeveral = "Files updated: ";
+
+    private const string WatchAppliedNothing = "No managed code changes to apply.";
+
+    /// <summary>What a line of dotnet watch's own says after its name and its mark (":", or an emoji where they are not
+    /// suppressed); nothing for any other line.</summary>
+    private static ReadOnlySpan<char> WatchSays(ReadOnlySpan<char> line)
+    {
+        const string named = "dotnet watch ";
+        if (!line.StartsWith(named, StringComparison.Ordinal))
+        {
+            return [];
+        }
+        ReadOnlySpan<char> marked = line[named.Length..];
+        int mark = marked.IndexOf(' ');
+        return mark < 0 ? [] : marked[(mark + 1)..];
+    }
 
     /// <summary>dotnet watch said the program it ran in the Run window ended, or that its build failed, and it waits for a
     /// change (<see cref="HotReloadResult.Failed"/>), or that a change started it again (<see cref="HotReloadResult.Applied"/>),

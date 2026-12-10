@@ -664,6 +664,10 @@
     <value>{ended}: dotnet watch starts it again when a change is saved</value>
     <comment>The Run window's line while dotnet watch waits for a change to start the program that ended.</comment>
   </data>
+  <data name="WatchedWritesUnlisted" xml:space="preserve">
+    <value>Hot Reload: dotnet watch hears every file the program writes in its project folder; a write that changes no code is not listed here</value>
+    <comment>Said once in the Run window under Run with Hot Reload, the first time dotnet watch reports a file the program wrote (a log, a database) whose change it applied nothing for: such reports are left out of the window.</comment>
+  </data>
   <data name="WatchBuildFailed" xml:space="preserve">
     <value>Hot Reload: {name}'s build failed; dotnet watch builds it again when a change is saved</value>
     <comment>Under Run with Hot Reload, dotnet watch's build of the program failed with no error read, and it waits for a change.</comment>

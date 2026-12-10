@@ -91,14 +91,16 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
     }
 
     /// <summary>Under dotnet watch a program that ends or whose build fails is said to wait for a change that builds,
-    /// each save reaches the program alone however long it takes, and a web project's browser opens once through the
-    /// window, as one flow, each step in an instance of its own.</summary>
+    /// each save reaches the program alone however long it takes, what dotnet watch says of the program's own writes is
+    /// left out of the Run window, and a web project's browser opens once through the window, as one flow, each step in
+    /// an instance of its own.</summary>
     [AvaloniaFact]
     public void Hot_Reload_and_dotnet_watch_follow_each_save_and_wait_for_a_change_that_builds()
     {
         Flow.StepApart("a program under dotnet watch that ends on a deleted method is said to wait for a change and a save or rerun starts it again", () => new BuildRunTests(folders), t => t.A_program_under_dotnet_watch_that_ends_on_a_deleted_method_is_said_to_wait_for_a_change_and_a_save_or_rerun_starts_it_again());
         Flow.StepApart("a program under dotnet watch whose build fails is said to wait for a change naming the error and a change that builds runs it", () => new BuildRunTests(folders), t => t.A_program_under_dotnet_watch_whose_build_fails_is_said_to_wait_for_a_change_naming_the_error_and_a_change_that_builds_runs_it());
         Flow.StepApart("with hot reload edits saved one after another each reach the program heard as their files change alone however long a save takes", () => new BuildRunTests(folders), t => t.With_hot_reload_edits_saved_one_after_another_each_reach_the_program_heard_as_their_files_change_alone_however_long_a_save_takes());
+        Flow.StepApart("under dotnet watch a program writing a log in its folder leaves no report of it in the run window but a note while a code change still shows", () => new BuildRunTests(folders), t => t.Under_dotnet_watch_a_program_writing_a_log_in_its_folder_leaves_no_report_of_it_in_the_run_window_but_a_note_while_a_code_change_still_shows());
         Flow.StepApart("Under hot reload a web project whose profile launches the browser opens it once through the window and never through dotnet watch", () => new BuildRunTests(folders), t => t.Under_hot_reload_a_web_project_whose_profile_launches_the_browser_opens_it_once_through_the_window_and_never_through_dotnet_watch());
     }
 
@@ -778,6 +780,94 @@ public sealed class BuildRunTests : IClassFixture<RestoredFolders>, IDisposable
             Ui.WaitFor(() => !window.Runner.IsRunning, "the program to stop");
             window.Close();
             window.ApplySettings(new Passenger.App.Settings.AppSettings());
+        }
+    }
+
+    /// <summary>A program under dotnet watch writing a log in its project folder every 100 ms, as a file logger does, which
+    /// dotnet watch reports, once it no longer takes the file for one just made (macOS's watcher says so for a while), as a
+    /// file updated with no code changes to apply: the Run window shows none of those reports, which drew it again for as
+    /// long as the program wrote, but says once that writes changing no code are not listed; then an edit saved, which
+    /// dotnet watch applies, still shows its report of the file and the changes applied.</summary>
+    private void Under_dotnet_watch_a_program_writing_a_log_in_its_folder_leaves_no_report_of_it_in_the_run_window_but_a_note_while_a_code_change_still_shows()
+    {
+        // Beside the project's code, whose folder dotnet watch watches whatever kind of project it is.
+        string log = Path.Combine(Folder, "src", "Hello", "app.log");
+        string stop = Path.Combine(Folder, "stop");
+        Write("src/Hello/Program.cs", $$"""
+            bool said = false;
+            for (int written = 0; ; written++)
+            {
+                if (!File.Exists(@"{{stop}}"))
+                {
+                    File.AppendAllText(@"{{log}}", $"line {written}\n");
+                }
+                else if (!said)
+                {
+                    said = true;
+                    Console.WriteLine("logs written");
+                }
+                if (written % 5 == 0)
+                {
+                    Console.WriteLine(Talk.Say());
+                }
+                Thread.Sleep(100);
+            }
+
+            static class Talk
+            {
+                public static string Say() => "said 0";
+            }
+
+            """);
+        MainWindow window = Open();
+        window.ApplySettings(window.Settings with { HotReload = true });
+        // What dotnet watch writes as it writes it, before the console passes over anything.
+        List<string> written = [];
+        void OnOutput(object? sender, Passenger.App.Run.ProcessOutput line) => written.Add(line.Text);
+        window.Runner.OutputLine += OnOutput;
+        try
+        {
+            window.OpenFile(Path.Combine(Folder, "src", "Hello", "Program.cs"));
+            Ui.Settle();
+            window.Perform(AppActions.RunProgram);
+            // The IDE is seldom quiet while a program writes in its folder without pause, so this waits with the window running.
+            Ui.PumpUntil(() => Pairs(written) >= 3, "dotnet watch to report three of the log's writes as a file updated with no code changes to apply", TimeSpan.FromMinutes(2));
+            File.WriteAllText(stop, string.Empty);
+            WaitWatched(window, () => Output(window).Contains("logs written", StringComparison.Ordinal), "the program to stop writing its log", TimeSpan.FromMinutes(1));
+            Ui.Settle();
+            int reported = Pairs(written);
+            TestContext.Current.TestOutputHelper?.WriteLine($"dotnet watch reported {reported} of the log's writes as a file updated with no code changes to apply");
+            string[] shown = Output(window).Split('\n');
+            string[] updates = [.. shown.Where(line => line.Contains("File updated: ", StringComparison.Ordinal) && line.Contains("app.log", StringComparison.Ordinal))];
+            Assert.True(updates.Length == 0 && Pairs(shown) == 0,
+                $"the Run window lists {updates.Length} of dotnet watch's reports of the log's writes, of the {reported} it made, drawn again at each:\n{Output(window)}");
+            string note = Passenger.App.Run.LaunchWords.WatchedWritesUnlisted.Shown;
+            Assert.True(shown.Count(line => line == note) == 1, $"the Run window should say once that writes changing no code are not listed:\n{Output(window)}");
+
+            Passenger.App.Workspace.OpenDocument program = window.EditorArea.Active!;
+            int at = program.Text.Snapshot.ToString().IndexOf("said 0", StringComparison.Ordinal);
+            window.EditorArea.CodeEditor.ApplyEdits([new TextEdit(at, "said 0".Length, "said 1")]);
+            window.Perform(AppActions.Save);
+            WaitWatched(window, () => Output(window).Contains("said 1", StringComparison.Ordinal) && Output(window).Contains("changes applied", StringComparison.Ordinal),
+                "the edit saved to reach the program and dotnet watch to say it applied it", TimeSpan.FromMinutes(1));
+            Assert.True(Output(window).Split('\n').Any(line => line.Contains("File updated: ", StringComparison.Ordinal) && line.Contains("Program.cs", StringComparison.Ordinal)),
+                $"dotnet watch's report of the code it applied should still show:\n{Output(window)}");
+        }
+        finally
+        {
+            window.Runner.OutputLine -= OnOutput;
+            window.Perform(AppActions.Stop);
+            Ui.WaitFor(() => !window.Runner.IsRunning, "the program to stop");
+            window.Close();
+            window.ApplySettings(new Passenger.App.Settings.AppSettings());
+        }
+
+        // dotnet watch's lines saying the log was updated, each followed by its next saying nothing was applied.
+        static int Pairs(IReadOnlyList<string> lines)
+        {
+            string[] watch = [.. lines.Where(line => line.StartsWith("dotnet watch", StringComparison.Ordinal))];
+            return Enumerable.Range(1, Math.Max(0, watch.Length - 1)).Count(at => watch[at - 1].Contains("File updated: ", StringComparison.Ordinal)
+                && watch[at - 1].Contains("app.log", StringComparison.Ordinal) && watch[at].Contains("No managed code changes to apply", StringComparison.Ordinal));
         }
     }
 
