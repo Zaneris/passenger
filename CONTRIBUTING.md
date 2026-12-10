@@ -123,7 +123,8 @@ language shares, and `just xlf`, which lists, exports, imports and checks a lang
   `title`, `aria-label` or `placeholder` in its words), and one in an attribute's value no quotation mark that ends it:
   `just site-words --check` and `put` refuse any other, naming it. A page added in English shows in each language's
   switch as not translated yet until its words are. Each page's main picture shows the window in the page's language
-  (`just site-shots --language <language>`, into `site/images/<language>/`); the others are shared. A visitor whose browser asks for one of the site's languages
+  (`site/images/<language>/`, which `just site-shots` takes with the English from one window of each scene in each
+  theme, and `just site-shots --language <language>` alone); the others are shared. A visitor whose browser asks for one of the site's languages
   before English sees a bar laid over the top of an English page, in that language, linking to the page in it (its
   words are the `offer` entries of `tools/site-words/words.json`); a language picked from that bar or the switch,
   English too, is kept in the browser's local storage, its code alone, and from then on English pages open in it, or
