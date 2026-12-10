@@ -30,6 +30,32 @@ the gate until it is rewritten, and a report-lane failure is an issue (`ci-repor
 
 ## 2026-12-10
 
+- `McpTests`' `A_start_or_load_past_its_limit_is_said_still_under_way_and_ready_once_done`, step 2, CI 48573678387
+  (Linux report shard 4), at 9810dfc14: "diagnostics right after another program wrote an error into Program.cs listed
+  the solution as before: CS0219 Helper.cs:5; CS0219 Ordered.cs:5; CS0219 Ordered.cs:12". **A race in the IDE**, not
+  one of that day's head-start changes: Roslyn's server takes a file in a while after it is told it changed on disk, and
+  the count of what moved its answers moved at the telling, so a solution-wide analysis pull asked between the two
+  counted as asked after the write though it analysed the text before it, and diagnostics took it as current. A probe of
+  the step on the Mac logged such a pull asked 32 ms after the telling, answered before the server held the new text and
+  passed over only as the watcher's own telling came later; the count now moves again once a question has seen the
+  server hold what was written (b2645f5df, #2942).
+- `McpDebuggingTests`' `An_agents_debugger_stops_steps_and_binds_breakpoints_as_the_code_is_written`, step 8, CI
+  48573678387 (Linux gate shard 2, its report classes), at 9810dfc14: "debug_state listed the breakpoint whose condition
+  could not be evaluated as [… "line":8,"enabled":true,"status":"bound","condition":"noSuchName == 1" …], where it says
+  why it stopped". **A race in the IDE**: breakpoint_set of a condition on a new line sends the file's breakpoints twice,
+  and each answer crosses from the thread pool to the window's thread on its own, so where the first's landed last the
+  session held the ids of breakpoints the debugger had replaced, and passed over its word at the stop, which named the
+  second's. Only a file's latest sending's answer lands now (6b49a6fe7, #2943); twelve runs of the step each on the Mac
+  and the Ubuntu VM before it met no such order.
+- `McpAspireTests`' `An_agents_real_AppHost_names_its_resources_by_their_AppHost_and_ends_its_tree_with_the_agents_Passenger`,
+  CI 48573678387 (Linux report shard 2), at 9810dfc14: "left programs' runtime files … dotnet-diagnostic-94176-362232-socket".
+  **The IDE's watchdog**: once Passenger has gone it kills the `dotnet build-server shutdown` it runs first where that
+  still runs 10 s on (CI's Mac took 7 to 14 s over it, above), and took the files Passenger told it only of programs
+  gone within 2 s of its kills, so a program of Passenger's lineage its own starter ends later (Aspire's dashboard, which
+  the orchestrator kills once its AppHost has gone) kept them; the job's log names no program by its id, and a probe of
+  the flow on the Ubuntu VM saw both kinds end just before their Passenger did and left nothing. The program run first
+  now makes no runtime files, and the watchdog takes each one left as its program goes, for 30 s more (e9916983e,
+  #2944).
 - `AvaloniaSimulatorTests` and `MauiSimulatorTests`, unreached in CI 48573678387 (macOS report shard 3: 0 of 1 and 0 of
   1 of their tests ran), at 9810dfc14: "No test began or ended for 9 minutes: the test host ends itself before blame
   would dump it whole", Avalonia's head after a 5.4-minute boot of the simulator, the iostest step after a 3-minute boot
