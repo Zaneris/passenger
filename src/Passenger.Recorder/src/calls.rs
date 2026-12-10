@@ -32,8 +32,8 @@ pub struct Moment {
 }
 
 /// What a hook read of a call's values into their ranges: how many, and for a runtime-async method the argument the
-/// runtime passes before the person's (a resumption's continuation, null on a call) and whether the method's own
-/// arguments were seen to begin past it.
+/// runtime passes before the person's (a resumption's continuation, null on a call) and whether it is surely that, its
+/// place among the call's other hidden arguments known.
 #[derive(Clone, Copy, Default)]
 pub struct Values {
     pub count: usize,
@@ -135,6 +135,11 @@ impl Calls {
         self.region.u8(self.plan_of(entry) + plan::FLAGS) & plan_flags::RUNTIME_ASYNC != 0
     }
 
+    /// Whether the function at `entry` has a this, its first value.
+    pub fn has_this(&self, entry: usize) -> bool {
+        self.region.u8(self.plan_of(entry) + plan::FLAGS) & plan_flags::HAS_THIS != 0
+    }
+
     /// Whether the function at `entry` is a state machine's MoveNext.
     fn is_state_machine(&self, entry: usize) -> bool {
         self.region.u32(entry + function::FLAGS) as u8 & plan_flags::STATE_MACHINE != 0
@@ -210,8 +215,7 @@ impl Calls {
         }
         let mut flags = 0;
         let mut taken = taken;
-        // A runtime-async method's hidden argument after its own: the continuation a resumption goes on from, copied
-        // where the method's arguments were seen to begin past it, so it is surely one.
+        // A runtime-async method's continuation after its own values, its object copied only where it is surely one.
         let hidden = values.hidden.unwrap_or((0, false)).0.to_le_bytes();
         if let Some((value, variant)) = values.hidden.filter(|_| raw && taken + 2 <= MOST_VALUES) {
             flags |= record_flags::HIDDEN | if variant { record_flags::VARIANT } else { 0 };

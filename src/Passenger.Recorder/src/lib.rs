@@ -333,7 +333,7 @@ fn values_of(calls: &Calls, index: u32, elt: usize, ranges: &mut [Range; calls::
         let mut frame_info = 0usize;
         read(info, function_id, elt, &mut frame_info, size, arguments)
     });
-    let hidden = if calls.is_runtime_async(entry) { hidden_of(elt, &ranges[..count]) } else { None };
+    let hidden = if calls.is_runtime_async(entry) { hidden_of(elt, &ranges[..count], calls.has_this(entry)) } else { None };
     Values { count, hidden }
 }
 
@@ -375,30 +375,72 @@ fn taken(ranges: &mut [Range; calls::MOST_VALUES], info: *const u8, size: u32) -
     count
 }
 
-/// The argument the runtime passes a runtime-async method before the person's, in the first argument's register (a
-/// resumption's continuation, null on a call), and whether the method's own first argument is in the second's.
-fn hidden_of(elt: usize, ranges: &[Range]) -> Option<(u64, bool)> {
+/// Where what the runtime hands a hook (its frame's platform data at `data`) holds the call's argument registers: the
+/// first's place and how many, and the place of the generic context the runtime reads as it places the call's arguments.
+#[cfg(target_arch = "aarch64")]
+fn argument_registers(data: usize) -> Option<(usize, usize, usize)> {
+    Some((data + 24, 8, data + 240))
+}
+
+#[cfg(all(target_arch = "x86_64", unix))]
+fn argument_registers(data: usize) -> Option<(usize, usize, usize)> {
+    Some((data + 0x78, 6, data + 0x30))
+}
+
+#[cfg(all(target_arch = "x86_64", windows))]
+fn argument_registers(data: usize) -> Option<(usize, usize, usize)> {
+    // The registers' homes, at the stack the hooked method's caller left.
+    Some((unsafe { *((data + 0x20) as *const usize) }, 4, data + 0x30))
+}
+
+#[cfg(not(any(target_arch = "aarch64", target_arch = "x86_64")))]
+fn argument_registers(_data: usize) -> Option<(usize, usize, usize)> {
+    None
+}
+
+/// The argument the runtime passes a runtime-async method's async variant before its own (a resumption's continuation,
+/// null on a call), read where `continuation_at` finds it among the call's registers, and whether that is sure.
+fn hidden_of(elt: usize, ranges: &[Range], has_this: bool) -> Option<(u64, bool)> {
     if FRAMES.load(Ordering::Relaxed) == 0 || elt == 0 {
         return None;
     }
-    unsafe {
-        let data = *(elt as *const usize);
-        if data == 0 {
-            return None;
-        }
-        #[cfg(target_arch = "aarch64")]
-        let (first, second) = (data + 24, data + 32);
-        #[cfg(all(target_arch = "x86_64", unix))]
-        let (first, second) = (data + 0x78, data + 0x80);
-        #[cfg(all(target_arch = "x86_64", windows))]
-        let (first, second) = {
-            let homes = *((data + 0x20) as *const usize);
-            (homes, homes + 8)
-        };
-        #[cfg(not(any(target_arch = "aarch64", target_arch = "x86_64")))]
+    let data = unsafe { *(elt as *const usize) };
+    if data == 0 {
         return None;
-        #[cfg(any(target_arch = "aarch64", target_arch = "x86_64"))]
-        Some(((first as *const u64).read_unaligned(), ranges.first().is_some_and(|range| range.start as usize == second)))
+    }
+    let (first, count, context) = argument_registers(data)?;
+    let mut registers = [0u64; 8];
+    for (i, register) in registers.iter_mut().take(count).enumerate() {
+        *register = unsafe { ((first + 8 * i) as *const u64).read_unaligned() };
+    }
+    // The method's own first argument, after its this, where the runtime placed it in a register.
+    let own = ranges.get(has_this as usize).and_then(|range| {
+        let at = (range.start as usize).wrapping_sub(first);
+        (at % 8 == 0 && at / 8 < count).then_some(at / 8)
+    });
+    let context = unsafe { (context as *const u64).read_unaligned() };
+    let (at, sure) = continuation_at(&registers[..count], own, has_this, context, platform::on_stack)?;
+    Some((registers[at], sure))
+}
+
+/// Which of a call's argument `registers` holds a runtime-async variant's continuation, and whether that is sure. The
+/// runtime passes its hidden arguments before the method's own, in turn: its this, a return buffer (on the thread's
+/// stack, where no object lies), the generic context it names (`context`, 0 for none), then the continuation alone.
+/// So it is the one register those leave before the method's own first argument (`own`, where seen); None where they
+/// leave none, as a thunk's do, and unsure where the method's own argument is not seen in a register.
+fn continuation_at(registers: &[u64], own: Option<usize>, has_this: bool, context: u64, on_stack: impl Fn(u64) -> bool) -> Option<(usize, bool)> {
+    let end = own.unwrap_or(registers.len()).min(registers.len());
+    let mut at = has_this as usize;
+    if at < end && on_stack(registers[at]) {
+        at += 1;
+    }
+    if at < end && context != 0 && registers[at] == context {
+        at += 1;
+    }
+    match own {
+        Some(own) if at < own => Some((own - 1, at + 1 == own)),
+        Some(_) => None,
+        None => (at < end).then_some((at, false)),
     }
 }
 
@@ -800,6 +842,57 @@ mod tests {
         assert_eq!(returned_into(record(0), 0xA1, 0), 0xA1, "a call with no call open returned elsewhere than its own return address");
         stack[2] = 0;
         assert_eq!(returned_into(record(0), 0xA1, record(3)), 0xA1, "a call whose frames chain nowhere returned elsewhere than its own return address");
+    }
+
+    /// Calls of runtime-async methods, each the registers its hidden and own arguments take, its own first argument's,
+    /// whether it has a this, and where its continuation is read: a thunk's hidden arguments leave none, and one not seen
+    /// just before the method's own is never sure.
+    #[test]
+    fn a_runtime_async_variants_continuation_is_the_register_its_this_return_buffer_and_generic_context_leave_and_a_thunk_has_none() {
+        let (context, continuation, this, own) = (0x7F00_1000u64, 0xC0_0000u64, 0xB0_0000u64, 0xA0_0000u64);
+        let buffer = 0u64;
+        let returned = &buffer as *const u64 as u64;
+        let on_stack = |value: u64| value == returned;
+        let cases: [(&str, &[u64], Option<usize>, bool, Option<(usize, bool)>); 12] = [
+            ("a static method's variant", &[continuation, own], Some(1), false, Some((0, true))),
+            ("a static method's variant called", &[0, own], Some(1), false, Some((0, true))),
+            ("a static method's thunk", &[own], Some(0), false, None),
+            ("a generic static method's thunk, its code shared", &[context, own], Some(1), false, None),
+            ("a generic static method's variant, its code shared", &[context, continuation, own], Some(2), false, Some((1, true))),
+            ("a static method's thunk returning through a buffer", &[returned, own], Some(1), false, None),
+            ("a static method's variant returning through a buffer", &[returned, continuation, own], Some(2), false, Some((1, true))),
+            ("an instance method's variant", &[this, continuation, own], Some(2), true, Some((1, true))),
+            ("an instance method's thunk", &[this, own], Some(1), true, None),
+            ("a generic instance method's variant, its code shared", &[this, context, continuation, own], Some(3), true, Some((2, true))),
+            ("a static method's variant of no argument in a register", &[continuation, 0], None, false, Some((0, false))),
+            ("a generic static method's variant of no argument in a register", &[context, continuation], None, false, Some((1, false))),
+        ];
+        for (call, registers, first, has_this, expected) in cases {
+            let found = continuation_at(registers, first, has_this, context, on_stack);
+            assert_eq!(found, expected, "{call}: its continuation was read from {found:?}, where it lies at {expected:?}");
+        }
+    }
+
+    /// The platform data a hook is handed for a thunk of a generic static method whose code types share, its generic context
+    /// in the first register, where the runtime names it too, and its own first argument in the second; then its variant's,
+    /// the continuation between them.
+    #[test]
+    #[cfg(any(target_arch = "aarch64", all(target_arch = "x86_64", unix)))]
+    fn a_shared_generic_methods_thunk_reads_its_generic_context_as_no_continuation() {
+        let mut data = [0u64; 40];
+        #[cfg(target_arch = "aarch64")]
+        let (first, context) = (3usize, 30usize);
+        #[cfg(target_arch = "x86_64")]
+        let (first, context) = (15usize, 6usize);
+        let method = 0x7F00_1000u64;
+        (data[first], data[first + 1], data[context]) = (method, 0xA0_0000, method);
+        let own = Range { start: (&data[first + 1] as *const u64).cast(), length: 8 };
+        let elt = data.as_ptr() as usize;
+        FRAMES.store(1, Ordering::Relaxed);
+        assert_eq!(hidden_of(&elt as *const usize as usize, &[own], false), None, "the thunk's generic context was read as its continuation");
+        (data[first], data[first + 1], data[first + 2]) = (method, 0xC0_0000, 0xA0_0000);
+        let own = Range { start: (&data[first + 2] as *const u64).cast(), length: 8 };
+        assert_eq!(hidden_of(&elt as *const usize as usize, &[own], false), Some((0xC0_0000, true)), "the variant's continuation was read elsewhere");
     }
 
     #[test]

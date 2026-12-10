@@ -35,6 +35,7 @@ public class RuntimeAsyncStepTests(ITestOutputHelper testOutputHelper)
     private static readonly int FirstSet = Line("int first = which;");
     private static readonly int SecondSet = Line("int second = first * 10;");
     private static readonly int TripledWritten = Line("Console.WriteLine($\"tripled {tripled}\");");
+    private static readonly int ShapesWritten = Line("Console.WriteLine($\"shapes {echoed}, {awaited}, {quoted}, {greeted}\");");
 
     /// <summary>Runtime-async awaits (.NET 11): a step over one that suspends or completes at once stops on the next
     /// line, as in a method the runtime called and when another run of the method goes on first; Step Into an awaited
@@ -52,6 +53,7 @@ public class RuntimeAsyncStepTests(ITestOutputHelper testOutputHelper)
         await Flow.StepApartAsync<RuntimeAsyncStepTests>("a step over an await stops in its own run when another run of the method goes on first", () => new RuntimeAsyncStepTests(testOutputHelper), t => t.A_step_over_an_await_stops_in_its_own_run_when_another_run_of_the_method_goes_on_first());
         await Flow.StepApartAsync<RuntimeAsyncStepTests>("a recording keeps each runtime-async calls value where it completes in the run that called it", () => new RuntimeAsyncStepTests(testOutputHelper), t => t.A_recording_keeps_each_runtime_async_calls_value_where_it_completes_in_the_run_that_called_it());
         await Flow.StepApartAsync<RuntimeAsyncStepTests>("a recording keeps a runtime async Mains throw from its last line as a throw never as its return", () => new RuntimeAsyncStepTests(testOutputHelper), t => t.A_recording_keeps_a_runtime_async_Mains_throw_from_its_last_line_as_a_throw_never_as_its_return());
+        await Flow.StepApartAsync<RuntimeAsyncStepTests>("a recording keeps the calls of methods passed more than a continuation before their own arguments (#2913)", () => new RuntimeAsyncStepTests(testOutputHelper), t => t.A_recording_keeps_the_calls_of_methods_passed_more_than_a_continuation_before_their_own_arguments());
         await Flow.StepApartAsync<RuntimeAsyncStepTests>("a stop in a method gone on after its await lists the methods awaiting it as the state machine build does (#2339)", () => new RuntimeAsyncStepTests(testOutputHelper), t => t.A_stop_in_a_method_gone_on_after_its_await_lists_the_methods_awaiting_it_as_the_state_machine_build_does());
     }
 
@@ -236,6 +238,27 @@ public class RuntimeAsyncStepTests(ITestOutputHelper testOutputHelper)
             && !said.Any(each => each.Contains("Main", StringComparison.Ordinal) && each.Contains("returned", StringComparison.Ordinal)),
             $"At Fail's unhandled throw ({stop.Reason}) the recording held {string.Join(" · ", said)}, where PriceAsync returned 36, then Fail was called and threw, "
             + "in Main's run though Main went on on another thread, and Main, which never returned, has no return");
+    }
+
+    /// <summary>A recording of the runtime-async program's calls of methods passed more than a continuation before their
+    /// own arguments, each through its task, then awaited at once: a generic method's code every class shares (its
+    /// instantiation), one returning through a buffer and an instance method's (its this). The program runs on to the stop
+    /// after them, where it died at the first as the recorder took the instantiation for an object, and the recording holds
+    /// each call's value.</summary>
+    private async Task A_recording_keeps_the_calls_of_methods_passed_more_than_a_continuation_before_their_own_arguments()
+    {
+        string source = Debuggees.Source(RuntimeAsync, "Program.cs");
+        await using DebugSession host = DebugSession.ForLaunch(testOutputHelper);
+        await host.InitializeAsync().LaunchAsync(Debuggees.Program(RuntimeAsync), stopAtEntry: false, justMyCode: true, arguments: ["shapes"]).WaitForInitializedEvent();
+        await host.RequestAsync(DapCommands.Record, new RecordArguments(true, Passenger.App.Settings.AppSettings.DefaultRecordedCallsASecond));
+        await host.BreakpointsAsync(ShapesWritten, source).ConfigurationDoneAsync();
+        StoppedEvent stop = await host.WaitForStoppedEvent();
+        TimelineResponse timeline = await host.RequestAsync<TimelineResponse>(DapCommands.Timeline, new TimelineArguments(stop.ThreadId));
+        string[] said = [.. timeline.Moments.Select(m => m.Said.Format)];
+        string[] returned = [.. said.Where(each => each.Contains(" returned ", StringComparison.Ordinal))];
+        Assert.True(stop.Line == ShapesWritten && returned.SequenceEqual(["EchoAsync() returned \"through its task\"", "EchoAsync() returned \"awaited\"",
+            "QuoteAsync() returned \"'quoted'\"", "GreetAsync() returned \"hello Ada\""]),
+            $"The program stopped at line {stop.Line} ({stop.Reason}), where it runs on to line {ShapesWritten}, the recording holding each call's value; it held {string.Join(" · ", said)}");
     }
 
     private async Task<IReadOnlyList<int>> Stops(string debuggee, int breakpoint, IReadOnlyList<(Step Step, int Line)> steps)

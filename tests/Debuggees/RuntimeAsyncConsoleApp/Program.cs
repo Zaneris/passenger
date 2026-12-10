@@ -33,6 +33,18 @@ if (args is ["iterates"])
 	await TakeTensAsync();
 	return;
 }
+if (args is ["shapes"])
+{
+	// Calls passing more than a continuation before their own arguments, each through its task, then awaited at once.
+	Task<string> echoing = EchoAsync("through its task");
+	string echoed = await echoing;
+	string awaited = await EchoAsync("awaited");
+	ValueTask<string> quoting = QuoteAsync("quoted");
+	string quoted = await quoting;
+	string greeted = await new Greeter("Ada").GreetAsync("hello");
+	Console.WriteLine($"shapes {echoed}, {awaited}, {quoted}, {greeted}");
+	return;
+}
 int total = await OuterAsync(3);
 Console.WriteLine($"total {total}");
 int ran = await Task.Run(RunAsync);
@@ -147,5 +159,29 @@ static async IAsyncEnumerable<int> TensAsync(int count)
 	{
 		yield return i * 10;
 		await Task.Yield(); // where the iterator waits after an item
+	}
+}
+
+// A generic method's code, which every class it is called for shares: its instantiation is passed before its own arguments.
+static async Task<T> EchoAsync<T>(T value) where T : class
+{
+	await Task.Yield();
+	return value;
+}
+
+// Its value comes back through a buffer its caller passes before its own arguments, on x64.
+static async ValueTask<string> QuoteAsync(string text)
+{
+	await Task.Yield();
+	return $"'{text}'";
+}
+
+// An instance method's this is passed before its continuation.
+sealed class Greeter(string name)
+{
+	public async Task<string> GreetAsync(string greeting)
+	{
+		await Task.Yield();
+		return $"{greeting} {name}";
 	}
 }

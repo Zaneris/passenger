@@ -56,6 +56,12 @@ pub fn copy_readable(from: *const u8, to: *mut u8, length: usize) -> bool {
     imp::copy_readable(from, to, length)
 }
 
+/// Whether `address` lies on the calling thread's stack.
+pub fn on_stack(address: u64) -> bool {
+    let (low, high) = stack::bounds();
+    low as u64 <= address && address < high as u64
+}
+
 /// The calling thread's stack as the system gives it, read once a thread.
 mod stack {
     use core::cell::Cell;
