@@ -292,7 +292,7 @@ public sealed class ProjectSession : IAsyncDisposable
             Deprecated = Packages.DeprecationOf,
             Layers = () => Layers,
         };
-        DesignTimeBuilds = new ProjectBuilds(LoadOrderAsync, () => Workspace);
+        DesignTimeBuilds = new ProjectBuilds(LoadOrderAsync, () => Workspace, () => opensOn);
         Models.MadeBy = project => madeTaken.GetValueOrDefault(project) ?? [];
         madeLanded = new Passenger.Editor.Debounce(MadeLanding, () =>
         {
@@ -541,9 +541,10 @@ public sealed class ProjectSession : IAsyncDisposable
         IdeErrors.Write($"Trusted {Folder}: its code runs from now on");
         // Git's reads take the repository's own configuration from now on.
         IdeErrors.Observe(Vcs.RefreshAsync());
+        ReadBuildChoices();
+        opensOn = buildChoicesRead;
         StartCSharp();
         Evaluate();
-        ReadBuildChoices();
         Web?.Trust();
         TrustChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -940,6 +941,14 @@ public sealed class ProjectSession : IAsyncDisposable
 
     /// <summary>The last read of what the folder offers to build as, which a run waits for (<see cref="WorkspaceOfAsync"/>).</summary>
     private Task buildChoicesRead = Task.CompletedTask;
+
+    /// <summary>The first read of what the folder builds as (<see cref="ReadBuildChoices"/>, as it starts or comes to be
+    /// trusted), which its first evaluations and the language server's first design-time builds wait for, so each project
+    /// is evaluated, built and loaded once, under the configuration the folder opens on.</summary>
+    private Task opensOn = Task.CompletedTask;
+
+    /// <summary>Whether an evaluation asked for while <see cref="opensOn"/> is read waits for it.</summary>
+    private bool evaluatesOnceOpened;
 
     /// <summary>What the folder offers to build as, read again: its solution's configurations, else its projects'.</summary>
     public void ReadBuildChoices()
@@ -1851,6 +1860,12 @@ public sealed class ProjectSession : IAsyncDisposable
     private async Task<(IReadOnlyList<string> First, IReadOnlyList<string> All)> LoadOrderAsync()
     {
         IReadOnlyList<string> first = await ActiveProjectsAsync();
+        // Where the solution maps projects apart, a build is told its references' mapping, which only their evaluations say.
+        Deadline until = Deadline.In(TimeSpan.FromMinutes(2));
+        while (Workspace?.Build is { MapsApart: true } && (!Models.Followed || !Models.Idle.IsCompleted) && !until.Passed && !IsEnded)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(100));
+        }
         return (first, [.. Projects.Where(p => p.Exists).Select(p => p.Path).Distinct(StringComparer.Ordinal)]);
     }
 
@@ -1864,10 +1879,28 @@ public sealed class ProjectSession : IAsyncDisposable
     /// <summary>Has each project of the workspace evaluated that needs it, the file shown's first; none of a folder not trusted.</summary>
     public void Evaluate()
     {
-        if (!IsEnded && Trusted && Workspace is { } following)
+        if (IsEnded || !Trusted || Workspace is not { } following)
         {
-            Models.Follow(following, setup.Editors.Active?.Path);
+            return;
         }
+        if (!opensOn.IsCompleted)
+        {
+            if (!evaluatesOnceOpened)
+            {
+                evaluatesOnceOpened = true;
+                IdeErrors.Observe(EvaluateOnceOpenedAsync());
+            }
+            return;
+        }
+        Models.Follow(following, setup.Editors.Active?.Path);
+    }
+
+    /// <summary>Evaluates once the configuration the folder opens on is read, however that read ended.</summary>
+    private async Task EvaluateOnceOpenedAsync()
+    {
+        await opensOn.Ended();
+        evaluatesOnceOpened = false;
+        Evaluate();
     }
 
     /// <summary>Done once the projects stand as written, written a moment ago before the folder's watcher may have heard (an
@@ -1877,6 +1910,8 @@ public sealed class ProjectSession : IAsyncDisposable
     public async Task ProjectsAsWrittenAsync(Action<string?>? waiting, CancellationToken cancel)
     {
         UiThread.Check();
+        // The first evaluations are made once the configuration the folder opens on is read.
+        await opensOn.Ended().WaitAsync(cancel);
         if (IsEnded || Workspace is not { } before)
         {
             return;
@@ -2262,10 +2297,11 @@ public sealed class ProjectSession : IAsyncDisposable
         StartCSharp();
         // The walk begun ahead is the first, and what the session has not taken of the opening once it lands is ended.
         WalkForProjects(ahead?.Read);
-        // Once the files it opens with are open, so the one shown's project is evaluated first.
-        UiThread.Post(Evaluate);
         // Its solution's configurations, or its projects' as the evaluations it opened with say them.
         ReadBuildChoices();
+        opensOn = buildChoicesRead;
+        // Once the files it opens with are open, so the one shown's project is evaluated first.
+        UiThread.Post(Evaluate);
     }
 
     /// <summary>Walks the folder for its projects off the window's thread, as background work, or takes the walk given

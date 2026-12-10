@@ -591,7 +591,7 @@ public sealed class McpNavigationTests : McpRig, IClassFixture<RestoredFolders>
 
     /// <summary>A solution of the configurations Debug and Debug2 holding the projects given, those marked mapped built as
     /// Debug2 under its Debug.</summary>
-    private static string Debug2Solution(params (string Path, bool Mapped)[] projects) =>
+    internal static string Debug2Solution(params (string Path, bool Mapped)[] projects) =>
         "<Solution>\n  <Configurations>\n    <BuildType Name=\"Debug\" />\n    <BuildType Name=\"Debug2\" />\n  </Configurations>\n"
         + string.Concat(projects.Select(p => p.Mapped ? $"  <Project Path=\"{p.Path}\">\n    <BuildType Solution=\"Debug|*\" Project=\"Debug2\" />\n  </Project>\n" : $"  <Project Path=\"{p.Path}\" />\n"))
         + "</Solution>\n";

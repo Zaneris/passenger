@@ -137,7 +137,7 @@ public sealed class HeadStart
     private async Task<WorkspaceModel> AsBuiltAsync()
     {
         WorkspaceModel read = await AsEvaluatedAsync();
-        if (read.Build is not { Mapped.Count: > 0 })
+        if (read.Build is not { MapsApart: true })
         {
             return read;
         }

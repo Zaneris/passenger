@@ -27,6 +27,7 @@ public sealed class ProjectBuilds
     private readonly Func<Task<(IReadOnlyList<string> First, IReadOnlyList<string> All)>> projects;
     private readonly Func<IReadOnlyDictionary<string, string>> solution;
     private readonly Func<WorkspaceModel?> workspace;
+    private readonly Func<Task> opensOn;
     private StateDocument<ProjectBuildCache>? kept;
     private string? folder;
     private string? sdk;
@@ -76,10 +77,12 @@ public sealed class ProjectBuilds
     /// apart, asked on the UI thread as the server is ready for them.</param>
     /// <param name="workspace">The open workspace, whose solution's global properties and build configuration chosen
     /// (<see cref="WorkspaceModel.Build"/>) each project is built with, as a build of it would.</param>
-    public ProjectBuilds(Func<Task<(IReadOnlyList<string> First, IReadOnlyList<string> All)>> projects, Func<WorkspaceModel?> workspace)
+    /// <param name="opensOn">Done once the configuration the folder opens on is read, which the server's first load waits for.</param>
+    public ProjectBuilds(Func<Task<(IReadOnlyList<string> First, IReadOnlyList<string> All)>> projects, Func<WorkspaceModel?> workspace, Func<Task>? opensOn = null)
     {
         this.projects = projects;
         this.workspace = workspace;
+        this.opensOn = opensOn ?? (() => Task.CompletedTask);
         solution = () => workspace() is { } open ? ProjectModels.Properties(open) : new Dictionary<string, string>();
         Feed = new Crossing(this);
     }
@@ -249,6 +252,7 @@ public sealed class ProjectBuilds
     private async Task<FedProjects?> ProjectsAsync()
     {
         int mine = generation;
+        await opensOn().Ended();
         await TakeCacheAsync();
         (IReadOnlyList<string> first, IReadOnlyList<string> all) = await projects();
         List<string> rest = [.. all.Where(p => !first.Contains(p, StringComparer.Ordinal))];

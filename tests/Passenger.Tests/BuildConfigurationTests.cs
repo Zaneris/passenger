@@ -44,6 +44,7 @@ public sealed class BuildConfigurationTests
         Flow.StepApart<BuildConfigurationTests>("the configuration kept stands while the folder opened again finds and evaluates its projects afresh", t => t.The_configuration_kept_stands_while_the_folder_opened_again_finds_and_evaluates_its_projects_afresh());
         Flow.StepApart<BuildConfigurationTests>("a project declaring godots configurations offers them and never release", t => t.A_project_declaring_godots_configurations_offers_them_and_never_release());
         Flow.StepApart<BuildConfigurationTests>("the language server answers as the configuration chosen compiles the file", t => t.The_language_server_answers_as_the_configuration_chosen_compiles_the_file());
+        Flow.StepApart<BuildConfigurationTests>("a window opening a mapped solution afresh builds and loads each project once", t => t.A_window_opening_a_mapped_solution_afresh_builds_and_loads_each_project_once());
     }
 
     /// <summary>A console project with no solution offers Debug and Release, Debug chosen; Release chosen in the widget's
@@ -451,6 +452,40 @@ public sealed class BuildConfigurationTests
 
         static string Errors(MainWindow window, OpenDocument document) =>
             string.Join("; ", window.CSharpService?.For(document)?.Diagnostics.Select(d => $"{d.Code} {d.Message}") ?? ["nothing"]);
+    }
+
+    /// <summary>A window opening afresh a solution mapping its Debug to a library's Debug2, nothing kept and nothing begun
+    /// ahead: its first evaluations and design-time builds wait for the configuration it opens on, so each project is built
+    /// at design time once, the library as the solution maps it, the language server loads each once, and the app's use of
+    /// the library is known (#2926).</summary>
+    private void A_window_opening_a_mapped_solution_afresh_builds_and_loads_each_project_once()
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("configuration-mapped-"));
+        string lib = TestFolders.Write(folder, "Lib/Lib.csproj", TestProjects.Library("<Configurations>Debug;Debug2</Configurations>"));
+        TestFolders.Write(folder, "Lib/Greeter.cs", "namespace Lib;\n\npublic static class Greeter\n{\n    public static string Greet() => \"hello\";\n}\n");
+        string app = TestFolders.Write(folder, "App/App.csproj", TestProjects.Library().With("  <ItemGroup>\n    <ProjectReference Include=\"../Lib/Lib.csproj\" />\n  </ItemGroup>\n"));
+        string uses = TestFolders.Write(folder, "App/Uses.cs", "namespace App;\n\npublic static class Uses\n{\n    public static string Twice() => Lib.Greeter.Greet() + Missing();\n}\n");
+        TestFolders.Write(folder, "Shop.slnx", McpNavigationTests.Debug2Solution(("App/App.csproj", false), ("Lib/Lib.csproj", true)));
+        Restore.Run(Path.Combine(folder, "Shop.slnx"));
+        MainWindow window = Ui.OpenFolder(folder);
+        try
+        {
+            window.OpenFile(uses);
+            OpenDocument document = window.EditorArea.Active!;
+            Ui.WaitFor(() => Errors(window, document) == "CS0103 The name 'Missing' does not exist in the current context",
+                () => $"the server's one error, on Missing, App knowing Lib as loaded; it says {Errors(window, document)}", TimeSpan.FromMinutes(2));
+            string log = Directory.EnumerateFiles(Passenger.App.CSharp.CSharpService.LogFolder, $"server-*-{window.CSharpService!.Session!.Server.ProcessId}.log").Single();
+            int Loads(string project) => Ui.Shared(log).Split('\n').Count(l => l.Contains($"completed load of {project}", StringComparison.Ordinal) || l.Contains($"while loading {project}", StringComparison.Ordinal));
+            Assert.True(window.Session.DesignTimeBuilds.Builds == 2 && Loads(lib) == 1 && Loads(app) == 1,
+                $"Opening the solution built {window.Session.DesignTimeBuilds.Builds} projects at design time and loaded Lib {Loads(lib)} times and App {Loads(app)} times, where each is built and loaded once, as the solution maps it");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        static string Errors(MainWindow window, OpenDocument document) =>
+            string.Join("; ", window.CSharpService?.For(document)?.Diagnostics.Where(d => d.Severity == Passenger.Lsp.DiagnosticSeverity.Error).Select(d => $"{d.Code} {d.Message}") ?? ["nothing"]);
     }
 
     /// <summary>Release chosen, Run All builds the test project as Release and runs its Release build, whose test passes

@@ -125,6 +125,11 @@ public sealed record BuildChoice(BuildConfiguration Chosen, bool OfSolution)
     /// <summary>What the solution's chosen configuration maps each project to, built or not; none with no solution.</summary>
     public IReadOnlyList<SolutionBuilt> Mapped { get; init; } = [];
 
+    /// <summary>Whether the solution maps its projects to more than one configuration and platform, so a project's build
+    /// may be told what the projects it references are mapped to (<see cref="ToldOf"/>), which their evaluations say.</summary>
+    public bool MapsApart => Mapped.Select(m => new BuildConfiguration(m.Configuration, BuildConfigurations.OfProject(m.Platform)).Key)
+        .Distinct(StringComparer.OrdinalIgnoreCase).Skip(1).Any();
+
     /// <summary>The global properties a project's build and evaluation take: the configuration and platform its solution
     /// maps it to, or the configuration (and the platform, where <paramref name="platforms"/> declares it) with none.</summary>
     public IReadOnlyDictionary<string, string> PropertiesOf(string project, string? platforms)
