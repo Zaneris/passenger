@@ -207,11 +207,17 @@ public sealed class Language
             "*.json", "http-client.env.json.user"],
         line: "//", block: ("/*", "*/"), indent: 2, grammar: new("source.json", "JSON.tmLanguage.json"), folds: FoldScan.Json, service: LanguageService.Json);
 
-    public static readonly Language Yaml = new("yaml", "YAML", ["*.yml", "*.yaml"], line: "#", indent: 2,
+    /// <summary>YAML, and GraphQL Config's <c>.graphqlrc</c>, which its loader reads as YAML (JSON too, being YAML).</summary>
+    public static readonly Language Yaml = new("yaml", "YAML", ["*.yml", "*.yaml", ".graphqlrc"], line: "#", indent: 2,
         grammar: new("source.yaml", "yaml.tmLanguage.json"), service: LanguageService.Yaml, spacesAlone: true);
 
     public static readonly Language Protobuf = new("proto", "Protocol Buffers", ["*.proto"], line: "//", block: ("/*", "*/"), indent: 2,
         grammar: new("source.proto", "proto3.tmLanguage.json"));
+
+    /// <summary>GraphQL's operations and schemas, coloured by GraphQL's own grammar (graphql/graphiql's vscode-graphql-syntax);
+    /// its descriptions are strings to GraphQL, so it has no block comment.</summary>
+    public static readonly Language GraphQL = new("graphql", "GraphQL", ["*.graphql", "*.gql", "*.graphqls"], line: "#", indent: 2,
+        grammar: new("source.graphql", "graphql.tmLanguage.json"));
 
     public static readonly Language Markdown = new("markdown", "Markdown", ["*.md", "*.markdown"], block: ("<!--", "-->"), indent: 2,
         grammar: new("text.html.markdown", "markdown.tmLanguage.json"), reindentsPaste: false);
@@ -249,8 +255,8 @@ public sealed class Language
     public static readonly Language Shell = new("shellscript", "Shell", ["*.sh", "*.bash", "*.zsh"], line: "#",
         grammar: new("source.shell", "shell-unix-bash.tmLanguage.json"));
 
-    /// <summary>HTTP requests, as the Endpoints window reads them, coloured by REST Client's grammar, which colours a JSON or
-    /// XML body and a curl line by the grammars here (a GraphQL body's not being carried, it stays plain).</summary>
+    /// <summary>HTTP requests, as the Endpoints window reads them, coloured by REST Client's grammar, which colours a JSON,
+    /// XML or GraphQL body and a curl line by the grammars here.</summary>
     public static readonly Language Http = new("http", "HTTP", ["*.http", "*.rest"], line: "#",
         grammar: new("source.http", "http.tmLanguage.json"));
 
