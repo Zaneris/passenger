@@ -3783,7 +3783,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// words, what it returns, its exception's words, its remarks, its example drawn as C# and what it says to see also, each
     /// part under its heading in that order, a parameter's name a link. The pointer's card grows into it at its Show Full
     /// Documentation link, clicked or reached by Tab, the keys kept, or at once by Settings (#2963); one whose whole says no
-    /// more than a hover offers none.</summary>
+    /// more than a hover offers none. Each writes an exception's type as C# does (#2973).</summary>
     private void Quick_documentation_says_a_methods_whole_documentation_each_part_under_its_heading_which_the_hover_card_grows_into_at_its_link_or_by_settings()
     {
         MainWindow window = project.Open("Documented.cs");
@@ -3805,6 +3805,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         MarkdownText factor = Assert.Single(card.GetVisualDescendants().OfType<MarkdownText>(), b => b.Shown.StartsWith("factor", StringComparison.Ordinal));
         Assert.True(factor.Links.Any(l => l.Words == "factor") && factor.Inlines!.OfType<Avalonia.Controls.Documents.Run>().Any(run => run.Text == "over" && run.FontWeight == FontWeight.Bold),
             $"factor's words show without its name's link or their bold: {factor.Shown}");
+        AssertThrown(card, "Quick Documentation");
         Ui.Press(window, "ESCAPE");
 
         int name = editor.Document.Snapshot.ToString().IndexOf("Scale<TUnit>", StringComparison.Ordinal) + 2;
@@ -3820,6 +3821,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.Same(compact, window.Assist.HoverCard);
         Assert.Single(compact.GetVisualDescendants().OfType<ColouredCode>(), c => c.Code == "int twice = Scale<int>(2, 2);");
         Assert.DoesNotContain(compact.GetVisualDescendants().OfType<Button>(), IsExpandButton);
+        AssertThrown(compact, "the grown hover card");
         Assert.True(compact.IsKeyboardFocusWithin || editor.IsKeyboardFocusWithin,
             $"The keys went nowhere as Show Full Documentation's link left the grown card, but to {window.FocusManager?.GetFocusedElement()?.GetType().Name ?? "nothing"}");
         Ui.Press(window, "ESCAPE");
@@ -3863,6 +3865,14 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         }
 
         static bool IsExpandButton(Button button) => ShownWords.Of(button, ContentControl.ContentProperty)?.English == "Show Full Documentation";
+
+        // The exception's type written as C# writes it, its own name a link to it, with nothing of its namespace (#2973).
+        static void AssertThrown(Border card, string where)
+        {
+            MarkdownText thrown = Assert.Single(card.GetVisualDescendants().OfType<MarkdownText>(), b => b.Shown.Contains("The factor is below zero", StringComparison.Ordinal));
+            Assert.True(thrown.Shown.Replace('\u00A0', ' ') == "ArgumentOutOfRangeException – The factor is below zero." && thrown.Links.Any(l => l.Words == "ArgumentOutOfRangeException"),
+                $"{where} writes Scale's exception otherwise than C# writes its type, a link to it: {thrown.Shown}");
+        }
     }
 
     private static T Await<T>(Task<T> task, string what) => Ui.Await(task, what, TimeSpan.FromSeconds(30));
