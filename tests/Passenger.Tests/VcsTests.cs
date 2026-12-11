@@ -144,7 +144,7 @@ public sealed partial class VcsTests : IDisposable
         Flow.StepApart<VcsTests>("a worktree chosen in Open Worktree or the branches panel opens showing what this window shows of the repository (false)", t => t.A_worktree_chosen_in_Open_Worktree_or_the_branches_panel_opens_showing_what_this_window_shows_of_the_repository(false));
         Flow.StepApart<VcsTests>("a worktree chosen in Open Worktree or the branches panel opens showing what this window shows of the repository (true)", t => t.A_worktree_chosen_in_Open_Worktree_or_the_branches_panel_opens_showing_what_this_window_shows_of_the_repository(true));
         Flow.StepApart<VcsTests>("delete in Open Worktree removes the worktree chosen once asked and keeps the rest listed", t => t.Delete_in_Open_Worktree_removes_the_worktree_chosen_once_asked_and_keeps_the_rest_listed());
-        Flow.StepApart<VcsTests>("Open Worktree lists the worktrees last used first and marks one another window has open", t => t.Open_Worktree_lists_the_worktrees_last_used_first_and_marks_one_another_window_has_open());
+        Flow.StepApart<VcsTests>("Open Worktree lists the worktrees last used first and marks one another window has open which Delete leaves", t => t.Open_Worktree_lists_the_worktrees_last_used_first_and_marks_one_another_window_has_open_which_Delete_leaves());
         Flow.StepApart<VcsTests>("a submodules move is told in the commit window and the log its folder marked and update submodules checks out the recorded commit", t => t.A_submodules_move_is_told_in_the_commit_window_and_the_log_its_folder_marked_and_Update_Submodules_checks_out_the_recorded_commit());
     }
 
@@ -3131,9 +3131,9 @@ public sealed partial class VcsTests : IDisposable
 
     /// <summary>Open Worktree… lists, after this window's, the worktrees last used first: one never opened by when git made
     /// it, which a status, a commit and a checkout there leave alone on every system, and one opened by when it last was;
-    /// a worktree another window has open says so beside its folder, in its row's name too, and chosen brings that window
-    /// forward, whatever each window shows of its worktree: this one a solution below its top, that one its top.</summary>
-    private void Open_Worktree_lists_the_worktrees_last_used_first_and_marks_one_another_window_has_open()
+    /// a worktree another window has open is marked down the left edge, said in its row's name and tip, chosen brings that
+    /// window forward and is never removed, whatever each window shows of its worktree: a solution below its top, or its top.</summary>
+    private void Open_Worktree_lists_the_worktrees_last_used_first_and_marks_one_another_window_has_open_which_Delete_leaves()
     {
         const string Below = "src/backend/App.slnx";
         TestFolders.Write(folder, Below, "<Solution />\n");
@@ -3235,6 +3235,21 @@ public sealed partial class VcsTests : IDisposable
             Ui.Settle();
             Assert.True(PassengerApp.Windows.Count == 2 && PathNames.Same(window.WorkspaceModel!.OpenedAs, solution) && PathNames.Same(other.Folder!, Tree("one")),
                 $"Enter on the row marked open in another window opened the worktree again: the windows have {string.Join(", ", PassengerApp.Windows.Select(w => w.WorkspaceModel?.OpenedAs ?? w.Folder ?? "nothing"))} open");
+
+            // That window on the worktree's solution below its top: still marked, and Delete on its row refused, as at its top.
+            string itsSolution = PathNames.Canonical(Path.Combine(Tree("one"), Below));
+            PassengerApp.OpenProject(itsSolution, OpenTarget.ThisWindow, other);
+            Ui.WaitFor(() => other.WorkspaceModel is { } open && PathNames.Same(open.OpenedAs, itsSolution) && other.Vcs.Repository is { } read && PathNames.Same(read.Root, Tree("one")),
+                () => $"the other window on {itsSolution}: it has {other.WorkspaceModel?.OpenedAs ?? other.Folder ?? "nothing"} open");
+            Ui.Settle();
+            PassengerApp.BringForward(window);
+            popup = Listed();
+            Assert.True(popup.Selected is { Label.Shown: "one", Elsewhere: true }, $"Open Worktree chose {popup.Selected?.Label.Shown} (elsewhere: {popup.Selected?.Elsewhere}), not one, marked as the other window's");
+            Ui.Press(window, AppActions.Keymap().ShortcutsFor(EditorActions.Delete)[0].First.Notation());
+            Ui.Settle();
+            Assert.True(window.Status == "A window shows one: close it there first" && Directory.Exists(Tree("one")) && !window.OwnedWindows.OfType<ConfirmDialog>().Any(d => d.IsVisible),
+                $"Delete on the row of a worktree another window has a solution of open was to be refused as at its top; the status bar says \"{window.Status}\" and its folder {(Directory.Exists(Tree("one")) ? "stands" : "is gone")}");
+            Ui.Press(window, "ESCAPE");
             other.Close();
             window.Close();
         }
