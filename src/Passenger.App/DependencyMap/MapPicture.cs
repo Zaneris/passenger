@@ -18,8 +18,8 @@ namespace Passenger.App.DependencyMap;
 /// key it zooms about the pointer, and a drag pans; a click chooses a node, a click on its chevron opens or closes it, and a
 /// double click goes to its code, as Enter does on the node chosen. A class diagram (<see cref="MapDiagram"/>) is drawn the
 /// same way, each type a box at its file's place listing its members by compartment, which a drag, or Alt with an arrow,
-/// moves.</summary>
-public sealed class MapPicture : Control, IZoomed
+/// moves, Alt with an arrow taken ahead of the IDE's keymap.</summary>
+public sealed class MapPicture : Control, IZoomed, IOwnKeys
 {
     /// <summary>A closed node's height and its least and most widths.</summary>
     public const double NodeHeight = 28;
@@ -56,12 +56,20 @@ public sealed class MapPicture : Control, IZoomed
     /// <summary>A diagram's type held where it was dragged until the diagram is read again from its file.</summary>
     private (MapNode Type, double X, double Y)? moving;
 
+    /// <summary>A diagram's type lifted off the drawing as it is dragged, drawn with its lines by the carrier alone until
+    /// the diagram is laid out again, so a move draws that type again and nothing else.</summary>
+    private MapNode? lifted;
+
+    private readonly Carrier carrier;
+
     public MapPicture()
     {
         view = new PanAndZoom(this, layer, () => Zoomed?.Invoke(this, EventArgs.Empty));
         drawing = new Drawing(this);
+        carrier = new Carrier(this);
         marks = new Marks(this);
         layer.Children.Add(drawing);
+        layer.Children.Add(carrier);
         layer.Children.Add(marks);
         VisualChildren.Add(layer);
         LogicalChildren.Add(layer);
@@ -153,19 +161,48 @@ public sealed class MapPicture : Control, IZoomed
             ? ClassDiagramLayout.Of(laying, node => WidthOf(laying, node, palette), moving)
             : MapLayout.Of(shown.Roots, drawn, node => SizeOf(node, palette), NodeHeight);
         boxes = laid;
+        lifted = null;
         content = new Size(width, height);
-        drawing.Width = width;
-        drawing.Height = height;
-        marks.Width = width;
-        marks.Height = height;
-        drawing.InvalidateVisual();
-        marks.InvalidateVisual();
+        foreach (Control part in (ReadOnlySpan<Control>)[drawing, carrier, marks])
+        {
+            part.Width = width;
+            part.Height = height;
+            part.InvalidateVisual();
+        }
         if (stood is { } at && chosen is { } kept && boxes.TryGetValue(kept, out MapBox box))
         {
             view.Offset = new Vector(at.X - (box.X * view.Zoom), at.Y - (box.Y * view.Zoom));
         }
         view.Place();
     }
+
+    /// <summary>A diagram's type dragged to a place: lifted off the drawing at its first move, which draws the rest once
+    /// without it, then its boxes moved there and the carrier and the marks drawn again.</summary>
+    private void Carry(MapNode type, double x, double y)
+    {
+        if (lifted != type)
+        {
+            lifted = type;
+            boxes = new Dictionary<MapNode, MapBox>(boxes);
+            drawing.InvalidateVisual();
+        }
+        if (boxes is not Dictionary<MapNode, MapBox> placed || !placed.TryGetValue(type, out MapBox was))
+        {
+            return;
+        }
+        foreach (MapNode part in Trees.DepthFirst<MapNode>([type], node => node.Children ?? []))
+        {
+            if (placed.TryGetValue(part, out MapBox box))
+            {
+                placed[part] = box with { X = box.X + x - was.X, Y = box.Y + y - was.Y };
+            }
+        }
+        carrier.InvalidateVisual();
+        marks.InvalidateVisual();
+    }
+
+    /// <summary>Whether a diagram's line reaches the type lifted, from it or one of its members, or to it.</summary>
+    private bool Lifted(MapEdge edge) => lifted is { } type && (MapDiagram.TypeOf(edge.From) == type || MapDiagram.TypeOf(edge.To) == type);
 
     /// <summary>A closed node's size: its name's width past its chevron, between the least and the most.</summary>
     private (double Width, double Height) SizeOf(MapNode node, Palette palette) =>
@@ -300,11 +337,10 @@ public sealed class MapPicture : Control, IZoomed
         {
             Vector moved = at - from;
             dragged |= Docking.DragGesture.Drags(moved);
-            if (dragged && carried is { } type && graph is not null)
+            if (dragged && carried is { } type)
             {
-                // A diagram's type follows the pointer, the rest laid out again around it.
                 moving = (type.Type, type.Box.X + (moved.X / view.Zoom), type.Box.Y + (moved.Y / view.Zoom));
-                Lay(graph, edges, broken);
+                Carry(type.Type, moving.Value.X, moving.Value.Y);
             }
             else if (dragged)
             {
@@ -350,15 +386,17 @@ public sealed class MapPicture : Control, IZoomed
         Chose?.Invoke(this, node);
     }
 
+    /// <summary>Alt with an arrow, which moves a class diagram's chosen type, whatever the keymap gives it elsewhere.</summary>
+    bool IOwnKeys.TakesKey(KeyEventArgs e) => e.KeyModifiers == KeyModifiers.Alt && diagram is not null && chosen is not null && Step(e.Key) is not null;
+
     /// <summary>The keys a tree row takes, on the node chosen: Enter or F4 goes to its code, Right opens it, Left closes it
     /// or, closed, chooses the node it stands in.</summary>
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (!e.Handled && e.KeyModifiers == KeyModifiers.Alt && diagram is not null && chosen is { } picked && boxes.TryGetValue(MapDiagram.TypeOf(picked), out MapBox at)
-            && Step(e.Key) is (double x, double y))
+        if (!e.Handled && ((IOwnKeys)this).TakesKey(e) && boxes.TryGetValue(MapDiagram.TypeOf(chosen!), out MapBox at) && Step(e.Key) is (double x, double y))
         {
-            Moved?.Invoke(this, (MapDiagram.TypeOf(picked), at.X + x, at.Y + y));
+            Moved?.Invoke(this, (MapDiagram.TypeOf(chosen!), at.X + x, at.Y + y));
             e.Handled = true;
             return;
         }
@@ -390,11 +428,16 @@ public sealed class MapPicture : Control, IZoomed
         view.Wheel(e);
     }
 
-    /// <summary>What a node's tip says: its name and kind, and what it uses and what uses it, counted.</summary>
+    /// <summary>What a node's tip says: its name and kind, and what it uses and what uses it, counted; a class diagram's
+    /// member's or missing type's as its row's.</summary>
     private Words TipOf(MapNode node)
     {
+        if (MapWords.DiagramTip(diagram, node) is { } tip)
+        {
+            return tip;
+        }
         (IReadOnlyList<MapEdge> uses, IReadOnlyList<MapEdge> used) = MapGraph.Crossing(node, edges);
-        return MapWords.NodeTip(Words.Verbatim(node.Name), MapWords.NodeKind(node.Kind), uses.Count, used.Count);
+        return MapWords.NodeTip(MapWords.NameOf(node), MapWords.NodeKind(node.Kind), uses.Count, used.Count);
     }
 
     private void Restyle()
@@ -436,6 +479,8 @@ public sealed class MapPicture : Control, IZoomed
         public required double Radius { get; init; }
         public required Typeface Face { get; init; }
         public required Pen Missing { get; init; }
+        public required Pen Implemented { get; init; }
+        public required Pen ChosenImplemented { get; init; }
         public required Func<string, IBrush> Token { get; init; }
 
         public static Palette From(Control control)
@@ -462,6 +507,8 @@ public sealed class MapPicture : Control, IZoomed
                 Radius = radius,
                 Face = new Typeface(TextElement.GetFontFamily(control)),
                 Missing = new Pen(error, 1.5, new DashStyle([4, 3], 0)),
+                Implemented = new Pen(muted, 1, new DashStyle([4, 3], 0)),
+                ChosenImplemented = new Pen(link, 2, new DashStyle([4, 3], 0)),
                 Token = key => Tokens.Brush(control, key),
             };
         }
@@ -552,6 +599,24 @@ public sealed class MapPicture : Control, IZoomed
         }
     }
 
+    /// <summary>A diagram's type being dragged and its lines, over the drawing, drawn again at each move.</summary>
+    private sealed class Carrier(MapPicture map) : Control
+    {
+        public override void Render(DrawingContext context)
+        {
+            if (map.diagram is not { } shown || map.lifted is not { } type || !map.boxes.TryGetValue(type, out MapBox box))
+            {
+                return;
+            }
+            Palette palette = map.Colours();
+            foreach (MapEdge edge in map.edges.Where(map.Lifted))
+            {
+                map.DrawLine(context, palette, shown, edge, chosen: false);
+            }
+            map.DrawType(context, palette, shown, type, box);
+        }
+    }
+
     /// <summary>The chosen node's ring and its edges, over the drawing, drawn again as the choice changes.</summary>
     private sealed class Marks(MapPicture map) : Control
     {
@@ -568,7 +633,7 @@ public sealed class MapPicture : Control, IZoomed
                 bool broken = map.broken.Contains(edge);
                 if (map.diagram is { } shown)
                 {
-                    map.DrawLine(context, palette, shown, edge, palette.ChosenEdge);
+                    map.DrawLine(context, palette, shown, edge, chosen: true);
                     continue;
                 }
                 map.DrawEdge(context, edge, broken ? palette.ChosenBroken : palette.ChosenEdge, broken ? palette.BrokenHead : palette.ChosenHead);
@@ -578,46 +643,69 @@ public sealed class MapPicture : Control, IZoomed
         }
     }
 
-    /// <summary>An edge from the side of its user facing what it uses to that side of the node used, curved, its head at the
-    /// node used.</summary>
+    /// <summary>An edge of the map along its way, its head at the node used, filled.</summary>
     private void DrawEdge(DrawingContext context, MapEdge edge, Pen pen, IBrush head)
     {
-        if (!boxes.TryGetValue(edge.From, out MapBox from) || !boxes.TryGetValue(edge.To, out MapBox to))
+        if (WayOf(edge) is { } way)
         {
-            return;
+            GraphEdges.Curve(context, pen, way.Start, way.First, way.Second, way.End);
+            GraphEdges.Filled(context, head, way.Second, way.End);
         }
-        // An open node's edges meet its title, where its name stands.
-        double fromBottom = edge.From.IsOpen ? from.Y + NodeHeight : from.Bottom;
-        double toBottom = edge.To.IsOpen ? to.Y + NodeHeight : to.Bottom;
+    }
+
+    /// <summary>The way an edge runs, curved from its start through two points to its end: from the side of what uses facing
+    /// what it uses (a diagram's member out of its box's side at its row) to that side of what it uses. One that would cross
+    /// a box between bows out past the right of every one it would cross; in a diagram, one between two boxes standing one
+    /// over the other goes round their side.</summary>
+    private (Point Start, Point First, Point Second, Point End)? WayOf(MapEdge edge)
+    {
+        MapNode user = diagram is null ? edge.From : MapDiagram.TypeOf(edge.From);
+        if (!boxes.TryGetValue(user, out MapBox from) || !boxes.TryGetValue(edge.From, out MapBox row) || !boxes.TryGetValue(edge.To, out MapBox to))
+        {
+            return null;
+        }
+        // An open node's edges meet its title, where its name stands; a diagram's box is whole.
+        double fromBottom = diagram is null && edge.From.IsOpen ? from.Y + NodeHeight : from.Bottom;
+        double toBottom = diagram is null && edge.To.IsOpen ? to.Y + NodeHeight : to.Bottom;
+        bool fromRow = user != edge.From;
         Point start;
         Point end;
         Vector bend;
-        if (to.Y >= fromBottom)
+        if (!fromRow && to.Y >= fromBottom)
         {
             start = new Point(from.X + (from.Width / 2), fromBottom);
             end = new Point(to.X + (to.Width / 2), to.Y);
             bend = new Vector(0, Math.Max(16, (end.Y - start.Y) / 2));
         }
-        else if (toBottom <= from.Y)
+        else if (!fromRow && toBottom <= from.Y)
         {
             start = new Point(from.X + (from.Width / 2), from.Y);
             end = new Point(to.X + (to.Width / 2), toBottom);
             bend = new Vector(0, -Math.Max(16, (start.Y - end.Y) / 2));
         }
+        else if (diagram is not null && to.X < from.Right && to.Right > from.X)
+        {
+            bool right = to.Right > from.Right;
+            start = new Point(right ? from.Right : from.X, row.Y + (TitleOf(edge.From) / 2));
+            end = new Point(right ? to.Right : to.X, to.Y + (NodeHeight / 2));
+            double side = right ? Math.Max(from.Right, to.Right) + Gaps.Group : Math.Min(from.X, to.X) - Gaps.Group;
+            return (start, new Point(side, start.Y), new Point(side, end.Y), end);
+        }
         else
         {
             bool right = to.X >= from.Right;
-            start = new Point(right ? from.Right : from.X, from.Y + (NodeHeight / 2));
+            start = new Point(right ? from.Right : from.X, row.Y + (TitleOf(edge.From) / 2));
             end = new Point(right ? to.X : to.Right, to.Y + (NodeHeight / 2));
             bend = new Vector(right ? Math.Max(16, (end.X - start.X) / 2) : -Math.Max(16, (start.X - end.X) / 2), 0);
         }
         Point first = start + bend;
         Point second = end - bend;
-        // A curve that would cross a closed node between bows out past the right of every one it would cross.
         double? past = null;
         foreach ((MapNode node, MapBox box) in boxes)
         {
-            if (!node.IsOpen && node != edge.From && node != edge.To && Crosses(box, start, end))
+            // The map's closed nodes stand in the way, a diagram's types.
+            bool stands = diagram is null ? !node.IsOpen : node.Parent is null;
+            if (stands && node != user && node != edge.To && Crosses(box, start, end))
             {
                 past = Math.Max(past ?? double.MinValue, box.Right + Gaps.Group);
             }
@@ -629,17 +717,7 @@ public sealed class MapPicture : Control, IZoomed
             first = new Point(x, start.Y + bend.Y);
             second = new Point(x, end.Y - bend.Y);
         }
-        GraphEdges.Curve(context, pen, start, first, second, end);
-        (Point oneSide, Point otherSide) = GraphEdges.Head(second, end);
-        StreamGeometry arrow = new();
-        using (StreamGeometryContext draw = arrow.Open())
-        {
-            draw.BeginFigure(end, true);
-            draw.LineTo(oneSide);
-            draw.LineTo(otherSide);
-            draw.EndFigure(true);
-        }
-        context.DrawGeometry(head, null, arrow);
+        return (start, first, second, end);
     }
 
     /// <summary>Whether the straight way between two points passes through a box.</summary>
@@ -725,16 +803,20 @@ public sealed class MapPicture : Control, IZoomed
     private static double Fitted(double width) =>
         Math.Ceiling(Math.Clamp(width, 1.5 * ClassDiagramFile.Inch, 4 * ClassDiagramFile.Inch) / (ClassDiagramFile.Inch / 4)) * (ClassDiagramFile.Inch / 4);
 
-    /// <summary>A class diagram: its lines, then each type's box over them.</summary>
+    /// <summary>A class diagram: its lines, then each type's box over them, but the type lifted and its lines, which the
+    /// carrier draws.</summary>
     private void DrawDiagram(DrawingContext context, Palette palette, MapDiagram shown)
     {
         foreach (MapEdge edge in edges)
         {
-            DrawLine(context, palette, shown, edge, palette.Edge);
+            if (!Lifted(edge))
+            {
+                DrawLine(context, palette, shown, edge, chosen: false);
+            }
         }
         foreach (MapNode type in shown.Graph.Roots)
         {
-            if (boxes.TryGetValue(type, out MapBox box))
+            if (type != lifted && boxes.TryGetValue(type, out MapBox box))
             {
                 DrawType(context, palette, shown, type, box);
             }
@@ -811,95 +893,25 @@ public sealed class MapPicture : Control, IZoomed
         _ => "-",
     };
 
-    /// <summary>A diagram's line: from the side of its type facing what it joins, a member's at its row, to that type's
-    /// facing side; inheritance ending in a hollow triangle, an interface's dashed, an association in an open arrow, a
-    /// collection's doubled.</summary>
-    private void DrawLine(DrawingContext context, Palette palette, MapDiagram shown, MapEdge edge, Pen pen)
+    /// <summary>A diagram's line along the map's way: inheritance and implementation ending in a hollow triangle, an
+    /// implementation's dashed, an association in an open arrow, doubled for a collection's.</summary>
+    private void DrawLine(DrawingContext context, Palette palette, MapDiagram shown, MapEdge edge, bool chosen)
     {
-        MapNode owner = MapDiagram.TypeOf(edge.From);
-        if (!boxes.TryGetValue(owner, out MapBox from) || !boxes.TryGetValue(edge.From, out MapBox row) || !boxes.TryGetValue(edge.To, out MapBox to))
+        if (WayOf(edge) is not { } way)
         {
             return;
         }
-        bool inherits = edge.Kinds.ContainsKey(DependencyKinds.Inherits) || edge.Kinds.ContainsKey(DependencyKinds.Implements);
-        double rowMiddle = row.Y + ((edge.From.Parent is null ? ClassDiagramLayout.Title : ClassDiagramLayout.Row) / 2);
-        Point start;
-        Point end;
-        Vector bend;
-        if (edge.From.Parent is null && to.Y >= from.Bottom)
+        bool inherits = edge.Kinds.ContainsKey(DependencyKinds.Inherits);
+        bool implements = !inherits && edge.Kinds.ContainsKey(DependencyKinds.Implements);
+        Pen pen = chosen ? palette.ChosenEdge : palette.Edge;
+        GraphEdges.Curve(context, implements ? chosen ? palette.ChosenImplemented : palette.Implemented : pen, way.Start, way.First, way.Second, way.End);
+        if (inherits || implements)
         {
-            start = new Point(from.X + (from.Width / 2), from.Bottom);
-            end = new Point(to.X + (to.Width / 2), to.Y);
-            bend = new Vector(0, Math.Max(16, (end.Y - start.Y) / 2));
-        }
-        else if (edge.From.Parent is null && to.Bottom <= from.Y)
-        {
-            start = new Point(from.X + (from.Width / 2), from.Y);
-            end = new Point(to.X + (to.Width / 2), to.Bottom);
-            bend = new Vector(0, -Math.Max(16, (start.Y - end.Y) / 2));
-        }
-        else if (to.X < from.Right && to.Right > from.X)
-        {
-            // Boxes one above the other: out of one side and into the same side, around neither.
-            bool right = to.Right > from.Right;
-            start = new Point(right ? from.Right : from.X, rowMiddle);
-            end = new Point(right ? to.Right : to.X, to.Y + (ClassDiagramLayout.Title / 2));
-            double side = right ? Math.Max(from.Right, to.Right) + 24 : Math.Min(from.X, to.X) - 24;
-            Point turn = new(side, end.Y);
-            DrawCurve(start, new Point(side, start.Y), turn, end);
-            DrawHead(turn);
-            return;
+            GraphEdges.Hollow(context, palette.Box, pen, way.Second, way.End);
         }
         else
         {
-            bool right = to.X + (to.Width / 2) >= from.X + (from.Width / 2);
-            start = new Point(right ? from.Right : from.X, rowMiddle);
-            end = new Point(right ? to.X : to.Right, to.Y + (ClassDiagramLayout.Title / 2));
-            bend = new Vector(right ? Math.Max(24, Math.Abs(end.X - start.X) / 2) : -Math.Max(24, Math.Abs(start.X - end.X) / 2), 0);
-        }
-        DrawCurve(start, start + bend, end - bend, end);
-        DrawHead(end - bend);
-
-        void DrawCurve(Point a, Point b, Point c, Point d)
-        {
-            Pen drawn = edge.Kinds.ContainsKey(DependencyKinds.Implements) && !edge.Kinds.ContainsKey(DependencyKinds.Inherits)
-                ? new Pen(pen.Brush, pen.Thickness, new DashStyle([4, 3], 0)) : pen;
-            GraphEdges.Curve(context, drawn, a, b, c, d);
-        }
-
-        void DrawHead(Point toward)
-        {
-            HeadAt(context, palette, shown, edge, pen, inherits, toward, end);
-        }
-    }
-
-    /// <summary>A line's head at <paramref name="end"/>, coming from <paramref name="toward"/>: a hollow triangle for
-    /// inheritance, else an arrow, doubled for a collection's.</summary>
-    private static void HeadAt(DrawingContext context, Palette palette, MapDiagram shown, MapEdge edge, Pen pen, bool inherits, Point toward, Point end)
-    {
-        (Point oneSide, Point otherSide) = GraphEdges.Head(toward, end);
-        if (inherits)
-        {
-            // A hollow triangle, larger than an arrow's head.
-            Vector back = ((oneSide + otherSide) / 2) - end;
-            StreamGeometry triangle = new();
-            using (StreamGeometryContext draw = triangle.Open())
-            {
-                draw.BeginFigure(end, true);
-                draw.LineTo(end + (((oneSide - end) + back) * 0.9));
-                draw.LineTo(end + (((otherSide - end) + back) * 0.9));
-                draw.EndFigure(true);
-            }
-            context.DrawGeometry(palette.Box, pen, triangle);
-            return;
-        }
-        context.DrawLine(pen, end, oneSide);
-        context.DrawLine(pen, end, otherSide);
-        if (shown.Many(edge))
-        {
-            Vector back = ((oneSide + otherSide) / 2) - end;
-            context.DrawLine(pen, end + back, oneSide + back);
-            context.DrawLine(pen, end + back, otherSide + back);
+            GraphEdges.Open(context, pen, way.Second, way.End, doubled: shown.Many(edge));
         }
     }
 

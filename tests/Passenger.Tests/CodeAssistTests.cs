@@ -4488,8 +4488,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// <summary>Show in Class Diagram at Figure lists its methods in their compartment with their types; Add Derived Types
     /// adds Disc joined to it by inheritance, Add Held Types the Point Disc holds an array of, by a collection's line; a .cd
     /// saved, closed and opened again shows the diagram as it was. Visual Studio's .cd opens with its types where it places
-    /// them, the one no longer in the code said, and a type dragged changes its file in that place alone; an agent's
-    /// dependencies reads the diagram.</summary>
+    /// them, the one no longer in the code said, a type dragged or moved by Alt and an arrow changes its place alone, one
+    /// dropped where it stood nothing, and Undo there puts it back; an agent's dependencies reads the diagram.</summary>
     private void A_class_diagram_lists_its_types_members_and_lines_adds_related_types_saves_as_a_cd_and_keeps_a_visual_studio_cd_whole_but_for_a_move()
     {
         MainWindow window = project.Open("Figures.cs");
@@ -4569,6 +4569,40 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         byte[] expected = Encoding.UTF8.GetBytes(moved);
         Ui.WaitFor(() => File.ReadAllBytes(shapes).AsSpan().SequenceEqual(expected), () => $"Shapes.cd with Square moved half an inch and nothing else changed, not:\n{File.ReadAllText(shapes)}");
         Ui.WaitFor(() => map.Diagram?.File.Shapes.Single(s => s.Name == "Square").Place?.X == 3, "the diagram following its file");
+
+        // Dropped under an eighth of an inch from where it stood, it stands there again and writes nothing.
+        CommandHistory.Command dragged = window.EditorArea.Commands.ToUndo(null) ?? throw new Xunit.Sdk.XunitException("The drag left no command for Undo to take back");
+        Assert.Equal("Change Shapes.cd", dragged.Name.English);
+        square = map.Graph.Roots.Single(r => r.Name == "Square");
+        MapBox stood = map.Picture.Boxes[square];
+        map.Picture.ActualSize();
+        map.Picture.Reveal(square);
+        box = map.Picture.Shown(square)!.Value;
+        from = map.Picture.TranslatePoint(new Point(box.X + (box.Width / 2), box.Y + 10), window)!.Value;
+        Ui.Drag(window, from, from + new Vector(10, 0));
+        Ui.Settle();
+        MapBox back = map.Picture.Boxes[map.Graph.Roots.Single(r => r.Name == "Square")];
+        Assert.Equal((stood.X, stood.Y), (back.X, back.Y));
+        Assert.Same(dragged, window.EditorArea.Commands.ToUndo(null));
+        Assert.True(File.ReadAllBytes(shapes).AsSpan().SequenceEqual(expected), "Shapes.cd left as it was by a type dropped where it stood");
+        // Alt with an arrow moves it a quarter inch, whatever the keymap gives the keys elsewhere, which Undo there takes back.
+        Ui.Click(map.Picture, new Point(box.X + (box.Width / 2), box.Y + 10));
+        Ui.Press(window, "alt RIGHT");
+        byte[] stepped = Encoding.UTF8.GetBytes(moved.Replace("<Position X=\"3\" Y=\"0.5\" Width=\"1.5\" />", "<Position X=\"3.25\" Y=\"0.5\" Width=\"1.5\" />", StringComparison.Ordinal));
+        Ui.WaitFor(() => File.ReadAllBytes(shapes).AsSpan().SequenceEqual(stepped), () => $"Shapes.cd with Square a quarter inch to the right, not:\n{File.ReadAllText(shapes)}");
+        Assert.NotSame(dragged, window.EditorArea.Commands.ToUndo(null));
+        Func<string, string, string, Task<bool>> asks = window.Confirm;
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        try
+        {
+            Ui.Run(window, EditorActions.Undo);
+            Ui.WaitFor(() => File.ReadAllBytes(shapes).AsSpan().SequenceEqual(expected), () => $"Undo in the diagram to put Square back, not:\n{File.ReadAllText(shapes)}");
+            Ui.WaitFor(() => map.Diagram?.File.Shapes.Single(s => s.Name == "Square").Place?.X == 3, "the diagram following its file put back");
+        }
+        finally
+        {
+            window.Confirm = asks;
+        }
 
         // An agent reads the diagram's types, members and lines.
         Passenger.App.Mcp.DependencyLevel level = Ui.Await(new Passenger.App.Mcp.PassengerTools(window).Dependencies(shapes), "an agent's read of Shapes.cd");

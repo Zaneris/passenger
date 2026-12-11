@@ -94,7 +94,7 @@ public partial class MainWindow
                 }
                 if (!ready)
                 {
-                    Words why = csharp.IsStopped ? Refusals.CSharpStopped : csharp.Unavailable is { } down ? Refusals.CSharpUnavailable(down) : csharp.Unready(MapWords.TheDependencyMap);
+                    Words why = UnreadyWhy(csharp);
                     DependencyMapWindow.Say(why);
                     work.Tell(false, why);
                     Refuse(why);
@@ -126,6 +126,11 @@ public partial class MainWindow
             return Said(MapWords.Stopped);
         }
     }
+
+    /// <summary>Why the C# server can't answer the map once a wait for its load ended without it: stopped, unable to start,
+    /// else still loading.</summary>
+    private static Words UnreadyWhy(CSharpService csharp) =>
+        csharp.IsStopped ? Refusals.CSharpStopped : csharp.Unavailable is { } down ? Refusals.CSharpUnavailable(down) : csharp.Unready(MapWords.TheDependencyMap);
 
     /// <summary>A level of the map, of the server running now, refused while it is not ready.</summary>
     private async Task<DependenciesFound> MapLevelAsync(string? of)

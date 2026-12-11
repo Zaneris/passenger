@@ -69,6 +69,9 @@ public sealed class DependencyMapView : DockPanel
     private readonly TextBlock diagramTitle = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly Border diagramBar;
     private readonly Banner missing = new();
+
+    /// <summary>The class diagram bar's buttons on its chosen type, each greyed with why it can't act.</summary>
+    private readonly List<(Button Button, string Action)> onType = [];
     private IReadOnlyList<MapEdge> shown = [];
 
     /// <summary>The graph shown: the class diagram's while one is, else the map's.</summary>
@@ -118,14 +121,16 @@ public sealed class DependencyMapView : DockPanel
         ])));
         // A class diagram's own bar, under the map's while one is shown: its name and what changes it.
         Action<string> request = action => ActionRequested?.Invoke(this, action);
+        foreach ((string action, string icon) in (ReadOnlySpan<(string, string)>)[(AppActions.DiagramAddBases, IconKeys.ArrowDown), (AppActions.DiagramAddDerived, IconKeys.ArrowUp),
+            (AppActions.DiagramAddHeld, IconKeys.Add), (AppActions.DiagramRemove, IconKeys.Clear)])
+        {
+            onType.Add((ToolButtons.Of(action, icon, TitleOf(action), request), action));
+        }
         diagramBar = ToolBars.Top(ToolBars.Flow(
         [
             diagramTitle,
             ToolFlow.Spring(),
-            ToolButtons.Of(AppActions.DiagramAddBases, IconKeys.ArrowDown, ActionTitles.DiagramAddBases, request),
-            ToolButtons.Of(AppActions.DiagramAddDerived, IconKeys.ArrowUp, ActionTitles.DiagramAddDerived, request),
-            ToolButtons.Of(AppActions.DiagramAddHeld, IconKeys.Add, ActionTitles.DiagramAddHeld, request),
-            ToolButtons.Of(AppActions.DiagramRemove, IconKeys.Clear, ActionTitles.DiagramRemove, request),
+            .. onType.Select(b => (Control)b.Button),
             ToolBars.Rule(),
             ToolButtons.Of(AppActions.DiagramSaveAs, IconKeys.Export, ActionTitles.DiagramSaveAs, request),
             ToolButtons.Of(AppActions.DiagramClose, IconKeys.Close, ActionTitles.DiagramClose, request),
@@ -243,26 +248,29 @@ public sealed class DependencyMapView : DockPanel
     }
 
     /// <summary>A class diagram shown in the map's place, its types asked of the code by <paramref name="asker"/> (the last
-    /// given for none) unless the diagram shown before shows the same types, whose answer it takes; null once shown, else why
-    /// its types could not be read.</summary>
+    /// given for none) unless the diagram shown before shows the same types, whose answer it takes, and fitted in the pane
+    /// where it is another file's than the one shown; null once shown, else why its types could not be read.</summary>
     public async Task<Words?> ShowDiagramAsync(MapDiagram diagram, Func<IReadOnlyList<DiagramTypeAsked>, Task<DiagramFound>>? asker = null)
     {
         UiThread.Check();
         askTypes = asker ?? askTypes;
-        if (Diagram is { Read: true } was && was.Asked.SequenceEqual(diagram.Asked))
+        bool another = Diagram?.Path is not { } was ? Diagram is null : diagram.Path is null || !PathNames.Same(was, diagram.Path);
+        if (Diagram is { Read: true } before && before.Asked.SequenceEqual(diagram.Asked))
         {
-            diagram.Take(was.Found);
+            diagram.Take(before.Found);
         }
         Diagram = diagram;
         DiagramShown();
-        if (!diagram.Read)
+        Words? unread = diagram.Read ? null : await ReadDiagramAsync();
+        if (another && Diagram == diagram)
         {
-            return await ReadDiagramAsync();
+            UiThread.Post(Picture.Fit);
         }
-        return null;
+        return unread;
     }
 
-    /// <summary>The class diagram's types asked of the code again, as it stands; null once read, else why not, said.</summary>
+    /// <summary>The class diagram's types asked of the code again, as it stands, the diagram drawn again only where the
+    /// answer differs from the one it shows; null once read, else why not, said.</summary>
     public async Task<Words?> ReadDiagramAsync()
     {
         if (Diagram is not { } diagram || askTypes is null)
@@ -274,7 +282,7 @@ public sealed class DependencyMapView : DockPanel
         {
             DiagramFound found = await askTypes(diagram.Asked);
             // Another diagram, or another text of this one, may have come while its types were asked.
-            if (Diagram == diagram)
+            if (Diagram == diagram && !(diagram.Read && System.Text.Json.JsonSerializer.Serialize(found.Types) == System.Text.Json.JsonSerializer.Serialize(diagram.Found)))
             {
                 diagram.Take(found.Types);
                 DiagramShown();
@@ -303,12 +311,28 @@ public sealed class DependencyMapView : DockPanel
         Diagram = null;
         diagramBar.IsVisible = false;
         missing.Say(null);
-        placeholder.IsVisible = !map.HasRoots;
+        if (map.HasRoots)
+        {
+            placeholder.IsVisible = false;
+        }
+        else
+        {
+            Say(MapWords.ShowsOnceRead);
+        }
         Redraw();
         if (mapStale)
         {
             mapStale = false;
             IdeErrors.Observe(RefreshAsync());
+        }
+    }
+
+    /// <summary>The diagram bar's buttons on the chosen type greyed as their actions are, each saying why.</summary>
+    private void GreyOnType()
+    {
+        foreach ((Button button, string action) in onType)
+        {
+            ToolButtons.Grey(button, WhyNotDiagram(action));
         }
     }
 
@@ -333,6 +357,7 @@ public sealed class DependencyMapView : DockPanel
             placeholder.IsVisible = false;
         }
         Redraw();
+        GreyOnType();
     }
 
     /// <summary>A class diagram's type moved by hand to a place in the map's units, written in inches on Class Designer's
@@ -732,6 +757,7 @@ public sealed class DependencyMapView : DockPanel
     {
         Chosen = node;
         Picture.Chosen = node;
+        GreyOnType();
         if (!fromPicture)
         {
             Picture.Reveal(node);
@@ -774,17 +800,11 @@ public sealed class DependencyMapView : DockPanel
             badge.Show(KindBadges.Of(row.Node.Kind));
             Words named = MapWords.NameOf(row.Node);
             ShownWords.Set(name, TextBlock.TextProperty, named);
-            if (Diagram?.MemberOf(row.Node) is { } member)
+            if (MapWords.DiagramTip(Diagram, row.Node) is { } tip)
             {
-                Words typed = Core.Words.Verbatim(member.Type ?? string.Empty);
-                ShownWords.Set(detail, TextBlock.TextProperty, MapWords.MemberTyped(typed, Core.Words.Verbatim(member.Access)));
-                ShownWords.Set(line, ToolTip.TipProperty, MapWords.MemberTip(Core.Words.Verbatim(member.Shown), typed, Core.Words.Verbatim(member.Access)));
-                return;
-            }
-            if (Diagram is { } diagram && diagram.IsMissing(row.Node))
-            {
-                ShownWords.Set(detail, TextBlock.TextProperty, MapWords.NotInCode);
-                ShownWords.Set(line, ToolTip.TipProperty, MapWords.RowTip(named, MapWords.NotInCode));
+                ShownWords.Set(detail, TextBlock.TextProperty, Diagram!.MemberOf(row.Node) is { } member
+                    ? MapWords.MemberTyped(Core.Words.Verbatim(member.Type ?? string.Empty), Core.Words.Verbatim(member.Access)) : MapWords.NotInCode);
+                ShownWords.Set(line, ToolTip.TipProperty, tip);
                 return;
             }
             (IReadOnlyList<MapEdge> uses, IReadOnlyList<MapEdge> used) = MapGraph.Crossing(row.Node, shown);

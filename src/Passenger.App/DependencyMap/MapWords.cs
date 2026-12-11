@@ -70,4 +70,10 @@ public static partial class MapWords
 
     /// <summary>A node's name as the map says it: a class diagram's compartment's in words, any other as the code names it.</summary>
     public static Words NameOf(MapNode node) => node.Kind == MapDiagram.CompartmentKind ? Compartment(node.Name) : Words.Verbatim(node.Name);
+
+    /// <summary>A class diagram's node's tip where it is no map's: a member's name, type and access, a type the code no
+    /// longer declares said so; none for any other.</summary>
+    public static Words? DiagramTip(MapDiagram? diagram, MapNode node) => diagram?.MemberOf(node) is { } member
+        ? MemberTip(Words.Verbatim(member.Shown), Words.Verbatim(member.Type ?? string.Empty), Words.Verbatim(member.Access))
+        : diagram is not null && diagram.IsMissing(node) ? RowTip(NameOf(node), NotInCode) : null;
 }

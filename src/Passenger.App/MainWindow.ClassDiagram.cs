@@ -1,3 +1,5 @@
+using Avalonia;
+using Avalonia.VisualTree;
 using Passenger.App.DependencyMap;
 using Passenger.App.Editors;
 using Passenger.App.Workspace;
@@ -78,32 +80,39 @@ public partial class MainWindow
 
     /// <summary>Show in Class Diagram: a .cd (the Explorer's, else the editor's) opened as the diagram shown; else the type
     /// the map's chosen node is or is in, the Explorer's C# file's first, or the one at the editor's caret, added to the
-    /// diagram shown (a new one where none is) and chosen there; null once shown, else why not, refused.</summary>
+    /// diagram shown (a new one where none is) and chosen there; its work held through the server's load, as the map's is,
+    /// Stop ending the wait. Null once shown, else why not, refused.</summary>
     public async Task<Words?> ShowInClassDiagramAsync(ActionContext context)
     {
         if (session.CSharp is not { } csharp)
         {
             return Refused(Refusals.CSharpNotRunningSentence);
         }
+        ProjectSession current = session;
         bool fromMap = context.ToolWindow?.Id == ToolWindowIds.DependencyMap;
         string? file = fromMap ? null : context.ExplorerRow is { } row ? row.Path : context.File?.Path;
-        if (file is not null && ClassDiagramFile.Is(file))
-        {
-            return await OpenDiagramAsync(file);
-        }
-        if (!csharp.IsReady)
-        {
-            return Refused(csharp.Unready(MapWords.TheDependencyMap));
-        }
         OpenDocument? shown = Editors.Active;
         int caret = Editors.CodeEditor.Selections.Primary.Caret;
-        using Working? work = actions!.Work.Begin(AppActions.ShowInClassDiagram, MapWords.Reading);
+        using Working? work = actions!.Work.Begin(AppActions.ShowInClassDiagram, WindowWords.WaitingToLoadSolution);
         if (work is null)
         {
             return Refused(actions.Work.Busy(AppActions.ShowInClassDiagram));
         }
         try
         {
+            if (!await ReadyAsync(csharp, work.Stopping) || session != current)
+            {
+                Words why = session != current ? MapWords.FolderClosed : UnreadyWhy(csharp);
+                work.Tell(false, why);
+                return session != current ? null : Refused(why);
+            }
+            work.Say(MapWords.Reading);
+            if (file is not null && ClassDiagramFile.Is(file))
+            {
+                Words? unread = await OpenDiagramAsync(file);
+                work.Tell(unread is null, unread ?? MapWords.DiagramHeading(Words.Verbatim(Path.GetFileName(file))));
+                return unread;
+            }
             string? id = fromMap
                 ? context.Row is MapNode chosen ? DependencyMapView.TypeIdOf(chosen) : null
                 : (context.ExplorerRow is { } explorer ? await MapPathOfAsync(csharp, explorer) : await MapPathAtCaretAsync(csharp, shown, caret))?.LastOrDefault(i => DependencyIds.Read(i) is { Level: 2 });
@@ -131,6 +140,11 @@ public partial class MainWindow
         {
             work.Tell(false, failed.Why);
             return Refused(failed.Why);
+        }
+        catch (OperationCanceledException) when (work.IsStopped)
+        {
+            work.Tell(false, MapWords.Stopped);
+            return Refused(MapWords.Stopped);
         }
     }
 
@@ -192,6 +206,11 @@ public partial class MainWindow
         await dependencyMap.ShowDiagramAsync(read);
     }
 
+    /// <summary>A class diagram's Undo and Redo take back or make again the last command, a change of its .cd among them, as
+    /// the Explorer's do.</summary>
+    private bool DiagramTakes(string action, object? focused) => action is EditorActions.Undo or EditorActions.Redo
+        && dependencyMap is { Diagram: not null } map && focused is Visual inside && map.IsVisualAncestorOf(inside) && UndoCommand(action == EditorActions.Redo, null);
+
     /// <summary>The class diagram's file changed on disk (or every file may have): read again once it rests.</summary>
     private void DiagramFilesChanged(IEnumerable<string> paths, bool every)
     {
@@ -224,7 +243,7 @@ public partial class MainWindow
     private static string ElementOf(string kind) => kind switch
     {
         "interface" => "Interface",
-        "struct" => "Struct",
+        "struct" or "record struct" => "Struct",
         "enum" => "Enum",
         "delegate" => "Delegate",
         _ => "Class",
@@ -242,8 +261,9 @@ public partial class MainWindow
     }
 
     /// <summary>Changes made to a class diagram's text, the names of the types the code renamed or moved written with them:
-    /// an unsaved diagram's in memory, a .cd's as one command of Undo, and the diagram shown again from it. Null once made,
-    /// else why not, refused, the diagram shown again as it was.</summary>
+    /// an unsaved diagram's in memory, a .cd's as one command of Undo, and the diagram shown again from it; changes that
+    /// leave its text as it is (a type dropped where it stood) write nothing. Null once made, else why not, refused, the
+    /// diagram shown again as it was.</summary>
     private async Task<Words?> ChangeDiagramAsync(MapDiagram diagram, IReadOnlyList<DiagramChange> changes)
     {
         DependencyMapView view = DependencyMapWindow;
@@ -251,9 +271,14 @@ public partial class MainWindow
         Words? refused;
         try
         {
+            string changed = ClassDiagramFile.Changed(diagram.Text, all);
+            if (changed == diagram.Text)
+            {
+                return view.Diagram == diagram ? await view.ShowDiagramAsync(diagram) : null;
+            }
             if (diagram.Path is not { } path)
             {
-                return await view.ShowDiagramAsync(new MapDiagram(null, ClassDiagramFile.Changed(diagram.Text, all)));
+                return await view.ShowDiagramAsync(new MapDiagram(null, changed));
             }
             refused = await Assist.ApplyFileChangesAsync(MapWords.DiagramChanged(Words.Verbatim(Path.GetFileName(path))),
                 [new XamlFileChange(path, text => [TextEdit.Between(text, ClassDiagramFile.Changed(text, all))])]);
