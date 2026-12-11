@@ -2719,6 +2719,11 @@ Click to compare {branch} with {upstream} in the Git window</source>
         <target state="translated" state-qualifier="leveraged-mt">一致するワークツリーはありません</target>
         <note>Open Worktree's list when nothing matches its search.</note>
       </trans-unit>
+      <trans-unit id="OpenInAnotherWindow">
+        <source>open in another window</source>
+        <target state="translated" state-qualifier="leveraged-mt">別のウィンドウで開いています</target>
+        <note>Muted after a worktree's folder in Open Worktree's list, after a comma, where another window of Passenger has that worktree open.</note>
+      </trans-unit>
       <trans-unit id="RemoveWorktreeTitle">
         <source>Remove Worktree</source>
         <target state="translated" state-qualifier="leveraged-mt">ワークツリーの削除</target>

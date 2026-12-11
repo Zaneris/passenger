@@ -53,9 +53,10 @@ public partial class MainWindow
     }
 
     /// <summary>Open Worktree…: the repository's worktrees to choose from, each by what it has checked out with its folder's
-    /// name beside it, this window's first and marked so; another chosen opens through <see cref="OpenWorktree"/>, in a
-    /// window of its own where asked (<see cref="WorktreesPopup.InNewWindow"/>), and its Delete removes the one chosen as
-    /// Remove Worktree… does, the rest read again. Null, said, with no other worktree or the action under way.</summary>
+    /// name beside it, this window's first and marked so, then the last used first (opened in Passenger, else made), one
+    /// another window shows saying so and, chosen, bringing that window forward (<see cref="ShownElsewhere"/>); another opens
+    /// through <see cref="OpenWorktree"/>, in a window of its own where asked (<see cref="WorktreesPopup.InNewWindow"/>), and
+    /// Delete removes the one chosen as Remove Worktree… does. Null, said, with no other worktree or the action under way.</summary>
     public async Task<WorktreesPopup?> ShowWorktreesAsync()
     {
         VcsController vcs = session.Vcs;
@@ -78,16 +79,33 @@ public partial class MainWindow
             vcs == session.Vcs && await RemoveWorktreeAsync(chosen.Worktree) ? Listed(await vcs.WorktreesAsync()) : null);
         popups.Show(popup, chosen =>
         {
-            if (chosen is { Here: false })
+            if (chosen is not { Here: false })
+            {
+                return;
+            }
+            if (ShownElsewhere(chosen.Worktree) is { } other)
+            {
+                PassengerApp.BringForward(other);
+            }
+            else
             {
                 OpenWorktree(chosen.Worktree.Folder, popup.InNewWindow);
             }
         });
         return popup;
 
-        IReadOnlyList<WorktreeRow> Listed(IReadOnlyList<WorktreeInfo> read) => [.. read.Where(w => w.Gone is null)
-            .Select(w => new WorktreeRow(ToolWindows.BranchesPanel.CheckedOut(w), ToolWindows.BranchesPanel.Named(w, read), w, vcs.Shows(w)))];
+        IReadOnlyList<WorktreeRow> Listed(IReadOnlyList<WorktreeInfo> read)
+        {
+            IReadOnlyDictionary<WorktreeInfo, DateTimeOffset> opened = WorktreeRow.LastOpened(read, (RecentKept?.Value ?? new()).Solutions.Select(recent => KeyValuePair.Create(recent.Key, recent.Value.Opened)));
+            return [.. read.Where(w => w.Gone is null).Select(w => new WorktreeRow(ToolWindows.BranchesPanel.CheckedOut(w), ToolWindows.BranchesPanel.Named(w, read), w, vcs.Shows(w),
+                Elsewhere: ShownElsewhere(w) is not null, Used: opened.TryGetValue(w, out DateTimeOffset at) ? at : w.Made))];
+        }
     }
+
+    /// <summary>Another window on a worktree, whatever solution, project or folder of it that window shows: the one whose
+    /// repository's top is the worktree's (<see cref="VcsController.Shows"/>), so a window in a worktree nested in this one
+    /// counts for the nested one alone. The one rule for the row's mark in Open Worktree… and for its choice.</summary>
+    private MainWindow? ShownElsewhere(WorktreeInfo worktree) => PassengerApp.Windows.FirstOrDefault(other => other != this && other.Vcs.Shows(worktree));
 
     /// <summary>The one way a worktree opens (Open Worktree…, the branches panel's Open, New Worktree…): showing what this
     /// window shows of its repository, the solution, project or folder at the same path below the worktree's top where it
