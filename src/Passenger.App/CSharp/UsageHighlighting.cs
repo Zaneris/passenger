@@ -145,7 +145,8 @@ public sealed class UsageHighlighting
         !cancel.IsCancellationRequested && editor.Document == document.Text && ReferenceEquals(document.Text.Snapshot, text);
 
     /// <summary>Highlight Usages in File: the uses of the symbol at the caret, kept until Escape, the status bar saying
-    /// how many; asked again on one of them, it takes them away.</summary>
+    /// how many as every count of usages counts them (<see cref="UsesAsync"/>); asked again on one of them, it takes them
+    /// away.</summary>
     private async Task HighlightInFile()
     {
         CodeEditor editor = editors.CodeEditor;
@@ -180,11 +181,23 @@ public sealed class UsageHighlighting
             }
             editor.SetUsageHighlights(uses, keep: true);
             string name = editor.Document.Snapshot.GetText(uses.First(u => Covers(u.Range, point)).Range);
+            int counted = await UsesAsync(document, uses);
             // Each named by the keys the keymap in force gives it, or by its name while nothing runs it.
             Words escape = ActionTips.Keys(EditorActions.Escape) ?? AssistWords.EscapeKey;
-            Message?.Invoke(this, ActionTips.Keys(AppActions.HighlightUsages) is { } keys ? AssistWords.UsagesFoundPress(uses.Count, Words.Verbatim(name), keys, escape)
-                : AssistWords.UsagesFoundRun(uses.Count, Words.Verbatim(name), ActionTitles.HighlightUsages, escape));
+            Message?.Invoke(this, ActionTips.Keys(AppActions.HighlightUsages) is { } keys ? AssistWords.UsagesFoundPress(counted, Words.Verbatim(name), keys, escape)
+                : AssistWords.UsagesFoundRun(counted, Words.Verbatim(name), ActionTitles.HighlightUsages, escape));
         }
+    }
+
+    /// <summary>How many of the places highlighted use the symbol, a declaration none; every place of a word found by its
+    /// text.</summary>
+    private static async Task<int> UsesAsync(OpenDocument document, IReadOnlyList<UsageHighlight> uses)
+    {
+        if (uses.Any(u => u.ByText) || document.Syntax is not { } parsing || await parsing.ParsedAsync(document.Text.Snapshot) is not { } syntax)
+        {
+            return uses.Count;
+        }
+        return UsageKinds.Classify(syntax.Root, [.. uses.Select(u => u.Range.Start)]).Count(kind => kind != UsageKind.Declaration);
     }
 
     /// <summary>Whether one occurrence covers the selection or touches the caret.</summary>

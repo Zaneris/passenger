@@ -81,6 +81,10 @@ internal sealed class Signposts
     /// <summary>The places among the file's declarations of those a request takes.</summary>
     private readonly HashSet<int> taken = [];
 
+    /// <summary>For a C# file whose symbols may be used where its server can't see, what finds those uses of the symbol at
+    /// an offset beside the places the server counted; null for any other file.</summary>
+    public Func<OpenDocument, Func<LspDocument, int, IReadOnlyList<LspLocation>, Task<IReadOnlyList<LspLocation>>>?>? UsedBeside { get; init; }
+
     public Signposts(EditorArea editors, Func<CSharpService?> csharp, VcsController vcs, AppSettings settings)
     {
         this.editors = editors;
@@ -369,6 +373,7 @@ internal sealed class Signposts
             return;
         }
         int asking = generation;
+        Func<LspDocument, int, IReadOnlyList<LspLocation>, Task<IReadOnlyList<LspLocation>>>? beside = settings.SignpostUsages ? UsedBeside?.Invoke(document) : null;
         // A request at a time, each for the declarations nearest a caret still to count, until none in sight is left.
         while (asking == generation && NextToCount(document, known, asking) is { Count: > 0 } asked)
         {
@@ -376,7 +381,8 @@ internal sealed class Signposts
             LanguageServer.NobodyWaits();
             try
             {
-                counts = await lsp.SignpostsAsync([.. asked.Select(a => a.Declaration.NameOffset)], settings.SignpostUsages, settings.SignpostInheriting, cancel: cancel);
+                counts = await lsp.SignpostsAsync([.. asked.Select(a => a.Declaration.NameOffset)], settings.SignpostUsages, settings.SignpostInheriting,
+                    places: beside is not null, cancel: cancel);
             }
             catch (OperationCanceledException) when (cancel.IsCancellationRequested)
             {
@@ -401,7 +407,49 @@ internal sealed class Signposts
                 known.Counts[asked[i].Key] = new Counted(counts[i].Usages, counts[i].Inheriting, asking);
             }
             Set(document, known);
+            if (beside is not null && !await CountBesideAsync(document, known, lsp, beside, asked, counts, version, asking, cancel))
+            {
+                return;
+            }
         }
+    }
+
+    /// <summary>Adds to the counts just set the uses Passenger finds beside the server's (<see cref="UsedBeside"/>), once the
+    /// server's have landed, so no finder of Passenger's holds a signpost back; false where the text or the counting moved on.</summary>
+    private async Task<bool> CountBesideAsync(OpenDocument document, Kept known, LspDocument lsp, Func<LspDocument, int, IReadOnlyList<LspLocation>, Task<IReadOnlyList<LspLocation>>> beside,
+        List<Declared> asked, IReadOnlyList<Passenger.Roslyn.Extension.SignpostCount> counts, int version, int asking, CancellationToken cancel)
+    {
+        bool more = false;
+        for (int i = 0; i < asked.Count; i++)
+        {
+            if (counts[i] is not { Usages: int used, Places: { } places })
+            {
+                continue;
+            }
+            IReadOnlyList<LspLocation> found;
+            try
+            {
+                found = await beside(lsp, asked[i].Declaration.NameOffset, [.. places.Select(LspDocument.Located)]);
+            }
+            catch (LanguageServerFailed)
+            {
+                continue;
+            }
+            if (cancel.IsCancellationRequested || version != document.Text.Version || !kept.ContainsKey(document) || asking != generation)
+            {
+                return false;
+            }
+            if (found.Count > 0)
+            {
+                known.Counts[asked[i].Key] = new Counted(used + found.Count, counts[i].Inheriting, asking);
+                more = true;
+            }
+        }
+        if (more)
+        {
+            Set(document, known);
+        }
+        return true;
     }
 
     /// <summary>The declarations a pause counts next: those on the rows the editors showing the file show, and a few rows

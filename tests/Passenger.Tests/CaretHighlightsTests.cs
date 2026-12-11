@@ -291,7 +291,8 @@ public sealed class CaretHighlightsTests : IClassFixture<CaretHighlightsTests.Pr
         Ui.Settle();
         Assert.True(editor.UsagesKept, "Highlight Usages in File did not keep the uses");
         Assert.Equal(3, editor.UsageHighlights.Count);
-        Assert.StartsWith("3 usages of total found (press ", window.Status, StringComparison.Ordinal);
+        // Its declaration is highlighted but counted as no usage, as Show Usages counts (#2964).
+        Assert.StartsWith("2 usages of total found (press ", window.Status, StringComparison.Ordinal);
 
         Ui.Run(window, AppActions.HighlightUsages);
         Ui.Settle();

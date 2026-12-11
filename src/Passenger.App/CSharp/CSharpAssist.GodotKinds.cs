@@ -177,6 +177,9 @@ internal sealed partial class CSharpAssist
         await GodotKindAtAsync(document, offset) is { Documented: { } documented } named && GodotChecks.IsTheme(named.Kind)
             ? new GodotDocItem(documented, GodotChecks.ThemeDocKind(named.Kind), named.Name) : null;
 
+    /// <summary>Whether a C# file is a Godot game's, whose members its scenes and Godot's other names for them may use.</summary>
+    internal bool InGodotGame(OpenDocument document) => document.Language == Languages.Language.CSharp && context.CSharp?.GodotOf?.Invoke(document.Path) is not null;
+
     /// <summary>The name of a kind at an offset (<see cref="KindNamed"/>); null where the offset is in no such string.</summary>
     internal async Task<KindNamed?> GodotKindAtAsync(OpenDocument document, int offset)
     {
