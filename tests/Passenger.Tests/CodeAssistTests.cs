@@ -105,8 +105,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
     /// <summary>What the window says of the code around the caret: the status bar's path, a hover card and File Structure, once
     /// the server has the file; the structure and syntax tree windows following the editor; Go to Symbol's generated declarations;
     /// parameter info's overloads, those the arguments no longer fit set back, its card off the line typed; documentation as its tags
-    /// write it in every card, Quick Documentation's whole and read by the keys; a hover's signature with the attributes declared
-    /// on what it names; and the peeks at the caret.</summary>
+    /// write it in every card, Quick Documentation's whole and read by the keys, which a hover card grows into; a hover's
+    /// signature with the attributes declared on what it names; and the peeks at the caret.</summary>
     [AvaloniaFact]
     public void The_code_around_the_caret_is_named_and_its_overloads_shown_as_the_server_has_it()
     {
@@ -127,8 +127,8 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Flow.StepApart("copy reference names the symbol at the caret whole and elsewhere the file's place", () => new CodeAssistTests(project), t => t.Copy_reference_names_the_symbol_at_the_caret_whole_and_elsewhere_the_files_place());
         Flow.StepApart("smart type completion lists only what fits the type expected at the caret", () => new CodeAssistTests(project), t => t.Smart_type_completion_lists_only_what_fits_the_type_expected_at_the_caret());
         Flow.StepApart("documentation shows bold, emphasis, underline, code and links in the hover, completion and parameter cards, tags written escaped too", () => new CodeAssistTests(project), t => t.Documentation_shows_its_tags_in_the_hover_completion_and_parameter_cards_tags_written_escaped_too());
-        Flow.StepApart("Quick Documentation says a method's whole documentation, each part under its heading, where the hover card says less", () => new CodeAssistTests(project),
-            t => t.Quick_documentation_says_a_methods_whole_documentation_each_part_under_its_heading_where_the_hover_card_says_less());
+        Flow.StepApart("Quick Documentation says a method's whole documentation, each part under its heading, which the hover card grows into at its link or by Settings", () => new CodeAssistTests(project),
+            t => t.Quick_documentation_says_a_methods_whole_documentation_each_part_under_its_heading_which_the_hover_card_grows_into_at_its_link_or_by_settings());
         Flow.StepApart("a documentation comment's tags, attributes' names and values and words take colours of their own and a cref's names keep those of what they name", () => new CodeAssistTests(project), t => t.A_documentation_comments_tags_attributes_names_and_values_and_words_take_colours_of_their_own_and_a_crefs_names_keep_those_of_what_they_name());
         Flow.StepApart("a hover's signature shows the attributes declared on the symbol and its parameters, those out of reach left out", () => new CodeAssistTests(project), t => t.A_hovers_signature_shows_the_attributes_declared_on_the_symbol_and_its_parameters_those_out_of_reach_left_out());
     }
@@ -3781,8 +3781,10 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
 
     /// <summary>Quick Documentation says a method's whole documentation (#2860): its type parameter's and each parameter's
     /// words, what it returns, its exception's words, its remarks, its example drawn as C# and what it says to see also, each
-    /// part under its heading in that order, a parameter's name a link; the card the pointer brings says what a hover says.</summary>
-    private void Quick_documentation_says_a_methods_whole_documentation_each_part_under_its_heading_where_the_hover_card_says_less()
+    /// part under its heading in that order, a parameter's name a link. The card the pointer brings says what a hover says,
+    /// growing into the whole in place at its Show Full Documentation link, clicked or stepped to by Tab, the keys kept, or
+    /// at once with Settings' Show full C# documentation on hover (#2963).</summary>
+    private void Quick_documentation_says_a_methods_whole_documentation_each_part_under_its_heading_which_the_hover_card_grows_into_at_its_link_or_by_settings()
     {
         MainWindow window = project.Open("Documented.cs");
         CodeEditor editor = window.EditorArea.CodeEditor;
@@ -3818,11 +3820,29 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.Same(compact, window.Assist.HoverCard);
         Assert.Single(compact.GetVisualDescendants().OfType<ColouredCode>(), c => c.Code == "int twice = Scale<int>(2, 2);");
         Assert.DoesNotContain(compact.GetVisualDescendants().OfType<Button>(), IsExpandButton);
+        Assert.True(compact.IsKeyboardFocusWithin || editor.IsKeyboardFocusWithin,
+            $"The keys went nowhere as Show Full Documentation's link left the grown card, but to {window.FocusManager?.GetFocusedElement()?.GetType().Name ?? "nothing"}");
+        Ui.Press(window, "ESCAPE");
+        Ui.WaitFor(() => window.Assist.HoverCard is null, "the grown card gone at Escape");
 
         Assert.False(window.Settings.FullDocumentationOnHover);
         HoverAgain();
         Ui.WaitFor(() => window.Assist.HoverCard?.GetVisualDescendants().OfType<Button>().Any(IsExpandButton) == true, "the next hover's expand button");
         Assert.DoesNotContain("int twice", window.Assist.HoverText, StringComparison.Ordinal);
+        Border keyed = window.Assist.HoverCard!;
+        MarkdownText summary = keyed.GetVisualDescendants().OfType<MarkdownText>().First(words => words.Shown.Contains("Scales a value.", StringComparison.Ordinal));
+        Ui.Click(summary, new Point(4, summary.Bounds.Height / 2));
+        Button stepped = Assert.Single(keyed.GetVisualDescendants().OfType<Button>(), IsExpandButton);
+        for (int i = 0; i < 20 && !stepped.IsFocused; i++)
+        {
+            Ui.Press(window, "TAB");
+        }
+        Assert.True(stepped.IsFocused, $"Tab in the card never stepped to Show Full Documentation, stopping at {window.Assist.HoverLink ?? "no link"}");
+        Ui.Press(window, "ENTER");
+        Ui.WaitFor(() => window.Assist.HoverText?.Contains("int twice", StringComparison.Ordinal) == true, "the hover grown whole at Enter");
+        Assert.True(keyed.IsKeyboardFocusWithin, "The card grown whole at Enter let go of the keys it had, which went nowhere");
+        Ui.Press(window, "ESCAPE");
+        Ui.WaitFor(() => window.Assist.HoverCard is null, "the card grown by keys gone at Escape");
 
         window.ApplySettings(window.Settings with { FullDocumentationOnHover = true });
         HoverAgain();
