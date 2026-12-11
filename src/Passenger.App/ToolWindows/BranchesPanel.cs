@@ -130,7 +130,7 @@ public sealed class BranchesPanel : DockPanel
             }
             Activate(node);
             return true;
-        }, new ListActs { Keys = Take });
+        }, new ListActs { Keys = Take, Remove = () => Request(DeleteRequested, WhyNotDelete) });
         // A listing again passes through no choice, which would grey every button for that moment and let go of one pressed.
         list.SelectionChanged += (_, _) =>
         {
@@ -707,29 +707,17 @@ public sealed class BranchesPanel : DockPanel
     /// <summary>Why Mark/Unmark As Favorite can't act: a tag is never a favourite (<see cref="GitBranchesState.Holds"/>).</summary>
     private static Words? WhyNotFavorite(BranchInfo? branch) => branch is { Kind: not RefKind.Tag } ? null : Refusals.NoBranchChosen;
 
-    /// <summary>Rider's keys here, beside the tree's (<see cref="TreeKeys"/>): Delete (Backspace too on the Mac) deletes, and
-    /// F2 or Shift+F6 renames a local branch on the Mac (Rename's Ctrl+R, R elsewhere, which the window routes here). New
-    /// Branch's keys are the window's action, which makes the branch from the one chosen here.</summary>
+    /// <summary>Rider's keys here, beside the tree's (<see cref="TreeKeys"/>, whose Remove keys delete the branch chosen, as
+    /// every list's do): F2 or Shift+F6 renames a local branch on the Mac (Rename's Ctrl+R, R elsewhere, which the window
+    /// routes here). New Branch's keys are the window's action, which makes the branch from the one chosen here.</summary>
     private bool Take(KeyEventArgs e)
     {
-        bool mac = OperatingSystem.IsMacOS();
-        if (Selected is not { } node)
+        if (!OperatingSystem.IsMacOS() || Selected?.Branch is not { Kind: RefKind.Local } local
+            || !(e.Key == Key.F2 && e.KeyModifiers == KeyModifiers.None || e.Key == Key.F6 && e.KeyModifiers == KeyModifiers.Shift))
         {
             return false;
         }
-        if (node.Branch is { } branch && (e.Key == Key.Delete && e.KeyModifiers == KeyModifiers.None
-            || mac && e.Key == Key.Back && e.KeyModifiers is KeyModifiers.None or KeyModifiers.Meta) && WhyNotDelete(branch) is null)
-        {
-            DeleteRequested?.Invoke(this, branch);
-        }
-        else if (mac && node.Branch is { Kind: RefKind.Local } local && (e.Key == Key.F2 && e.KeyModifiers == KeyModifiers.None || e.Key == Key.F6 && e.KeyModifiers == KeyModifiers.Shift))
-        {
-            RenameRequested?.Invoke(this, local);
-        }
-        else
-        {
-            return false;
-        }
+        RenameRequested?.Invoke(this, local);
         return true;
     }
 

@@ -5410,18 +5410,19 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
             + $"mark each with DatabaseKinds.MarkSecrets:\n{string.Join("\n", found)}");
     }
 
-    /// <summary>A popup removes its chosen row on the keymap's Delete (ListKeys.Removes; a search popup's with nothing searched
-    /// for, through SearchPopup.Remove), so every popup takes one rule: a popup matching the Delete or Backspace key by hand
-    /// fails here, naming its line.</summary>
+    /// <summary>A popup or list removes its chosen row on the keymap's Delete (ListKeys.Removes: a search popup's with nothing
+    /// searched for through SearchPopup.Remove, a list's through ListActs.Remove, which takes a lone Backspace too), so every
+    /// one takes one rule: a popup or a list's own keys matching the Delete or Backspace key by hand fails here, naming its line.</summary>
     [Fact]
-    public void Every_popup_removes_its_chosen_row_on_the_keymaps_Delete()
+    public void Every_popup_and_list_removes_its_chosen_row_on_the_keymaps_Delete()
     {
         Regex byHand = new(@"\bKey\.(?:Delete|Back)\b");
-        string[] found = [.. UiFiles().Where(f => f.Path.StartsWith("src/Passenger.App/", StringComparison.Ordinal)
-                && (f.Path.EndsWith("Popup.cs", StringComparison.Ordinal) || f.Text.Contains(": SearchPopup<", StringComparison.Ordinal)))
+        Regex list = new(@"\bListKeys\.Act\(|\bTreeKeys\.Attach\b|:\s*SearchPopup<");
+        string[] found = [.. UiFiles().Where(f => f.Path.StartsWith("src/Passenger.App/", StringComparison.Ordinal) && !f.Path.EndsWith("/ListKeys.cs", StringComparison.Ordinal)
+                && (f.Path.EndsWith("Popup.cs", StringComparison.Ordinal) || list.IsMatch(f.Text)))
             .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
-        Assert.True(found.Length == 0, $"{found.Length} places in popups match Delete or Backspace by hand, so one popup removes a row on keys another "
-            + $"leaves to its search (a Mac's ⌘⌫, a lone ⌫): take the keymap's Delete through ListKeys.Removes or SearchPopup.Remove:\n{string.Join("\n", found)}");
+        Assert.True(found.Length == 0, $"{found.Length} places in popups and lists match Delete or Backspace by hand, so one removes a row on keys another "
+            + $"leaves alone (a Mac's ⌘⌫, a lone ⌫): take the keymap's Delete through ListKeys.Removes, SearchPopup.Remove or ListActs.Remove:\n{string.Join("\n", found)}");
     }
 
     /// <summary>The other Passengers running are found by Updater.OthersRunning, each by its executable as the system started

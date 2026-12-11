@@ -400,11 +400,11 @@ public sealed class BranchesTests : IDisposable
         Ui.Landed(() => named.IsCompleted, "the new branch");
         Assert.Equal("feature-two", window.Vcs.Branch);
 
-        // Delete: feature's commit is on feature-two, checked out, so it goes without a question.
+        // The keymap's last Delete key (⌘⌫ on a Mac): feature's commit is on feature-two, checked out, so it goes unasked.
         window.Confirm = (_, _, _) => throw new InvalidOperationException("Deleting a merged branch asked first");
         Assert.True(panel.Select("feature"));
         panel.FocusRows();
-        Ui.Press(window, "Delete");
+        Ui.Press(window, AppActions.Keymap().ShortcutsFor(Passenger.Editor.EditorActions.Delete)[^1].First.Notation());
         Assert.DoesNotContain("feature", LocalBranches());
         window.Close();
     }
