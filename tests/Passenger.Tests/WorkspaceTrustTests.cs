@@ -97,6 +97,13 @@ public sealed class WorkspaceTrustTests
             {
                 Assert.Equal(Refusals.Untrusted.Shown, window.Actions.WhyNot(action, window.Actions.Context())?.Shown);
             }
+            // The toolbar's buttons for them grey with them, their tips saying why.
+            Button[] starts = [.. ((string[])["BuildButton", "RunButton", "DebugButton", "ProfileButton"]).Select(name => window.FindControl<Button>(name)!)];
+            foreach (Button start in starts)
+            {
+                Assert.True(!start.IsEnabled && Ui.WordsOf(start, ToolTip.TipProperty).EndsWith(": " + Refusals.Untrusted.Shown, StringComparison.Ordinal),
+                    $"The toolbar's {start.Name} in a folder not trusted was to grey saying so; it says \"{Ui.WordsOf(start, ToolTip.TipProperty)}\", enabled: {start.IsEnabled}");
+            }
             // What needs the language server or the projects' evaluations says why there is none, never that nothing is there.
             window.OpenFile(Path.Combine(folder, "Program.cs"));
             Ui.Settle();
@@ -121,6 +128,7 @@ public sealed class WorkspaceTrustTests
             Ui.WaitFor(() => File.Exists(built), () => $"a design-time build to run Directory.Build.targets' Exec once the folder is trusted (the C# server {window.Session.CSharp?.State ?? "never started"})",
                 TimeSpan.FromMinutes(3));
             Assert.Null(window.TrustSaid);
+            Assert.True(starts.All(start => start.IsEnabled), "The toolbar's Build, Run, Debug and Profile stayed greyed once the folder was trusted");
             Assert.True(window.Session.Models.Evaluations > 0, "The projects were not evaluated once the folder was trusted");
             Ui.WaitFor(() => window.Tests.Tree.EmptyText.Shown != Refusals.Untrusted.Shown, () => $"the Unit Tests window to say what the trusted folder's projects hold, where it says: {window.Tests.Tree.EmptyText.Shown}");
             Ui.WaitFor(() => nuget.ListSays != Refusals.Untrusted.Shown, () => $"the NuGet window to say what the trusted folder's projects hold, where it says: {nuget.ListSays}");
