@@ -1,4 +1,3 @@
-using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -105,8 +104,7 @@ public sealed class BookmarksView : DockPanel
         {
             icon.DataKey = Explorer.FileIcons.FileKey(bookmark.Path);
             icon.ForegroundKey = Explorer.FileIcons.FileBrushKey(bookmark.Path);
-            Passenger.Core.Words place = Passenger.Core.Words.Verbatim(string.Create(CultureInfo.InvariantCulture, $"{bookmark.Name}:{bookmark.Line + 1}"));
-            Passenger.Core.Words told = apart.TryGetValue(bookmark.Path, out string? apartBy) ? Editors.EditorWords.FileToldApart(place, Passenger.Core.Words.Verbatim(apartBy)) : place;
+            Passenger.Core.Words told = FilePlace.Of(bookmark.Path, bookmark.Line, apart);
             ShownWords.Set(where, TextBlock.TextProperty, bookmark.Mnemonic is { } digit ? Passenger.Core.Words.Joined("  ", Passenger.Core.Words.Verbatim(digit.ToString()), told) : told);
             text.Text = lineText(bookmark.Path, bookmark.Line).Trim();
         });

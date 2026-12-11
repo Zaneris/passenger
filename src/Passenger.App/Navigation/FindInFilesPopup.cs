@@ -1,4 +1,3 @@
-using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -652,8 +651,7 @@ public sealed class FindInFilesPopup : UserControl, IAnswers<SearchMatch?>
         return row.Showing<SearchLine>(line =>
         {
             code.Show(line.LineText, line.Places);
-            Passenger.Core.Words place = Passenger.Core.Words.Verbatim(string.Create(CultureInfo.InvariantCulture, $"{line.Name} {line.Line + 1}"));
-            ShownWords.Set(where, TextBlock.TextProperty, apart.TryGetValue(line.Path, out string? told) ? Editors.EditorWords.FileToldApart(place, Passenger.Core.Words.Verbatim(told)) : place);
+            ShownWords.Set(where, TextBlock.TextProperty, FilePlace.Of(line.Path, line.Line, apart));
             ShownWords.Set(row, ToolTip.TipProperty, Passenger.Core.Words.Verbatim(line.Path));
         });
     }

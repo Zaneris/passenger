@@ -1,4 +1,3 @@
-using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -79,19 +78,11 @@ public sealed class UsagesPopup : SearchPopup<Usage>
         {
             icon.DataKey = Explorer.FileIcons.FileKey(usage.Path);
             icon.ForegroundKey = Explorer.FileIcons.FileBrushKey(usage.Path);
-            ShownWords.Set(place, TextBlock.TextProperty, Placed(usage));
+            ShownWords.Set(place, TextBlock.TextProperty, FilePlace.Of(usage.Path, usage.Line, apart));
             ShownWords.Set(kind, TextBlock.TextProperty, !usage.Generated ? KindOf(usage.Kind) : KindOf(usage.Kind) is { IsEmpty: false } does ? NavigationWords.KindInGenerated(does) : NavigationWords.InGenerated);
             ShownWords.Set(row, ToolTip.TipProperty, Words.Verbatim(usage.Path));
             code.Show(usage.LineText, usage.Marked);
         });
-    }
-
-    /// <summary>A usage's file and line ("Program.cs:4"), with what tells its file apart from another of its name among them
-    /// ("Program.cs:4 (Shop.Web)").</summary>
-    private Words Placed(Usage usage)
-    {
-        Words place = Words.Verbatim(string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileName(usage.Path)}:{usage.Line + 1}"));
-        return apart.TryGetValue(usage.Path, out string? told) ? Editors.EditorWords.FileToldApart(place, Words.Verbatim(told)) : place;
     }
 
     /// <summary>What a usage does where it is, in the Find window's words for its groups.</summary>
