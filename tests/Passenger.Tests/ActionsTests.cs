@@ -39,8 +39,9 @@ public sealed class ActionsTests : IDisposable
     }
 
     /// <summary>Find Action matches what is typed ignoring accents, as a person typing French on a keyboard without them
-    /// does, finds a tool window by its tabs' names in the language in force (the Git window by its Log), and lists its
-    /// actions in the order the person's language sorts them, German's "Ä" beside "A", never after "Z".</summary>
+    /// does, finds a tool window by its tabs' names in the language in force (the Git window by its Log), and with nothing
+    /// typed lists what can run before what is greyed, each in the order the person's language sorts it, German's "Ä"
+    /// beside "A", never after "Z".</summary>
     private void Find_Action_finds_a_French_title_typed_without_its_accents_and_lists_German_titles_in_German_order()
     {
         MainWindow window = Ui.OpenFolder(folder);
@@ -69,11 +70,15 @@ public sealed class ActionsTests : IDisposable
 
             UiLanguage.Put(UiLanguage.Of("de", LanguageSetting.Carried)!);
             StringComparer german = Collation.Shown;
+            ActionContext here = window.Actions.Context();
             popup = FindAction(window);
-            // The actions run last come first, then the rest by group and title.
+            // The actions run last come first, then what can run by group and title, then those greyed so.
             IdeAction[] listed = [.. popup.Rows.Where(a => !a.KeepsMenuOrder && !window.RecentActions.Contains(a.Id))];
             Ui.Press(window, "ESCAPE");
-            (string, string)[] misplaced = [.. listed.GroupBy(a => a.Group.Shown).SelectMany(g => g.Zip(g.Skip(1)))
+            int greyed = Array.FindIndex(listed, a => !a.CanRun(here));
+            Assert.True(greyed > 0 && listed.Skip(greyed).All(a => !a.CanRun(here)),
+                $"Find Action with nothing typed lists [{string.Join(", ", listed.Take(3).Select(a => a.Title.Shown))}] first, an action that can run after a greyed one: what can run comes first");
+            (string, string)[] misplaced = [.. listed.Zip(listed.Skip(1)).Where(p => p.First.Group.Shown == p.Second.Group.Shown && p.First.CanRun(here) == p.Second.CanRun(here))
                 .Where(p => german.Compare(p.First.Title.Shown, p.Second.Title.Shown) > 0).Select(p => (p.First.Title.Shown, p.Second.Title.Shown))];
             Assert.True(misplaced.Length == 0, $"Find Action in German lists titles out of German order: {string.Join("; ", misplaced.Select(m => $"\"{m.Item1}\" before \"{m.Item2}\""))}");
             Assert.True(listed.GroupBy(a => a.Group.Shown).Any(g => g.SkipWhile(a => !a.Title.Shown.StartsWith('Ä')).Skip(1).Any(a => a.Title.Shown[0] is >= 'B' and <= 'Z')),
@@ -121,7 +126,7 @@ public sealed class ActionsTests : IDisposable
 
     /// <summary>Also: no key is bound to an action Find Action leaves out, every action is titled by words of its own (a
     /// resource's, keyed by its name in AppActions or EditorActions, never another action's), and what ran last is offered
-    /// first next time, what could not run taking no place from it.</summary>
+    /// first next time where it can still run, else what can, what could not run taking no place from it.</summary>
     private void Every_action_Find_Action_lists_runs_where_it_was_asked_for_or_says_why_it_cannot()
     {
         File.WriteAllText(Path.Combine(folder, "One.cs"), "class One\n{\n    int Two() => 2;\n}\n");
@@ -152,9 +157,12 @@ public sealed class ActionsTests : IDisposable
             IdeAction? previous = null;
             foreach (IdeAction action in listed.Where(a => !LeftAlone.Contains(a.Id)))
             {
-                string? why = window.Actions.WhyNot(action.Id, window.Actions.Context())?.Shown;
+                ActionContext here = window.Actions.Context();
+                string? why = window.Actions.WhyNot(action.Id, here)?.Shown;
+                // What ran last and can no longer run here (Close All but Pinned, its tabs gone) stands among the greyed.
+                bool firstRuns = first.CanRun(here);
                 ActionPopup popup = FindAction(window);
-                Assert.True(popup.Rows[0].Id == first.Id, (previous is null || previous == first
+                Assert.True(firstRuns ? popup.Rows[0].Id == first.Id : popup.Rows[0].CanRun(here), (previous is null || previous == first
                     ? $"{first.Title} ({first.Id}) ran from Find Action but is not offered first the next time"
                     : $"{previous.Title} ({previous.Id}) could not run, yet Find Action offers {popup.Rows[0].Title} first rather than {first.Title}, run last")
                     + $": it offers {popup.Rows[0].Title} ({popup.Rows[0].Id}) first; {Said(window)}");
