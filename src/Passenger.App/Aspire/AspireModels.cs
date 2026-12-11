@@ -11,7 +11,12 @@ public sealed record AspireSelection(string AppHostPath, AspireResource Resource
 
 public sealed record AspireApp(string AppHostPath, int AppHostPid, string Status)
 {
-    public override string ToString() => string.Create(CultureInfo.InvariantCulture, $"{Path.GetFileNameWithoutExtension(AppHostPath)} · {AppHostPid} · {Status}");
+    /// <summary>The AppHost as its chooser names it: its project's name, its process's id and its state in Passenger's words.</summary>
+    [VerbatimWords("an AppHost's project name and process id, which are no words")]
+    public Words Said => AspireWords.AppHostChoice(Words.Verbatim(Path.GetFileNameWithoutExtension(AppHostPath)),
+        Words.Verbatim(AppHostPid.ToString(CultureInfo.InvariantCulture)), AspireStates.Said(Status));
+
+    public override string ToString() => Said.English;
 }
 
 public sealed class AspireResource(JsonElement data)
@@ -61,8 +66,8 @@ public sealed class AspireResource(JsonElement data)
     public IReadOnlyList<AspireResourceCommand> Commands => AspireJson.Properties(Data, "commands")
         .Select(p => new AspireResourceCommand(p.Name, p.Value)).ToArray();
 
-    /// <summary>Its name, its state and its health as Aspire names them, as its row's tip says them.</summary>
-    public Words Said => AspireWords.ResourceTip(Words.Verbatim(DisplayName), State is { } at ? Words.Verbatim(at) : AspireWords.DetailsUnknown,
+    /// <summary>Its name, its state in Passenger's words and its health as Aspire names it, as its row's tip says them.</summary>
+    public Words Said => AspireWords.ResourceTip(Words.Verbatim(DisplayName), AspireStates.Said(State),
         HealthStatus is { } health ? Words.Verbatim(health) : AspireWords.NoHealthReport);
 
     public override string ToString() => Said.Shown;

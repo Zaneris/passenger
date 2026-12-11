@@ -100,6 +100,7 @@ public sealed class ShownWords
             given[property] = new Given(words, shown);
             target.SetValue(property, shown);
         }
+        Said?.Invoke(target, property);
         if (Attached(target, property) is { } attached && !Equals(target.GetValue(attached), words))
         {
             // Its change comes back here as these same words, said already.
@@ -134,6 +135,10 @@ public sealed class ShownWords
             && (attached == TipProperty || attached == NameProperty || attached == HelpTextProperty || Targets.TryGetValue((target.GetType(), property.Name), out AvaloniaProperty? said) && said == property)
             ? attached : null;
     }
+
+    /// <summary>A control's property given words here, or said again in another language: what lays words over them while
+    /// shown (a tip's whole words of a label cut short) lays them again.</summary>
+    public static event EventHandler<AvaloniaProperty>? Said;
 
     /// <summary>The words a control's property was last given here; null where it was given none.</summary>
     public static Words? Of(AvaloniaObject target, AvaloniaProperty property) =>
@@ -196,11 +201,13 @@ public sealed class ShownWords
     {
         foreach ((AvaloniaProperty property, Given kept) in given.ToList())
         {
-            if (Equals(target.GetValue(property), kept.Shown))
+            // Its own value, under any laid over it while it shows.
+            if (Equals(target.GetBaseValue(property), kept.Shown))
             {
                 string shown = kept.Words.Shown;
                 given[property] = kept with { Shown = shown };
                 target.SetValue(property, shown);
+                Said?.Invoke(target, property);
             }
         }
     }

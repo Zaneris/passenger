@@ -127,11 +127,12 @@ public sealed class MauiCatalystTests : McpRig
         }
     }
 
-    /// <summary>The MAUI app's Mac Catalyst head built whole on MAUI's packages at the version Passenger's own tests take, whose
-    /// source generator sets a C# extension property, run on this Mac with Hot Reload: an edit setting one on its label, which
-    /// MAUI's patch of the open page passes over, makes the page again, the label as wide as the property asks.</summary>
+    /// <summary>The MAUI app's Mac Catalyst head built whole on MAUI's packages at the version Passenger's own tests take, run on
+    /// this Mac with Hot Reload: two edits of its label's text in turn patched into the open page, its button's count carried
+    /// through both; then one setting a C# extension property, which MAUI's patch passes over, makes the page again, the label
+    /// as wide as the property asks, and a tap on the button the page held before is said to be no longer in the app.</summary>
     [AvaloniaFact]
-    public void A_maui_apps_mac_catalyst_head_run_with_hot_reload_takes_a_csharp_extension_property_set_in_its_xaml_by_making_its_page_again()
+    public void A_maui_apps_mac_catalyst_head_on_mauis_newest_patches_xaml_edits_into_its_page_and_makes_it_again_for_an_extension_property()
     {
         using IDisposable hang = Limits.BeginHang();
         (string folder, string project) = Prepared("maui-catalyst-extension", whole: true, maui: AvaloniaApp.Metadata("MauiVersion"));
@@ -148,12 +149,30 @@ public sealed class MauiCatalystTests : McpRig
                     + $"({window.Session.RunApp?.Problem}): {Ui.Said(window)}\n{Output(window)}", Slow);
             LiveApp app = window.Session.RunApp!;
             Assert.True(app.Framework.StartsWith("MAUI 11.", StringComparison.Ordinal), $"The app was taken for {app.Framework}");
+            Ui.WaitFor(() => AppTree.Walk(Ui.AwaitPumped(app.TreeAsync(), "the app's tree", TimeSpan.FromMinutes(1)).Roots).Any(e => e.Element is { Type: "Button", Name: "CounterBtn" }),
+                "the main page's CounterBtn in the app's tree", TimeSpan.FromMinutes(1));
+            Element button = MauiApp.Button(app);
+            Assert.Equal("Clicked 1 time", Ui.AwaitPumped(app.InputAsync(new InputAction(InputKinds.Click) { Element = button.Id }), "a tap on the button", TimeSpan.FromMinutes(1)).Shows);
             window.OpenFile(Path.Combine(code, "MainPage.xaml"));
-            Typing.Replace(window, "Text=\"Hello, World!\"", "Text=\"Hello, World!\" Wide=\"300\"");
+            // Each edit is patched from the page MAUI's generator last made, so the second carries the ids the first left the app with.
+            foreach ((string was, string text, int taps) in ((string, string, int)[])[("Hello, World!", "Hello, Passenger!", 2), ("Hello, Passenger!", "Hello again!", 3)])
+            {
+                Typing.Replace(window, $"Text=\"{was}\"", $"Text=\"{text}\"");
+                MauiApp.XamlApplied(window, $"the label's text edited to {text}", Slow);
+                Assert.False(window.Debugger.LastApplied!.Said.English.Contains("made again", StringComparison.Ordinal),
+                    $"The page was made again for an edit of the label's text, which MAUI patches: {window.Debugger.LastApplied.Said}");
+                MauiApp.Shows(window, app, text, "the edited label's text");
+                Assert.True(Ui.AwaitPumped(app.InputAsync(new InputAction(InputKinds.Click) { Element = button.Id }), $"a tap on the button after the label read {text}",
+                    TimeSpan.FromMinutes(1)).Shows == $"Clicked {taps} times", "The page was made again rather than patched: its button lost its count");
+            }
+            Typing.Replace(window, "Text=\"Hello again!\"", "Text=\"Hello again!\" Wide=\"300\"");
             MauiApp.XamlApplied(window, "a C# extension property set on the label", Slow);
             Assert.True(window.Debugger.LastApplied!.Said.English.Contains("MainPage made again", StringComparison.Ordinal),
                 $"The page was not made again for a C# extension property, which MAUI's patch passes over: {window.Debugger.LastApplied.Said}");
-            MauiApp.Shows(window, app, "Hello, World!", "the label as wide as its extension property sets it", ("WidthRequest", "300"));
+            MauiApp.Shows(window, app, "Hello again!", "the label as wide as its extension property sets it", ("WidthRequest", "300"));
+            LiveAppException gone = Assert.Throws<LiveAppException>(() => Ui.AwaitPumped(app.InputAsync(new InputAction(InputKinds.Click) { Element = button.Id }),
+                "a tap on the button the page held before it was made again", TimeSpan.FromMinutes(1)));
+            Assert.True(gone.Message.Contains("no longer in the app", StringComparison.Ordinal), $"A tap on the button the page made again took out was refused otherwise: {gone.Message}");
             Ui.Run(window, AppActions.Stop);
             Ui.WaitFor(() => window.Runner.Ended.IsCompleted, "the run to end once stopped");
         }

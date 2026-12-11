@@ -49,6 +49,10 @@
     <value>{keys} to filter</value>
     <comment>A tool window's filter field while it is empty: the keys that take it there (⌘F to filter).</comment>
   </data>
+  <data name="ToFilter" xml:space="preserve">
+    <value>Filter</value>
+    <comment>A tool window's filter field while it is empty and too narrow for its keys' words (⌘F to filter), which its tip then says: what the field does.</comment>
+  </data>
   <data name="Finder" xml:space="preserve">
     <value>Finder</value>
     <comment>macOS's file manager, as the system names it in this language.</comment>

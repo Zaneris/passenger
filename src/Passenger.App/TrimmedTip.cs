@@ -8,6 +8,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
 using Avalonia.VisualTree;
+using Passenger.Editor;
 
 namespace Passenger.App;
 
@@ -37,7 +38,19 @@ public static class TrimmedTip
                 laid.Dispose();
             }
         });
+        // A tip open over words follows them, and its control's own tip as ShownWords gives it anew, under the tip laid over it.
+        TextBlock.TextProperty.Changed.AddClassHandler<TextBlock>((label, _) => Follow(label));
+        ShownWords.Said += (target, property) =>
+        {
+            if (!laying && property == ToolTip.TipProperty && target is Control host && Laid.TryGetValue(host, out _))
+            {
+                Lay(host);
+            }
+        };
     }
+
+    /// <summary>Whether a tip is being laid over a control's own, whose change is its own.</summary>
+    private static bool laying;
 
     /// <summary>A break between a name's or a path's parts, which draws nothing.</summary>
     public const char PartBreak = '\u200B';
@@ -118,9 +131,57 @@ public static class TrimmedTip
             }
             return;
         }
-        if (tip is string words && WholeWords(host, words) is { Length: > 0 } whole)
+        if (tip is string)
         {
-            Laid.AddOrUpdate(host, host.SetValue(ToolTip.TipProperty, words.Length == 0 ? whole : $"{whole}\n\n{words}", BindingPriority.Animation)!);
+            Lay(host);
+        }
+    }
+
+    /// <summary>A label's words changed: a tip it gave itself, or one laid over a control around it, says them as they are now.</summary>
+    private static void Follow(TextBlock label)
+    {
+        if (Given.TryGetValue(label, out string? given) && ReferenceEquals(ToolTip.GetTip(label), given))
+        {
+            string now = WholeWords(label, string.Empty);
+            if (now.Length == 0)
+            {
+                TakeBack(label);
+            }
+            else if (now != given)
+            {
+                Given.AddOrUpdate(label, now);
+                ToolTip.SetTip(label, now);
+            }
+        }
+        for (Visual? above = label.GetVisualParent(); above is not null; above = above.GetVisualParent())
+        {
+            if (above is Control host && Laid.TryGetValue(host, out _))
+            {
+                Lay(host);
+            }
+        }
+    }
+
+    /// <summary>Lays the whole words of the labels cut short in a control over its own tip's words, as they are now, in
+    /// place of any laid before; none where nothing in it is cut short.</summary>
+    private static void Lay(Control host)
+    {
+        laying = true;
+        try
+        {
+            if (Laid.TryGetValue(host, out IDisposable? before))
+            {
+                Laid.Remove(host);
+                before.Dispose();
+            }
+            if (ToolTip.GetTip(host) is string words && WholeWords(host, words) is { Length: > 0 } whole)
+            {
+                Laid.AddOrUpdate(host, host.SetValue(ToolTip.TipProperty, words.Length == 0 ? whole : $"{whole}\n\n{words}", BindingPriority.Animation)!);
+            }
+        }
+        finally
+        {
+            laying = false;
         }
     }
 

@@ -243,6 +243,9 @@ public static class Declared
         new(D.AnalysisPage, SettingsWords.SolutionWideAnalysisLabel, SettingsWords.SolutionWideAnalysisWords,
             SettingsWords.SolutionWideAnalysisNote));
 
+    public static readonly ToggleSetting FullDocumentationOnHover = new(s => s.FullDocumentationOnHover, (s, v) => s with { FullDocumentationOnHover = v },
+        new(D.AnalysisPage, SettingsWords.FullDocumentationOnHoverLabel, SettingsWords.FullDocumentationOnHoverWords));
+
     public static readonly ToggleSetting ParameterHints = new(s => s.ParameterHints, (s, v) => s with { ParameterHints = v },
         new(D.AnalysisPage, SettingsWords.ParameterHintsLabel, SettingsWords.ParameterHintsWords));
 

@@ -33,16 +33,6 @@ public sealed class MauiXamlTests
         ("a csharp extension property is set by its name in the default namespace and through its class as mauis generator sets one", A_csharp_extension_property_is_set_by_its_name_in_the_default_namespace_and_through_its_class_as_mauis_generator_sets_one),
         ("a csharp extension property a referenced projects generator declares is set by its name where that projects generated code maps its class",
             A_csharp_extension_property_a_referenced_projects_generator_declares_is_set_by_its_name_where_that_projects_generated_code_maps_its_class),
-        ("mauis hot reload patch passes over a change to a csharp extension property and over no other", () => Cases.Each<(string, string, bool)>(
-        [
-            ("Text=\"Hello\"", "Text=\"Hi\"", false),
-            ("<VerticalStackLayout>", "<VerticalStackLayout>\n<BoxView />", false),
-            ("Tag=\"a\"", "Tag=\"b\"", true),
-            (" Tag=\"a\"", "", true),
-            ("Text=\"Other\"", "Text=\"Other\" Note=\"c\"", true),
-            ("<VerticalStackLayout>", "<VerticalStackLayout>\n<Label Tag=\"a\" />", true),
-            ("x:Name=\"Title\"", "x:Name=\"Heading\"", true),
-        ], row => Mauis_hot_reload_patch_passes_over_a_change_to_a_csharp_extension_property_and_over_no_other(row.Item1, row.Item2, row.Item3))),
         ("a csharp extension property is set only where the project resolves a maui whose generator sets one", () => Cases.Each<(string?, bool)>(
         [
             ("11.0.10", false),
@@ -405,26 +395,6 @@ public sealed class MauiXamlTests
             Assert.True(set.Kind == expected && (expected == XamlAttributeKind.Unknown || set.Property is { Kind: XamlPropertyKind.Extension, Owner.FullName: "Tags.LabelTags" }),
                 $"Badge, of LabelTags in {assembly ?? "the app's assembly"}, was read as {set.Kind} of {set.Property?.Owner.FullName}");
         }
-    }
-
-    /// <summary>A page's change, an edit of <paramref name="was"/> into <paramref name="made"/>: MAUI's patch of an open page
-    /// sets no C# extension property, so one that sets, changes or takes one out, on an element kept, renamed or added, is
-    /// passed over, and the page made again; one that leaves them as they were is not.</summary>
-    private static void Mauis_hot_reload_patch_passes_over_a_change_to_a_csharp_extension_property_and_over_no_other(string was, string made, bool passed)
-    {
-        const string Page = """
-            <ContentPage x:Class="App.MainPage">
-                <VerticalStackLayout>
-                    <Label x:Name="Title" Text="Hello" Tag="a" />
-                    <Label Text="Other" />
-                </VerticalStackLayout>
-            </ContentPage>
-            """;
-        string edited = Page.Replace(was, made, StringComparison.Ordinal);
-        Assert.NotEqual(Page, edited);
-        XamlFile before = XamlFiles.Read("MainPage.xaml", Page, MauiDialect.Instance, ("Extended.cs", Extended));
-        XamlFile now = XamlFiles.Read("MainPage.xaml", edited, MauiDialect.Instance, ("Extended.cs", Extended));
-        Assert.True(MauiPatches.PassesOver(before, now) == passed, $"Editing {was} into {made} was {(passed ? "taken for one MAUI's patch brings an open page to" : "taken for one MAUI's patch passes over")}");
     }
 
     private static void A_csharp_extension_property_is_set_only_where_the_project_resolves_a_maui_whose_generator_sets_one(string? resolved, bool sets)

@@ -115,7 +115,8 @@ public partial class MainWindow
             (IReadOnlyList<DeviceTarget> targets, AndroidTools? tools, Words? unlisted) =
                 await BackgroundWork.Run(() => AndroidDevices.ListAsync(project.Path, android, globals, CancellationToken.None));
             found.AddRange(targets);
-            if ((tools is null ? unlisted : tools.Lacks is { } lacks ? Refusals.NoAndroidPlatform(lacks)
+            // What the banner says the Android app lacks, in its words, in place of the workload's error that comes of it.
+            if ((tools is null ? MobileWant.AndroidSaid(project.Name) ?? unlisted : tools.Lacks is { } lacks ? Refusals.NoAndroidPlatform(lacks)
                 : targets.Count == 0 ? Refusals.NoAndroidTarget(tools.AvdManager) : null) is { } problem)
             {
                 problems.Add(problem);

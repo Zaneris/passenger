@@ -132,8 +132,13 @@ internal static class Serving
         ? string.Create(CultureInfo.InvariantCulture, $"{element} is outside its window, which is {width:0} by {height:0}")
         : string.Create(CultureInfo.InvariantCulture, $"That part is outside the window, which is {width:0} by {height:0}"));
 
-    /// <summary>The refusal of what is asked of an element no window holds, as a sentence names it (<see cref="Words.Called"/>).</summary>
+    /// <summary>The refusal of what is asked of an element its window holds but shows in no window of its platform, as a
+    /// sentence names it (<see cref="Words.Called"/>).</summary>
     public static Refusal NoWindow(string called) => new($"{called} is in no window");
+
+    /// <summary>The refusal of what is asked of an element no window of the app holds any longer, the app having taken it out
+    /// since its tree was read (a page made again), as a sentence names it (<see cref="Words.Called"/>).</summary>
+    public static Refusal Gone(string called) => new($"{called} is no longer in the app: read its tree again");
 
     /// <summary>The longer side of a picture's part, in pixels, at no scale asked for.</summary>
     private const int LongestPicture = 1600;
@@ -373,7 +378,7 @@ internal abstract class Driving<T, TTop> where T : class where TTop : class, T
     {
         T? element = action.Element is long id ? Find(id) ?? throw new Refusal(Words.ElementGone) : null;
         TTop top = element is not null
-            ? TopOf(element) ?? throw NoWindow(element)
+            ? TopOf(element) ?? throw Serving.Gone(Called(element))
             : action.Window is long window && Find(window) is { } named && OpenTop(named) is { } open ? open
             : throw new Refusal(action.Window is null ? "Name an element or a window" : "That window is no longer open");
         Ready(top);

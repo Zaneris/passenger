@@ -1458,6 +1458,17 @@ public sealed class ProjectSession : IAsyncDisposable
         IdeErrors.Observe(BackgroundWork.Unheld(() => AppleSimulators.ShutDownAsync(simctl, udid)));
     }
 
+    /// <summary>A simulator a start of the folder's booted shut down again at once, as that start ended before its install,
+    /// and no longer the folder's to shut down at its end. Any thread; done once it is down.</summary>
+    public Task ShutDownBootedAsync(string simctl, string udid)
+    {
+        lock (bootedGate)
+        {
+            booted.Remove((simctl, udid));
+        }
+        return AppleSimulators.ShutDownAsync(simctl, udid);
+    }
+
     /// <summary>What every start on a device still holds there taken out at once, then the simulators the folder's starts
     /// booted shut down, off the window's thread, whose loop may stop first: done once all of it is out, or
     /// <see cref="DeviceLaunches.EndLimit"/> after, the rest named in the log.</summary>

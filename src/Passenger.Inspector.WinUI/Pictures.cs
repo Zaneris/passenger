@@ -52,7 +52,7 @@ internal static class Pictures
     private static Plan PlanOf(Inspector inspector, Request request)
     {
         Visual shown = inspector.Find(request.Element) ?? throw new Refusal(Words.ElementGone);
-        Visual top = Inspector.TopOf(shown) ?? throw Serving.NoWindow(Shown.Called(inspector, shown));
+        Visual top = Inspector.TopOf(shown) ?? throw Serving.Gone(Shown.Called(inspector, shown));
         object? xamlRoot = inspector.ContentObjectOf(top) is { } made ? Projected.Get(made, "XamlRoot") : null;
         object content = (xamlRoot is null ? null : Projected.Get(xamlRoot, "Content")) ?? throw new Refusal($"{top} shows nothing yet");
         double scaling = Projected.Get(xamlRoot!, "RasterizationScale") is double rasterized ? rasterized : 1;

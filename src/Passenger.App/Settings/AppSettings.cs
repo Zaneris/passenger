@@ -141,6 +141,10 @@ public sealed record AppSettings : IStateDocument<AppSettings>
     /// place in its code, it shows its code either way.</summary>
     public bool OpenFormsInDesigner { get; init; } = true;
 
+    /// <summary>Whether the card the pointer brings over C# says the symbol's whole documentation at once, as Quick
+    /// Documentation does, rather than offering it.</summary>
+    public bool FullDocumentationOnHover { get; init; }
+
     /// <summary>Parameter name hints: an argument's parameter shown before it where the call does not say it.</summary>
     public bool ParameterHints { get; init; } = true;
 

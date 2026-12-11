@@ -340,6 +340,10 @@
     <value>Show parameter name hints</value>
     <comment>Settings row label: ParameterHints.</comment>
   </data>
+  <data name="FullDocumentationOnHoverLabel" xml:space="preserve">
+    <value>Show full C# documentation on hover</value>
+    <comment>Settings row label: FullDocumentationOnHover.</comment>
+  </data>
   <data name="TypeHintsLabel" xml:space="preserve">
     <value>Show type name hints</value>
     <comment>Settings row label: TypeHints.</comment>
@@ -1339,6 +1343,10 @@
   <data name="ParameterHintsWords" xml:space="preserve">
     <value>inlay hints parameter names arguments</value>
     <comment>Settings' search: the words that find the row “Show parameter name hints”, apart by spaces; add your language's own words for it.</comment>
+  </data>
+  <data name="FullDocumentationOnHoverWords" xml:space="preserve">
+    <value>hover tooltip quick documentation XML comments examples</value>
+    <comment>Settings' search: the words that find the row “Show full C# documentation on hover”, apart by spaces; add your language's own words for it.</comment>
   </data>
   <data name="TypeHintsWords" xml:space="preserve">
     <value>inlay hints type names var lambda parameters new inferred</value>

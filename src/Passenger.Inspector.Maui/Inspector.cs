@@ -136,7 +136,7 @@ internal sealed class Inspector : Inspecting<MauiElement>
         {
             return new Reply { Id = request.Id, Error = "A MAUI app's pictures are of a window or an element, not an area of one: name the element" };
         }
-        Window top = TopOf(element) ?? throw Serving.NoWindow(Shown.Called(element));
+        Window top = TopOf(element) ?? throw Serving.Gone(Shown.Called(element));
         Places places = new(top);
         Box area = places.Of(element) ?? throw new Refusal($"{Shown.Called(element)} is not shown in its window");
         IScreenshotResult? shot = element == top ? await WindowExtensions.CaptureAsync(top)

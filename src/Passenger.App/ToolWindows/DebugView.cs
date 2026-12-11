@@ -224,7 +224,9 @@ public sealed partial class DebugView : DockPanel, IOwnKeys
             Margin = new Thickness(Gaps.Small, Gaps.Small, Gaps.Small, Gaps.Tight),
         };
         Words enter = KeyWords.Of(Key.Enter);
-        ActionTips.SetWords(evaluate, AppActions.AddToWatches, keys => keys is null ? ToolWindowWords.EvaluateWithKey(enter) : ToolWindowWords.EvaluateOrWatch(enter, keys));
+        // Its watch's keys in its tip where the field is too narrow for them, so its words never end before its keys.
+        ActionTips.SetWords(evaluate, AppActions.AddToWatches, keys => keys is null ? ToolWindowWords.EvaluateWithKey(enter) : ToolWindowWords.EvaluateOrWatch(enter, keys),
+            _ => ToolWindowWords.EvaluateWithKey(enter));
         evaluate.AddHandler(KeyDownEvent, OnEvaluateKey, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         // The debugger the model has now asked, whichever folder's it is: each folder's sets it as it is made.
         variables = new VariablesList(model.Tree) { DataWatch = node => model.DataWatch!(node) };

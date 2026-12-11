@@ -1013,6 +1013,27 @@ public sealed class DebuggerTests : IClassFixture<DebuggerTests.Sum>, IClassFixt
             (window.Width, window.Height) = size;
             Ui.Settle();
         }
+        // The Evaluate field's words never end before a key: narrowest, it names Enter alone, the watch's keys in its tip (#2954).
+        TextBox evaluate = view.GetVisualDescendants().OfType<TextBox>().Single(b => ShownWords.Of(b, Avalonia.Automation.AutomationProperties.NameProperty) == ToolWindowWords.EvaluateField);
+        Words enter = KeyWords.Of(Key.Enter);
+        Words whole = ToolWindowWords.EvaluateOrWatch(enter, ActionTips.Keys(AppActions.AddToWatches)!);
+        Assert.True(evaluate.PlaceholderText == whole.Shown && ToolTip.GetTip(evaluate) is null,
+            $"At {window.Bounds.Width} wide the Evaluate field says \"{evaluate.PlaceholderText}\" with the tip \"{ToolTip.GetTip(evaluate)}\", where it says {whole.Shown} and has no tip");
+        try
+        {
+            (window.Width, window.Height) = (MainWindow.SmallestWidth, 700);
+            Ui.Settle();
+            TextBlock said = evaluate.GetVisualDescendants().OfType<TextBlock>().Single(b => b.Name == "PART_Placeholder");
+            Assert.True(!TrimmedTip.IsCutShort(said) && evaluate.PlaceholderText == ToolWindowWords.EvaluateWithKey(enter).Shown
+                && ToolTip.GetTip(evaluate) as string == whole.Shown,
+                $"At {window.Bounds.Width} by {window.Bounds.Height} the Evaluate field {evaluate.Bounds.Width:0} wide says \"{evaluate.PlaceholderText}\"{(TrimmedTip.IsCutShort(said) ? ", cut short," : string.Empty)} "
+                + $"with the tip \"{ToolTip.GetTip(evaluate)}\", where it says {ToolWindowWords.EvaluateWithKey(enter).Shown} whole, the watch's keys in its tip");
+        }
+        finally
+        {
+            (window.Width, window.Height) = size;
+            Ui.Settle();
+        }
         // A getter the serializer read and a lambda LINQ ran stand where Main called the library, or say its line is unknown (#2683).
         bool framesRead = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64;
         foreach ((string returned, int line) in new[] { ("Days returned 2", 18), ("returned 4", 17) })

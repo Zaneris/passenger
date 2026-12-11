@@ -54,7 +54,7 @@ public sealed class AspireDetailsPane(Action<Uri> browse, Action<string> open, A
         IReadOnlyList<(string Name, string Type)> own = Relations(resource);
         List<(Words, Control)> about = [(AspireWords.DetailsType, Words(resource.TypeShown is { } type ? type : AspireWords.DetailsUnknown))];
         about.Add((ToolWindowWords.DetailsState, leftUnstarted ? State(AspireWords.DetailsNotStarted, null)
-            : State(resource.State is { } state ? state : AspireWords.DetailsUnknown, Health(resource))));
+            : State(AspireStates.Said(resource.State), Health(resource))));
         if (leftUnstarted)
         {
             about.Add((AspireWords.DetailsWhy, Words(AspireAppRun.NotStartedWhy, brush: TokenKeys.TextMuted)));
@@ -160,7 +160,7 @@ public sealed class AspireDetailsPane(Action<Uri> browse, Action<string> open, A
     {
         List<(string Name, AspireResource? Resource)> waited = [.. own.Where(r => r.Type == WaitFor).Select(r => (r.Name, others.FirstOrDefault(o => o.IsNamed(r.Name))))];
         List<Words> unready = [.. waited.Where(w => w.Resource is not { State: AspireStates.Running, HealthStatus: null or "Healthy" })
-            .Select(w => w.Resource?.State is { } state ? AspireWords.ResourceInState(w.Name, state.ToLowerInvariant()) : Core.Words.Verbatim(w.Name))];
+            .Select(w => w.Resource?.State is { } state ? AspireWords.ResourceInState(w.Name, AspireStates.Said(state)) : Core.Words.Verbatim(w.Name))];
         return waited.Count == 0 ? null : Plural.Listed(unready.Count > 0 ? unready : Core.Words.Names(waited.Select(w => w.Name)));
     }
 

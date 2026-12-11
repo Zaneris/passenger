@@ -49,6 +49,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{keys} でフィルター</target>
         <note>A tool window's filter field while it is empty: the keys that take it there (⌘F to filter).</note>
       </trans-unit>
+      <trans-unit id="ToFilter">
+        <source>Filter</source>
+        <target state="translated" state-qualifier="leveraged-mt">フィルター</target>
+        <note>A tool window's filter field while it is empty and too narrow for its keys' words (⌘F to filter), which its tip then says: what the field does.</note>
+      </trans-unit>
       <trans-unit id="Finder">
         <source>Finder</source>
         <target state="translated" state-qualifier="leveraged-mt">Finder</target>

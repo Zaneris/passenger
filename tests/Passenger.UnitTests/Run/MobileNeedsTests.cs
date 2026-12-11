@@ -272,6 +272,9 @@ public class MobileNeedsTests
         Assert.True(elsewhere.NoAndroidSdk, "Nothing is in ANDROID_HOME");
         Assert.Equal(["platforms;android-37.0", "build-tools;37.0.0", "platform-tools"], elsewhere.AndroidPackages);
         Assert.Equal("AndroidApp needs a JDK (Java 21.0.8) and the Android SDK", elsewhere.Said?.English);
+        // What a list of the project's Android devices says in place of the workload's error: the banner's own words.
+        Assert.Equal("AndroidApp needs a JDK (Java 21.0.8) and the Android SDK", elsewhere.AndroidSaid("AndroidApp")?.English);
+        Assert.Null(elsewhere.AndroidSaid("Other"));
     }
 
     private void The_JDK_folder_given_to_the_installer_is_one_the_workload_looks_in_before_JAVA_HOME()

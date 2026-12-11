@@ -1033,6 +1033,20 @@ public sealed partial class BuildRunController
     /// <summary>Things named one after another, apart as the language parts a list of names in a sentence.</summary>
     private static Words Beside(IReadOnlyList<Words> items) => items.Aggregate(Clauses.Beside);
 
+    /// <summary>An iOS simulator start's simulator found and booting before its build (<see cref="DeviceLaunches.AheadAsync"/>),
+    /// so it starts while the build runs; nothing for any other start; why not, where the simulator or the app is not found.</summary>
+    private async Task<(SimulatorAhead? Ahead, Words? Problem)> SimulatorAheadAsync(LaunchPlan plan, Working work)
+    {
+        if (plan.Device is not { App: null } device || !DeviceLaunches.IsSimulator(device)
+            || session.Projects.FirstOrDefault(p => PathNames.Same(p.Path, plan.Project!)) is not { } project)
+        {
+            return (null, null);
+        }
+        ProjectSession booting = session;
+        return await DeviceLaunches.AheadAsync(plan, Workspace.ProjectModels.Properties(plan.Workspace, project), said => work.Say(said), booting.Booted,
+            booting.ShutDownBootedAsync, work.Stopping);
+    }
+
     /// <summary>A configuration's plan with its build before launch done: the plan to start, or why there is none, the folder
     /// left or Stop meanwhile among the reasons; <c>Unresolved</c> when the problem is the plan's own (what the configuration
     /// runs could not be worked out), which a start shows where it shows its own state. Where the start <paramref name="collects"/> (Run's, Debug's, Profile's) and its configuration
@@ -1049,6 +1063,13 @@ public sealed partial class BuildRunController
         {
             return (null, problem, true);
         }
+        (SimulatorAhead? ahead, Words? unahead) = build ? await SimulatorAheadAsync(plan, work) : (null, null);
+        if (unahead is not null)
+        {
+            return (null, Checkpoint(work, chosen.Name) ?? unahead, false);
+        }
+        // A simulator the start booted is shut down again where the start ends before its install.
+        await using SimulatorAhead? booting = ahead;
         using CancellationTokenSource collecting = CancellationTokenSource.CreateLinkedTokenSource(work.Stopping);
         Task<LaunchPlan>? told = collects && Collects(chosen, plan) ? CollectAsync(plan, collecting.Token) : null;
         if (build && plan.Build is { } step && await BuildForAsync(step, work, reading, plan.Workspace) is { Succeeded: false } unbuilt)
@@ -1068,7 +1089,7 @@ public sealed partial class BuildRunController
                     {
                         listing.Targets.List(device, platform, targets);
                     }
-                }), work.Stopping, listing.Booted);
+                }), work.Stopping, listing.Booted, ahead);
             if (installed is null)
             {
                 await collecting.CancelAsync();

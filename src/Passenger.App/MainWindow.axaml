@@ -66,24 +66,24 @@
                         <DockPanel>
                             <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
                             <TextBlock Name="BuildConfigName" VerticalAlignment="Center"
-                                       MaxWidth="160" TextTrimming="CharacterEllipsis" />
+                                       MaxWidth="{x:Static app:ToolbarRow.WidgetWordsMost}" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                     </Button>
                     <Button Name="RunConfigButton" Classes="widget" app:ShrinkingRow.Least="52" editor:ShownWords.Tip="{x:Static run:LaunchWords.RunConfigurationTip}" Click="OnRunConfigClicked">
                         <DockPanel>
                             <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
                             <TextBlock Name="RunConfigName" editor:ShownWords.Text="{x:Static run:LaunchWords.NoConfigurations}" VerticalAlignment="Center"
-                                       MaxWidth="200" TextTrimming="CharacterEllipsis" />
+                                       MaxWidth="{x:Static app:ToolbarRow.WidgetWordsMost}" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                     </Button>
                     <!-- Where the chosen configuration's app runs, shown for a project of devices, emulators or simulators
-                         (MainWindow.RunTargets.cs). -->
-                    <Button Name="RunTargetButton" Classes="widget" app:ShrinkingRow.Least="52" IsVisible="False" Click="OnRunTargetClicked"
+                         (MainWindow.RunTargets.cs), at its least about eight letters of its name. -->
+                    <Button Name="RunTargetButton" Classes="widget" app:ShrinkingRow.Least="{x:Static app:ToolbarRow.ReadableLeast}" IsVisible="False" Click="OnRunTargetClicked"
                             app:ShrinkingRow.GoesWhole="True">
                         <DockPanel>
                             <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
                             <TextBlock Name="RunTargetName" VerticalAlignment="Center"
-                                       MaxWidth="180" TextTrimming="CharacterEllipsis" />
+                                       MaxWidth="{x:Static app:ToolbarRow.WidgetWordsMost}" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                     </Button>
                     <Button Name="RunButton" />
@@ -105,23 +105,24 @@
                     <app:MainMenuPlace Name="MainMenuPlace">
                         <Button Name="MenuButton" Click="OnMenuClicked" />
                     </app:MainMenuPlace>
-                    <!-- The project's and the branch's widgets, at their least, hold the name's first letter, however wide, and its
-                         ellipsis beside their badge or icon and chevron. -->
-                    <Button Name="ProjectButton" Classes="widget" app:ShrinkingRow.Least="84" editor:ShownWords.Tip="{x:Static app:WindowWords.ProjectWidgetTip}" Click="OnProjectClicked">
+                    <!-- The project's and the branch's widgets, at their least, hold about eight letters of their names beside
+                         their badge or icon and chevron, so each stays readable and the run's widgets give way next. -->
+                    <Button Name="ProjectButton" Classes="widget" app:ShrinkingRow.Least="{x:Static app:ToolbarRow.ReadableLeast}" editor:ShownWords.Tip="{x:Static app:WindowWords.ProjectWidgetTip}" Click="OnProjectClicked">
                         <DockPanel>
                             <Border Name="ProjectBadge" Classes="initials small" DockPanel.Dock="Left" IsVisible="False">
                                 <TextBlock Name="ProjectBadgeText" Classes="badgeText" />
                             </Border>
                             <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
                             <TextBlock Name="ProjectName" Classes="projectName" editor:ShownWords.Text="{x:Static app:WindowWords.NoSolution}" VerticalAlignment="Center"
-                                       MaxWidth="240" TextTrimming="CharacterEllipsis" />
+                                       MaxWidth="{x:Static app:ToolbarRow.WidgetWordsMost}" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                     </Button>
-                    <Button Name="BranchButton" Classes="widget" app:ShrinkingRow.Least="80" editor:ShownWords.Tip="{x:Static vcs:VcsWords.VersionControl}" Click="OnBranchClicked">
+                    <Button Name="BranchButton" Classes="widget" app:ShrinkingRow.Least="{x:Static app:ToolbarRow.ReadableLeast}" editor:ShownWords.Tip="{x:Static vcs:VcsWords.VersionControl}" Click="OnBranchClicked">
                         <DockPanel>
                             <PathIcon DockPanel.Dock="Left" Classes="lead" Data="{DynamicResource Icon.Branch}" />
                             <PathIcon DockPanel.Dock="Right" Classes="chevron" Data="{DynamicResource Icon.ChevronDown}" />
-                            <TextBlock Name="BranchName" editor:ShownWords.Text="{x:Static vcs:VcsWords.VersionControl}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Name="BranchName" editor:ShownWords.Text="{x:Static vcs:VcsWords.VersionControl}" VerticalAlignment="Center"
+                                       MaxWidth="{x:Static app:ToolbarRow.WidgetWordsMost}" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                     </Button>
                     <!-- Back and Forward through the places left, greyed where there is none that way; where the bar has
