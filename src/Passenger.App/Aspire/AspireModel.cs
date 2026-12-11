@@ -456,7 +456,7 @@ public sealed class AspireModel : IDisposable
                 resources = found;
                 Fill(selectedName);
                 liveResources = live;
-                Say(OfItsLanguage(live ? AspireWords.LiveResources(resources.Count) : AspireWords.SnapshotResources(resources.Count, DateTimeOffset.Now)));
+                Say(OfItsLanguage(live ? AspireWords.LiveResources(Visible().Length) : AspireWords.SnapshotResources(Visible().Length, DateTimeOffset.Now)));
                 StreamsDue?.Invoke(this, EventArgs.Empty);
                 ResourceSelectionChanged?.Invoke(this, Selection);
             });
@@ -529,7 +529,7 @@ public sealed class AspireModel : IDisposable
         Fill(old?.Name);
         liveResources = true;
         resourceUpdateVersion++;
-        Say(OfItsLanguage(AspireWords.LiveResources(resources.Count)));
+        Say(OfItsLanguage(AspireWords.LiveResources(Visible().Length)));
         AspireResource? selected = SelectedResource;
         if (old?.Name != selected?.Name || old?.Generation != selected?.Generation)
         {
