@@ -22,11 +22,15 @@ public sealed record WorktreePlan(string Folder, string Branch, string? From);
 public sealed partial class Git
 {
     /// <summary>The repository's working trees, the main one first, as git lists them.</summary>
-    public async Task<IReadOnlyList<WorktreeInfo>> WorktreesAsync()
+    public async Task<IReadOnlyList<WorktreeInfo>> WorktreesAsync() => (await WorktreesListedAsync()).Listed;
+
+    /// <summary>The repository's working trees as <see cref="WorktreesAsync"/> gives them, and why git listed none where it
+    /// failed.</summary>
+    public async Task<(IReadOnlyList<WorktreeInfo> Listed, Words? Unread)> WorktreesListedAsync()
     {
         // Lines, not -z, which git 2.36 brought.
         GitResult listed = await RunAsync(Root, ["worktree", "list", "--porcelain"]);
-        return listed.Succeeded ? Worktrees.Read(listed.Output) : [];
+        return listed.Succeeded ? (Worktrees.Read(listed.Output), null) : ([], listed.Said);
     }
 
     /// <summary>Whether the repository has a working tree besides its main one, read where git keeps a folder for each such

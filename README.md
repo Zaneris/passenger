@@ -330,7 +330,8 @@ a native speaker can improve one.
 In a terminal, `passenger-ide [folder, solution or file]` opens it in Passenger, handing it to the Passenger already
 running if one is, and `passenger-ide . --file Program.cs --caret 12:5` opens a file of the folder at a line.
 `passenger-ide --worktree NAME`, run inside a Git repository, opens its worktree on the branch, or in the folder, named
-NAME, on the solution a window of the repository shows, as Open Worktree… does. The command is the same on every system, and never `passenger`, which is Phusion Passenger's.
+NAME, on the solution a window of the repository shows, as Open Worktree… does. The command is the same on every
+system, and never `passenger`, which is Phusion Passenger's.
 
 A copy the installer, the disk image or `install.sh` put in place updates itself, then shows what's new. Passenger
 needs:

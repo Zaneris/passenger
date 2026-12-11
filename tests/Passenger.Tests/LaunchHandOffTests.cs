@@ -30,6 +30,9 @@ public sealed class LaunchHandOffTests
         Flow.StepApart<LaunchHandOffTests>("with no Passenger running a launch is the Passenger and the next launch goes to it", t => t.With_no_Passenger_running_a_launch_is_the_Passenger_and_the_next_launch_goes_to_it());
         Flow.StepApart<LaunchHandOffTests>("a worktree named by its branch opens on the solution its repository s window shows comes forward again with its file at the caret and a name none has is refused", t => t.A_worktree_named_by_its_branch_opens_on_the_solution_its_repository_s_window_shows_comes_forward_again_with_its_file_at_the_caret_and_a_name_none_has_is_refused());
         Flow.StepApart<LaunchHandOffTests>("with no Passenger running a worktree opens on the solution Recent Solutions last had for its repository", t => t.With_no_Passenger_running_a_worktree_opens_on_the_solution_Recent_Solutions_last_had_for_its_repository());
+        Flow.StepApart<LaunchHandOffTests>("a worktree s launch goes to a window on that worktree alone never to one on a worktree inside its folder", t => t.A_worktree_s_launch_goes_to_a_window_on_that_worktree_alone_never_to_one_on_a_worktree_inside_its_folder());
+        Flow.StepApart<LaunchHandOffTests>("a worktree opened from a trusted repository s window on a folder is trusted as the repository is and shows that folder", t => t.A_worktree_opened_from_a_trusted_repository_s_window_on_a_folder_is_trusted_as_the_repository_is_and_shows_that_folder());
+        Flow.StepApart<LaunchHandOffTests>("a bare repository s own folder is no worktree to open or to list", t => t.A_bare_repository_s_own_folder_is_no_worktree_to_open_or_to_list());
     }
 
     /// <summary>Where a worktree launch's solution lies below the repository's top, so a window on it is told from one on
@@ -93,6 +96,111 @@ public sealed class LaunchHandOffTests
         {
             TestFolders.Delete(worktrees);
         }
+    }
+
+    /// <summary>A worktree inside the main one's folder (as agents make them, under a dot folder) is another checkout: with
+    /// only its window open, <c>--worktree main</c> opens the main worktree in a window of its own, its file there; and with
+    /// a window on a solution deep in the main worktree, whose folder's path is the longer, that window takes the launch.</summary>
+    private void A_worktree_s_launch_goes_to_a_window_on_that_worktree_alone_never_to_one_on_a_worktree_inside_its_folder()
+    {
+        const string deep = "src/Passenger.App.Desktop/App.slnx";
+        string main = PathNames.Canonical(TestFolders.Create("launch-repo-"));
+        TestFolders.Write(main, deep, "<Solution />\n");
+        TestFolders.Write(main, "src/Passenger.App.Desktop/Foo.cs", string.Concat(Enumerable.Range(1, 30).Select(n => $"// line {n}\n")));
+        TestGit.Init(main);
+        string inside = PathNames.Canonical(Path.Combine(main, ".wt", "x"));
+        TestGit.Run(main, "worktree", "add", "-q", "-b", "x", inside);
+        string file = PathNames.Canonical(Path.Combine(main, "src", "Passenger.App.Desktop", "Foo.cs"));
+        MainWindow nested = Ui.OpenFolder(inside, languageServer: false);
+        Ui.Landed(() => nested.Vcs.Branch == "x", "the nested worktree's window's repository read");
+
+        Launched(["--worktree", "main", "--file", "src/Passenger.App.Desktop/Foo.cs", "--caret", "20:4"], StateStore.DefaultRoot, from: main);
+
+        Ui.WaitFor(() => PassengerApp.Windows.Any(w => w != nested && w.Folder is { } on && PathNames.Same(on, main)),
+            () => $"a window of its own on the main worktree, {main}, where only one on the worktree inside it was open; the windows are on {string.Join(", ", PassengerApp.Windows.Select(w => w.Folder ?? "nothing"))}, the nested one showing {nested.EditorArea.Active?.Path ?? "no file"}");
+        MainWindow first = PassengerApp.Windows.Single(w => w != nested && w.Folder is { } on && PathNames.Same(on, main));
+        Ui.WaitFor(() => Caret(first) == (file, new TextPosition(19, 3)),
+            () => $"the main worktree's Foo.cs at 20:4 in its window; it shows {first.EditorArea.Active?.Path ?? "nothing"} at {Caret(first).At}");
+        Assert.True(nested.EditorArea.Active is null, $"The window on the worktree inside was to be left alone; it shows {nested.EditorArea.Active?.Path}, a file of another checkout");
+        first.Close();
+        Ui.Settle();
+
+        MainWindow onSolution = Ui.OpenFolder(Path.Combine(main, deep), languageServer: false);
+        Assert.True(onSolution.Folder!.Length > inside.Length, $"The solution's folder, {onSolution.Folder}, was to have a longer path than the worktree inside, {inside}");
+        PassengerApp.BringForward(nested);
+        Ui.Settle();
+        int windows = PassengerApp.Windows.Count;
+
+        Launched(["--worktree", "main", "--file", "src/Passenger.App.Desktop/Foo.cs", "--caret", "10:2"], StateStore.DefaultRoot, from: main);
+
+        Ui.WaitFor(() => Caret(onSolution) == (file, new TextPosition(9, 1)),
+            () => $"the main worktree's Foo.cs at 10:2 in the window on its solution; that window shows {onSolution.EditorArea.Active?.Path ?? "nothing"} at {Caret(onSolution).At}, the one on the worktree inside {nested.EditorArea.Active?.Path ?? "no file"}");
+        Assert.True(PassengerApp.Windows.Count == windows && PassengerApp.Front == onSolution && nested.EditorArea.Active is null,
+            $"The main worktree's window was to come forward with no other made and the nested one left alone; {PassengerApp.Windows.Count} windows are open where {windows} were, the front one on {PassengerApp.Front?.Folder}, the nested one showing {nested.EditorArea.Active?.Path ?? "no file"}");
+        onSolution.Close();
+        nested.Close();
+        Ui.Settle();
+    }
+
+    /// <summary>With the repository trusted by the person and its window on a folder below its top, the worktree
+    /// <c>--worktree</c> names opens as Open Worktree… opens it from that window: trusted as the repository is, asking
+    /// nothing, on the same folder below its own top.</summary>
+    private void A_worktree_opened_from_a_trusted_repository_s_window_on_a_folder_is_trusted_as_the_repository_is_and_shows_that_folder()
+    {
+        string main = PathNames.Canonical(TestFolders.Create("launch-repo-"));
+        string worktrees = TestFolders.Create("launch-worktrees-");
+        string? tree = null;
+        try
+        {
+            TestFolders.Write(main, "docs/notes.md", "# Notes\n");
+            tree = Repository(main, worktrees);
+            using IDisposable askedMain = WorkspaceTrust.Ask(main);
+            using IDisposable askedTree = WorkspaceTrust.Ask(tree);
+            WorkspaceTrust.Trust(main);
+            MainWindow window = Ui.OpenFolder(Path.Combine(main, "docs"), languageServer: false);
+            Ui.Landed(() => window.Vcs.Branch == "main", "the window's repository read");
+            Assert.True(!WorkspaceTrust.Trusts(tree), $"The worktree {tree} was to be untrusted before it is opened");
+            string below = PathNames.Canonical(Path.Combine(tree, "docs"));
+
+            Launched(["--worktree", "feature-x"], StateStore.DefaultRoot, from: main);
+
+            Ui.WaitFor(() => PassengerApp.Windows.Any(w => w != window && w.Folder is { } on && PathNames.Same(on, below) && w.WorkspaceModel?.OpenedAs is { } shown && PathNames.Same(shown, below)),
+                () => $"a window of its own on the worktree's folder {below}, as the repository's window is on its docs; the windows have {string.Join(", ", PassengerApp.Windows.Select(w => w.WorkspaceModel?.OpenedAs ?? w.Folder ?? "nothing"))} open");
+            MainWindow opened = PassengerApp.Windows.Single(w => w != window && w.Folder is { } on && PathNames.Same(on, below));
+            Ui.Settle();
+            Assert.True(WorkspaceTrust.Trusts(tree) && opened.AskingTrust is null,
+                $"The worktree of a trusted repository was to open trusted, asking nothing, as Open Worktree… opens it; trusted: {WorkspaceTrust.Trusts(tree)}, asking: {opened.AskingTrust is not null}");
+            opened.Close();
+            Ui.Settle();
+        }
+        finally
+        {
+            WorkspaceTrust.TakeBack(main);
+            if (tree is not null)
+            {
+                WorkspaceTrust.TakeBack(tree);
+            }
+            TestFolders.Delete(worktrees);
+        }
+    }
+
+    /// <summary>From a worktree of a bare repository, the repository's own folder, which git lists first, has no checkout:
+    /// its name is refused as no worktree's, and the worktrees named are the real ones alone.</summary>
+    private void A_bare_repository_s_own_folder_is_no_worktree_to_open_or_to_list()
+    {
+        string main = TestFolders.Create("launch-repo-");
+        string beside = TestFolders.Create("launch-bare-");
+        TestFolders.Write(main, Below, "<Solution />\n");
+        TestGit.Init(main);
+        string bare = Path.Combine(beside, "bare.git");
+        TestGit.Run(main, "clone", "-q", "--bare", main, bare);
+        string linked = Path.Combine(beside, "bare-main");
+        TestGit.Run(bare, "worktree", "add", "-q", linked, "main");
+
+        (int code, string said) = Ended(["--worktree", "bare.git"], StateStore.DefaultRoot, linked);
+
+        Assert.True(code == 2 && said.TrimEnd().EndsWith("no worktree of the repository has the branch or folder 'bare.git'; its worktrees are main (bare-main)", StringComparison.Ordinal),
+            $"A bare repository's folder was to be refused as no worktree, naming main (bare-main) alone; it exited {code} and wrote:\n{said}");
     }
 
     /// <summary>With no Passenger running there is no window to take the solution's path from: the launch is the Passenger,

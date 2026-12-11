@@ -7,8 +7,8 @@ using Passenger.Workspace;
 namespace Passenger.App;
 
 /// <summary><c>--worktree NAME</c>: the worktree of the repository Passenger is started in whose branch, else whose
-/// folder, is named NAME, opened as Open Worktree… opens one (<see cref="MainWindow.SameInWorktree"/>): on the solution or
-/// project a window of the repository shows (<see cref="FromWindows"/>), else on the one Recent Solutions last had for it
+/// folder, is named NAME, opened as Open Worktree… opens one: by a window of the repository (<see cref="WindowOn"/>,
+/// <see cref="MainWindow.OpenWorktreeApart"/>), else on the solution or project Recent Solutions last had for it
 /// (<see cref="Found.Workspace"/>), else on its folder.</summary>
 public static class WorktreeLaunch
 {
@@ -31,7 +31,13 @@ public static class WorktreeLaunch
                 ? CommandLineWords.WorktreeUnread(Words.Verbatim(from), why)
                 : CommandLineWords.WorktreeNoRepository(Words.Verbatim(from)));
         }
-        WorktreeInfo[] there = [.. (await git.WorktreesAsync()).Where(w => w.Gone is null)];
+        (IReadOnlyList<WorktreeInfo> listed, Words? unread) = await git.WorktreesListedAsync();
+        if (unread is not null)
+        {
+            throw new MalformedException(CommandLineWords.WorktreeUnread(Words.Verbatim(from), unread));
+        }
+        // A bare repository is listed first, as its own folder, with no checkout to open.
+        WorktreeInfo[] there = [.. listed.Where(w => w.Gone is null && !(w.IsMain && PathNames.Same(PathNames.Canonical(w.Folder), git.CommonDir)))];
         // A branch is what the worktree is for, so it wins over another worktree's folder of the same name.
         WorktreeInfo named = there.FirstOrDefault(w => w.BranchName == name) ?? there.FirstOrDefault(w => w.Name == name)
             ?? throw new MalformedException(CommandLineWords.NoWorktreeNamed(Words.Verbatim(name),
@@ -42,21 +48,15 @@ public static class WorktreeLaunch
         return new Found(folder, worktrees, FromRecent(folder, worktrees, recent));
     }
 
-    /// <summary>The solution or project in <paramref name="worktree"/> at the path of the one the first of
-    /// <paramref name="windows"/> (front first) on a worktree of the repository shows, or null where none shows one or the
-    /// worktree has none there.</summary>
-    public static string? FromWindows(string worktree, IReadOnlyList<string> worktrees, IEnumerable<MainWindow> windows)
-    {
-        foreach (MainWindow window in windows)
-        {
-            if (window.WorkspaceModel?.OpenedAs is { } shown && WorkspaceModel.Opens(shown)
-                && window.Vcs.Repository?.Root is { } top && worktrees.Any(w => PathNames.Same(w, top)))
-            {
-                return MoreThanFolder(MainWindow.SameInWorktree(shown, top, worktree), worktree);
-            }
-        }
-        return null;
-    }
+    /// <summary>The first of <paramref name="windows"/> (front first) on a worktree of the repository, which opens another
+    /// of its worktrees as its Open Worktree… does; null where none is on one.</summary>
+    public static MainWindow? WindowOn(IReadOnlyList<string> worktrees, IEnumerable<MainWindow> windows) =>
+        windows.FirstOrDefault(w => w.Vcs.Repository?.Root is { } top && worktrees.Any(t => PathNames.Same(t, top)));
+
+    /// <summary>The worktree of <paramref name="worktrees"/> a path is in, or null where it is in none: a worktree may lie
+    /// inside another's folder, so the path's own is the innermost.</summary>
+    public static string? TopOf(string path, IReadOnlyList<string> worktrees) =>
+        worktrees.Where(w => PathNames.Within(path, w)).MaxBy(w => w.Length);
 
     /// <summary>The solution or project in <paramref name="worktree"/> at the path of the newest recent one in a worktree of
     /// the repository, or null where none is recent or the worktree has none there.</summary>
@@ -64,8 +64,7 @@ public static class WorktreeLaunch
     {
         foreach ((string path, RecentSolution _) in recent?.Newest() ?? [])
         {
-            // A worktree may lie inside another's folder: the path's own is the innermost.
-            if (WorkspaceModel.Opens(path) && worktrees.Where(w => PathNames.IsUnder(path, w)).MaxBy(w => w.Length) is { } top)
+            if (WorkspaceModel.Opens(path) && TopOf(path, worktrees) is { } top)
             {
                 return MoreThanFolder(MainWindow.SameInWorktree(path, top, worktree), worktree);
             }

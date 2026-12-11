@@ -95,17 +95,27 @@ public partial class MainWindow
     /// else where Open project in says.</summary>
     public void OpenWorktree(string worktree, bool newWindow)
     {
-        string folder = PathNames.Canonical(worktree);
-        TrustAsRepository(folder);
-        string opened = SameInWorktree(session.Workspace?.OpenedAs, session.Vcs.Repository?.Root, folder);
         if (newWindow)
         {
-            PassengerApp.OpenProject(opened, OpenTarget.NewWindow, this);
+            OpenWorktreeApart(worktree);
         }
         else
         {
-            OpenChosen(opened, null);
+            OpenChosen(TrustedInWorktree(worktree), null);
         }
+    }
+
+    /// <summary>A worktree opened in a window of its own as <see cref="OpenWorktree"/> opens one (a launch's too,
+    /// <see cref="WorktreeLaunch"/>): that window.</summary>
+    internal MainWindow OpenWorktreeApart(string worktree) => PassengerApp.OpenProject(TrustedInWorktree(worktree), OpenTarget.NewWindow, this);
+
+    /// <summary>What this window opens of a worktree (<see cref="SameInWorktree"/>), the worktree first trusted as the
+    /// repository is.</summary>
+    private string TrustedInWorktree(string worktree)
+    {
+        string folder = PathNames.Canonical(worktree);
+        TrustAsRepository(folder);
+        return SameInWorktree(session.Workspace?.OpenedAs, session.Vcs.Repository?.Root, folder);
     }
 
     /// <summary>What a worktree opens on (<see cref="OpenWorktree"/>, <see cref="WorktreeLaunch"/>): the solution, project or
