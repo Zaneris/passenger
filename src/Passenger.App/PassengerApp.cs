@@ -325,8 +325,10 @@ public static class PassengerApp
     /// <summary>A person's launch another Passenger process handed over (<see cref="LaunchHandOff"/>): its files and caret
     /// go, once its folder is open, to the innermost window whose folder holds what it names, else its folder or workspace
     /// opens as Open Solution opens one in a window of its own (the one in front when that has nothing open), a launch naming
-    /// nothing going to the window in front, one asking for a new window making one with nothing open; that window comes
-    /// forward, the person's own act. The answer the launch is told.</summary>
+    /// nothing going to the window in front, one asking for a new window making one with nothing open; one for a worktree
+    /// (<c>--worktree</c>) goes to a window on it, else a window of its repository opens it as its Open Worktree… does
+    /// (<see cref="WorktreeLaunch.WindowOn"/>), else it opens on what Recent Solutions had; that window
+    /// comes forward, the person's own act. The answer the launch is told.</summary>
     internal static string TakeLaunch(HandedLaunch launch)
     {
         UiThread.Check();
@@ -335,7 +337,11 @@ public static class PassengerApp
             return HandedLaunch.Answer(null, "Passenger has no window ready to take it");
         }
         string? place = launch.Folder ?? (launch.Files.Count > 0 ? Path.GetDirectoryName(launch.Files[0]) : null);
-        MainWindow? holding = place is null ? from : Open
+        // A worktree may lie inside another's folder, and a window on that one is on another checkout.
+        MainWindow? holding = launch.Worktrees is { } trees ? Open
+            .Where(w => w.TakesLaunches && w.FolderHeld is { } held && WorktreeLaunch.TopOf(held, trees) is { } top && PathNames.Same(top, place!))
+            .MinBy(w => w.FolderHeld!.Length)
+            : place is null ? from : Open
             .Where(w => w.TakesLaunches && w.FolderHeld is { } held && PathNames.Within(place, held))
             .MaxBy(w => w.FolderHeld!.Length);
         MainWindow into;
@@ -343,9 +349,15 @@ public static class PassengerApp
         {
             into = NewWindow(from);
         }
-        else if (holding is not null && (launch.Workspace is null || holding.WorkspaceModel?.OpenedAs is { } opened && PathNames.Same(opened, launch.Workspace)))
+        else if (holding is not null && (launch.Worktrees is not null || launch.Workspace is null || holding.WorkspaceModel?.OpenedAs is { } opened && PathNames.Same(opened, launch.Workspace)))
         {
             into = holding;
+        }
+        else if (launch.Worktrees is { } worktrees)
+        {
+            into = WorktreeLaunch.WindowOn(worktrees, Enumerable.Reverse(Fronts)) is { } beside
+                ? beside.OpenWorktreeApart(launch.Folder!)
+                : OpenProject(launch.Workspace ?? launch.Folder!, OpenTarget.NewWindow, from);
         }
         else if ((launch.Workspace ?? launch.Folder) is { } project)
         {

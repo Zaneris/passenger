@@ -292,6 +292,26 @@
         <target state="translated" state-qualifier="leveraged-mt">Passenger ਆਪਣੀ ਵਿੰਡੋ X11 ਰਾਹੀਂ ਡਰਾਅ ਕਰਦਾ ਹੈ, ਜਿਸਦੀ ਲਾਇਬ੍ਰੇਰੀ libX11.so.6 ਇੰਸਟਾਲ ਨਹੀਂ ਹੈ: ਆਪਣੀ ਡਿਸਟ੍ਰੀਬਿਊਸ਼ਨ ਦਾ ਉਹ ਪੈਕੇਜ ਇੰਸਟਾਲ ਕਰੋ ਜਿਸ ਵਿੱਚ ਇਹ ਹੈ, ਅਤੇ Passenger ਨੂੰ ਦੁਬਾਰਾ ਸ਼ੁਰੂ ਕਰੋ</target>
         <note>Why Passenger did not start, said on the terminal after "passenger: " as it ends with no window: on a Linux without the X11 client library. X11 and libX11.so.6 are typed as written in every language.</note>
       </trans-unit>
+      <trans-unit id="WorktreeTakesNoPath">
+        <source>--worktree opens a worktree of the repository Passenger is started in, and takes no folder or file, not ''{path}''</source>
+        <target state="translated" state-qualifier="leveraged-mt">--worktree ਉਸ ਰਿਪੋਜ਼ਟਰੀ ਦਾ worktree ਖੋਲ੍ਹਦਾ ਹੈ ਜਿਸ ਵਿੱਚ Passenger ਸ਼ੁਰੂ ਕੀਤਾ ਗਿਆ ਹੈ, ਅਤੇ ਕੋਈ ਫੋਲਡਰ ਜਾਂ ਫ਼ਾਈਲ ਨਹੀਂ ਲੈਂਦਾ, “{path}” ਨਹੀਂ</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. A worktree is git's: another checkout of a repository in a folder of its own. {path} the folder or file given.</note>
+      </trans-unit>
+      <trans-unit id="WorktreeNoRepository">
+        <source>--worktree opens a worktree of the repository Passenger is started in, and ''{folder}'' is in none</source>
+        <target state="translated" state-qualifier="leveraged-mt">--worktree ਉਸ ਰਿਪੋਜ਼ਟਰੀ ਦਾ worktree ਖੋਲ੍ਹਦਾ ਹੈ ਜਿਸ ਵਿੱਚ Passenger ਸ਼ੁਰੂ ਕੀਤਾ ਗਿਆ ਹੈ, ਅਤੇ “{folder}” ਕਿਸੇ ਵਿੱਚ ਨਹੀਂ ਹੈ</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. A worktree is git's: another checkout of a repository in a folder of its own. {folder} the folder Passenger was started in.</note>
+      </trans-unit>
+      <trans-unit id="WorktreeUnread">
+        <source>--worktree could not read the repository ''{folder}'' is in: {why}</source>
+        <target state="translated" state-qualifier="leveraged-mt">--worktree ਉਹ ਰਿਪੋਜ਼ਟਰੀ ਨਹੀਂ ਪੜ੍ਹ ਸਕਿਆ ਜਿਸ ਵਿੱਚ “{folder}” ਹੈ: {why}</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. A worktree is git's: another checkout of a repository in a folder of its own. {folder} the folder Passenger was started in; {why} why git could not read it, a sentence of its own (git is not installed, or refused the repository).</note>
+      </trans-unit>
+      <trans-unit id="NoWorktreeNamed">
+        <source>no worktree of the repository has the branch or folder ''{name}''; its worktrees are {worktrees}</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਰਿਪੋਜ਼ਟਰੀ ਦੇ ਕਿਸੇ worktree ਵਿੱਚ ਬ੍ਰਾਂਚ ਜਾਂ ਫੋਲਡਰ “{name}” ਨਹੀਂ ਹੈ; ਇਸਦੇ worktree ਹਨ {worktrees}</target>
+        <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. A worktree is git's: another checkout of a repository in a folder of its own. {name} the name --worktree was given; {worktrees} each worktree as its branch with its folder's name in brackets, or its folder's name alone, joined by commas.</note>
+      </trans-unit>
       <trans-unit id="Quoted">
         <source>''{name}''</source>
         <target state="translated" state-qualifier="leveraged-mt">“{name}”</target>

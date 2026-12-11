@@ -28,6 +28,9 @@ public sealed class StateStore
     /// <summary>The file of the templates New Solution and New Project made something from lately (<see cref="Templates"/>).</summary>
     public const string TemplatesFile = "recentTemplates.json";
 
+    /// <summary>The file of the folders and solutions opened lately (<see cref="Recent"/>).</summary>
+    public const string RecentFile = "recentSolutions.json";
+
     /// <summary>The file of what New Solution made for Git with the last solution (<see cref="NewSolution"/>).</summary>
     public const string NewSolutionFile = "newSolution.json";
 
@@ -49,7 +52,7 @@ public sealed class StateStore
         Settings = SettingsStore.Kept(new StateDocument<AppSettings>(Path.Combine(root, SettingsFile)));
         Layout = documents.Of<DockLayout>("layout.json");
         Placement = documents.Of<WindowPlacementState>("windowPlacement.json");
-        Recent = documents.Of<RecentSolutionsState>("recentSolutions.json");
+        Recent = documents.Of<RecentSolutionsState>(RecentFile);
         Updates = documents.Of<UpdatesState>("updates.json");
         Find = documents.Of<FindSettingsState>("find.json");
         Refactorings = documents.Of<RenameSettings>("refactorings.json");

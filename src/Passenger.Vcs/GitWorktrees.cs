@@ -28,18 +28,24 @@ public sealed partial class Git
     /// made (<see cref="Worktrees.Made"/>).</summary>
     public async Task<IReadOnlyList<WorktreeInfo>> WorktreesAsync()
     {
-        // Lines, not -z, which git 2.36 brought.
-        GitResult listed = await RunAsync(Root, ["worktree", "list", "--porcelain"]);
-        if (!listed.Succeeded)
+        IReadOnlyList<WorktreeInfo> read = (await WorktreesListedAsync()).Listed;
+        if (read.Count == 0)
         {
             return [];
         }
-        IReadOnlyList<WorktreeInfo> read = Worktrees.Read(listed.Output);
         return await BackgroundWork.Run<IReadOnlyList<WorktreeInfo>>(() =>
         {
             IReadOnlyDictionary<string, DateTimeOffset> made = Worktrees.Made(CommonDir);
             return [.. read.Select(w => made.TryGetValue(System.IO.Path.GetFullPath(w.Folder), out DateTimeOffset at) ? w with { Made = at } : w)];
         });
+    }
+
+    /// <summary>The repository's working trees as git lists them, with no dates, and why git listed none where it failed.</summary>
+    public async Task<(IReadOnlyList<WorktreeInfo> Listed, Words? Unread)> WorktreesListedAsync()
+    {
+        // Lines, not -z, which git 2.36 brought.
+        GitResult listed = await RunAsync(Root, ["worktree", "list", "--porcelain"]);
+        return listed.Succeeded ? (Worktrees.Read(listed.Output), null) : ([], listed.Said);
     }
 
     /// <summary>Whether the repository has a working tree besides its main one, read where git keeps a folder for each such

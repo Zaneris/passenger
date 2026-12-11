@@ -14,6 +14,10 @@ public sealed record HandedLaunch(string? Folder, string? Workspace, IReadOnlyLi
     /// <summary>Whether the launch asks for a window with nothing open (<c>--new-window</c>), naming nothing else.</summary>
     public bool NewWindow { get; init; }
 
+    /// <summary>Every worktree's folder of the repository whose worktree <see cref="Folder"/> is (<c>--worktree</c>), or
+    /// null for a launch naming none.</summary>
+    public IReadOnlyList<string>? Worktrees { get; init; }
+
     /// <summary>The line asking a running Passenger to take a launch, its newline left to the writer; a caret counted from 1.</summary>
     public string Message()
     {
@@ -26,6 +30,10 @@ public sealed record HandedLaunch(string? Folder, string? Workspace, IReadOnlyLi
         if (NewWindow)
         {
             asked["newWindow"] = true;
+        }
+        if (Worktrees is { } worktrees)
+        {
+            asked["worktrees"] = new JsonArray([.. worktrees.Select(w => (JsonNode?)JsonValue.Create(w))]);
         }
         if (Caret is { } caret)
         {
@@ -51,6 +59,19 @@ public sealed record HandedLaunch(string? Folder, string? Workspace, IReadOnlyLi
             throw new FormatException("a launch's files are paths");
         }
         List<string> files = [.. JsonMembers.Texts(asked, "files").Select(f => Whole(f, "file")!)];
+        List<string>? worktrees = null;
+        if (JsonMembers.Value(asked, "worktrees") is { } listed)
+        {
+            if (listed.ValueKind != JsonValueKind.Array || listed.EnumerateArray().Any(w => w.ValueKind != JsonValueKind.String))
+            {
+                throw new FormatException("a launch's worktrees are paths");
+            }
+            worktrees = [.. JsonMembers.Texts(asked, "worktrees").Select(w => Whole(w, "worktree")!)];
+            if (folder is null || !worktrees.Contains(folder, StringComparer.Ordinal))
+            {
+                throw new FormatException("a launch for a worktree names its folder among its repository's worktrees");
+            }
+        }
         TextPosition? caret = null;
         if (JsonMembers.Object(asked, "caret") is { } place)
         {
@@ -69,7 +90,7 @@ public sealed record HandedLaunch(string? Folder, string? Workspace, IReadOnlyLi
         {
             throw new FormatException("a launch asking for a new window names nothing to open in it");
         }
-        return new HandedLaunch(folder, workspace, files, caret) { NewWindow = newWindow };
+        return new HandedLaunch(folder, workspace, files, caret) { NewWindow = newWindow, Worktrees = worktrees };
 
         static string? Whole(string? path, string what) => path is null || Path.IsPathFullyQualified(path) ? path
             : throw new FormatException($"a launch's {what} is a whole path, not '{path}'");

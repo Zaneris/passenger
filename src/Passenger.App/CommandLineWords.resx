@@ -244,6 +244,22 @@
     <value>Passenger draws its window through X11, whose library libX11.so.6 is not installed: install your distribution's package of it and start Passenger again</value>
     <comment>Why Passenger did not start, said on the terminal after "passenger: " as it ends with no window: on a Linux without the X11 client library. X11 and libX11.so.6 are typed as written in every language.</comment>
   </data>
+  <data name="WorktreeTakesNoPath" xml:space="preserve">
+    <value>--worktree opens a worktree of the repository Passenger is started in, and takes no folder or file, not ''{path}''</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. A worktree is git's: another checkout of a repository in a folder of its own. {path} the folder or file given.</comment>
+  </data>
+  <data name="WorktreeNoRepository" xml:space="preserve">
+    <value>--worktree opens a worktree of the repository Passenger is started in, and ''{folder}'' is in none</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. A worktree is git's: another checkout of a repository in a folder of its own. {folder} the folder Passenger was started in.</comment>
+  </data>
+  <data name="WorktreeUnread" xml:space="preserve">
+    <value>--worktree could not read the repository ''{folder}'' is in: {why}</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. A worktree is git's: another checkout of a repository in a folder of its own. {folder} the folder Passenger was started in; {why} why git could not read it, a sentence of its own (git is not installed, or refused the repository).</comment>
+  </data>
+  <data name="NoWorktreeNamed" xml:space="preserve">
+    <value>no worktree of the repository has the branch or folder ''{name}''; its worktrees are {worktrees}</value>
+    <comment>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. A worktree is git's: another checkout of a repository in a folder of its own. {name} the name --worktree was given; {worktrees} each worktree as its branch with its folder's name in brackets, or its folder's name alone, joined by commas.</comment>
+  </data>
   <data name="Quoted" xml:space="preserve">
     <value>''{name}''</value>
     <comment>A run configuration's name in the language's quotation marks, one of the list RunNamesNone says.</comment>

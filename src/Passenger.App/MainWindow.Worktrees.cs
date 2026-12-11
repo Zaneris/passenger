@@ -119,20 +119,38 @@ public partial class MainWindow
     /// else where Open project in says.</summary>
     public void OpenWorktree(string worktree, bool newWindow)
     {
-        string folder = PathNames.Canonical(worktree);
-        TrustAsRepository(folder);
-        string? same = session.Workspace is { } open && session.Vcs.Repository is { } repository && PathNames.Relative(open.OpenedAs, repository.Root) is { } below
-            ? PathNames.Canonical(Path.Combine(folder, below))
-            : null;
-        string opened = same is not null && (File.Exists(same) || Directory.Exists(same)) ? same : folder;
         if (newWindow)
         {
-            PassengerApp.OpenProject(opened, OpenTarget.NewWindow, this);
+            OpenWorktreeApart(worktree);
         }
         else
         {
-            OpenChosen(opened, null);
+            OpenChosen(TrustedInWorktree(worktree), null);
         }
+    }
+
+    /// <summary>A worktree opened in a window of its own as <see cref="OpenWorktree"/> opens one (a launch's too,
+    /// <see cref="WorktreeLaunch"/>): that window.</summary>
+    internal MainWindow OpenWorktreeApart(string worktree) => PassengerApp.OpenProject(TrustedInWorktree(worktree), OpenTarget.NewWindow, this);
+
+    /// <summary>What this window opens of a worktree (<see cref="SameInWorktree"/>), the worktree first trusted as the
+    /// repository is.</summary>
+    private string TrustedInWorktree(string worktree)
+    {
+        string folder = PathNames.Canonical(worktree);
+        TrustAsRepository(folder);
+        return SameInWorktree(session.Workspace?.OpenedAs, session.Vcs.Repository?.Root, folder);
+    }
+
+    /// <summary>What a worktree opens on (<see cref="OpenWorktree"/>, <see cref="WorktreeLaunch"/>): the solution, project or
+    /// folder at the same path below its folder as <paramref name="shown"/> lies below <paramref name="top"/>, the top of
+    /// the worktree it was opened in, where the worktree has one; else the worktree's folder. Canonical paths.</summary>
+    internal static string SameInWorktree(string? shown, string? top, string worktree)
+    {
+        string? same = shown is not null && top is not null && PathNames.Relative(shown, top) is { } below
+            ? PathNames.Canonical(Path.Combine(worktree, below))
+            : null;
+        return same is not null && (File.Exists(same) || Directory.Exists(same)) ? same : worktree;
     }
 
     /// <summary>Remove Worktree… in the branches panel, and Delete in Open Worktree…: refused, said, by the one rule

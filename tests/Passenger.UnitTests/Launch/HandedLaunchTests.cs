@@ -17,6 +17,7 @@ public class HandedLaunchTests
         ("the caret goes on the wire counted from one", The_caret_goes_on_the_wire_counted_from_one),
         ("a launch naming nothing or only a workspace reads back as it was written", A_launch_naming_nothing_or_only_a_workspace_reads_back_as_it_was_written),
         ("a launch asking for a new window reads back as one and a plain launch never does", A_launch_asking_for_a_new_window_reads_back_as_one_and_a_plain_launch_never_does),
+        ("a worktree s launch reads back with its repository s worktrees and a plain launch has none", A_worktree_s_launch_reads_back_with_its_repository_s_worktrees_and_a_plain_launch_has_none),
         ("an answer says the folder taken in or why not", An_answer_says_the_folder_taken_in_or_why_not));
 
     private void A_launch_with_its_folder_files_and_caret_reads_back_as_it_was_written()
@@ -60,6 +61,17 @@ public class HandedLaunchTests
             $"The taskbar's New Window would bring a window forward rather than make one, or a folder's launch would make an empty window: {asked}, {plain}");
     }
 
+    private void A_worktree_s_launch_reads_back_with_its_repository_s_worktrees_and_a_plain_launch_has_none()
+    {
+        HandedLaunch launch = new(Root + "Space-feature", null, [Root + "Space-feature/Player.cs"], null) { Worktrees = [Root + "Space", Root + "Space-feature"] };
+
+        HandedLaunch? read = Read(launch.Message());
+        HandedLaunch? plain = Read(new HandedLaunch(Root + "Space", null, [], null).Message());
+
+        Assert.True(read?.Worktrees is { } worktrees && worktrees.SequenceEqual(launch.Worktrees) && read.Folder == launch.Folder && plain is { Worktrees: null },
+            $"The running Passenger could not open the worktree on the solution a window of its repository shows, or would take a folder's launch for a worktree's: {launch.Message()} read back as {read}, {plain}");
+    }
+
     [Fact]
     public void A_line_that_is_no_launch_or_a_malformed_one_opens_nothing() => Cases.All(
         ("a line asking no launch is no launch", () => Cases.Each<string>(
@@ -74,6 +86,8 @@ public class HandedLaunchTests
             ("""{"launch": {"files": ["/games/a.cs"], "caret": {"line": 0, "column": 1}}}""", "a launch's caret is its line and column, each counted from 1"),
             ("""{"launch": {"caret": {"line": 3, "column": 1}}}""", "a launch's caret needs a file to go in"),
             ("""{"launch": {"folder": "/games/Space", "newWindow": true}}""", "a launch asking for a new window names nothing to open in it"),
+            ("""{"launch": {"folder": "/games/Space", "worktrees": "/games/Space"}}""", "a launch's worktrees are paths"),
+            ("""{"launch": {"folder": "/games/Space", "worktrees": ["/games/Other"]}}""", "a launch for a worktree names its folder among its repository's worktrees"),
         ], row => A_malformed_launch_is_refused_saying_why(row.Item1, row.Item2))));
 
     private void A_line_asking_no_launch_is_no_launch(string line)
