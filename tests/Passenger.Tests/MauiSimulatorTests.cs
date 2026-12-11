@@ -96,12 +96,13 @@ public sealed class MauiSimulatorTests(MadeApps apps) : IClassFixture<MadeApps>
 
     /// <summary>Debugged from its start, it stops at a breakpoint in its page's constructor, then at its XAML's as the page is
     /// made, steps out of InitializeComponent and evaluates; it takes a C# edit, its handler called where it stopped running
-    /// the edit, and its update handler is called once it goes on.</summary>
+    /// the edit, and its update handler is called once it goes on. A simulator shut down boots while the build runs: a first
+    /// start stopped then leaves it shut down, and the next installs the app once both are done.</summary>
     [AvaloniaFact]
     public void A_maui_apps_ios_head_debugged_on_a_simulator_stops_in_its_page_and_its_xaml_steps_evaluates_and_takes_a_hot_reload_edit_its_update_handler_called()
     {
         using IDisposable hang = Limits.BeginHang();
-        Debugged((window, project) =>
+        Debugged((window, project, target, tools) =>
         {
             string page = Path.Combine(PathNames.Canonical(Path.GetDirectoryName(project)!), "MainPage.xaml.cs");
             window.OpenFile(page);
@@ -109,7 +110,17 @@ public sealed class MauiSimulatorTests(MadeApps apps) : IClassFixture<MadeApps>
             int line = Array.FindIndex(File.ReadAllLines(page), l => l.Trim() == "InitializeComponent();");
             window.EditorArea.CodeEditor.GoTo(new TextPosition(line, File.ReadAllLines(page)[line].IndexOf('I', StringComparison.Ordinal)));
             Ui.Run(window, AppActions.ToggleBreakpoint);
-            Ui.Launched(window, window.DebugAsync(), "the build, the install and the debugged start on the simulator", Slow);
+            if (!target.Running)
+            {
+                StoppedWhileBooting(window, target, tools);
+                Task<Words?> debugging = window.DebugAsync();
+                BootsBesideTheBuild(window, debugging, target, tools);
+                Ui.Launched(window, debugging, "the build, the install and the debugged start on the simulator", Slow);
+            }
+            else
+            {
+                Ui.Launched(window, window.DebugAsync(), "the build, the install and the debugged start on the simulator", Slow);
+            }
             Ui.WaitFor(() => window.Debugger.Session?.State == DebugState.Paused && Shown(window, "this") is not null,
                 () => $"the stop at the breakpoint in MainPage's constructor with its locals; the debugger is {window.Debugger.Session?.State.ToString() ?? "not debugging"}: "
                     + $"{Ui.Said(window)}\n{Console(window)}", Slow);
@@ -153,7 +164,7 @@ public sealed class MauiSimulatorTests(MadeApps apps) : IClassFixture<MadeApps>
     public void A_maui_apps_ios_head_debugged_on_a_simulator_stops_in_its_edited_click_handler_and_where_each_xaml_edits_code_makes_what_they_are_on()
     {
         using IDisposable hang = Limits.BeginHang();
-        Debugged((window, project) =>
+        Debugged((window, project, _, _) =>
         {
             (string xaml, int hello, int clickMe) = MauiApp.XamlBreakpoints(window, project);
             Ui.Launched(window, window.DebugAsync(), "the build, the install and the debugged start on the simulator", Slow);
@@ -170,7 +181,7 @@ public sealed class MauiSimulatorTests(MadeApps apps) : IClassFixture<MadeApps>
 
     /// <summary>The MAUI app's iOS head (<see cref="Prepared"/>) opened with Hot Reload on and its simulator chosen, then
     /// <paramref name="debugged"/>; the simulator left as found once the window has closed.</summary>
-    private void Debugged(Action<MainWindow, string> debugged)
+    private void Debugged(Action<MainWindow, string, DeviceTarget, AppleTools> debugged)
     {
         (string folder, string project, DeviceTarget target, AppleTools tools) = Prepared();
         MainWindow window = Ui.OpenFolder(folder);
@@ -178,7 +189,7 @@ public sealed class MauiSimulatorTests(MadeApps apps) : IClassFixture<MadeApps>
         try
         {
             Choose(window, project, target);
-            debugged(window, project);
+            debugged(window, project, target, tools);
         }
         finally
         {
@@ -186,6 +197,48 @@ public sealed class MauiSimulatorTests(MadeApps apps) : IClassFixture<MadeApps>
         }
         LeftAsFound(target, tools);
     }
+
+    /// <summary>A start on a simulator shut down boots it while its build runs, and Stop then leaves it shut down by the
+    /// time the start answers that it stopped.</summary>
+    private static void StoppedWhileBooting(MainWindow window, DeviceTarget target, AppleTools tools)
+    {
+        Task<Words?> debugging = window.DebugAsync();
+        // The window's loop run, never settled, as the start keeps it busy until it ends.
+        Ui.PumpUntil(() => debugging.IsCompleted || window.IsBuilding && Up(Ui.AwaitPumped(Waiting.Apart(() => StateAsync(target, tools)), "simctl's devices")),
+            $"{target.Name} to boot while the start's build runs", Slow);
+        Assert.False(debugging.IsCompleted, $"The start ended before {target.Name} booted beside its build: {Answer(debugging)}{Ui.BuildErrors(window)}{Ui.IdeLogTail()}");
+        Ui.AwaitPumped(window.Builds.StopAllAsync(), "Stop's answer once the start it stopped has settled", Slow);
+        Assert.Equal(Passenger.App.Run.BuildRunController.StoppedStarting(MauiApp.Name).English, Ui.AwaitPumped(debugging, "the stopped start's answer", Slow)?.English);
+        Assert.True(State(target, tools).Contains("(Shutdown)", StringComparison.Ordinal),
+            $"The start stopped as {target.Name} booted beside its build left it {State(target, tools)}, where it was shut down before the start");
+    }
+
+    /// <summary>The start's simulator up or booting as its build ends, asked of simctl then, rather than booted only once the
+    /// build has ended.</summary>
+    private static void BootsBesideTheBuild(MainWindow window, Task<Words?> start, DeviceTarget target, AppleTools tools)
+    {
+        Task<string>? atEnd = null;
+        void Built(object? sender, Passenger.App.Run.BuildOutcome outcome) => atEnd ??= Waiting.Apart(() => StateAsync(target, tools));
+        window.Builds.BuildFinished += Built;
+        try
+        {
+            Ui.WaitFor(() => atEnd is not null || start.IsCompleted, () => $"the start's build to end: {Ui.Said(window)}", Slow);
+        }
+        finally
+        {
+            window.Builds.BuildFinished -= Built;
+        }
+        Assert.True(atEnd is not null, $"The start ended with no build: {Answer(start)}{Ui.BuildErrors(window)}{Ui.IdeLogTail()}");
+        string state = Ui.Await(atEnd, "simctl's devices as the build ended");
+        Assert.True(Up(state), $"As the start's build ended simctl listed {target.Name} as {state}, where its boot began with the build");
+    }
+
+    /// <summary>Whether a simulator's line in simctl's listing says it is booting or booted.</summary>
+    private static bool Up(string state) => state.Contains("(Booting)", StringComparison.Ordinal) || state.Contains("(Booted)", StringComparison.Ordinal);
+
+    /// <summary>A start's answer as it ended, for a failure message.</summary>
+    private static string Answer(Task<Words?> start) => start.IsCompletedSuccessfully ? start.Result?.English ?? "it started"
+        : start.IsFaulted ? start.Exception!.Message : start.Status.ToString();
 
     /// <summary>The debugged app's process as simctl said it launched it, and where its start carried what it loads of
     /// Passenger's, read once it has stopped.</summary>
@@ -309,8 +362,10 @@ public sealed class MauiSimulatorTests(MadeApps apps) : IClassFixture<MadeApps>
     }
 
     /// <summary>The simulator's line in simctl's listing of devices.</summary>
-    private static string State(DeviceTarget target, AppleTools tools) =>
-        Ui.Await(Waiting.Apart(() => ChildProcesses.RunAsync(ChildProcesses.Command(tools.Simctl, ["list", "devices"]))), "simctl's devices").Output
+    private static string State(DeviceTarget target, AppleTools tools) => Ui.Await(Waiting.Apart(() => StateAsync(target, tools)), "simctl's devices");
+
+    private static async Task<string> StateAsync(DeviceTarget target, AppleTools tools) =>
+        (await ChildProcesses.RunAsync(ChildProcesses.Command(tools.Simctl, ["list", "devices"]))).Output
             .Split('\n').FirstOrDefault(l => l.Contains(target.Id, StringComparison.Ordinal))?.Trim() ?? "not listed";
 
     private static string Console(MainWindow window) => window.BottomPanel.Debug.Console.Document.Snapshot.ToString();
