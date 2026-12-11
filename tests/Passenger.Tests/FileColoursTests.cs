@@ -170,6 +170,7 @@ public sealed class FileColoursTests : FileColoursFolder
         Flow.StepApart<FileColoursTests>("a Markdown file's JSONC and tsx blocks and raw html and a Razor file's script are coloured as their own files are", t => t.A_markdown_files_jsonc_and_tsx_blocks_and_raw_html_and_a_razor_files_script_are_coloured_as_their_own_files_are());
         Flow.StepApart<FileColoursTests>("a GDScript file a scene and a shader show their tokens as their kinds", t => t.A_GDScript_file_a_scene_and_a_shader_show_their_tokens_as_their_kinds());
         Flow.StepApart<FileColoursTests>("a Protocol Buffers schema shows its keywords strings comments types and numbers as their kinds", t => t.A_protocol_buffers_schema_shows_its_keywords_strings_comments_types_and_numbers_as_their_kinds());
+        Flow.StepApart<FileColoursTests>("a GraphQL schema and operation show their tokens as their kinds and GraphQL Config's files and an HTTP request's GraphQL body are coloured as their languages", t => t.A_graphql_schema_and_operation_show_their_tokens_as_their_kinds_and_graphql_configs_files_and_an_http_requests_graphql_body_are_coloured_as_their_languages());
         Flow.StepApart<FileColoursTests>("a C# string marked as another language takes its files' colours and one unmarked or joined stays a string", t => t.A_csharp_string_marked_as_another_language_takes_its_files_colours_and_one_unmarked_or_joined_stays_a_string());
         Flow.StepApart<FileColoursTests>("each kind is drawn in its own colour in the dark theme and the light", t => t.Each_kind_is_drawn_in_its_own_colour_in_the_dark_theme_and_the_light());
         Flow.StepApart<FileColoursTests>("a code colour scheme from the repository draws the code in its colours on the theme's ground under either theme", t => t.A_code_colour_scheme_from_the_repository_draws_the_code_in_its_colours_on_the_themes_ground_under_either_theme());
@@ -606,6 +607,89 @@ public sealed class FileColoursTests : FileColoursFolder
         Assert.Equal(TokenKind.Comment, KindOf(editor, "// A request"));
         Assert.Equal(TokenKind.Class, KindOf(editor, "Shared"));
         Assert.Equal(TokenKind.Number, KindOf(editor, "13"));
+        window.Close();
+    }
+
+    private void A_graphql_schema_and_operation_show_their_tokens_as_their_kinds_and_graphql_configs_files_and_an_http_requests_graphql_body_are_coloured_as_their_languages()
+    {
+        MainWindow window = Window();
+        const string Schema = """"
+            # The shop's schema.
+            """A person who orders."""
+            type User implements Node @key(fields: "id") {
+              id: ID!
+              role: Role
+              orders(first: Int = 10): [Order!]!
+            }
+
+            enum Role { ADMIN CUSTOMER }
+
+            query GetUser($id: ID!, $withOrders: Boolean = false) {
+              user(id: $id) {
+                name
+                picture: avatarUrl(size: 64)
+                ...OrderFields @include(if: $withOrders)
+              }
+            }
+
+            fragment OrderFields on User {
+              orders(filter: { status: SHIPPED }) { total }
+            }
+
+            """";
+        CodeEditor editor = Open(window, "shop.graphql", Schema);
+        editor.Focus();
+        Assert.Same(Passenger.Languages.Language.GraphQL, window.EditorArea.Active!.Language);
+        Assert.Equal("GraphQL", window.LanguageShown);
+        Assert.Equal(TokenKind.Comment, KindOf(editor, "# The shop's schema."));
+        Assert.Equal(TokenKind.Comment, KindOf(editor, "\"\"\"A person who orders.\"\"\""));
+        Assert.Equal(TokenKind.Keyword, KindOf(editor, "type"));
+        Assert.Equal(TokenKind.Keyword, KindOf(editor, "implements"));
+        Assert.Equal(TokenKind.Class, KindOf(editor, "User"));
+        Assert.Equal(TokenKind.Class, KindOf(editor, "Node"));
+        Assert.Equal(TokenKind.Method, KindOf(editor, "@key"));
+        Assert.Equal(TokenKind.String, KindOf(editor, "\"id\""));
+        Assert.Equal(TokenKind.Field, KindOf(editor, "role"));
+        Assert.Equal(TokenKind.Class, KindOf(editor, "ID"));
+        Assert.Equal(TokenKind.Parameter, KindOf(editor, "first"));
+        Assert.Equal(TokenKind.Number, KindOf(editor, "10"));
+        Assert.Equal(TokenKind.Keyword, KindOf(editor, "enum"));
+        Assert.Equal(TokenKind.EnumMember, KindOf(editor, "ADMIN"));
+        Assert.Equal(TokenKind.Keyword, KindOf(editor, "query"));
+        Assert.Equal(TokenKind.Method, KindOf(editor, "GetUser"));
+        Assert.Equal(TokenKind.Parameter, KindOf(editor, "$withOrders"));
+        Assert.Equal(TokenKind.Class, KindOf(editor, "Boolean"));
+        Assert.Equal(TokenKind.Keyword, KindOf(editor, "false"));
+        Assert.Equal(TokenKind.Field, KindOf(editor, "name"));
+        Assert.Equal(TokenKind.Field, KindOf(editor, "picture"));
+        Assert.Equal(TokenKind.Field, KindOf(editor, "avatarUrl"));
+        Assert.Equal(TokenKind.Method, KindOf(editor, "OrderFields"));
+        Assert.Equal(TokenKind.Method, KindOf(editor, "@include"));
+        Assert.Equal(TokenKind.Keyword, KindOf(editor, "fragment"));
+        Assert.Equal(TokenKind.Field, KindOf(editor, "status"));
+        Assert.Equal(TokenKind.EnumMember, KindOf(editor, "SHIPPED"));
+        Assert.Equal(TokenKind.Field, KindOf(editor, "total"));
+        editor.Selections = SelectionSet.Single(Schema.IndexOf("  role", StringComparison.Ordinal));
+        Ui.Run(window, EditorActions.ToggleLineComment);
+        Assert.Contains("\n  # role: Role\n", editor.Document.Snapshot.ToString(), StringComparison.Ordinal);
+
+        editor = Open(window, "orders.gql", "mutation Ship { ship(id: 7) { id } }\n");
+        Assert.Same(Passenger.Languages.Language.GraphQL, window.EditorArea.Active!.Language);
+        Assert.Equal(TokenKind.Keyword, KindOf(editor, "mutation"));
+        Assert.Equal(TokenKind.Method, KindOf(editor, "Ship"));
+
+        // GraphQL Config's .graphqlrc is read as YAML; its other names are already their extensions' languages.
+        editor = Open(window, ".graphqlrc", "schema: shop.graphql\ndocuments: 'src/**/*.graphql'\n");
+        Assert.Same(Passenger.Languages.Language.Yaml, window.EditorArea.Active!.Language);
+        Assert.Equal(TokenKind.YamlKey, KindOf(editor, "schema"));
+        editor = Open(window, "graphql.config.json", "{ \"schema\": \"shop.graphql\" }\n");
+        Assert.Equal(TokenKind.JsonKey, KindOf(editor, "\"schema\""));
+
+        editor = Open(window, "shop.http", "POST https://shop.example/graphql\nContent-Type: application/json\nX-REQUEST-TYPE: GraphQL\n\n"
+            + "query Products {\n  products(first: 5) { name }\n}\n");
+        Assert.Equal(TokenKind.Keyword, KindOf(editor, "query"));
+        Assert.Equal(TokenKind.Field, KindOf(editor, "products"));
+        Assert.Equal(TokenKind.Parameter, KindOf(editor, "first"));
         window.Close();
     }
 
