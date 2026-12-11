@@ -106,6 +106,9 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
             A_components_elements_fold_with_its_code_block_and_members_and_stay_folded_as_it_is_typed_in);
         OpenWindows.CloseAll();
         app.Reset();
+        Flow.Step(nameof(A_stylesheet_a_script_and_a_pages_style_and_script_fold_each_block_to_its_closer_as_their_servers_answer),
+            A_stylesheet_a_script_and_a_pages_style_and_script_fold_each_block_to_its_closer_as_their_servers_answer);
+        OpenWindows.CloseAll();
         Flow.Step(nameof(A_stylesheets_language_server_that_ends_as_it_starts_is_started_again_saying_so_and_checks_the_file),
             A_stylesheets_language_server_that_ends_as_it_starts_is_started_again_saying_so_and_checks_the_file);
         OpenWindows.CloseAll();
@@ -677,6 +680,42 @@ public sealed class WebLanguagesTests : IClassFixture<BlazorShop>
             (22, 25, "{…}", FoldKind.Code)], Folds(editor));
         Assert.Equal(10, editor.Document.Snapshot.GetLineFromOffset(Assert.Single(editor.FoldRegions, r => r.Folded).Start));
         window.Close();
+    }
+
+    /// <summary>A stylesheet's rules, a script's region, class, method and object and a page's elements, style rule and script
+    /// function fold as their servers answer, each block to its closer whether the server ends it on the line before (CSS's,
+    /// TypeScript's) or on the closer's own (the page's script), and the script's run of line comments once, as its grammar
+    /// reads it, though its server folds it too, short of the region beginning under it (#2949).</summary>
+    private void A_stylesheet_a_script_and_a_pages_style_and_script_fold_each_block_to_its_closer_as_their_servers_answer()
+    {
+        SkipWithoutNode(typescript: true);
+        string folder = PathNames.Canonical(TestFolders.Create("web-folds-"));
+        File.WriteAllText(Path.Combine(folder, "site.css"), ".button {\n  color: red;\n}\n@media (min-width: 600px) {\n  .button {\n    color: green;\n  }\n}\n");
+        File.WriteAllText(Path.Combine(folder, "shapes.ts"), "// one\n// two\n// #region Shapes\nexport class Square {\n  area(side: number): number {\n    return side * side;\n  }\n}\n"
+            + "// #endregion\nconst point = {\n  x: 1,\n};\n");
+        File.WriteAllText(Path.Combine(folder, "page.html"), "<html>\n<head>\n  <style>\n    .card {\n      color: red;\n    }\n  </style>\n</head>\n<body>\n  <script>\n"
+            + "    function shout(text) {\n      return text;\n    }\n  </script>\n</body>\n</html>\n");
+        MainWindow window = Ui.OpenFolder(folder, languageServer: false, autosaves: false);
+        try
+        {
+            foreach ((string file, (int, int, string, FoldKind)[] folds) in new (string, (int, int, string, FoldKind)[])[]
+            {
+                ("site.css", [(0, 2, FoldPlaceholder.BeforeBrace, FoldKind.Code), (3, 7, FoldPlaceholder.BeforeBrace, FoldKind.Code), (4, 6, FoldPlaceholder.BeforeBrace, FoldKind.Code)]),
+                ("shapes.ts", [(0, 1, FoldPlaceholder.Hidden, FoldKind.Comment), (2, 8, FoldPlaceholder.Hidden, FoldKind.Region), (3, 7, FoldPlaceholder.BeforeBrace, FoldKind.Code),
+                    (4, 6, FoldPlaceholder.BeforeBrace, FoldKind.Code), (9, 11, FoldPlaceholder.BeforeBrace, FoldKind.Code)]),
+                ("page.html", [(0, 15, "…</html>", FoldKind.Tag), (1, 7, "…</head>", FoldKind.Tag), (2, 6, "…</style>", FoldKind.Tag), (3, 5, FoldPlaceholder.BeforeBrace, FoldKind.Code),
+                    (8, 14, "…</body>", FoldKind.Tag), (9, 13, "…</script>", FoldKind.Tag), (10, 12, FoldPlaceholder.BeforeBrace, FoldKind.Code)]),
+            })
+            {
+                window.OpenFile(Path.Combine(folder, file));
+                CodeEditor editor = window.EditorArea.CodeEditor;
+                Ui.WaitFor(() => Folds(editor).SequenceEqual(folds), () => $"{file} folding as its server answers: {string.Join(", ", Folds(editor))} ({window.LanguageShown}; {window.Status})");
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>An editor's regions by the lines they start and end on, with their placeholders and kinds.</summary>

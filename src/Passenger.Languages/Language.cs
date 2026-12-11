@@ -124,7 +124,7 @@ public sealed class Language
     private readonly Func<ReadOnlySpan<char>, IReadOnlySet<int>>? blockless;
 
     private Language([IdentifierOf(typeof(LanguageIds))] string id, string name, IReadOnlyList<FilePattern> patterns, string? line = null,
-        (string Start, string End)? block = null, int indent = 4, GrammarFile? grammar = null, Func<TextDocument, IFoldFinder>? folds = null,
+        (string Start, string End)? block = null, int indent = 4, GrammarFile? grammar = null, Func<TextDocument, IFoldFinder>? folds = null, bool serverFolds = false,
         LanguageService service = LanguageService.None, MarkupKind markup = MarkupKind.None, bool reindentsPaste = true, bool parsed = false, bool tabs = false,
         bool spacesAlone = false, HashSet<string>? blockWords = null, Func<TextSnapshot, IReadOnlySet<int>>? literals = null,
         Func<TextSnapshot, IReadOnlySet<int>>? continued = null, Func<ReadOnlySpan<char>, IReadOnlySet<int>>? blockless = null)
@@ -137,6 +137,7 @@ public sealed class Language
         Indent = new IndentOptions(indent, tabs, indent);
         Grammar = grammar;
         Folds = folds;
+        FoldsByServer = serverFolds;
         Service = service;
         Markup = markup;
         ReindentsPaste = reindentsPaste;
@@ -179,7 +180,7 @@ public sealed class Language
 
     /// <summary>A Razor component, page or view, folded as Razor's server answers (<see cref="ServerFolds"/>).</summary>
     public static readonly Language Razor = new(LanguageIds.Razor, "Razor", ["*" + RazorFiles.Component, "*" + RazorFiles.Page], block: ("@*", "*@"),
-        grammar: new("text.aspnetcorerazor", "aspnetcorerazor.tmLanguage.json", Tags.Html), folds: _ => new ServerFolds(), service: LanguageService.CSharp,
+        grammar: new("text.aspnetcorerazor", "aspnetcorerazor.tmLanguage.json", Tags.Html), serverFolds: true, service: LanguageService.CSharp,
         literals: LiteralLines.Preformatted);
 
     /// <summary>XAML, MSBuild's files and the rest of XML are one markup to the editor, each named and answered as its own.</summary>
@@ -217,29 +218,33 @@ public sealed class Language
 
     /// <summary>HTML, folded as its server answers (<see cref="ServerFolds"/>): its elements, and its style's and script's code.</summary>
     public static readonly Language Html = new("html", "HTML", ["*.html", "*.htm"], block: ("<!--", "-->"),
-        grammar: new("text.html.basic", "html.tmLanguage.json", Tags.Html), folds: _ => new ServerFolds(), service: LanguageService.Html, markup: MarkupKind.Html,
+        grammar: new("text.html.basic", "html.tmLanguage.json", Tags.Html), serverFolds: true, service: LanguageService.Html, markup: MarkupKind.Html,
         literals: LiteralLines.Preformatted);
 
+    /// <summary>CSS, folded as its server answers (<see cref="ServerFolds"/>): its rules, comments and regions.</summary>
     public static readonly Language Css = new("css", "CSS", ["*.css"], block: ("/*", "*/"),
-        grammar: new("source.css", "css.tmLanguage.json"), service: LanguageService.Css);
+        grammar: new("source.css", "css.tmLanguage.json"), serverFolds: true, service: LanguageService.Css);
 
-    /// <summary>SCSS; its grammar includes SassDoc's (its <c>///</c> comments' tags), which is not carried, so those stay comments.</summary>
+    /// <summary>SCSS, folded as its server answers, its runs of line comments as its grammar reads them; its grammar includes
+    /// SassDoc's (its <c>///</c> comments' tags), which is not carried, so those stay comments.</summary>
     public static readonly Language Scss = new("scss", "SCSS", ["*.scss"], line: "//", block: ("/*", "*/"),
-        grammar: new("source.css.scss", "scss.tmLanguage.json"), service: LanguageService.Css);
+        grammar: new("source.css.scss", "scss.tmLanguage.json"), serverFolds: true, service: LanguageService.Css);
 
     public static readonly Language Less = new("less", "Less", ["*.less"], line: "//", block: ("/*", "*/"),
-        grammar: new("source.css.less", "less.tmLanguage.json"), service: LanguageService.Css);
+        grammar: new("source.css.less", "less.tmLanguage.json"), serverFolds: true, service: LanguageService.Css);
 
+    /// <summary>JavaScript, folded as its server answers (its blocks, literals, imports and regions), its runs of line comments
+    /// as its grammar reads them.</summary>
     public static readonly Language JavaScript = new("javascript", "JavaScript", ["*.js", "*.mjs", "*.cjs", new("*.jsx", "javascriptreact")],
-        line: "//", block: ("/*", "*/"), grammar: new("source.js", "JavaScript.tmLanguage.json"), service: LanguageService.TypeScript);
+        line: "//", block: ("/*", "*/"), grammar: new("source.js", "JavaScript.tmLanguage.json"), serverFolds: true, service: LanguageService.TypeScript);
 
     public static readonly Language TypeScript = new("typescript", "TypeScript", ["*.ts", "*.mts", "*.cts"],
-        line: "//", block: ("/*", "*/"), grammar: new("source.ts", "TypeScript.tmLanguage.json"), service: LanguageService.TypeScript);
+        line: "//", block: ("/*", "*/"), grammar: new("source.ts", "TypeScript.tmLanguage.json"), serverFolds: true, service: LanguageService.TypeScript);
 
     /// <summary>TypeScript with JSX (a .tsx file), coloured by a grammar that reads its elements as markup, and named
     /// TypeScript.</summary>
     public static readonly Language TypeScriptReact = new("typescriptreact", "TypeScript", ["*.tsx"],
-        line: "//", block: ("/*", "*/"), grammar: new("source.tsx", "TypeScriptReact.tmLanguage.json"), service: LanguageService.TypeScript);
+        line: "//", block: ("/*", "*/"), grammar: new("source.tsx", "TypeScriptReact.tmLanguage.json"), serverFolds: true, service: LanguageService.TypeScript);
 
     public static readonly Language Shell = new("shellscript", "Shell", ["*.sh", "*.bash", "*.zsh"], line: "#",
         grammar: new("source.shell", "shell-unix-bash.tmLanguage.json"));
@@ -341,9 +346,12 @@ public sealed class Language
 
     internal GrammarFile? Grammar { get; }
 
-    /// <summary>What finds a file of the language's folds where its colours' parse does not: a scan of its text, or its
-    /// server's answers (<see cref="ServerFolds"/>).</summary>
+    /// <summary>What finds a file of the language's folds where its colours' parse does not: a scan of its text.</summary>
     internal Func<TextDocument, IFoldFinder>? Folds { get; }
+
+    /// <summary>Whether a file of the language folds as its server answers (<see cref="ServerFolds"/>), its runs of line
+    /// comments as its grammar reads them.</summary>
+    internal bool FoldsByServer { get; }
 
     /// <summary>Whether the language is coloured and folded by its own parse in-process (C#'s) rather than by its grammar.</summary>
     internal bool Parsed { get; }

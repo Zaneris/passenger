@@ -427,12 +427,12 @@ public sealed class WebDocument : IServerDocument, IDisposable
         {
             return;
         }
-        // A tsserver's server pushes its diagnostics and finds no colours: it is asked only whether a text is clean.
+        // A tsserver's server pushes its diagnostics and finds no colours: it is asked for the file's folds and whether a text is clean.
         if (Tsserver)
         {
-            if (awaitingPush is { Lapsed: false })
+            if (awaitingPush is { Lapsed: false } || Folds is not null)
             {
-                diagnostics.Pull(delay, cancel => QuietAsync(lsp, cancel));
+                diagnostics.Pull(delay, cancel => FoldsAndQuietAsync(lsp, cancel));
             }
             return;
         }
@@ -442,8 +442,21 @@ public sealed class WebDocument : IServerDocument, IDisposable
         }
     }
 
-    /// <summary>What finds the file's folds where its server answers them (an HTML file's); null for another file.</summary>
+    /// <summary>What finds the file's folds where its server answers them (an HTML, CSS or script file's); null for another file.</summary>
     private ServerFolds? Folds => document.FoldFinder is ServerFolds folds && Provides("foldingRangeProvider") ? folds : null;
+
+    /// <summary>A tsserver's file's folds, then whether its text is clean while its push is awaited.</summary>
+    private async Task FoldsAndQuietAsync(LspDocument lsp, CancellationToken cancel)
+    {
+        if (Folds is { } folds)
+        {
+            await folds.AskAsync(lsp, document.Text, cancel);
+        }
+        if (awaitingPush is { Lapsed: false })
+        {
+            await QuietAsync(lsp, cancel);
+        }
+    }
 
     /// <summary>Whether TypeScript finds nothing in the text as it stands, asked of its tsserver, as its server pushes nothing
     /// for a clean text after a clean one: the file is then answered clean, else the push its problems make is waited for.</summary>
