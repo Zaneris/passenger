@@ -92,6 +92,9 @@ public sealed partial class NuGetView : DockPanel
     private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(300);
 
     private readonly ToolTabs.Strip<string> tabs = new();
+
+    /// <summary>Its tabs' names, Packages, Updates and Sources, in their order.</summary>
+    public static IReadOnlyList<Words> TabNames { get; } = [ToolWindowWords.PackagesTab, ToolWindowWords.UpdatesTab, ToolWindowWords.SourcesTab];
     private readonly ContentControl body = new();
     private readonly DockPanel packages = new();
     private readonly TextBox search;
@@ -133,9 +136,9 @@ public sealed partial class NuGetView : DockPanel
     /// <param name="folder">The folder's packages, which the window lists and changes.</param>
     public NuGetView(FolderPackages folder)
     {
-        tabs.Add(PackagesTab, ToolWindowWords.PackagesTab);
-        tabs.Add(UpdatesTab, ToolWindowWords.UpdatesTab);
-        tabs.Add(SourcesTab, ToolWindowWords.SourcesTab);
+        tabs.Add(PackagesTab, TabNames[0]);
+        tabs.Add(UpdatesTab, TabNames[1]);
+        tabs.Add(SourcesTab, TabNames[2]);
         tabs.Chosen += (_, tab) =>
         {
             switch (tab)

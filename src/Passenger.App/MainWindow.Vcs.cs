@@ -109,6 +109,7 @@ public partial class MainWindow
             Action = AppActions.ShowGit,
             Menus = [new MenuPlace("Git", 3, 1)],
             Tools = () => gitView?.Tabs,
+            TabNames = [ToolWindows.ToolWindowWords.GitLogTab],
         });
         AddVcsActions();
         AddHistoryActions();

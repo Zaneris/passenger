@@ -29,6 +29,7 @@ public partial class MainWindow
             Serves = ToolWindowServes.EveryFolder,
             Action = AppActions.ShowNuGet,
             Tools = () => nuget?.Tabs,
+            TabNames = ToolWindows.NuGetView.TabNames,
             Menus = [new MenuPlace("Tools", 0, 0)],
         });
         actions!.Add(new IdeAction(AppActions.NuGetRefresh, ActionTitles.NuGetRefresh, ActionGroups.NuGet, _ => IdeErrors.Observe(NuGet.RefreshAskedAsync())) { WhyNot = NeedsFolder });

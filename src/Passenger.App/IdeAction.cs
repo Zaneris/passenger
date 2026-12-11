@@ -47,6 +47,10 @@ public sealed record IdeAction(string Id, Words Title, Words Group, Action<Actio
     /// for Split Right).</summary>
     public IReadOnlyList<string> Words { get; init; } = [];
 
+    /// <summary>Names of what it shows that Find Action finds it by too, in the language in force and in English: a tool
+    /// window's tabs (the Git window's Log).</summary>
+    public IReadOnlyList<Words> Shows { get; init; } = [];
+
     /// <summary>The action whose work this one starts, which <see cref="ActionWork"/> holds it under while it works: its own
     /// unless it shares another's (Rebuild Solution is a build, as Build Solution is).</summary>
     public string? Works { get; init; }

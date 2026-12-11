@@ -39,14 +39,28 @@ public sealed class ActionsTests : IDisposable
     }
 
     /// <summary>Find Action matches what is typed ignoring accents, as a person typing French on a keyboard without them
-    /// does, and lists its actions in the order the person's language sorts them, German's "Ä" beside "A", never after "Z".</summary>
+    /// does, finds a tool window by its tabs' names in the language in force (the Git window by its Log), and lists its
+    /// actions in the order the person's language sorts them, German's "Ä" beside "A", never after "Z".</summary>
     private void Find_Action_finds_a_French_title_typed_without_its_accents_and_lists_German_titles_in_German_order()
     {
         MainWindow window = Ui.OpenFolder(folder);
         try
         {
-            UiLanguage.Put(UiLanguage.Of("fr", LanguageSetting.Carried)!);
             ActionPopup popup = FindAction(window);
+            popup.Query = "log";
+            Ui.Settle();
+            Assert.True(popup.Rows.Any(a => a.Id == AppActions.ShowGit),
+                $"Find Action, given \"log\", lists [{string.Join(", ", popup.Rows.Take(5).Select(a => a.Title.Shown))}] but not the Git window, whose tab is Log");
+            Ui.Press(window, "ESCAPE");
+
+            UiLanguage.Put(UiLanguage.Of("fr", LanguageSetting.Carried)!);
+            popup = FindAction(window);
+            popup.Query = Passenger.App.ToolWindows.ToolWindowWords.GitLogTab.Shown;
+            Ui.Settle();
+            Assert.True(popup.Rows.Any(a => a.Id == AppActions.ShowGit),
+                $"Find Action in French, given the Git window's Log tab's name \"{popup.Query}\", lists [{string.Join(", ", popup.Rows.Take(5).Select(a => a.Title.Shown))}] but not the Git window");
+            Ui.Press(window, "ESCAPE");
+            popup = FindAction(window);
             popup.Query = "deboguer";
             Ui.Settle();
             Assert.True(popup.Rows.Any(a => a.Id == AppActions.Debug),
