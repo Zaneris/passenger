@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using Passenger.Core;
 using Passenger.Editor;
 using Passenger.Workspace;
@@ -94,6 +95,15 @@ public static class CheckRows
         return list;
     }
 
+    /// <summary>The box of a list's row (<see cref="List"/>) by its place, the row brought into view; null where it lists
+    /// no row there.</summary>
+    public static CheckBox? BoxOf(ListBox list, int at)
+    {
+        list.ScrollIntoView(at);
+        list.UpdateLayout();
+        return list.ContainerFromIndex(at)?.GetVisualDescendants().OfType<CheckBox>().FirstOrDefault();
+    }
+
     /// <summary>A row's box: centred in the row, as wide as its glyph.</summary>
     public static CheckBox Box() => new() { VerticalAlignment = VerticalAlignment.Center, MinWidth = 0 };
 
@@ -114,6 +124,8 @@ public static class CheckRows
         ToolWindows.ToolFlow words = new() { Spacing = ListRow.Beside.Left, VerticalAlignment = VerticalAlignment.Center, Children = { name, detail } };
         DockPanel row = new() { MinHeight = ListRow.Height, Margin = new Thickness(Gaps.Small, 0), Children = { check, words } };
         AutomationProperties.SetLabeledBy(row, name);
+        // A reader meets the box by the row's name too, as a box with words of its own is.
+        AutomationProperties.SetLabeledBy(check, name);
         bool setting = false;
         check.IsCheckedChanged += (_, _) =>
         {

@@ -12,7 +12,8 @@ namespace Passenger.App.CSharp;
 public sealed class ExtractInterfaceDialog : RefactoringDialog
 {
     private readonly Func<string, string, IReadOnlyList<string>, Task<Words?>> make;
-    private readonly List<(Member Member, CheckBox Box)> members = [];
+    private readonly List<CheckChoice> members;
+    private readonly ListBox memberList;
     private bool fileTyped;
 
     public ExtractInterfaceDialog(InterfaceSource source, Func<string, string, IReadOnlyList<string>, Task<Words?>> make)
@@ -34,25 +35,12 @@ public sealed class ExtractInterfaceDialog : RefactoringDialog
             fileTyped = true;
             Changed();
         });
-        StackPanel list = new() { Margin = new Thickness(Gaps.Normal, Gaps.Tight), Spacing = Gaps.Hair };
-        foreach (Member member in source.Members)
-        {
-            CheckBox box = new() { Content = member.Text, IsChecked = true };
-            box.IsCheckedChanged += (_, _) => Changed();
-            members.Add((member, box));
-            list.Children.Add(box);
-        }
+        members = [.. source.Members.Select(member => new CheckChoice(member.Text, Words.Verbatim(string.Empty), chosen: true, member))];
+        memberList = CheckList(members, out Control listFrame, AssistWords.Members);
         SelectAllButton = new Button { [ShownWords.ContentProperty] = AssistWords.SelectAll };
         SelectNoneButton = new Button { [ShownWords.ContentProperty] = AssistWords.SelectNone };
         SelectAllButton.Click += (_, _) => Check(true);
         SelectNoneButton.Click += (_, _) => Check(false);
-
-        Border listFrame = new()
-        {
-            Classes = { StyleClasses.Framed },
-            ClipToBounds = true,
-            Child = new DockPanel { Children = { ColumnTitles.Of("*", [AssistWords.Members]), new ScrollViewer { Content = list, MaxHeight = 240, MinHeight = 100 } } },
-        };
 
         Options = new StackPanel
         {
@@ -77,21 +65,24 @@ public sealed class ExtractInterfaceDialog : RefactoringDialog
 
     public Button SelectNoneButton { get; }
 
-    /// <summary>Each member offered, by how it reads, with its check box.</summary>
-    public IReadOnlyList<(string Text, CheckBox Box)> Members => [.. members.Select(m => (m.Member.Text, m.Box))];
+    /// <summary>Each member offered, by how it reads, and whether it is checked to go.</summary>
+    public IReadOnlyList<(string Text, bool Chosen)> Members => [.. members.Select(m => (m.Name, m.IsChosen))];
+
+    /// <summary>The check box of the member offered at <paramref name="at"/>, in sight, for a click.</summary>
+    public CheckBox? MemberBox(int at) => CheckRows.BoxOf(memberList, at);
 
     protected override Words? Check() => Checked(RefactoringChecks.WhyNotInterfaceName(NameBox.Text?.Trim() ?? string.Empty)
         ?? RefactoringChecks.WhyNotFileName(FileBox.Text?.Trim() ?? string.Empty)
-        ?? RefactoringChecks.WhyNotInterfaceMembers(members.Count(m => m.Box.IsChecked == true)));
+        ?? RefactoringChecks.WhyNotInterfaceMembers(members.Count(m => m.IsChosen)));
 
     protected override Task<Words?> MakeAsync() => make(NameBox.Text?.Trim() ?? string.Empty, FileBox.Text?.Trim() ?? string.Empty,
-        [.. members.Where(m => m.Box.IsChecked == true).Select(m => m.Member.Id)]);
+        [.. members.Where(m => m.IsChosen).Select(m => ((Member)m.Value).Id)]);
 
     private void Check(bool on)
     {
-        foreach ((_, CheckBox box) in members)
+        foreach (CheckChoice member in members)
         {
-            box.IsChecked = on;
+            member.IsChosen = on;
         }
     }
 }

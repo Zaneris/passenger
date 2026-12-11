@@ -456,15 +456,15 @@ public sealed class XamlEditingTests : IClassFixture<XamlEditingTests.AvaloniaGa
         Assert.True(window.RunFromMenu(AppActions.ExtractStyle), window.Status);
         ExtractStyleDialog style = Shown<ExtractStyleDialog>(window, "Extract Style");
         Assert.Equal(avaloniaXaml ? "buttonStyle" : "ButtonStyle", style.NameBox.Text);
-        Assert.Equal(["Content = \"Go\"", "Margin = \"12\"", "Background = \"{StaticResource Accent}\""], style.Properties.Select(p => p.Content as string));
-        foreach (CheckBox box in style.Properties)
+        Assert.Equal(["Content = \"Go\"", "Margin = \"12\"", "Background = \"{StaticResource Accent}\""], style.Properties.Select(p => p.Name));
+        foreach (CheckChoice property in style.Properties)
         {
-            box.IsChecked = false;
+            property.IsChosen = false;
         }
         Ui.Settle();
         Assert.Equal("At least one property must be selected", style.Problem);
-        style.Properties[1].IsChecked = true;
-        Ui.Click(style.Properties[2]);
+        style.Properties[1].IsChosen = true;
+        Ui.Click(style.PropertyBox(2)!);
         Next(style);
         text = editor.Document.Snapshot.ToString();
         if (avaloniaXaml)

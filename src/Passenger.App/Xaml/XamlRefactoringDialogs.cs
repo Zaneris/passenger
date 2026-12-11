@@ -71,14 +71,8 @@ public sealed class ExtractStyleDialog : RefactoringDialog
         NameBox = Field(source.Suggested);
         TypedText.Hear(NameBox, Changed);
         PlaceBox = new FormDropDown { ItemsSource = places.Select(p => p.Title).ToList(), SelectedIndex = 0 };
-        StackPanel list = new() { Spacing = Gaps.Tight };
-        foreach (StyleProperty property in source.Properties)
-        {
-            CheckBox box = new() { Content = $"{property.Name} = {property.Written}", IsChecked = !property.IsBinding, Tag = property.Name };
-            box.IsCheckedChanged += (_, _) => Changed();
-            Properties.Add(box);
-            list.Children.Add(box);
-        }
+        Properties = [.. source.Properties.Select(property => new CheckChoice($"{property.Name} = {property.Written}", Words.Verbatim(string.Empty), !property.IsBinding, property.Name))];
+        propertyList = CheckList(Properties, out Control list);
         Options = new StackPanel
         {
             Spacing = FormRows.Between,
@@ -97,12 +91,17 @@ public sealed class ExtractStyleDialog : RefactoringDialog
 
     public ComboBox PlaceBox { get; }
 
-    /// <summary>A check box for each property, by its name and value.</summary>
-    public List<CheckBox> Properties { get; } = [];
+    /// <summary>Each property, by its name and value, checked to become a setter.</summary>
+    public IReadOnlyList<CheckChoice> Properties { get; }
+
+    /// <summary>The check box of the property offered at <paramref name="at"/>, in sight, for a click.</summary>
+    public CheckBox? PropertyBox(int at) => CheckRows.BoxOf(propertyList, at);
+
+    private readonly ListBox propertyList;
 
     protected override Words? Check() =>
-        Properties.All(p => p.IsChecked != true) ? XamlWords.PropertyNotChosen : problem(NameBox.Text ?? string.Empty);
+        Properties.All(p => !p.IsChosen) ? XamlWords.PropertyNotChosen : problem(NameBox.Text ?? string.Empty);
 
     protected override Task<Words?> MakeAsync() =>
-        make(NameBox.Text ?? string.Empty, [.. Properties.Where(p => p.IsChecked == true).Select(p => (string)p.Tag!)], places[Math.Max(0, PlaceBox.SelectedIndex)]);
+        make(NameBox.Text ?? string.Empty, [.. Properties.Where(p => p.IsChosen).Select(p => (string)p.Value)], places[Math.Max(0, PlaceBox.SelectedIndex)]);
 }
