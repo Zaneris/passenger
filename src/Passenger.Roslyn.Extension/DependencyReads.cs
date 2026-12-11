@@ -172,7 +172,7 @@ internal static class DependencyMap
     internal static string NamespaceOf(INamedTypeSymbol type) => type.ContainingNamespace is { IsGlobalNamespace: false } space ? space.ToDisplayString() : string.Empty;
 
     /// <summary>A type's kind as the map shows it: a record's as a record, else as a symbol's kind is named.</summary>
-    private static string KindOf(ISymbol symbol) => symbol switch
+    internal static string KindOf(ISymbol symbol) => symbol switch
     {
         INamedTypeSymbol { IsRecord: true, TypeKind: TypeKind.Struct } => "record struct",
         INamedTypeSymbol { IsRecord: true } => "record",

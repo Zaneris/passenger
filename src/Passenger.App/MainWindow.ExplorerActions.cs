@@ -515,8 +515,10 @@ public partial class MainWindow
         }
         if (node.Kind == NodeKind.File && !node.IsSolutionItem)
         {
-            entries.Add(Sub("Tools", Languages.Language.ForPath(node.Path ?? string.Empty) == Languages.Language.CSharp
-                ? [Item(A.CompareFiles), Item(A.ShowDependencyMap)] : [Item(A.CompareFiles)]));
+            string file = node.Path ?? string.Empty;
+            entries.Add(Sub("Tools", Languages.Language.ForPath(file) == Languages.Language.CSharp
+                ? [Item(A.CompareFiles), Item(A.ShowDependencyMap), Item(A.ShowInClassDiagram)]
+                : DependencyMap.ClassDiagramFile.Is(file) ? [Item(A.CompareFiles), Item(A.ShowInClassDiagram)] : [Item(A.CompareFiles)]));
         }
         else if (node.Kind is NodeKind.Project or NodeKind.Solution && !node.IsShared)
         {

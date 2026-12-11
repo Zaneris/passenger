@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis.LanguageServer;
 using Microsoft.CodeAnalysis.MetadataAsSource;
 using Microsoft.CodeAnalysis.Shared.Extensions;
 using Microsoft.CodeAnalysis.Shared.Utilities;
+using Passenger.Core;
 
 namespace Passenger.Roslyn.Extension;
 
@@ -87,11 +88,11 @@ internal static class WholeDocumentations
             return words.Any(part => part.Text.Trim().Length > 0) ? [new TaggedText(TextTags.Text, before), .. words] : [];
         }
 
-        // A thrown type as its cref names it, each name in it a link; as written where it names none.
+        // A thrown type as C# writes it, its own name in code, a link to it where its cref names one.
         ImmutableArray<TaggedText> Thrown(string cref) =>
             DocumentationCommentId.GetFirstSymbolForDeclarationId(cref, model.Compilation) is { } type
-                ? [.. type.ToMinimalDisplayParts(model, position, CodeCards.Cref).ToTaggedText(TaggedTextStyle.Code)]
-                : [new TaggedText(TextTags.Text, cref.Length > 2 && cref[1] == ':' ? cref[2..] : cref, TaggedTextStyle.Code, null, null)];
+                ? [new TaggedText(TextTags.Class, TypeNames.Short(type.ToDisplayString()), TaggedTextStyle.Code, SymbolKey.CreateString(type), null)]
+                : [new TaggedText(TextTags.Text, TypeNames.Short(cref.Length > 2 && cref[1] == ':' ? cref[2..] : cref), TaggedTextStyle.Code, null, null)];
 
         string? Whole(string? xml) => Said(xml, string.Empty) is { IsEmpty: false } words ? Markdown(words) : null;
 

@@ -2296,4 +2296,32 @@
     <value>Show Unity Editor Console</value>
     <comment>The title of the action app.unity.console, as the menus, Find Action and its tips show it.</comment>
   </data>
+  <data name="ShowInClassDiagram" xml:space="preserve">
+    <value>Show in Class Diagram</value>
+    <comment>The title of the action app.showInClassDiagram, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="DiagramAddBases" xml:space="preserve">
+    <value>Add Base Types to Diagram</value>
+    <comment>The title of the action app.dependencyMap.diagramAddBases, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="DiagramAddDerived" xml:space="preserve">
+    <value>Add Derived Types to Diagram</value>
+    <comment>The title of the action app.dependencyMap.diagramAddDerived, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="DiagramAddHeld" xml:space="preserve">
+    <value>Add Held Types to Diagram</value>
+    <comment>The title of the action app.dependencyMap.diagramAddHeld: the types the chosen type's fields and properties hold.</comment>
+  </data>
+  <data name="DiagramRemove" xml:space="preserve">
+    <value>Remove from Diagram</value>
+    <comment>The title of the action app.dependencyMap.diagramRemove, as the menus, Find Action and its tips show it.</comment>
+  </data>
+  <data name="DiagramSaveAs" xml:space="preserve">
+    <value>Save Diagram As…</value>
+    <comment>The title of the action app.dependencyMap.diagramSaveAs, which asks where to write a .cd file.</comment>
+  </data>
+  <data name="DiagramClose" xml:space="preserve">
+    <value>Close Diagram</value>
+    <comment>The title of the action app.dependencyMap.diagramClose: the Dependency Map shows the whole map again.</comment>
+  </data>
 </root>

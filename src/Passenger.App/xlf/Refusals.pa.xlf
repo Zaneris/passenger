@@ -3027,6 +3027,21 @@ Godot ਦਾ ਹੈੱਡਲੈੱਸ ਐਡੀਟਰ
         <target state="translated" state-qualifier="leveraged-mt">ਕਿਸੇ ਏਜੰਟ ਨੂੰ Passenger ਨਾਲ ਕਨੈਕਟ ਜਾਂ ਡਿਸਕਨੈਕਟ ਸਿਰਫ਼ ਵਿਅਕਤੀ ਕਰਦਾ ਹੈ, ਜਿਸ ਨਾਲ ਏਜੰਟ ਦੀਆਂ ਆਪਣੀਆਂ ਸੈਟਿੰਗਾਂ ਬਦਲਦੀਆਂ ਹਨ: ਉਨ੍ਹਾਂ ਨੂੰ {place} ਵਿੱਚ ਅਜਿਹਾ ਕਰਨ ਲਈ ਕਹੋ</target>
         <note>An attached agent's input into the question that connects or disconnects an AI agent, or into the question offering to connect the agents found: only the person answers it. {place} is the Settings page, as Settings | Agents.</note>
       </trans-unit>
+      <trans-unit id="NoDiagramShown">
+        <source>No class diagram is shown: Show in Class Diagram opens one</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕੋਈ ਕਲਾਸ ਡਾਇਗ੍ਰਾਮ ਨਹੀਂ ਦਿਖਾਇਆ ਗਿਆ: ਕਲਾਸ ਡਾਇਗ੍ਰਾਮ ਵਿੱਚ ਦਿਖਾਓ ਇੱਕ ਖੋਲ੍ਹਦਾ ਹੈ</target>
+        <note>An action of a class diagram where the Dependency Map shows none.</note>
+      </trans-unit>
+      <trans-unit id="NoDiagramTypeChosen">
+        <source>No type of the class diagram is chosen</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਕਲਾਸ ਡਾਇਗ੍ਰਾਮ ਦਾ ਕੋਈ ਟਾਈਪ ਨਹੀਂ ਚੁਣਿਆ ਗਿਆ</target>
+        <note>An action on a class diagram's type where none is chosen.</note>
+      </trans-unit>
+      <trans-unit id="DiagramTypeNotInCode">
+        <source>The type is no longer in the code</source>
+        <target state="translated" state-qualifier="leveraged-mt">ਇਹ ਟਾਈਪ ਹੁਣ ਕੋਡ ਵਿੱਚ ਨਹੀਂ ਹੈ</target>
+        <note>Adding a class diagram type's related types where the code no longer declares it.</note>
+      </trans-unit>
     </body>
   </file>
 </xliff>

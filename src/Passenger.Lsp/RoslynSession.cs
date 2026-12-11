@@ -465,6 +465,13 @@ public sealed partial class RoslynSession : IAsyncDisposable, IDocumentHost
         CancellationToken cancel = default) =>
         ExtensionAsync<Roslyn.Extension.DependenciesFound>(Roslyn.Extension.Handlers.Dependencies, new Roslyn.Extension.DependenciesAsked(of, frameworks, rules), cancel);
 
+    /// <summary>A class diagram's types as the code stands (Passenger's extension's <see cref="Roslyn.Extension.DiagramAsked"/>),
+    /// each multi-targeted project read in the framework <paramref name="frameworks"/> chooses for its file, and the types
+    /// deriving from the one <paramref name="derivedOf"/> names.</summary>
+    public Task<Roslyn.Extension.DiagramFound> DiagramAsync(IReadOnlyList<Roslyn.Extension.DiagramTypeAsked> types, IReadOnlyDictionary<string, string> frameworks,
+        string? derivedOf, CancellationToken cancel = default) =>
+        ExtensionAsync<Roslyn.Extension.DiagramFound>(Roslyn.Extension.Handlers.ClassDiagram, new Roslyn.Extension.DiagramAsked(types, frameworks, derivedOf), cancel);
+
     /// <summary>Code metrics for the projects requested, in the framework chosen for each.</summary>
     public Task<Roslyn.Extension.CodeMetricsReport> CodeMetricsAsync(IReadOnlyList<string> projects, IReadOnlyDictionary<string, string> frameworks, CancellationToken cancel) =>
         ExtensionAsync<Roslyn.Extension.CodeMetricsReport>(Roslyn.Extension.Handlers.CodeMetrics, new Roslyn.Extension.CodeMetricsRequest(projects, frameworks), cancel);

@@ -38,6 +38,9 @@
     <Compile Include="../Passenger.Core/DeepText.cs" Link="DeepText.cs" />
     <Compile Include="../Passenger.Core/Brackets.Code.cs" Link="Brackets.Code.cs" />
     <Compile Include="../Passenger.Core/CSharpNames.cs" Link="CSharpNames.cs" />
+    <!-- A type's name as a person reads it, written as the rest of Passenger writes it. -->
+    <Compile Include="../Passenger.Core/TypeNames.cs" Link="TypeNames.cs" />
+    <Compile Include="../Passenger.Core/PrimitiveTypes.cs" Link="PrimitiveTypes.cs" />
     <Compile Include="../Passenger.Languages/CSharp/CodeBrackets.cs" Link="CodeBrackets.cs" />
     <Compile Include="../Passenger.Languages/CSharp/DeclaredNames.cs" Link="DeclaredNames.cs" />
     <!-- Godot's Variant types by name and number, its paths' schemes and its node paths, as the rest of Passenger reads them. -->
