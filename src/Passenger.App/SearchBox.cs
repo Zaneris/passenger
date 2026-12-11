@@ -35,7 +35,8 @@ public static class SearchBox
     }
 
     /// <summary>A tool window's filter, which Find's keys give the keys to while its window has them: its placeholder names
-    /// those keys as the keymap in force gives them ("⌘F to filter"), or its name while no key runs Find.</summary>
+    /// those keys as the keymap in force gives them ("⌘F to filter"), or its name while no key runs Find; "Filter", the keys
+    /// in its tip, where those words would end in an ellipsis.</summary>
     public static TextBox Finding(Words name)
     {
         TextBox box = Of(name);
@@ -45,12 +46,13 @@ public static class SearchBox
 
     /// <summary>A tool window's search, which finds rather than narrows a list (NuGet's packages on the feeds, Local History's
     /// changes by a file's content or name), and which Find's keys give the keys to as they do a filter's: its placeholder
-    /// says what it searches with Find's keys after it, as a tip names an action's ("Search packages (⌘F)").</summary>
+    /// says what it searches with Find's keys after it, as a tip names an action's ("Search packages (⌘F)"), or what it
+    /// searches alone, the keys in its tip, where those words would end in an ellipsis.</summary>
     public static TextBox Searching(Words name)
     {
         TextBox box = Of(name);
         box.SetValue(SearchesProperty, true);
-        ActionTips.SetWords(box, AppActions.Find, keys => ActionTips.Named(name, keys));
+        ActionTips.SetWords(box, AppActions.Find, keys => ActionTips.Named(name, keys), _ => name);
         return box;
     }
 
@@ -63,7 +65,7 @@ public static class SearchBox
     public static void Rename(TextBox filter, Words name)
     {
         filter[ShownWords.NameProperty] = name;
-        ActionTips.SetWords(filter, AppActions.Find, keys => keys is null ? name : SharedWords.KeysToFilter(keys));
+        ActionTips.SetWords(filter, AppActions.Find, keys => keys is null ? name : SharedWords.KeysToFilter(keys), _ => SharedWords.ToFilter);
     }
 
     /// <summary>The filter or search of Find's keys (<see cref="Finding"/>, <see cref="Searching"/>) showing in

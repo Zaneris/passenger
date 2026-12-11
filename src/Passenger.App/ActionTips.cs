@@ -53,14 +53,19 @@ public static class ActionTips
     /// the whole words its tip then: chosen again as the box's width, the keymap or the language changes.</summary>
     public static void SetWords(TextBox box, string action, Func<Words?, Words> words, Func<Words?, Words> shorter)
     {
+        // Given words anew (a filter renamed), the box already follows its width.
+        bool follows = box.GetValue(TipProperty) is { Shorter: not null };
         Say(box, action, keys => words(keys(action)), keys => shorter(keys(action)));
-        box.SizeChanged += (_, change) =>
+        if (!follows)
         {
-            if (change.WidthChanged)
+            box.SizeChanged += (_, change) =>
             {
-                Show(box);
-            }
-        };
+                if (change.WidthChanged)
+                {
+                    Show(box);
+                }
+            };
+        }
     }
 
     /// <summary>An action's name with its keys after it, as every tip and empty text names them, or the name alone while
