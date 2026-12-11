@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
 using Passenger.App.Navigation;
@@ -1250,10 +1249,9 @@ internal sealed partial class CodeCompletion
         {
             itemCard.AddServed(detail, null, shownIn);
         }
-        if (Shapes.Text(item.Documentation) is { Length: > 0 } documentation)
+        if (item.Documentation is { } documented && Shapes.Text(documented) is { Length: > 0 } documentation)
         {
-            itemCard.AddMarkdown(documentation, item.Code, overloadsShown: overloads,
-                rich: shownIn == Languages.Language.CSharp && item.Documentation is { ValueKind: JsonValueKind.Object } markup && !HoverMarkdown.IsPlain(markup));
+            itemCard.AddDocumentation(documentation, HoverMarkdown.IsPlain(documented, bareIsPlain: true), shownIn == Languages.Language.CSharp, item.Code, overloads);
         }
         if (!itemCard.IsEmpty)
         {

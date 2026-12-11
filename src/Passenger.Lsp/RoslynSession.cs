@@ -1405,10 +1405,11 @@ public sealed class LspDocument : IDisposable
         return (Shapes.FoldingRanges(result), version);
     }
 
-    /// <summary>What the server says of a hint it gave (a type's description, a parameter's), as markdown; empty when it
-    /// says nothing. A hint given before the server read the document again (an .editorconfig, or what a build writes,
-    /// changed its options) it refuses, so the hint it gives now at that place with those words is asked instead.</summary>
-    public async Task<string> InlayHintTooltipAsync(LspInlayHint hint, CancellationToken cancel = default)
+    /// <summary>What the server says of a hint it gave (a type's description, a parameter's), its text or its markup content
+    /// as given; null when it says nothing. A hint given before the server read the document again (an .editorconfig, or
+    /// what a build writes, changed its options) it refuses, so the hint it gives now at that place with those words is
+    /// asked instead.</summary>
+    public async Task<JsonElement?> InlayHintTooltipAsync(LspInlayHint hint, CancellationToken cancel = default)
     {
         try
         {
@@ -1425,11 +1426,11 @@ public sealed class LspDocument : IDisposable
         }
     }
 
-    private async Task<string> TooltipAsync(LspInlayHint hint, CancellationToken cancel)
+    private async Task<JsonElement?> TooltipAsync(LspInlayHint hint, CancellationToken cancel)
     {
         JsonElement result = await Read(Server.RequestAsync<JsonElement>(LspMethods.InlayHintResolve,
             new { position = hint.Position, label = hint.Label, kind = hint.Kind, data = hint.Data }, cancel));
-        return JsonMembers.Value(result, "tooltip") is { } tooltip ? Shapes.Text(tooltip) : string.Empty;
+        return JsonMembers.Value(result, "tooltip")?.Clone();
     }
 
     /// <summary>Roslyn's source of what analyzers report in a document from analysing its whole project, which it has with

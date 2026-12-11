@@ -19,8 +19,11 @@ internal static partial class HoverMarkdown
 
     private const char LastHeld = '';
 
-    /// <summary>Whether a hover's contents are plain text (of the kind <c>plaintext</c>), any other being Markdown.</summary>
-    public static bool IsPlain(JsonElement contents) => JsonMembers.Text(contents, "kind") == "plaintext";
+    /// <summary>Whether what a server documents is plain text: of the kind <c>plaintext</c>, or a bare string where the
+    /// protocol makes one plain (<paramref name="bareIsPlain"/>: a completion item's, a signature's, an inlay hint's
+    /// tooltip; a hover's bare string is Markdown); any other is Markdown.</summary>
+    public static bool IsPlain(JsonElement contents, bool bareIsPlain = false) =>
+        contents.ValueKind == JsonValueKind.String ? bareIsPlain : JsonMembers.Text(contents, "kind") == "plaintext";
 
     /// <summary>A hover's text as its blocks, by its kind (<see cref="IsPlain"/>): plain text one block of its lines as
     /// written, Markdown its fenced code and the prose between (<see cref="Blocks"/>), each line of prose as the card shows
