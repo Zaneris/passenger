@@ -378,7 +378,8 @@ public partial class MainWindow : IdeWindow
         if ((options.Workspace ?? options.Folder) is { } path)
         {
             begun = options.Starts is null ? null : new TaskCompletionSource<MainWindow>(TaskCreationOptions.RunContinuationsAsynchronously);
-            PassengerApp.OpenProject(path, OpenTarget.ThisWindow, this, begun is null ? null : into => begun.TrySetResult(into));
+            PassengerApp.OpenProject(path, OpenTarget.ThisWindow, this, begun is null ? null : into => begun.TrySetResult(into),
+                options.Repository is { } repository ? (options.Folder!, repository) : null);
         }
         else if (handed.Count > 0)
         {

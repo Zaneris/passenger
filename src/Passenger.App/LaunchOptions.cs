@@ -73,6 +73,10 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
     /// which Recent Solutions chose.</summary>
     public IReadOnlyList<string>? Worktrees { get; init; }
 
+    /// <summary>The folder git keeps the repository of <see cref="Worktrees"/> in (its common folder), whose trust the
+    /// worktree opens with, as Open Worktree… opens one; null for a launch naming none.</summary>
+    public string? Repository { get; init; }
+
     /// <summary>The theme <c>--look</c> names over the one kept, or null for that one: Passenger's own, one it carries, one
     /// it carried before its themes moved to its themes repository, read from there, or any by <c>SOURCE::NAME</c>.</summary>
     public NamedTheme? Look { get; init; }
@@ -376,7 +380,7 @@ public sealed record LaunchOptions(string? Folder, IReadOnlyList<string> Files, 
         ScreenshotOptions? screenshot = shot is null ? null : Checked(new ScreenshotOptions(shot, size, scale, steps, crop) { WindowButtons = windowButtons, Untrusted = untrusted }, cropText, points);
         return new LaunchOptions(folder, files, caret, theme, screenshot)
         {
-            Workspace = workspace, Worktrees = worktree?.Worktrees, Mcp = mcp, AttachTo = attachTo, ListenForAgents = listen, Headless = headless, Look = look, Scheme = scheme, Language = language, NewWindow = newWindow,
+            Workspace = workspace, Worktrees = worktree?.Worktrees, Repository = worktree?.Repository, Mcp = mcp, AttachTo = attachTo, ListenForAgents = listen, Headless = headless, Look = look, Scheme = scheme, Language = language, NewWindow = newWindow,
             Starts = shot is null ? start : null,
         };
     }

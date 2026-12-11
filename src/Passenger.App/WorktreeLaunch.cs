@@ -12,9 +12,10 @@ namespace Passenger.App;
 /// (<see cref="Found.Workspace"/>), else on its folder.</summary>
 public static class WorktreeLaunch
 {
-    /// <summary>A worktree found: its folder, every worktree's folder of its repository, and the solution or project in it
-    /// at the path of the one Recent Solutions last had for the repository, or null; canonical paths.</summary>
-    public sealed record Found(string Folder, IReadOnlyList<string> Worktrees, string? Workspace);
+    /// <summary>A worktree found: its folder, every worktree's folder of its repository, the solution or project in it at
+    /// the path of the one Recent Solutions last had for the repository, or null, and the folder git keeps the repository
+    /// in (its common folder), whose trust it opens with; canonical paths.</summary>
+    public sealed record Found(string Folder, IReadOnlyList<string> Worktrees, string? Workspace, string Repository);
 
     /// <summary>The worktree named in the repository <paramref name="from"/> is in, refused, saying why, where it is in no
     /// repository git reads or none of its worktrees is named so.</summary>
@@ -43,7 +44,7 @@ public static class WorktreeLaunch
         string folder = PathNames.Canonical(named.Folder);
         IReadOnlyList<string> worktrees = [.. there.Select(w => PathNames.Canonical(w.Folder))];
         RecentSolutionsState? recent = StateDocument<RecentSolutionsState>.KeptUnwritten(Path.Combine(StateStore.DefaultRoot, StateStore.RecentFile));
-        return new Found(folder, worktrees, FromRecent(folder, worktrees, recent));
+        return new Found(folder, worktrees, FromRecent(folder, worktrees, recent), git.CommonDir);
     }
 
     /// <summary>A worktree as a refusal lists it, as Open Worktree… names its row: what it has checked out, its folder's

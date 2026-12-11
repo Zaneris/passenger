@@ -63,12 +63,13 @@ public class HandedLaunchTests
 
     private void A_worktree_s_launch_reads_back_with_its_repository_s_worktrees_and_a_plain_launch_has_none()
     {
-        HandedLaunch launch = new(Root + "Space-feature", null, [Root + "Space-feature/Player.cs"], null) { Worktrees = [Root + "Space", Root + "Space-feature"] };
+        HandedLaunch launch = new(Root + "Space-feature", null, [Root + "Space-feature/Player.cs"], null) { Worktrees = [Root + "Space", Root + "Space-feature"], Repository = Root + "Space/.git" };
 
         HandedLaunch? read = Read(launch.Message());
         HandedLaunch? plain = Read(new HandedLaunch(Root + "Space", null, [], null).Message());
 
-        Assert.True(read?.Worktrees is { } worktrees && worktrees.SequenceEqual(launch.Worktrees) && read.Folder == launch.Folder && plain is { Worktrees: null },
+        Assert.True(read?.Worktrees is { } worktrees && worktrees.SequenceEqual(launch.Worktrees) && read.Folder == launch.Folder && read.Repository == launch.Repository
+            && plain is { Worktrees: null, Repository: null },
             $"The running Passenger could not open the worktree on the solution a window of its repository shows, or would take a folder's launch for a worktree's: {launch.Message()} read back as {read}, {plain}");
     }
 
@@ -88,6 +89,7 @@ public class HandedLaunchTests
             ("""{"launch": {"folder": "/games/Space", "newWindow": true}}""", "a launch asking for a new window names nothing to open in it"),
             ("""{"launch": {"folder": "/games/Space", "worktrees": "/games/Space"}}""", "a launch's worktrees are paths"),
             ("""{"launch": {"folder": "/games/Space", "worktrees": ["/games/Other"]}}""", "a launch for a worktree names its folder among its repository's worktrees"),
+            ("""{"launch": {"folder": "/games/Space", "worktrees": ["/games/Space"]}}""", "a launch for a worktree names its repository's folder with its worktrees, and no other launch names one"),
         ], row => A_malformed_launch_is_refused_saying_why(row.Item1, row.Item2))));
 
     private void A_line_asking_no_launch_is_no_launch(string line)

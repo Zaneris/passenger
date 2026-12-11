@@ -48,7 +48,7 @@ public partial class MainWindow
         }
         else
         {
-            TrustAsRepository(PathNames.Canonical(choice.Plan.Folder));
+            TrustAsRepository(PathNames.Canonical(choice.Plan.Folder), vcs.Repository?.CommonDir);
         }
     }
 
@@ -139,7 +139,7 @@ public partial class MainWindow
     private string TrustedInWorktree(string worktree)
     {
         string folder = PathNames.Canonical(worktree);
-        TrustAsRepository(folder);
+        TrustAsRepository(folder, session.Vcs.Repository?.CommonDir);
         return SameInWorktree(session.Workspace?.OpenedAs, session.Vcs.Repository?.Root, folder);
     }
 
@@ -198,13 +198,34 @@ public partial class MainWindow
     private static Words? WhyNotRemoveWorktree(WorktreeInfo worktree) =>
         PassengerApp.Windows.Any(w => IsOn(w, PathNames.Canonical(worktree.Folder))) ? VcsWords.WorktreeShownElsewhere(worktree.Name) : null;
 
-    /// <summary>A worktree of a trusted repository trusted as it is, where trusting it trusts it alone (beside the
-    /// repository, in no other): its files are the repository's own, checked out elsewhere.</summary>
-    private void TrustAsRepository(string worktree)
+    /// <summary>The one rule a worktree opened as a worktree (Open Worktree…, the branches panel, New Worktree…, a launch's
+    /// --worktree) is trusted by: as its repository is, the folder git keeps it in (<paramref name="repository"/>, its common
+    /// folder, which trusting the main worktree trusts), never as the worktree it was opened from happens to be; only where
+    /// trusting it trusts it alone (beside the repository, in no other), and never on an agent's input (<see cref="TrustFolder"/>).</summary>
+    private void TrustAsRepository(string worktree, string? repository)
     {
-        if (session.Vcs.Repository is { } repository && WorkspaceTrust.Trusts(repository.Root) && !WorkspaceTrust.Trusts(worktree) && WorkspaceTrust.TrustsAlone(worktree))
+        if (repository is not null && WorkspaceTrust.Trusts(repository) && !WorkspaceTrust.Trusts(worktree) && WorkspaceTrust.TrustsAlone(worktree))
         {
             TrustFolder(worktree);
         }
+    }
+
+    /// <summary>A launch's worktree this window is about to open, with its repository's folder, trusted as Open Worktree…
+    /// trusts one (<see cref="TrustAsRepository"/>) as the folder begins, once the person's kept trust is in.</summary>
+    private (string Worktree, string Repository)? launchedWorktree;
+
+    /// <summary>The next folder this window opens is a launch's worktree (<c>--worktree</c>): it begins trusted as its
+    /// repository is (<see cref="TrustLaunchedWorktree"/>).</summary>
+    internal void OpensWorktree(string worktree, string repository) => launchedWorktree = (worktree, repository);
+
+    /// <summary>The folder beginning, where it is the launch's worktree this window was opening, trusted as its repository
+    /// is, before its session asks the person; the launch's mark gone either way.</summary>
+    private void TrustLaunchedWorktree(string folder)
+    {
+        if (launchedWorktree is { } launched && PathNames.Within(folder, launched.Worktree))
+        {
+            TrustAsRepository(launched.Worktree, launched.Repository);
+        }
+        launchedWorktree = null;
     }
 }

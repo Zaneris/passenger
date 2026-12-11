@@ -18,6 +18,10 @@ public sealed record HandedLaunch(string? Folder, string? Workspace, IReadOnlyLi
     /// null for a launch naming none.</summary>
     public IReadOnlyList<string>? Worktrees { get; init; }
 
+    /// <summary>The folder git keeps that repository in (its common folder), whose trust the worktree opens with; given
+    /// with <see cref="Worktrees"/> alone.</summary>
+    public string? Repository { get; init; }
+
     /// <summary>The line asking a running Passenger to take a launch, its newline left to the writer; a caret counted from 1.</summary>
     public string Message()
     {
@@ -34,6 +38,7 @@ public sealed record HandedLaunch(string? Folder, string? Workspace, IReadOnlyLi
         if (Worktrees is { } worktrees)
         {
             asked["worktrees"] = new JsonArray([.. worktrees.Select(w => (JsonNode?)JsonValue.Create(w))]);
+            asked["repository"] = Repository;
         }
         if (Caret is { } caret)
         {
@@ -72,6 +77,11 @@ public sealed record HandedLaunch(string? Folder, string? Workspace, IReadOnlyLi
                 throw new FormatException("a launch for a worktree names its folder among its repository's worktrees");
             }
         }
+        string? repository = Whole(JsonMembers.Text(asked, "repository"), "repository");
+        if ((repository is null) != (worktrees is null))
+        {
+            throw new FormatException("a launch for a worktree names its repository's folder with its worktrees, and no other launch names one");
+        }
         TextPosition? caret = null;
         if (JsonMembers.Object(asked, "caret") is { } place)
         {
@@ -90,7 +100,7 @@ public sealed record HandedLaunch(string? Folder, string? Workspace, IReadOnlyLi
         {
             throw new FormatException("a launch asking for a new window names nothing to open in it");
         }
-        return new HandedLaunch(folder, workspace, files, caret) { NewWindow = newWindow, Worktrees = worktrees };
+        return new HandedLaunch(folder, workspace, files, caret) { NewWindow = newWindow, Worktrees = worktrees, Repository = repository };
 
         static string? Whole(string? path, string what) => path is null || Path.IsPathFullyQualified(path) ? path
             : throw new FormatException($"a launch's {what} is a whole path, not '{path}'");

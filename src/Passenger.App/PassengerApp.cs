@@ -112,9 +112,9 @@ public static class PassengerApp
     /// <summary>Opens a folder, solution (.sln, .slnx), solution filter (.slnf) or C# project (.csproj), a path checked
     /// already (<see cref="MainWindow.Open"/> says why one cannot be), in the window it is opened from or one of its own; a
     /// window with nothing open takes it either way. One another window has open (its folder) is brought forward there
-    /// instead, taking the solution named. The window it opened in; <paramref name="then"/> is told that window once
-    /// the solution's session has begun there, never when it was not opened.</summary>
-    public static MainWindow OpenProject(string path, OpenTarget target, MainWindow from, Action<MainWindow>? then = null)
+    /// instead, taking the solution named. The window it opened in; <paramref name="then"/> is told that window once the
+    /// session has begun there, never when not opened; a launch's worktree (<paramref name="worktreeOf"/>) begins trusted as its repository is.</summary>
+    public static MainWindow OpenProject(string path, OpenTarget target, MainWindow from, Action<MainWindow>? then = null, (string Worktree, string Repository)? worktreeOf = null)
     {
         UiThread.Check();
         string full = PathNames.Canonical(path);
@@ -134,6 +134,10 @@ public static class PassengerApp
             return already;
         }
         MainWindow into = target == OpenTarget.NewWindow && from.FolderHeld is { } open && !PathNames.Same(open, folder) ? NewWindow(from) : from;
+        if (worktreeOf is { } launched)
+        {
+            into.OpensWorktree(launched.Worktree, launched.Repository);
+        }
         IdeErrors.Observe(into.OpenFolder(full, opened: then is null ? null : () => then(into)));
         if (into != from)
         {
@@ -357,7 +361,7 @@ public static class PassengerApp
         {
             into = WorktreeLaunch.WindowOn(worktrees, Enumerable.Reverse(Fronts)) is { } beside
                 ? beside.OpenWorktreeApart(launch.Folder!)
-                : OpenProject(launch.Workspace ?? launch.Folder!, OpenTarget.NewWindow, from);
+                : OpenProject(launch.Workspace ?? launch.Folder!, OpenTarget.NewWindow, from, worktreeOf: (launch.Folder!, launch.Repository!));
         }
         else if ((launch.Workspace ?? launch.Folder) is { } project)
         {

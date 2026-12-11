@@ -33,6 +33,7 @@ public sealed class LaunchHandOffTests
         Flow.StepApart<LaunchHandOffTests>("with no Passenger running a worktree opens on the solution Recent Solutions last had for its repository", t => t.With_no_Passenger_running_a_worktree_opens_on_the_solution_Recent_Solutions_last_had_for_its_repository());
         Flow.StepApart<LaunchHandOffTests>("a worktree s launch goes to a window on that worktree alone never to one on a worktree inside its folder", t => t.A_worktree_s_launch_goes_to_a_window_on_that_worktree_alone_never_to_one_on_a_worktree_inside_its_folder());
         Flow.StepApart<LaunchHandOffTests>("a worktree opened from a trusted repository s window on a folder is trusted as the repository is and shows that folder", t => t.A_worktree_opened_from_a_trusted_repository_s_window_on_a_folder_is_trusted_as_the_repository_is_and_shows_that_folder());
+        Flow.StepApart<LaunchHandOffTests>("a worktree started with no window of its repository is trusted as its repository is and asks where that is not", t => t.A_worktree_started_with_no_window_of_its_repository_is_trusted_as_its_repository_is_and_asks_where_that_is_not());
         Flow.StepApart<LaunchHandOffTests>("a bare repository s own folder is no worktree to open or to list", t => t.A_bare_repository_s_own_folder_is_no_worktree_to_open_or_to_list());
     }
 
@@ -173,6 +174,56 @@ public sealed class LaunchHandOffTests
             Assert.True(WorkspaceTrust.Trusts(tree) && opened.AskingTrust is null,
                 $"The worktree of a trusted repository was to open trusted, asking nothing, as Open Worktree… opens it; trusted: {WorkspaceTrust.Trusts(tree)}, asking: {opened.AskingTrust is not null}");
             opened.Close();
+            Ui.Settle();
+        }
+        finally
+        {
+            WorkspaceTrust.TakeBack(main);
+            if (tree is not null)
+            {
+                WorkspaceTrust.TakeBack(tree);
+            }
+            TestFolders.Delete(worktrees);
+        }
+    }
+
+    /// <summary>Passenger started on a worktree with no window of its repository to open it from, as <c>--worktree</c> starts
+    /// it with no Passenger running: one of a repository the person trusts opens trusted, asking nothing, as Open Worktree…
+    /// opens one; one of a repository they never trusted asks, whichever worktree Passenger was started in.</summary>
+    private void A_worktree_started_with_no_window_of_its_repository_is_trusted_as_its_repository_is_and_asks_where_that_is_not()
+    {
+        string main = PathNames.Canonical(TestFolders.Create("launch-repo-"));
+        string worktrees = TestFolders.Create("launch-worktrees-");
+        string? tree = null;
+        try
+        {
+            tree = Repository(main, worktrees);
+            string other = PathNames.Canonical(Path.Combine(worktrees, "feature-x"));
+            string repository = PathNames.Canonical(Path.Combine(main, ".git"));
+            using IDisposable askedMain = WorkspaceTrust.Ask(main);
+            using IDisposable askedTree = WorkspaceTrust.Ask(tree);
+            using IDisposable askedOther = WorkspaceTrust.Ask(other);
+            MainWindow Started(string worktree)
+            {
+                MainWindow window = new() { Width = 1200, Height = 800, StartsLanguageServer = false };
+                window.Show();
+                window.Start(LaunchOptions.Empty with { Folder = worktree, Worktrees = [main, tree, other], Repository = repository });
+                Ui.Settle();
+                return window;
+            }
+
+            MainWindow asking = Started(other);
+            Assert.True(!WorkspaceTrust.Trusts(other) && asking.AskingTrust is not null,
+                $"A worktree of a repository never trusted was to open untrusted and ask; trusted: {WorkspaceTrust.Trusts(other)}, asking: {asking.AskingTrust is not null}");
+            asking.AskingTrust!.Close();
+            asking.Close();
+            Ui.Settle();
+
+            WorkspaceTrust.Trust(main);
+            MainWindow trusted = Started(tree);
+            Assert.True(WorkspaceTrust.Trusts(tree) && trusted.AskingTrust is null && trusted.Folder is { } on && PathNames.Same(on, tree),
+                $"A worktree of a trusted repository was to open trusted, asking nothing, as Open Worktree… opens one; it opened {trusted.Folder ?? "nothing"}, trusted: {WorkspaceTrust.Trusts(tree)}, asking: {trusted.AskingTrust is not null}");
+            trusted.Close();
             Ui.Settle();
         }
         finally
