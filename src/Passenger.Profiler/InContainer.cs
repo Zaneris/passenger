@@ -79,11 +79,10 @@ public static class InContainer
         {
             if (!resume)
             {
-                // A live reading's session waits out the program's start, where its runtime could hang for good.
-                TimeSpan due = requests || metrics || tasks ? ProgramStarts.DueAt(processId) : TimeSpan.Zero;
-                if (due > TimeSpan.Zero)
+                // A session enabling a managed EventSource waits out the program's start, where its runtime could hang for good.
+                if (requests || metrics || tasks)
                 {
-                    await Task.Delay(due).ConfigureAwait(false);
+                    await ProgramStarts.WaitOutAsync(processId, null, CancellationToken.None).ConfigureAwait(false);
                 }
                 session = await StartAsync(await DiagnosticPorts.ClientAsync(processId).ConfigureAwait(false)).ConfigureAwait(false);
             }

@@ -808,7 +808,8 @@ public sealed class ProfilerCommands
                     // A game of GDScript alone runs no .NET code to sample: Godot's own profiler's frames are the whole run.
                     running = target.Elsewhere is not null ? await AttachElsewhereAsync(target, snapshotFolder, work)
                         : game is { ScriptsAlone: true } ? ProfilingSession.AttachFrames(target.ProcessId, target.File, snapshotFolder)
-                        : await ProfilingSession.AttachAsync(target.ProcessId, target.File, snapshotFolder, work.Stopping, tasks: Tasks);
+                        : await ProfilingSession.AttachAsync(target.ProcessId, target.File, snapshotFolder, work.Stopping, tasks: Tasks,
+                            waiting: UiThread.Marshal<TimeSpan>(due => work.Say(new ProgramStarting(due).Saying(target.Name, ProfilerWords.RecordingAsyncOperations))));
                 }
             }
             catch (Exception failed) when (failed is ProfilingException || failed is OperationCanceledException && work.IsStopped)

@@ -27,6 +27,18 @@ public static class ProgramStarts
         return age >= Settling ? TimeSpan.Zero : Due(RuntimeVersion(processId), age, Settling);
     }
 
+    /// <summary>Waits out process <paramref name="processId"/>'s start (<see cref="DueAt"/>) before a session enabling a
+    /// managed EventSource begins there, <paramref name="waiting"/> told how long first; none for a program past it.</summary>
+    public static async Task WaitOutAsync(int processId, Action<TimeSpan>? waiting, CancellationToken cancel)
+    {
+        TimeSpan due = await BackgroundWork.Run(() => DueAt(processId), cancel).ConfigureAwait(false);
+        if (due > TimeSpan.Zero)
+        {
+            waiting?.Invoke(due);
+            await Task.Delay(due, cancel).ConfigureAwait(false);
+        }
+    }
+
     /// <summary>How long a session waits at a program <paramref name="age"/> old on runtime <paramref name="version"/> (its
     /// CoreLib's product version, "10.0.14-servicing.26522.126+…"; null when unread): the rest of <paramref name="settling"/>,
     /// or none.</summary>

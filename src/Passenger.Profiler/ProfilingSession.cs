@@ -296,11 +296,11 @@ public sealed class ProfilingSession : IAsyncDisposable
 
     /// <summary>Profiles a .NET program already running, from now until <see cref="StopAsync"/> or its end, at its own
     /// diagnostic port, leaving it as it was; with <paramref name="tasks"/> its task events too, once past its start
-    /// (<see cref="ProgramStarts"/>). With <paramref name="resume"/> a program held at its start (DOTNET_DefaultDiagnosticPortSuspend=1)
-    /// is let go once recording. A program gone, with no port to reach, or whose snapshot cannot be written, is a
+    /// (<see cref="ProgramStarts"/>), <paramref name="waiting"/> told how long that waits. With <paramref name="resume"/> a
+    /// program held at its start (DOTNET_DefaultDiagnosticPortSuspend=1) is let go once recording. A program gone, with no port to reach, or whose snapshot cannot be written, is a
     /// <see cref="ProfilingException"/> saying why, the program left recording nothing.</summary>
     public static async Task<ProfilingSession> AttachAsync(int processId, string name, string folder, CancellationToken cancellation = default, bool resume = false,
-        bool tasks = false)
+        bool tasks = false, Action<TimeSpan>? waiting = null)
     {
         Process process = Running(processId, name);
         string trace;
@@ -319,10 +319,9 @@ public sealed class ProfilingSession : IAsyncDisposable
         {
             if (!resume)
             {
-                TimeSpan due = tasks ? await BackgroundWork.Run(() => ProgramStarts.DueAt(processId), cancellation) : TimeSpan.Zero;
-                if (due > TimeSpan.Zero)
+                if (tasks)
                 {
-                    await Task.Delay(due, cancellation);
+                    await ProgramStarts.WaitOutAsync(processId, waiting, cancellation);
                 }
                 session = await (await DiagnosticPorts.ClientAsync(processId)).StartEventPipeSessionAsync(Providers(tasks), requestRundown: true, circularBufferMB: 512, cancellation);
             }

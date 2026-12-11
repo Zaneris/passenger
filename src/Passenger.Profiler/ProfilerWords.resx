@@ -20,6 +20,10 @@
     <value>following its requests</value>
     <comment>What a live session is for, said inside what its start waits for: a web app's requests followed.</comment>
   </data>
+  <data name="RecordingAsyncOperations" xml:space="preserve">
+    <value>recording its async operations</value>
+    <comment>What the profiler's session is for, said inside what its start waits for: a program's async operations recorded for the Performance Profiler's Async page ("Waiting for Api to finish starting: recording its async operations as it starts…").</comment>
+  </data>
   <data name="WaitingForStart" xml:space="preserve">
     <value>Waiting for {name} to finish starting: {reading} as it starts can hang it on .NET 10 or earlier…</value>
     <comment>What a live session's start says while it waits for a program to finish starting; {reading} what the session is for.</comment>
