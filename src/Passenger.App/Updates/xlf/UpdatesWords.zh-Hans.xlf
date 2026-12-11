@@ -563,12 +563,12 @@ otherwise it installs when Passenger closes.</source>
       </trans-unit>
       <trans-unit id="RelaysEndedWindows">
         <source>Installing it ends {count, plural, one {# agent's connection} other {# agents' connections}} to Passenger, on {folders}: each agent reconnects to go on (/mcp in Claude Code).</source>
-        <target state="translated" state-qualifier="leveraged-mt">安装会断开 {count, plural, other {# 个代理与 Passenger 的连接}}（位于 {folders}）：每个代理需重新连接才能继续（在 Claude Code 中使用 /mcp）。</target>
+        <target state="translated" state-qualifier="leveraged-mt">安装会断开 {count, plural, other {# 个智能体与 Passenger 的连接}}（位于 {folders}）：每个智能体需重新连接才能继续（在 Claude Code 中使用 /mcp）。</target>
         <note>A line of the update notice's tip on Windows: installing ends the agents' connections; {count} is how many, {folders} the folders they work on, apart by commas.</note>
       </trans-unit>
       <trans-unit id="RelaysGoOn">
         <source>{count, plural, one {# agent's connection} other {# agents' connections}} to Passenger, on {folders}, {count, plural, one {goes} other {go}} on into the new version.</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {# 个代理与 Passenger 的连接}}（位于 {folders}）会延续到新版本。</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {# 个智能体与 Passenger 的连接}}（位于 {folders}）会延续到新版本。</target>
         <note>A line of the update notice's tip: the agents' connections carry on into the new version; {count} is how many, {folders} the folders they work on, apart by commas.</note>
       </trans-unit>
       <trans-unit id="SecurityReadyToInstall">
@@ -609,7 +609,7 @@ Click to copy the command.</source>
       </trans-unit>
       <trans-unit id="QuitThenRestart">
         <source>Quit {count, plural, one {it} other {each}} (an agent's own Passenger, --mcp, ends with that agent's session), then click here to restart to update.</source>
-        <target state="translated" state-qualifier="leveraged-mt">请退出上述 {count, plural, other {# 个程序}}（代理自己的 Passenger，即 --mcp，会随该代理的会话结束），然后单击此处重新启动以更新。</target>
+        <target state="translated" state-qualifier="leveraged-mt">请退出上述 {count, plural, other {# 个程序}}（智能体自己的 Passenger，即 --mcp，会随该智能体的会话结束），然后单击此处重新启动以更新。</target>
         <note>The last line of the update notice's tip while programs hold the install back; {count} is how many.</note>
       </trans-unit>
       <trans-unit id="NotInstalledNotice">

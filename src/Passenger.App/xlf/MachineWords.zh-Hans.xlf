@@ -89,7 +89,7 @@
       </trans-unit>
       <trans-unit id="AnAgent">
         <source>an agent</source>
-        <target state="translated" state-qualifier="leveraged-mt">某个代理</target>
+        <target state="translated" state-qualifier="leveraged-mt">某个 AI 智能体</target>
         <note>An agent connected through Passenger's MCP server whose name is not known, as a question names it.</note>
       </trans-unit>
       <trans-unit id="AgentInstallAsked">

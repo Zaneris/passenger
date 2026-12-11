@@ -119,22 +119,22 @@
       </trans-unit>
       <trans-unit id="McpNoScreenshot">
         <source>--mcp does not take --screenshot; its agent takes one with the screenshot tool</source>
-        <target state="translated" state-qualifier="leveraged-mt">--mcp 不接受 --screenshot；其代理使用截图工具截图</target>
+        <target state="translated" state-qualifier="leveraged-mt">--mcp 不接受 --screenshot；其智能体使用截图工具截图</target>
         <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. </note>
       </trans-unit>
       <trans-unit id="McpNoStart">
         <source>--mcp does not take {flag}; its agent starts a configuration with its {run} and {debug} tools</source>
-        <target state="translated" state-qualifier="leveraged-mt">--mcp 不接受 {flag}；其代理使用 {run} 和 {debug} 工具启动配置</target>
+        <target state="translated" state-qualifier="leveraged-mt">--mcp 不接受 {flag}；其智能体使用 {run} 和 {debug} 工具启动配置</target>
         <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {flag} --run or --debug; {run} and {debug} the agent's tools' names, as written.</note>
       </trans-unit>
       <trans-unit id="NoMcpScreenshot">
         <source>--no-mcp stops a window listening for agents, and --screenshot's lets in only its own --agent</source>
-        <target state="translated" state-qualifier="leveraged-mt">--no-mcp 让窗口不再监听代理，而 --screenshot 的窗口只允许其自己的 --agent 进入</target>
+        <target state="translated" state-qualifier="leveraged-mt">--no-mcp 让窗口不再监听智能体，而 --screenshot 的窗口只允许其自己的 --agent 进入</target>
         <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. </note>
       </trans-unit>
       <trans-unit id="NoMcpMcp">
         <source>--no-mcp stops a window listening for agents, and --mcp's never does</source>
-        <target state="translated" state-qualifier="leveraged-mt">--no-mcp 让窗口不再监听代理，而 --mcp 的窗口从不监听</target>
+        <target state="translated" state-qualifier="leveraged-mt">--no-mcp 让窗口不再监听智能体，而 --mcp 的窗口从不监听</target>
         <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. </note>
       </trans-unit>
       <trans-unit id="ScreenshotOnly">
@@ -184,7 +184,7 @@
       </trans-unit>
       <trans-unit id="AgentTakes">
         <source>--agent takes the agent's command line, not ''{text}''</source>
-        <target state="translated" state-qualifier="leveraged-mt">--agent 接受代理的命令行，而不是“{text}”</target>
+        <target state="translated" state-qualifier="leveraged-mt">--agent 接受智能体的命令行，而不是“{text}”</target>
         <note>Why Passenger refused its command line, said on the terminal after "passenger: " as it ends without starting. Flags (--size), SOURCE::NAME, PATH, LINE:COLUMN and the like are typed as written in every language. {text} the value given.</note>
       </trans-unit>
       <trans-unit id="AgentProgram">

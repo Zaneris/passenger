@@ -283,7 +283,7 @@ takes it off by that character); never …… or ...
 | trusted folder | 受信任的文件夹 |  |  |
 | trust | 信任 |  | Trust Folder |
 | untrusted | 不受信任 |  |  |
-| agent | 代理 |  | a coding agent connected over MCP |
+| agent | 智能体 |  | a coding agent connected over MCP: AI 智能体 where the word stands alone (a heading, Settings' page) or prose says what connects, else bare (智能体 Shell, 智能体：{work}); an SSH agent (SSH 代理), a message broker (消息代理) and a proxy keep 代理 (decisions.md #14) |
 | MCP server | MCP 服务器 |  |  |
 | tool | 工具 |  | an agent's MCP tool |
 | allow, deny | 允许, 拒绝 |  | an agent's question |

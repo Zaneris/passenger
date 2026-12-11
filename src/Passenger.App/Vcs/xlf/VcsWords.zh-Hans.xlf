@@ -1434,7 +1434,7 @@ Save changes and mark the conflict resolved anyway?</source>
       </trans-unit>
       <trans-unit id="AskedForAgent">
         <source>Asked for {agent}'s call through Passenger's MCP server: the answer goes to git, never to the agent. </source>
-        <target state="translated" state-qualifier="leveraged-mt">为 {agent} 通过 Passenger 的 MCP 服务器发起的调用而询问：答案交给 git，绝不会交给代理。 </target>
+        <target state="translated" state-qualifier="leveraged-mt">为 {agent} 通过 Passenger 的 MCP 服务器发起的调用而询问：答案交给 git，绝不会交给智能体。 </target>
         <note>Said under git's question asked for an agent's call; followed by what is kept.</note>
       </trans-unit>
       <trans-unit id="KnownHostsKept">

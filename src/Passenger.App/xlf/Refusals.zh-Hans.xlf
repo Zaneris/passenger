@@ -219,7 +219,7 @@ Godot 的无界面编辑器
       </trans-unit>
       <trans-unit id="TrustAnsweredByThePerson">
         <source>Only the person answers whether to trust a folder: no agent's input reaches the question</source>
-        <target state="translated" state-qualifier="leveraged-mt">只有用户才能回答是否信任文件夹：代理的输入无法到达该问题</target>
+        <target state="translated" state-qualifier="leveraged-mt">只有用户才能回答是否信任文件夹：智能体的输入无法到达该问题</target>
         <note>An agent's input reaching the question whether to trust a folder, which only the person answers.</note>
       </trans-unit>
       <trans-unit id="TrustedAlready">
@@ -564,17 +564,17 @@ Godot 的无界面编辑器
       </trans-unit>
       <trans-unit id="AgentInstallsAt">
         <source>An agent's own Passenger, which nobody is at, never installs software: ask the person, who does it with the banner over Passenger's window, or {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">代理自己的 Passenger 无人值守，从不安装软件：请让用户通过 Passenger 窗口上方的横幅或“{place}”来安装</target>
+        <target state="translated" state-qualifier="leveraged-mt">智能体自己的 Passenger 无人值守，从不安装软件：请让用户通过 Passenger 窗口上方的横幅或“{place}”来安装</target>
         <note>What an agent's ide_action of Install .NET SDK or Add .NET to the Shell's PATH is refused with; {place} is where Install .NET SDK is in the menus (Tools | Install .NET SDK).</note>
       </trans-unit>
       <trans-unit id="InstallIsThePersons">
         <source>Only the person installs the .NET SDK by Passenger's window, never an agent's input: an agent's ide_action of Install .NET SDK… asks the person at their window</source>
-        <target state="translated" state-qualifier="leveraged-mt">只有用户才能通过 Passenger 的窗口安装 .NET SDK，代理的输入不能：代理对“安装 .NET SDK…”的 ide_action 会在用户的窗口中询问用户</target>
+        <target state="translated" state-qualifier="leveraged-mt">只有用户才能通过 Passenger 的窗口安装 .NET SDK，智能体的输入不能：智能体对“安装 .NET SDK…”的 ide_action 会在用户的窗口中询问用户</target>
         <note>An agent's input into Passenger's window asking to install the .NET SDK, or answering the person's question whether to: only the person installs it there, an agent asking them through ide_action.</note>
       </trans-unit>
       <trans-unit id="AgentChangesPathAt">
         <source>An agent never changes the person's shell PATH: ask the person, who does it with the banner over Passenger's window, or {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">代理从不更改用户的 Shell PATH：请让用户通过 Passenger 窗口上方的横幅或“{place}”来更改</target>
+        <target state="translated" state-qualifier="leveraged-mt">智能体从不更改用户的 Shell PATH：请让用户通过 Passenger 窗口上方的横幅或“{place}”来更改</target>
         <note>An agent's Add .NET to the Shell's PATH: the person's shell is theirs to change; {place} is where that action is in the menus (Tools | Add .NET to the Shell's PATH).</note>
       </trans-unit>
       <trans-unit id="LooseWithoutSdk">
@@ -679,7 +679,7 @@ Godot 的无界面编辑器
       </trans-unit>
       <trans-unit id="UnityEditorIsPersons">
         <source>The Unity Editor is the person's own, which an agent's own Passenger does not drive</source>
-        <target state="translated" state-qualifier="leveraged-mt">Unity 编辑器属于用户本人，代理自己的 Passenger 不会操控它</target>
+        <target state="translated" state-qualifier="leveraged-mt">Unity 编辑器属于用户本人，智能体自己的 Passenger 不会操控它</target>
         <note>A Unity action asked of an agent's own Passenger, which never drives the person's Unity editor.</note>
       </trans-unit>
       <trans-unit id="NoUnityEditorInstalled">
@@ -754,7 +754,7 @@ Godot 的无界面编辑器
       </trans-unit>
       <trans-unit id="AsksThePerson">
         <source>It asks the person in a popup or dialog, which would take their keys: the agent's own tools do its work</source>
-        <target state="translated" state-qualifier="leveraged-mt">它会在弹出窗口或对话框中询问用户，这会夺走用户的键盘焦点：代理自己的工具即可完成其工作</target>
+        <target state="translated" state-qualifier="leveraged-mt">它会在弹出窗口或对话框中询问用户，这会夺走用户的键盘焦点：智能体自己的工具即可完成其工作</target>
         <note>An action that asks the person in a popup or dialog (Go to File, Rename, Settings), asked for by an agent, whose own tools do what those ask for.</note>
       </trans-unit>
       <trans-unit id="NoExpression">
@@ -1009,7 +1009,7 @@ Godot 的无界面编辑器
       </trans-unit>
       <trans-unit id="AgentWroteConnection">
         <source>{connection} was found in a file an agent wrote, so it may reach a server the agent chose with your credentials: an agent connects it only once you have connected it in DB Deck yourself</source>
-        <target state="translated" state-qualifier="leveraged-mt">{connection} 是在代理写入的文件中找到的，因此可能会用你的凭据连接到代理所选的服务器：只有在你亲自于“数据库工作台”中连接过它之后，代理才会连接它</target>
+        <target state="translated" state-qualifier="leveraged-mt">{connection} 是在智能体写入的文件中找到的，因此可能会用你的凭据连接到智能体所选的服务器：只有在你亲自于“数据库工作台”中连接过它之后，智能体才会连接它</target>
         <note>An AI agent's connection to a database in DB Deck, the databases' tool window, refused because the connection string was found in a file (appsettings.json, a launch profile, a compose file) an agent's edit wrote, until the person connects it themselves. {connection} the connection's name.</note>
       </trans-unit>
       <trans-unit id="NotSql">
@@ -1299,7 +1299,7 @@ Godot 的无界面编辑器
       </trans-unit>
       <trans-unit id="SshHostKeyByThePerson">
         <source>Only the person answers whether to trust an SSH host key: no agent's input reaches the question</source>
-        <target state="translated" state-qualifier="leveraged-mt">只有用户才能回答是否信任 SSH 主机密钥：代理的输入无法到达该问题</target>
+        <target state="translated" state-qualifier="leveraged-mt">只有用户才能回答是否信任 SSH 主机密钥：智能体的输入无法到达该问题</target>
         <note>Why only the person answers whether to trust an SSH host key.</note>
       </trans-unit>
       <trans-unit id="NoSshHost">
@@ -1349,7 +1349,7 @@ Godot 的无界面编辑器
       </trans-unit>
       <trans-unit id="AgentsQueryWrites">
         <source>"{statement}" {what}: an agent's database queries only read, so nothing ran</source>
-        <target state="translated" state-qualifier="leveraged-mt">“{statement}” {what}：代理的数据库查询只能读取，因此未运行任何内容</target>
+        <target state="translated" state-qualifier="leveraged-mt">“{statement}” {what}：智能体的数据库查询只能读取，因此未运行任何内容</target>
         <note>An agent's database query holding a statement that would change something, which its reads never do.</note>
       </trans-unit>
       <trans-unit id="NoRequestCommand">
@@ -1704,7 +1704,7 @@ Godot 的无界面编辑器
       </trans-unit>
       <trans-unit id="NamedByAgent">
         <source>{project} was not started: only an agent's edit of its AppHost names it beside the open folder, which lends it no trust until you save that AppHost yourself</source>
-        <target state="translated" state-qualifier="leveraged-mt">未启动 {project}：只有代理对其 AppHost 的编辑在打开的文件夹旁边指定了它，在你亲自保存该 AppHost 之前，这不会为其提供信任</target>
+        <target state="translated" state-qualifier="leveraged-mt">未启动 {project}：只有智能体对其 AppHost 的编辑在打开的文件夹旁边指定了它，在你亲自保存该 AppHost 之前，这不会为其提供信任</target>
         <note>A service only an agent's edit of an AppHost in the open folder names by path beside it, which lends it no trust (WroteFor), its orchestrator asking to start it.</note>
       </trans-unit>
       <trans-unit id="FunctionsUnprofiled">
@@ -2049,7 +2049,7 @@ Godot 的无界面编辑器
       </trans-unit>
       <trans-unit id="StartedUnrecordedAsked">
         <source>The agent that started this run asked for no recording, so it records nothing: Restart to Record starts it again, recording</source>
-        <target state="translated" state-qualifier="leveraged-mt">启动此次运行的代理要求不记录，因此不会记录任何内容：“重新启动以记录”会重新启动它并进行记录</target>
+        <target state="translated" state-qualifier="leveraged-mt">启动此次运行的智能体要求不记录，因此不会记录任何内容：“重新启动以记录”会重新启动它并进行记录</target>
         <note>Why a run records nothing where the AI agent that started it, through Passenger's MCP server, asked for no recording, whatever Settings (Debugger | Record calls) says (the recorder loads only as a program starts); Restart to Record is the action's title.</note>
       </trans-unit>
       <trans-unit id="RecordsAlready">
@@ -2184,7 +2184,7 @@ Godot 的无界面编辑器
       </trans-unit>
       <trans-unit id="UntrustedFeedsOf">
         <source>The folder is not trusted: an agent's {tool} asks none of the feeds its nuget.config names until the person trusts it</source>
-        <target state="translated" state-qualifier="leveraged-mt">该文件夹不受信任：在用户信任它之前，代理的 {tool} 不会询问其 nuget.config 指定的任何源</target>
+        <target state="translated" state-qualifier="leveraged-mt">该文件夹不受信任：在用户信任它之前，智能体的 {tool} 不会询问其 nuget.config 指定的任何源</target>
         <note>An agent's package search in a folder not trusted, whose nuget.config may name any server; {tool} is the agent's tool.</note>
       </trans-unit>
       <trans-unit id="UntrustedInRepositoryNamed">
@@ -2384,32 +2384,32 @@ Godot 的无界面编辑器
       </trans-unit>
       <trans-unit id="CommandIsThePersonsOf">
         <source>An agent never adds or removes the person's {command} command: ask the person, who does it with {add} or {remove}</source>
-        <target state="translated" state-qualifier="leveraged-mt">代理从不添加或移除用户的 {command} 命令：请让用户通过“{add}”或“{remove}”来操作</target>
+        <target state="translated" state-qualifier="leveraged-mt">智能体从不添加或移除用户的 {command} 命令：请让用户通过“{add}”或“{remove}”来操作</target>
         <note>An agent's Add or Remove of Passenger's shell command ({command}): the person's shell is theirs to change; {add} and {remove} are where Add the Command and Remove the Command are (Tools | Add the passenger-ide Command on macOS, else the actions' titles).</note>
       </trans-unit>
       <trans-unit id="McpServerIsThePersons">
         <source>Enable MCP server is the person's to change in Settings, never an agent's</source>
-        <target state="translated" state-qualifier="leveraged-mt">“启用 MCP 服务器”只能由用户在“设置”中更改，代理不能更改</target>
+        <target state="translated" state-qualifier="leveraged-mt">“启用 MCP 服务器”只能由用户在“设置”中更改，智能体不能更改</target>
         <note>An agent's settings_set of Enable MCP Server, which lets agents in without asking the person.</note>
       </trans-unit>
       <trans-unit id="AgentFoldersAreThePersons">
         <source>The folders agents join unasked are the person's to change, by the window's question and in Settings, never an agent's</source>
-        <target state="translated" state-qualifier="leveraged-mt">代理无需询问即可加入的文件夹只能由用户通过窗口的提问和“设置”更改，代理不能更改</target>
+        <target state="translated" state-qualifier="leveraged-mt">智能体无需询问即可加入的文件夹只能由用户通过窗口的提问和“设置”更改，智能体不能更改</target>
         <note>An agent's settings_set of the folders agents join without asking the person.</note>
       </trans-unit>
       <trans-unit id="UpdateChecksAreThePersons">
         <source>Check for updates is the person's to change in Settings, never an agent's: turned off, Passenger hears of no newer release, a security release included</source>
-        <target state="translated" state-qualifier="leveraged-mt">“检查更新”只能由用户在“设置”中更改，代理不能更改：关闭后，Passenger 将得不到任何新版本的消息，包括安全版本</target>
+        <target state="translated" state-qualifier="leveraged-mt">“检查更新”只能由用户在“设置”中更改，智能体不能更改：关闭后，Passenger 将得不到任何新版本的消息，包括安全版本</target>
         <note>An agent's settings_set of Check for Updates, which decides whether Passenger asks for its newer releases and downloads them.</note>
       </trans-unit>
       <trans-unit id="SettingNamesProgram">
         <source>{setting} names a program Passenger runs, or code it loads: the person sets it in Settings, never an agent</source>
-        <target state="translated" state-qualifier="leveraged-mt">{setting} 指定了 Passenger 运行的程序或加载的代码：由用户在“设置”中设置，代理不能设置</target>
+        <target state="translated" state-qualifier="leveraged-mt">{setting} 指定了 Passenger 运行的程序或加载的代码：由用户在“设置”中设置，智能体不能设置</target>
         <note>An agent's settings_set of a setting ({setting}, as settings.json names it) naming a program Passenger runs or a package of code it loads.</note>
       </trans-unit>
       <trans-unit id="SettingNamesServers">
         <source>{setting} decides which servers this machine sends requests to: the person sets it in Settings, never an agent</source>
-        <target state="translated" state-qualifier="leveraged-mt">{setting} 决定此计算机向哪些服务器发送请求：由用户在“设置”中设置，代理不能设置</target>
+        <target state="translated" state-qualifier="leveraged-mt">{setting} 决定此计算机向哪些服务器发送请求：由用户在“设置”中设置，智能体不能设置</target>
         <note>An agent's settings_set of a setting ({setting}, as settings.json names it) deciding which servers Passenger asks of its own accord (the symbol servers a library's symbols are downloaded from).</note>
       </trans-unit>
       <trans-unit id="CommandMadeByInstaller">
@@ -2674,12 +2674,12 @@ Godot 的无界面编辑器
       </trans-unit>
       <trans-unit id="OutOfReachOfAny">
         <source>{path} is outside any open folder: an agent's tools {changes, select, true {change only the folder's files and, where it is trusted, those of the projects its solution and AppHosts name beside it} other {read and change only the folder's files and, where it is trusted, those of the projects its solution and AppHosts name beside it, and read outside them only what Go to Declaration leads to: the packages its projects restore, the SDK's MSBuild files, and the copies Passenger makes to be read (a source generator's code, a library's decompiled or linked source)}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{path} 不在任何打开的文件夹中：代理的工具{changes, select, true {只能更改该文件夹的文件，以及在其受信任时，其解决方案和 AppHost 在旁边指定的项目的文件} other {只能读取和更改该文件夹的文件，以及在其受信任时，其解决方案和 AppHost 在旁边指定的项目的文件；在这些范围之外，只能读取“转到声明”所指向的内容：其项目还原的包、SDK 的 MSBuild 文件，以及 Passenger 为供阅读而创建的副本（源生成器的代码、库的反编译源代码或链接源代码）}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{path} 不在任何打开的文件夹中：智能体的工具{changes, select, true {只能更改该文件夹的文件，以及在其受信任时，其解决方案和 AppHost 在旁边指定的项目的文件} other {只能读取和更改该文件夹的文件，以及在其受信任时，其解决方案和 AppHost 在旁边指定的项目的文件；在这些范围之外，只能读取“转到声明”所指向的内容：其项目还原的包、SDK 的 MSBuild 文件，以及 Passenger 为供阅读而创建的副本（源生成器的代码、库的反编译源代码或链接源代码）}}</target>
         <note>A path an agent named outside what its tools reach, with no folder open; changes is true for one it would change.</note>
       </trans-unit>
       <trans-unit id="OutOfReachOfFolder">
         <source>{path} is outside the open folder {folder}: an agent's tools {changes, select, true {change only the folder's files and, where it is trusted, those of the projects its solution and AppHosts name beside it} other {read and change only the folder's files and, where it is trusted, those of the projects its solution and AppHosts name beside it, and read outside them only what Go to Declaration leads to: the packages its projects restore, the SDK's MSBuild files, and the copies Passenger makes to be read (a source generator's code, a library's decompiled or linked source)}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{path} 不在打开的文件夹 {folder} 中：代理的工具{changes, select, true {只能更改该文件夹的文件，以及在其受信任时，其解决方案和 AppHost 在旁边指定的项目的文件} other {只能读取和更改该文件夹的文件，以及在其受信任时，其解决方案和 AppHost 在旁边指定的项目的文件；在这些范围之外，只能读取“转到声明”所指向的内容：其项目还原的包、SDK 的 MSBuild 文件，以及 Passenger 为供阅读而创建的副本（源生成器的代码、库的反编译源代码或链接源代码）}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{path} 不在打开的文件夹 {folder} 中：智能体的工具{changes, select, true {只能更改该文件夹的文件，以及在其受信任时，其解决方案和 AppHost 在旁边指定的项目的文件} other {只能读取和更改该文件夹的文件，以及在其受信任时，其解决方案和 AppHost 在旁边指定的项目的文件；在这些范围之外，只能读取“转到声明”所指向的内容：其项目还原的包、SDK 的 MSBuild 文件，以及 Passenger 为供阅读而创建的副本（源生成器的代码、库的反编译源代码或链接源代码）}}</target>
         <note>A path an agent named outside what its tools reach; changes is true for one it would change.</note>
       </trans-unit>
       <trans-unit id="InputEndedBy">
@@ -2694,7 +2694,7 @@ Godot 的无界面编辑器
       </trans-unit>
       <trans-unit id="GodotEditorOfPersonBy">
         <source>{tool} acts in the person's own Godot editor, which connects to the Passenger window they use, never to an agent's own: attach to that window (--mcp-attach)</source>
-        <target state="translated" state-qualifier="leveraged-mt">{tool} 在用户自己的 Godot 编辑器中执行操作，该编辑器连接到用户使用的 Passenger 窗口，而不会连接到代理自己的 Passenger：请附加到该窗口（--mcp-attach）</target>
+        <target state="translated" state-qualifier="leveraged-mt">{tool} 在用户自己的 Godot 编辑器中执行操作，该编辑器连接到用户使用的 Passenger 窗口，而不会连接到智能体自己的 Passenger：请附加到该窗口（--mcp-attach）</target>
         <note>An agent's act in Godot's editor ({tool}) from its own Passenger, which no editor of the person's reaches.</note>
       </trans-unit>
       <trans-unit id="NoGodotAddonIn">
@@ -2719,7 +2719,7 @@ Godot 的无界面编辑器
       </trans-unit>
       <trans-unit id="GodotAddonOlderAt">
         <source>Passenger's addon in {project} is version {version}, which takes no agent's acts: Install Passenger's Godot Addon… updates it, and Godot's editor takes it as it next opens the project</source>
-        <target state="translated" state-qualifier="leveraged-mt">{project} 中的 Passenger 插件版本为 {version}，不接受代理的操作：“安装 Passenger 的 Godot 插件…”会更新它，Godot 编辑器会在下次打开项目时加载它</target>
+        <target state="translated" state-qualifier="leveraged-mt">{project} 中的 Passenger 插件版本为 {version}，不接受智能体的操作：“安装 Passenger 的 Godot 插件…”会更新它，Godot 编辑器会在下次打开项目时加载它</target>
         <note>An agent's act in Godot's editor whose addon is older than one that takes it.</note>
       </trans-unit>
       <trans-unit id="GodotSolutionNamesNone">
@@ -3024,7 +3024,7 @@ Godot 的无界面编辑器
       </trans-unit>
       <trans-unit id="ConnectingIsThePersons">
         <source>Only the person connects an agent to Passenger or disconnects one, which changes the agent's own settings: ask them to, in {place}</source>
-        <target state="translated" state-qualifier="leveraged-mt">只有用户才能将代理连接到 Passenger 或断开连接，这会更改代理自己的设置：请让用户在 {place} 中操作</target>
+        <target state="translated" state-qualifier="leveraged-mt">只有用户才能将智能体连接到 Passenger 或断开连接，这会更改智能体自己的设置：请让用户在 {place} 中操作</target>
         <note>An attached agent's input into the question that connects or disconnects an AI agent, or into the question offering to connect the agents found: only the person answers it. {place} is the Settings page, as Settings | Agents.</note>
       </trans-unit>
       <trans-unit id="NoDiagramShown">

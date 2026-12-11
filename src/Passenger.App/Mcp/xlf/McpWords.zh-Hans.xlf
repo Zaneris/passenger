@@ -39,12 +39,12 @@
       </trans-unit>
       <trans-unit id="AllowOnceSays">
         <source>Allow Once lets this call alone go on, asking again at the agent's next. Allow for This Session lets it use {tool} without asking in this folder until it disconnects.</source>
-        <target state="translated" state-qualifier="leveraged-mt">“允许一次”仅让此次调用继续，代理下次调用时会再次询问。“在此会话中允许”让代理在此文件夹中无需询问即可使用 {tool}，直到其断开连接。</target>
+        <target state="translated" state-qualifier="leveraged-mt">“允许一次”仅让此次调用继续，智能体下次调用时会再次询问。“在此会话中允许”让智能体在此文件夹中无需询问即可使用 {tool}，直到其断开连接。</target>
         <note>What a tool question's answers do; {tool} is the tool's name.</note>
       </trans-unit>
       <trans-unit id="AllowOnceSaysInOwnWindows">
         <source>Allow Once lets this call alone go on, asking again at the agent's next. Allow for This Session lets it use {tool} in Passenger's windows without asking in this folder until it disconnects.</source>
-        <target state="translated" state-qualifier="leveraged-mt">“允许一次”仅让此次调用继续，代理下次调用时会再次询问。“在此会话中允许”让代理在此文件夹中无需询问即可在 Passenger 的窗口中使用 {tool}，直到其断开连接。</target>
+        <target state="translated" state-qualifier="leveraged-mt">“允许一次”仅让此次调用继续，智能体下次调用时会再次询问。“在此会话中允许”让智能体在此文件夹中无需询问即可在 Passenger 的窗口中使用 {tool}，直到其断开连接。</target>
         <note>What the answers of a question about input to Passenger's own windows do; {tool} is the tool's name.</note>
       </trans-unit>
       <trans-unit id="AllowEveryTool">
@@ -59,7 +59,7 @@
       </trans-unit>
       <trans-unit id="EveryToolSays">
         <source>Allow for This Session lets it use them all in this folder until it disconnects. Deny keeps each asking at its call, and refuses the agent's later requests for every tool until then.</source>
-        <target state="translated" state-qualifier="leveraged-mt">“在此会话中允许”让代理在此文件夹中使用所有这些工具，直到其断开连接。“拒绝”会在每次调用时继续询问，并在此之前拒绝该代理之后对所有工具的请求。</target>
+        <target state="translated" state-qualifier="leveraged-mt">“在此会话中允许”让智能体在此文件夹中使用所有这些工具，直到其断开连接。“拒绝”会在每次调用时继续询问，并在此之前拒绝该智能体之后对所有工具的请求。</target>
         <note>What the answers to an agent's request for every tool do.</note>
       </trans-unit>
       <trans-unit id="Allow">
@@ -89,12 +89,12 @@
       </trans-unit>
       <trans-unit id="AdmissionSays">
         <source>It asked through Passenger's MCP server. Allowed, it can read and search {where}, see the window, save files, stop what runs and step through what is debugged; Passenger asks you before each other kind of change, such as an edit, a build, a run, a breakpoint or code run in the debugged program, which you allow once or for its session, or every tool at once when it asks. Enable MCP Server in Settings lets agents in without asking, and Settings' Agents page lists the folders allowed always, each to take back.</source>
-        <target state="translated" state-qualifier="leveraged-mt">它通过 Passenger 的 MCP 服务器发出请求。允许后，它可以读取和搜索 {where}、查看窗口、保存文件、停止正在运行的内容以及单步执行正在调试的内容；在其他任何类型的更改之前，Passenger 都会询问你，例如编辑、生成、运行、断点或在被调试程序中运行代码，你可以允许一次或在其会话中允许，也可以在它请求时一次性允许所有工具。“设置”中的“启用 MCP 服务器”可让代理无需询问即可接入，“设置”的“代理”页面列出始终允许的文件夹，每个都可撤回。</target>
+        <target state="translated" state-qualifier="leveraged-mt">它通过 Passenger 的 MCP 服务器发出请求。允许后，它可以读取和搜索 {where}、查看窗口、保存文件、停止正在运行的内容以及单步执行正在调试的内容；在其他任何类型的更改之前，Passenger 都会询问你，例如编辑、生成、运行、断点或在被调试程序中运行代码，你可以允许一次或在其会话中允许，也可以在它请求时一次性允许所有工具。“设置”中的“启用 MCP 服务器”可让智能体无需询问即可接入，“设置”的“AI 智能体”页面列出始终允许的文件夹，每个都可撤回。</target>
         <note>What an agent let into the window may do; {where} is the folder's name, or this window.</note>
       </trans-unit>
       <trans-unit id="CannotReachWindow">
         <source>Agents cannot reach this window: {why}</source>
-        <target state="translated" state-qualifier="leveraged-mt">代理无法访问此窗口：{why}</target>
+        <target state="translated" state-qualifier="leveraged-mt">AI 智能体无法访问此窗口：{why}</target>
         <note>The status bar where the window could not open its socket to agents; {why} is the system's words.</note>
       </trans-unit>
       <trans-unit id="WaitsToLetIn">
@@ -134,32 +134,32 @@
       </trans-unit>
       <trans-unit id="AgentWorking">
         <source>Agent: {work}</source>
-        <target state="translated" state-qualifier="leveraged-mt">代理：{work}</target>
+        <target state="translated" state-qualifier="leveraged-mt">智能体：{work}</target>
         <note>The status bar while an agent's call runs; {work} is what the tool does, as its title says it in English.</note>
       </trans-unit>
       <trans-unit id="AgentsConnected">
         <source>{count, plural, one {Agent connected} other {# agents connected}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {已连接 # 个代理}}</target>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, other {已连接 # 个智能体}}</target>
         <note>The status bar while agents are connected to the window; {count} counts them.</note>
       </trans-unit>
       <trans-unit id="AgentTab">
         <source>Agent</source>
-        <target state="translated" state-qualifier="leveraged-mt">代理</target>
+        <target state="translated" state-qualifier="leveraged-mt">智能体</target>
         <note>The name of the Terminal window's tab a screenshot run's agent (--agent) works in, as the site's pictures show it.</note>
       </trans-unit>
       <trans-unit id="AgentAskingTip">
         <source>An agent's call waits for your answer to the question this window asks: click to see it. Unanswered, the agent is told so once the time is up</source>
-        <target state="translated" state-qualifier="leveraged-mt">代理的调用正在等待你回答此窗口提出的问题：单击以查看。若未回答，时间到后会告知代理</target>
+        <target state="translated" state-qualifier="leveraged-mt">智能体的调用正在等待你回答此窗口提出的问题：单击以查看。若未回答，时间到后会告知智能体</target>
         <note>The tip of the status bar's agent words while an agent's call waits on a question.</note>
       </trans-unit>
       <trans-unit id="AgentUsingTip">
         <source>An agent is using this window through Passenger's MCP server</source>
-        <target state="translated" state-qualifier="leveraged-mt">有代理正在通过 Passenger 的 MCP 服务器使用此窗口</target>
+        <target state="translated" state-qualifier="leveraged-mt">有 AI 智能体正在通过 Passenger 的 MCP 服务器使用此窗口</target>
         <note>The tip of the status bar's agent words while agents are connected.</note>
       </trans-unit>
       <trans-unit id="AnAgent">
         <source>An agent</source>
-        <target state="translated" state-qualifier="leveraged-mt">某个代理</target>
+        <target state="translated" state-qualifier="leveraged-mt">某个 AI 智能体</target>
         <note>An agent connected through Passenger's MCP server whose client gives no name, named in a question to the person and in what the window says of it.</note>
       </trans-unit>
       <trans-unit id="WindowOn">
