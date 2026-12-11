@@ -801,15 +801,26 @@ public sealed class ProfilerCommands
             ProfilingSession running;
             Godot.GodotGame? game = target.Elsewhere is null ? profiled.Games.FirstOrDefault(g => g.ProcessId == target.ProcessId) : null;
             Action unfollow = SayPauses(work, target.ProcessId, target.Elsewhere?.Container, target.Name, ToProfile);
+            bool tasks = Tasks;
             try
             {
                 using (BackgroundWork.Scope())
                 {
+                    if (tasks && target.Elsewhere is null && game is not { ScriptsAlone: true })
+                    {
+                        // The task events wait out the program's start, which the debugger may have paused it in meanwhile.
+                        await ProgramStarts.WaitOutAsync(target.ProcessId,
+                            UiThread.Marshal<TimeSpan>(due => work.Say(new ProgramStarting(due).Saying(target.Name, ProfilerWords.RecordingAsyncOperations))), work.Stopping);
+                        if (Paused(target) is { } pausedSince)
+                        {
+                            View.Stopped(pausedSince);
+                            return pausedSince;
+                        }
+                    }
                     // A game of GDScript alone runs no .NET code to sample: Godot's own profiler's frames are the whole run.
                     running = target.Elsewhere is not null ? await AttachElsewhereAsync(target, snapshotFolder, work)
                         : game is { ScriptsAlone: true } ? ProfilingSession.AttachFrames(target.ProcessId, target.File, snapshotFolder)
-                        : await ProfilingSession.AttachAsync(target.ProcessId, target.File, snapshotFolder, work.Stopping, tasks: Tasks,
-                            waiting: UiThread.Marshal<TimeSpan>(due => work.Say(new ProgramStarting(due).Saying(target.Name, ProfilerWords.RecordingAsyncOperations))));
+                        : await ProfilingSession.AttachAsync(target.ProcessId, target.File, snapshotFolder, work.Stopping, tasks: tasks);
                 }
             }
             catch (Exception failed) when (failed is ProfilingException || failed is OperationCanceledException && work.IsStopped)

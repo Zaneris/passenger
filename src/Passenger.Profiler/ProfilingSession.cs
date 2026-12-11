@@ -296,11 +296,11 @@ public sealed class ProfilingSession : IAsyncDisposable
 
     /// <summary>Profiles a .NET program already running, from now until <see cref="StopAsync"/> or its end, at its own
     /// diagnostic port, leaving it as it was; with <paramref name="tasks"/> its task events too, once past its start
-    /// (<see cref="ProgramStarts"/>), <paramref name="waiting"/> told how long that waits. With <paramref name="resume"/> a
+    /// (<see cref="ProgramStarts"/>), their start given <see cref="SessionStarts.Limit"/>. With <paramref name="resume"/> a
     /// program held at its start (DOTNET_DefaultDiagnosticPortSuspend=1) is let go once recording. A program gone, with no port to reach, or whose snapshot cannot be written, is a
     /// <see cref="ProfilingException"/> saying why, the program left recording nothing.</summary>
     public static async Task<ProfilingSession> AttachAsync(int processId, string name, string folder, CancellationToken cancellation = default, bool resume = false,
-        bool tasks = false, Action<TimeSpan>? waiting = null)
+        bool tasks = false)
     {
         Process process = Running(processId, name);
         string trace;
@@ -319,11 +319,18 @@ public sealed class ProfilingSession : IAsyncDisposable
         {
             if (!resume)
             {
+                DiagnosticsClient client = await DiagnosticPorts.ClientAsync(processId);
                 if (tasks)
                 {
-                    await ProgramStarts.WaitOutAsync(processId, waiting, cancellation);
+                    await ProgramStarts.WaitOutAsync(processId, null, cancellation);
+                    // Turning the task events on runs the program's code, which a debugger holding it never lets answer.
+                    session = await SessionStarts.WithinLimitAsync(answered =>
+                        client.StartEventPipeSessionAsync(Providers(tasks), requestRundown: true, circularBufferMB: 512, answered), cancellation);
                 }
-                session = await (await DiagnosticPorts.ClientAsync(processId)).StartEventPipeSessionAsync(Providers(tasks), requestRundown: true, circularBufferMB: 512, cancellation);
+                else
+                {
+                    session = await client.StartEventPipeSessionAsync(Providers(tasks), requestRundown: true, circularBufferMB: 512, cancellation);
+                }
             }
             else
             {
