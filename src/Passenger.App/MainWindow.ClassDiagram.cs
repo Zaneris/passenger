@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.VisualTree;
+using Passenger.App.CSharp;
 using Passenger.App.DependencyMap;
 using Passenger.App.Editors;
 using Passenger.App.Workspace;
@@ -65,6 +66,14 @@ public partial class MainWindow
         AddDiagramAction(AppActions.DiagramAddHeld, ActionTitles.DiagramAddHeld, () => AddRelatedAsync(AppActions.DiagramAddHeld, Related.Held));
         AddDiagramAction(AppActions.DiagramRemove, ActionTitles.DiagramRemove, RemoveFromDiagramAsync);
         AddDiagramAction(AppActions.DiagramSaveAs, ActionTitles.DiagramSaveAs, SaveDiagramAsAsync);
+        AddDiagramAction(AppActions.DiagramText, ActionTitles.DiagramText, () =>
+        {
+            if (dependencyMap?.Diagram is { Path: { } path })
+            {
+                OpenFile(path, Navigation.OpenedAs.AtPlace);
+            }
+            return Task.CompletedTask;
+        });
         AddDiagramAction(AppActions.DiagramClose, ActionTitles.DiagramClose, () =>
         {
             DependencyMapWindow.CloseDiagram();
@@ -80,39 +89,19 @@ public partial class MainWindow
 
     /// <summary>Show in Class Diagram: a .cd (the Explorer's, else the editor's) opened as the diagram shown; else the type
     /// the map's chosen node is or is in, the Explorer's C# file's first, or the one at the editor's caret, added to the
-    /// diagram shown (a new one where none is) and chosen there; its work held through the server's load, as the map's is,
-    /// Stop ending the wait. Null once shown, else why not, refused.</summary>
+    /// diagram shown (a new one where none is) and chosen there. Null once shown, else why not, refused.</summary>
     public async Task<Words?> ShowInClassDiagramAsync(ActionContext context)
     {
-        if (session.CSharp is not { } csharp)
-        {
-            return Refused(Refusals.CSharpNotRunningSentence);
-        }
-        ProjectSession current = session;
         bool fromMap = context.ToolWindow?.Id == ToolWindowIds.DependencyMap;
         string? file = fromMap ? null : context.ExplorerRow is { } row ? row.Path : context.File?.Path;
+        if (file is not null && ClassDiagramFile.Is(file))
+        {
+            return await ShowDiagramFileAsync(file);
+        }
         OpenDocument? shown = Editors.Active;
         int caret = Editors.CodeEditor.Selections.Primary.Caret;
-        using Working? work = actions!.Work.Begin(AppActions.ShowInClassDiagram, WindowWords.WaitingToLoadSolution);
-        if (work is null)
+        return await WhenServerReadyAsync(async (csharp, work) =>
         {
-            return Refused(actions.Work.Busy(AppActions.ShowInClassDiagram));
-        }
-        try
-        {
-            if (!await ReadyAsync(csharp, work.Stopping) || session != current)
-            {
-                Words why = session != current ? MapWords.FolderClosed : UnreadyWhy(csharp);
-                work.Tell(false, why);
-                return session != current ? null : Refused(why);
-            }
-            work.Say(MapWords.Reading);
-            if (file is not null && ClassDiagramFile.Is(file))
-            {
-                Words? unread = await OpenDiagramAsync(file);
-                work.Tell(unread is null, unread ?? MapWords.DiagramHeading(Words.Verbatim(Path.GetFileName(file))));
-                return unread;
-            }
             string? id = fromMap
                 ? context.Row is MapNode chosen ? DependencyMapView.TypeIdOf(chosen) : null
                 : (context.ExplorerRow is { } explorer ? await MapPathOfAsync(csharp, explorer) : await MapPathAtCaretAsync(csharp, shown, caret))?.LastOrDefault(i => DependencyIds.Read(i) is { Level: 2 });
@@ -135,6 +124,33 @@ public partial class MainWindow
             }
             work.Tell(refused is null, refused ?? MapWords.TypeShown(Words.Verbatim(type.Shown)));
             return refused;
+        });
+    }
+
+    /// <summary>Show in Class Diagram's work, held from its first moment through the C# server's load, as the map's is, Stop
+    /// ending the wait, then <paramref name="show"/> run with the server; null once shown, else why not, refused.</summary>
+    private async Task<Words?> WhenServerReadyAsync(Func<CSharpService, Working, Task<Words?>> show)
+    {
+        if (session.CSharp is not { } csharp)
+        {
+            return Refused(Refusals.CSharpNotRunningSentence);
+        }
+        ProjectSession current = session;
+        using Working? work = actions!.Work.Begin(AppActions.ShowInClassDiagram, WindowWords.WaitingToLoadSolution);
+        if (work is null)
+        {
+            return Refused(actions.Work.Busy(AppActions.ShowInClassDiagram));
+        }
+        try
+        {
+            if (!await ReadyAsync(csharp, work.Stopping) || session != current)
+            {
+                Words why = session != current ? MapWords.FolderClosed : UnreadyWhy(csharp);
+                work.Tell(false, why);
+                return session != current ? null : Refused(why);
+            }
+            work.Say(MapWords.Reading);
+            return await show(csharp, work);
         }
         catch (LanguageServerFailed failed)
         {
@@ -148,36 +164,65 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>Whether a file opened whole is shown as its class diagram (<see cref="ShowDiagramFileAsync"/>): a .cd, where a
+    /// C# server runs to read its types.</summary>
+    private bool MayShowAsDiagram(string file) => ClassDiagramFile.Is(file) && session.CSharp is not null;
+
+    /// <summary>A .cd shown as the class diagram in the Dependency Map once the C# server has loaded, as a .cd opened whole
+    /// (from the Explorer, Go to File, the command line) is; one the diagram does not show (no class diagram, no server to
+    /// read it) opened in the editor in its place, but where Stop ended the wait. Null once shown, else why not.</summary>
+    private async Task<Words?> ShowDiagramFileAsync(string file)
+    {
+        ProjectSession asked = session;
+        Words? why = await WhenServerReadyAsync(async (_, work) =>
+        {
+            Words? unread = await OpenDiagramAsync(file);
+            work.Tell(unread is null, unread ?? MapWords.DiagramHeading(Words.Verbatim(Path.GetFileName(file))));
+            return unread;
+        });
+        bool shown = dependencyMap?.Diagram?.Path is { } now && PathNames.Same(now, file);
+        if (why is not null && !shown && !MapWords.Stopped.Equals(why) && session == asked)
+        {
+            OpenInEditor(file, Navigation.OpenedAs.Whole);
+        }
+        return why;
+    }
+
     /// <summary>A .cd file opened as the class diagram shown, its types asked of the code; null once shown, else why not.</summary>
     public async Task<Words?> OpenDiagramAsync(string path)
     {
         OpenTexts texts = Editors.Texts();
         string? text = await BackgroundWork.Run(() => texts.Text(path));
-        if (ReadDiagram(path, text) is not { } diagram)
+        (MapDiagram? diagram, Words? unread) = ReadDiagram(path, text);
+        if (diagram is null)
         {
-            return MapWords.NoDiagramFile(Words.Verbatim(Path.GetFileName(path)));
+            return unread;
         }
         ShowToolWindow(ToolWindowIds.DependencyMap);
         return await DependencyMapWindow.ShowDiagramAsync(diagram, DiagramTypesAsync);
     }
 
-    /// <summary>A diagram of a .cd's text; none, said, where the text is none or no class diagram.</summary>
-    private MapDiagram? ReadDiagram(string path, string? text)
+    /// <summary>A diagram of a .cd's text; none, said, and why, where the text is none or no class diagram.</summary>
+    private (MapDiagram? Diagram, Words? Why) ReadDiagram(string path, string? text)
     {
+        Words why;
         if (text is null)
         {
-            Refuse(MapWords.NoDiagramFile(Words.Verbatim(Path.GetFileName(path))));
-            return null;
+            why = MapWords.NoDiagramFile(Words.Verbatim(Path.GetFileName(path)));
         }
-        try
+        else
         {
-            return new MapDiagram(path, text);
+            try
+            {
+                return (new MapDiagram(path, text), null);
+            }
+            catch (Exception unread) when (unread is System.Xml.XmlException or MalformedException)
+            {
+                why = MapWords.DiagramUnread(Words.Verbatim(Path.GetFileName(path)), RefusedException.Of(unread));
+            }
         }
-        catch (Exception unread) when (unread is System.Xml.XmlException or MalformedException)
-        {
-            Refuse(MapWords.DiagramUnread(Words.Verbatim(Path.GetFileName(path)), RefusedException.Of(unread)));
-            return null;
-        }
+        Refuse(why);
+        return (null, why);
     }
 
     /// <summary>A class diagram's types asked of the server running now, refused while it is not ready.</summary>
@@ -199,7 +244,7 @@ public partial class MainWindow
         }
         OpenTexts texts = Editors.Texts();
         string? text = await BackgroundWork.Run(() => texts.Text(path));
-        if (dependencyMap.Diagram != shown || text is null || text == shown.Text || ReadDiagram(path, text) is not { } read)
+        if (dependencyMap.Diagram != shown || text is null || text == shown.Text || ReadDiagram(path, text).Diagram is not { } read)
         {
             return;
         }
@@ -278,6 +323,7 @@ public partial class MainWindow
             }
             if (diagram.Path is not { } path)
             {
+                RecordNew(diagram.Text, changed);
                 return await view.ShowDiagramAsync(new MapDiagram(null, changed));
             }
             refused = await Assist.ApplyFileChangesAsync(MapWords.DiagramChanged(Words.Verbatim(Path.GetFileName(path))),
@@ -298,6 +344,22 @@ public partial class MainWindow
             await view.ShowDiagramAsync(diagram);
         }
         return refused;
+    }
+
+    /// <summary>A change of a diagram not yet saved, one command of global Undo as a .cd's is: Undo shows the new diagram as
+    /// it was before it and Redo as after, while the new diagram shown stands as the command left it.</summary>
+    private void RecordNew(string before, string after)
+    {
+        Words name = MapWords.NewDiagram;
+        using CommandHistory.Recording made = Editors.Commands.Record(MapWords.DiagramChanged(name));
+        made.Also(new CommandHistory.Part(name,
+            redo => dependencyMap?.Diagram is not { Path: null } shown ? EditorWords.NoLongerThere(name)
+                : shown.Text == (redo ? before : after) ? null : EditorWords.ChangedSince(name),
+            async redo =>
+            {
+                await DependencyMapWindow.ShowDiagramAsync(new MapDiagram(null, redo ? after : before));
+                return null;
+            }));
     }
 
     /// <summary>Add Base Types, Add Derived Types or Add Held Types to Diagram: the solution's types the chosen type derives
@@ -390,7 +452,7 @@ public partial class MainWindow
             return;
         }
         OpenTexts texts = Editors.Texts();
-        if (ReadDiagram(path, await BackgroundWork.Run(() => texts.Text(path))) is { } saved && dependencyMap.Diagram == diagram)
+        if (ReadDiagram(path, await BackgroundWork.Run(() => texts.Text(path))).Diagram is { } saved && dependencyMap.Diagram == diagram)
         {
             await dependencyMap.ShowDiagramAsync(saved);
         }

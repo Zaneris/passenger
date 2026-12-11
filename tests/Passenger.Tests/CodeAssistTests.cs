@@ -4546,11 +4546,11 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         static string? TipOf(Control row) => row.GetVisualDescendants().Prepend(row).OfType<Control>().Select(c => ToolTip.GetTip(c)).OfType<string>().FirstOrDefault();
     }
 
-    /// <summary>Show in Class Diagram at Figure lists its methods in their compartment with their types; Add Derived Types
-    /// adds Disc joined to it by inheritance, Add Held Types the Point Disc holds an array of, by a collection's line; a .cd
-    /// saved, closed and opened again shows the diagram as it was. Visual Studio's .cd opens with its types where it places
-    /// them, the one no longer in the code said, a type dragged or moved by Alt and an arrow changes its place alone, one
-    /// dropped where it stood nothing, and Undo there puts it back; an agent's dependencies reads the diagram.</summary>
+    /// <summary>Show in Class Diagram at Figure lists its methods with their types; Add Derived Types adds Disc by inheritance,
+    /// Add Held Types the Point Disc holds an array of, which Undo takes back before it is saved; the .cd saved, closed and
+    /// opened from the Explorer shows the diagram as it was, its XML a bar's button away. Visual Studio's .cd shows its types
+    /// where it places them, the one gone said, a drag or Alt and an arrow changing a place alone, a drop where it stood
+    /// nothing, Undo there putting it back; an agent's dependencies reads the diagram.</summary>
     private void A_class_diagram_lists_its_types_members_and_lines_adds_related_types_saves_as_a_cd_and_keeps_a_visual_studio_cd_whole_but_for_a_move()
     {
         MainWindow window = project.Open("Figures.cs");
@@ -4581,6 +4581,28 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Assert.Contains("    Corners field · Point[] · public", Rows());
         Assert.Null(map.MissingSaid);
 
+        // Not yet saved, the diagram's add is one command Undo in the diagram takes back and Redo makes again.
+        Assert.Equal("Change New class diagram", window.EditorArea.Commands.ToUndo(null)?.Name.English);
+        Func<string, string, string, Task<bool>> asks = window.Confirm;
+        window.Confirm = (_, _, _) => Task.FromResult(true);
+        try
+        {
+            Rect figure = map.Picture.Shown(map.Graph.Roots.Single(r => r.Name == "Figure"))!.Value;
+            Ui.Click(map.Picture, new Point(figure.X + (figure.Width / 2), figure.Y + (10 * map.Picture.Zoom)));
+            Ui.Run(window, EditorActions.Undo);
+            Ui.WaitFor(() => map.Graph.Roots.Select(r => r.Name).SequenceEqual(["Figure", "Disc"]) && !map.IsReading,
+                () => $"Undo to take Point out of the new diagram, not [{string.Join(", ", map.Graph.Roots.Select(r => r.Name))}]: {window.Status}");
+            Ui.Run(window, EditorActions.Redo);
+            Ui.WaitFor(() => map.Graph.Roots.Select(r => r.Name).SequenceEqual(["Figure", "Disc", "Point"]) && map.Diagram is { Read: true } && !map.IsReading,
+                () => $"Redo to put Point back, not [{string.Join(", ", map.Graph.Roots.Select(r => r.Name))}]: {window.Status}");
+        }
+        finally
+        {
+            window.Confirm = asks;
+        }
+        Ui.Settle();
+        Assert.Equal(["Disc -> Figure: inherits", "Corners -> Point: fieldType many"], Lines());
+
         // Saved as a .cd in the project's folder, where an agent's tools reach, put away, and opened again as it was.
         string folder = Directory.CreateDirectory(project.PathOf("Diagrams")).FullName;
         string saved = Path.Combine(folder, "Figures.cd");
@@ -4591,11 +4613,18 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         string[] rows = Rows();
         window.Actions.Run(AppActions.DiagramClose);
         Ui.WaitFor(() => map.Diagram is null, "the diagram closed");
-        Ui.Await(window.OpenDiagramAsync(saved), "Figures.cd opened");
-        Ui.WaitFor(() => map.Diagram is { Read: true } && !map.IsReading, "Figures.cd read");
+        // A double click on it in the Explorer shows its diagram, never its XML, which the diagram's bar opens.
+        window.ExplorerView.Reveal(saved);
         Ui.Settle();
+        Ui.DoubleClick(Ui.Row(window.ExplorerView, window.ExplorerView.Tree.Rows.First(r => r.Path is { } path && PathNames.Same(path, saved))));
+        Ui.WaitFor(() => map.Diagram is { Read: true, Path: { } opened } && PathNames.Same(opened, saved) && !map.IsReading, () => $"Figures.cd opened as its diagram: {window.Status}");
+        Ui.Settle();
+        Assert.DoesNotContain(window.EditorArea.Documents, d => PathNames.Same(d.Path, saved));
         Assert.Equal(rows, Rows());
         Assert.Equal(placed, Placed());
+        window.Actions.Run(AppActions.DiagramText);
+        Ui.WaitFor(() => window.EditorArea.Active?.Path is { } shown && PathNames.Same(shown, saved), () => $"Figures.cd's XML in the editor: {window.Status}");
+        Assert.StartsWith("<?xml", window.EditorArea.Active!.Text.Snapshot.ToString(), StringComparison.Ordinal);
 
         // A .cd as Visual Studio writes it: its types where it places them, the one no longer in the code said.
         string designed = "﻿<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n<ClassDiagram MajorVersion=\"1\" MinorVersion=\"1\">\r\n"
@@ -4652,7 +4681,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         byte[] stepped = Encoding.UTF8.GetBytes(moved.Replace("<Position X=\"3\" Y=\"0.5\" Width=\"1.5\" />", "<Position X=\"3.25\" Y=\"0.5\" Width=\"1.5\" />", StringComparison.Ordinal));
         Ui.WaitFor(() => File.ReadAllBytes(shapes).AsSpan().SequenceEqual(stepped), () => $"Shapes.cd with Square a quarter inch to the right, not:\n{File.ReadAllText(shapes)}");
         Assert.NotSame(dragged, window.EditorArea.Commands.ToUndo(null));
-        Func<string, string, string, Task<bool>> asks = window.Confirm;
+        asks = window.Confirm;
         window.Confirm = (_, _, _) => Task.FromResult(true);
         try
         {
