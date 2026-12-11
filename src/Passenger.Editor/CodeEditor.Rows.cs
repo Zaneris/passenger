@@ -41,7 +41,7 @@ public sealed partial class CodeEditor
     private int frameRow;
     private int frameStart;
     private int frameEnd;
-    private bool frameNoneSelected;
+    private bool frameCaretLineMarked;
     private bool frameFocused;
     private BracePair? frameBraced;
     private LineTints? frameMarked;
@@ -183,7 +183,7 @@ public sealed partial class CodeEditor
             frameEnd = Math.Max(frameEnd, past);
         }
         CaretLines(text, frameStart, frameEnd);
-        frameNoneSelected = NoneSelected();
+        frameCaretLineMarked = marksCaretLine && NoneSelected();
         frameFocused = focused;
         frameBraced = MatchedBraces;
         frameMarked = TintsOf(first, last);
@@ -332,7 +332,7 @@ public sealed partial class CodeEditor
         double from = TextLeft - scroll.X + span.Indent;
         Gap[] gaps = GapsOn(span);
 
-        if (frameNoneSelected && caretLines.Contains(line))
+        if (frameCaretLineMarked && caretLines.Contains(line))
         {
             context.FillRectangle(palette.CurrentLine, new Rect(gutter, y, width - gutter, lineHeight));
         }
@@ -500,7 +500,7 @@ public sealed partial class CodeEditor
         }
         bool caret = caretLines.Contains(line);
         key.Add(caret);
-        key.Add(caret && frameNoneSelected);
+        key.Add(caret && frameCaretLineMarked);
         if (frameTints is not null && frameTints.TryGetValue(line, out IBrush? change))
         {
             key.Add(change);

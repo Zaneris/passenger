@@ -156,6 +156,7 @@ public sealed class OutputView : DockPanel, IOwnKeys
         made.AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
         made.AddHandler(TextInputEvent, OnText, RoutingStrategies.Tunnel);
         body.Children.Insert(0, made);
+        made.MarksCaretLine = !empty.IsVisible;
         made.Selections = SelectionSet.Single(typedFrom);
         made.ScrollToEnd();
         return made;
@@ -187,7 +188,15 @@ public sealed class OutputView : DockPanel, IOwnKeys
 
     private void Ask(string action) => ActionRequested?.Invoke(this, action);
 
-    private void ShowEmpty() => empty.IsVisible = saysEmpty && !running && Document.Snapshot.Length == 0;
+    private void ShowEmpty()
+    {
+        empty.IsVisible = saysEmpty && !running && Document.Snapshot.Length == 0;
+        if (editor is not null)
+        {
+            // Its caret's line drawn under the words would stand there as an empty bar.
+            editor.MarksCaretLine = !empty.IsVisible;
+        }
+    }
 
     /// <summary>Shows Apply Hot Reload Changes while the program runs with Hot Reload, with what waits for it
     /// (<see cref="ToolButtons.Waiting"/>).</summary>
