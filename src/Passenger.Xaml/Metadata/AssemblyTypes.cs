@@ -185,7 +185,7 @@ public sealed class AssemblyTypes
         // Read outside the lock: a type's members are read under it, perhaps on another thread already.
         return new MadeOutsideCode(made, [.. added.Select(a => new GeneratedPart(a.Type.FullName, [], [.. a.Type.Members.Where(m => a.Members.Contains((m.Kind, m.Name)))
             .Select(m => new GeneratedMember(m.Name, m.Kind, m.Type, m.IsStatic, m.CanWrite, m.Parameters, m.ParameterNames, m.Attributes, null))]))
-            .Where(p => p.Members.Count > 0)], attributes);
+            .Where(p => p.Members.Count > 0)], attributes, Name);
     }
 
     /// <summary>The members of a type, by kind and name, whose methods a PDB places only in documents none of a project's own
@@ -766,8 +766,9 @@ public sealed class AssemblyTypes
 }
 
 /// <summary>What a build holds beyond a project's own files (<see cref="AssemblyTypes.MadeOutside"/>): the types made there
-/// alone, the members made there of types the project's own files declare, and the assembly attributes declared there.</summary>
-public sealed record MadeOutsideCode(IReadOnlyList<ClrType> Types, IReadOnlyList<GeneratedPart> Parts, IReadOnlyList<ClrAttribute> Attributes)
+/// alone, the members made there of types the project's own files declare, and the assembly attributes declared there, of
+/// the build's assembly (<paramref name="AssemblyName"/>).</summary>
+public sealed record MadeOutsideCode(IReadOnlyList<ClrType> Types, IReadOnlyList<GeneratedPart> Parts, IReadOnlyList<ClrAttribute> Attributes, string? AssemblyName = null)
 {
     public static readonly MadeOutsideCode None = new([], [], []);
 }

@@ -323,17 +323,37 @@ public sealed class MauiPreviewTests
         app.Rewrite("MainPage.xaml.cs", MauiXamlTests.Gallery.ExtendedPageCode);
         app.Rewrite("MainPage.xaml", MauiXamlTests.Gallery.TaggedPage);
         MainWindow window = app.Open(app.PathOf("MainPage.xaml"));
+        DrawnWideOnceTyped(window, "Tag=\"greeting\"");
+        window.Close();
+    }
+
+    /// <summary>The open page built and previewed: the Label setting <paramref name="set"/> drawn as wide as its text until
+    /// <c>Wide="300"</c>, an extension property setting its WidthRequest, is typed after it, then 300 wide.</summary>
+    private static void DrawnWideOnceTyped(MainWindow window, string set)
+    {
         CodeEditor editor = window.EditorArea.CodeEditor;
         OpenDocument document = window.EditorArea.Active!;
         Ui.Run(window, AppActions.Build);
         Ui.Settle();
         XamlPreview preview = Previewing(window, document);
-        PreviewElement? Tagged() => preview.ElementAround(editor.Document.Snapshot.ToString().IndexOf("Tag=", StringComparison.Ordinal));
-        Ui.WaitFor(() => Tagged() is not null, () => $"the tagged Label placed ({preview.Status} {preview.Error})", Drawing);
-        double natural = Tagged()!.Box.Width;
+        PreviewElement? Setting() => preview.ElementAround(editor.Document.Snapshot.ToString().IndexOf(set, StringComparison.Ordinal));
+        Ui.WaitFor(() => Setting() is not null, () => $"the Label setting {set} placed ({preview.Status} {preview.Error})", Drawing);
+        double natural = Setting()!.Box.Width;
         Assert.True(Math.Abs(natural - 300) > 20, $"The Label is drawn {natural} wide as its text, too near the width the test asks for");
-        Replace(editor, "Tag=\"greeting\"", "Tag=\"greeting\" Wide=\"300\"");
-        Ui.WaitFor(() => Tagged() is { Box.Width: > 295 and < 310 }, () => $"the Label drawn 300 wide, as its extension property asks ({Tagged()?.Box}; {preview.Status} {preview.Error})", Drawing);
+        Replace(editor, set, $"{set} Wide=\"300\"");
+        Ui.WaitFor(() => Setting() is { Box.Width: > 295 and < 310 }, () => $"the Label drawn 300 wide, as its extension property asks ({Setting()?.Box}; {preview.Status} {preview.Error})", Drawing);
+    }
+
+    /// <summary>A C# extension property a source generator of a project the app references declares (<see
+    /// cref="MauiXamlTests.TaggedApp"/>) is set by the previewer through its class in that project's assembly once the
+    /// solution is built: the Label drawn as wide as its text until the generated Wide is typed on it, then as wide as it asks.</summary>
+    internal void A_csharp_extension_property_a_referenced_projects_generator_declares_is_drawn_set_through_its_class()
+    {
+        (string folder, string page) = MauiXamlTests.TaggedApp("Click");
+        MainWindow window = Ui.OpenFolder(folder);
+        window.OpenFile(page);
+        Ui.Settle();
+        DrawnWideOnceTyped(window, "Badge=\"new\"");
         window.Close();
     }
 

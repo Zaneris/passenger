@@ -382,14 +382,19 @@ public sealed class TypeSystem
     }
 
     /// <summary>A part of a type of the project's own C# holding the members generators add to it that its own parts do not
-    /// declare themselves (a toolkit's member read from its field or method, a partial property), placed in no file of its own.</summary>
+    /// declare themselves (a toolkit's member read from its field or method, a partial property) and the extension properties
+    /// they add, placed in no file of its own.</summary>
     private static ClrType Generated(IReadOnlyList<ClrType> written, GeneratedPart part)
     {
         ClrType first = written[0];
         return new ClrType(first.Namespace, first.MetadataName, first.Kind, first.Origin with { Place = null }, type =>
         {
             HashSet<(string, MemberKind, int)> declared = [.. written.SelectMany(p => p.Members).Select(Key)];
-            return ClrTypeDetails.None with { Members = [.. part.Members.Select(m => m.Of(type)).Where(m => !declared.Contains(Key(m)))] };
+            return ClrTypeDetails.None with
+            {
+                Members = [.. part.Members.Where(m => m.Receiver is null).Select(m => m.Of(type)).Where(m => !declared.Contains(Key(m)))],
+                Extensions = part.Extensions(type),
+            };
         }, first.DeclaringTypeName);
 
         // A method by its parameters' count too, as overloads are each a member.

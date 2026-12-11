@@ -155,9 +155,10 @@ public sealed class GeneratedPartTests
             Assert.Null(told.Find("App.Words"));
             Assert.Equal(["Size"], told.Find("App.Kept")!.Members.Select(m => m.Name));
             Assert.DoesNotContain(design, told.XmlnsDefinitions);
-            ClrAttribute declared = new("System.Windows.Markup.XmlnsDefinitionAttribute", [design.Uri, design.ClrNamespace], []);
+            GeneratedAttribute declared = new(new ClrAttribute("System.Windows.Markup.XmlnsDefinitionAttribute", [design.Uri, design.ClrNamespace], []));
             Assert.Contains(design, builder.Generated([], files: null, [declared])!.Types.XmlnsDefinitions);
             Assert.Null(builder.Generated([], files: null, [declared]));
+            Assert.Contains(design with { AssemblyName = "Words" }, builder.Generated([], files: null, [declared with { AssemblyName = "Words" }])!.Types.XmlnsDefinitions);
             Assert.Contains(written, told.XmlnsDefinitions);
 
             Assert.Null(builder.MadeWritten());

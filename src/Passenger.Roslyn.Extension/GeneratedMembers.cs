@@ -8,10 +8,10 @@ namespace Passenger.Roslyn.Extension;
 
 /// <summary>What source generators add to the types the solution's own files declare, as the compilation has it, whichever
 /// generator made it: each member declared in generated code alone that the asking project's code reaches (XAML compiled into
-/// it among that code), with where a person goes to it in the type's own files; and, of a project asked whole, each type
-/// generated code alone declares that the asking project's code reaches, with its members, the assembly attributes generated
-/// code declares, and the files given its generators. A multi-targeted project's frameworks are each read, a member, type or
-/// attribute any of them makes counted once.</summary>
+/// it among that code), an extension block's property too, with where a person goes to it in the type's own files; and, of
+/// a project asked whole, each type generated code alone declares that the asking project's code reaches, with its members,
+/// the assembly attributes generated code declares, each of its project's assembly, and the files given its generators. A
+/// multi-targeted project's frameworks are each read, a member, type or attribute any of them makes counted once.</summary>
 public sealed class GeneratedMembers : IExtensionWorkspaceMessageHandler<GeneratedMembersAsked, GeneratedMembersFound>
 {
     public async Task<GeneratedMembersFound> ExecuteAsync(GeneratedMembersAsked message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken)
@@ -21,7 +21,7 @@ public sealed class GeneratedMembers : IExtensionWorkspaceMessageHandler<Generat
             && await asker.GetCompilationAsync(cancellationToken).ConfigureAwait(false) is { } its ? its.Assembly : null;
         Dictionary<string, Found> found = new(StringComparer.Ordinal);
         HashSet<string> inputs = new(StringComparer.Ordinal);
-        Dictionary<string, MemberAttribute> attributes = new(StringComparer.Ordinal);
+        Dictionary<string, (MemberAttribute Attribute, string Assembly)> attributes = new(StringComparer.Ordinal);
         foreach (Project project in solution.Projects.Where(p => message.Projects.Any(path => SamePath(p.FilePath, path))))
         {
             if (await project.GetCompilationAsync(cancellationToken).ConfigureAwait(false) is not { } compilation)
@@ -43,7 +43,9 @@ public sealed class GeneratedMembers : IExtensionWorkspaceMessageHandler<Generat
             {
                 if (declared.ApplicationSyntaxReference?.SyntaxTree.FilePath is { } file && made.Contains(file) && Attribute(declared) is { } attribute)
                 {
-                    attributes.TryAdd($"{attribute.Name}({string.Join(',', attribute.Arguments)}{string.Concat((attribute.Named ?? []).Select(n => $",{n.Name}={n.Value}"))})", attribute);
+                    string assembly = compilation.Assembly.Name;
+                    attributes.TryAdd($"{assembly}:{attribute.Name}({string.Join(',', attribute.Arguments)}{string.Concat((attribute.Named ?? []).Select(n => $",{n.Name}={n.Value}"))})",
+                        (attribute, assembly));
                 }
             }
             if (project.AnalyzerReferences.Any(r => !r.GetGenerators(project.Language).IsEmpty))
@@ -68,7 +70,8 @@ public sealed class GeneratedMembers : IExtensionWorkspaceMessageHandler<Generat
             }
         }
         return new GeneratedMembersFound([.. found.Where(t => t.Value.Members.Count > 0 || t.Value.Shape is not null)
-            .Select(t => new GeneratedType(t.Key, t.Value.Files, [.. t.Value.Members.Values], t.Value.Shape))], [.. inputs.Order(StringComparer.Ordinal)], [.. attributes.Values]);
+            .Select(t => new GeneratedType(t.Key, t.Value.Files, [.. t.Value.Members.Values], t.Value.Shape, t.Value.Assembly))], [.. inputs.Order(StringComparer.Ordinal)],
+            [.. attributes.Values.Select(a => a.Attribute)], [.. attributes.Values.Select(a => a.Assembly)]);
     }
 
     /// <summary>Whether the asking project's code reaches an assembly's internal symbols: its own (any framework's), or one
@@ -76,10 +79,12 @@ public sealed class GeneratedMembers : IExtensionWorkspaceMessageHandler<Generat
     private static bool Internals(IAssemblySymbol assembly, IAssemblySymbol? asking) =>
         asking is null || assembly.Name == asking.Name || assembly.GivesAccessTo(asking);
 
-    /// <summary>What is found of a type: its own files, its generated members, and its shape where generated code alone
-    /// declares it.</summary>
-    private sealed class Found
+    /// <summary>What is found of a type: its own files, its generated members, its shape where generated code alone
+    /// declares it, and the assembly its project compiles it into.</summary>
+    private sealed class Found(string assembly)
     {
+        public string Assembly { get; } = assembly;
+
         public List<string> Files { get; } = [];
 
         public Dictionary<(string, string, int), GeneratedMember> Members { get; } = [];
@@ -94,18 +99,35 @@ public sealed class GeneratedMembers : IExtensionWorkspaceMessageHandler<Generat
             Members.TryAdd((member.Name, kind, parameters.Count), new GeneratedMember(member.Name, kind, TypeOf(TypeOfMember(member)), member.IsStatic, Writable(member),
                 [.. parameters.Select(p => TypeOf(p.Type))], [.. parameters.Select(p => p.Name)], [.. member.GetAttributes().Select(Attribute).OfType<MemberAttribute>()], path, at));
         }
+
+        /// <summary>A property of one of its extension blocks, with the type the block extends: written where its setter is
+        /// public, as the class's static method it compiles to is called with the element.</summary>
+        public void AddExtension(IPropertySymbol property, ITypeSymbol receiver, string? path, Place? at)
+        {
+            Members.TryAdd((property.Name, $"P:{receiver.ToDisplayString()}", 0), new GeneratedMember(property.Name, "P", TypeOf(property.Type), property.IsStatic,
+                property.SetMethod is { DeclaredAccessibility: Accessibility.Public }, [], [], [.. property.GetAttributes().Select(Attribute).OfType<MemberAttribute>()],
+                path, at, TypeOf(receiver)));
+        }
     }
+
+    /// <summary>The properties a static class's extension blocks declare, each with its block's receiver: none of a generic
+    /// block, or of one taking its receiver by reference, which no element is.</summary>
+    private static IEnumerable<(IPropertySymbol Property, ITypeSymbol Receiver)> ExtensionProperties(INamedTypeSymbol type) =>
+        !type.IsStatic ? [] : type.GetTypeMembers()
+            .Where(b => b is { IsExtension: true, TypeParameters.IsEmpty: true, ExtensionParameter: { RefKind: RefKind.None } })
+            .SelectMany(b => b.GetMembers().OfType<IPropertySymbol>().Where(p => !p.IsIndexer).Select(p => (p, b.ExtensionParameter!.Type)));
 
     /// <summary>Whether a walk for the types a file declares goes into a node: a namespace's or a type's.</summary>
     private static bool Holds(SyntaxNode node) => node is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax or TypeDeclarationSyntax;
 
-    /// <summary>The types a tree declares, nested ones too: its partial ones alone where <paramref name="partialOnly"/>.</summary>
+    /// <summary>The types a tree declares, nested ones too, but extension blocks, whose properties are their class's: its
+    /// partial ones alone where <paramref name="partialOnly"/>.</summary>
     private static void TypesDeclaredIn(SemanticModel model, SyntaxNode root, HashSet<INamedTypeSymbol> types, bool partialOnly, CancellationToken cancel)
     {
         foreach (MemberDeclarationSyntax declaration in root.DescendantNodes(Holds).OfType<MemberDeclarationSyntax>())
         {
             if (declaration is BaseTypeDeclarationSyntax or DelegateDeclarationSyntax && (!partialOnly || declaration.Modifiers.Any(m => m.ValueText == "partial"))
-                && model.GetDeclaredSymbol(declaration, cancel) is INamedTypeSymbol type)
+                && model.GetDeclaredSymbol(declaration, cancel) is INamedTypeSymbol { IsExtension: false } type)
             {
                 types.Add(type);
             }
@@ -122,7 +144,7 @@ public sealed class GeneratedMembers : IExtensionWorkspaceMessageHandler<Generat
             List<SyntaxReference> own = [.. type.DeclaringSyntaxReferences.Where(r => solution.GetDocument(r.SyntaxTree) is { FilePath: { Length: > 0 } } and not SourceGeneratedDocument)];
             if (own.Count == 0)
             {
-                Whole(type, found, internals);
+                Whole(type, compilation.Assembly.Name, found, internals);
                 continue;
             }
             if (own.Count == type.DeclaringSyntaxReferences.Length)
@@ -132,7 +154,7 @@ public sealed class GeneratedMembers : IExtensionWorkspaceMessageHandler<Generat
             string name = MetadataNameOf(type);
             if (!found.TryGetValue(name, out Found? entry))
             {
-                found[name] = entry = new Found();
+                found[name] = entry = new Found(compilation.Assembly.Name);
             }
             foreach (SyntaxReference reference in own.OrderBy(r => r.SyntaxTree.FilePath, StringComparer.Ordinal))
             {
@@ -158,13 +180,20 @@ public sealed class GeneratedMembers : IExtensionWorkspaceMessageHandler<Generat
                 }
                 entry.Add(member, kind, place.Path, place.At);
             }
+            foreach ((IPropertySymbol property, ITypeSymbol receiver) in ExtensionProperties(type))
+            {
+                if (Reached(property, internals) && SymbolNames.IsGenerated(property, solution) && declared is { } place)
+                {
+                    entry.AddExtension(property, receiver, place.Path, place.At);
+                }
+            }
         }
     }
 
     /// <summary>A type generated code alone declares, with every member of it the asking project's code reaches, where that
     /// code reaches the type: neither file-local nor in or of a type of less than internal access, or less than public where
     /// it reaches no internal one (<paramref name="internals"/>).</summary>
-    private static void Whole(INamedTypeSymbol type, Dictionary<string, Found> found, bool internals)
+    private static void Whole(INamedTypeSymbol type, string assembly, Dictionary<string, Found> found, bool internals)
     {
         string name = MetadataNameOf(type);
         if (type.IsFileLocal || type.IsImplicitlyDeclared || found.ContainsKey(name))
@@ -178,7 +207,7 @@ public sealed class GeneratedMembers : IExtensionWorkspaceMessageHandler<Generat
                 return;
             }
         }
-        Found entry = found[name] = new Found();
+        Found entry = found[name] = new Found(assembly);
         entry.Shape = new GeneratedShape(type.ContainingNamespace is { IsGlobalNamespace: false } space ? space.ToDisplayString() : string.Empty, type.MetadataName,
             type.ContainingType is { } outer ? MetadataNameOf(outer) : null,
             type.TypeKind switch
@@ -200,6 +229,13 @@ public sealed class GeneratedMembers : IExtensionWorkspaceMessageHandler<Generat
                 continue;
             }
             entry.Add(member, kind, null, null);
+        }
+        foreach ((IPropertySymbol property, ITypeSymbol receiver) in ExtensionProperties(type))
+        {
+            if (Reached(property, internals))
+            {
+                entry.AddExtension(property, receiver, null, null);
+            }
         }
     }
 

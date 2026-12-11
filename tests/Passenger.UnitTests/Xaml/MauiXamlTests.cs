@@ -31,6 +31,8 @@ public sealed class MauiXamlTests
         ("a namespaces target platform is read and a project builds for it only where its framework names that platform", A_namespaces_target_platform_is_read_and_a_project_builds_for_it_only_where_its_framework_names_that_platform),
         ("the windows heads winui xaml is left out of mauis", The_windows_heads_winui_xaml_is_left_out_of_mauis),
         ("a csharp extension property is set by its name in the default namespace and through its class as mauis generator sets one", A_csharp_extension_property_is_set_by_its_name_in_the_default_namespace_and_through_its_class_as_mauis_generator_sets_one),
+        ("a csharp extension property a referenced projects generator declares is set by its name where that projects generated code maps its class",
+            A_csharp_extension_property_a_referenced_projects_generator_declares_is_set_by_its_name_where_that_projects_generated_code_maps_its_class),
         ("a csharp extension property is set only where the project resolves a maui whose generator sets one", () => Cases.Each<(string?, bool)>(
         [
             ("11.0.10", false),
@@ -369,6 +371,30 @@ public sealed class MauiXamlTests
         XmlElement wpfLabel = wpf.Tree.Elements.First(e => e.LocalName == "Label");
         Assert.True(wpf.MeaningOf(wpfLabel.Attribute("Tag")!).Kind == XamlAttributeKind.Unknown, "WPF's compiler sets no extension property, but Tag was read as set");
         Assert.Equal(XamlAttributeKind.Unknown, wpf.MeaningOf(wpfLabel.Attribute("hidden:HiddenExtensions.Secret")!).Kind);
+    }
+
+    /// <summary>A static class of an extension block a referenced project's source generator alone declares, with the
+    /// XmlnsDefinition its generator declares mapping the class's namespace to MAUI's own, both of that project's assembly as
+    /// the language server tells them: a Label sets the block's Badge by its name, which a class of the app's assembly would
+    /// not, as the definition maps the namespace in the referenced project's assembly alone.</summary>
+    private void A_csharp_extension_property_a_referenced_projects_generator_declares_is_set_by_its_name_where_that_projects_generated_code_maps_its_class()
+    {
+        const string Page = "<ContentPage x:Class=\"App.MainPage\"><Label Badge=\"new\" /></ContentPage>";
+        SourceTypes controls = SourceTypes.Read(XamlFiles.PathOf("Extended.cs"), Extended, "App", CSharpParseOptions.Default);
+        GeneratedAttribute mapped = new(new ClrAttribute("Microsoft.Maui.Controls.XmlnsDefinitionAttribute", ["http://schemas.microsoft.com/dotnet/2021/maui", "Tags"], []), "Tags");
+        GeneratedMember badge = new("Badge", MemberKind.Property, TypeRef.Named("System.String"), false, true, [], [], [], null, TypeRef.Named("Microsoft.Maui.Controls.Label"));
+        GeneratedShape shape = new("Tags", "LabelTags", null, ClrTypeKind.Class, TypeRef.Named("System.Object"), [], [], IsAbstract: false, IsStatic: true, HasDefaultConstructor: false, []);
+        foreach ((string? assembly, XamlAttributeKind expected) in ((string?, XamlAttributeKind)[])[("Tags", XamlAttributeKind.Property), (null, XamlAttributeKind.Unknown)])
+        {
+            TypeSystem types = new([], [controls, SourceTypes.Attributing(XamlFiles.PathOf("App.csproj"), [mapped.Attribute], mapped.AssemblyName)], "App",
+                implied: MauiDialect.Instance.ImpliedDefinitions("App"), generated: [new GeneratedPart("Tags.LabelTags", [], [badge], shape, assembly)]);
+            XamlProject project = XamlFiles.Project(MauiDialect.Instance, ("Extended.cs", Extended));
+            XamlFile file = new(XamlFiles.PathOf("MainPage.xaml"), XmlTree.Parse(Page),
+                new XamlProject(project.Inputs, types, project.Dialect, project.Files, project.Assets, project.ThemeKeys, project.Referenced));
+            XamlAttributeMeaning set = file.MeaningOf(file.Tree.Elements.First(e => e.LocalName == "Label").Attribute("Badge")!);
+            Assert.True(set.Kind == expected && (expected == XamlAttributeKind.Unknown || set.Property is { Kind: XamlPropertyKind.Extension, Owner.FullName: "Tags.LabelTags" }),
+                $"Badge, of LabelTags in {assembly ?? "the app's assembly"}, was read as {set.Kind} of {set.Property?.Owner.FullName}");
+        }
     }
 
     private static void A_csharp_extension_property_is_set_only_where_the_project_resolves_a_maui_whose_generator_sets_one(string? resolved, bool sets)

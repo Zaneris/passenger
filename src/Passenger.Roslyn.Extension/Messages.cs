@@ -1385,20 +1385,24 @@ public sealed record GeneratedMembersAsked(
 
 /// <summary>Each type asked of that generators add members to; the files the projects asked whole give their source
 /// generators (<paramref name="Inputs"/>: additional and analyzer config files), whose change changes what they make; and the
-/// assembly attributes their generated code declares (<paramref name="Attributes"/>: an XmlnsDefinition).</summary>
+/// assembly attributes their generated code declares (<paramref name="Attributes"/>: an XmlnsDefinition), each of the
+/// assembly <paramref name="AttributeAssemblies"/> names at its place.</summary>
 public sealed record GeneratedMembersFound(
     [property: JsonPropertyName("types")] IReadOnlyList<GeneratedType> Types,
     [property: JsonPropertyName("inputs")] IReadOnlyList<string>? Inputs = null,
-    [property: JsonPropertyName("attributes")] IReadOnlyList<MemberAttribute>? Attributes = null);
+    [property: JsonPropertyName("attributes")] IReadOnlyList<MemberAttribute>? Attributes = null,
+    [property: JsonPropertyName("attributeAssemblies")] IReadOnlyList<string>? AttributeAssemblies = null);
 
 /// <summary>A type of the solution's own files by its metadata name (a nested one's after its declaring type's and a '+'),
 /// the files of its own that declare it, and the members only generators declare; of a type generated code alone declares,
-/// no file, every member the project's own code reaches, and its <paramref name="Shape"/>.</summary>
+/// no file, every member the project's own code reaches, and its <paramref name="Shape"/>; and the assembly its project
+/// compiles it into.</summary>
 public sealed record GeneratedType(
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("files")] IReadOnlyList<string> Files,
     [property: JsonPropertyName("members")] IReadOnlyList<GeneratedMember> Members,
-    [property: JsonPropertyName("shape")] GeneratedShape? Shape = null);
+    [property: JsonPropertyName("shape")] GeneratedShape? Shape = null,
+    [property: JsonPropertyName("assembly")] string? Assembly = null);
 
 /// <summary>A type generated code alone declares: its namespace, its metadata name and the type it is nested in; its kind
 /// (<c>class</c>, <c>struct</c>, <c>interface</c>, <c>enum</c> or <c>delegate</c>), base and interfaces, its attributes,
@@ -1420,7 +1424,8 @@ public sealed record GeneratedShape(
 /// <summary>A member a generator declares, its kind as a documentation id names it (P, F, M or E), reachable from the
 /// project's own code; and where a person goes to it in the type's own files (<paramref name="Path"/>, <paramref name="At"/>):
 /// the field or method of the type marked for the generator that the member's code uses, else the type's own declaration;
-/// nowhere for a member of a type generated code alone declares.</summary>
+/// nowhere for a member of a type generated code alone declares. A property of an extension block of the type names the
+/// type the block extends (<paramref name="Receiver"/>).</summary>
 public sealed record GeneratedMember(
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("kind")] string Kind,
@@ -1431,7 +1436,8 @@ public sealed record GeneratedMember(
     [property: JsonPropertyName("parameterNames")] IReadOnlyList<string> ParameterNames,
     [property: JsonPropertyName("attributes")] IReadOnlyList<MemberAttribute> Attributes,
     [property: JsonPropertyName("path")] string? Path,
-    [property: JsonPropertyName("at")] Place? At);
+    [property: JsonPropertyName("at")] Place? At,
+    [property: JsonPropertyName("receiver")] MemberType? Receiver = null);
 
 /// <summary>A type as metadata names it (<c>System.Collections.Generic.List`1</c>), with its generic arguments; an array of
 /// it; or a generic parameter by its name.</summary>

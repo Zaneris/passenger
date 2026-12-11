@@ -47,6 +47,8 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
             t => t.Completion_in_an_expression_nested_past_what_a_parser_is_given_offers_what_its_name_may_become());
         Flow.StepApart("a C# extension property set on a Label is marked with nothing, offered by completion and leads to its declaration", () => new MauiXamlTests(app),
             t => t.A_csharp_extension_property_set_on_a_label_is_marked_with_nothing_offered_by_completion_and_leads_to_its_declaration());
+        Flow.StepApart("a C# extension property a referenced project's source generator declares is marked with nothing, offered by completion and leads to the generator's code",
+            () => new MauiXamlTests(app), t => t.A_csharp_extension_property_a_referenced_projects_generator_declares_is_marked_with_nothing_offered_and_leads_to_the_generators_code());
     }
 
     /// <summary>MAUI's names lead from XAML to C# and back and rename together: Go to Declaration from the page, a C#
@@ -80,7 +82,7 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
     /// <summary>A MAUI page's preview, drawn from the project's last build: the caret's element outlined and a click
     /// choosing one, a misspelt property said over the frame, OnPlatform and AppThemeBinding as chosen, what an element
     /// sets itself in the XAML workspace, a dictionary's unsaved colour drawn, a page whose code writes to the previewer's
-    /// standard output drawn all the same, and a C# extension property the page sets drawn.</summary>
+    /// standard output drawn all the same, and a C# extension property the page sets drawn, a generator's too.</summary>
     [AvaloniaFact]
     public void A_maui_page_previews_from_its_build_and_follows_the_caret_the_platform_theme_and_unsaved_resources()
     {
@@ -96,6 +98,8 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
             t => t.A_page_whose_code_writes_to_the_previewers_standard_output_is_drawn_and_what_it_wrote_is_said_as_the_previewed_codes());
         Flow.StepApart("a C# extension property the page sets is drawn, set by the previewer through its class", () => new MauiPreviewTests(app),
             t => t.A_csharp_extension_property_the_page_sets_is_drawn_set_by_the_previewer_through_its_class());
+        Flow.StepApart("a C# extension property a referenced project's source generator declares is drawn, set by the previewer through its class", () => new MauiPreviewTests(app),
+            t => t.A_csharp_extension_property_a_referenced_projects_generator_declares_is_drawn_set_through_its_class());
     }
 
     /// <summary>A MAUI project built for Android alone: its views complete and check, iOS's namespace passed over, and its
@@ -503,6 +507,121 @@ public sealed class MauiXamlTests : IClassFixture<MauiXamlTests.Gallery>
         Assert.Contains("public string |Tag", CaretLine(window.EditorArea.CodeEditor), StringComparison.Ordinal);
         window.Close();
     }
+
+    /// <summary>A C# extension property a source generator of a project the app references declares, in a static class whose
+    /// namespace that generator maps to MAUI's own, as MAUI's generator reads a referenced project's generated code (never
+    /// another generator's in its own project): set on a Label by its name before any build, it is marked with nothing once
+    /// the server's check has marked an expression naming nothing, completion offers it, and Go to Declaration opens the
+    /// generator's code at it.</summary>
+    private void A_csharp_extension_property_a_referenced_projects_generator_declares_is_marked_with_nothing_offered_and_leads_to_the_generators_code()
+    {
+        (string folder, string path) = TaggedApp("{Nope}");
+        MainWindow window = Ui.OpenFolder(folder);
+        window.OpenFile(path);
+        Ui.Settle();
+        CodeEditor editor = window.EditorArea.CodeEditor;
+        OpenDocument page = window.EditorArea.Active!;
+        // Badge stays marked until the server tells what the tags' generator makes; the server's check, which runs MAUI's generator, marks the expression.
+        Ui.WaitFor(() => page.Markers is [{ Message: { } only }] && only.Contains("'Nope'", StringComparison.Ordinal),
+            () => $"the server's error for the expression naming nothing alone, the generated extension property unmarked: {string.Join("; ", page.Markers.Select(m => m.Message))}");
+
+        Ui.PlaceAfter(editor, "Text=\"Plain\"");
+        window.KeyTextInput(" Ba");
+        Ui.Run(window, AppActions.Complete);
+        Ui.WaitFor(() => window.Assist.CompletionLabels.Contains("Badge"), () => $"the generated extension property offered among a Label's attributes: {string.Join(", ", window.Assist.CompletionLabels.Take(30))}");
+        Ui.Press(window, "ESCAPE");
+
+        Ui.PlaceAfter(editor, "Badge");
+        Ui.Run(window, AppActions.GoToDeclaration);
+        Ui.WaitFor(() => window.EditorArea.Active?.Name == "LabelTags.g.cs", () => $"Go to Declaration of the generated extension property to open the generator's code: {window.Status}");
+        Assert.True(window.EditorArea.Active!.IsReadOnly, "the generator's code opened as a file to edit");
+        Assert.Contains("public string |Badge", CaretLine(window.EditorArea.CodeEditor), StringComparison.Ordinal);
+        window.Close();
+    }
+
+    /// <summary>A solution of a MAUI app, a plain net11.0 project as <see cref="Gallery"/>'s, and a project of MAUI's controls
+    /// it references whose source generator (<see cref="TagsGenerator"/>) declares a static class of an extension block giving
+    /// a Label a Badge and a Wide; the app's page has a Label setting Badge, one setting none, and a Button showing
+    /// <paramref name="button"/>. Restored from the package cache: its folder and its page's path.</summary>
+    internal static (string Folder, string Page) TaggedApp(string button)
+    {
+        string folder = PathNames.Canonical(TestFolders.Create("maui-tags"));
+        string version = AvaloniaApp.Metadata("MauiVersion");
+        string generators = Directory.CreateDirectory(Path.Combine(folder, "Generators")).FullName;
+        TestProjects.CompileLibrary(Path.Combine(generators, "TagsMaker.dll"), TagsGenerator, "the tags' generator", typeof(Microsoft.CodeAnalysis.IIncrementalGenerator).Assembly.Location);
+        File.WriteAllText(Path.Combine(folder, "Tags.slnx"), "<Solution>\n  <Project Path=\"App/App.csproj\" />\n  <Project Path=\"Tags/Tags.csproj\" />\n</Solution>\n");
+        File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(folder, "Tags")).FullName, "Tags.csproj"), MauiLibrary(version, "<Analyzer Include=\"../Generators/TagsMaker.dll\" />"));
+        string app = Directory.CreateDirectory(Path.Combine(folder, "App")).FullName;
+        File.WriteAllText(Path.Combine(app, "App.csproj"), MauiLibrary(version, "<ProjectReference Include=\"../Tags/Tags.csproj\" />"));
+        File.WriteAllText(Path.Combine(app, "MainPage.xaml"), $"""
+            <ContentPage x:Class="App.MainPage">
+                <VerticalStackLayout>
+                    <Label Text="Tagged"
+                           Badge="new" />
+                    <Label Text="Plain" />
+                    <Button Text="{button}" />
+                </VerticalStackLayout>
+            </ContentPage>
+
+            """);
+        File.WriteAllText(Path.Combine(app, "MainPage.xaml.cs"), "namespace App;\n\npublic partial class MainPage : ContentPage\n{\n    public MainPage()\n    {\n        InitializeComponent();\n    }\n}\n");
+        ChildResult restored = Ui.Await(Waiting.Apart(() => ChildProcesses.RunAsync(ChildProcesses.DotnetCommand(["restore", "Tags.slnx"], folder), limit: Restoring)),
+            "the app's and the tags' restore", Restoring);
+        Assert.True(restored.Succeeded, $"The app and its tags' project do not restore from the package cache: {restored.Output}");
+        return (folder, Path.Combine(app, "MainPage.xaml"));
+    }
+
+    /// <summary>A project of MAUI's controls at <paramref name="version"/> for no platform, with an item of its own.</summary>
+    private static string MauiLibrary(string version, string item) => $"""
+        <Project Sdk="Microsoft.NET.Sdk">
+          <PropertyGroup>
+            <TargetFramework>net11.0</TargetFramework>
+            <ImplicitUsings>enable</ImplicitUsings>
+            <Nullable>enable</Nullable>
+          </PropertyGroup>
+          <ItemGroup>
+            <PackageReference Include="Microsoft.Maui.Controls" Version="{version}" />
+            {item}
+          </ItemGroup>
+        </Project>
+
+        """;
+
+    /// <summary>A source generator declaring a static class of an extension block giving a Label a Badge and a Wide, its width,
+    /// and mapping its namespace to MAUI's own.</summary>
+    private const string TagsGenerator = """"
+        using Microsoft.CodeAnalysis;
+
+        [Generator]
+        public sealed class Tags : IIncrementalGenerator
+        {
+            public void Initialize(IncrementalGeneratorInitializationContext context) =>
+                context.RegisterPostInitializationOutput(output => output.AddSource("LabelTags.g.cs", """
+                    [assembly: global::Microsoft.Maui.Controls.XmlnsDefinition("http://schemas.microsoft.com/dotnet/2021/maui", "Tags")]
+
+                    namespace Tags;
+
+                    public static class LabelTags
+                    {
+                        extension(global::Microsoft.Maui.Controls.Label label)
+                        {
+                            public string Badge
+                            {
+                                get => label.AutomationId ?? string.Empty;
+                                set => label.AutomationId = value;
+                            }
+
+                            public double Wide
+                            {
+                                get => label.WidthRequest;
+                                set => label.WidthRequest = value;
+                            }
+                        }
+                    }
+
+                    """));
+        }
+        """";
 
     /// <summary>MAUI's source generator runs over the page as it is typed, before any build: its error for an expression
     /// naming what neither the page nor its x:DataType has is marked on the expression, and C#'s for a member a step's

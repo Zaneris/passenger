@@ -362,10 +362,11 @@ internal static class SymbolNames
     /// over a record's positional properties, which a test finds.</summary>
     private static Func<string, bool> Exactly(string name) => each => each == name;
 
-    /// <summary>Whether the parts before a name are the names of what the symbol is in, the nearest last.</summary>
+    /// <summary>Whether the parts before a name are the names of what the symbol is in, the nearest last: an extension
+    /// block's member is in the block's class, as C# names it.</summary>
     private static bool In(ISymbol symbol, List<string> path)
     {
-        ISymbol? container = symbol.ContainingSymbol;
+        ISymbol? container = symbol.ContainingSymbol is INamedTypeSymbol { IsExtension: true } block ? block.ContainingSymbol : symbol.ContainingSymbol;
         for (int i = path.Count - 2; i >= 0; i--)
         {
             if (container is null or INamespaceSymbol { IsGlobalNamespace: true } || container.Name != Bare(path[i]))

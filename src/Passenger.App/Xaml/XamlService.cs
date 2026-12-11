@@ -725,7 +725,8 @@ public sealed class XamlService : IDisposable
             generatorInputs[loading.ProjectPath] = new HashSet<string>(found.Inputs ?? [], PathNames.Comparer);
         }
         List<Passenger.Xaml.Metadata.GeneratedPart> parts = [.. found.Types.Select(Part)];
-        List<Passenger.Xaml.Metadata.ClrAttribute> attributes = [.. (found.Attributes ?? []).Select(Attribute)];
+        List<Passenger.Xaml.Metadata.GeneratedAttribute> attributes = [.. (found.Attributes ?? []).Select((a, at) => new Passenger.Xaml.Metadata.GeneratedAttribute(Attribute(a),
+            found.AttributeAssemblies is { } assemblies && at < assemblies.Count ? assemblies[at] : null))];
         await ChangeAsync(loading, b => b.Generated(parts, files, attributes));
     }
 
@@ -748,7 +749,7 @@ public sealed class XamlService : IDisposable
     }
 
     /// <summary>A type's generated members as the language server tells them, as the project's types hold them, with its
-    /// shape where generated code alone declares it.</summary>
+    /// shape where generated code alone declares it and the assembly its project compiles it into.</summary>
     private static Passenger.Xaml.Metadata.GeneratedPart Part(Roslyn.Extension.GeneratedType type) =>
         new(type.Name, type.Files, [.. type.Members.Select(m => new Passenger.Xaml.Metadata.GeneratedMember(m.Name, m.Kind switch
         {
@@ -757,7 +758,8 @@ public sealed class XamlService : IDisposable
             "E" => Passenger.Xaml.Metadata.MemberKind.Event,
             _ => Passenger.Xaml.Metadata.MemberKind.Method,
         }, Reference(m.Type), m.IsStatic, m.CanWrite, [.. m.Parameters.Select(Reference)], m.ParameterNames, [.. m.Attributes.Select(Attribute)],
-            m is { Path: { } path, At: { } at } ? new Passenger.Xaml.Metadata.SourcePlace(path, at.Line, at.Character) : null))],
+            m is { Path: { } path, At: { } at } ? new Passenger.Xaml.Metadata.SourcePlace(path, at.Line, at.Character) : null,
+            m.Receiver is { } receiver ? Reference(receiver) : null))],
             type.Shape is { } shape
                 ? new Passenger.Xaml.Metadata.GeneratedShape(shape.Namespace, shape.Name, shape.DeclaringType, shape.Kind switch
                 {
@@ -768,7 +770,8 @@ public sealed class XamlService : IDisposable
                     _ => Passenger.Xaml.Metadata.ClrTypeKind.Class,
                 }, shape.Base is { } baseType ? Reference(baseType) : null, [.. shape.Interfaces.Select(Reference)], [.. shape.Attributes.Select(Attribute)],
                     shape.IsAbstract, shape.IsStatic, shape.HasDefaultConstructor, shape.GenericParameters)
-                : null);
+                : null,
+            type.Assembly);
 
     private static Passenger.Xaml.Metadata.ClrAttribute Attribute(Roslyn.Extension.MemberAttribute attribute) =>
         new(attribute.Name, [.. attribute.Arguments], [.. (attribute.Named ?? []).Select(n => new KeyValuePair<string, object?>(n.Name, n.Value))]);

@@ -31,9 +31,9 @@ public sealed class XamlProjectBuilder
     /// (<see cref="Generated"/>).</summary>
     private Dictionary<string, GeneratedPart> generated = new(StringComparer.Ordinal);
 
-    /// <summary>The assembly attributes the language server's source generators declare, as last told whole
-    /// (<see cref="Generated"/>).</summary>
-    private IReadOnlyList<ClrAttribute> generatorAttributes = [];
+    /// <summary>The assembly attributes the language server's source generators declare, each of its project's assembly, as
+    /// last told whole (<see cref="Generated"/>).</summary>
+    private IReadOnlyList<GeneratedAttribute> generatorAttributes = [];
 
     /// <summary>The assembly attributes MSBuild writes for the project to compile (its AssemblyAttribute items', in the
     /// AssemblyInfo.cs of its intermediate output), by the file its design-time build wrote them in (<see cref="ProjectInputs.Made"/>).</summary>
@@ -252,7 +252,7 @@ public sealed class XamlProjectBuilder
     /// <paramref name="files"/> is null (the projects' every type asked), with the assembly attributes the generators declare
     /// (<paramref name="attributes"/>), else of what was known of the types those C# files declare. Null where it says
     /// nothing new.</summary>
-    public XamlProject? Generated(IReadOnlyList<GeneratedPart> found, IReadOnlyCollection<string>? files, IReadOnlyList<ClrAttribute>? attributes = null)
+    public XamlProject? Generated(IReadOnlyList<GeneratedPart> found, IReadOnlyCollection<string>? files, IReadOnlyList<GeneratedAttribute>? attributes = null)
     {
         lock (gate)
         {
@@ -262,7 +262,7 @@ public sealed class XamlProjectBuilder
             {
                 now[part.FullName] = part;
             }
-            IReadOnlyList<ClrAttribute> declaring = files is null ? attributes ?? [] : generatorAttributes;
+            IReadOnlyList<GeneratedAttribute> declaring = files is null ? attributes ?? [] : generatorAttributes;
             if ((files is not null || told) && now.Count == generated.Count
                 && now.All(g => generated.TryGetValue(g.Key, out GeneratedPart? known) && known.Signature == g.Value.Signature)
                 && declaring.Select(a => a.Signature).SequenceEqual(generatorAttributes.Select(a => a.Signature), StringComparer.Ordinal))
@@ -350,8 +350,10 @@ public sealed class XamlProjectBuilder
         // A class a XAML file's x:Class names is that file's, its compiler's code for it in the build though it is.
         HashSet<string> named = [.. files.Values.Select(f => f.Class).OfType<string>()];
         IReadOnlyList<ClrType> outside = told ? [] : [.. beyond.SelectMany(b => b.Types).Where(t => !named.Contains(t.FullName))];
-        // The assembly attributes generators declare and MSBuild writes read as those the C# declares, as the dialect's compiler reads them all.
-        IReadOnlyList<SourceTypes> code = [.. sources.Values, .. written, SourceTypes.Attributing(inputs.ProjectPath, told ? generatorAttributes : [.. beyond.SelectMany(b => b.Attributes)])];
+        // The assembly attributes generators declare and MSBuild writes read as those the C# declares, each of its assembly, as the dialect's compiler reads them all.
+        IReadOnlyList<GeneratedAttribute> attributing = told ? generatorAttributes : [.. beyond.SelectMany(b => b.Attributes.Select(a => new GeneratedAttribute(a, b.AssemblyName)))];
+        IReadOnlyList<SourceTypes> code = [.. sources.Values, .. written, .. attributing.GroupBy(a => a.AssemblyName ?? inputs.AssemblyName, StringComparer.Ordinal)
+            .Select(g => SourceTypes.Attributing(inputs.ProjectPath, [.. g.Select(a => a.Attribute)], g.Key))];
         TypeSystem types = new(assemblies, code, inputs.AssemblyName, inputs.ImplicitUsings, implied, made, outside);
         if (XamlClasses(types) is { Count: > 0 } declared)
         {

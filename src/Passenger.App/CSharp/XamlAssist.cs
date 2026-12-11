@@ -622,11 +622,12 @@ internal sealed partial class XamlAssist : LanguageAssist
         {
             return null;
         }
-        // A type and a property, field or event by their documentation ids; a method by its name, of whichever overload.
+        // A type and a property, field or event by their documentation ids; a method by its name, of whichever overload, and an extension property by its class's.
         string declaring = type.FullName.Replace('+', '.');
         string named = member switch
         {
             null or { Kind: MemberKind.Constructor } => $"T:{declaring}",
+            { Receiver: not null } => $"{declaring}.{member.Name}",
             { Kind: MemberKind.Property } => $"P:{declaring}.{member.Name}",
             { Kind: MemberKind.Field } => $"F:{declaring}.{member.Name}",
             { Kind: MemberKind.Event } => $"E:{declaring}.{member.Name}",

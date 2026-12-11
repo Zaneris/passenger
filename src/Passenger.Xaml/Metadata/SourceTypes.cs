@@ -78,8 +78,9 @@ public sealed class SourceTypes
     }
 
     /// <summary>Assembly attributes a project's C# files do not declare (what its source generators do), at
-    /// <paramref name="path"/>, to be read as those its files declare are.</summary>
-    public static SourceTypes Attributing(string path, IReadOnlyList<ClrAttribute> attributes) => new(path, [], [], attributes, null);
+    /// <paramref name="path"/>, to be read as those its files declare are: those of <paramref name="assemblyName"/>'s files
+    /// where named, else of the type system's own assembly.</summary>
+    public static SourceTypes Attributing(string path, IReadOnlyList<ClrAttribute> attributes, string? assemblyName = null) => new(path, [], [], attributes, null, assemblyName);
 
     private sealed class Reader(string path, SyntaxTree tree, string assemblyName)
     {
