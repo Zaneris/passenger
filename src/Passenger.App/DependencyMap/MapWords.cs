@@ -28,6 +28,7 @@ public static partial class MapWords
         "field" => KindField,
         "event" => KindEvent,
         "symbol" => KindSymbol,
+        MapDiagram.CompartmentKind => KindCompartment,
         _ => Words.Verbatim(kind),
     };
 
@@ -56,4 +57,23 @@ public static partial class MapWords
         DependencyKinds.Attribute => AttributesShown,
         _ => UsesShown,
     };
+
+    /// <summary>A class diagram's compartment by the name a .cd writes it; one no resource names, as the file names it.</summary>
+    public static Words Compartment(string name) => name switch
+    {
+        MapDiagram.Fields => CompartmentFields,
+        MapDiagram.Properties => CompartmentProperties,
+        MapDiagram.Methods => CompartmentMethods,
+        MapDiagram.Events => CompartmentEvents,
+        _ => Words.Verbatim(name),
+    };
+
+    /// <summary>A node's name as the map says it: a class diagram's compartment's in words, any other as the code names it.</summary>
+    public static Words NameOf(MapNode node) => node.Kind == MapDiagram.CompartmentKind ? Compartment(node.Name) : Words.Verbatim(node.Name);
+
+    /// <summary>A class diagram's node's tip where it is no map's: a member's name, type and access, a type the code no
+    /// longer declares said so; none for any other.</summary>
+    public static Words? DiagramTip(MapDiagram? diagram, MapNode node) => diagram?.MemberOf(node) is { } member
+        ? MemberTip(Words.Verbatim(member.Shown), Words.Verbatim(member.Type ?? string.Empty), Words.Verbatim(member.Access))
+        : diagram is not null && diagram.IsMissing(node) ? RowTip(NameOf(node), NotInCode) : null;
 }

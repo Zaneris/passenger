@@ -29,3 +29,12 @@ public sealed class LayerChecks : IExtensionDocumentMessageHandler<LayersAsked, 
     public async Task<LayersBroken> ExecuteAsync(LayersAsked message, ExtensionDocumentMessageContext context, CancellationToken cancellationToken) =>
         new(await DependencyMap.BrokenAsync(context.Document(), message.Rules, cancellationToken).ConfigureAwait(false));
 }
+
+/// <summary>A class diagram's types (<see cref="DiagramAsked"/>): each found by the name a .cd writes it with, else, renamed
+/// or moved to another namespace, as the one type its file declares that no other name asked finds, else by its map id;
+/// with its members, its bases and what its fields and properties hold, as the compiler binds them.</summary>
+public sealed class ClassDiagram : IExtensionWorkspaceMessageHandler<DiagramAsked, DiagramFound>
+{
+    public Task<DiagramFound> ExecuteAsync(DiagramAsked message, ExtensionWorkspaceMessageContext context, CancellationToken cancellationToken) =>
+        DiagramReads.TypesAsync(context.Solution, message, ChosenFrameworksHandler.Unchosen(context.Solution, message.Frameworks), cancellationToken);
+}

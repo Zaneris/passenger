@@ -185,9 +185,7 @@ public sealed class AspireGraph : Canvas
                 GraphEdges.Curve(context, pen, start, first, second, end);
                 if (wait)
                 {
-                    (Point left, Point right) = GraphEdges.Head(second, end);
-                    context.DrawLine(pen, end, left);
-                    context.DrawLine(pen, end, right);
+                    GraphEdges.Open(context, pen, second, end);
                 }
             }
         }

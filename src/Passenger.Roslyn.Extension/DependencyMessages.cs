@@ -104,3 +104,55 @@ public static class DependencyIds
         return apart < 2 ? null : (level, id[2..apart], id[(apart + 1)..]);
     }
 }
+
+/// <summary>A class diagram's types asked for (a view of the map, as a .cd file keeps it): each by the name the file writes
+/// it with and the file it names, or by its map id, each multi-targeted project read in the framework chosen for it; and
+/// the types deriving from one of them where <see cref="DerivedOf"/> names it.</summary>
+public sealed record DiagramAsked(
+    [property: JsonPropertyName("types")] IReadOnlyList<DiagramTypeAsked> Types,
+    [property: JsonPropertyName("frameworks")] IReadOnlyDictionary<string, string> Frameworks,
+    [property: JsonPropertyName("derivedOf")] string? DerivedOf = null);
+
+/// <summary>A type of a diagram asked for: by its name as a .cd writes it (Shop.Orders.Order, Shop.Box&lt;T&gt;) and the file
+/// the .cd names for it, by which one renamed or moved is still found; or by its node's id on the map.</summary>
+public sealed record DiagramTypeAsked(
+    [property: JsonPropertyName("name")] string? Name,
+    [property: JsonPropertyName("file")] string? File = null,
+    [property: JsonPropertyName("id")] string? Id = null);
+
+/// <summary>A diagram's types as the code stands, one for each asked in its order, none where the code no longer declares it;
+/// and the names of the types deriving from, or implementing, the one asked for.</summary>
+public sealed record DiagramFound(
+    [property: JsonPropertyName("types")] IReadOnlyList<DiagramType?> Types,
+    [property: JsonPropertyName("derived")] IReadOnlyList<string> Derived);
+
+/// <summary>A type as a diagram shows it: its name as a .cd writes it, its node's id on the map, its name as C# shows it, its
+/// kind and access, where it is written and its file from its project's folder as a .cd names it, the names of its base
+/// class and the interfaces it lists that the solution declares (the base first), and its members.</summary>
+public sealed record DiagramType(
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("shown")] string Shown,
+    [property: JsonPropertyName("kind")] string Kind,
+    [property: JsonPropertyName("access")] string Access,
+    [property: JsonPropertyName("path")] string? Path,
+    [property: JsonPropertyName("at")] Place? At,
+    [property: JsonPropertyName("file")] string? File,
+    [property: JsonPropertyName("bases")] IReadOnlyList<string> Bases,
+    [property: JsonPropertyName("members")] IReadOnlyList<DiagramMember> Members);
+
+/// <summary>A member as a diagram lists it: its name as a .cd writes it, its node's id on the map, its name as C# lists it,
+/// its kind and access, its type (a method's return type; none for a constructor or an enum's member), where it is
+/// written, and, for a field or property, the name of a type of the solution's it holds, of several where it is a
+/// collection of them.</summary>
+public sealed record DiagramMember(
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("shown")] string Shown,
+    [property: JsonPropertyName("kind")] string Kind,
+    [property: JsonPropertyName("access")] string Access,
+    [property: JsonPropertyName("type")] string? Type,
+    [property: JsonPropertyName("path")] string? Path,
+    [property: JsonPropertyName("at")] Place? At,
+    [property: JsonPropertyName("holds")] string? Holds = null,
+    [property: JsonPropertyName("many")] bool Many = false);

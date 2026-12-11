@@ -100,6 +100,11 @@ public sealed partial class CSharpService
     internal Task<Roslyn.Extension.DependenciesFound> DependenciesAsync(string? of) =>
         session is { } running ? running.DependenciesAsync(of, AnalysedFrameworks(), Layers) : throw new RefusedException(Refusals.CSharpNotRunningSentence);
 
+    /// <summary>A class diagram's types from the server running now, each multi-targeted project read in the framework its
+    /// files are answered for in, and the types deriving from the one <paramref name="derivedOf"/> names.</summary>
+    internal Task<Roslyn.Extension.DiagramFound> DiagramAsync(IReadOnlyList<Roslyn.Extension.DiagramTypeAsked> types, string? derivedOf = null) =>
+        session is { } running ? running.DiagramAsync(types, AnalysedFrameworks(), derivedOf) : throw new RefusedException(Refusals.CSharpNotRunningSentence);
+
     internal Task<Roslyn.Extension.CodeMetricsReport> CodeMetricsAsync(IReadOnlyList<string> projects, CancellationToken cancel) =>
         session is { } running ? running.CodeMetricsAsync(projects, AnalysedFrameworks(), cancel) : throw new RefusedException(Refusals.CSharpNotRunningSentence);
 

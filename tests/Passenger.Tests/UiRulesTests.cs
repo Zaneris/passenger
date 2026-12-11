@@ -5447,7 +5447,7 @@ public sealed class UiRulesTests : IClassFixture<UiRulesTests.Project>, IAsyncLi
         string[] found = [.. UiFiles().Where(f => !apart.Any(a => f.Path.EndsWith(a, StringComparison.Ordinal)))
             .SelectMany(f => byHand.Matches(f.Text).Select(m => $"{f.Path}:{LineOf(f.Text, m.Index)}"))];
         Assert.True(found.Length == 0, $"{found.Length} graph edges are drawn by hand, so one graph's curves and heads differ from another's: "
-            + $"draw each with GraphEdges.Curve and GraphEdges.Head:\n{string.Join("\n", found)}");
+            + $"draw each with GraphEdges.Curve and one of its heads (Open, Filled, Hollow):\n{string.Join("\n", found)}");
     }
 
     /// <summary>A connection string's secrets are marked by DatabaseKinds.MarkSecrets, so every one found, typed or kept is

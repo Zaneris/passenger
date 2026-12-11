@@ -472,3 +472,5 @@ that needs none (`सहेजा नहीं जा सका: {file}`).
 | plot (a column across calls) | प्लॉट करना | translit | ToolWindowWords PlotColumn |
 | {stage} before के दौरान | the stage in the oblique (पढ़ने, करवाने, के डंप) |  | ProfilerWords TimedOutWhile |
 | display (X's, which a window opens on); desktop session; X forwarding | डिस्प्ले; डेस्कटॉप सेशन; X फ़ॉरवर्डिंग | translit | CommandLineWords, NoDisplaySet |
+| class diagram (a .cd file, shown in the Dependency Map) | क्लास डायग्राम |  | MapWords, DiagramHeading |
+| compartment (a type's box's group of fields, properties, methods or events) | खंड |  | MapWords, KindCompartment |

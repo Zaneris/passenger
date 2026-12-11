@@ -539,3 +539,5 @@ uses for branch.
 | past stop | arresto passato |  | DebuggingWords, GoingOnFromLiveStop; a stop is an *arresto* (above) |
 | plot (a column across calls) | tracciare; tracciato |  | ToolWindowWords, PlotColumn; plain Italian (tracciare un grafico) |
 | display (X's, which a window opens on); desktop session; X forwarding | schermo; sessione desktop; inoltro X |  | CommandLineWords, NoDisplaySet |
+| class diagram (a .cd file, shown in the Dependency Map) | diagramma delle classi |  | MapWords, DiagramHeading |
+| compartment (a type's box's group of fields, properties, methods or events) | compartimento |  | MapWords, KindCompartment |

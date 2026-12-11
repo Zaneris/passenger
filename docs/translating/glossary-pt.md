@@ -595,3 +595,5 @@ Push*, *Efetuar Pull*, *Efetuar Fetch*, *Efetuar Rebase*; *Mesclar* for merge.
 | past stop | parada passada |  | DebuggingWords GoingOnFromLiveStop |
 | plot (a column across calls) | Plotar; plotado |  | ToolWindowWords PlotColumn |
 | display (X's, which a window opens on); desktop session; X forwarding | tela; sessão da área de trabalho; encaminhamento X |  | CommandLineWords, NoDisplaySet |
+| class diagram (a .cd file, shown in the Dependency Map) | diagrama de classes |  | MapWords, DiagramHeading |
+| compartment (a type's box's group of fields, properties, methods or events) | compartimento |  | MapWords, KindCompartment |
