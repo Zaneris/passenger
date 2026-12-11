@@ -4234,9 +4234,14 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.PlaceAfter(editor, "interface ISh");
         Task<Words?> types = window.ShowTypeHierarchyAsync();
         Ui.WaitFor(() => types.IsCompleted, "the type hierarchy");
-        Task subtypes = window.Hierarchy.ChooseAsync(first: false);
-        Ui.WaitFor(() => subtypes.IsCompleted, "the subtypes");
+        // An interface has no base but object: it opens on what implements it, a type with a base on its bases.
+        Assert.False(window.Hierarchy.IsFirst, "Type Hierarchy of an interface opened on its supertypes, where it has none");
         Assert.Contains(window.Hierarchy.Rows, r => r.Depth == 1 && r.Node.Item.Name.Contains("Square", StringComparison.Ordinal));
+        Ui.PlaceAfter(editor, "class Squ");
+        Task<Words?> square = window.ShowTypeHierarchyAsync();
+        Ui.WaitFor(() => square.IsCompleted, "Square's type hierarchy");
+        Assert.True(window.Hierarchy.IsFirst && window.Hierarchy.Rows.Any(r => r.Depth == 1 && r.Node.Item.Name.Contains("IShape", StringComparison.Ordinal)),
+            "Type Hierarchy of a class implementing an interface was to open on its supertypes, IShape among them");
         window.Close();
     }
 

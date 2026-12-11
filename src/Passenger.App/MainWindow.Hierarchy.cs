@@ -178,8 +178,8 @@ public partial class MainWindow
         return null;
     }
 
-    /// <summary>Type Hierarchy: the type at the caret's base types and interfaces, and the types that derive from it (first with
-    /// <paramref name="subtypes"/>).</summary>
+    /// <summary>Type Hierarchy: the type at the caret's base types and interfaces, and the types that derive from it, first
+    /// with <paramref name="subtypes"/> or where it has no base but object (an interface, a class deriving from nothing).</summary>
     public async Task<Words?> ShowTypeHierarchyAsync(bool subtypes = false)
     {
         (HierarchyNode? top, Words? why) = await Prepare(ActionTitles.TypeHierarchy, WindowWords.NoTypeAtCaret, (lsp, offset) => lsp.PrepareTypeHierarchyAsync(offset));
@@ -187,10 +187,27 @@ public partial class MainWindow
         {
             return why;
         }
+        IReadOnlyList<HierarchyItem>? above;
+        try
+        {
+            above = await Running().Server.SupertypesAsync(top.Item);
+        }
+        catch (LanguageServerFailed failed)
+        {
+            return Said(SharedWords.Failed(ActionTitles.TypeHierarchy, failed.Why));
+        }
+        bool aboveObject = above.Count > 0;
         ShowToolWindow(ToolWindowIds.Hierarchy);
         await Hierarchy.ShowAsync(ToolWindowWords.HierarchyOf(top.Name), top,
-            new HierarchyDirection(ToolWindowWords.Supertypes, async of => await NodesAsync([.. (await Running().Server.SupertypesAsync(of)).Select(t => (t, t.SelectionRange))])),
-            new HierarchyDirection(ToolWindowWords.Subtypes, async of => await NodesAsync([.. (await Running().Server.SubtypesAsync(of)).Select(t => (t, t.SelectionRange))])), first: !subtypes);
+            new HierarchyDirection(ToolWindowWords.Supertypes, async of =>
+            {
+                // The root's are those just asked for, once; any other level's, and the root's again, asked as it opens.
+                IReadOnlyList<HierarchyItem> types = ReferenceEquals(of, top.Item) && above is { } asked ? asked : await Running().Server.SupertypesAsync(of);
+                above = null;
+                return await NodesAsync([.. types.Select(t => (t, t.SelectionRange))]);
+            }),
+            new HierarchyDirection(ToolWindowWords.Subtypes, async of => await NodesAsync([.. (await Running().Server.SubtypesAsync(of)).Select(t => (t, t.SelectionRange))])),
+            first: !subtypes && aboveObject);
         return null;
     }
 
