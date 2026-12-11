@@ -863,8 +863,8 @@
         <note>Settings row label: ProfileAsyncOperations, whether Profile and Attach Profiler take in the runtime's task events, which the Performance Profiler's Async page shows.</note>
       </trans-unit>
       <trans-unit id="ProfileAsyncOperationsNote">
-        <source>Profile and Attach Profiler time each async operation from its first await to its end, with its awaits and what it awaited, which the Performance Profiler's Async page shows. The runtime then writes an event and its stack at every await and continuation: on a busy server that costs several times what the samples cost, so turn it off where that counts. A run started with it off has no Async page. On at first.</source>
-        <target state="translated" state-qualifier="leveraged-mt">[プロファイル] と [プロファイラーのアタッチ] は、各非同期操作を最初の await から終了まで、その await と待機したものとともに計測し、パフォーマンス プロファイラーの [非同期] ページに表示します。このときランタイムは、await と継続のたびにイベントとその呼び出し履歴を書き込みます: 負荷の高いサーバーではサンプルの数倍のコストがかかるため、それが問題になる場合はオフにしてください。オフの状態で開始した実行には [非同期] ページがありません。最初はオンです。</target>
+        <source>Profile and Attach Profiler time each async operation from its first await to its end, with its awaits and what it awaited, which the Performance Profiler's Async page shows. The runtime then writes an event and its stack at every await and continuation: on a busy server that makes the program several times slower, and the other pages show that writing too (its time among the hot spots, its wrappers among the allocations), so turn it off to profile those. A run started with it off has no Async page. On at first.</source>
+        <target state="translated" state-qualifier="leveraged-mt">[プロファイル] と [プロファイラーのアタッチ] は、各非同期操作を最初の await から終了まで、その await と待機したものとともに計測し、パフォーマンス プロファイラーの [非同期] ページに表示します。このときランタイムは、await と継続のたびにイベントとその呼び出し履歴を書き込みます: 負荷の高いサーバーではプログラムが数倍遅くなり、ほかのページにもその書き込みが表れます (ホット スポットにはその時間、割り当てにはそのラッパー) 。それらをプロファイルするときはオフにしてください。オフの状態で開始した実行には [非同期] ページがありません。最初はオンです。</target>
         <note>Settings row note: ProfileAsyncOperations. Profile and Attach Profiler are actions' titles; Async is the Performance Profiler window's tab.</note>
       </trans-unit>
       <trans-unit id="AskBeforeRerunNote">

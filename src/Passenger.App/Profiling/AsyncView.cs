@@ -63,12 +63,17 @@ public sealed class AsyncView : DockPanel
         TreeKeys.Attach<AsyncRow>(table, Toggle, OpenRow);
         table.SelectionChanged += (_, _) => Marked?.Invoke(this, Chosen?.Node.Stretches ?? []);
         shown = new BandOverTable(new StackPanel { Children = { summary, unlisted } }, titles, table);
-        placeholder = FramesTable.Placeholder(ProfilingWords.NoAsyncOperations("none"));
+        placeholder = FramesTable.Placeholder(NoneRecorded(null));
         Children.Add(new Panel { Children = { shown, placeholder } });
     }
 
     /// <summary>A method's row opened: its code.</summary>
     public event EventHandler<AsyncMethod>? MethodOpened;
+
+    /// <summary>Why a run lists no async operations: one begun with Profile async operations off (<paramref name="recorded"/>
+    /// false) names that setting's place; any other recorded none, or its trace holds no task events.</summary>
+    public static Words NoneRecorded(bool? recorded) => ProfilingWords.NoAsyncOperations(why: recorded == false ? "off" : "none",
+        setting: Settings.SettingsDialog.PlaceOf(Settings.SettingsDialog.RunPage, Settings.SettingsWords.ProfileAsyncOperationsLabel));
 
     /// <summary>The stretches of the row chosen, for the timeline to mark; none once no row is.</summary>
     public event EventHandler<IReadOnlyList<AsyncStretch>>? Marked;
@@ -95,7 +100,7 @@ public sealed class AsyncView : DockPanel
         IReadOnlyList<AsyncNode> operations = snapshot.Async;
         shown.IsVisible = operations.Count > 0;
         placeholder.IsVisible = operations.Count == 0;
-        placeholder.Say(ProfilingWords.NoAsyncOperations(snapshot.AsyncRecorded == false ? "off" : "none"));
+        placeholder.Say(NoneRecorded(snapshot.AsyncRecorded));
         ShownWords.Set(summary, TextBlock.TextProperty, operations.Count == 0 ? Words.Verbatim(string.Empty)
             : ProfilingWords.AsyncSummary(operations.Sum(o => o.Count), operations.Count, operations.Sum(o => o.Unended), snapshot.LostEvents));
         foreach (AsyncNode operation in operations)

@@ -840,9 +840,9 @@
         <note>The Profiler's Async page, under its summary: which async methods it cannot list, and why. runtime-async=on is a compiler switch, written as it is.</note>
       </trans-unit>
       <trans-unit id="NoAsyncOperations">
-        <source>{why, select, off {Profile async operations was off in Settings when this run began, so its async operations were not recorded} other {No async operations were recorded: the program awaited no task that had yet to finish, or its trace holds no task events}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{why, select, off {„Profil asynchroner Vorgänge erstellen“ war in den Einstellungen ausgeschaltet, als diese Ausführung begann, daher wurden ihre asynchronen Vorgänge nicht aufgezeichnet} other {Es wurden keine asynchronen Vorgänge aufgezeichnet: Das Programm hat auf keinen Task gewartet, der noch nicht abgeschlossen war, oder sein Trace enthält keine Task-Ereignisse}}</target>
-        <note>The Profiler's Async page where it lists nothing; {why} is off where the run began with the setting Profile async operations off.</note>
+        <source>{why, select, off {{setting} was off when this run began, so its async operations were not recorded} other {No async operations were recorded: the program awaited no task that had yet to finish, or its trace holds no task events}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{why, select, off {{setting} war ausgeschaltet, als diese Ausführung begann, daher wurden ihre asynchronen Vorgänge nicht aufgezeichnet} other {Es wurden keine asynchronen Vorgänge aufgezeichnet: Das Programm hat auf keinen Task gewartet, der noch nicht abgeschlossen war, oder sein Trace enthält keine Task-Ereignisse}}</target>
+        <note>The Profiler's Async page where it lists nothing; {why} is off where the run began with the setting Profile async operations off, {setting} that setting's place in Settings ("Settings › Build, Run and Debug › Run › Profile async operations").</note>
       </trans-unit>
       <trans-unit id="AwaitedUnnamedTask">
         <source>A task the runtime names no operation of: I/O's, a lock's, a runtime-async method's</source>

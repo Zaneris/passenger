@@ -865,7 +865,7 @@ public sealed partial class PassengerTools
         // The async operations, the longest first; what the first few awaited, a few deep, each level's longest few.
         AsyncOperationsInfo AsyncOf()
         {
-            Words? none = operations.Count > 0 ? null : Profiling.ProfilingWords.NoAsyncOperations(snapshot.AsyncRecorded == false ? "off" : "none");
+            Words? none = operations.Count > 0 ? null : Profiling.AsyncView.NoneRecorded(snapshot.AsyncRecorded);
             return new AsyncOperationsInfo(snapshot.Async.Sum(o => o.Count), snapshot.Async.Count, [.. operations.Select((o, i) => AsyncOperation(o, i < AsyncOpened ? AsyncDepth : 0))])
             {
                 Why = none?.English,

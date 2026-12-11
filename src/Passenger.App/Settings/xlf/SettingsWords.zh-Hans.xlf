@@ -863,8 +863,8 @@
         <note>Settings row label: ProfileAsyncOperations, whether Profile and Attach Profiler take in the runtime's task events, which the Performance Profiler's Async page shows.</note>
       </trans-unit>
       <trans-unit id="ProfileAsyncOperationsNote">
-        <source>Profile and Attach Profiler time each async operation from its first await to its end, with its awaits and what it awaited, which the Performance Profiler's Async page shows. The runtime then writes an event and its stack at every await and continuation: on a busy server that costs several times what the samples cost, so turn it off where that counts. A run started with it off has no Async page. On at first.</source>
-        <target state="translated" state-qualifier="leveraged-mt">“探查”和“附加探查器”会为每个异步操作从第一个 await 到结束计时，连同其各次 await 及其等待的内容，并显示在性能探查器的“异步”页中。此时运行时会在每次 await 和延续时写入一个事件及其调用堆栈：在繁忙的服务器上，这一开销是采样开销的数倍，因此在这很重要的地方可以将其关闭。在关闭此项时开始的运行没有“异步”页。初始为开启。</target>
+        <source>Profile and Attach Profiler time each async operation from its first await to its end, with its awaits and what it awaited, which the Performance Profiler's Async page shows. The runtime then writes an event and its stack at every await and continuation: on a busy server that makes the program several times slower, and the other pages show that writing too (its time among the hot spots, its wrappers among the allocations), so turn it off to profile those. A run started with it off has no Async page. On at first.</source>
+        <target state="translated" state-qualifier="leveraged-mt">“探查”和“附加探查器”会为每个异步操作从第一个 await 到结束计时，连同其各次 await 及其等待的内容，并显示在性能探查器的“异步”页中。此时运行时会在每次 await 和延续时写入一个事件及其调用堆栈：在繁忙的服务器上，这会使程序慢上数倍，其他页面也会显示这些写入（热点中有它的时间，分配中有它的包装器），因此探查这些内容时请将其关闭。在关闭此项时开始的运行没有“异步”页。初始为开启。</target>
         <note>Settings row note: ProfileAsyncOperations. Profile and Attach Profiler are actions' titles; Async is the Performance Profiler window's tab.</note>
       </trans-unit>
       <trans-unit id="AskBeforeRerunNote">

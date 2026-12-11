@@ -840,9 +840,9 @@
         <note>The Profiler's Async page, under its summary: which async methods it cannot list, and why. runtime-async=on is a compiler switch, written as it is.</note>
       </trans-unit>
       <trans-unit id="NoAsyncOperations">
-        <source>{why, select, off {Profile async operations was off in Settings when this run began, so its async operations were not recorded} other {No async operations were recorded: the program awaited no task that had yet to finish, or its trace holds no task events}}</source>
-        <target state="translated" state-qualifier="leveraged-mt">{why, select, off {“Criar perfil de operações assíncronas” estava desativado nas Configurações quando esta execução começou, então as operações assíncronas dela não foram gravadas} other {Nenhuma operação assíncrona foi gravada: o programa não aguardou nenhuma tarefa ainda não concluída, ou o rastreamento dele não contém eventos de tarefa}}</target>
-        <note>The Profiler's Async page where it lists nothing; {why} is off where the run began with the setting Profile async operations off.</note>
+        <source>{why, select, off {{setting} was off when this run began, so its async operations were not recorded} other {No async operations were recorded: the program awaited no task that had yet to finish, or its trace holds no task events}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{why, select, off {{setting} estava desativado quando esta execução começou, então as operações assíncronas dela não foram gravadas} other {Nenhuma operação assíncrona foi gravada: o programa não aguardou nenhuma tarefa ainda não concluída, ou o rastreamento dele não contém eventos de tarefa}}</target>
+        <note>The Profiler's Async page where it lists nothing; {why} is off where the run began with the setting Profile async operations off, {setting} that setting's place in Settings ("Settings › Build, Run and Debug › Run › Profile async operations").</note>
       </trans-unit>
       <trans-unit id="AwaitedUnnamedTask">
         <source>A task the runtime names no operation of: I/O's, a lock's, a runtime-async method's</source>

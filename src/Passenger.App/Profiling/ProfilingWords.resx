@@ -682,8 +682,8 @@
     <comment>The Profiler's Async page, under its summary: which async methods it cannot list, and why. runtime-async=on is a compiler switch, written as it is.</comment>
   </data>
   <data name="NoAsyncOperations" xml:space="preserve">
-    <value>{why, select, off {Profile async operations was off in Settings when this run began, so its async operations were not recorded} other {No async operations were recorded: the program awaited no task that had yet to finish, or its trace holds no task events}}</value>
-    <comment>The Profiler's Async page where it lists nothing; {why} is off where the run began with the setting Profile async operations off.</comment>
+    <value>{why, select, off {{setting} was off when this run began, so its async operations were not recorded} other {No async operations were recorded: the program awaited no task that had yet to finish, or its trace holds no task events}}</value>
+    <comment>The Profiler's Async page where it lists nothing; {why} is off where the run began with the setting Profile async operations off, {setting} that setting's place in Settings ("Settings › Build, Run and Debug › Run › Profile async operations").</comment>
   </data>
   <data name="AwaitedUnnamedTask" xml:space="preserve">
     <value>A task the runtime names no operation of: I/O's, a lock's, a runtime-async method's</value>
