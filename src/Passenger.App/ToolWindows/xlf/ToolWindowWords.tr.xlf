@@ -508,6 +508,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# kullanım} other {# kullanım}}</target>
         <note>How many usages a group of the Find window has.</note>
       </trans-unit>
+      <trans-unit id="DeclarationsCounted">
+        <source>{count, plural, one {# declaration} other {# declarations}}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# bildirim} other {# bildirim}}</target>
+        <note>How many declarations a group of the Find window has where it holds a symbol's declarations alone, which no count of its usages counts.</note>
+      </trans-unit>
       <trans-unit id="MatchesCounted">
         <source>{count, plural, one {# match} other {# matches}}</source>
         <target state="translated" state-qualifier="leveraged-mt">{count, plural, one {# eşleşme} other {# eşleşme}}</target>

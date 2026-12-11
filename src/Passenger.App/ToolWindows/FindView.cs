@@ -14,21 +14,52 @@ using Microsoft.CodeAnalysis.CSharp;
 namespace Passenger.App.ToolWindows;
 
 /// <summary>One usage as the Find window lists it: where it is (lines and columns from 0), its line's text, what it
-/// does there, and the project it is in.</summary>
+/// does there, and the project it is in; or every usage of its line (<see cref="ByLine"/>).</summary>
 public sealed record Usage(string Path, int Line, int Column, int Length, string LineText, UsageKind Kind, string Project)
 {
+    private readonly int? declarations;
+
     /// <summary>Whether it is in generated code: a source generator's, or a file Roslyn takes for one a tool wrote.</summary>
     public bool Generated { get; init; }
 
-    /// <summary>Every stretch of its line a search of text matched, in the line's order, each a column and a length, its
-    /// first the usage's own; null for the usage's own alone.</summary>
+    /// <summary>Every stretch of its line a search of text matched, or that a symbol's usages stand at, in the line's order,
+    /// each a column and a length, its first the usage's own; null for the usage's own alone.</summary>
     public IReadOnlyList<TextRange>? Places { get; init; }
 
     /// <summary>The stretches of its line its row marks, each a column and a length: <see cref="Places"/>, else its own.</summary>
     public IReadOnlyList<TextRange> Marked => Places ?? [new TextRange(Column, Length)];
 
-    /// <summary>How many matches it stands for: a line's of a search of text, else one.</summary>
+    /// <summary>How many matches or places it stands for: a line's, else one.</summary>
     public int Count => Places?.Count ?? 1;
+
+    /// <summary>How many of its places declare the symbol rather than use it: its own where it is a declaration, else none.</summary>
+    public int Declarations
+    {
+        get => declarations ?? (Kind == UsageKind.Declaration ? 1 : 0);
+        init => declarations = value;
+    }
+
+    /// <summary>How many usages it stands for, a declaration being none: what every count of a symbol's usages counts.</summary>
+    public int Uses => Count - Declarations;
+
+    /// <summary>A symbol's usages a line at a time, as a search of text lists its matches: a line's in one, its own place its
+    /// first in the line's order, every place marked, what it does the first of what they do in the order the Find window
+    /// groups them (<see cref="UsageKind"/>'s), its declarations counted apart from its uses.</summary>
+    public static List<Usage> ByLine(IEnumerable<Usage> usages)
+    {
+        List<Usage> lines = [];
+        foreach (IGrouping<(string Path, int Line), Usage> line in usages.GroupBy(u => (u.Path, u.Line)))
+        {
+            Usage[] here = [.. line.DistinctBy(u => (u.Column, u.Length)).OrderBy(u => u.Column)];
+            lines.Add(here is [{ } alone] ? alone : here[0] with
+            {
+                Kind = here.Min(u => u.Kind),
+                Places = [.. here.Select(u => new TextRange(u.Column, u.Length))],
+                Declarations = here.Count(u => u.Kind == UsageKind.Declaration),
+            });
+        }
+        return lines;
+    }
 }
 
 /// <summary>The usages of a search the Find window shows alone, where the search has both: those in the person's own
@@ -503,9 +534,14 @@ public sealed class FindView : DockPanel
     {
         List<Usage> yours = [.. usages.Where(u => !u.Generated)];
         List<Usage> generated = [.. usages.Where(u => u.Generated)];
-        FindRow? made = generated.Count == 0 ? null : new FindRow(ToolWindowWords.GeneratedCodeGroup, ToolWindowWords.UsagesCounted(generated.Count), 0, null, Kinds(generated, 1));
-        Keep(new Search(title, Kinds(yours, 0), yours.Count, made, generated.Count, without));
+        FindRow? made = generated.Count == 0 ? null : new FindRow(ToolWindowWords.GeneratedCodeGroup, Counted(generated), 0, null, Kinds(generated, 1));
+        Keep(new Search(title, Kinds(yours, 0), yours.Sum(u => u.Uses), made, generated.Sum(u => u.Uses), without));
     }
+
+    /// <summary>What a group of a symbol's usages counts: its uses, else, holding only declarations, those.</summary>
+    private static Words Counted(IReadOnlyCollection<Usage> group) => group.Sum(u => u.Uses) is int uses && (uses > 0 || group.Count == 0)
+        ? ToolWindowWords.UsagesCounted(uses)
+        : ToolWindowWords.DeclarationsCounted(group.Sum(u => u.Declarations));
 
     /// <summary>A text search's lines with matches in a tab of their own, a row a line with each match on it
     /// (<see cref="Usage.Places"/>), grouped by project, then file, the first chosen; each group counts its matches, with a
@@ -543,7 +579,7 @@ public sealed class FindView : DockPanel
             {
                 continue;
             }
-            roots.Add(new FindRow(name, ToolWindowWords.UsagesCounted(ofKind.Count), depth, null, Projects(ofKind, depth + 1, group => ToolWindowWords.UsagesCounted(group.Count))));
+            roots.Add(new FindRow(name, Counted(ofKind), depth, null, Projects(ofKind, depth + 1, Counted)));
         }
         return roots;
     }

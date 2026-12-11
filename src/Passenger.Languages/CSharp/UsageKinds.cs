@@ -83,13 +83,15 @@ public static class UsageKinds
         };
     }
 
-    /// <summary>Whether the token is the name a declaration gives (a type's, a member's, a local's, a parameter's).</summary>
+    /// <summary>Whether the token is the name a declaration gives (a type's, a constructor's or finalizer's, a member's, a
+    /// local's, a parameter's).</summary>
     private static bool IsDeclaredName(SyntaxNode parent, SyntaxToken token) => parent switch
     {
         BaseTypeDeclarationSyntax type => type.Identifier == token,
         DelegateDeclarationSyntax @delegate => @delegate.Identifier == token,
         MethodDeclarationSyntax method => method.Identifier == token,
         ConstructorDeclarationSyntax constructor => constructor.Identifier == token,
+        DestructorDeclarationSyntax destructor => destructor.Identifier == token,
         PropertyDeclarationSyntax property => property.Identifier == token,
         EventDeclarationSyntax @event => @event.Identifier == token,
         VariableDeclaratorSyntax variable => variable.Identifier == token,

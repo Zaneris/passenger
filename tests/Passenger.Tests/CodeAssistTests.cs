@@ -2026,7 +2026,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.Press(window, window.Actions.Keymap.ShortcutsFor(AppActions.ShowUsages)[0].Notation());
         Ui.WaitFor(() => window.Popup is UsagesPopup { Rows.Count: 3 }, () => $"the usages of total in Show Usages' popup ({window.Status})");
         UsagesPopup usages = (UsagesPopup)window.Popup!;
-        Assert.Equal("Usages of total  3 usages", usages.Title.English);
+        Assert.Equal("Usages of total  2 usages", usages.Title.English);
         Assert.Equal([(4, "int total = 0;"), (7, "total += i * 2;"), (9, "return total;")], usages.Rows.Select(u => (u.Line, u.LineText.Trim())));
         Assert.Equal(Languages.CSharp.UsageKind.Declaration, usages.Rows[0].Kind);
         Border frame = PopupFrame.FrameOf(usages)!;
@@ -2049,7 +2049,35 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
         Ui.WaitFor(() => window.Find.Shown == "Usages of total", "Open in Find Window to list the usages there");
         Assert.True(window.Popup is null, "Show Usages' popup stayed open once its usages went to the Find window");
         Assert.Equal(3, window.Find.Rows.Count(r => r.Usage is not null));
+
+        // A type's usages: where it is named or a new() makes one, a line one row, its declaration none, as its signpost counts (#2956).
+        window.OpenFile(project.PathOf("Greeters.cs"));
+        Ui.Settle();
+        editor = window.EditorArea.CodeEditor;
+        string Signpost() => string.Join(" / ", editor.RowsAbove.Where(r => editor.Document.Snapshot.GetLineFromOffset(r.Offset) == 1).SelectMany(r => r.Words).Select(w => w.Text));
+        Ui.WaitFor(() => Signpost() == "3 usages" && editor.RowAbovePoint(1, 0, 0) is not null,
+            () => $"Greeter's signpost drawn, counting its return type, its local and the new() making it: it says '{Signpost()}'");
+        Ui.Click(editor, editor.RowAbovePoint(1, 0, 0)!.Value);
+        Ui.WaitFor(() => window.Popup is UsagesPopup, () => $"Show Usages' popup from Greeter's signpost ({window.Status})");
+        UsagesPopup pressed = (UsagesPopup)window.Popup!;
+        Assert.True(pressed.Title.English == "Usages of Greeter  3 usages" && Marked(pressed.Rows).SequenceEqual(["8: Greeter", "10: Greeter new"]),
+            $"Greeter's signpost, which counts 3 usages, shows '{pressed.Title.English}': {string.Join("; ", Marked(pressed.Rows))}");
+        Ui.Press(window, "ESCAPE");
+        Ui.PlaceAfter(editor, "class Gree");
+        Ui.Run(window, AppActions.ShowUsages);
+        Ui.WaitFor(() => window.Popup is UsagesPopup, () => $"Show Usages of Greeter ({window.Status})");
+        UsagesPopup shown = (UsagesPopup)window.Popup!;
+        Assert.True(shown.Title.English == "Usages of Greeter  3 usages" && Marked(shown.Rows).SequenceEqual(["2: Greeter", "8: Greeter", "10: Greeter new"]) && shown.Rows[0].Uses == 0,
+            $"Show Usages of Greeter, whose signpost counts 3 usages, shows '{shown.Title.English}': {string.Join("; ", Marked(shown.Rows))}");
+        Ui.Click(shown.FindWindow);
+        Ui.WaitFor(() => window.Find.Shown == "Usages of Greeter", "Open in Find Window to list Greeter's usages there");
+        Assert.Equal([("Declaration", "1 declaration"), ("Usage", "3 usages")], window.Find.Rows.Where(r => r.Depth == 0).Select(r => (r.Label, r.Detail)));
+        Assert.Equal(["2: Greeter", "8: Greeter", "10: Greeter new"], Marked(window.Find.Rows.Select(r => r.Usage).OfType<Usage>()));
         window.Close();
+
+        // Each row's line and the usages it marks in bold.
+        static IEnumerable<string> Marked(IEnumerable<Usage> rows) =>
+            rows.Select(u => $"{u.Line + 1}: {string.Join(" ", u.Marked.Select(m => u.LineText.Substring(m.Start, m.Length)))}");
     }
 
     private void The_error_stripe_marks_a_problem_in_its_colour_says_what_it_is_and_a_click_goes_there()
@@ -5128,7 +5156,7 @@ public sealed class CodeAssistTests : IClassFixture<CodeAssistTests.Project>
             // Each one test's own, which no other file uses: written by the test, it cost the warm server before and after it.
             File.WriteAllText(PathOf("Pairs.cs"), "class Counter(int start)\n{\n    public int Start => start;\n}\n\nrecord Pair(int Left, int Right)\n{\n"
                 + "    public static int Sum(Pair pair) => pair.Left + new Counter(pair.Right).Start;\n}\n");
-            File.WriteAllText(PathOf("Greeters.cs"), "class Greeter(string name, int times)\n{\n    public string Name => name;\n\n    public int Times => times;\n\n"
+            File.WriteAllText(PathOf("Greeters.cs"), "// Greeters, each made by name.\nclass Greeter(string name, int times)\n{\n    public string Name => name;\n\n    public int Times => times;\n\n"
                 + "    public static Greeter Of(string name)\n    {\n        Greeter made = new(name, 2);\n        return made;\n    }\n}\n");
             File.WriteAllText(PathOf("Releases.cs"), "record Release(string Version, int Downloads)\n{\n    public string Headline =>\n        Version\n        + \" \" + Version;\n}\n");
             File.WriteAllText(PathOf("Queried.cs"), "using System.Linq;\n\nnamespace Queries\n{\n    public static class QueryFirsts\n    {\n"

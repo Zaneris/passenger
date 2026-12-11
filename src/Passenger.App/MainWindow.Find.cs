@@ -14,9 +14,9 @@ using Passenger.Text;
 namespace Passenger.App;
 
 /// <summary>Find Usages in the Find window: the language server's usages told apart by what each does there (read from
-/// the file's syntax) and by whether they are in generated code (as Roslyn tells it), put under their projects and files,
-/// each search kept as a tab; Show Usages' the same usages in a popup under the caret, which hands them to the Find window
-/// on asking.</summary>
+/// the file's syntax) and by whether they are in generated code (as Roslyn tells it), a line at a time, put under their
+/// projects and files, each search kept as a tab; Show Usages' the same usages in a popup under the caret, which hands them
+/// to the Find window on asking.</summary>
 public partial class MainWindow
 {
     private FindView? find;
@@ -141,8 +141,9 @@ public partial class MainWindow
 
     /// <summary>The usages under what each does there, read from each file's syntax off the UI thread: an open file's
     /// shared parse as it stands, a file not open read from disk and parsed there, a source generator's code in its copy
-    /// (<see cref="GeneratedCode"/>), each marked where it is in generated code; with what the search went without. Show
-    /// Usages' go to its popup while the person still waits where they asked, else to the Find window.</summary>
+    /// (<see cref="GeneratedCode"/>), each marked where it is in generated code, a line's together (<see cref="Usage.ByLine"/>);
+    /// with what the search went without. Show Usages' go to its popup while the person still waits where they asked, else
+    /// to the Find window.</summary>
     private async Task ShowUsagesAsync(UsagesFound found)
     {
         (Words title, IReadOnlyList<LspLocation> locations, Words? note) = (found.Title, found.Usages, found.Note);
@@ -191,7 +192,7 @@ public partial class MainWindow
                     });
                 }
             }
-            return found;
+            return Usage.ByLine(found);
         });
         if (search != usageSearches)
         {
@@ -240,12 +241,13 @@ public partial class MainWindow
         status.Text = Found(title, usages, note);
     }
 
-    /// <summary>What the status bar says of a search: how many usages it found, how many of them are in generated code,
-    /// and what it went without.</summary>
+    /// <summary>What the status bar says of a search: how many usages it found (<see cref="Usage.Uses"/>), how many of them
+    /// are in generated code, and what it went without.</summary>
     private static Words Found(Words title, IReadOnlyList<Usage> usages, Words? note)
     {
-        int generated = usages.Count(u => u.Generated);
-        Words found = generated > 0 ? WindowWords.UsagesFoundGenerated(title, usages.Count, generated) : WindowWords.UsagesFound(title, usages.Count);
+        int generated = usages.Where(u => u.Generated).Sum(u => u.Uses);
+        int uses = usages.Sum(u => u.Uses);
+        Words found = generated > 0 ? WindowWords.UsagesFoundGenerated(title, uses, generated) : WindowWords.UsagesFound(title, uses);
         return note is null ? found : Clauses.Then(found, note.Uncapitalized());
     }
 }

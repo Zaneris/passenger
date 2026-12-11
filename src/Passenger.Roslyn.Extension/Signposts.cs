@@ -66,8 +66,9 @@ public sealed class Signposts : IExtensionDocumentMessageHandler<SignpostsAsked,
         return null;
     }
 
-    /// <summary>The places that use a symbol itself (a type's own constructors' calls counted as its uses), the declarations
-    /// and those of what implements or overrides it left out, each once, in the order found.</summary>
+    /// <summary>The places that use a symbol itself, those that use it without naming it among them (a target-typed
+    /// <c>new()</c>, a foreach's GetEnumerator, a deconstruction's Deconstruct), a type's own constructors' calls counted as
+    /// its uses, the declarations and those of what implements or overrides it left out, each once, in the order found.</summary>
     private static async Task<IReadOnlyList<(Document Document, TextSpan Span)>> UsesAsync(ISymbol symbol, Solution solution, CancellationToken cancel)
     {
         ISymbol own = symbol.OriginalDefinition;
@@ -81,7 +82,7 @@ public sealed class Signposts : IExtensionDocumentMessageHandler<SignpostsAsked,
             {
                 foreach (ReferenceLocation place in referenced.Locations)
                 {
-                    if (!place.IsImplicit && !place.IsCandidateLocation && seen.Add((place.Document.Id, place.Location.SourceSpan)))
+                    if (!place.IsCandidateLocation && seen.Add((place.Document.Id, place.Location.SourceSpan)))
                     {
                         places.Add((place.Document, place.Location.SourceSpan));
                     }

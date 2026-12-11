@@ -415,6 +415,10 @@
     <value>{count, plural, one {# usage} other {# usages}}</value>
     <comment>How many usages a group of the Find window has.</comment>
   </data>
+  <data name="DeclarationsCounted" xml:space="preserve">
+    <value>{count, plural, one {# declaration} other {# declarations}}</value>
+    <comment>How many declarations a group of the Find window has where it holds a symbol's declarations alone, which no count of its usages counts.</comment>
+  </data>
   <data name="MatchesCounted" xml:space="preserve">
     <value>{count, plural, one {# match} other {# matches}}</value>
     <comment>How many matches a group of the Find window has, for a search of text.</comment>

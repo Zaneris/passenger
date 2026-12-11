@@ -9,11 +9,12 @@ using Passenger.Languages.CSharp;
 
 namespace Passenger.App.Navigation;
 
-/// <summary>Show Usages: a symbol's usages under the caret, its declaration first and those in generated code last, each
-/// its file and line (the file told apart from another of its name, <see cref="Workspace.NamesApart"/>) with its line of
-/// code (the usage in bold) and what it does there, narrowed as a file's name or code is typed, with what the search went
-/// without above them; Up and Down move, Enter or a double-click goes to one, Escape leaves, and Open in Find Window (or
-/// Find Usages' keys) lists them in the Find window instead.</summary>
+/// <summary>Show Usages: a symbol's usages under the caret, a line at a time, its declaration first and those in generated
+/// code last, each its file and line (the file told apart from another of its name, <see cref="Workspace.NamesApart"/>) with
+/// its line of code (each usage on it in bold) and what it does there, counted in the title as every count of usages counts
+/// them (<see cref="Usage.Uses"/>), narrowed as a file's name or code is typed, with what the search went without above
+/// them; Up and Down move, Enter or a double-click goes to one, Escape leaves, and Open in Find Window (or Find Usages'
+/// keys) lists them in the Find window instead.</summary>
 public sealed class UsagesPopup : SearchPopup<Usage>
 {
     private readonly IReadOnlyList<Usage> all;
@@ -23,7 +24,7 @@ public sealed class UsagesPopup : SearchPopup<Usage>
     private readonly IReadOnlyDictionary<string, string> apart;
 
     public UsagesPopup(Words title, IReadOnlyList<Usage> usages, string? note)
-        : base(usages.Count(u => u.Generated) is > 0 and int made ? NavigationWords.UsagesGenerated(title, usages.Count, made) : NavigationWords.Usages(title, usages.Count),
+        : base(usages.Where(u => u.Generated).Sum(u => u.Uses) is > 0 and int made ? NavigationWords.UsagesGenerated(title, usages.Sum(u => u.Uses), made) : NavigationWords.Usages(title, usages.Sum(u => u.Uses)),
             NavigationWords.UsagesPlaceholder, PopupFrame.Wide)
     {
         all = [.. usages.OrderBy(u => u.Generated).ThenBy(u => u.Kind == UsageKind.Declaration ? 0 : 1).ThenBy(u => u.Path, StringComparer.Ordinal).ThenBy(u => u.Line).ThenBy(u => u.Column)];

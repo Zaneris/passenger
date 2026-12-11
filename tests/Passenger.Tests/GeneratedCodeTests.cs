@@ -393,11 +393,13 @@ public sealed class GeneratedCodeTests : IClassFixture<GeneratedCodeTests.Genera
                     && made.Any(u => Path.GetFileName(u.Path) == "Made.cs") && made.Any(u => GeneratedCode.IsCopy(u.Path) && u.Path.EndsWith(".g.cs", StringComparison.Ordinal)),
                     $"Find Usages of Square does not set the generated usages apart from the two written by hand: {RowsOf(find)}");
                 FindRow group = Assert.Single(find.Rows, r => r.Depth == 0 && r.Label == FindView.GeneratedGroup);
-                Assert.True(find.Rows.ToList().IndexOf(group) > find.Rows.ToList().FindLastIndex(r => r.Usage is { Generated: false }) && group.Detail == Plural.Of(made.Length, "usage"),
+                // Each side counts its usages, Square's declaration none.
+                (int yourUses, int madeUses) = (yours.Sum(u => u.Uses), made.Sum(u => u.Uses));
+                Assert.True(find.Rows.ToList().IndexOf(group) > find.Rows.ToList().FindLastIndex(r => r.Usage is { Generated: false }) && group.Detail == Plural.Of(madeUses, "usage"),
                     $"The generated usages are not grouped after the person's with their count: {RowsOf(find)}");
-                Assert.Equal((yours.Length.ToString(System.Globalization.CultureInfo.CurrentCulture), made.Length.ToString(System.Globalization.CultureInfo.CurrentCulture)),
+                Assert.Equal((yourUses.ToString(System.Globalization.CultureInfo.CurrentCulture), madeUses.ToString(System.Globalization.CultureInfo.CurrentCulture)),
                     (CountOn(find.YourCode), CountOn(find.GeneratedCode)));
-                Assert.Contains($"{yours.Length + made.Length} found, {made.Length} in generated code", window.Status, StringComparison.Ordinal);
+                Assert.Contains($"{yourUses + madeUses} found, {madeUses} in generated code", window.Status, StringComparison.Ordinal);
 
                 find.Collapse(group);
                 Assert.True(!Listed(find).Any(u => u.Generated) && find.Rows.Contains(group), $"The generated group did not close as any group does: {RowsOf(find)}");
