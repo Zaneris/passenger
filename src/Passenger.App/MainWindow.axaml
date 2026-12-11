@@ -164,8 +164,8 @@
                          widget does; the commits the branch's upstream has that it lacks and those it has that the
                          upstream lacks, as last fetched (while it tracks one), a click comparing the two in the Git window;
                          and the files changed since the last commit, a click opening the Commit window. -->
-                    <Button Name="GitBranchButton" Classes="statusItem" IsVisible="False" MinWidth="96" Click="OnGitBranchClicked"
-                            app:ShrinkingRow.GoesWhole="True" app:ShrinkingRow.KeepsWidth="False">
+                    <Button Name="GitBranchButton" Classes="statusItem" IsVisible="False" Click="OnGitBranchClicked"
+                            app:ShrinkingRow.GoesWhole="True" app:ShrinkingRow.KeepsWidth="False" app:ShrinkingRow.Least="96">
                         <DockPanel HorizontalSpacing="{x:Static app:Gaps.Tight}">
                             <PathIcon DockPanel.Dock="Left" Data="{DynamicResource Icon.Branch}" Foreground="{DynamicResource Passenger.TextMuted}" Width="12" Height="12" />
                             <TextBlock Name="GitBranchText" Classes="status" MaxWidth="200" TextTrimming="CharacterEllipsis" />

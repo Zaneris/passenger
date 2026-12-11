@@ -102,10 +102,10 @@ public sealed class GitStatusBarTests : IDisposable
         window.Close();
     }
 
-    /// <summary>The status bar's branch says the branch checked out, and a click on it opens the branch popup the toolbar's
-    /// Git widget opens, over the bar, whose New Branch… makes a branch and checks it out, which both then say; at the
-    /// window's least width it stands whole beside the file's widgets, taking a click, nothing in the bar cut or laid over
-    /// another.</summary>
+    /// <summary>The status bar's branch says the branch checked out, as wide as its words, and a click on it opens the
+    /// branch popup the toolbar's Git widget opens, over the bar, whose New Branch… makes a branch and checks it out, which
+    /// both then say; at the window's least width it stands whole beside the file's widgets, taking a click, nothing in the
+    /// bar cut or laid over another.</summary>
     private void The_status_bars_branch_opens_the_branch_popup_whose_New_Branch_checks_one_out_and_stands_whole_at_the_least_width()
     {
         File.WriteAllText(Path.Combine(origin, "Shop.cs"), "class Shop\n{\n}\n");
@@ -114,6 +114,8 @@ public sealed class GitStatusBarTests : IDisposable
         Button branch = window.FindControl<Button>("GitBranchButton")!;
         Ui.WaitFor(() => branch.IsEffectivelyVisible && Words(branch) == "main", () => $"the status bar's branch, where it says [{Words(branch)}]");
         Assert.StartsWith("Git branch: main", Ui.WordsOf(branch, ToolTip.TipProperty), StringComparison.Ordinal);
+        double blank = branch.Bounds.Width - branch.Padding.Left - branch.Padding.Right - ((Control)branch.Content!).Bounds.Width;
+        Assert.True(blank < 1, $"The status bar's branch saying main stands {blank:0.#} wider than its words, a gap before the bar's next part wider than the rest");
 
         string[] fromToolbar = Headers(OpenMenu(window, window.FindControl<Button>("BranchButton")!));
         Ui.Press(window, "Escape");
