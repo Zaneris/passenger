@@ -18,3 +18,15 @@ public sealed class DiskRefusedException(Words why, Exception? inner = null) : I
 {
     public Words Why { get; } = why;
 }
+
+/// <summary>A packed stream or a zip's entry from outside Passenger that unpacks to more than the most its reader takes
+/// (<see cref="Streams.Unpacking"/>, <see cref="ZipEntry.Open"/>): <see cref="Named"/> as the reader named it, refused at the
+/// read that would pass <see cref="Most"/> bytes, or unopened where its zip says so.</summary>
+public sealed class PastMostException(Words named, long most) : IOException(Streams.UnpacksPast(named, Sizes.Words(most)).English), IWordedFailure
+{
+    public Words Named { get; } = named;
+
+    public long Most { get; } = most;
+
+    public Words Why => Streams.UnpacksPast(Named, Sizes.Words(Most));
+}

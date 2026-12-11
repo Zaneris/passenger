@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.IO.Compression;
 using System.Text;
 using System.Xml;
 using Passenger.Core;
@@ -8,7 +7,8 @@ namespace Passenger.App.Tables;
 
 /// <summary>An Excel workbook (.xlsx, .xlsm) read for showing: its visible sheets' names, each sheet's cells read only when
 /// it is chosen, with their numbers formatted as the sheet's styles say. Its parts are read straight from the zip with an
-/// XmlReader, nothing kept but the shared strings and the formats.</summary>
+/// XmlReader, nothing kept but the shared strings and the formats, each part unpacked never past <see cref="MostUnpacked"/>:
+/// a workbook with a part past it is refused, saying so, never shown cut short.</summary>
 public sealed class Workbook
 {
     private const string Relations = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -19,16 +19,24 @@ public sealed class Workbook
     /// <summary>Excel's last row: a row numbered past it (in a damaged or hostile file) would make millions of rows of nothing.</summary>
     private const int LastRow = 1_048_576;
 
+    /// <summary>The most a part of a workbook unpacks to, 256 MB: four times the largest CSV the table view opens
+    /// (<c>OpenDocument.LargestText</c>), as a sheet's XML takes about four times a CSV's bytes for the same cells, some eight
+    /// million cells of numbers. Read to it, the densest part holds about 1.3 GB at its peak (a sheet's cells at 24 bytes each,
+    /// a shared string at 2 bytes a character), the most the window spares however few bytes the part is packed in.</summary>
+    public const long MostUnpacked = 256L << 20;
+
     private readonly string name;
     private readonly Func<Stream> open;
+    private readonly long most;
     private readonly string[] strings;
     private readonly CellFormat[] formats;
     private readonly bool from1904;
 
-    private Workbook(string name, Func<Stream> open, IReadOnlyList<(string Name, string Part)> sheets, string[] strings, CellFormat[] formats, bool from1904)
+    private Workbook(string name, Func<Stream> open, long most, IReadOnlyList<(string Name, string Part)> sheets, string[] strings, CellFormat[] formats, bool from1904)
     {
         this.name = name;
         this.open = open;
+        this.most = most;
         Sheets = sheets;
         this.strings = strings;
         this.formats = formats;
@@ -47,16 +55,29 @@ public sealed class Workbook
     public static Workbook Open(string path) =>
         Read(Path.GetFileName(path), () => new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16));
 
-    /// <summary>Reads a workbook from the stream <paramref name="open"/> gives, asked for a new one at each sheet read;
-    /// <paramref name="name"/> names it where it is damaged.</summary>
-    public static Workbook Read(string name, Func<Stream> open)
+    /// <summary>Reads a workbook from the stream <paramref name="open"/> gives, asked for a new one at each sheet read, each
+    /// part unpacked never past <paramref name="most"/> (<see cref="MostUnpacked"/>, a test's own smaller);
+    /// <paramref name="name"/> names it where it is damaged or larger.</summary>
+    public static Workbook Read(string name, Func<Stream> open, long most = MostUnpacked)
     {
-        using ZipArchive zip = Zip(open);
-        Dictionary<string, ZipArchiveEntry> parts = Parts(zip);
-        Dictionary<string, string> targets = [];
-        if (parts.TryGetValue("xl/_rels/workbook.xml.rels", out ZipArchiveEntry? rels))
+        try
         {
-            using XmlReader reader = Reader(rels);
+            return ReadParts(name, open, most);
+        }
+        catch (PastMostException past)
+        {
+            throw LargerThanOpened(name, past);
+        }
+    }
+
+    private static Workbook ReadParts(string name, Func<Stream> open, long most)
+    {
+        using ZipEntries zip = ZipEntries.Read(open());
+        Dictionary<string, ZipEntry> parts = Parts(zip);
+        Dictionary<string, string> targets = [];
+        if (parts.TryGetValue("xl/_rels/workbook.xml.rels", out ZipEntry? rels))
+        {
+            using XmlReader reader = Reader(rels, most);
             while (reader.Read())
             {
                 if (reader.NodeType == XmlNodeType.Element && reader.LocalName == "Relationship"
@@ -68,8 +89,8 @@ public sealed class Workbook
         }
         List<(string, string)> sheets = [];
         bool from1904 = false;
-        ZipArchiveEntry book = parts.GetValueOrDefault("xl/workbook.xml") ?? throw new MalformedException(TableWords.NoWorkbookPart(Words.Verbatim(name)));
-        using (XmlReader reader = Reader(book))
+        ZipEntry book = parts.GetValueOrDefault("xl/workbook.xml") ?? throw new MalformedException(TableWords.NoWorkbookPart(Words.Verbatim(name)));
+        using (XmlReader reader = Reader(book, most))
         {
             while (reader.Read())
             {
@@ -88,25 +109,42 @@ public sealed class Workbook
                 }
             }
         }
-        string[] strings = parts.TryGetValue("xl/sharedStrings.xml", out ZipArchiveEntry? shared) ? SharedStrings(shared) : [];
-        CellFormat[] formats = parts.TryGetValue("xl/styles.xml", out ZipArchiveEntry? styles) ? Styles(styles) : [];
-        return new Workbook(name, open, sheets, strings, formats, from1904);
+        string[] strings = parts.TryGetValue("xl/sharedStrings.xml", out ZipEntry? shared) ? SharedStrings(shared, most) : [];
+        CellFormat[] formats = parts.TryGetValue("xl/styles.xml", out ZipEntry? styles) ? Styles(styles, most) : [];
+        return new Workbook(name, open, most, sheets, strings, formats, from1904);
     }
 
     /// <summary>One sheet's cells, from A1 to the last cell it has, each row holding only the cells it has.</summary>
     public SheetTable ReadSheet(int index)
     {
-        using ZipArchive zip = Zip(open);
-        if (!Parts(zip).TryGetValue(Sheets[index].Part, out ZipArchiveEntry? entry))
+        try
+        {
+            return Cells(index);
+        }
+        catch (PastMostException past)
+        {
+            throw LargerThanOpened(name, past);
+        }
+    }
+
+    /// <summary>A sheet's cells, an empty one (a format alone) kept only as the columns it reaches, as a row's column with no
+    /// cell is empty as it is drawn.</summary>
+    private SheetTable Cells(int index)
+    {
+        using ZipEntries zip = ZipEntries.Read(open());
+        if (!Parts(zip).TryGetValue(Sheets[index].Part, out ZipEntry? entry))
         {
             throw new MalformedException(TableWords.NoPart(Words.Verbatim(name), Words.Verbatim(Sheets[index].Part)));
         }
         List<SheetCell> cells = [];
         List<int> rows = [];
         int columns = 0;
-        using XmlReader reader = Reader(entry);
+        using XmlReader reader = Reader(entry, most);
         int row = -1;
         int column = -1;
+        // The column of the row's last cell taken, and the last row taking one, empty or not.
+        int last = -1;
+        int held = -1;
         bool inRow = false;
         while (reader.Read())
         {
@@ -130,27 +168,30 @@ public sealed class Workbook
                     rows.Add(cells.Count);
                 }
                 column = -1;
+                last = -1;
             }
             else if (reader.LocalName == "c" && inRow)
             {
                 column = reader.GetAttribute("r") is { } at ? ColumnOf(at) : column + 1;
                 // Cells come in order; one at or before the row's last, or past Excel's last column, is no cell of the row.
-                if (column is < 0 or >= LastColumn || (cells.Count > rows[row] && cells[^1].Column >= column))
+                if (column is < 0 or >= LastColumn || column <= last)
                 {
                     continue;
                 }
+                last = column;
+                held = row;
                 string? type = reader.GetAttribute("t");
                 // Held at the styles' count, so a damaged file's vast style never overflows a cell's kind.
                 int style = int.TryParse(reader.GetAttribute("s"), NumberStyles.None, CultureInfo.InvariantCulture, out int s) ? Math.Min(s, formats.Length) : 0;
-                cells.Add(Cell(reader, column, type, style));
+                if (Cell(reader, column, type, style) is { Kind: not 0 } cell)
+                {
+                    cells.Add(cell);
+                }
                 columns = Math.Max(columns, column + 1);
             }
         }
-        // Trailing rows of no cells (a format applied to whole rows) show nothing, so they go.
-        while (rows.Count > 0 && rows[^1] == cells.Count)
-        {
-            rows.RemoveAt(rows.Count - 1);
-        }
+        // Rows after the last with a cell (a format applied to whole rows) show nothing, so they go.
+        rows.RemoveRange(held + 1, rows.Count - held - 1);
         rows.Add(cells.Count);
         return new SheetTable(this, [.. cells], [.. rows], columns);
     }
@@ -221,19 +262,23 @@ public sealed class Workbook
         return i == 0 ? -1 : column - 1;
     }
 
-    /// <summary>The shared strings, each its runs' text joined; phonetic runs (rPh) left out, as Excel shows them.</summary>
-    private static string[] SharedStrings(ZipArchiveEntry entry)
+    /// <summary>The shared strings, each its runs' text joined; phonetic runs (rPh) left out, as Excel shows them. A string of
+    /// one run is kept as read, never copied.</summary>
+    private static string[] SharedStrings(ZipEntry entry, long most)
     {
         List<string> strings = [];
-        using XmlReader reader = Reader(entry);
-        StringBuilder text = new();
+        using XmlReader reader = Reader(entry, most);
+        // The string's text while it is one run, and its runs joined once a second comes.
+        string? run = null;
+        StringBuilder? runs = null;
         reader.MoveToContent();
         // A text read moves past its own end, so the loop reads on only where nothing was read.
         while (!reader.EOF)
         {
             if (reader.NodeType == XmlNodeType.Element && reader.LocalName == "si")
             {
-                text.Clear();
+                run = null;
+                runs = null;
                 if (reader.IsEmptyElement)
                 {
                     strings.Add(string.Empty);
@@ -246,12 +291,24 @@ public sealed class Workbook
             }
             else if (reader.NodeType == XmlNodeType.Element && reader.LocalName == "t")
             {
-                text.Append(reader.ReadElementContentAsString());
+                string read = reader.ReadElementContentAsString();
+                if (runs is not null)
+                {
+                    runs.Append(read);
+                }
+                else if (run is null)
+                {
+                    run = read;
+                }
+                else
+                {
+                    runs = new StringBuilder(run).Append(read);
+                }
                 continue;
             }
             else if (reader.NodeType == XmlNodeType.EndElement && reader.LocalName == "si")
             {
-                strings.Add(text.ToString());
+                strings.Add(runs?.ToString() ?? run ?? string.Empty);
             }
             reader.Read();
         }
@@ -259,12 +316,12 @@ public sealed class Workbook
     }
 
     /// <summary>Each cell style's number format (cellXfs, by index), from the custom formats and Excel's built-in ones.</summary>
-    private static CellFormat[] Styles(ZipArchiveEntry entry)
+    private static CellFormat[] Styles(ZipEntry entry, long most)
     {
         Dictionary<int, string> custom = [];
         List<CellFormat> formats = [];
         Dictionary<int, CellFormat> made = [];
-        using XmlReader reader = Reader(entry);
+        using XmlReader reader = Reader(entry, most);
         bool inCellXfs = false;
         while (reader.Read())
         {
@@ -299,20 +356,22 @@ public sealed class Workbook
         return [.. formats];
     }
 
-    private static ZipArchive Zip(Func<Stream> open) => new(open(), ZipArchiveMode.Read, leaveOpen: false);
-
-    private static Dictionary<string, ZipArchiveEntry> Parts(ZipArchive zip)
+    private static Dictionary<string, ZipEntry> Parts(ZipEntries zip)
     {
-        Dictionary<string, ZipArchiveEntry> parts = new(StringComparer.OrdinalIgnoreCase);
-        foreach (ZipArchiveEntry entry in zip.Entries)
+        Dictionary<string, ZipEntry> parts = new(StringComparer.OrdinalIgnoreCase);
+        foreach (ZipEntry entry in zip.Entries)
         {
-            parts[entry.FullName.Replace('\\', '/')] = entry;
+            parts[entry.Path.Replace('\\', '/')] = entry;
         }
         return parts;
     }
 
-    private static XmlReader Reader(ZipArchiveEntry entry) =>
-        XmlReader.Create(entry.Open(), new XmlReaderSettings { IgnoreComments = true, IgnoreWhitespace = true, DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, CloseInput = true });
+    private static XmlReader Reader(ZipEntry entry, long most) =>
+        XmlReader.Create(entry.Open(most), new XmlReaderSettings { IgnoreComments = true, IgnoreWhitespace = true, DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, CloseInput = true });
+
+    /// <summary>Why a workbook with a part past the most is not read: it is larger than Passenger opens.</summary>
+    private static RefusedOperationException LargerThanOpened(string name, PastMostException past) =>
+        new(TableWords.LargerThanOpened(Words.Verbatim(name), past.Named, Sizes.Words(past.Most)), past);
 }
 
 /// <summary>A sheet's cell at its column: nothing, its text, or a number with the cell style that formats it, which may be

@@ -117,6 +117,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} no tiene la parte {part}</target>
         <note>Why a table file could not be read, said as a sentence of its own or after a colon. {file} an Excel file's name; {part} the part's path inside it.</note>
       </trans-unit>
+      <trans-unit id="LargerThanOpened">
+        <source>{file} is larger than Passenger opens, its part {part} unpacking to more than {most}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} es más grande de lo que abre Passenger, pues su parte {part} ocupa más de {most} desempaquetada</target>
+        <note>Why a table file could not be read, said as a sentence of its own or after a colon. {file} an Excel file's name; {part} the path inside it of a part (a file inside the workbook's zip) that is too large once unpacked; {most} the most a part may unpack to ("256 MB").</note>
+      </trans-unit>
       <trans-unit id="HeaderTip">
         <source>{column}: {type}</source>
         <target state="translated" state-qualifier="leveraged-mt">{column}: {type}</target>

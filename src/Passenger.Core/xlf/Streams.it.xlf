@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.2" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 xliff-core-1.2-transitional.xsd">
+  <file datatype="xml" source-language="en" target-language="it" original="../Streams.resx">
+    <body>
+      <trans-unit id="UnpacksPast">
+        <source>{name} unpacks to more than the {most} Passenger reads</source>
+        <target state="translated" state-qualifier="leveraged-mt">{name}, una volta estratto, occupa più dei {most} che Passenger legge</target>
+        <note>Why a compressed file, or a file inside an archive (a .zip, a package), was not read, as a sentence of its own or after a colon: unpacked, it would be too large; {name} the file's name or its path inside the archive, {most} the most Passenger reads of it ("256 MB").</note>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>

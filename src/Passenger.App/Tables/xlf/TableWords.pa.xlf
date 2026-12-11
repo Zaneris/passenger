@@ -117,6 +117,11 @@
         <target state="translated" state-qualifier="leveraged-mt">{file} ਵਿੱਚ ਭਾਗ {part} ਨਹੀਂ ਹੈ</target>
         <note>Why a table file could not be read, said as a sentence of its own or after a colon. {file} an Excel file's name; {part} the part's path inside it.</note>
       </trans-unit>
+      <trans-unit id="LargerThanOpened">
+        <source>{file} is larger than Passenger opens, its part {part} unpacking to more than {most}</source>
+        <target state="translated" state-qualifier="leveraged-mt">{file} Passenger ਵੱਲੋਂ ਖੋਲ੍ਹੀ ਜਾ ਸਕਣ ਵਾਲੀ ਸੀਮਾ ਤੋਂ ਵੱਡੀ ਹੈ, ਕਿਉਂਕਿ ਇਸਦਾ ਭਾਗ {part} ਖੋਲ੍ਹਣ ਤੋਂ ਬਾਅਦ {most} ਤੋਂ ਵੱਧ ਹੈ</target>
+        <note>Why a table file could not be read, said as a sentence of its own or after a colon. {file} an Excel file's name; {part} the path inside it of a part (a file inside the workbook's zip) that is too large once unpacked; {most} the most a part may unpack to ("256 MB").</note>
+      </trans-unit>
       <trans-unit id="HeaderTip">
         <source>{column}: {type}</source>
         <target state="translated" state-qualifier="leveraged-mt">{column}: {type}</target>
