@@ -1157,6 +1157,10 @@ The databases its files name</value>
     <value>The output is read-only</value>
     <comment>A console's or a test's output, which only its program writes; a line typed at its end goes to a program reading its input.</comment>
   </data>
+  <data name="TerminalFindsTyped" xml:space="preserve">
+    <value>The Terminal's Find looks for what is typed in it</value>
+    <comment>Why Find Word at Caret and Find in Selection grey with the keys in the Terminal: its Find bar searches all its output for the words typed in the bar, with no word at a caret or selection to find in.</comment>
+  </data>
   <data name="FilterReplacesNothing" xml:space="preserve">
     <value>{window} has nothing to replace: Find filters its list</value>
     <comment>Why Replace is greyed in a tool window ({window}, its title, such as Problems) whose Find puts the keys in the filter over its list, where no text can be changed.</comment>

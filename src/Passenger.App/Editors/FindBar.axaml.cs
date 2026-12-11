@@ -203,6 +203,9 @@ public partial class FindBar : UserControl
 
     public SearchQuery CurrentQuery => new(Query.Text ?? string.Empty, MatchCase.IsChecked == true, WholeWords.IsChecked == true, UseRegex.IsChecked == true);
 
+    /// <summary>Whether the bar searches a terminal, which has no word at a caret nor In Selection to find in.</summary>
+    public bool SearchesTerminal => terminal is not null;
+
     /// <summary>Follows whichever document the editor shows, or the table over it when there is one; called when a tab is
     /// activated and when a table file switches between its table and its text. A file shown read-only says why
     /// (<paramref name="readOnly"/>) on its replace row, greyed.</summary>
@@ -238,7 +241,6 @@ public partial class FindBar : UserControl
     public void Attach(TerminalView shown)
     {
         terminal = shown;
-        InSelection.IsVisible = false;
         Follow(null);
         shown.LinesChanged += (_, _) =>
         {
@@ -291,6 +293,8 @@ public partial class FindBar : UserControl
             grid.TableChanged += OnTableChanged;
         }
         ReplaceWith.IsEnabled = ReplaceButton.IsEnabled = ReplaceAllButton.IsEnabled = Replaces;
+        // In Selection keeps a search inside an editor's text alone: a table's cells and a terminal's output have none.
+        InSelection.IsVisible = grid is null && terminal is null;
         ShownWords.Set(ReplaceRow, ToolTip.TipProperty, unchangeable ?? (grid is null ? null : EditorWords.ShowTextToReplace));
     }
 

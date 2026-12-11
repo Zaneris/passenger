@@ -1442,6 +1442,11 @@ Git 構成が指定するプログラム
         <target state="translated" state-qualifier="leveraged-mt">出力は読み取り専用です</target>
         <note>A console's or a test's output, which only its program writes; a line typed at its end goes to a program reading its input.</note>
       </trans-unit>
+      <trans-unit id="TerminalFindsTyped">
+        <source>The Terminal's Find looks for what is typed in it</source>
+        <target state="translated" state-qualifier="leveraged-mt">ターミナルの検索は、そこに入力した語句を検索します</target>
+        <note>Why Find Word at Caret and Find in Selection grey with the keys in the Terminal: its Find bar searches all its output for the words typed in the bar, with no word at a caret or selection to find in.</note>
+      </trans-unit>
       <trans-unit id="FilterReplacesNothing">
         <source>{window} has nothing to replace: Find filters its list</source>
         <target state="translated" state-qualifier="leveraged-mt">{window} に置換できるものはありません: 検索は一覧をフィルターします</target>

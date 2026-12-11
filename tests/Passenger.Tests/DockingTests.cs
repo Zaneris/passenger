@@ -846,6 +846,21 @@ public sealed class DockingTests
             Ui.AskRefused(window, AppActions.Replace, Refusals.OutputReadOnly, console.Editor, "Edit", "Find");
             Assert.False(console.Find.IsVisible || window.EditorArea.FindBar.IsVisible, "Replace asked in the Run window's console opened a find bar");
             Assert.Equal(Refusals.OutputReadOnly.Shown, window.Status);
+
+            // Incremental Search and Find Word at Caret go to the console with the keys too, as Find does, never the editor's file.
+            Ui.Press(window, Ui.Shortcut(AppActions.IncrementalSearch));
+            Ui.WaitFor(() => console.Find.IsVisible && console.Find.IsKeyboardFocusWithin && console.Find.CurrentQuery.Text.Length == 0,
+                "Incremental Search in the Run window's console to open its Find empty, with the keys");
+            Assert.False(window.EditorArea.FindBar.IsVisible, "Incremental Search in the Run window's console opened Find over the editor's file");
+            Ui.Press(window, "ESCAPE");
+            Ui.WaitFor(() => !console.Find.IsVisible && console.Editor.IsFocused, "the console's Find to close again, the keys back in its output");
+            int once = console.Document.Snapshot.ToString().IndexOf("ticked once", StringComparison.Ordinal);
+            console.Editor.Select(new Passenger.Text.TextRange(once + 2, 0));
+            Ui.Press(window, Ui.Shortcut(AppActions.FindWordAtCaret));
+            Ui.Settle();
+            Assert.True(console.Find.IsVisible && console.Find.CurrentQuery.Text == "ticked" && console.Find.CountText == "2/2" && console.Editor.IsFocused,
+                $"Find Word at Caret in the Run window's console looked for \"{console.Find.CurrentQuery.Text}\" ({console.Find.CountText}), not its word at the caret on to its next copy");
+            Assert.False(window.EditorArea.FindBar.IsVisible, "Find Word at Caret in the Run window's console opened Find over the editor's file");
         }
         finally
         {
