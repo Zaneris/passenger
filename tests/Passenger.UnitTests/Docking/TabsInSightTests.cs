@@ -10,9 +10,9 @@ public sealed class TabsInSightTests
 
     /// <summary>The row laid with <paramref name="open"/> open in a room so long, kept for the next: the tabs standing whole,
     /// in their order, and the one cut at its end ("" for none).</summary>
-    private static (string Whole, string Cut) Lay(TabsInSight sight, string[] tabs, string? open, double room = 40, bool fills = true)
+    private static (string Whole, string Cut) Lay(TabsInSight sight, string[] tabs, string? open, double room = 40, bool fills = true, double lead = 4)
     {
-        TabsInSight.Fitted fitted = sight.Fit(tabs, [.. tabs.Select(_ => 10.0)], open is null ? -1 : Array.IndexOf(tabs, open), room, 5, fills);
+        TabsInSight.Fitted fitted = sight.Fit(tabs, [.. tabs.Select(_ => 10.0)], [.. tabs.Select(_ => lead)], open is null ? -1 : Array.IndexOf(tabs, open), room, 5, fills);
         string[] whole = [.. tabs.Where((_, i) => fitted.Standing[i])];
         sight.Saw(tabs, whole);
         return (string.Join("", whole), fitted.Cut < 0 ? "" : tabs[fitted.Cut]);
@@ -43,5 +43,10 @@ public sealed class TabsInSightTests
             Lay(sight, Six, "A");
             Assert.Equal(("AGB", "C"), Lay(sight, ["A", "G", .. Six[1..]], "A"));
             Assert.Equal(("AGBCDEF", ""), Lay(sight, ["A", "G", .. Six[1..]], "A", room: 100));
+        }),
+        ("The next tab stands cut at the row's end only where its icon shows whole, else it goes whole behind Hidden Tabs", () =>
+        {
+            Assert.Equal(("ABC", "D"), Lay(new TabsInSight(), Six, "A", lead: 5));
+            Assert.Equal(("ABC", ""), Lay(new TabsInSight(), Six, "A", lead: 6));
         }));
 }

@@ -4,9 +4,9 @@ namespace Passenger.App;
 /// at its foot and along the frame's edge, a tool window header's tabs): those in sight stay where they are as the person
 /// chooses among them, the open one always among them; one opened from out of sight comes into its place in their order,
 /// the one opened longest ago going for it where the room is short; and a row that fills its room brings those out of
-/// sight in, in their order, while each fits whole, the next standing cut at its end against Hidden Tabs
-/// (<see cref="Fit"/>). A tab new to the row comes in its order as one opened never. What stood is kept by key
-/// (<see cref="Saw"/>), so a place's foot and its edge share it.</summary>
+/// sight in, in their order, while each fits whole, the next standing cut at its end against Hidden Tabs where its icon
+/// shows whole, else going whole behind them too (<see cref="Fit"/>). A tab new to the row comes in its order as one
+/// opened never. What stood is kept by key (<see cref="Saw"/>), so a place's foot and its edge share it.</summary>
 public sealed class TabsInSight
 {
     private readonly HashSet<object> seen = [];
@@ -48,12 +48,12 @@ public sealed class TabsInSight
         lastOpen = null;
     }
 
-    /// <summary>Which of a row's tabs (each by its key and the room it takes, in their order) stand whole in
-    /// <paramref name="room"/>, with Hidden Tabs' (<paramref name="lister"/>) taken where any must go; the open one
+    /// <summary>Which of a row's tabs (each by its key, its room and its room to its icon's end) stand whole in
+    /// <paramref name="room"/>, Hidden Tabs' (<paramref name="lister"/>) taken where any must go; the open one
     /// (<paramref name="open"/>, -1 for none) always among them. A row that fills its room (<paramref name="fills"/>) brings
-    /// those out of sight in, in their order, while each fits whole; the tab cut at its end is the first then left out
-    /// (<see cref="Fitted.Cut"/>), none along a row that fills no room.</summary>
-    public Fitted Fit(IReadOnlyList<object> keys, IReadOnlyList<double> widths, int open, double room, double lister, bool fills)
+    /// those out of sight in, in their order, while each fits whole, the next cut at its end (<see cref="Fitted.Cut"/>)
+    /// where the room left holds its icon (<paramref name="leads"/>); none is cut in a row that fills no room.</summary>
+    public Fitted Fit(IReadOnlyList<object> keys, IReadOnlyList<double> widths, IReadOnlyList<double> leads, int open, double room, double lister, bool fills)
     {
         if (open >= 0 && !Equals(keys[open], lastOpen))
         {
@@ -98,7 +98,7 @@ public sealed class TabsInSight
             }
             if (used + widths[i] > left)
             {
-                return new Fitted(standing, i);
+                return new Fitted(standing, left - used >= leads[i] ? i : -1);
             }
             standing[i] = true;
             used += widths[i];
